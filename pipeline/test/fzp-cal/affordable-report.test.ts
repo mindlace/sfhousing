@@ -80,7 +80,8 @@ const EMPTY_REPORT: AffordableRecordsReport = {
   staffReportsLeftOut: [],
   listDay: LIST_DAY,
   afterListDay: 0,
-  noStartDay: { records: 0, homes: 0 }
+  noStartDay: { records: 0, homes: 0 },
+  plannedApplications: []
 };
 
 /** The mini records with record 4's gap loan a final gap loan in the five years to `asOf`. */

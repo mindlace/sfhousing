@@ -41,6 +41,9 @@ export function affordableRecordsReport(report: AffordableRecordsReport, ctx: Bu
   );
   const staffLeftOut = report.staffReportsLeftOut.map((s) => `${s.application} (${s.project})`);
   const m = report.mohcdLeftOut;
+  const planned = report.plannedApplications.map(
+    (p) => `${p.record} (report ${p.report}, page ${p.page}): ${p.printed}`
+  );
   return [
     'Affordable project records',
     `City list rows: ${count(c.rows, DESIGN_COUNTS.rows)}`,
@@ -68,6 +71,7 @@ export function affordableRecordsReport(report: AffordableRecordsReport, ctx: Bu
     `Staff reports left out, joining no record: ${listOr(staffLeftOut, ', ')}`,
     `City lists' date: ${isoOf(report.listDay)}`,
     `City list days after the lists' date, on or before the dataset date, left out: ${fmt(report.afterListDay)}`,
-    `Records in construction with no construction start on record: ${fmt(report.noStartDay.records)}, ${fmt(report.noStartDay.homes)} homes`
+    `Records in construction with no construction start on record: ${fmt(report.noStartDay.records)}, ${fmt(report.noStartDay.homes)} homes`,
+    `Planned applications, no list bears out: ${listOr(planned, '; ')}`
   ];
 }

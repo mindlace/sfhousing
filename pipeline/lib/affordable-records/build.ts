@@ -556,7 +556,17 @@ export function buildAffordableRecords(
       noStartDay: {
         records: noStart.length,
         homes: noStart.reduce((n, r) => n + r.homes, 0)
-      }
+      },
+      plannedApplications: [...drafts.values()].flatMap((d) =>
+        [...d.mohcd].sort(byReport).flatMap((e) =>
+          (e.planned ?? []).map((printed) => ({
+            record: d.id,
+            report: e.report,
+            page: e.page,
+            printed
+          }))
+        )
+      )
     }
   };
 }
@@ -777,6 +787,8 @@ function fillRecord(
     if (at < entries.length - 1) loansKept += loans.length;
   }
   const kept = [...byKind.values()].flatMap((k) => k.loans);
+  /** Each kept loan's entry index, in kept's order. */
+  const keptFrom = [...byKind.values()].flatMap((k) => k.loans.map(() => k.at));
   // R1: no rule marks a preliminary gap; where one stands beside a predevelopment line, nothing
   // shows which way it is, and the gap commitment rests on it, quality says so.
   const preliminary = byKind.get('preliminaryGap');
@@ -791,6 +803,20 @@ function fillRecord(
     );
   }
   const loans = netLoans(d.id, kept, quality);
+  // Where the latest report prints its lines with no total and the build lowers one of them, quality
+  // gives the lines' own sum beside the record's: the marks that lower it rest on sums (R1).
+  const last = entries.length - 1;
+  if (last >= 0 && entries[last].cityTotal == null) {
+    const fromLast = kept.map((k, i) => ({ k, net: loans[i], at: keptFrom[i] }));
+    const latestLines = fromLast.filter((x) => x.at === last);
+    if (latestLines.some((x) => x.net.dollars !== x.k.dollars)) {
+      const lines = latestLines.reduce((n, x) => n + x.k.dollars, 0);
+      const net = loans.reduce((n, l) => n + l.dollars, 0);
+      quality.push(
+        `report ${entries[last].report}, page ${entries[last].page} prints no total; its lines sum to ${lines} as printed, the record's loans to ${net}`
+      );
+    }
+  }
   const totalAt = [...entries].reverse().find((e) => e.cityTotal != null);
   if (totalAt !== undefined) {
     const sum = loans.reduce((n, l) => n + l.dollars, 0);
@@ -1129,10 +1155,22 @@ function netLoans(
 ): AffordableRecord['loans'] {
   const printed = (k: LoanKind) =>
     kept.filter((x) => x.kind === k).reduce((n, x) => n + x.dollars, 0);
+  /** What a mark takes off: the one line it names by amount, else every kept line of its kind. */
+  const markAmount = (l: { kind: LoanKind }, m: IncludedLoan): number => {
+    if (m.dollars === undefined) return printed(m.kind);
+    if (!kept.some((x) => x.kind === m.kind && x.dollars === m.dollars)) {
+      throw new BuildError(
+        `${id}: the ${l.kind} loan names a ${m.kind} line of ${m.dollars}, which the record does not keep`
+      );
+    }
+    return m.dollars;
+  };
   /** Every kind a loan of kind `k` holds, directly or through what it holds. */
   const within = (k: LoanKind, seen = new Set<LoanKind>()): Set<LoanKind> => {
     for (const x of kept.filter((l) => l.kind === k)) {
-      for (const { kind } of x.includes) {
+      for (const { kind, dollars } of x.includes) {
+        // A line naming another line of its own kind by amount holds no loop of kinds.
+        if (kind === k && dollars !== undefined) continue;
         if (seen.has(kind)) continue;
         seen.add(kind);
         within(kind, seen);
@@ -1146,7 +1184,7 @@ function netLoans(
         `${id}: the ${l.kind} loan and the loans it includes contain each other`
       );
     }
-    const listed = l.includes.filter((m) => printed(m.kind) > 0);
+    const listed = l.includes.filter((m) => markAmount(l, m) > 0);
     const direct = listed.filter(
       (m) => !listed.some((o) => o.kind !== m.kind && within(o.kind).has(m.kind))
     );
@@ -1158,7 +1196,7 @@ function netLoans(
         );
         continue;
       }
-      const earlier = printed(m.kind);
+      const earlier = markAmount(l, m);
       if (earlier > dollars) {
         throw new BuildError(`${id}: the ${l.kind} loan includes more ${m.kind} than its amount`);
       }

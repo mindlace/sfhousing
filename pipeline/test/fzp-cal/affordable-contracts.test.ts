@@ -97,6 +97,7 @@ interface RowAffordableRecordsReport {
   listDay: Day;
   afterListDay: number;
   noStartDay: { records: number; homes: number };
+  plannedApplications: { record: string; report: string; page: number; printed: string }[];
 }
 
 type RowBuildAffordableRecords = (

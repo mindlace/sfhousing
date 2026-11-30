@@ -57,7 +57,8 @@ const EMPTY_REPORT: AffordableRecordsReport = {
     neitherList: { entries: 0, projects: [] }
   },
   joinedByName: [],
-  staffReportsLeftOut: []
+  staffReportsLeftOut: [],
+  plannedApplications: []
 };
 
 /** The mini records with record 4's gap loan a final gap loan in the five years to AS_OF. */

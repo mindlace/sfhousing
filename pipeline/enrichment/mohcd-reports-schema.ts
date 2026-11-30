@@ -32,6 +32,16 @@ export type IncludesKnown =
 export interface IncludedLoan {
   kind: LoanKind;
   known: IncludesKnown;
+  /**
+   * The line it means, by its amount as printed, where the record's reports print two lines of the
+   * kind; absent where the mark means every kept line of the kind.
+   */
+  dollars?: number;
+  /**
+   * The pages an exact sum rests on, to the dollar, where its parts are on more than one page or
+   * in different reports.
+   */
+  pages?: { report: string; page: number }[];
 }
 export interface TranscribedLoan {
   kind: LoanKind;
@@ -78,6 +88,17 @@ export interface TranscribedApplication {
   dollars: number | null;
   day: IsoDate | null;
   printed: string;
+  /**
+   * The State's own list for the round, where the report prints no round or the notice's year in
+   * place of the award's: the round and year entered are the list's, and `outcome` the list's
+   * where it gives one. The year entered is this day's.
+   */
+  roundSource?: {
+    file: string;
+    page: number;
+    day: IsoDate;
+    outcome?: 'awarded' | 'notAwarded';
+  };
 }
 export interface MohcdReportEntry {
   report: string;
@@ -97,6 +118,11 @@ export interface MohcdReportEntry {
   applications: TranscribedApplication[];
   bondStatus: string | null;
   constructionStart: IsoDate | null;
+  /**
+   * Applications the report prints that no round's list bears out (a project's plans), each by its
+   * printed text: no application, named in the build report; absent where none.
+   */
+  planned?: string[];
 }
 export interface NotFound {
   name: string;
@@ -168,7 +194,12 @@ const loanKind = z.enum([
 ]);
 const included = z.strictObject({
   kind: loanKind,
-  known: z.enum(['statement', 'exactSum', 'evaluation', 'rolledInRule', 'tableTotalRule'])
+  known: z.enum(['statement', 'exactSum', 'evaluation', 'rolledInRule', 'tableTotalRule']),
+  dollars: z.number().int('dollars are not whole').nonnegative().optional(),
+  pages: z
+    .array(z.strictObject({ report: text, page: z.number().int().min(1) }))
+    .min(1)
+    .optional()
 });
 const loan = z.strictObject({
   kind: loanKind,
@@ -197,7 +228,15 @@ const application = z.strictObject({
   outcome: z.enum(['awarded', 'notAwarded', 'unknown']),
   dollars: z.number().nonnegative().nullable(),
   day: isoDate.nullable(),
-  printed: text
+  printed: text,
+  roundSource: z
+    .strictObject({
+      file: text,
+      page: z.number().int().min(1),
+      day: isoDate,
+      outcome: z.enum(['awarded', 'notAwarded']).optional()
+    })
+    .optional()
 });
 const entry = z.strictObject({
   report: text,
@@ -214,7 +253,8 @@ const entry = z.strictObject({
   spent: z.number().nonnegative().nullable(),
   applications: z.array(application),
   bondStatus: z.string().nullable(),
-  constructionStart: isoDate.nullable()
+  constructionStart: isoDate.nullable(),
+  planned: z.array(text).optional()
 });
 const leftOutProject = z.discriminatedUnion('kind', [
   z.strictObject({ project: text, kind: z.literal('rehabilitation'), cityProject: text }),
@@ -278,6 +318,20 @@ export const MohcdReportsFileSchema = z
           message: `report ${e.report} is not listed in reports`
         });
       }
+      const checkPages = (marks: IncludedLoan[], at: (string | number)[]) =>
+        marks.forEach((m, k) =>
+          (m.pages ?? []).forEach((pg, n) => {
+            if (!ids.has(pg.report)) {
+              ctx.addIssue({
+                code: 'custom',
+                path: [...at, 'includes', k, 'pages', n, 'report'],
+                message: `report ${pg.report} is not listed in reports`
+              });
+            }
+          })
+        );
+      e.loans.forEach((l, j) => checkPages(l.includes, ['entries', i, 'loans', j]));
+      (e.untyped ?? []).forEach((u, j) => checkPages(u.includes, ['entries', i, 'untyped', j]));
       e.loans.forEach((l, j) => {
         if (l.printedKind === l.kind) {
           ctx.addIssue({
@@ -295,6 +349,13 @@ export const MohcdReportsFileSchema = z
         }
       });
       e.applications.forEach((a, j) => {
+        if (a.roundSource && Number(a.roundSource.day.slice(0, 4)) !== a.year) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['entries', i, 'applications', j, 'year'],
+            message: `year ${a.year} is not the year of its list's day ${a.roundSource.day} (report ${e.report}, page ${e.page})`
+          });
+        }
         if (a.dollars !== null && !Number.isInteger(a.dollars)) {
           ctx.addIssue({
             code: 'custom',

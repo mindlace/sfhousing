@@ -24,7 +24,7 @@ const report = (id: string, to: string): MohcdReport => ({
   url: `https://example.invalid/${id}.pdf`,
   retrieved: '2026-11-01'
 });
-const REPORTS = [report('A', '2023-03-31'), report('B', '2023-06-30')];
+const REPORTS = [report('A', '2023-03-31'), report('B', '2023-06-30'), report('C', '2023-09-30')];
 
 const entry = (o: Partial<MohcdReportEntry> = {}): MohcdReportEntry => ({
   report: 'A',
@@ -1030,7 +1030,8 @@ describe('buildAffordableRecords', () => {
       staffReportsLeftOut: [],
       listDay: 20742,
       afterListDay: 0,
-      noStartDay: { records: 1, homes: 60 }
+      noStartDay: { records: 1, homes: 60 },
+      plannedApplications: []
     });
   });
 
@@ -1722,6 +1723,174 @@ describe('buildAffordableRecords', () => {
         cityCapital: false
       });
       expect(report.byProcurement).toEqual({});
+    });
+  });
+
+  describe('applications by the State lists and sums across reports (project-records-13)', () => {
+    const mhp = (o: Partial<TranscribedApplication> = {}): TranscribedApplication => ({
+      programme: 'state-prop-1-2026',
+      year: 2023,
+      stateRound: 1,
+      roundPrinted: 'MHP (2022 SuperNOFA)',
+      outcome: 'awarded',
+      dollars: 20_000_000,
+      day: null,
+      printed: 'MHP (2022 SuperNOFA) $20,000,000',
+      roundSource: { file: 'state/mhp-2023.pdf', page: 2, day: '2023-06-15' },
+      ...o
+    });
+    const appsOf = (r: AffordableRecord) =>
+      r.applications.filter((a) => a.programme === 'state-prop-1-2026');
+    it("takes a round from the State's list and merges it with the same round from another report", () => {
+      const { records } = build({
+        cityPipeline: [cityRow({ project_status: 'Construction' })],
+        mohcdReports: mohcdFile([
+          entry({ report: 'A', applications: [mhp({ dollars: null })] }),
+          entry({ report: 'B', applications: [mhp()] })
+        ])
+      });
+      expect(appsOf(byId(records, 'AFF:P1'))).toEqual([
+        {
+          programme: 'state-prop-1-2026',
+          round: 'state-prop-1-2026-2023-r1',
+          outcome: 'awarded',
+          dollars: 20_000_000,
+          day: null
+        }
+      ]);
+    });
+    it("takes the list's outcome where the reports leave it unknown", () => {
+      const { records } = build({
+        cityPipeline: [cityRow({ project_status: 'Construction' })],
+        mohcdReports: mohcdFile([
+          entry({
+            applications: [
+              mhp({
+                outcome: 'unknown',
+                roundSource: {
+                  file: 'state/mhp-2023.pdf',
+                  page: 2,
+                  day: '2023-06-15',
+                  outcome: 'notAwarded'
+                }
+              })
+            ]
+          })
+        ])
+      });
+      expect(appsOf(byId(records, 'AFF:P1')).map((a) => a.outcome)).toEqual(['notAwarded']);
+    });
+    it('keeps a planned application out of the applications and names it in the report', () => {
+      const printed = 'MHP application planned, 2022 SuperNOFA';
+      const { records, report } = build({
+        cityPipeline: [cityRow({})],
+        mohcdReports: mohcdFile([entry({ page: 6, planned: [printed] })])
+      });
+      expect(byId(records, 'AFF:P1').applications).toEqual([]);
+      expect(report.plannedApplications).toEqual([
+        { record: 'AFF:P1', report: 'A', page: 6, printed }
+      ]);
+    });
+    it("lowers 967 Mission's later preliminary gap by the additional gap kept from an earlier report", () => {
+      const pages = [
+        { report: 'A', page: 1 },
+        { report: 'B', page: 1 },
+        { report: 'C', page: 1 }
+      ];
+      const { records } = build({
+        cityPipeline: [cityRow({})],
+        mohcdReports: mohcdFile([
+          entry({ report: 'A', loans: [loan('preliminaryGap', 24_750_000)] }),
+          entry({ report: 'B', loans: [loan('additionalGap', 12_947_619)] }),
+          entry({
+            report: 'C',
+            loans: [
+              loan('predevelopment', 4_000_000),
+              loan('preliminaryGap', 37_697_619, {
+                includes: [{ kind: 'additionalGap', known: 'exactSum', pages }]
+              })
+            ]
+          })
+        ])
+      });
+      const r = byId(records, 'AFF:P1');
+      expect(Object.fromEntries(r.loans.map((l) => [l.kind, l.dollars]))).toEqual({
+        predevelopment: 4_000_000,
+        preliminaryGap: 24_750_000,
+        additionalGap: 12_947_619
+      });
+      expect(r.loans.reduce((n, l) => n + l.dollars, 0)).toBe(41_697_619);
+    });
+    it('lowers a loan by the one line of a kind its mark names by amount', () => {
+      const { records } = build({
+        cityPipeline: [cityRow({})],
+        mohcdReports: mohcdFile([
+          entry({
+            loans: [
+              loan('finalGap', 10),
+              loan('finalGap', 4),
+              loan('additionalGap', 9, {
+                includes: [{ kind: 'finalGap', known: 'exactSum', dollars: 4 }]
+              })
+            ]
+          })
+        ])
+      });
+      expect(byId(records, 'AFF:P1').loans.map((l) => [l.kind, l.dollars])).toEqual([
+        ['additionalGap', 5],
+        ['finalGap', 10],
+        ['finalGap', 4]
+      ]);
+      expect(() =>
+        build({
+          cityPipeline: [cityRow({})],
+          mohcdReports: mohcdFile([
+            entry({
+              loans: [
+                loan('finalGap', 10),
+                loan('additionalGap', 9, {
+                  includes: [{ kind: 'finalGap', known: 'exactSum', dollars: 4 }]
+                })
+              ]
+            })
+          ])
+        })
+      ).toThrow(
+        /AFF:P1: the additionalGap loan names a finalGap line of 4, which the record does not keep/
+      );
+    });
+    it("nets 78 Haight's 2025 lines to the 2024 table's loans, giving the lines' own sum", () => {
+      const { records } = build({
+        cityPipeline: [cityRow({ project_status: 'Construction' })],
+        mohcdReports: mohcdFile([
+          entry({ report: 'A', loans: [loan('predevelopment', 2_600_250)] }),
+          entry({
+            report: 'B',
+            loans: [
+              loan('finalGap', 21_021_228, {
+                approved: null,
+                includes: [{ kind: 'predevelopment', known: 'rolledInRule' }]
+              }),
+              loan('finalGap', 4_780_239, { approved: null, printed: 'NPLH 4,780,239' }),
+              loan('finalGap', 945_000, { approved: null, printed: 'Bridge loan 945,000' }),
+              loan('additionalGap', 8_559_766, {
+                approved: null,
+                includes: [{ kind: 'finalGap', known: 'exactSum', dollars: 4_780_239 }]
+              })
+            ]
+          })
+        ])
+      });
+      const r = byId(records, 'AFF:P1');
+      const sums: Record<string, number> = {};
+      for (const l of r.loans) sums[l.kind] = (sums[l.kind] ?? 0) + l.dollars;
+      expect(sums).toEqual({
+        predevelopment: 2_600_250,
+        finalGap: 24_146_217,
+        additionalGap: 3_779_527
+      });
+      expect(r.loans.reduce((n, l) => n + l.dollars, 0)).toBe(30_525_994);
+      expect(r.quality.some((q) => q.includes('35306233') && q.includes('30525994'))).toBe(true);
     });
   });
 });

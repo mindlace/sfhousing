@@ -123,4 +123,6 @@ export interface AffordableRecordsReport {
   afterListDay: number;
   /** Records in construction with no construction start on record. */
   noStartDay: { records: number; homes: number };
+  /** Applications MOHCD's reports print that no round's list bears out: planned, no application. */
+  plannedApplications: { record: string; report: string; page: number; printed: string }[];
 }

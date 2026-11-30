@@ -105,6 +105,67 @@ describe('mohcd-reports schema', () => {
       /loans\[0\]\.printedKind/
     );
   });
+  it("reads an application's round from the State's list, with the list's outcome", () => {
+    const listed = app({
+      programme: 'state-prop-1-2026',
+      year: 2023,
+      stateRound: 1,
+      roundPrinted: 'MHP (2022 SuperNOFA)',
+      outcome: 'unknown',
+      day: null,
+      roundSource: {
+        file: 'state/mhp-2023-awards.pdf',
+        page: 2,
+        day: '2023-06-15',
+        outcome: 'awarded'
+      }
+    } as never);
+    const f = parseMohcdReports(mFile([mEntry({ applications: [listed] })]), P);
+    expect(f.entries[0].applications[0].roundSource).toEqual({
+      file: 'state/mhp-2023-awards.pdf',
+      page: 2,
+      day: '2023-06-15',
+      outcome: 'awarded'
+    });
+    const wrongYear = { ...listed, year: 2022 };
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ applications: [wrongYear] })]), P),
+      /applications\[0\]\.year/
+    );
+  });
+  it('keeps a planned application apart, by its printed text', () => {
+    const f = parseMohcdReports(
+      mFile([mEntry({ planned: ['MHP application planned (2022 SuperNOFA)'] } as never)]),
+      P
+    );
+    expect(f.entries[0].planned).toEqual(['MHP application planned (2022 SuperNOFA)']);
+  });
+  it('reads a mark that names its line by amount and an exact sum that names its pages', () => {
+    const mark = {
+      kind: 'finalGap',
+      known: 'exactSum',
+      dollars: 4780239,
+      pages: [
+        { report: report.id, page: 4 },
+        { report: report.id, page: 5 }
+      ]
+    };
+    const loan = {
+      kind: 'additionalGap',
+      approved: null,
+      dollars: 8559766,
+      printed: 'x',
+      includes: [mark]
+    };
+    const f = parseMohcdReports(mFile([mEntry({ loans: [loan as never] })]), P);
+    expect(f.entries[0].loans[0].includes[0]).toEqual(mark);
+    const bad = { ...loan, includes: [{ ...mark, pages: [{ report: 'nope', page: 1 }] }] };
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ loans: [bad as never] })]), P),
+      /includes\[0\]\.pages\[0\]\.report/,
+      /nope/
+    );
+  });
   it('refuses an unknown loan kind', () => {
     const loan = { kind: 'bridge', approved: '2022-01-01', dollars: 5, printed: 'x' };
     fails(

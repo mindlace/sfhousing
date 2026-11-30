@@ -46,7 +46,15 @@ const designReport = (): AffordableRecordsReport => ({
   staffReportsLeftOut: [{ application: 'CA-22-570', project: '98 Franklin' }],
   listDay: 20594,
   afterListDay: 1234,
-  noStartDay: { records: 3, homes: 1250 }
+  noStartDay: { records: 3, homes: 1250 },
+  plannedApplications: [
+    {
+      record: 'AFF:2019-002',
+      report: 'mohcd-109-3-cy2022-q4',
+      page: 3,
+      printed: 'MHP (2022 SuperNOFA)'
+    }
+  ]
 });
 
 describe('affordableRecordsReport', () => {
@@ -170,6 +178,17 @@ describe('affordableRecordsReport', () => {
         'Joined by name: none',
         'Staff reports left out, joining no record: none'
       ])
+    );
+  });
+
+  it('names the planned applications no list bears out, or none', () => {
+    expect(affordableRecordsReport(designReport(), fixture)).toContain(
+      'Planned applications, no list bears out: AFF:2019-002 (report mohcd-109-3-cy2022-q4, page 3): MHP (2022 SuperNOFA)'
+    );
+    const r = designReport();
+    r.plannedApplications = [];
+    expect(affordableRecordsReport(r, fixture)).toContain(
+      'Planned applications, no list bears out: none'
     );
   });
 });
