@@ -1,0 +1,1082 @@
+<article>
+  <header>
+    <h1>Affordable fit implementation plan</h1>
+    <p>Builds the fitted affordable model (C1), the funding record's new fields (K1's record), the cross-check of the records against the rounds file, and wires them into the calibration in place of <code>affordableRoutes</code>.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <ul>
+      <li><strong>Goal:</strong> every number the money side runs on, fitted from the affordable records and the rounds file with its count, window and tier, written to <code>calibration.affordable</code> beside <code>calibration.rounds</code>, with K1's fields on the funding record and the calibration report's three new sections.</li>
+      <li><strong>Architecture:</strong> two pure modules in <code>pipeline/lib/fzp-cal/</code>: <code>affordable-fit.ts</code> (<code>fitAffordable</code>, its cross-check and its report section) and <code>funding-record.ts</code> (K1's fields). <code>calibrate.ts</code> calls <code>buildAffordableRecords</code> (R1), <code>compileRounds</code> (R2) and both modules inside the pure core, so V29's two runs cover them; the calibration step reads the raw inputs. <code>affordableRoutes</code> and the code that computed and checked it go.</li>
+      <li><strong>Tech Stack:</strong> TypeScript, Vitest (<code>--project pipeline</code>, <code>expect.requireAssertions</code>), the pipeline's own Aalen–Johansen and tail code (<code>aalen-johansen.ts</code>, <code>tail.ts</code>).</li>
+      <li><strong>Spec:</strong> <a href="../specs/2026-11-29-affordable-fit-design.html">docs/superpowers/specs/2026-11-29-affordable-fit-design.html</a> (binding), with the package design <a href="../design/2026-11-28-2254-funding-rounds.html">docs/superpowers/design/2026-11-28-2254-funding-rounds.html</a> and the build graph's <code>affordable-fit</code> row. Read the code from the package worktree's tree as merged; line numbers below are at package commit <code>fdb355f9</code>.</li>
+      <li><strong>Lane:</strong> one serial lane. Tasks 5 and 9 consume R1 (<code>project-records</code>, not merged at this writing) and are marked so; Tasks 6 and 7 do not, and may run while R1 is pending.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Every task's requirements include this section. The unit's interface rows follow verbatim from the spec (<code>tbl-interfaces</code>, R1, R2, C1, K1), then C2 verbatim from the design, then the design's global constraints verbatim as they read on 2026-11-29.</p>
+    <section id="sec-gc-unit">
+      <h3>This unit's place in the build graph</h3>
+      <ul>
+        <li>Owns C1; computes K1's record. Needs C1, K1 shapes (merged, <code>contracts</code>); R1 (<code>project-records</code>, not merged); R2, C2 (merged, <code>round-records</code>).</li>
+        <li>Writes only: <code>pipeline/lib/fzp-cal/affordable-fit.ts</code> (over the stub), <code>pipeline/lib/fzp-cal/funding-record.ts</code>; <code>pipeline/lib/fzp-cal/calibrate.ts</code> and <code>pipeline/lib/fzp-cal/report.ts</code>; <code>pipeline/lib/fzp-cal/affordable.ts</code> and <code>pipeline/lib/fzp-cal/invariants.ts</code> for the routes; the reading of the new enrichment files and locked lists in <code>pipeline/steps/calibration.ts</code>; colocated tests and new pipeline test files; generated: the mini golden and <code>e2e/fixtures/data/fixture-0</code>, regenerated together on the merged tree; in the contracts' tests, only the removal of the <code>fitAffordable</code> stub assertion.</li>
+        <li>Produces for <code>closing</code>: <code>affordable</code> and <code>rounds</code> in the calibration, and <code>FundingRecord</code>'s new fields.</li>
+      </ul>
+    </section>
+    <p>The spec's interface table and rows, verbatim:</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">R1</th><td><code>project-records</code></td><td>Decomposition choice</td><td>One joined record per affordable project, in the pipeline.</td><td><a href="#sec-if-r1">R1</a></td></tr>
+        <tr><th scope="row">R2</th><td><code>round-records</code></td><td>Decomposition choice</td><td>The rounds and City calls as transcribed records.</td><td><a href="#sec-if-r2">R2</a></td></tr>
+        <tr><th scope="row">C1</th><td><code>affordable-fit</code></td><td>Model commitment</td><td>The fitted affordable model in the calibration.</td><td><a href="#sec-if-c1">C1</a></td></tr>
+        <tr><th scope="row">K1</th><td><code>checks</code></td><td>Model commitment</td><td>The record check's money lines and the speed bars.</td><td><a href="#sec-if-k1">K1</a></td></tr>
+      </tbody>
+    </table>
+    <section id="sec-if-r1">
+      <h3>R1 The affordable project record</h3>
+      <pre><code data-lang="ts">// pipeline/lib/affordable-records/types.ts
+export type LoanKind =
+  'acquisition' | 'predevelopment' | 'preliminaryGap' | 'finalGap' | 'additionalGap';
+
+export interface RecordedApplication {
+  /** A programme id of R2. */
+  programme: string;
+  /** A round id in R2's form, '&lt;programme&gt;-&lt;year&gt;-r&lt;n&gt;', whether or not the rounds file holds that round. */
+  round: string;
+  outcome: 'awarded' | 'notAwarded' | 'unknown';
+  dollars: number | null;
+  /** The day of the award or the decision, as the source prints it. */
+  day: Day | null;
+}
+
+export interface AffordableRecord {
+  /** 'AFF:&lt;the City's project id&gt;', or 'AFF:&lt;State application number&gt;' when the City lists none. */
+  id: string;
+  name: string;
+  lots: ParcelId[];
+  homes: number;
+  newConstruction: boolean;
+  /** The multi-phase site's name as the City's list prints it. */
+  site: string | null;
+  /** How the site was secured, as MOHCD's report prints it. */
+  procurement: string | null;
+  origin: 'call' | 'site' | 'own' | null;
+  /** Whether a State staff report's sources list City capital; null when none was read. */
+  cityCapital: boolean | null;
+  sponsor: string | null;
+  status: 'preConstruction' | 'construction' | 'complete';
+  days: {
+    acquired: Day | null;
+    entitled: Day | null;
+    permitIssued: Day | null;
+    constructionStart: Day | null;
+    placedInService: Day | null;
+  };
+  loans: { kind: LoanKind; day: Day; dollars: number }[];
+  applications: RecordedApplication[];
+  /** The id of the same project in projects.json, when the records link them. */
+  inFlightId: string | null;
+  sources: { dataset: string; id: string }[];
+  quality: string[];
+}
+
+export interface BuildCtx {
+  /** The dataset date. */
+  asOf: Day;
+  /** True for the fixture's synthetic sources. */
+  fixture: boolean;
+}
+
+export interface AffordableRaw {
+  /** The City's pipeline list (aaxw-2cb8), its rows as fetched. */
+  cityPipeline: RawRow[];
+  /** The City's portfolio list (pyxv-n29e), its rows as fetched. */
+  cityPortfolio: RawRow[];
+  /** The State's workbook: the text of the locked extract ctcac-sf-awards.csv. */
+  stateWorkbook: string;
+  /** mohcd-reports.json as read; the build checks it with its schema file. */
+  mohcdReports: unknown;
+  /** staff-reports.json as read; the build checks it with its schema file. */
+  staffReports: unknown;
+  /** affordable-links.json as read; the build checks it with its schema file. */
+  links: unknown;
+  /** The derived project records, for `inFlightId` and a construction start. */
+  projects: InFlightProject[];
+}
+
+export interface AffordableRecordsReport {
+  /** The City's pipeline list: rows, new 100% affordable projects, their homes, those with a block and lot, multi-phase rows and sites. */
+  cityList: {
+    rows: number;
+    projects: number;
+    homes: number;
+    withLot: number;
+    multiPhaseRows: number;
+    multiPhaseSites: number;
+  };
+  /** Records by origin; `notStated` for a null origin. */
+  byOrigin: { call: number; site: number; own: number; notStated: number };
+  /** Records by printed procurement source. */
+  byProcurement: Record&lt;string, number&gt;;
+  noCityCapital: { records: number; homes: number };
+  /** Loans kept from an earlier report. */
+  loansKept: number;
+  noLot: { records: number; homes: number };
+  /** Reports and staff reports looked for and not found, each by name. */
+  notFound: { mohcdReports: string[]; staffReports: string[] };
+  /** Records by bond and credit applications lost before an award: entry n counts those with n. */
+  lostBeforeAward: number[];
+}
+
+// pipeline/lib/affordable-records/build.ts
+export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
+  records: AffordableRecord[];
+  report: AffordableRecordsReport;
+};</code></pre>
+      <dl>
+        <dt><code>days</code></dt><dd>Actual days only. A day after the dataset date in a source is an estimate and is left out.</dd>
+        <dt><code>origin</code></dt><dd>Decided in this order. <code>call</code> for a named funding call and <code>site</code> for a development agreement, public land or a dedicated site, where MOHCD's reports print a procurement source. Else <code>own</code>, when <code>cityCapital</code> is false and the staff report shows no lease or other payment by the City behind the project's debt. Else null. So a project the City backs with a lease and no capital, as at 833 Bryant, is never <code>own</code>.</dd>
+        <dt><code>AffordableRaw</code></dt><dd>The locked sources, the three transcriptions below and the derived project records. <code>RawRow</code> is the pipeline's row of a fetched list (<code>pipeline/project-records/types.ts</code>); <code>InFlightProject</code> is the dataset's project.</dd>
+        <dt><code>AffordableRecordsReport</code></dt><dd>The owner of this row may add a field for a further count. A field named here stays.</dd>
+      </dl>
+      <ul>
+        <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the lock's retrieval day is the list's date.</li>
+        <li>MOHCD's reports are transcribed to <code>pipeline/enrichment/mohcd-reports.json</code>: for each report and project, the procurement source, each loan committee approval, the State applications and awards, and the bond status. Every row names its report and page.</li>
+        <li>The State's staff reports are transcribed to <code>pipeline/enrichment/staff-reports.json</code>: for each application, the permanent and construction sources as printed. <code>cityCapital</code> is read from it.</li>
+        <li>Records are joined by block and lot, then by address. A join neither makes is decided in <code>pipeline/enrichment/affordable-links.json</code>, each entry with its two ids and a reason. No name is matched by rule.</li>
+        <li>A loan approved in an earlier report and absent from a later one is kept, and counted in the report.</li>
+        <li>An application to a State or federal programme that R2 does not list is kept with <code>programme</code> <code>other:</code> followed by the programme's name as printed, and <code>round</code> the round as printed. It counts as State money held and in no odds.</li>
+        <li>An application to a programme R2 lists is written with that programme's id whatever its year. Its <code>round</code> is formed as R2 forms a round's id: the programme's id, the year of the award or decision, and the round's number as the State numbers it, <code>r0</code> where the source prints none.</li>
+        <li>An application to a programme that rides carries the round id of the programme it rides on: a State credit application names the bond round it was made in.</li>
+        <li>The build does not read <code>rounds.json</code>. <code>fitAffordable</code>, which takes both, throws on an application whose programme is neither <code>other:</code> nor a programme of the rounds file. It throws on one whose round the file lacks, when the round's year is the year of the first round the file holds for that programme, or a later one.</li>
+        <li>An application in a year before that first round is kept as written: the bond allocations before the first round of 2021, the Sustainable Communities rounds before the sixth. The file holds no list to check it against.</li>
+        <li>Such an application counts wherever a record's own applications are counted: homes awarded a year, the closing days, the first-try share, the rounds lost before an award, the State money share. It is in no odds: a programme's odds are counted from the rounds file's own lists.</li>
+        <li>The build fails when a pre-construction new 100% affordable row of the City's list has no record, or two records share a lot and a status.</li>
+        <li>The build fails on an awarded bond and credit application with no <code>day</code> on a record not yet in construction: D1's <code>bondAward</code> is that day.</li>
+        <li>Every count this document quotes from these sources is a field of <code>AffordableRecordsReport</code>, printed in the calibration report.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-r2">
+      <h3>R2 Round and City-call records</h3>
+      <pre><code data-lang="ts">// pipeline/enrichment/rounds-schema.ts
+export interface RoundRecord {
+  /** '&lt;programme&gt;-&lt;year&gt;-r&lt;n&gt;'. */
+  id: string;
+  applicationsDue: Day | null;
+  awarded: Day;
+  statewide: { applications: number; awards: number } | null;
+  /** San Francisco applications: the applicant list's rows with county San Francisco. */
+  sanFrancisco: { application: string; name: string; homes: number | null; awarded: boolean | null }[];
+  source: { label: string; url: string; retrieved: string };
+}
+
+export interface ProgrammeRecord {
+  id: string;
+  label: string;
+  /** The baseline pool id whose money this programme awards. */
+  pool: string;
+  rounds: RoundRecord[];
+  /** The most one application may ask, by the first round it applies to. */
+  caps: { from: Day; dollars: number | null; source: { label: string; url: string } }[];
+  /** Days from an award to the latest construction start, and the one extension. */
+  startWithin: { days: number; extension: number; source: { label: string; url: string } } | null;
+  /** The first round of the rules in force today. */
+  rulesFrom: string;
+  /** Null when it holds its own rounds; else the programme whose rounds it is applied for in, and how (C2). */
+  rides: { on: string; how: 'with' | 'behind' } | null;
+}
+
+export interface CityCallRecord {
+  id: string;
+  issued: Day;
+  dollars: number | null;
+  perHomeCap: number | null;
+  minHomes: number | null;
+  maxHomes: number | null;
+  sites: { name: string; record: string | null; acquisitionDollars: number | null }[];
+  source: { label: string; url: string; retrieved: string };
+}
+
+export interface RoundsFile {
+  schema: 1;
+  programmes: ProgrammeRecord[];
+  cityCalls: CityCallRecord[];
+  /** The odds settings' names and sources; their multiples are computed. */
+  settings: { id: string; label: string; line: string; source: { label: string; url: string } }[];
+}</code></pre>
+      <dl>
+        <dt><code>awarded: null</code></dt><dd>The round's award list is not held. The application is undecided and counts in no odds.</dd>
+        <dt><code>rulesFrom</code></dt><dd>For bonds, the second round of 2022: the first held under the rules San Francisco's odds changed with. For every other programme, its first round in the file: no change of its rules is on record.</dd>
+      </dl>
+      <ul>
+        <li>The file is <code>pipeline/enrichment/rounds.json</code>, transcribed from the State's applicant and award lists and the City's call documents.</li>
+        <li>One programme per baseline State stream and one for the federal credits.</li>
+        <li>A stream applied for in another's rounds names it in <code>rides</code> and has no rounds of its own in the file.</li>
+        <li>The missing award lists (bonds 2023 round 2, 2024 round 1, 2026 round 3) are fetched; a round still without one stays undecided.</li>
+        <li>An application and its award are tied by the State's application number, never by name. Where a list prints no number, a row's <code>application</code> is the round's id, <code>#</code>, and the row's place among the list's San Francisco rows as printed.</li>
+        <li>A row is awarded when the State's list awards it, an award the sponsor declined or an allocation it later returned among them: the odds count the round's decision. A round's statewide awards are the final list's rows; where the State's own total leaves out returned allocations, the report prints that total beside the count. Every other status on a held list is not awarded.</li>
+        <li>An application of a round is one the State had before it and decided: awarded, or turned down at any step, whether at threshold, for eligibility, on its score, or by ranking below the funding line and so going unreviewed. An application that failed threshold counts, not awarded: a real application of a real project lost that way. A submission with nothing to review, and an application withdrawn before a decision, are not applications of the round and are in no count.</li>
+        <li>A row that asked for no amount, or came with an empty workbook, is a submission with nothing to review, whatever status the list gives it. Where a list gives one status to ineligible and withdrawn applications together, its rows that asked for an amount count, and the report says the two could not be told apart.</li>
+        <li>Where a round's score file leaves out applications the State turned down before scoring, they are read from the round's staff document: the statewide count gains them, and a San Francisco one is entered as a row, not awarded.</li>
+        <li><code>statewide</code> is null exactly when the round's award list is not held. Every San Francisco row of such a round is undecided, and no row of a held round is.</li>
+        <li>A City call site's <code>record</code> is the R1 id of its project. <code>round-records</code> writes it null; <code>project-records</code>, which builds those ids, fills it and changes nothing else in the file.</li>
+        <li>A site's <code>acquisitionDollars</code> is the City's money for the site: the price the City paid where it bought the site itself, before the call or through it, else the City's acquisition loan for it. An acquisition cost printed in a proposal's evaluation is neither and gives null. It is what C1's <code>acquisitionPerHome</code> counts for a site with no acquisition loan in the records.</li>
+        <li>A call's <code>dollars</code> is the City money it puts on offer, as its document sums it, whatever the money is for: acquisition, predevelopment or a project's gap. Its source says which, in the document's words. A call that prints no sum has null. <code>perHomeCap</code> is the cap for a home in general where a call prints more than one, the others named in its source. <code>minHomes</code> and <code>maxHomes</code> are limits the call sets; a size it only prefers gives null.</li>
+        <li>A programme's <code>id</code> is the id of the baseline pool it awards, so <code>id</code> equals <code>pool</code>. A round's id is its programme's id, the award year and the round's number as the State prints it: its number in the year for a bond round, the programme's own running number for the others. No round of the file is numbered 0.</li>
+        <li>Where the held lists and <code>ctcac-sf-awards.csv</code> disagree on an award of the 4% credit, the build fails with both rows. The 9% credit's rows are outside the check: it has no programme.</li>
+        <li>A round's own award list is the State's final list of awards for the round, its waiting-list section included. A sheet of the award meeting is not the round's list where a final list exists: awards made from the waiting list before the year's end are the round's.</li>
+        <li>A supplemental allocation, more bond authority for a project the State awarded in an earlier round, is no application for an award. It is left out of a round's applications, its awards and its San Francisco rows; the report prints the State's own total of awards beside the count where the two differ by them.</li>
+        <li>A round's <code>awarded</code> day is the day of the State's meeting that decided its awards, not the date printed on a list issued or updated later.</li>
+        <li>Where the State decides a round's awards with no meeting, as its housing department does for the Multifamily Housing Program, the combined notices and the gap notice, the day is that of the first State document that announces the awards: the award list or the announcement, whichever is earlier. A later update or reissue is not used. Where the list prints no date and no dated announcement is found, the day is the list file's own saved date, and the round's source says so and gives what else dates it.</li>
+        <li>A limit a notice sets for its own round alone, as the gap notice of 2026 does, bounds that round only. The programme's <code>caps</code> then carry a further entry, dated the day after that round's award day, that restores the limit of its latest regular round: later rounds are taken to keep the last regular limit. An inference, tier 2.</li>
+        <li>A row's <code>awarded</code> is what its round's own award list says. A credit award in a round whose list is not held leaves the row undecided and is no disagreement; the report lists it.</li>
+        <li>Where the State's two documents themselves disagree, the row follows the round's list and the case is entered, with both rows and what each document says, in the accepted cases beside the compile. An accepted case does not fail the build and is printed as accepted. A case enters that list only by a ruling.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-c1">
+      <h3>C1 The fitted affordable model</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface AffordableModel {
+  /** Stage tables of affordable projects on the ministerial route. A stage absent reads the market's. */
+  transitions: Partial&lt;Record&lt;Exclude&lt;Stage, 'complete' | 'permitIssued'&gt;, Transition&gt;&gt;;
+  /** Days from a bond award to construction start, as recorded. */
+  closingDays: { days: number[]; provenance: Provenance };
+  predevelopmentPerHome: { dollars: Dollars; provenance: Provenance };
+  /** What the City pays for a site it buys, per home. */
+  acquisitionPerHome: { dollars: Dollars; provenance: Provenance };
+  /** The City's whole part per home in its recent commitments, site and predevelopment included, for the pipeline rule's first year. */
+  gapPerHome: { dollars: Dollars; provenance: Provenance };
+  yearsToConstruction: { years: number; provenance: Provenance };
+  /** The homes a City call's site may hold. */
+  call: { minHomes: number; maxHomes: number; provenance: Provenance };
+  /** Terms of the draw among admitted lots; null means an even draw. */
+  siteDraw: { terms: InitiationModel['terms']; provenance: Provenance } | null;
+  /** Sponsors' own projects: how many a year, and the homes of each on record. */
+  own: { perYear: number; homes: number[]; provenance: Provenance };
+  /** Days between successive affordable phases of one site. */
+  phaseGap: { days: number[]; provenance: Provenance };
+}
+
+export interface Calibration {
+  // every key it has today except `affordableRoutes`, then:
+  affordable?: AffordableModel;
+}
+
+// pipeline/lib/fzp-cal/affordable-fit.ts
+export function fitAffordable(
+  records: AffordableRecord[],
+  spells: Spell[],
+  rounds: RoundsFile,
+  ctx: { asOf: Day; fixture: boolean }
+): AffordableModel;</code></pre>
+      <dl>
+        <dt><code>siteDraw.terms</code></dt><dd>Terms of the kind the start model already has, over the same lot features.</dd>
+        <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records.</dd>
+        <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
+      </dl>
+      <ul>
+        <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
+        <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
+        <li>A draw from <code>closingDays.days</code> or from <code>phaseGap.days</code> throws, naming the field, when the list is empty. No day is made up.</li>
+        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, tier 4, and the label says "an even draw".</li>
+        <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
+        <li><code>phaseGap.days</code> is measured between the permits of successive affordable phases of one site where both records give a permit day, and between their construction starts where either does not. The gap dates a phase's filing (E1), which its permit follows by a stage's time; construction starts add each phase's wait for money.</li>
+        <li><code>yearsToConstruction</code> is the median from <code>acquired</code> to <code>constructionStart</code> where at least 10 records have both; else 6, the middle of the City's "five to seven", tier 1.</li>
+        <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
+        <li>The compile stops writing <code>affordableRoutes</code>: every simulated affordable project is on the ministerial route, and a recorded one keeps its record's. The key leaves the types in <code>closing</code>.</li>
+        <li>An absent <code>affordable</code> means no public money can run; the page says so as it does today for a dataset without money.</li>
+        <li><code>affordable</code> and <code>rounds</code> (C2) are present together or absent together. The calibration's parser refuses one without the other, so the engine never runs rounds without a closing lag.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-k1">
+      <h3>K1 Checks</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface FundingRecord {
+  /** Homes with a bond and credit award a year, 2018 to the dataset year. */
+  awardedHomesPerYear: number;
+  awardedHomesThreeYearRange: [number, number];
+  /** Of projects awarded, the share that won on the first application. */
+  firstTryShare: { awarded: number; first: number };
+  /** Of homes awarded, those of records whose origin is `own`. */
+  ownShare: { homes: number; own: number };
+  /** Of City-backed awards, those holding State housing money: an award of any State programme but the State's tax credits. */
+  stateMoneyShare: { awards: number; withState: number };
+  /** The City's count of its pre-construction pipeline, new construction only. */
+  pipelineHomes: { homes: number; asOf: string }[];
+  monthsSiteToConstruction: { low: number; high: number };
+  provenance: Provenance[];
+}</code></pre>
+      <ul>
+        <li>The record's fields are computed in the pipeline by <code>affordable-fit</code>, from the affordable records and the rounds file, in <code>pipeline/lib/fzp-cal/funding-record.ts</code>. <code>pipelineHomes</code> is the City's own count, from the report the funding data already cites.</li>
+        <li>The record check's one gated money line is homes with a bond and credit award a year against <code>awardedHomesThreeYearRange</code>.</li>
+        <li>It reports, each beside its record: the first-try share; the own share; the State money share; the pipeline at the third December; months from a site to construction for rows started in the window; days from award to construction against the State's deadline; and each round pool's dollars a year against its recorded yearly dollars.</li>
+        <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
+        <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
+        <li>The speed bars of M9 are measured by <code>closing</code> on a quiet machine and stated in the docs beside <code>main</code>'s. The funded-month speed test is rewritten for the money system with the same bar.</li>
+        <li>The money-monotone report runs on the new preset set and stays a report.</li>
+      </ul>
+    </section>
+    <p>The row this unit also consumes, C2, from the design's interface table and its row section, verbatim:</p>
+    <table id="tbl-consumed">
+      <caption>Consumed row from the design</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">C2</th><td><code>round-records</code></td><td>Model commitment</td><td>Programmes with rounds, odds, caps and the odds settings.</td><td><a href="#sec-if-c2">C2</a></td></tr>
+      </tbody>
+    </table>
+    <section id="sec-if-c2">
+      <h3>C2 Programmes with rounds</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/types.ts
+export interface RoundProgramme {
+  /** The baseline pool id whose programmes are awarded by this programme's rounds. */
+  pool: string;
+  label: string;
+  /** True for the bond and credit programme: its award is what construction waits for. */
+  closes: boolean;
+  /** Null when the pool holds its own rounds; else the pool whose rounds it is applied for in, and how. */
+  rides: { on: string; how: 'with' | 'behind' } | null;
+  /** Recorded award days after the dataset date, ascending. */
+  recorded: Day[];
+  /** After the last recorded day, a round is held on each of these days of every year. */
+  yearly: { month: number; day: number }[];
+  /** Days before a round's award day by which a project must be ready. */
+  leadDays: number;
+  /** San Francisco applications awarded over decided, under the rules in force today. */
+  odds: { awarded: number; decided: number };
+  /** The most one application may ask, by round day; null dollars means no cap. */
+  caps: { from: Day; dollars: Dollars | null }[];
+  startWithin: { days: number; extension: number } | null;
+  provenance: Provenance;
+}
+
+export interface RoundSetting {
+  id: string;
+  label: string;
+  line: string;
+  /** A multiple on each programme's odds, by pool id; a pool absent is at 1. */
+  multiples: Record&lt;string, number&gt;;
+  provenance: Provenance;
+}
+
+export interface RoundsModel {
+  programmes: RoundProgramme[];
+  /** The pool id of the programme a State pool a policy adds is a further source of. */
+  addedState: string;
+  settings: { default: string; list: RoundSetting[] };
+}
+
+export interface Calibration {
+  rounds?: RoundsModel;
+}</code></pre>
+      <ul>
+        <li>A baseline pool named by a programme is a round pool. It has no balance: its <code>inflows</code> are the record of what the programme has paid San Francisco a year. They say when the programme has money and are the measure of added money (E6); beyond that only checks and the page read them.</li>
+        <li>Every baseline pool of kind <code>state</code> or <code>federal</code> is named by exactly one programme, and every programme names such a pool. The calibration's parser refuses a calibration where either fails.</li>
+        <li>A pool that rides holds no round of its own, has <code>closes</code> false, and takes the calendar, lead, caps and deadline of the pool it rides on.</li>
+        <li>A pool that rides carries none of those itself: its <code>recorded</code>, <code>yearly</code> and <code>caps</code> are empty, its <code>leadDays</code> is 0 and its <code>startWithin</code> is null.</li>
+        <li>A pool riding <code>with</code> another is asked for in the same application and won only when that round is won. Its <code>odds</code> are: of San Francisco's awards in the other pool's rounds, those that also carry this pool's money. The State's tax credits ride with the federal credits.</li>
+        <li>A pool riding <code>behind</code> another is a further source of the same State programme. It pays that programme's award when the other pool has nothing on offer, and takes the other's odds: its own <code>odds</code> are 0 of 0. One application wins at most one award from the two.</li>
+        <li>The compile stops writing a pool's <code>lapse</code> and <code>holdYears</code> and <code>baselineFunding.roster</code>. The keys leave the types in <code>closing</code>.</li>
+        <li>The odds of a round are <code>awarded / decided</code> times the setting's multiple times the programme's money under the policy (E6), never above 1.</li>
+        <li>The settings hold <code>today-holds</code>, every multiple 1, and <code>crunch-2021</code>, whose bond multiple is the record of 2021 to the first round of 2022 over today's odds. The default is <code>today-holds</code>.</li>
+        <li>A programme with fewer than 10 decided San Francisco applications takes the statewide award share of its rounds, and its provenance says so.</li>
+        <li>Every programme but one riding behind has <code>odds.decided</code> of at least 1, and <code>odds.awarded</code> from 0 to <code>decided</code>.</li>
+        <li>The 9% credit has no programme: it funded 175 of 5,835 homes from 2018 to 2025.</li>
+      </ul>
+    </section>
+    <section id="sec-gc-design">
+      <h3>The design's global constraints (verbatim)</h3>
+    <ul>
+      <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+      <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+      <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+      <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+      <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+      <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+      <li>The policy document published before this package still parses, loads and runs.</li>
+      <li>No unit uploads a dataset but <code>closing</code>. The live fixture changes only as the fixture step's own output: a unit whose change moves that output commits the regenerated mini golden and <code>e2e/fixtures/data/fixture-0</code> together.</li>
+      <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
+      <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+      <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+      <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+    </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <p>Inputs the spec implies that no plain reading of it tests, most likely to bite first. Each has its test in the owning task.</p>
+    <ol>
+      <li>A record awarded twice (an allocation returned, then a new award): counted once, in the year of its latest award, in homes a year, the shares and <code>closingDays</code> (Task 1 <code>bondAwards</code>, Task 3).</li>
+      <li>An awarded bond application with no <code>day</code> on a record in construction or complete (R1 allows it there): its year is the round id's year, never dropped and never NaN (Tasks 1 and 3).</li>
+      <li>A value with nothing to divide by, or no call site with a record, or no pair of days: a <code>CalibrationError</code> naming the field, never NaN or 0 written to the calibration (the parser takes 0 dollars as valid, <code>model.ts:1621-1623</code>) (Tasks 1 and 3).</li>
+      <li>A State credit application whose round is an <code>r0</code> bond round before the file's first, or a malformed round id: the first passes (checked against the bond programme), the second throws naming the record (Task 1).</li>
+      <li>The fixture's shared <code>FIXTURE_RECORD</code> constant (<code>ctcac.ts:203</code>) is never mutated by the merge of K1's fields; two calibrate runs stay byte-identical (V29) (Task 4).</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files and what each holds</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Change</th><th scope="col">Responsibility</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/affordable-fit.ts</code></th><td>Over the stub (lines 1-13)</td><td><code>fitAffordable</code>, the cross-check, the bond awards, the stage tables, the gap-loan reading, the site draw (held), the report section</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/funding-record.ts</code></th><td>Create</td><td>K1's fields from the records, the rounds file and the funding file's roster</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/calibrate.ts</code></th><td>Modify</td><td>New optional inputs; calls the builder, the rounds compile, the fit and the record; writes <code>affordable</code> and <code>rounds</code>; stops writing <code>affordableRoutes</code></td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/affordable.ts</code></th><td>Modify</td><td><code>affordableRoutes</code> and <code>routesWarning</code> removed; <code>cohortSpells</code> and <code>medianMonths</code> exported</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/invariants.ts</code></th><td>Modify</td><td>The routes check leaves <code>fundingOutcomes</code></td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/report.ts</code></th><td>Modify</td><td>Routes line and index entry gone; sections 21 to 23; the new provenances indexed</td></tr>
+        <tr><th scope="row"><code>pipeline/steps/calibration.ts</code></th><td>Modify</td><td>Reads the rounds file, the CTCAC text of the same kind and R1's raw sources into <code>CalInput</code></td></tr>
+        <tr><th scope="row"><code>pipeline/test/fzp-cal/affordable-fit.test.ts</code>, <code>funding-record.test.ts</code>, <code>calibrate-affordable.test.ts</code>, <code>affordable-report.test.ts</code>, <code>calibration-step-affordable.test.ts</code>, <code>affordable-cohort-spells.test.ts</code>, <code>site-draw.test.ts</code></th><td>Create</td><td>This unit's tests</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fzp-cal/affordable-contracts.test.ts</code>, <code>calibrate.test.ts</code>, <code>affordable.test.ts</code>, <code>calibration-invariants.test.ts</code></th><td>Least edits</td><td>Only where this package's rules change what they assert; each listed in the unit's report</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fixtures/mini/golden/</code>, <code>e2e/fixtures/data/fixture-0/</code></th><td>Regenerated</td><td>The fixture step's output, committed together</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Builder's calls</h2>
+    <p>Choices the spec leaves to the builder that this plan needs now. Each is marked "builder's call" with its reason. Facts cited are at package commit <code>fdb355f9</code>.</p>
+    <ol>
+      <li id="bc-1">The <code>spells</code> calibrate passes to <code>fitAffordable</code> are the cohort's, selected by <code>cohortSpells</code> in <code>affordable.ts</code> as <code>fundedStages</code> selects its <code>affordable</code> group today (<code>affordable.ts:197-210</code>: in the window, <code>inCohort</code>, joined on <code>Spell.projectId</code>). Builder's call: the signature carries no histories, so the caller selects.</li>
+      <li id="bc-2">A stage table is a plain Aalen–Johansen cell built in <code>affordable-fit.ts</code> from the exported <code>ajSweep</code>, <code>ajTable</code> (<code>aalen-johansen.ts:112,163</code>), <code>tailFit</code> and <code>rejects</code> (<code>tail.ts:49,107</code>) with <code>LIVE_CAL</code>'s constants (<code>config.ts:7</code>), the rule of <code>transitions.ts</code>'s private <code>ajCell</code> (<code>transitions.ts:223-233</code>): at least 30 spells, at least <code>nEventsMin</code> events, not rejected. Builder's call: <code>ajCell</code> and <code>buildTransition</code> are private to <code>transitions.ts</code>, which is outside this unit's files, and the fit takes no profile; 30 is <code>LIVE_CAL.nSpellsMin</code>.</li>
+      <li id="bc-3">City-backed means <code>origin !== 'own'</code>, a null origin included. Builder's call: the project-records spec, sec-design-dataset: "cityBacked is false exactly when origin is own".</li>
+      <li id="bc-4">A record's bond award is its latest awarded <code>federal-tax-credits</code> application (<code>CLOSING_POOL</code>, <code>rounds.ts:26</code>), counted once per record; its year is the UTC year of its <code>day</code>, else the year of its round id. Builder's call: a returned allocation re-awarded is one building.</li>
+      <li id="bc-5">First try: the record's earliest decided bond application (outcome not <code>unknown</code>), ordered by round year then day, is awarded. Builder's call: ruling gate-counts-definitions G15 keeps an unknown outcome out of every count.</li>
+      <li id="bc-6">The State's tax credits are the programme of the rounds file riding <code>with</code> <code>CLOSING_POOL</code>; State housing money is an awarded application to any other programme but <code>CLOSING_POOL</code>, <code>other:</code> included. Builder's call: ruling G16 names the pool riding with the bond round.</li>
+      <li id="bc-7">A round id's year is read with <code>/^(.+)-(\d{4})-r(\d+)$/</code>. Builder's call: the schema's <code>ROUND_ID_RE</code> (<code>rounds-schema.ts:60</code>) refuses <code>r0</code>, which R1 writes for rounds the State did not number.</li>
+      <li id="bc-8">A value with nothing to count (no record with a predevelopment loan, none for acquisition, none for the gap window, no City call site with a record, no City-backed new building, no acquired-and-start pair for <code>monthsSiteToConstruction</code>) throws <code>CalibrationError</code> naming the field. Builder's call: C1 gives these no fallback and "no day is made up".</li>
+      <li id="bc-9">Years are days / (12 × <code>MONTH_DAYS</code>), months days / <code>MONTH_DAYS</code> (<code>time.ts:10</code>); a median is the mean of the two middle values; percentiles interpolate linearly between order statistics at (n − 1)·p. Builder's call: one convention for every value.</li>
+      <li id="bc-10"><code>CalInput</code> gains two optional fields, <code>affordableRaw</code> and <code>rounds</code>; one without the other throws; neither writes neither key. Builder's call: C1 says the two keys come together, and optional inputs leave <code>mini-cal-input.ts</code> and every existing calibrate test untouched.</li>
+      <li id="bc-11"><code>ctx.fixture</code> is <code>cal.name === 'fixture'</code>, as the outlooks are built (<code>calibrate.ts:404</code>); the step chooses the rounds file, the CTCAC text and the accepted cases of the same kind by <code>o.cal.name</code>. Builder's call: <code>build.ts</code> is outside this unit's files and already passes <code>FIXTURE_CAL</code> on a fixture build (<code>build.ts:397</code>).</li>
+      <li id="bc-12">K1's fields join today's record as a new object, their provenance appended after today's; with no record today (<code>fundingRecord</code> returns undefined without the CTCAC text, <code>ctcac.ts:258</code>) none is written. Builder's call: today's fields are "still written by the code that writes them today", and <code>FIXTURE_RECORD</code> is a shared constant.</li>
+      <li id="bc-13"><code>pipelineHomes</code> is <code>[{ homes: rosterSums(roster).homes, asOf: roster.asOf }]</code> from the funding file's roster (<code>funding-schema.ts:160-168,463</code>), <code>[]</code> when the file has none. Builder's call: the roster is "the report the funding data already cites" (<code>funding.json:2001</code>).</li>
+      <li id="bc-14">The counts <code>calibration.affordable.histories</code> and <code>calibration.affordable.fallback</code> (<code>calibrate.ts:530-531</code>) go with the routes they counted. Builder's call: they count nothing else.</li>
+      <li id="bc-15">The three new report sections are <code>## 21. Affordable project records</code>, <code>## 22. Rounds and City calls</code>, <code>## 23. The affordable model and the funding record</code>, after section 20, present only when the calibration has <code>affordable</code>; section 12's heading loses "routes, ". The design's figures are printed beside on a live build only, as <code>roundsReport</code> does for the bond figures (<code>rounds.ts:787</code>). Builder's call: the fixture's numbers are invented, and the golden stays free of comparisons to them.</li>
+      <li id="bc-16">Calibrate's wiring is tested with <code>vi.mock</code> of <code>pipeline/lib/affordable-records/build</code>. Builder's call: the wiring then lands before R1 merges and stays a test of the wiring after.</li>
+      <li id="bc-17"><code>acquisitionPerHome</code> leaves out a call site whose <code>record</code> is null or names no record, and its provenance counts them. Builder's call: a site with no record has no homes to divide by.</li>
+      <li id="bc-18">MOHCD's recorded months printed beside a fitted stage: <code>construction</code> beside <code>constructionStart</code> to <code>placedInService</code>; <code>entitled</code> and <code>permitFiled</code> together beside <code>entitled</code> to <code>permitIssued</code>, said to span both; other stages "no recorded pair". Builder's call: R1's days have no filing or permit-filed day.</li>
+      <li id="bc-19">The phase gap orders a site's records by their permit days (every record of the site has one) or their construction starts (records with none left out); each gap is one day minus the one before; a site with fewer than two dated records gives none. Builder's call: the spec fixes the days, not the order.</li>
+      <li id="bc-20">The design figures are checked on a local live build when the shared cache holds the lock's raw files (no upload); otherwise the unit's report says they were not computed. Builder's call: the fixture's numbers cannot be held to the design's.</li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <p>Undecided by the spec and the rows. Not decided here; each affected step is marked held. Recommendations are mine.</p>
+    <ol>
+      <li id="q-1"><strong>Q1. The site draw's inputs.</strong> C1 fixes <code>fitAffordable(records, spells, rounds, ctx)</code>, but the draw needs each admitted lot's largest in-limit option and the start model's features (sec-design-draw), which live in the panel and option tables calibrate holds (<code>calibrate.ts:410-421</code>; <code>PanelSource</code>, <code>panelOptions</code>), not in that signature. And C1 says that under 30 bought lots the draw is "null, tier 4, and the label says 'an even draw'", while <code>siteDraw</code> null carries no provenance (<code>types.ts:147</code>). Recommendation: a second export <code>fitSiteDraw(…)</code> in <code>affordable-fit.ts</code>, called by calibrate, whose result replaces the <code>siteDraw: null</code> <code>fitAffordable</code> returns; the even-draw label and the bought-lot count go in section 23. Held: Task 8.</li>
+      <li id="q-2"><strong>Q2. Where an absent stage "says so".</strong> C1: "otherwise the stage is absent and the provenance says so". An absent stage has no <code>Transition</code> and C1 has no other provenance slot for the tables. Recommendation: section 23's stage table says it (the spec already has the report print the cohort's spells by stage); no C1 field. Held: Task 2 step <code>t2-s6</code> and Task 7's stage-line assertion, only as to whether more than the report line is wanted.</li>
+      <li id="q-3"><strong>Q3. Successive gap loans of one record.</strong> sec-design-values decides, by reading three loan evaluations, whether a gap loan's amount includes the predevelopment and acquisition loans before it. It does not say whether a record's preliminary, final and additional gap loans are summed, or whether a later one restates the earlier. Recommendation: the same reading of the same three evaluations (Task 1 step <code>t1-s1</code>) decides it, and the provenance says which. Held: Task 1 step <code>t1-s5</code>.</li>
+      <li id="q-4"><strong>Q4. What the calibration step passes as <code>AffordableRaw.projects</code>, and R1's names.</strong> R1: "The derived project records, for <code>inFlightId</code> and a construction start". The calibration step reads <code>projects.json</code> (<code>calibration.ts:241-243</code>), which after project-records already holds the <code>AFF:</code> projects made from the records (D1), so every such record would find itself as its own in-flight project. R1 also leaves unnamed the City lists' source ids, the transcriptions' live and fixture paths, and the report printer's name ("This unit exports a function that prints <code>AffordableRecordsReport</code>"). Recommendation: pass <code>projects.json</code>'s projects less those whose id starts <code>AFF:</code>; take the names from R1's merged code. Held: Task 5 (and Task 7 step <code>t7-s4</code>) until R1 merges and this is ruled.</li>
+      <li id="q-5"><strong>Q5. The construction table's completions with no construction start.</strong> The market's permit-side tables carry them through <code>weightAdvances</code> (<code>transitions.ts:417-447</code>, ruling R13); <code>fitAffordable</code> receives no <code>UnobservedAdvance</code> list, so the cohort's <code>construction</code> table would leave them out and read a lower completion share. Recommendation: fit unweighted and say so in the provenance, or have calibrate pass only spells of histories with a construction start. Held: the <code>construction</code> stage in Task 2 (step <code>t2-s5</code>).</li>
+    </ol>
+    <section id="sec-contradictions">
+      <h3>Spec and code contradictions found</h3>
+      <ul>
+        <li>K1: <code>awardedHomesThreeYearRange</code> is "the lowest and highest <em>sum</em> over any three consecutive years" (sec-design-record), while K1's check holds "homes ... a year against" it, and today's <code>federalHomesThreeYearRange</code> is the least and greatest three-year <em>mean</em> (<code>ctcac.ts:276-277</code>). This plan follows the spec's text (sums) and flags it; the checks unit reads the field.</li>
+        <li>C1's <code>siteDraw</code> null is said to carry tier 4 and a label (see Q1).</li>
+        <li>"Fitted as the pipeline's other tables are": the market's permit-side tables are pooled and scaled by pathway, with the no-FCD weighting (<code>transitions.ts:404-520</code>); a cohort fit under C1's signature can only be a plain cell (builder's call 2, Q5).</li>
+        <li>The fixture rounds file's City call site has <code>record: null</code> (<code>pipeline/test/fixtures/mini/enrichment/rounds.json:458</code>) until project-records fills it; until then <code>call.minHomes</code> has nothing to read and the fixture build throws (builder's call 8). Task 9 runs only after R1 merges.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The records' values and the cross-check</h2>
+    <p>Everything C1 takes from the records alone, over the stub. Transitions stay <code>{}</code> until Task 2, the site draw <code>null</code> until Task 8.</p>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/affordable-fit.ts</code> (the stub, lines 1-13)</li>
+      <li>Create: <code>pipeline/test/fzp-cal/affordable-fit.test.ts</code></li>
+      <li>Modify: <code>pipeline/test/fzp-cal/affordable-contracts.test.ts:160-162</code> (remove the <code>fitAffordable</code> stub assertion only)</li>
+    </ul>
+    <ul>
+      <li>Consumes: <code>AffordableRecord</code>, <code>RecordedApplication</code>, <code>LoanKind</code> (<code>pipeline/lib/affordable-records/types.ts:6-49</code>); <code>RoundsFile</code> (<code>pipeline/enrichment/rounds-schema.ts</code>); <code>CLOSING_POOL</code> (<code>rounds.ts:26</code>); <code>FIXTURE_LABEL</code> (<code>ctcac.ts:23</code>); <code>MONTH_DAYS</code> (<code>src/lib/timelapse/time.ts:10</code>); <code>isoOf</code> (<code>pipeline/project-records/parse</code>); <code>datasf</code> (<code>provenance.ts:31</code>); <code>CalibrationError</code> (<code>types.ts</code>); test helpers <code>miniAffordableRecords()</code>, <code>miniRoundsFile()</code> (<code>pipeline/test/fixtures/affordable-mini.ts:52,141</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const AWARDS_FROM_YEAR = 2018;
+export const GAP_WINDOW_YEARS = 5;
+export const YEARS_MIN_RECORDS = 10;
+export const YEARS_FALLBACK = 6;
+/** The design's figures each value is printed beside (spec sec-design-crosscheck). */
+export const DESIGN_FIGURES = {
+  yearsToConstruction: [5, 7],
+  ownShare: { own: 815, homes: 5835 },
+  stateMoneyShare: { withState: 18, awards: 31 },
+  firstTry: { first: 33, decided: 55 },
+  largestCityBacked: 256,
+  medianAwardHomes: 94
+} as const;
+/** The three loan evaluations read for what a gap loan's amount includes (t1-s1). */
+export const GAP_LOAN_READING: {
+  includesEarlier: boolean;
+  evaluations: { project: string; file: string; page: string; quote: string }[];
+};
+export interface BondAward { record: AffordableRecord; year: number; day: Day | null; firstTry: boolean }
+/** New buildings' latest awarded CLOSING_POOL application, its year in [2018, asOf's year]. */
+export function bondAwards(records: AffordableRecord[], asOf: Day): BondAward[];
+/** The year of a round id '&lt;programme&gt;-&lt;year&gt;-r&lt;n&gt;' (r0 allowed); null when malformed. */
+export function roundYear(round: string): number | null;
+/** Throws naming the record (sec-design-crosscheck); returns, by programme, the applications before the file's first round. */
+export function checkApplications(records: AffordableRecord[], rounds: RoundsFile): Record&lt;string, number&gt;;
+export function closingDaysOf(records: AffordableRecord[]): { days: number[]; negative: number };
+export function phaseGapsOf(records: AffordableRecord[]): { days: number[]; byPermit: number; byStart: number };
+/** C1. */
+export function fitAffordable(records: AffordableRecord[], spells: Spell[], rounds: RoundsFile, ctx: { asOf: Day; fixture: boolean }): AffordableModel;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Read three projects' MOHCD loan evaluations in the run's records folder, <code>/Users/mindlace/.supersonic/superconductor/-Users-mindlace-Projects-sfhousing/funding-rounds/evidence/downloads/city/loaneval-*/</code> (for example <code>loaneval-1939-market/prelim-gap-eval-2023.pdf</code>), each with a gap loan after a predevelopment or acquisition loan. For each, note the page and the sentence that says whether the gap loan's amount includes the earlier City loans, and (for Q3) whether a final gap loan restates a preliminary one. Write the finding as <code>GAP_LOAN_READING</code> with the three citations. The figures are read at the documents, never inferred.</li>
+      <li id="t1-s2"><input type="checkbox"> Write the failing tests in <code>affordable-fit.test.ts</code>. <code>ASOF = 20742</code>; <code>live = { asOf: ASOF, fixture: false }</code>; <code>recent()</code> is <code>miniAffordableRecords()</code> with record 4's loan replaced by <code>{ kind: 'finalGap', day: ASOF - 400, dollars: 9_000_000 }</code>.
+        <pre><code data-lang="ts">it('pairs each bond award with its construction start', () => {
+  const m = fitAffordable(recent(), [], miniRoundsFile(), live);
+  expect(m.closingDays.days).toEqual([50, 50]);
+  expect(m.closingDays.provenance.n).toBe(2);
+});
+it('leaves a negative closing lag out and counts it', () => {
+  // record 3 starts on 19000, before its award on 19050
+  expect(closingDaysOf(withStart(recent(), 'AFF:F-3', 19000))).toEqual({ days: [50], negative: 1 });
+});
+it('divides total loan dollars by total homes', () => {
+  const m = fitAffordable(recent(), [], miniRoundsFile(), live);
+  expect(m.predevelopmentPerHome.dollars).toBeCloseTo(2_000_000 / 60, 6);
+  // record 2's loan, and the call's 4,000,000 for record 1's site, which has no acquisition loan
+  expect(m.acquisitionPerHome.dollars).toBeCloseTo(8_000_000 / 120, 6);
+  expect(m.gapPerHome.dollars).toBe(150_000);
+  expect(m.gapPerHome.provenance.n).toBe(1);
+});
+it('takes 6 years at tier 1 with 9 records and the median with 10', () => {
+  const nine = fitAffordable(timed(9), [], miniRoundsFile(), live).yearsToConstruction;
+  expect(nine.years).toBe(6);
+  expect(nine.provenance.tier).toBe(1);
+  const ten = fitAffordable(timed(10), [], miniRoundsFile(), live).yearsToConstruction;
+  expect(ten.years).toBeCloseTo(2200 / (12 * MONTH_DAYS), 9);
+});
+it('bounds a call by its smallest selected site and the largest City-backed new building', () => {
+  // record 2 holds 120 homes; record 3, own, holds 300 and is not City-backed
+  const m = fitAffordable(withHomes(recent(), { 'AFF:F-2': 120, 'AFF:F-3': 300 }), [], miniRoundsFile(), live);
+  expect([m.call.minHomes, m.call.maxHomes]).toEqual([60, 120]);
+});
+it("counts sponsors' own buildings awarded since 2018", () => {
+  const m = fitAffordable(recent(), [], miniRoundsFile(), live);
+  expect(m.own.homes).toEqual([60]);
+  expect(m.own.perYear).toBeCloseTo(1 / 9, 12);
+});
+it('measures the phase gap by permit days where every record of the site has one, else by starts', () => {
+  const g = phaseGapsOf(sites());
+  expect(g).toEqual({ days: [300, 600, 300], byPermit: 2, byStart: 1 });
+});
+it('the fixture flag sets every tier to 4 and every label to start "Fixture"', () => {
+  const m = fitAffordable(recent(), [], miniRoundsFile(), { asOf: ASOF, fixture: true });
+  for (const p of provenancesOf(m)) {
+    expect(p.tier).toBe(4);
+    expect(p.label.startsWith('Fixture')).toBe(true);
+  }
+});
+it('throws naming the field when nothing is there to count', () => {
+  expect(() => fitAffordable(withoutLoans(recent(), 'predevelopment'), [], miniRoundsFile(), live)).toThrow(/predevelopmentPerHome/);
+  expect(() => fitAffordable(recent(), [], withCallRecord(miniRoundsFile(), null), live)).toThrow(/call\.minHomes/);
+});</code></pre>
+        Cross-check tests, each adding one application to record 3 with <code>withApplication(recent(), 'AFF:F-3', app)</code>:
+        <pre><code data-lang="ts">it('throws on an unknown programme, naming the record', () => {
+  expect(() => checkApplications(withApplication(recent(), 'AFF:F-3', app('state-nope', 'state-nope-2023-r1')), miniRoundsFile())).toThrow(/AFF:F-3.*state-nope/);
+});
+it('throws on a round the file lacks in a year it covers', () => {
+  expect(() => checkApplications(withApplication(recent(), 'AFF:F-3', app('federal-tax-credits', 'federal-tax-credits-2023-r2')), miniRoundsFile())).toThrow(/AFF:F-3.*federal-tax-credits-2023-r2/);
+});
+it('keeps a 2019 bond award before the first round and counts it', () => {
+  const rs = withAward(recent(), 'AFF:F-6', 'federal-tax-credits-2019-r0', 18000, 18100);
+  expect(checkApplications(rs, miniRoundsFile())).toEqual({ 'federal-tax-credits': 1 });
+  expect(closingDaysOf(rs).days).toContain(100);
+});
+it('checks a State credit application against the bond rounds', () => {
+  const ok = app('state-tax-credits', 'federal-tax-credits-2023-r1');
+  const bad = app('state-tax-credits', 'federal-tax-credits-2023-r9');
+  expect(() => checkApplications(withApplication(recent(), 'AFF:F-3', ok), miniRoundsFile())).not.toThrow();
+  expect(() => checkApplications(withApplication(recent(), 'AFF:F-3', bad), miniRoundsFile())).toThrow(/AFF:F-3/);
+});
+it('passes an other: application and throws on a malformed round', () => {
+  expect(() => checkApplications(withApplication(recent(), 'AFF:F-3', app('other:HUD Section 202', '2019')), miniRoundsFile())).not.toThrow();
+  expect(() => checkApplications(withApplication(recent(), 'AFF:F-3', app('federal-tax-credits', 'federal-tax-credits-2023')), miniRoundsFile())).toThrow(/AFF:F-3/);
+});
+it('counts a record awarded twice once, at its latest award, and a day-less award by its round', () => {
+  const twice = withAward(recent(), 'AFF:F-4', 'federal-tax-credits-2022-r2', 19050, 19500);
+  expect(bondAwards(twice, ASOF).filter((a) =&gt; a.record.id === 'AFF:F-4').map((a) =&gt; a.year)).toEqual([2023]);
+  const dayless = withAwardDay(recent(), 'AFF:F-3', null);
+  expect(bondAwards(dayless, ASOF).find((a) =&gt; a.record.id === 'AFF:F-3')!.year).toBe(2022);
+});</code></pre>
+        The helpers (<code>withStart</code>, <code>timed(n)</code>: <code>n</code> records acquired on 18000 and started on 18000 + 400·(k + 1); <code>withHomes</code>, <code>sites()</code>: site A, three records with permits on 19000, 19300 and 19900; site B, two records with starts on 19500 and 19800, one of them with no permit, and a third with neither; <code>withoutLoans</code>, <code>withCallRecord</code>, <code>app</code>, <code>withApplication</code>, <code>withAward</code>, <code>withAwardDay</code>, <code>provenancesOf</code>, which walks the model for every object with a <code>tier</code>) live in the test file.</li>
+      <li id="t1-s3"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/affordable-fit.test.ts</code></pre>
+        Expected: FAIL, "not implemented: fitAffordable" and the missing exports.</li>
+      <li id="t1-s4"><input type="checkbox"> Implement the Produces block in <code>affordable-fit.ts</code>. <code>fitAffordable</code> calls <code>checkApplications</code> first. Rules: builder's calls 3 to 9, 17 and 19; <code>own.perYear</code> is the own records among <code>bondAwards</code> over (asOf's year − 2018 + 1); <code>call.minHomes</code> the fewest homes among the records named by the City calls' sites; each per-home value the sum of dollars over the sum of homes, its provenance giving the records counted and the window of the loan days. A programme that rides is checked against the rounds of the one it rides on; a round's year is compared with the year of the earliest <code>awarded</code> day of that programme's rounds. Every provenance passes through one <code>fixtureProvenance(p)</code> under <code>ctx.fixture</code>: tier 4, label <code>FIXTURE_LABEL + label</code>. <code>yearsToConstruction</code>'s fallback cites "SF Planning, Affordable Housing Sites Analysis and Strategies, December 2025, pp. 17, 18, 36" (the design's quote, sec-model).</li>
+      <li id="t1-s5"><input type="checkbox"> <strong>Held on Q3.</strong> The gap part per record: its gap loans in the window as Q3's ruling says, plus its predevelopment and acquisition loans when <code>GAP_LOAN_READING.includesEarlier</code> is false; the provenance names the reading and the three projects. Until ruled, implement only the case the test exercises (one gap loan) and leave the operator's ledger a note.</li>
+      <li id="t1-s6"><input type="checkbox"> Run the tests and see them pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/affordable-fit.test.ts</code></pre>
+      </li>
+      <li id="t1-s7"><input type="checkbox"> In <code>affordable-contracts.test.ts</code>, delete the <code>expect(() =&gt; fitAffordable(...)).toThrow('not implemented: fitAffordable')</code> statement (lines 160-162) and nothing else. If <code>project-records</code> has already removed its own assertion there and the <code>it('the stubs throw')</code> is left with no <code>expect</code>, delete that empty <code>it</code> as well. List the edit in the unit's report. Then run:
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/affordable-contracts.test.ts</code></pre>
+        Expected: PASS.</li>
+      <li id="t1-s8"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/affordable-fit.ts pipeline/test/fzp-cal/affordable-fit.test.ts pipeline/test/fzp-cal/affordable-contracts.test.ts
+git commit -m "feat(affordable-fit): fit the records' values and cross-check the applications"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The affordable stage tables</h2>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/affordable-fit.ts</code>; <code>pipeline/lib/fzp-cal/affordable.ts</code> (export <code>cohortSpells</code>; export the private <code>medianMonths</code>, <code>affordable.ts:150</code>)</li>
+      <li>Create: <code>pipeline/test/fzp-cal/affordable-cohort-spells.test.ts</code>; tests appended to <code>affordable-fit.test.ts</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: <code>ajSweep</code>, <code>ajTable</code>, <code>tableMonths</code>, <code>OUTCOMES</code> (<code>aalen-johansen.ts</code>); <code>tailFit</code>, <code>rejects</code> (<code>tail.ts</code>); <code>LIVE_CAL</code> (<code>config.ts:7</code>); <code>pathwayStages</code>, <code>EXIT_ORDER</code> (<code>src/lib/timelapse/types.ts</code>); <code>inCohort</code> and the private <code>inWindow</code> (<code>affordable.ts:32,50</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// affordable.ts
+/** The spells of histories in the window and the cohort, joined on Spell.projectId (as fundedStages' affordable group). */
+export function cohortSpells(norm: NormHistory[], spells: Spell[], asOf: Day): Spell[];
+export function medianMonths(c: { d: number[]; advance: number[] }): number | null;
+// affordable-fit.ts
+export const AFFORDABLE_MIN_SPELLS = 30;
+export interface AffordableStageRow {
+  stage: Exclude&lt;Stage, 'complete' | 'permitIssued'&gt;;
+  /** the cohort's spells of the stage by pathway */
+  pathways: Record&lt;Pathway | 'null', number&gt;;
+  fitted: boolean;
+}
+export function affordableTransitions(spells: Spell[], asOf: Day, fixture: boolean): {
+  transitions: AffordableModel['transitions'];
+  stages: AffordableStageRow[];
+};</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests. <code>run(n, stage, pathway)</code> makes <code>n</code> spells, spell k entering on 17000 + k at age 0 and advancing after 45 + 30·k days, project <code>PRJ:A&lt;k&gt;</code>. If the AJ cell rejects this hand set, add censored spells beyond the table, never lower the floor.
+        <pre><code data-lang="ts">it('a stage with 29 streamlined spells is absent; with 30 it has a table', () => {
+  expect(affordableTransitions(run(29, 'filed', 'streamlined'), ASOF, false).transitions.filed).toBeUndefined();
+  const t = affordableTransitions(run(30, 'filed', 'streamlined'), ASOF, false).transitions.filed!;
+  expect(t.months).toBeGreaterThan(0);
+  expect(t.provenance.tier).toBe(0);
+  expect(t.provenance.n).toBe(30);
+});
+it('a cohort spell on another pathway changes no table and is counted by pathway', () => {
+  const base = affordableTransitions(run(30, 'filed', 'streamlined'), ASOF, false);
+  const more = affordableTransitions([...run(30, 'filed', 'streamlined'), ...run(5, 'filed', 'discretionary')], ASOF, false);
+  expect(more.transitions).toEqual(base.transitions);
+  expect(more.stages.find((s) =&gt; s.stage === 'filed')!.pathways).toMatchObject({ streamlined: 30, discretionary: 5 });
+});
+it('fits no table for permitIssued', () => {
+  const r = affordableTransitions(run(40, 'permitIssued', 'streamlined'), ASOF, false);
+  expect('permitIssued' in r.transitions).toBe(false);
+  expect(r.stages.map((s) =&gt; s.stage)).not.toContain('permitIssued');
+});
+it('fitAffordable writes the tables of the spells it is given', () => {
+  const m = fitAffordable(recent(), run(30, 'filed', 'streamlined'), miniRoundsFile(), live);
+  expect(m.transitions.filed).toBeDefined();
+});</code></pre>
+        In <code>affordable-cohort-spells.test.ts</code>: on the <code>fundedStages</code> fixtures of <code>affordable.test.ts</code> (restated locally), <code>cohortSpells(norm, spells, asOf)</code> holds exactly the spells whose history <code>fundedStages</code> puts in the <code>affordable</code> group.</li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/affordable-fit.test.ts pipeline/test/fzp-cal/affordable-cohort-spells.test.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement <code>cohortSpells</code>, export <code>medianMonths</code>, and <code>affordableTransitions</code> by builder's call 2: per stage of <code>pathwayStages('streamlined')</code> but <code>permitIssued</code> and <code>complete</code>, the cohort's <code>streamlined</code> spells; a table when there are at least 30 and the cell passes <code>nEventsMin</code> and <code>rejects</code>. The <code>Transition</code> keeps the exit reasons the cell observed, each tail exit at 0 when absent, as <code>buildTransition</code> does (<code>transitions.ts:178-203</code>); provenance tier 0, label "SF Planning &amp; permit records &lt;first year&gt;–&lt;asOf year&gt;, 100% affordable projects, streamlined (tier 0)", sources <code>datasf('planningProjects')</code> and <code>datasf('permits')</code>, method naming the Aalen–Johansen estimator, n and events; tail provenance tier 2 as <code>tailProv</code> words it (<code>transitions.ts:205-221</code>). <code>fitAffordable</code> calls it on its <code>spells</code>.</li>
+      <li id="t2-s4"><input type="checkbox"> Run the tests and see them pass (same command as <code>t2-s2</code>).</li>
+      <li id="t2-s5"><input type="checkbox"> <strong>Held on Q5.</strong> The <code>construction</code> stage: as Q5's ruling says. Until ruled, <code>affordableTransitions</code> fits no <code>construction</code> table and its row says <code>fitted: false</code>.</li>
+      <li id="t2-s6"><input type="checkbox"> <strong>Held on Q2</strong>, as to anything beyond the report's stage line (Task 7).</li>
+      <li id="t2-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/affordable-fit.ts pipeline/lib/fzp-cal/affordable.ts pipeline/test/fzp-cal/affordable-fit.test.ts pipeline/test/fzp-cal/affordable-cohort-spells.test.ts
+git commit -m "feat(affordable-fit): fit the affordable stage tables on the streamlined pathway"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The funding record's new fields</h2>
+    <ul>
+      <li>Create: <code>pipeline/lib/fzp-cal/funding-record.ts</code>, <code>pipeline/test/fzp-cal/funding-record.test.ts</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: <code>bondAwards</code>, <code>AWARDS_FROM_YEAR</code> (Task 1); <code>CLOSING_POOL</code> (<code>rounds.ts:26</code>); <code>FundingFile</code>, <code>rosterSums</code> (<code>funding-schema.ts:170,463</code>); <code>FundingRecord</code> (<code>src/lib/timelapse/types.ts:373-390</code>); <code>fundingFile</code>, <code>AS_OF</code> (<code>pipeline/test/fzp-cal/mini-cal-input.ts:38,42</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export type FundingRecordFields = Required&lt;Pick&lt;FundingRecord,
+  'awardedHomesPerYear' | 'awardedHomesThreeYearRange' | 'firstTryShare' | 'ownShare' |
+  'stateMoneyShare' | 'pipelineHomes' | 'monthsSiteToConstruction'&gt;&gt; &amp; { provenance: Provenance[] };
+export function fundingRecordFields(
+  records: AffordableRecord[],
+  rounds: RoundsFile,
+  funding: FundingFile,
+  ctx: { asOf: Day; fixture: boolean }
+): FundingRecordFields;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests (ASOF = 20742, a 2026 day: the window is 2018 to 2026, nine years).
+        <pre><code data-lang="ts">it("K1's fields on the mini records", () => {
+  const f = fundingRecordFields(miniAffordableRecords(), miniRoundsFile(), fundingFile, live);
+  expect(f.awardedHomesPerYear).toBeCloseTo(120 / 9, 12);
+  expect(f.awardedHomesThreeYearRange).toEqual([0, 120]);
+  expect(f.firstTryShare).toEqual({ awarded: 2, first: 2 });
+  expect(f.ownShare).toEqual({ homes: 120, own: 60 });
+  expect(f.stateMoneyShare).toEqual({ awards: 1, withState: 0 });
+  expect(f.pipelineHomes).toEqual([{ homes: rosterSums(fundingFile.roster!).homes, asOf: fundingFile.roster!.asOf }]);
+  const [a, b] = [1100 / MONTH_DAYS, 2500 / MONTH_DAYS];
+  expect(f.monthsSiteToConstruction.low).toBeCloseTo(a + 0.1 * (b - a), 9);
+  expect(f.monthsSiteToConstruction.high).toBeCloseTo(a + 0.9 * (b - a), 9);
+});
+it('the three-year range on a window of four years', () => {
+  // awards of 60 in 2018, 30 in 2019 and 90 in 2021; asOf 2021-06-30
+  const f = fundingRecordFields(fourYears(), miniRoundsFile(), fundingFile, { asOf: day('2021-06-30'), fixture: false });
+  expect(f.awardedHomesPerYear).toBe(45);
+  expect(f.awardedHomesThreeYearRange).toEqual([90, 120]);
+});
+it('counts an other: award as State money and the State credits not', () => {
+  const f = fundingRecordFields(withAwards('AFF:F-4', ['other:HUD Section 202']), miniRoundsFile(), fundingFile, live);
+  expect(f.stateMoneyShare).toEqual({ awards: 1, withState: 1 });
+  const g = fundingRecordFields(withAwards('AFF:F-4', ['state-tax-credits']), miniRoundsFile(), fundingFile, live);
+  expect(g.stateMoneyShare).toEqual({ awards: 1, withState: 0 });
+});
+it('counts a 2019 award before the first round in homes a year', () => {
+  const f = fundingRecordFields(withEarlyAward(), miniRoundsFile(), fundingFile, live);
+  expect(f.awardedHomesPerYear).toBeCloseTo(180 / 9, 12);
+});
+it('writes no roster count without a roster, and every tier 4 under the fixture flag', () => {
+  expect(fundingRecordFields(miniAffordableRecords(), miniRoundsFile(), { ...fundingFile, roster: undefined }, live).pipelineHomes).toEqual([]);
+  const f = fundingRecordFields(miniAffordableRecords(), miniRoundsFile(), fundingFile, { asOf: ASOF, fixture: true });
+  expect(f.provenance.every((p) =&gt; p.tier === 4 &amp;&amp; p.label.startsWith('Fixture'))).toBe(true);
+});
+it('throws naming the field with no acquired-and-start pair', () => {
+  expect(() =&gt; fundingRecordFields(withoutStarts(), miniRoundsFile(), fundingFile, live)).toThrow(/monthsSiteToConstruction/);
+});</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/funding-record.test.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Implement <code>fundingRecordFields</code>: every count over <code>bondAwards(records, ctx.asOf)</code> (builder's calls 3 to 6, 9, 13); the range over every run of three consecutive years in [2018, asOf's year], a year with no award at 0; one provenance per field, tier 0 for counts from the records, tier 1 for the roster's count (its own tier, <code>funding-schema.ts:163</code>), each giving n and window; under <code>ctx.fixture</code> tier 4 and <code>FIXTURE_LABEL</code>.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the tests and see them pass (same command).</li>
+      <li id="t3-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/funding-record.ts pipeline/test/fzp-cal/funding-record.test.ts
+git commit -m "feat(affordable-fit): compute the funding record's new fields"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Wire the model, the rounds and the record into calibrate</h2>
+    <p>Delivers row C1</p>
+    <p>Delivers row K1</p>
+    <p><code>affordable</code> and <code>rounds</code> are written by the calibration's assembly, and <code>FundingRecord</code>'s new fields join the record. The raw inputs reach calibrate in Task 5.</p>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/calibrate.ts</code> (<code>CalInput</code> lines 96-138; <code>calibrate</code> lines 440-481)</li>
+      <li>Create: <code>pipeline/test/fzp-cal/calibrate-affordable.test.ts</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: <code>buildAffordableRecords</code> (<code>pipeline/lib/affordable-records/build.ts:3</code>, R1's shape; stubbed until R1 merges, mocked here); <code>compileRounds</code>, <code>ROUNDS_JSON</code>, <code>ACCEPTED</code>, <code>AcceptedCase</code> (<code>rounds.ts:33,39,465</code>); <code>parseRoundsFile</code> (<code>rounds-schema.ts:258</code>); <code>parseCtcacCsv</code> (<code>pipeline/sources/ctcac.ts:188</code>); <code>cohortSpells</code> (Task 2); <code>fitAffordable</code> (Task 1); <code>fundingRecordFields</code> (Task 3); <code>sameRuns</code> (<code>pipeline/steps/calibration.ts:143</code>); <code>FIXTURE_RECORD</code> (<code>ctcac.ts:203</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// CalInput, after ctcacAwards
+/** R1's raw sources; with `rounds`, the affordable model and the rounds are written. */
+affordableRaw?: AffordableRaw;
+/** R2: the rounds file, the CTCAC transcription text of the same kind and its accepted cases. */
+rounds?: { file: RoundsFile; ctcac: string; accepted: readonly AcceptedCase[] };</code></pre>
+        and <code>calibration.affordable</code>, <code>calibration.rounds</code> after <code>bonus</code> in key order (<code>src/lib/timelapse/types.ts:128-130</code>).</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests. <code>vi.mock('../../lib/affordable-records/build', () =&gt; ({ buildAffordableRecords: vi.fn() }))</code>, its implementation returning <code>{ records: wiringRecords(), report: EMPTY_REPORT }</code>, where <code>wiringRecords()</code> is <code>miniAffordableRecords()</code> with record 4's loan a <code>finalGap</code> on <code>AS_OF - 400</code>, and the rounds file is <code>ROUNDS_JSON.fixture</code> parsed, its first City call's first site's <code>record</code> set to <code>'AFF:F-1'</code>. <code>withAffordable = { ...miniCalInput(parcels), affordableRaw: EMPTY_RAW, rounds: { file, ctcac: fixtureCsv, accepted: ACCEPTED.fixture } }</code>.
+        <pre><code data-lang="ts">it('writes affordable and rounds together, last, and the calibration parses', async () => {
+  const out = await calibrate(withAffordable, FIXTURE_CAL);
+  expect(Object.keys(JSON.parse(out.json)).slice(-2)).toEqual(['affordable', 'rounds']);
+  const c = parseCalibration(JSON.parse(out.json));
+  expect(c.affordable!.call.minHomes).toBe(60);
+  expect(c.rounds!.programmes.map((p) =&gt; p.pool)).toContain('federal-tax-credits');
+});
+it('writes neither without the records and the rounds file', async () => {
+  const out = await calibrate(miniCalInput(parcels), FIXTURE_CAL);
+  expect('affordable' in out.calibration || 'rounds' in out.calibration).toBe(false);
+});
+it('throws when one comes without the other', async () => {
+  await expect(calibrate({ ...withAffordable, rounds: undefined }, FIXTURE_CAL)).rejects.toThrow(/together/);
+});
+it("merges K1's fields into a new record and leaves FIXTURE_RECORD as it was", async () =&gt; {
+  const before = JSON.stringify(FIXTURE_RECORD);
+  const out = await calibrate({ ...withAffordable, datasetVersion: 'fixture-0' }, FIXTURE_CAL);
+  const r = out.calibration.baselineFunding!.check.record!;
+  expect(r.federalHomesPerYear).toBe(25);
+  expect(r.awardedHomesPerYear).toBeDefined();
+  expect(r.provenance.length).toBeGreaterThan(FIXTURE_RECORD.provenance.length);
+  expect(JSON.stringify(FIXTURE_RECORD)).toBe(before);
+});
+it('two runs are byte-identical', async () =&gt; {
+  const [a, b] = [await calibrate(withAffordable, FIXTURE_CAL), await calibrate(withAffordable, FIXTURE_CAL)];
+  expect(sameRuns(a, b)).toEqual([]);
+});</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/calibrate-affordable.test.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement in <code>calibrate</code> (builder's calls 10 to 12): with both inputs, after <code>baselineFunding</code> (line 447), call <code>buildAffordableRecords(input.affordableRaw, { asOf, fixture })</code>, <code>compileRounds(file, bf.baselineFunding.pools, parseCtcacCsv(ctcac), { asOf, fixture }, accepted)</code>, <code>fitAffordable(records, cohortSpells(p.norm, spells, asOf), file, { asOf, fixture })</code>, and replace the record with <code>{ ...record, ...fields, provenance: [...record.provenance, ...fields.provenance] }</code> when <code>record</code> is defined. Keep the records, the report and the compiled rounds in local variables for Task 7.</li>
+      <li id="t4-s4"><input type="checkbox"> Run the new tests and the existing calibrate tests, and the types.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/calibrate-affordable.test.ts pipeline/test/fzp-cal/calibrate.test.ts
+npm run check</code></pre>
+        Expected: PASS; <code>calibrate.test.ts</code> unchanged and passing (its input has neither field).</li>
+      <li id="t4-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/calibrate.ts pipeline/test/fzp-cal/calibrate-affordable.test.ts
+git commit -m "feat(affordable-fit): write the affordable model and the rounds in the calibration"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The calibration step reads the records' sources and the rounds file (consumes R1)</h2>
+    <p>Delivers row C1</p>
+    <p>Delivers row K1</p>
+    <aside data-kind="warning"><strong>Depends on R1</strong> Steps <code>t5-s4</code> to <code>t5-s7</code> start only after <code>project-records</code> has merged, and are held on Q4. Steps <code>t5-s1</code> to <code>t5-s3</code> do not depend on R1. If R1 has not merged when Task 4 is done, run Tasks 6 and 7 first.</aside>
+    <ul>
+      <li>Modify: <code>pipeline/steps/calibration.ts</code> (<code>writeCalibration</code>, lines 199-273)</li>
+      <li>Create: <code>pipeline/test/fzp-cal/calibration-step-affordable.test.ts</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: <code>ROUNDS_JSON</code>, <code>ACCEPTED</code> (<code>rounds.ts:33,39</code>); <code>parseRoundsFile</code>; <code>CTCAC_AWARDS_CSV</code> (<code>pipeline/sources/ctcac.ts:21</code>); <code>readRows</code> (<code>pipeline/steps/projects.ts</code>, as used at <code>calibration.ts:235</code>); R1's source ids for the two City lists and its transcriptions' paths (from its merged code); the mini sources and lock as <code>calibration-step.test.ts:36-40</code> builds them.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv */
+export const FIXTURE_CTCAC_CSV: string;
+/** The rounds file, the CTCAC text and the accepted cases of one kind. */
+export function readRoundsInput(kind: 'live' | 'fixture'): NonNullable&lt;CalInput['rounds']&gt;;
+/** R1's raw sources of one kind (Q4 decides `projects`). */
+export function readAffordableRaw(o: {
+  lock: Lock; rawDir: string; byName: boolean; kind: 'live' | 'fixture'; projects: InFlightProject[];
+}): AffordableRaw;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing test for <code>readRoundsInput</code>: <code>'fixture'</code> gives the parse of <code>ROUNDS_JSON.fixture</code>, the text of <code>FIXTURE_CTCAC_CSV</code> and <code>ACCEPTED.fixture</code>; <code>'live'</code> gives <code>ROUNDS_JSON.live</code>, <code>CTCAC_AWARDS_CSV</code>'s text and <code>ACCEPTED.live</code>.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/calibration-step-affordable.test.ts</code></pre>
+        Expected: FAIL.</li>
+      <li id="t5-s2"><input type="checkbox"> Implement <code>FIXTURE_CTCAC_CSV</code> and <code>readRoundsInput</code> (a JSON syntax error is a <code>BuildError</code> naming the path, as <code>readFundingFile</code> does, <code>calibration.ts:159-167</code>).</li>
+      <li id="t5-s3"><input type="checkbox"> Run the test and see it pass; commit.
+        <pre><code data-lang="sh">git add pipeline/steps/calibration.ts pipeline/test/fzp-cal/calibration-step-affordable.test.ts
+git commit -m "feat(affordable-fit): read the rounds file and its CTCAC rows by kind"</code></pre>
+      </li>
+      <li id="t5-s4"><input type="checkbox"> <strong>Held on Q4; needs R1 merged.</strong> Write the failing test: <code>writeCalibration</code> on the mini sources (as <code>calibration-step.test.ts</code> calls it) writes a <code>calibration.json</code> with <code>affordable</code> and <code>rounds</code>; a lock missing one of R1's City lists fails with a <code>BuildError</code> naming it, worded as the MOHCD check is (<code>calibration.ts:232-234</code>).</li>
+      <li id="t5-s5"><input type="checkbox"> <strong>Held on Q4; needs R1 merged.</strong> Implement <code>readAffordableRaw</code> with R1's names, <code>kind</code> from <code>o.cal.name</code> (builder's call 11), the CTCAC text of the same kind as <code>stateWorkbook</code>; pass <code>affordableRaw</code> and <code>rounds: readRoundsInput(kind)</code> into <code>input</code> (line 255).</li>
+      <li id="t5-s6"><input type="checkbox"> Run the step tests.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/calibration-step-affordable.test.ts pipeline/test/fzp-cal/calibration-step.test.ts</code></pre>
+        Expected: PASS.</li>
+      <li id="t5-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/steps/calibration.ts pipeline/test/fzp-cal/calibration-step-affordable.test.ts
+git commit -m "feat(affordable-fit): read the affordable records' sources into the calibration"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Stop writing affordableRoutes</h2>
+    <p>The compile stops writing the key and the pipeline's code that computed and checked it goes. The key stays in the type, optional, until <code>closing</code> (<code>src/lib/timelapse/types.ts:100</code>, untouched).</p>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/calibrate.ts</code> (lines 43, 441-444, 474, 530-531, 551-552, 607-608); <code>pipeline/lib/fzp-cal/affordable.ts</code> (lines 1-5, 59-122, 322-327: <code>affordableRoutes</code>, <code>routesWarning</code>, <code>AffordableReport.routes</code>); <code>pipeline/lib/fzp-cal/report.ts</code> (lines 180, 671, 950-981: the routes line, <code>requireFunded</code>'s routes, the index entry, section 12's heading); <code>pipeline/lib/fzp-cal/invariants.ts</code> (lines 70-73, 136-148)</li>
+      <li>Least edits, each listed in the unit's report: <code>pipeline/test/fzp-cal/calibrate.test.ts</code> (76, 155-156, 182-183, 365-376, 431-438, 443-452, 472, 486); <code>pipeline/test/fzp-cal/affordable.test.ts</code> (the <code>affordableRoutes</code> and <code>routesWarning</code> blocks, 96-178, and their imports); <code>pipeline/test/fzp-cal/calibration-invariants.test.ts</code> (231-243, 333-347, 363)</li>
+      <li>Test: <code>pipeline/test/fzp-cal/calibrate-affordable.test.ts</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: Task 4's calibrate.</li>
+      <li>Produces: <code>REPORT_SECTIONS[11] === '## 12. Publicly funded housing: stages and baseline funding'</code>; <code>fundingOutcomes(cal, live)</code> with no routes clause, its detail <code>'no baselineFunding'</code> when the key is absent.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests in <code>calibrate-affordable.test.ts</code>:
+        <pre><code data-lang="ts">it('the assembled calibration parses, has affordable and rounds, and has no affordableRoutes', async () =&gt; {
+  const out = await calibrate(withAffordable, FIXTURE_CAL);
+  const c = parseCalibration(JSON.parse(out.json));
+  expect(c.affordable).toBeDefined();
+  expect(c.rounds).toBeDefined();
+  expect('affordableRoutes' in c).toBe(false);
+  expect(out.reportMd).not.toContain('affordableRoutes');
+  expect(out.warnings.some((w) =&gt; w.startsWith('affordableRoutes:'))).toBe(false);
+});</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run it and see it fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/calibrate-affordable.test.ts</code></pre>
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Remove the routes from the four modules (builder's call 14 for the two counts). <code>pathwayForNew</code> is still written (<code>calibrate.ts:468</code>). <code>fundedStages</code> and <code>siteChoice</code> stay: they report, they do not compute the routes.</li>
+      <li id="t6-s4"><input type="checkbox"> Restate the existing tests with the least edit that states the new rule: drop <code>'affordableRoutes'</code> from the key list and the two counts from the count list; section 12's new heading where it is quoted; delete the tests of the routes fallback, its warning and its index entry; in <code>calibration-invariants.test.ts</code> the detail is <code>FIXTURE_FUNDING</code> alone on both profiles, the "tier 4 routes are not the warned fallback" test is deleted, and the absent-keys detail is <code>'no baselineFunding'</code>. The section-12 assertion <code>toContain('fallback')</code> (<code>calibrate.test.ts</code> line 457) is restated only if its match came from the routes line. Change nothing else in these files.</li>
+      <li id="t6-s5"><input type="checkbox"> Run the affected tests and the types.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/calibrate-affordable.test.ts pipeline/test/fzp-cal/calibrate.test.ts pipeline/test/fzp-cal/affordable.test.ts pipeline/test/fzp-cal/calibration-invariants.test.ts
+npm run check</code></pre>
+        Expected: PASS. <code>calibration-invariants.test.ts</code> builds the fixture (it needs tippecanoe only for tiles, <code>calibration-invariants.test.ts:40</code>).</li>
+      <li id="t6-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal pipeline/test/fzp-cal
+git commit -m "refactor(affordable-fit): stop computing and checking affordableRoutes"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The report's three sections and the new provenances</h2>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/report.ts</code> (<code>ReportInput</code> 68-122, <code>provenanceIndex</code> 644-685, <code>calibrationReport</code> 1167-1196); <code>pipeline/lib/fzp-cal/affordable-fit.ts</code>; <code>pipeline/lib/fzp-cal/calibrate.ts</code> (the report input, lines 574-617)</li>
+      <li>Create: <code>pipeline/test/fzp-cal/affordable-report.test.ts</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: <code>roundsReport</code>, <code>ctcacCheck</code> (<code>rounds.ts:182,778</code>; the heading is this unit's to add, <code>rounds.ts:773-777</code>); <code>affordableTransitions</code>, <code>closingDaysOf</code>, <code>phaseGapsOf</code>, <code>checkApplications</code>, <code>bondAwards</code>, <code>DESIGN_FIGURES</code>, <code>GAP_LOAN_READING</code> (Tasks 1-2); <code>medianMonths</code>, <code>ajCurve</code>; <code>num</code>, <code>share</code> (<code>num.ts</code>); R1's report printer (name from R1's merged code, Q4).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// report.ts
+export const AFFORDABLE_SECTIONS = {
+  records: '## 21. Affordable project records',
+  rounds: '## 22. Rounds and City calls',
+  fit: '## 23. The affordable model and the funding record'
+} as const;
+// ReportInput, after `extra`
+affordableFit?: AffordableFitReportInput;
+// affordable-fit.ts
+export interface AffordableFitReportInput {
+  records: AffordableRecord[];
+  recordsReport: AffordableRecordsReport;
+  spells: Spell[];            // the cohort's
+  file: RoundsFile;
+  rounds: RoundsModel;
+  ctcac: CtcacAward[];
+  accepted: readonly AcceptedCase[];
+  model: AffordableModel;
+  record: FundingRecordFields | undefined;
+  ctx: { asOf: Day; fixture: boolean };
+}
+export function affordableFitReport(x: AffordableFitReportInput): string[];</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests on <code>affordableFitReport</code> with Task 1's records and on the calibrate output of Task 4's input:
+        <pre><code data-lang="ts">it('the report holds the rounds section and its own, after section 20', async () =&gt; {
+  const md = (await calibrate(withAffordable, FIXTURE_CAL)).reportMd;
+  expect(md).toContain(`\n${AFFORDABLE_SECTIONS.rounds}\n`);
+  expect(md).toContain(`\n${AFFORDABLE_SECTIONS.fit}\n`);
+  expect(md.indexOf(AFFORDABLE_SECTIONS.rounds)).toBeLessThan(md.indexOf(AFFORDABLE_SECTIONS.fit));
+});
+it('prints by stage the cohort spells on each pathway, and a stage under 30 as absent', () =&gt; {
+  const lines = affordableFitReport(reportInput({ spells: run(29, 'filed', 'streamlined') }));
+  expect(lines.join('\n')).toMatch(/\| filed \| 0 \| 29 \| 0 \| 0 \| absent: under 30 streamlined spells/);
+});
+it('prints closingDays with the negatives left out and the permit-to-start months beside it', () =&gt; {
+  const text = affordableFitReport(reportInput({})).join('\n');
+  expect(text).toContain('closingDays: 2 lags');
+  expect(text).toContain('0 negative left out');
+  expect(text).toContain('permit to construction start');
+});
+it('prints the applications before the file’s first round, by programme', () =&gt; {
+  expect(affordableFitReport(reportInput({ early: true })).join('\n')).toContain('federal-tax-credits: 1');
+});
+it('prints each value beside the design figure on a live build only', () =&gt; {
+  const live = affordableFitReport(reportInput({ fixture: false })).join('\n');
+  expect(live).toContain('815 of 5835');
+  expect(live).toContain('18 of 31');
+  expect(live).toContain('33 of 55');
+  expect(live).toContain('256');
+  expect(live).toContain('94');
+  expect(live).toContain('five to seven');
+  expect(affordableFitReport(reportInput({ fixture: true })).join('\n')).not.toContain('815 of 5835');
+});
+it('indexes the affordable and rounds provenances in section 8', async () =&gt; {
+  const md = (await calibrate(withAffordable, FIXTURE_CAL)).reportMd;
+  expect(md).toContain('| affordable.closingDays.provenance | 4 |');
+  expect(md).toContain('| rounds.programmes[0].provenance | 4 |');
+});</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/affordable-report.test.ts</code></pre>
+      </li>
+      <li id="t7-s3"><input type="checkbox"> Implement (builder's calls 15 and 18): section 22 is the heading, a blank line and <code>roundsReport(file, rounds, ctx, ctcacCheck(file, ctcac, accepted))</code>; section 23 is <code>affordableFitReport</code>: the stage table (stage, the four pathway counts, the table's n and tier or "absent: under 30 streamlined spells, reads the market's", MOHCD's recorded median months); <code>closingDays</code> (count, negatives left out, median) with the cohort's <code>permitIssued</code> spells' median months beside it; each per-home value with its records and window, and the gap-loan reading; <code>yearsToConstruction</code>; <code>call</code>; <code>own</code>; the phase gaps by kind; the early applications by programme; K1's fields; on a live build each beside its <code>DESIGN_FIGURES</code> entry, " (differs)" appended where they differ. <code>provenanceIndex</code> adds every <code>affordable.*</code> provenance (the tables' and tails' included), <code>rounds.programmes[i].provenance</code> and <code>rounds.settings.list[i].provenance</code>. Calibrate passes <code>affordableFit</code> when it wrote <code>affordable</code>.</li>
+      <li id="t7-s4"><input type="checkbox"> <strong>Needs R1 merged; the printer's name is Q4's.</strong> Section 21: the heading, a blank line and R1's printer over <code>recordsReport</code>. Add to <code>affordable-report.test.ts</code>: the calibrate report holds all three sections in order 21, 22, 23.</li>
+      <li id="t7-s5"><input type="checkbox"> Run the report tests and the calibrate tests.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/affordable-report.test.ts pipeline/test/fzp-cal/calibrate-affordable.test.ts pipeline/test/fzp-cal/calibrate.test.ts</code></pre>
+        Expected: PASS; <code>calibrate.test.ts</code>'s report holds no section 21 to 23 (its input has no records).</li>
+      <li id="t7-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal pipeline/test/fzp-cal/affordable-report.test.ts
+git commit -m "feat(affordable-fit): report the records, the rounds and the affordable model"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The site draw (held on Q1)</h2>
+    <aside data-kind="question"><strong>Held</strong> Every step waits for Q1's ruling on where the draw's inputs come from and where the even draw's label lives. The steps below follow the recommendation; a ruling the other way rewrites them.</aside>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/affordable-fit.ts</code>; <code>pipeline/lib/fzp-cal/calibrate.ts</code></li>
+      <li>Create: <code>pipeline/test/fzp-cal/site-draw.test.ts</code></li>
+    </ul>
+    <ul>
+      <li>Consumes: <code>call.minHomes</code>, <code>call.maxHomes</code> (Task 1); the panel's start features and the start model's term order (<code>TERM_ORDER</code>, <code>initiation.ts:54</code>; <code>fitStartResponse</code>'s panel, <code>calibrate.ts:410-422</code>); each lot's largest option within its limit (<code>allowedCount</code>, <code>choiceCtxOf</code>, <code>src/lib/sim/choice/choose</code>); the pipeline's logit (<code>fitLogit</code>, <code>irls.ts:298</code>).</li>
+      <li>Produces (recommended shape): <code>export const SITE_DRAW_MIN_LOTS = 30;</code> <code>export function fitSiteDraw(bought: ParcelId[], admitted: SiteDrawLot[], ctx): AffordableModel['siteDraw'] &amp; { bought: number }</code>.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests: under 30 bought lots the draw is null and the bought count is printed in section 23 with "an even draw"; a lot whose largest in-limit option holds fewer than <code>call.minHomes</code> or more than <code>call.maxHomes</code> homes is not admitted; with 30 or more the terms are the start model's features, with no constant.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/site-draw.test.ts</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Implement <code>fitSiteDraw</code>: bought lots are the lots of records whose origin is <code>call</code>; the logit of "a call bought this lot" over the admitted lots by the pipeline's own fitting code; the intercept dropped.</li>
+      <li id="t8-s3"><input type="checkbox"> Run the tests and see them pass; commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/affordable-fit.ts pipeline/lib/fzp-cal/calibrate.ts pipeline/test/fzp-cal/site-draw.test.ts
+git commit -m "feat(affordable-fit): fit the City calls' site draw"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Regenerate the mini golden and fixture-0 (consumes R1)</h2>
+    <aside data-kind="warning"><strong>Depends on R1</strong> Run on the tree as merged at the time, with <code>project-records</code> merged: the golden is generated, never merged by hand, and <code>e2e/fixtures/data/fixture-0</code> is committed with it (ruling round-records-13).</aside>
+    <ul>
+      <li>Regenerated: <code>pipeline/test/fixtures/mini/golden/</code>, <code>e2e/fixtures/data/fixture-0/</code></li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Regenerate.
+        <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden</code></pre>
+        If the fixture build throws on a value with nothing to count (builder's call 8), stop: the fixture's synthetic sources are <code>project-records</code>'; file a question naming the field.</li>
+      <li id="t9-s2"><input type="checkbox"> Review the diff. Expected to move: <code>golden/scenarios/fzp/calibration.json</code> and fixture-0's (gaining <code>affordable</code> and <code>rounds</code>, losing <code>affordableRoutes</code>, the funding record gaining K1's fields), <code>golden/derived/calibration-report.md</code> (section 12's heading and routes line, sections 21 to 23, the index's new rows), and <code>report.json</code> (the two <code>calibration.affordable.*</code> counts gone). Anything else means a model input moved: stop and find why.
+        <pre><code data-lang="sh">git diff --stat -- pipeline/test/fixtures/mini/golden e2e/fixtures/data/fixture-0</code></pre>
+      </li>
+      <li id="t9-s3"><input type="checkbox"> Run the golden test and the pipeline tests this unit touched.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/golden.test.ts pipeline/test/fzp-cal</code></pre>
+        Expected: PASS.</li>
+      <li id="t9-s4"><input type="checkbox"> Run the server tests that read fixture-0's calibration, and restate any that the new keys break with the least edit, listing each (the cut-over overlay in <code>datasetFetch</code> stays over the fixture's calibration, so tests that read it through the overlay should not move).
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/timelapse/model.rounds.test.ts src/lib/timelapse/model.test.ts src/lib/timelapse/model.parse-new.test.ts src/lib/timelapse/sampler.marginals.test.ts src/lib/fzp/provenance.spec.ts src/lib/sim-page src/lib/about src/lib/data/manifest.spec.ts</code></pre>
+      </li>
+      <li id="t9-s5"><input type="checkbox"> The design figures (builder's call 20): when the shared cache holds the lock's raw files, run a local live build (never upload) and read sections 21 to 23 of <code>pipeline/.cache/derived/&lt;v&gt;/calibration-report.md</code>; for each value printed "(differs)", and for each of R1's and R2's figures the sections print beside a differing count, file a question with both numbers. Without the cache, say so in the report.
+        <pre><code data-lang="sh">npm run pipeline -- build --skip-tiles</code></pre>
+      </li>
+      <li id="t9-s6"><input type="checkbox"> Commit the two directories together.
+        <pre><code data-lang="sh">git add pipeline/test/fixtures/mini/golden e2e/fixtures/data/fixture-0
+git commit -m "test(affordable-fit): regenerate the mini golden and fixture-0"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-self-review">
+    <h2>Self-review</h2>
+    <ul>
+      <li><strong>Spec coverage.</strong> sec-if-c1: Tasks 1, 2, 4, 8. sec-if-k1 (the record's fields): Tasks 3, 4. sec-design-values: Task 1 (closing days, per-home values, years, call, own, phase gap), Task 2 (tables), Task 7 (the checks printed beside). sec-design-draw: Task 8 (held). sec-design-record: Task 3; today's fields kept by builder's call 12. sec-design-crosscheck: Task 1 (throws, early counts), Task 4 (wiring), Task 5 (step, CTCAC text by kind), Task 6 (routes), Task 7 (three sections, figures), fixture tiers in Tasks 1 and 3. sec-files: the File Structure. sec-tests: each spec test maps to a named test (29/30 spells, 9/10 records, siteDraw under 30 (held), the pathway filter, the phase gap, the cross-check five cases, K1 on the mini records and on four years, the fixture flag, the assembled calibration, the three sections).</li>
+      <li><strong>Step scan.</strong> Held steps say what they wait for; no step says "handle" without the rule.</li>
+      <li><strong>Type consistency.</strong> <code>bondAwards(records, asOf)</code>, <code>closingDaysOf</code>, <code>phaseGapsOf</code>, <code>affordableTransitions(spells, asOf, fixture)</code>, <code>fundingRecordFields(records, rounds, funding, ctx)</code>, <code>CalInput.affordableRaw</code> and <code>CalInput.rounds</code> are named the same in every task that uses them.</li>
+      <li><strong>Review Focus.</strong> Each of the five has its test: 1 and 2 in Task 1's last cross-check test and Task 3; 3 in Tasks 1 and 3; 4 in Task 1; 5 in Task 4.</li>
+      <li><strong>Proportion.</strong> Code blocks are signatures and test assertions; the bodies are left to the implementer.</li>
+    </ul>
+  </section>
+
+  <section id="sec-not-examined">
+    <h2>Not examined</h2>
+    <ul>
+      <li>R1's code: <code>project-records</code> has no plan or merged code at this writing; its source ids, transcription paths, report printer and fixture sources are unknown (Q4).</li>
+      <li>The loan evaluations' contents (Task 1 reads them); whether the shared cache holds the live raw files.</li>
+      <li><code>transitions.ts</code> beyond lines 1-520; <code>irls.ts</code> beyond its exports; <code>initiation.ts</code>'s fitting internals; report sections 1 to 11's internals.</li>
+      <li>Which server specs actually read fixture-0's <code>affordableRoutes</code> directly rather than through the overlay (Task 9 runs them).</li>
+      <li><code>docs/dev/</code> pages that describe <code>affordableRoutes</code> (<code>finance-data.md</code>, <code>sim-funding.md</code>): outside this unit's files.</li>
+    </ul>
+  </section>
+</article>
