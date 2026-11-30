@@ -1460,7 +1460,7 @@ export interface FundingRecord {
     <p>Removal is the cut-over's, in <code>money-system</code>: the old engine's types, the old hook, <code>funding/</code>, and the engine's fields this document removes.</p>
     <ul>
       <li>The calibration's retired keys (<code>affordableRoutes</code>, a pool's <code>lapse</code> and <code>holdYears</code>, <code>baselineFunding.roster</code>) stay in the types and the parser, optional and read by no engine, until <code>closing</code>. The pipeline's code and the fixture built before this package go on type-checking and loading.</li>
-      <li><code>closing</code> removes them from the types, the parser and every reader left, once it has rebuilt the fixture without them.</li>
+      <li><code>closing</code> removes them from the types and every reader left, once it has rebuilt the fixture without them. From then the parser drops them unread from an older dataset's calibration, as it drops the older keys <code>uncapped</code> and <code>size</code>: a policy published before this package opens on its own dataset, and every dataset published before it carries them. The pipeline's calibration invariant refuses them in a calibration it builds.</li>
       <li>Between the cut-over and that rebuild the fixture has no <code>affordable</code> and runs no public money.</li>
     </ul>
   </section>

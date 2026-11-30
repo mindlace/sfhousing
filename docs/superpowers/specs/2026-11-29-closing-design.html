@@ -1098,7 +1098,9 @@ export interface FundingRecord {
         <li>The pipeline's compile writes none of the retired keys, and the rebuilt fixture has none.</li>
         <li>The rebuilt fixture carries its own <code>rounds</code> and <code>affordable</code>. The overlay the cut-over put in <code>datasetFetch</code> (<code>src/lib/sim/world/runner/test/harness.ts</code>) is removed with its uses, and the tests that read the fixture through it run on the fixture as built; an asserted value that moves is restated and listed.</li>
         <li><code>FinanceFrame</code>'s <code>round</code>, <code>rounds</code>, <code>scale</code>, <code>programmePool</code> and <code>closing</code> become required here, and their readers drop the reading of an absent one. <code>rounds</code> and <code>roundSetting</code> in the input's finance stay optional: a dataset built before this package has none.</li>
-        <li>Once the fixture is rebuilt, the retired keys (<code>affordableRoutes</code>, a pool's <code>lapse</code> and <code>holdYears</code>, <code>baselineFunding.roster</code>) are removed from the calibration's types and parser, with every reader left in <code>src/</code>, <code>pipeline/</code> and <code>scripts/</code>. A calibration that carries one is then refused.</li>
+        <li>Once the fixture is rebuilt, the retired keys (<code>affordableRoutes</code>, a pool's <code>lapse</code> and <code>holdYears</code>, <code>baselineFunding.roster</code>) are removed from the calibration's types, with every reader left in <code>src/</code>, <code>pipeline/</code> and <code>scripts/</code>.</li>
+        <li>The parser then drops the four keys unread, as it drops <code>uncapped</code> and <code>size</code>, and returns a calibration without them. It does not refuse them: <code>/s/&lt;id&gt;</code> opens a published policy on its own dataset (<code>docs/dev/plan-sharing.md</code>), and every dataset published before this package carries them.</li>
+        <li>A newly built calibration that carries one is refused by the pipeline's calibration invariant (<code>pipeline/lib/fzp-cal/invariants.ts</code>), so no dataset from here on has them.</li>
         <li>Every e2e spec the cut-over listed as failing passes again. A spec that asserted the line, a lapse, a closed source or the displaced line is rewritten to assert what the page now shows; none is deleted without a spec of the new behaviour in its place.</li>
         <li>The game's journeys run with <code>regional-bond</code> in the third round.</li>
         <li>New journeys: the round setting changed and the forecast updating; a card of a project waiting for an award; Details showing a programme's applied and awarded counts.</li>
@@ -1179,7 +1181,8 @@ export interface FundingRecord {
       <li>The fixture's four cases, each asserted on the loaded dataset.</li>
       <li>A pipeline test in the place of <code>pipeline/test/fixture-funding.test.ts</code>, which the cut-over deleted: public money runs on the rebuilt fixture, with an award in its first years.</li>
       <li>A run on the fixture books State credits to some bond winners and not others, and holds a housing-programme round paid by the stream behind once the first has ended.</li>
-      <li>No source file names a retired key.</li>
+      <li>No source file names a retired key but the parser's list of the keys it drops and the pipeline's invariant that refuses them.</li>
+      <li>A calibration of an older dataset, carrying all four keys, parses to one without them and runs with no public money; the pipeline's invariant fails on a built calibration that carries any.</li>
       <li>The unit suite, the pipeline suite and the e2e suite pass on the rebuilt fixture.</li>
       <li>The three checks exit 0 on <code>pipeline/out/&lt;version&gt;</code>, in order, and their output is kept in the records folder.</li>
       <li>The docs index test passes.</li>
