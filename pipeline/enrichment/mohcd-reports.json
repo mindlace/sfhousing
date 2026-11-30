@@ -8507,8 +8507,8 @@
           "day": null,
           "printed": "MHP/IIG 37,930,397 Pending",
           "roundSource": {
-            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
-            "page": 1,
+            "file": "evidence/downloads/state/r2-mfsn-r2-list/file.xlsx",
+            "page": 4,
             "day": "2024-04-15",
             "outcome": "awarded"
           }
@@ -8617,8 +8617,8 @@
           "day": null,
           "printed": "MHP/IIG 39,987,076 Pending",
           "roundSource": {
-            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
-            "page": 1,
+            "file": "evidence/downloads/state/r2-mfsn-r2-list/file.xlsx",
+            "page": 109,
             "day": "2024-04-15",
             "outcome": "notAwarded"
           }
@@ -10140,8 +10140,8 @@
           "day": null,
           "printed": "MHP/IIG 37,930,397",
           "roundSource": {
-            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
-            "page": 1,
+            "file": "evidence/downloads/state/r2-mfsn-r2-list/file.xlsx",
+            "page": 4,
             "day": "2024-04-15",
             "outcome": "awarded"
           }
@@ -10197,8 +10197,8 @@
           "day": null,
           "printed": "MHP TBD",
           "roundSource": {
-            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
-            "page": 1,
+            "file": "evidence/downloads/state/r2-mfsn-r2-list/file.xlsx",
+            "page": 180,
             "day": "2024-04-15",
             "outcome": "notAwarded"
           }
@@ -10264,8 +10264,8 @@
           "day": null,
           "printed": "MHP/IIG 39,987,076",
           "roundSource": {
-            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
-            "page": 1,
+            "file": "evidence/downloads/state/r2-mfsn-r2-list/file.xlsx",
+            "page": 109,
             "day": "2024-04-15",
             "outcome": "notAwarded"
           }
@@ -12412,8 +12412,8 @@
           "day": null,
           "printed": "MHP (2023 SuperNOFA) 37,930,397",
           "roundSource": {
-            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
-            "page": 1,
+            "file": "evidence/downloads/state/r2-mfsn-r2-list/file.xlsx",
+            "page": 4,
             "day": "2024-04-15",
             "outcome": "awarded"
           }
@@ -13999,8 +13999,8 @@
           "day": null,
           "printed": "MHP (2023 SuperNOFA) 37,930,397",
           "roundSource": {
-            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
-            "page": 1,
+            "file": "evidence/downloads/state/r2-mfsn-r2-list/file.xlsx",
+            "page": 4,
             "day": "2024-04-15",
             "outcome": "awarded"
           }
@@ -16026,8 +16026,8 @@
           "day": null,
           "printed": "MHP (2023 SuperNOFA) 37,930,397",
           "roundSource": {
-            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
-            "page": 1,
+            "file": "evidence/downloads/state/r2-mfsn-r2-list/file.xlsx",
+            "page": 4,
             "day": "2024-04-15",
             "outcome": "awarded"
           }
@@ -18086,8 +18086,8 @@
           "day": null,
           "printed": "MHP (2023 SuperNOFA) 37,930,397",
           "roundSource": {
-            "file": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
-            "page": 1,
+            "file": "evidence/downloads/state/r2-mfsn-r2-list/file.xlsx",
+            "page": 4,
             "day": "2024-04-15",
             "outcome": "awarded"
           }
@@ -19829,6 +19829,13 @@
               ]
             }
           ]
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 945000,
+          "printed": "MOHCD AHP-MOHCD bridge loan $945,000 Committed (p. 6)",
+          "includes": []
         }
       ],
       "spent": null,
