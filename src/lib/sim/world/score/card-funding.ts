@@ -1,9 +1,10 @@
 // The card's funding (S1): a row's money on the card's day, from what the world keeps dated (its
-// start, `ready`, `committedOn` and `awarded` days and `World.steps`). The world may be years past
-// the card's day, so the latest-state columns (`fin`, `lost`, `programmes`) are never read here;
-// `fin` only tells a market row. Pure TS, worker-safe.
+// start, `ready`, `committedOn`, `awarded` and construction days and `World.steps`). The world
+// may be years past the card's day, so the latest-state columns (`fin`, `lost`, `programmes`)
+// are never read here; `fin` only tells a market row. Pure TS, worker-safe.
 import type { ProjectCard } from '$lib/sim/world/input/types';
 import type { Day } from '$lib/timelapse/time';
+import { STAGE_ORDER } from '$lib/timelapse/types';
 import { firstDay } from '../read';
 import type { Statics } from '../statics';
 import {
@@ -15,6 +16,9 @@ import {
   STEP_ROUND,
   type World
 } from '../types';
+
+const STAGES = STAGE_ORDER.length;
+const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
 
 type Funding = NonNullable<ProjectCard['funding']>;
 type Step = Funding['steps'][number];
@@ -59,6 +63,7 @@ export function cardFundingOf(
   const lost = last < 0 ? 0 : s.lost[last];
   let standing: Funding['standing'];
   if (on(awarded)) standing = 'awarded';
+  else if (on(p.entered[row * STAGES + CONSTRUCTION])) standing = 'building';
   else if (lost > 0) standing = 'applied';
   else if (on(p.committedOn[row])) standing = 'committed';
   else if (on(p.ready[row])) standing = 'ready';

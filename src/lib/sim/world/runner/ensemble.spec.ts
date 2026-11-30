@@ -279,13 +279,18 @@ describe('createEnsemble', () => {
 
   it("restore cuts the plan world's ledger to its length at the copy", () => {
     const e = ensemble();
-    run(e);
-    expect(e.ledger!.length).toBeGreaterThan(0);
+    let atCopy = -1;
+    run(e, () => {
+      if (atCopy < 0 && e.copiedMonths().includes(0)) atCopy = e.ledger!.length;
+      return false;
+    });
+    expect(atCopy).toBeGreaterThanOrEqual(0);
+    expect(atCopy).toBeLessThan(e.ledger!.length);
     const ledger = e.ledger;
     e.restore(timeline, 61);
-    // The month-0 copy: createWorld sends no ledger entries.
+    // The month-0 copy: the recorded rows' bookings on the dataset date.
     expect(e.ledger).toBe(ledger);
-    expect(e.ledger!.length).toBe(0);
+    expect(e.ledger!.length).toBe(atCopy);
   });
 
   it('quiet steps do not reach the map stream', () => {

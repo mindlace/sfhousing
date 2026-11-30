@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DESIGN_COUNTS, affordableRecordsReport } from '../../lib/affordable-records/report';
 import type { AffordableRecordsReport } from '../../lib/affordable-records/types';
 
-const live = { asOf: 20742, fixture: false };
-const fixture = { asOf: 20742, fixture: true };
+const live = { asOf: 20742, listDay: 20594, fixture: false };
+const fixture = { asOf: 20742, listDay: 20594, fixture: true };
 
 const designReport = (): AffordableRecordsReport => ({
   cityList: {
@@ -16,14 +16,17 @@ const designReport = (): AffordableRecordsReport => ({
   },
   byOrigin: { call: 30, site: 12, own: 2, notStated: 13 },
   byProcurement: { '2018 RFQ': 5, 'Development Agreement': 12 },
-  noCityCapital: { records: 4, homes: 512, own: 2 },
+  noCityCapital: { records: 9, homes: 512, own: 2 },
   loansKept: 3,
   noLot: { records: 11, homes: 1460 },
   notFound: { mohcdReports: [], staffReports: [] },
   lostBeforeAward: [20, 4, 1],
   phaseRecords: 6,
   workbookBefore2018: 41,
-  workbookNoConstruction: ['CA-2019-901', 'CA-2020-077']
+  workbookNoConstruction: ['CA-2019-901', 'CA-2020-077'],
+  listDay: 20594,
+  afterListDay: 1234,
+  noStartDay: { records: 3, homes: 1250 }
 });
 
 describe('affordableRecordsReport', () => {
@@ -35,7 +38,7 @@ describe('affordableRecordsReport', () => {
       withLot: 46,
       multiPhaseRows: 40,
       multiPhaseSites: 14,
-      noCityCapital: 4
+      noCityCapital: 9
     });
   });
 
@@ -47,7 +50,7 @@ describe('affordableRecordsReport', () => {
     expect(lines).toContain('With a block and lot: 46 (design 46)');
     expect(lines).toContain('Multi-phase rows: 40 (design 40)');
     expect(lines).toContain('Multi-phase sites: 14 (design 14)');
-    expect(lines).toContain('Records with no City capital: 4 (design 4), 512 homes');
+    expect(lines).toContain('Records with no City capital: 9 (design 9), 512 homes');
   });
 
   it('marks a count that differs from the design', () => {
@@ -94,7 +97,7 @@ describe('affordableRecordsReport', () => {
 
   it('prints the records with no City capital, and of those the own ones', () => {
     const lines = affordableRecordsReport(designReport(), fixture);
-    expect(lines).toContain('Records with no City capital: 4, 512 homes');
+    expect(lines).toContain('Records with no City capital: 9, 512 homes');
     expect(lines).toContain('Of those, origin own: 2');
   });
 
@@ -109,6 +112,17 @@ describe('affordableRecordsReport', () => {
     r.workbookNoConstruction = [];
     expect(affordableRecordsReport(r, fixture)).toContain(
       'Workbook applications with no construction kind: none'
+    );
+  });
+
+  it("prints the City lists' date, the days left out after it and the starts not on record", () => {
+    const lines = affordableRecordsReport(designReport(), live);
+    expect(lines).toContain("City lists' date: 2026-05-21");
+    expect(lines).toContain(
+      "City list days after the lists' date, on or before the dataset date, left out: 1,234"
+    );
+    expect(lines).toContain(
+      'Records in construction with no construction start on record: 3, 1,250 homes'
     );
   });
 });

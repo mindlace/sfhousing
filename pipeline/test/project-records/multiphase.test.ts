@@ -143,7 +143,7 @@ describe('MultiphaseFileSchema', () => {
       expect(e.searched, e.caseNo).toHaveLength(1);
     }
     expect(f.projects[0].phases.map((p) => [p.name, p.units, p.blklots, p.status])).toEqual([
-      ['Phase A', 120, ['3512014'], 'remaining'],
+      ['Phase A', 120, ['3512014'], 'separate'],
       ['Phase B', 180, ['3512002'], 'remaining'],
       ['Phase C', 40, ['3512007'], 'built']
     ]);
@@ -362,9 +362,17 @@ describe('largestRemainder and median', () => {
 describe('buildPhases: enriched', () => {
   it('M9: remaining phases in file order, built phase excluded, scale 1', () => {
     const f = mini();
+    // The phases as they were before D1: Phase A remaining (not separate for
+    // AFF:FIXTURE-AFF-PHASE), Phase B not marked affordable.
+    const entry = {
+      ...f.projects[0],
+      phases: f.projects[0].phases.map(({ separateRef: _ref, affordable: _aff, ...ph }) =>
+        ph.name === 'Phase A' ? { ...ph, status: 'remaining' as const } : ph
+      )
+    };
     const out = buildPhases(
       ctx({
-        entry: f.projects[0],
+        entry,
         daParcels: ['3512014', '3512002', '3512007'],
         excluded: new Set(['3512007'])
       })

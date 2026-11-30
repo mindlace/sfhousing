@@ -148,7 +148,7 @@ export type ProjectCard = {
     programmes: string[];
     backing: 'city' | 'own';
     /** Where the row stands on the card's day. */
-    standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded';
+    standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded' | 'building';
     /** Bond and credit rounds lost by the card's day, those before the dataset date among them. */
     lost: number;
     steps: {

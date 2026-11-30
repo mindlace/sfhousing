@@ -147,7 +147,7 @@ const FUNDED_STAGES: readonly CalStage[] = [
  * arithmetic can miss by an ulp (1/3 + (1 − 1/3) × 1/2 is one ulp above 2 × 1/3). The last
  * value is the end value, so the search always finds an index.
  */
-function medianMonths(c: { d: number[]; advance: number[] }): number | null {
+export function medianMonths(c: { d: number[]; advance: number[] }): number | null {
   const end = c.advance[c.advance.length - 1];
   if (end <= 0) return null;
   const i = c.advance.findIndex((v) => v >= (end / 2) * (1 - 1e-12));
@@ -175,17 +175,13 @@ function stageRow(stage: CalStage, group: FundedGroup, spells: Spell[]): StageRo
   };
 }
 
-/**
- * The report's pathway and stage tables (spec §4.7, items 2 and 3): the calibration's own spells,
- * filtered by project id to each group and pooled over pathways. Descriptive: no ladder, no tail.
- */
-export function fundedStages(
+/** The funded group of each windowed history that has one, with the pathway counts (the one selection every group's spells share). */
+function groupsOf(
   norm: NormHistory[],
-  spells: Spell[],
   asOf: Day
 ): {
+  groupOf: Map<string, FundedGroup>;
   pathways: Record<FundedGroup, Record<Pathway | 'null', number>>;
-  rows: StageRow[];
   leftOut: number;
 } {
   const pathways = {} as Record<FundedGroup, Record<Pathway | 'null', number>>;
@@ -204,6 +200,29 @@ export function fundedStages(
     groupOf.set(h.id, g);
     pathways[g][h.pathway ?? 'null']++;
   }
+  return { groupOf, pathways, leftOut };
+}
+
+/** The spells of histories in the window and the cohort, joined on Spell.projectId (as fundedStages' affordable group). */
+export function cohortSpells(norm: NormHistory[], spells: Spell[], asOf: Day): Spell[] {
+  const { groupOf } = groupsOf(norm, asOf);
+  return spells.filter((s) => groupOf.get(s.projectId) === 'affordable');
+}
+
+/**
+ * The report's pathway and stage tables (spec §4.7, items 2 and 3): the calibration's own spells,
+ * filtered by project id to each group and pooled over pathways. Descriptive: no ladder, no tail.
+ */
+export function fundedStages(
+  norm: NormHistory[],
+  spells: Spell[],
+  asOf: Day
+): {
+  pathways: Record<FundedGroup, Record<Pathway | 'null', number>>;
+  rows: StageRow[];
+  leftOut: number;
+} {
+  const { groupOf, pathways, leftOut } = groupsOf(norm, asOf);
   const rows: StageRow[] = [];
   for (const stage of FUNDED_STAGES) {
     for (const group of FUNDED_GROUPS) {

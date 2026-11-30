@@ -18,6 +18,9 @@ import { parseMarketFile } from '../../enrichment/market-schema';
 import type { CalInput } from '../../lib/fzp-cal/calibrate';
 import { PANEL_FEATURES, type PanelSource, type PanelYearRow } from '../../lib/fzp-cal/panel';
 import type { PermitRow } from '../../lib/fzp-cal/types';
+import { listDay } from '../../lib/affordable-records/list-day';
+import { readLock } from '../../lib/lock';
+import { isoOf } from '../../project-records/parse';
 import { isoToDay } from '../../project-records/multiphase';
 import { annualCostIndex } from '../../sources/dgs';
 import { readOptionsBin } from '../../steps/options';
@@ -40,6 +43,14 @@ export const fundingFile = parseFundingFile(
   FUNDING_JSON_PATH
 );
 export const AS_OF = d('2026-06-30');
+/** The mini lock's City list day. */
+export const MOHCD_DAY = isoOf(
+  listDay(
+    readLock(join(import.meta.dirname, '../fixtures/mini/sources.lock.json')).sources.find(
+      (e) => e.id === 'datasf-mohcd-pipeline'
+    )!
+  )
+);
 export const FIXTURE_BIN = join(
   import.meta.dirname,
   '../../../e2e/fixtures/data/fixture-0/scenarios/fzp/parcels.bin'
@@ -160,6 +171,7 @@ export function miniCalInput(parcels: ScenarioParcels = readParcelsBin(FIXTURE_B
     market: { file: marketFile, path: 'market.json' },
     funding: fundingFile,
     mohcd: MOHCD_RAW,
+    mohcdDay: MOHCD_DAY,
     costIndex: annualCostIndex(CCCI_CSV)
   };
 }

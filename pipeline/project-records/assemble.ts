@@ -19,6 +19,12 @@ import type {
   TierUnits
 } from '../../src/lib/timelapse/types';
 import type { MultiphaseEntry, MultiphaseFile } from '../enrichment/schema';
+import {
+  affordableInFlight,
+  affordableProject,
+  loadsIntoDataset
+} from '../lib/affordable-records/dataset';
+import type { AffordableRecord } from '../lib/affordable-records/types';
 import { qualityRule } from '../lib/quality';
 import { PR } from '../lib/quality-rules/pr';
 import { isNewConstructionPermit } from './classify';
@@ -195,7 +201,23 @@ function orderPhase(p: Phase): Phase {
         : { label: p.source.label, url: p.source.url, retrieved: p.source.retrieved },
     stories: p.stories ?? null,
     storiesTier: p.storiesTier ?? null,
-    maxStories: p.maxStories ?? null
+    maxStories: p.maxStories ?? null,
+    ...(p.affordable === undefined ? {} : { affordable: p.affordable })
+  };
+}
+
+type Affordable = NonNullable<InFlightProject['affordable']>;
+
+function orderAffordable(a: Affordable): Affordable {
+  return {
+    origin: a.origin,
+    cityBacked: a.cityBacked,
+    cityCommitted: a.cityCommitted,
+    cityPaid: a.cityPaid,
+    awarded: [...a.awarded],
+    bondAward: a.bondAward,
+    lost: a.lost,
+    site: a.site
   };
 }
 
@@ -219,7 +241,7 @@ export function daHeightsOf(entry: MultiphaseEntry | null): DaHeights | null {
   };
 }
 
-/** T3 declaration order; `daHeights` only when present (masters). */
+/** T3 declaration order; `daHeights` only when present (masters), `affordable` last. */
 export function orderProject(p: InFlightProject): InFlightProject {
   return {
     id: p.id,
@@ -250,7 +272,8 @@ export function orderProject(p: InFlightProject): InFlightProject {
             change: s.change,
             source: { dataset: s.source.dataset, id: s.source.id }
           }))
-        })
+        }),
+    ...(p.affordable === undefined ? {} : { affordable: orderAffordable(p.affordable) })
   };
 }
 
@@ -648,4 +671,187 @@ export function phaseMasters(o: {
     for (const id of r.parcelIds) excluded.add(id);
   }
   return { byId, problems, lastResort, scales };
+}
+
+export interface AffordableMergeCtx {
+  asOf: Day;
+  resolve(blklots: string[]): ParcelId[];
+  existingUnits(ids: readonly ParcelId[]): number;
+  /** The record ids that phases marked separate in multiphase.json cite (`separateRef.id`). */
+  separateRecords: ReadonlySet<string>;
+  /**
+   * By parcel, the master whose free DA land it is, for the record on a master's phase. Absent,
+   * each master's own `parcelIds`. deriveProjects passes it: it has already taken the new `AFF:`
+   * projects' parcels out of the masters' parcels.
+   */
+  masterParcels?: ReadonlyMap<ParcelId, string>;
+}
+
+/** Thrown when an affordable record cannot be placed in the projects file; names the record. */
+export class AffordableMergeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AffordableMergeError';
+  }
+}
+
+/**
+ * D1: writes the affordable records into the projects file. A record that does not load
+ * (`loadsIntoDataset`) is counted `notLoaded`. A loading record whose lots resolve to a remaining
+ * phase's parcel fails, naming both. One with `inFlightId` adds `affordable` to that project (never
+ * a master). Otherwise its resolved parcels decide: held by a project that is not a master, it
+ * joins it (the lowest id, warned when several); on a master but no remaining phase, a new `AFF:`
+ * project counted `onPhase` when a phase marked separate in `multiphase.json` cites it
+ * (`ctx.separateRecords`), else a failure naming the record and the master; free, a new `AFF:`
+ * project; none resolve, not loaded and warned with its homes (`noLot`). `new` counts every `AFF:`
+ * project made, `onPhase` among them. Fails on two records on one project, naming both. The
+ * projects come back in id order. `spent` is by record id. cityCommitted is 0 exactly where the
+ * project is written at construction: a joined project's own stage, a new one's computed stage.
+ */
+export function mergeAffordable(
+  file: ProjectsFile,
+  records: readonly AffordableRecord[],
+  /** By record id: the spent column read from mohcd-reports.json by the D1 assembly. */
+  spent: ReadonlyMap<string, number | null>,
+  ctx: AffordableMergeCtx
+): { file: ProjectsFile; warnings: string[]; counts: Record<string, number> } {
+  const { projects, warnings, counts } = mergeAffordableProjects(
+    file.projects,
+    records,
+    spent,
+    ctx
+  );
+  return { file: { ...file, projects }, warnings, counts };
+}
+
+/**
+ * The record ids `mergeAffordableProjects` makes new `AFF:` projects of, by their resolved parcels:
+ * loading records with no `inFlightId` whose parcels resolve and are held by no project that is
+ * not a master. deriveProjects nets them from a master's R before phasing (D1).
+ */
+export function newAffordableProjects(
+  projects: readonly { id: string; multiPhase: boolean; parcelIds: readonly ParcelId[] }[],
+  records: readonly AffordableRecord[],
+  resolve: (blklots: string[]) => ParcelId[]
+): { id: string; units: number; parcelIds: ParcelId[] }[] {
+  const held = new Set<ParcelId>();
+  for (const p of projects) if (!p.multiPhase) for (const id of p.parcelIds) held.add(id);
+  const out: { id: string; units: number; parcelIds: ParcelId[] }[] = [];
+  for (const r of [...records].sort((a, b) => cmp(a.id, b.id))) {
+    if (!loadsIntoDataset(r) || r.inFlightId !== null) continue;
+    const parcelIds = [...new Set(resolve([...r.lots].sort(cmp)))].sort(cmp);
+    if (parcelIds.length === 0 || parcelIds.some((id) => held.has(id))) continue;
+    out.push({ id: r.id, units: r.homes, parcelIds });
+  }
+  return out;
+}
+
+/** `mergeAffordable` over a project list: the same rules, the projects back in id order. */
+export function mergeAffordableProjects(
+  input: readonly InFlightProject[],
+  records: readonly AffordableRecord[],
+  spent: ReadonlyMap<string, number | null>,
+  ctx: AffordableMergeCtx
+): { projects: InFlightProject[]; warnings: string[]; counts: Record<string, number> } {
+  const counts: Record<string, number> = {
+    'projects.affordable.joined': 0,
+    'projects.affordable.new': 0,
+    'projects.affordable.onPhase': 0,
+    'projects.affordable.noLot': 0,
+    'projects.affordable.notLoaded': 0
+  };
+  const warnings: string[] = [];
+  const projects = [...input];
+  const index = new Map(projects.map((p, i) => [p.id, i]));
+  const phaseOf = new Map<ParcelId, string>();
+  const masterOf = new Map<ParcelId, string>();
+  const holders = new Map<ParcelId, string[]>();
+  for (const p of projects) {
+    if (p.multiPhase) {
+      if (ctx.masterParcels === undefined) for (const id of p.parcelIds) masterOf.set(id, p.id);
+      for (const ph of p.phases ?? []) for (const id of ph.parcelIds) phaseOf.set(id, p.id);
+    } else {
+      for (const id of p.parcelIds) holders.set(id, [...(holders.get(id) ?? []), p.id]);
+    }
+  }
+  for (const [id, m] of ctx.masterParcels ?? []) masterOf.set(id, m);
+  const claimed = new Map<string, string>();
+  const claim = (r: AffordableRecord, id: string): void => {
+    const other = claimed.get(id);
+    if (other !== undefined) {
+      throw new AffordableMergeError(`${other} and ${r.id} both join ${id}`);
+    }
+    claimed.set(id, r.id);
+  };
+
+  for (const r of [...records].sort((a, b) => cmp(a.id, b.id))) {
+    if (!loadsIntoDataset(r)) {
+      counts['projects.affordable.notLoaded']++;
+      continue;
+    }
+    const parcelIds = [...new Set(ctx.resolve([...r.lots].sort(cmp)))].sort(cmp);
+    const onPhase = parcelIds.find((id) => phaseOf.has(id));
+    if (onPhase !== undefined) {
+      throw new AffordableMergeError(
+        `${r.id} shares lot ${onPhase} with a remaining phase of ${phaseOf.get(onPhase)}: ` +
+          'mark that phase separate in multiphase.json'
+      );
+    }
+    const spentOf = spent.get(r.id) ?? null;
+
+    let join: string | null;
+    if (r.inFlightId !== null) {
+      const i = index.get(r.inFlightId);
+      if (i === undefined) {
+        throw new AffordableMergeError(`${r.id} names ${r.inFlightId}, which is not in flight`);
+      }
+      if (projects[i].multiPhase) {
+        throw new AffordableMergeError(`${r.id} names ${r.inFlightId}, a master`);
+      }
+      join = r.inFlightId;
+    } else {
+      const held = [...new Set(parcelIds.flatMap((id) => holders.get(id) ?? []))].sort(cmp);
+      if (held.length > 1) {
+        warnings.push(`${r.id}: its lots are held by ${held.join(' and ')}; joined ${held[0]}`);
+      }
+      join = held[0] ?? null;
+    }
+
+    if (join !== null) {
+      claim(r, join);
+      const i = index.get(join)!;
+      const affordable = affordableInFlight(r, ctx.asOf, spentOf, projects[i].stage);
+      projects[i] = { ...projects[i], affordable };
+      counts['projects.affordable.joined']++;
+      continue;
+    }
+    if (parcelIds.length === 0) {
+      counts['projects.affordable.noLot']++;
+      warnings.push(`${r.id}: no lot resolves to a parcel; not loaded (${r.homes} homes)`);
+      continue;
+    }
+    const onMaster = parcelIds.find((id) => masterOf.has(id));
+    if (onMaster !== undefined) {
+      if (!ctx.separateRecords.has(r.id)) {
+        throw new AffordableMergeError(
+          `${r.id} stands on lot ${onMaster} of ${masterOf.get(onMaster)}, and no phase marked ` +
+            'separate in multiphase.json cites it'
+        );
+      }
+      counts['projects.affordable.onPhase']++;
+    }
+    if (index.has(r.id)) throw new AffordableMergeError(`${r.id} is already a project`);
+    const p = affordableProject(r, {
+      asOf: ctx.asOf,
+      parcelIds,
+      existingUnits: ctx.existingUnits(parcelIds),
+      spent: spentOf
+    });
+    index.set(p.id, projects.length);
+    projects.push(p);
+    counts['projects.affordable.new']++;
+  }
+
+  projects.sort((a, b) => cmp(a.id, b.id));
+  return { projects, warnings, counts };
 }
