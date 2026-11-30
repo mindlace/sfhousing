@@ -25,8 +25,16 @@ export function workbookApplications(csv: string): WorkbookApplication[] {
   for (const r of parseCtcacCsv(csv)) {
     const application = stateApplicationOf(r.application);
     const seen = out.get(application);
-    if (seen) seen.rows++;
-    else {
+    if (seen) {
+      for (const k of ['credit', 'year', 'construction', 'stage'] as const) {
+        if (seen[k] !== r[k]) {
+          throw new BuildError(
+            `workbook application ${application}: rows differ in ${k} (${JSON.stringify(seen[k])} and ${JSON.stringify(r[k])})`
+          );
+        }
+      }
+      seen.rows++;
+    } else {
       out.set(application, {
         application,
         year: r.year,
@@ -95,4 +103,71 @@ export function applicationKey(a: {
   round: string;
 }): string {
   return a.application ? stateApplicationOf(a.application) : `${a.programme}|${a.round}`;
+}
+
+/** A record's application with the source that holds it and the State number where it has one. */
+export interface SourcedApplication extends RecordedApplication {
+  application?: string | null;
+  /** Where it was read, for a note: 'MOHCD report', 'staff report CA-21-760'. */
+  source: string;
+}
+
+/**
+ * One record's applications with the same programme and round made one. The entry carrying the
+ * State's application number decides where entries disagree on outcome, dollars or day, and the
+ * disagreement is a note. Two numbers in one programme and round stay two applications; an entry
+ * with no number then joins the first numbered one, and says so.
+ */
+export function mergeRecordApplications(apps: readonly SourcedApplication[]): {
+  applications: RecordedApplication[];
+  notes: string[];
+} {
+  const groups = new Map<string, SourcedApplication[]>();
+  for (const a of apps) {
+    const key = `${a.programme}|${a.round}`;
+    groups.set(key, [...(groups.get(key) ?? []), a]);
+  }
+  const applications: RecordedApplication[] = [];
+  const notes: string[] = [];
+  for (const [key, group] of groups) {
+    const numbers = new Map<string, SourcedApplication[]>();
+    const bare: SourcedApplication[] = [];
+    for (const a of group) {
+      if (a.application) {
+        const n = stateApplicationOf(a.application);
+        numbers.set(n, [...(numbers.get(n) ?? []), a]);
+      } else bare.push(a);
+    }
+    if (numbers.size === 0) numbers.set('', []);
+    const [first] = numbers.keys();
+    if (numbers.size > 1 && bare.length > 0) {
+      notes.push(
+        `${key}: ${bare.map((b) => b.source).join(', ')} has no State number; read as ${first}`
+      );
+    }
+    numbers.get(first)!.push(...bare);
+    for (const members of numbers.values()) {
+      const [head, ...rest] = members;
+      const out: SourcedApplication = { ...head };
+      for (const o of rest) {
+        for (const k of ['outcome', 'dollars', 'day'] as const) {
+          const empty = (v: unknown) => v === null || v === 'unknown';
+          if (empty(out[k])) (out as Record<string, unknown>)[k] = o[k];
+          else if (!empty(o[k]) && o[k] !== out[k]) {
+            notes.push(
+              `${key}: ${k} is ${String(out[k])} in ${out.source} and ${String(o[k])} in ${o.source}; kept ${out.source}`
+            );
+          }
+        }
+      }
+      applications.push({
+        programme: out.programme,
+        round: out.round,
+        outcome: out.outcome,
+        dollars: out.dollars,
+        day: out.day
+      });
+    }
+  }
+  return { applications, notes };
 }

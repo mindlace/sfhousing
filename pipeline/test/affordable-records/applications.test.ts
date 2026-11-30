@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applicationKey,
+  mergeRecordApplications,
   recordedApplication,
   roundIdOf,
   staffApplication,
@@ -96,9 +97,52 @@ describe('applications', () => {
     });
   });
   it('keys one application once though the MOHCD entry and the staff report both hold it', () => {
-    const fromStaff = { application: 'CA-21-760', ...staffApplication(staff()) };
-    const fromMohcd = { application: 'CA-2021-760', ...recordedApplication(app()) };
-    expect(applicationKey(fromStaff)).toBe(applicationKey(fromMohcd));
+    const fromStaff = {
+      application: 'CA-21-760',
+      source: 'staff report CA-21-760',
+      ...staffApplication(staff({ meeting: '2019-06-12', round: null }))
+    };
+    const fromMohcd = {
+      source: 'MOHCD report',
+      ...recordedApplication(app({ outcome: 'unknown', dollars: 5 }))
+    };
+    const { applications, notes } = mergeRecordApplications([fromMohcd, fromStaff]);
+    expect(applications).toHaveLength(1);
+    expect(applications[0]).toMatchObject({ outcome: 'awarded', dollars: 5 });
+    expect(notes).toEqual([]);
     expect(applicationKey({ programme: 'p', round: 'r' })).toBe('p|r');
+  });
+  it('keeps the numbered source and notes a disagreement', () => {
+    const fromStaff = {
+      application: 'CA-21-760',
+      source: 'staff report',
+      ...staffApplication(staff({ meeting: '2019-06-12', round: null }))
+    };
+    const fromMohcd = {
+      source: 'MOHCD report',
+      ...recordedApplication(app({ day: '2019-07-01' }))
+    };
+    const { applications, notes } = mergeRecordApplications([fromMohcd, fromStaff]);
+    expect(applications).toHaveLength(1);
+    expect(applications[0].day).toBe(fromStaff.day);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatch(/staff report.*MOHCD report/);
+  });
+  it('keeps two State numbers in one round as two applications', () => {
+    const mk = (n: string) => ({
+      application: n,
+      source: n,
+      ...staffApplication(staff({ application: n, meeting: '2019-06-12', round: null }))
+    });
+    const { applications } = mergeRecordApplications([mk('CA-19-001'), mk('CA-19-002')]);
+    expect(applications).toHaveLength(2);
+  });
+  it('fails a workbook application whose rows differ', () => {
+    const csv = [
+      HEAD,
+      'CA-2021-588,2021,4%,New Construction,Allocated,A,10,9,0',
+      'CA-2021-588,2021,4%,Rehabilitation,Allocated,B,10,9,0'
+    ].join('\n');
+    expect(() => workbookApplications(csv)).toThrow(/CA-21-588.*construction/);
   });
 });
