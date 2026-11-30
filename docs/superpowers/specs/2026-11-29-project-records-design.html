@@ -81,6 +81,8 @@ export interface AffordableRecord {
 export interface BuildCtx {
   /** The dataset date. */
   asOf: Day;
+  /** The City's lists' date: the earlier of the two lists' `listDay`. */
+  listDay: Day;
   /** True for the fixture's synthetic sources. */
   fixture: boolean;
 }
@@ -124,28 +126,51 @@ export interface AffordableRecordsReport {
   notFound: { mohcdReports: string[]; staffReports: string[] };
   /** Records by bond and credit applications lost before an award: entry n counts those with n. */
   lostBeforeAward: number[];
+  /** The City's lists' date, as the build was given it. */
+  listDay: Day;
+  /** Days of the City's lists left out as after that date, though on or before the dataset date. */
+  afterListDay: number;
+  /** Records in construction with no construction start on record. */
+  noStartDay: { records: number; homes: number };
 }
 
 // pipeline/lib/affordable-records/build.ts
 export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
   records: AffordableRecord[];
   report: AffordableRecordsReport;
-};</code></pre>
+};
+
+// pipeline/lib/affordable-records/list-day.ts
+/** A locked list's date: the day its lock entry says it was last changed, else the day it was retrieved. */
+export function listDay(entry: LockEntry): Day;
+
+// pipeline/lib/affordable-records/gap-commitment.ts
+/** A record's gap commitment, by the rule below. */
+export function gapCommitment(record: AffordableRecord): number;</code></pre>
       <dl>
-        <dt><code>days</code></dt><dd>Actual days only. A day after the dataset date in a source is an estimate and is left out.</dd>
+        <dt><code>days</code></dt><dd>Actual days only. An estimate is left out, by the rules below, and noted in <code>quality</code>.</dd>
+        <dt><code>status</code></dt><dd>Whether construction has begun; <code>days</code> say when. Neither is made to fit the other.</dd>
         <dt><code>origin</code></dt><dd>Decided in this order. <code>call</code> for a named funding call and <code>site</code> for a development agreement, public land or a dedicated site, where MOHCD's reports print a procurement source. Else <code>own</code>, when <code>cityCapital</code> is false and the staff report shows no lease or other payment by the City behind the project's debt. Else null. So a project the City backs with a lease and no capital, as at 833 Bryant, is never <code>own</code>.</dd>
         <dt><code>AffordableRaw</code></dt><dd>The locked sources, the three transcriptions below and the derived project records. <code>RawRow</code> is the pipeline's row of a fetched list (<code>pipeline/project-records/types.ts</code>); <code>InFlightProject</code> is the dataset's project.</dd>
         <dt><code>AffordableRecordsReport</code></dt><dd>The owner of this row may add a field for a further count. A field named here stays.</dd>
       </dl>
       <ul>
-        <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the lock's retrieval day is the list's date.</li>
+        <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the list's date takes its place.</li>
+        <li>A locked list's date is the day it was last changed, <code>listDay</code> of its lock entry: the entry holds the date DataSF's server gives for the list's last change. Where the entry holds none it is the day the list was retrieved.</li>
+        <li>The two can be months apart: the City's lists retrieved on 30 November 2026 were last changed on 21 May 2026.</li>
+        <li>A day after the dataset date in a source is an estimate and is left out.</li>
+        <li>A day in either City list after <code>ctx.listDay</code> is an estimate too and is left out: a list records nothing that came after it was written. The report counts these days.</li>
+        <li>The City's pipeline list prints one column for a construction start, estimated or actual. It is an actual day only on a row the list gives as in construction. On a row before construction it is an estimate, whatever its date.</li>
+        <li>A construction start in a MOHCD report is an actual day only where that report gives the project as in construction or complete.</li>
+        <li>A record in construction may have no <code>constructionStart</code>: the City's list gives a row as in construction once its site work permit or first construction document is issued, and prints a start for some of those rows only. The build does not fail on it, and the report counts these records.</li>
+        <li>A record before construction may have a <code>constructionStart</code>, from a MOHCD report or the permit records. Its status stays the City's list's.</li>
         <li>MOHCD's reports are transcribed to <code>pipeline/enrichment/mohcd-reports.json</code>: for each report and project, the procurement source, each loan committee approval, the State applications and awards, and the bond status. Every row names its report and page.</li>
         <li>The State's staff reports are transcribed to <code>pipeline/enrichment/staff-reports.json</code>: for each application, the permanent and construction sources as printed. <code>cityCapital</code> is read from it.</li>
         <li>Records are joined by block and lot, then by address. A join neither makes is decided in <code>pipeline/enrichment/affordable-links.json</code>, each entry with its two ids and a reason. No name is matched by rule.</li>
         <li>The extract of the State's workbook, <code>ctcac-sf-awards.csv</code>, gains three of the workbook's columns after its nine: the placed-in-service date, the parcel number and the site address. The extractor writes them from the locked workbook, never a hand; the nine columns and their readers are unchanged.</li>
         <li>A record the City's list does not carry takes its lots from that parcel number and joins by it, then by that address, then by the links file.</li>
         <li>A loan approved in an earlier report and absent from a later one is kept, and counted in the report.</li>
-        <li>A record's gap commitment is its final gap loan where it has one, else its preliminary gap loan, plus any additional gap loan. The final is the preliminary made firm, never a second sum. Where a report or a loan evaluation says a loan's amount includes an earlier loan of the record, the earlier one is not counted again: each City dollar is counted once.</li>
+        <li>A record's gap commitment is its final gap loan where it has one, else its preliminary gap loan, plus any additional gap loan. The final is the preliminary made firm, never a second sum. <code>gapCommitment</code> is that rule, written once: D1's <code>cityCommitted</code> and C1's <code>gapPerHome</code> call it. Where a report or a loan evaluation says a loan's amount includes an earlier loan of the record, the earlier one is not counted again: each City dollar is counted once.</li>
         <li>An application to a State or federal programme that R2 does not list is kept with <code>programme</code> <code>other:</code> followed by the programme's name as printed, and <code>round</code> the round as printed. It counts as State money held and in no odds.</li>
         <li>An application to a programme R2 lists is written with that programme's id whatever its year. Its <code>round</code> is formed as R2 forms a round's id: the programme's id, the year of the award or decision, and the round's number as the State numbers it, <code>r0</code> where the source prints none.</li>
         <li>An application to a programme that rides carries the round id of the programme it rides on: a State credit application names the bond round it was made in.</li>
@@ -223,7 +248,7 @@ export interface RoundsFile {
         <li>A row that asked for no amount, or came with an empty workbook, is a submission with nothing to review, whatever status the list gives it. Where a list gives one status to ineligible and withdrawn applications together, its rows that asked for an amount count, and the report says the two could not be told apart.</li>
         <li>Where a round's score file leaves out applications the State turned down before scoring, they are read from the round's staff document: the statewide count gains them, and a San Francisco one is entered as a row, not awarded.</li>
         <li><code>statewide</code> is null exactly when the round's award list is not held. Every San Francisco row of such a round is undecided, and no row of a held round is.</li>
-        <li>A City call site's <code>record</code> is the R1 id of its project. <code>round-records</code> writes it null; <code>project-records</code>, which builds those ids, fills it and changes nothing else in the file.</li>
+        <li>A City call site's <code>record</code> is the R1 id of its project. <code>round-records</code> writes it null; <code>project-records</code>, which builds those ids, fills it and changes nothing else in the file. It does so in the live file and in the mini fixture's.</li>
         <li>A site's <code>acquisitionDollars</code> is the City's money for the site: the price the City paid where it bought the site itself, before the call or through it, else the City's acquisition loan for it. An acquisition cost printed in a proposal's evaluation is neither and gives null. It is what C1's <code>acquisitionPerHome</code> counts for a site with no acquisition loan in the records.</li>
         <li>A call's <code>dollars</code> is the City money it puts on offer, as its document sums it, whatever the money is for: acquisition, predevelopment or a project's gap. Its source says which, in the document's words. A call that prints no sum has null. <code>perHomeCap</code> is the cap for a home in general where a call prints more than one, the others named in its source. <code>minHomes</code> and <code>maxHomes</code> are limits the call sets; a size it only prefers gives null.</li>
         <li>A programme's <code>id</code> is the id of the baseline pool it awards, so <code>id</code> equals <code>pool</code>. A round's id is its programme's id, the award year and the round's number as the State prints it: its number in the year for a bond round, the programme's own running number for the others. No round of the file is numbered 0.</li>
@@ -268,10 +293,13 @@ export interface InFlightProject {
 //   affordable?: boolean;   // the phase is a 100% affordable project</code></pre>
       <ul>
         <li>An affordable record whose <code>inFlightId</code> is set adds <code>affordable</code> to that project.</li>
-        <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>construction</code> among them, <code>preApplication</code> when none. A project loads at its recorded status (M7).</li>
+        <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>. A project loads at its recorded status (M7).</li>
+        <li>The record's <code>status</code> says whether that project is in construction, and its days say when it entered its stage. A record in <code>construction</code> loads at <code>construction</code>, with a start day or without.</li>
+        <li>A record that is <code>preConstruction</code> loads at the latest stage its permit and entitlement days give, <code>preApplication</code> with neither, whatever construction start a source prints for it. The status is the City's word on whether building has begun; a start day beside it is another source's, or an estimate.</li>
         <li>A record whose <code>origin</code> is null loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise, City-backed either way. The reports print no source for it, or the City backs it with a lease and no capital; the model has no lease, and treats it as any project the City backs.</li>
         <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
         <li><code>cityCommitted</code> is the record's gap commitment (R1) less the amount the report shows spent; 0 when it is in construction.</li>
+        <li>A project is in construction, here and in the loader's refusal below, when the stage it loads at is <code>construction</code>: an <code>AFF:</code> project's by its record's status, an in-flight project's as the planning and permit records give it.</li>
         <li><code>cityCommitted</code> and <code>cityPaid</code> are whole dollars, at least 0. The pipeline writes them whole, and the world's loader refuses a project where either is not, naming it.</li>
         <li>A project that is not <code>cityBacked</code> has <code>cityCommitted</code> and <code>cityPaid</code> 0, and one in construction has <code>cityCommitted</code> 0. The pipeline writes them so, and the world's loader refuses a project that breaks either, naming it.</li>
         <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>
@@ -322,6 +350,9 @@ export interface InFlightProject {
       <ul>
         <li><code>buildAffordableRecords</code> is called once the project records are derived. This unit exports it and does not touch the calibration's assembly: <code>affordable-fit</code> wires the call and passes on the records and the report.</li>
         <li>A record's <code>status</code> is the City's list's construction status: the list's stages before construction are <code>preConstruction</code>.</li>
+        <li><code>listDay</code> reads a lock entry's <code>upstreamVersion</code>, where a DataSF entry holds the server's last-modified date (<code>pipeline/sources/datasf.ts</code>), and gives its UTC day. Where that does not read as a date, as in the fixture's lock, it gives the day of the entry's <code>retrievedAt</code>.</li>
+        <li>A day read from either City list is kept when it is on or before both <code>ctx.listDay</code> and <code>ctx.asOf</code>. The pipeline list's start column is read only on a row whose status is construction, and a MOHCD entry's start only where the entry's stage is construction or complete.</li>
+        <li>Every day left out is noted in the record's <code>quality</code> with its source and why: after the dataset date, after the list's date, or a start printed for a project not yet in construction.</li>
         <li>A record the City's list does not carry is <code>complete</code> when the State's workbook gives it a placed-in-service date or a stage that says it is in service, else <code>construction</code> when a MOHCD report or the permit records give a construction start, else <code>preConstruction</code>.</li>
         <li>The workbook's stages are mapped in a table beside the procurement table, one line per value it prints, and a value not in the table fails the build. "Placed in Service" and "Extended", in either spelling of each, are in service: the extract's rows of 1990 read Extended. "Preliminary Reservation" is not.</li>
         <li>The extract's three new columns are added in <code>pipeline/sources/ctcac.ts</code>, where the workbook is read and the extract written and parsed, each under the workbook's own column name, and the extract is regenerated by <code>scripts/ctcac-extract.ts</code> from the locked workbook. The fixture's own extract gains the same columns. <code>days.placedInService</code> is the workbook's date.</li>
@@ -338,11 +369,14 @@ export interface InFlightProject {
       <h3>The dataset's recorded projects</h3>
       <ul>
         <li>Only a record with <code>newConstruction</code> true and <code>status</code> not <code>complete</code> reaches the dataset. A complete record serves the fit alone.</li>
-        <li>The stage of a new <code>AFF:</code> project is the latest of its recorded days: <code>construction</code>, else <code>permitIssued</code>, else <code>entitled</code>, else <code>preApplication</code>. Its stage is entered on that day, and on <code>acquired</code>, or the dataset date when that is null, for <code>preApplication</code>.</li>
+        <li>The stage of a new <code>AFF:</code> project follows its record's <code>status</code> (D1). A record in <code>construction</code> is at <code>construction</code>, entered on its <code>constructionStart</code>.</li>
+        <li>A record in construction with no <code>constructionStart</code> enters <code>construction</code> on the dataset date, the day the world's loader gives any project whose stage has no day. Its <code>quality</code> says no start is on record. The day is the model's own, tier 4: the City's list gives the status and no day, and a permit day is no start, since a site permit can come years before the building begins.</li>
+        <li>A <code>preConstruction</code> record is at <code>permitIssued</code>, entered on that day; else at <code>entitled</code>, entered on that day; else at <code>preApplication</code>, entered on <code>acquired</code>, or on the dataset date when that is null.</li>
+        <li>A <code>constructionStart</code> in a <code>preConstruction</code> record's days sets no stage. For a record with no in-flight project only a MOHCD report gives one, and the City's list is the later word; its <code>quality</code> names the report and says the list gives the project as before construction.</li>
         <li><code>cityBacked</code> is false exactly when <code>origin</code> is <code>own</code>.</li>
         <li>A record whose <code>origin</code> is null loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise, whatever its <code>cityCapital</code>. The report counts these as "origin not stated".</li>
         <li>With <code>cityCapital</code> false that is the record R1 keeps from being <code>own</code>: the City pays a lease behind its debt. It loads City-backed, with <code>cityCommitted</code> and <code>cityPaid</code> from its loans, 0 with none, and its <code>quality</code> says so.</li>
-        <li>Every record that is not complete loads, one in construction among them: its <code>AFF:</code> project is at <code>construction</code>, entered on its <code>constructionStart</code>.</li>
+        <li>Every record that is not complete loads, one in construction among them.</li>
         <li><code>awarded</code> holds the pool id of each application awarded whose programme R2 lists.</li>
         <li><code>bondAward</code> is the <code>day</code> of the awarded <code>federal-tax-credits</code> application.</li>
         <li>No <code>affordable</code> is written on a master with phases: its affordable parts are its phases.</li>
@@ -356,6 +390,10 @@ export interface InFlightProject {
         <li>Treasure Island's entry keeps the schedule it has. Each of its phases that the housing plan names an Authority housing lot gains <code>affordable</code>, citing the plan's page.</li>
         <li>No entry is added for the Mission Bay South block. Its two phases are the City's list's rows and become two records with the site's name.</li>
         <li>The fixture's synthetic sources gain the rows D1 lists. The fixture dataset itself is rebuilt by <code>closing</code>.</li>
+        <li>The fixture's sources are this unit's alone, and they give the fit (C1, K1) something to count for every value that has no fallback. No other unit edits them, and the fit writes no stand-in for a count the fixture lacks.</li>
+        <li>So the fixture's records hold at least: one with an <code>acquired</code> day and a <code>constructionStart</code>; one with an awarded bond and credit application's <code>day</code> and a <code>constructionStart</code> after it; two of one site, each with a <code>permitIssued</code> day or each with a <code>constructionStart</code>; a City-backed new building; a predevelopment loan; a gap loan approved in the five years to the fixture's dataset date; and a sponsor's own new building awarded since 2018.</li>
+        <li>One record may serve several of these. A row added for the fit alone has no block and lot, so it loads no project and the fixture's world keeps D1's four cases.</li>
+        <li>The mini fixture's rounds file names its call site's record: a fixture record whose origin is <code>call</code> and whose homes are within the call's <code>minHomes</code> and <code>maxHomes</code>. The site's <code>acquisitionDollars</code> then give <code>acquisitionPerHome</code> its count.</li>
       </ul>
     </section>
 
@@ -369,6 +407,8 @@ export interface InFlightProject {
         <li>Loans kept from an earlier report.</li>
         <li>Records with no lot, with their homes; records whose origin is not stated; reports and staff reports not found.</li>
         <li>Records by how many bond and credit applications they made before an award.</li>
+        <li>The City's lists' date, and the days left out as after it though on or before the dataset date.</li>
+        <li>Records in construction with no construction start on record, with their homes.</li>
       </ul>
       <p>The design quotes 190 rows, 57 projects with 7,079 homes, 46 with a block and lot, 40 rows in 14 sites, and four buildings with no City capital. Where the build's count differs, the report prints both and the unit files a question.</p>
     </section>
@@ -381,10 +421,13 @@ export interface InFlightProject {
       <li><code>pipeline/enrichment/</code>: the three transcriptions and their schema files; <code>multiphase.json</code>.</li>
       <li>The pipeline's source list and lock for the two City lists; the removal of the pinned 2023 date.</li>
       <li><code>pipeline/sources/ctcac.ts</code>, <code>pipeline/enrichment/ctcac-sf-awards.csv</code> and the fixture's copy of it, for the extract's three added columns.</li>
-      <li>The date that takes its place is the retrieval day of the City's pipeline list in the lock. This unit reads it in <code>pipeline/steps/calibration.ts</code> and passes it through <code>pipeline/lib/fzp-cal/calibrate.ts</code> to <code>funding.ts</code> and <code>ctcac.ts</code>: the least edit in those two files of the calibration's assembly, with the argument added to the tests that call the functions it reaches. Each edit is listed in the report. <code>affordable-fit</code>, which writes those files next, builds on it.</li>
+      <li>The date that takes its place is the City's pipeline list's date, <code>listDay</code> of its lock entry (R1). This unit reads it in <code>pipeline/steps/calibration.ts</code> and passes it through <code>pipeline/lib/fzp-cal/calibrate.ts</code> to <code>funding.ts</code> and <code>ctcac.ts</code>: the least edit in those two files of the calibration's assembly, with the argument added to the tests that call the functions it reaches. Each edit is listed in the report. <code>affordable-fit</code>, which writes those files next, builds on it.</li>
       <li><code>pipeline/project-records/</code>: the in-flight assembly, for D1.</li>
       <li>The fixture's synthetic sources.</li>
+      <li><code>pipeline/test/fzp-cal/affordable-contracts.test.ts</code>, the contracts' test of R1's shapes: the fields R1 gains, in its copies of <code>BuildCtx</code> and the report, and nothing else.</li>
       <li><code>pipeline/enrichment/rounds.json</code>, for the <code>record</code> of each City call's site and nothing else: the R1 id of the site's project, null where no record is its project.</li>
+      <li><code>pipeline/test/fixtures/mini/enrichment/rounds.json</code>, for the same one field.</li>
+      <li><code>pipeline/lib/affordable-records/gap-commitment.ts</code>: <code>gapCommitment</code>, which the dataset's <code>cityCommitted</code> calls.</li>
     </ul>
   </section>
 
@@ -396,10 +439,14 @@ export interface InFlightProject {
       <li>Each build failure of R1, with its message naming the rows.</li>
       <li>State-only records: a new construction award of 2019 with no City row becomes a record, its day its staff report's; one of 2015 and one with no construction kind do not, and the report counts the first and lists the second.</li>
       <li>Applications: a bond award of 2019 is written as <code>federal-tax-credits</code> with round <code>federal-tax-credits-2019-r0</code>; a State credit application carries its bond round's id; an application to an unlisted programme is <code>other:</code> with its printed round.</li>
-      <li>A day after the dataset date is left out; a loan absent from a later report is kept and counted.</li>
-      <li>The homes waiting and the income mix's provenance carry the lock's retrieval day of the City's list; no source file holds 2023-09-30.</li>
+      <li>Days: one after the dataset date is left out; one in a City list after <code>listDay</code> and on or before the dataset date is left out and counted; the City's start on a row before construction is left out whatever its date, and kept on a row in construction; a report's start for a project it gives as before construction is left out. Each is noted in <code>quality</code>.</li>
+      <li><code>listDay</code>: the day of an entry whose <code>upstreamVersion</code> is a date; the retrieval day of one whose is not.</li>
+      <li>A loan absent from a later report is kept and counted.</li>
+      <li>The homes waiting and the income mix's provenance carry the City's list's date; no source file holds 2023-09-30.</li>
       <li><code>cityCapital</code>: true, false and null, from staff reports with and without a City source, and with a City lease only.</li>
-      <li>D1: a record with an in-flight project adds <code>affordable</code>; one without becomes an <code>AFF:</code> project at the stage its days give; one with no lot is not loaded and is in the report; a rehabilitation row and a complete row are not loaded; a record in construction with no in-flight project loads at <code>construction</code>; a record with a null origin and <code>cityCapital</code> false loads City-backed.</li>
+      <li>D1: a record with an in-flight project adds <code>affordable</code>; one without becomes an <code>AFF:</code> project at the stage its status and days give; a record in construction with no start day loads at <code>construction</code> on the dataset date and is counted; a pre-construction record with a report's start day loads at the stage its permit and entitlement days give; one with no lot is not loaded and is in the report; a rehabilitation row and a complete row are not loaded; a record in construction with no in-flight project loads at <code>construction</code>; a record with a null origin and <code>cityCapital</code> false loads City-backed.</li>
+      <li>The fixture: its records hold each thing §sec-design-dataset lists for the fit, and its rounds file's site names a fixture record whose origin is <code>call</code>.</li>
+      <li><code>gapCommitment</code>: the final gap loan over the preliminary; the preliminary with no final; an additional loan added to either; 0 with no gap loan.</li>
       <li><code>cityCommitted</code>: gap loans less spent; 0 in construction.</li>
       <li>A record on a master's phase: with the phase marked separate it loads as an <code>AFF:</code> project carrying its loans and awards, and the master's phases no longer hold it; with the phase left remaining the build fails naming the record and the phase.</li>
       <li>An unmapped procurement value fails the build.</li>
