@@ -139,8 +139,9 @@ describe('calibration invariants on fixture-0', () => {
       'sc.revision.carried-excluded': [0, 8],
       // finance-data spec 4.6: the mini MOHCD page's two rows used hold 8 affordable homes, 1
       // with no income band.
-      // D1's four rows (affordable-raw.ts) carry all their homes as ami_undeclared.
-      'sc.funding.ami-undeclared': [335, 342]
+      // D1's four rows and the fit's three (affordable-raw.ts) carry all their homes as
+      // ami_undeclared.
+      'sc.funding.ami-undeclared': [545, 552]
     };
     expect(Object.keys(rules).sort()).toEqual(
       QUALITY_RULES.filter((r) => r.id.startsWith('sc.'))

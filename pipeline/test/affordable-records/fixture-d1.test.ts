@@ -18,6 +18,7 @@ import { deriveProjects, serializeProjects } from '../../project-records/derive'
 import { checkV21, checkV22, checkV23, checkV24 } from '../../project-records/invariants';
 import { FIXTURE_PROFILE } from '../../config';
 import type { Lock } from '../../lib/lock';
+import type { AffordableRecord } from '../../lib/affordable-records/types';
 import { parseRoundsFile } from '../../enrichment/rounds-schema';
 import { miniAffordableRaw } from '../fixtures/mini/affordable-raw';
 import { MINI_ASOF, miniProjectInput } from '../fixtures/mini/projects-raw';
@@ -53,7 +54,7 @@ const byId = (projects: readonly InFlightProject[], id: string): InFlightProject
 describe('D1 on the mini fixture', () => {
   it('carries D1 fixture cases: waiting, awarded, own and an affordable phase', () => {
     const { records, merged } = miniD1();
-    // The full mini record set.
+    // The full mini record set, the fit's three rows with no lot among it.
     expect(records.map((r) => r.id).sort()).toEqual([
       'AFF:CA-2021-201',
       'AFF:CA-2022-301',
@@ -64,8 +65,11 @@ describe('D1 on the mini fixture', () => {
       'AFF:CA-2023-501',
       'AFF:CA-2025-701',
       'AFF:FIXTURE-AFF-AWARD',
+      'AFF:FIXTURE-AFF-HILL-1',
+      'AFF:FIXTURE-AFF-HILL-2',
       'AFF:FIXTURE-AFF-OWN',
       'AFF:FIXTURE-AFF-PHASE',
+      'AFF:FIXTURE-AFF-START',
       'AFF:FIXTURE-AFF-WAIT',
       'AFF:FIXTURE-MOHCD-1',
       'AFF:FIXTURE-MOHCD-2'
@@ -125,7 +129,7 @@ describe('D1 on the mini fixture', () => {
       'projects.affordable.joined': 2,
       'projects.affordable.new': 2,
       'projects.affordable.onPhase': 1,
-      'projects.affordable.noLot': 4,
+      'projects.affordable.noLot': 7,
       'projects.affordable.notLoaded': 6
     });
     expect(() => parseProjectsFile(merged.file, { asOf: MINI_ASOF })).not.toThrow();
@@ -155,6 +159,9 @@ describe('D1 on the mini fixture', () => {
     expect(noLot).toEqual([
       'AFF:CA-2023-501',
       'AFF:CA-2025-701',
+      'AFF:FIXTURE-AFF-HILL-1',
+      'AFF:FIXTURE-AFF-HILL-2',
+      'AFF:FIXTURE-AFF-START',
       'AFF:FIXTURE-MOHCD-1',
       'AFF:FIXTURE-MOHCD-2'
     ]);
@@ -292,6 +299,174 @@ describe('D1 on the mini fixture', () => {
     );
     expect(isFixtureEnrichment(`${AFFORDABLE_ENRICHMENT.fixture}/multiphase.json`)).toBe(true);
     expect(isFixtureEnrichment(`${AFFORDABLE_ENRICHMENT.live}/multiphase.json`)).toBe(false);
+  });
+});
+
+/** Records the fixture adds for the fit alone: no block and lot, so they load no project. */
+const FIT_ONLY = ['AFF:FIXTURE-AFF-HILL-1', 'AFF:FIXTURE-AFF-HILL-2', 'AFF:FIXTURE-AFF-START'];
+
+describe("the mini fixture's records for the fit (spec sec-design-dataset)", () => {
+  const DAY = 86_400_000;
+  const yearOf = (d: number) => new Date(d * DAY).getUTCFullYear();
+  const isBond = (a: AffordableRecord['applications'][number]) =>
+    a.programme === 'federal-tax-credits' && a.outcome === 'awarded' && a.day !== null;
+  const cityBacked = (r: AffordableRecord) => r.origin !== 'own';
+  const gapKinds = new Set(['preliminaryGap', 'finalGap', 'additionalGap']);
+  const rounds = () => parseRoundsFile(JSON.parse(readFileSync(MINI_ROUNDS, 'utf8')), MINI_ROUNDS);
+  /** The call sites the mini rounds file names a record for. */
+  const namedSites = () =>
+    rounds().cityCalls.flatMap((c) =>
+      c.sites.filter((s) => s.record !== null).map((s) => ({ call: c, site: s }))
+    );
+
+  /** Two records of one site, each with a permit day, or each with a construction start. */
+  const phasePairs = (records: AffordableRecord[]): string[][] => {
+    const bySite = new Map<string, AffordableRecord[]>();
+    for (const r of records) {
+      if (r.site !== null) bySite.set(r.site, [...(bySite.get(r.site) ?? []), r]);
+    }
+    return [...bySite.values()]
+      .filter(
+        (rs) =>
+          rs.filter((r) => r.days.permitIssued !== null).length >= 2 ||
+          rs.filter((r) => r.days.constructionStart !== null).length >= 2
+      )
+      .map((rs) => rs.map((r) => r.id));
+  };
+
+  it('holds a record that counts for every C1 and K1 value with no fallback', () => {
+    const { records } = miniD1();
+    const asOf = MINI_ASOF;
+    const fiveYears = asOf - 5 * 365;
+    const named = namedSites();
+    // Each value of C1 (AffordableModel) and K1 (FundingRecord) the records feed, and the records
+    // that count toward it. Not listed: transitions (spells), siteDraw (an even draw under 30
+    // lots), pipelineHomes (the City's report), the stage tables (absent below 30 spells).
+    const counts: Record<string, string[]> = {
+      // C1
+      'closingDays: a bond award, then a construction start': records
+        .filter((r) =>
+          r.applications.some(
+            (a) =>
+              isBond(a) && r.days.constructionStart !== null && a.day! < r.days.constructionStart
+          )
+        )
+        .map((r) => r.id),
+      'predevelopmentPerHome: a predevelopment loan': records
+        .filter((r) => cityBacked(r) && r.loans.some((l) => l.kind === 'predevelopment'))
+        .map((r) => r.id),
+      'acquisitionPerHome: an acquisition loan, or a call site with its dollars': [
+        ...records.filter((r) => r.loans.some((l) => l.kind === 'acquisition')).map((r) => r.id),
+        ...named.filter((n) => n.site.acquisitionDollars !== null).map((n) => n.site.record!)
+      ],
+      'gapPerHome: a gap loan approved in the five years to the dataset date': records
+        .filter(
+          (r) =>
+            cityBacked(r) &&
+            r.loans.some((l) => gapKinds.has(l.kind) && l.day > fiveYears && l.day <= asOf)
+        )
+        .map((r) => r.id),
+      'yearsToConstruction: acquired and a construction start': records
+        .filter((r) => r.days.acquired !== null && r.days.constructionStart !== null)
+        .map((r) => r.id),
+      'call.maxHomes: a City-backed new building': records
+        .filter((r) => cityBacked(r) && r.origin !== null && r.newConstruction)
+        .map((r) => r.id),
+      'call.minHomes: a call site named by its record': named.map((n) => n.site.record!),
+      'own.perYear and own.homes: a sponsor own new building awarded since 2018': records
+        .filter(
+          (r) =>
+            r.origin === 'own' &&
+            r.newConstruction &&
+            r.applications.some(
+              (a) => a.outcome === 'awarded' && a.day !== null && yearOf(a.day) >= 2018
+            )
+        )
+        .map((r) => r.id),
+      'phaseGap: two phases of one site': phasePairs(records).flat(),
+      // K1
+      'awardedHomesPerYear and its range: a bond award since 2018': records
+        .filter((r) => r.applications.some((a) => isBond(a) && yearOf(a.day!) >= 2018))
+        .map((r) => r.id),
+      'firstTryShare: a project awarded': records
+        .filter((r) => r.applications.some(isBond))
+        .map((r) => r.id),
+      'ownShare: homes awarded to a sponsor own': records
+        .filter((r) => r.origin === 'own' && r.applications.some((a) => a.outcome === 'awarded'))
+        .map((r) => r.id),
+      'stateMoneyShare: a City-backed award holding State housing money': records
+        .filter(
+          (r) =>
+            cityBacked(r) &&
+            r.applications.some(isBond) &&
+            r.applications.some(
+              (a) =>
+                a.outcome === 'awarded' &&
+                a.programme.startsWith('state-') &&
+                a.programme !== 'state-tax-credits'
+            )
+        )
+        .map((r) => r.id),
+      'monthsSiteToConstruction: acquired and a construction start': records
+        .filter((r) => r.days.acquired !== null && r.days.constructionStart !== null)
+        .map((r) => r.id)
+    };
+    const empty = Object.entries(counts)
+      .filter(([, ids]) => ids.length === 0)
+      .map(([value]) => value);
+    expect(empty).toEqual([]);
+  });
+
+  it('holds the three shapes the fit reads days from', () => {
+    const { records } = miniD1();
+    const r = (id: string) => records.find((x) => x.id === id)!;
+    // One record with an acquired day and a construction start.
+    expect(r('AFF:FIXTURE-AFF-START').days).toMatchObject({
+      acquired: Date.UTC(2019, 2, 1) / DAY,
+      constructionStart: Date.UTC(2023, 10, 1) / DAY
+    });
+    // One with an awarded bond and credit application's day and a later construction start.
+    const bond = r('AFF:FIXTURE-AFF-START').applications.filter(isBond);
+    expect(bond.map((a) => [a.round, a.day])).toEqual([
+      ['federal-tax-credits-2023-r1', Date.UTC(2023, 4, 1) / DAY]
+    ]);
+    expect(bond[0].day!).toBeLessThan(r('AFF:FIXTURE-AFF-START').days.constructionStart!);
+    // Two of one site, each with a permit day and a construction start.
+    expect(phasePairs(records)).toEqual([['AFF:FIXTURE-AFF-HILL-1', 'AFF:FIXTURE-AFF-HILL-2']]);
+    for (const id of ['AFF:FIXTURE-AFF-HILL-1', 'AFF:FIXTURE-AFF-HILL-2']) {
+      expect(r(id).site).toBe('Fixture Hillside');
+      expect(r(id).days.permitIssued, id).not.toBeNull();
+      expect(r(id).days.constructionStart, id).not.toBeNull();
+    }
+  });
+
+  it("names the call site's record: a fixture record of origin call within the call's sizes", () => {
+    const { records } = miniD1();
+    const named = namedSites();
+    expect(named.map((n) => n.site.record)).toEqual(['AFF:FIXTURE-AFF-WAIT']);
+    for (const { call, site } of named) {
+      const r = records.find((x) => x.id === site.record);
+      expect(r, site.record!).toBeDefined();
+      expect(r!.origin).toBe('call');
+      expect(r!.homes).toBeGreaterThanOrEqual(call.minHomes!);
+      expect(r!.homes).toBeLessThanOrEqual(call.maxHomes!);
+      // No acquisition loan on record: the site's acquisitionDollars are what count for it.
+      expect(site.acquisitionDollars).not.toBeNull();
+      expect(r!.loans.filter((l) => l.kind === 'acquisition')).toEqual([]);
+    }
+  });
+
+  it("adds rows for the fit with no lot, leaving D1's four cases and projects.json as they were", () => {
+    const { records, merged } = miniD1();
+    for (const id of FIT_ONLY) {
+      const r = records.find((x) => x.id === id);
+      expect(r, id).toBeDefined();
+      expect(r!.lots, id).toEqual([]);
+    }
+    // sha256 of serializeProjects(merged file) at a0fe36a0, before the fit's rows.
+    expect(createHash('sha256').update(serializeProjects(merged.file)).digest('hex')).toBe(
+      'a7515363180819c5e2c4c070954337573aae08abac5710543675b728341a6999'
+    );
   });
 });
 

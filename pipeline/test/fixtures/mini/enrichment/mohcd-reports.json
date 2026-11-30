@@ -100,6 +100,57 @@
       "applications": [],
       "bondStatus": null,
       "constructionStart": null
+    },
+    {
+      "report": "fixture-mohcd-2026-q2",
+      "page": 6,
+      "project": "Fixture Start",
+      "address": "2100 Fixture Ave",
+      "homes": 60,
+      "status": "Construction",
+      "stage": "construction",
+      "procurement": "2018 RFQ",
+      "loans": [
+        {
+          "kind": "acquisition",
+          "approved": "2019-02-15",
+          "dollars": 4800000,
+          "printed": "$4,800,000",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": "2023-03-01",
+          "dollars": 18000000,
+          "printed": "$18,000,000",
+          "includes": []
+        }
+      ],
+      "spent": 12000000,
+      "applications": [
+        {
+          "programme": "federal-tax-credits",
+          "year": 2023,
+          "stateRound": 1,
+          "roundPrinted": "2023 Round 1",
+          "outcome": "awarded",
+          "dollars": null,
+          "day": "2023-05-01",
+          "printed": "CDLAC 2023 Round 1: awarded"
+        },
+        {
+          "programme": "state-ahsc",
+          "year": 2023,
+          "stateRound": 1,
+          "roundPrinted": "AHSC Round 1",
+          "outcome": "awarded",
+          "dollars": 10000000,
+          "day": "2023-06-15",
+          "printed": "AHSC 2023: awarded $10,000,000"
+        }
+      ],
+      "bondStatus": "Awarded, 2023 Round 1",
+      "constructionStart": null
     }
   ],
   "notFound": []

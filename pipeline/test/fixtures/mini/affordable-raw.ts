@@ -11,6 +11,15 @@
  * | FIXTURE-AFF-OWN    | 007 (free)              | a sponsor's own: a new AFF: project                    |
  * | FIXTURE-AFF-PHASE  | 014 (Phase A, separate) | the Fixture Shipyard's affordable phase: a new AFF:    |
  *
+ * Three rows more serve the fit (C1, K1) alone (spec sec-design-dataset). They are in construction
+ * and print no block and lot, so they load no project and the fixture's world keeps D1's four cases:
+ *
+ * | row                | days and money                                                           |
+ * | ------------------ | ------------------------------------------------------------------------ |
+ * | FIXTURE-AFF-START  | acquired, then a bond award and an AHSC award (its MOHCD entry), started |
+ * | FIXTURE-AFF-HILL-1 | the Fixture Hillside's first phase: a permit day and a start             |
+ * | FIXTURE-AFF-HILL-2 | its second phase: a permit day and a start                               |
+ *
  * Every row carries all its homes as `ami_undeclared`. WAIT's homes are its project's 24; AWARD keeps
  * the 140 its State application CA-25-601 has in the mini workbook and rounds file, so it does not
  * agree with the 40 units of the project on lot 013 it joins (the one in-flight project whose lot
@@ -35,8 +44,11 @@ function row(o: {
   id: string;
   name: string;
   homes: number;
-  lot: string;
+  /** None for a row the fit alone reads: no block and lot either. */
+  lot?: string;
   address: string;
+  /** project_status; Pre-Construction unless given. */
+  status?: string;
   stage: string;
   sponsor: string;
   site?: string;
@@ -45,7 +57,7 @@ function row(o: {
   return {
     project_id: o.id,
     project_name: o.name,
-    project_status: 'Pre-Construction',
+    project_status: o.status ?? 'Pre-Construction',
     general_housing_program: MOHCD_PROGRAM,
     project_type: 'New Construction',
     housing_tenure: 'Rental',
@@ -55,15 +67,14 @@ function row(o: {
     ami_undeclared: String(o.homes),
     construction_status: o.stage,
     plannning_approval_address: o.address,
-    block: '3512',
-    lot: o.lot,
+    ...(o.lot ? { block: '3512', lot: o.lot } : {}),
     ...(o.site ? { multiphase_or_multisite_project_name: o.site } : {}),
     project_lead_sponsor: o.sponsor,
     ...Object.fromEntries(Object.entries(o.dates ?? {}).map(([k, v]) => [k, ts(v)]))
   };
 }
 
-/** The four D1 rows, appended to MOHCD_RAW on the pipeline page. */
+/** The four D1 rows and the fit's three, appended to MOHCD_RAW on the pipeline page. */
 export const AFFORDABLE_ROWS: RawRow[] = [
   row({
     id: 'FIXTURE-AFF-WAIT',
@@ -103,6 +114,49 @@ export const AFFORDABLE_ROWS: RawRow[] = [
     stage: '(0) Multiphase Project before Predevelopment',
     sponsor: 'Fixture Sponsor P',
     site: 'Fixture Shipyard'
+  }),
+  row({
+    id: 'FIXTURE-AFF-START',
+    name: 'Fixture Start',
+    homes: 60,
+    address: '2100 Fixture Ave',
+    status: 'Construction',
+    stage: '(5) Construction',
+    sponsor: 'Fixture Sponsor S',
+    dates: {
+      ssp_rad_acquisition_date: '2019-03-01',
+      entitlement_approval: '2021-04-01',
+      issuance_of_first_construction_document: '2023-10-02',
+      estimated_actual_construction_start_date: '2023-11-01'
+    }
+  }),
+  row({
+    id: 'FIXTURE-AFF-HILL-1',
+    name: 'Fixture Hillside Phase 1',
+    homes: 80,
+    address: '2200 Fixture Ave',
+    status: 'Construction',
+    stage: '(5) Construction',
+    sponsor: 'Fixture Sponsor H',
+    site: 'Fixture Hillside',
+    dates: {
+      issuance_of_first_construction_document: '2021-08-02',
+      estimated_actual_construction_start_date: '2021-10-04'
+    }
+  }),
+  row({
+    id: 'FIXTURE-AFF-HILL-2',
+    name: 'Fixture Hillside Phase 2',
+    homes: 70,
+    address: '2300 Fixture Ave',
+    status: 'Construction',
+    stage: '(4) Construction',
+    sponsor: 'Fixture Sponsor H',
+    site: 'Fixture Hillside',
+    dates: {
+      issuance_of_first_construction_document: '2024-01-08',
+      estimated_actual_construction_start_date: '2024-03-04'
+    }
   })
 ];
 

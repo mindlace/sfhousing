@@ -269,10 +269,10 @@
     {
       "files": [
         {
-          "archiveKey": "sources/037fb865f9c1afd03acee4bf0027993534c5f1b4d0f4501952d5e15f87638cf0.json",
-          "bytes": 4363,
+          "archiveKey": "sources/88ed073b3757da56821dcf20e089a9dc870f0f28e932f4c6cf90d06fae1270f3.json",
+          "bytes": 6933,
           "name": "datasf-mohcd-pipeline.page-000.json",
-          "sha256": "037fb865f9c1afd03acee4bf0027993534c5f1b4d0f4501952d5e15f87638cf0",
+          "sha256": "88ed073b3757da56821dcf20e089a9dc870f0f28e932f4c6cf90d06fae1270f3",
           "url": "https://fixture.invalid/datasf-mohcd-pipeline.page-000.json"
         }
       ],
@@ -281,7 +281,7 @@
       "label": "DataSF MOHCD Affordable Housing Pipeline",
       "license": "PDDL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
-      "rowCount": 7,
+      "rowCount": 10,
       "upstreamVersion": "fixture"
     },
     {
