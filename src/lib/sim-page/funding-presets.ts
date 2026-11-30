@@ -20,7 +20,7 @@ import type {
 } from '$lib/timelapse/types';
 import { isGiven } from '$lib/game/limits';
 import type { Effect, Policy } from '$lib/timeline/policy4';
-import { regionalBond } from './funding-renewals';
+import { regionalBond, renewalPresets } from './funding-renewals';
 import { cityGrant, nextFiscal, utcYear, yearsAfter } from './funding-grant';
 import { canonicalJson } from './policy';
 import {
@@ -309,7 +309,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       label,
       description,
       group,
-      () => needsModel() ?? (target === undefined ? `This data has no ${kind} pool.` : null),
+      () => needsModel() ?? (target === undefined ? `This data has no ${kind} source.` : null),
       () => ({
         baselineScale: [
           { pool: entryPool, from, scale },
@@ -397,43 +397,47 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       () => 'In current law (Proposition C, 2026)',
       true
     ),
-    mk(
-      'revolving-fund',
-      'A revolving construction-loan fund',
-      'A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the loan size is a guess, not from any source.',
-      'city',
-      () => loanTerms(revolvingLoan) ?? needsModel(),
-      () => {
-        const p = pool('revolving-fund', 'generalRevenue', 'Revolving construction-loan fund', [
-          { kind: 'once', day: fiscal, dollars: REVOLVING_FUND_SIZE.value }
-        ]);
-        return {
-          baselineScale: [],
-          pools: [p],
-          programmes: [
-            programme(
-              'revolving-fund',
-              'Revolving fund: construction loan to private projects',
-              p.id,
-              {
-                reach: 'market',
-                instrument: { ...revolvingLoan },
-                from: fiscal,
-                to: null,
-                minHomes: 0,
-                tiers: null
-              }
-            )
-          ],
-          provenance: [
-            REVOLVING_FUND_SIZE.provenance,
-            REVOLVING_RATE.provenance,
-            REVOLVING_COST_SHARE.provenance,
-            startProv
-          ]
-        };
-      }
-    ),
+    {
+      ...mk(
+        'revolving-fund',
+        'A revolving construction-loan fund',
+        'A $100 million City fund that lends private builders a tenth of the building cost below the market rate until the building is finished; the loan size is a guess, not from any source.',
+        'city',
+        () => loanTerms(revolvingLoan) ?? needsModel(),
+        () => {
+          const p = pool('revolving-fund', 'generalRevenue', 'Revolving construction-loan fund', [
+            { kind: 'once', day: fiscal, dollars: REVOLVING_FUND_SIZE.value }
+          ]);
+          return {
+            baselineScale: [],
+            pools: [p],
+            programmes: [
+              programme(
+                'revolving-fund',
+                'Revolving fund: construction loan to private projects',
+                p.id,
+                {
+                  reach: 'market',
+                  instrument: { ...revolvingLoan },
+                  from: fiscal,
+                  to: null,
+                  minHomes: 0,
+                  tiers: null
+                }
+              )
+            ],
+            provenance: [
+              REVOLVING_FUND_SIZE.provenance,
+              REVOLVING_RATE.provenance,
+              REVOLVING_COST_SHARE.provenance,
+              startProv
+            ]
+          };
+        }
+      ),
+      // Its loans reach market homes, which public money no longer funds (money-page).
+      retired: true
+    },
     mk(
       'public-bank',
       'The SF public bank, as planned',
@@ -484,7 +488,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
     mk(
       'state-bond-next',
       'Second state housing bond',
-      'A second state bond the size of Proposition 1 (2026).',
+      'A second state bond the size of Proposition 1 (2026): more State rounds won.',
       'state',
       () => needsModel() ?? (stateBond === undefined ? NO_STATE_BOND : null),
       () => {
@@ -553,7 +557,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       () =>
         needsGrantBase() ??
         (statePool === undefined
-          ? 'This data has no state pool.'
+          ? 'This data has no state source.'
           : stateContinuing === 0
             ? 'This data has no state money without an end.'
             : null),
@@ -613,6 +617,14 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
   }));
 }
 
+/**
+ * The presets a money choice resolves against: `fundingPresets(cal, start)`, then
+ * `renewalPresets(cal)`. Retired presets stay in it, so a stored policy resolves by its id.
+ */
+export function menuPresets(cal: Calibration, start?: Day): FundingPreset[] {
+  return [...fundingPresets(cal, start), ...renewalPresets(cal)];
+}
+
 /** The least positive n with neither `u-<presetId>-<n>` a pool id nor a programme id in `f`. */
 export function nextAddedId(f: FinanceLevers, presetId: string): string {
   const used = new Set([...f.pools.map((p) => p.id), ...f.programmes.map((g) => g.id)]);
@@ -652,7 +664,7 @@ export function addPreset(f: FinanceLevers, p: FundingPreset): FinanceLevers {
 /** `policy` with its money dated from its first span's start; `policy` itself when nothing moves. */
 export function dateMeasure(policy: Policy, cal: Calibration): Policy {
   if (!isGiven(policy) || policy.spans.length === 0) return policy;
-  const preset = fundingPresets(cal, policy.spans[0].from).find(
+  const preset = menuPresets(cal, policy.spans[0].from).find(
     (p) => p.available && p.id === policy.preset
   );
   if (preset === undefined || preset.dates === 'fixed') return policy;
@@ -707,6 +719,11 @@ export function dateMeasure(policy: Policy, cal: Calibration): Policy {
   });
   return canonicalJson(spans) === canonicalJson(policy.spans) ? policy : { ...policy, spans };
 }
+
+/** A renewal's preset id: `renew-<ending pool id>` (funding-renewals.ts). */
+const RENEW_PREFIX = 'renew-';
+/** A date field of a pool's money-in row or of a programme. */
+const RENEWAL_DATE = /^(inflows\[\d+\]\.(day|from|to)|from|to)$/;
 
 const DATED_KEYS = new Set(['id', 'label', 'day', 'from', 'to']);
 
@@ -781,6 +798,10 @@ function tableSource(
   item: Pool | Programme,
   field: string
 ): Provenance | null {
+  // A renewal continues one baseline source: each value it copies from that source is sourced
+  // there while unchanged. Its dates are the model's, not the source's: no source.
+  if (presetId.startsWith(RENEW_PREFIX))
+    return RENEWAL_DATE.test(field) ? null : (preset.provenance[0] ?? null);
   const isPool = 'inflows' in item;
   const inflow = INFLOW_PATH.exec(field);
   const key = inflow?.[2];

@@ -62,9 +62,9 @@ describe('PolicyStore world setting', () => {
   it('undoTo a pair walks back; a pair not in the past is one change; no target ignores the world', () => {
     const s = new PolicyStore(a);
     s.setWorld(w1, 'w');
-    s.undoTo(a, 'Reverted a change', { world: undefined });
+    s.undoTo(a, 'Reverted a change', { world: undefined, rounds: undefined });
     expect([s.world, s.canRedo]).toEqual([undefined, true]);
-    s.undoTo(a, 'Reverted a change', { world: w2 });
+    s.undoTo(a, 'Reverted a change', { world: w2, rounds: undefined });
     expect([s.world, s.undoLabel]).toEqual([w2, 'Reverted a change']);
     s.undoTo(a, 'Reverted a change');
     expect(s.world).toBe(w2);

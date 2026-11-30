@@ -1,7 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FREE_MEASURES, OPEN_LIMITS, within, type Limits } from '$lib/game/limits';
-import { dateMeasure, fundingPresets, offeredPresets } from '$lib/sim-page/funding-presets';
-import { fundingNotices } from '$lib/sim-page/funding-copy';
+import {
+  dateMeasure,
+  fundingPresets,
+  offeredPresets,
+  type FundingPreset
+} from '$lib/sim-page/funding-presets';
+import { nextRound, roundSchedule } from '$lib/sim-page/round-view';
 import { DEFAULT_BANDS } from '$lib/sim-page/policy';
 import { limitsWith } from './test/limits';
 import { baselineFixture, fundingOnly } from '$lib/sim/levers/fixtures/finance';
@@ -11,17 +16,32 @@ import { monthFirstDay } from '$lib/sim/world/months';
 import { parseCalibration } from '$lib/timelapse/model';
 import type { Calibration, Pool } from '$lib/timelapse/types';
 import { FINANCE_LIMITS } from '$lib/sim/levers/finance';
-import { addChoices, addPolicy, kindOpen, redateMoved, type AddChoice } from './add';
+import { addChoices, addPolicy, kindOpen, redateMoved, RENEW_GROUP, type AddChoice } from './add';
 import { CUSTOM_TIMING_LABEL } from './lens';
 import { parsePolicy4 } from './parse4';
 import { DEFAULT_POLICY4, type Policy, type PolicyKind, type SimPolicy4 } from './policy4';
 import { reconcilePolicy4 } from './reconcile4';
 import { policyOf, type TimelineWindow } from './spans';
+import { renewalOf } from './test/renewals';
+import { roundsCalibration } from './test/rounds';
 
 vi.mock('$lib/sim-page/funding-presets', async (orig) => ({
   ...(await orig<typeof import('$lib/sim-page/funding-presets')>()),
   dateMeasure: vi.fn((p: Policy) => p)
 }));
+
+/** The renewals renewalPresets gives while set; the real ones while null. */
+const renewals = vi.hoisted(() => ({ list: null as FundingPreset[] | null }));
+vi.mock('$lib/sim-page/funding-renewals', async (orig) => {
+  const real = await orig<typeof import('$lib/sim-page/funding-renewals')>();
+  return {
+    ...real,
+    renewalPresets: vi.fn((c: Calibration) => renewals.list ?? real.renewalPresets(c))
+  };
+});
+afterEach(() => {
+  renewals.list = null;
+});
 
 const miniCal = parseCalibration(structuredClone(miniCalibrationJson) as unknown);
 const cal: Calibration = {
@@ -85,19 +105,12 @@ describe('addPolicy', () => {
         JSON.stringify(choice)
       ).not.toThrow();
       const rec = reconcilePolicy4(doc, cal, asOf);
+      // No offer carries a market programme now that revolving-fund is retired (money-page).
       const market = p!.spans.flatMap((s) =>
         s.what.tag === 'fund' ? s.what.programmes.filter((g) => g.reach === 'market') : []
       );
-      if (market.length === 0) {
-        expect(rec.doc, JSON.stringify(choice)).toBe(doc);
-        continue;
-      }
-      // Money-frame P1: a market programme is dropped on reconcile. Only revolving-fund offers
-      // one, on the menu until money-page retires it.
-      expect(choice).toMatchObject({ preset: 'revolving-fund' });
-      expect(fundingNotices({ upgradedFrom: null, ...rec.report.funding })[0].details).toContain(
-        `${market[0].label}: removed (public money funds affordable homes only)`
-      );
+      expect(market, JSON.stringify(choice)).toEqual([]);
+      expect(rec.doc, JSON.stringify(choice)).toBe(doc);
     }
   });
 
@@ -248,6 +261,72 @@ describe('addChoices', () => {
   });
 });
 
+describe('the money offers and renewals (money-page)', () => {
+  const presetIds = (list: ReturnType<typeof addChoices>) =>
+    list.flatMap((c) =>
+      c.choice.kind === 'money' && c.choice.what === 'preset' ? [c.choice.preset] : []
+    );
+
+  it('the money offers hold no revolving-fund', () => {
+    const money = addChoices('money', cal, DEFAULT_POLICY4);
+    expect(presetIds(money).length).toBeGreaterThan(0);
+    expect(presetIds(money)).not.toContain('revolving-fund');
+    expect(money.map((c) => c.label)).not.toContain('A revolving construction-loan fund');
+  });
+
+  it('with renewals they follow in renewalPresets order, in group renew', () => {
+    renewals.list = [renewalOf(cal, 'state'), renewalOf(cal, 'city-b')];
+    const money = addChoices('money', cal, DEFAULT_POLICY4);
+    const renew = money.filter((c) => c.group === 'renew');
+    expect(renew.map((c) => c.choice)).toEqual([
+      { kind: 'money', what: 'preset', preset: 'renew-state' },
+      { kind: 'money', what: 'preset', preset: 'renew-city-b' }
+    ]);
+    expect(renew.map((c) => c.label)).toEqual(renewals.list.map((p) => p.label));
+    // After every other entry, which carries no group.
+    expect(money.slice(-2)).toEqual(renew);
+    expect(money.slice(0, -2).every((c) => c.group === undefined)).toBe(true);
+    expect(RENEW_GROUP).toBe('Renew a source that ends');
+  });
+
+  it('with none there is no renew entry', () => {
+    renewals.list = [];
+    expect(addChoices('money', cal, DEFAULT_POLICY4).some((c) => c.group === 'renew')).toBe(false);
+  });
+
+  it('in a game before the end no renewal is offered', () => {
+    renewals.list = [renewalOf(cal, 'state')];
+    const round1 = limitsWith({ money: true });
+    expect(addChoices('money', cal, DEFAULT_POLICY4, round1).some((c) => c.group)).toBe(false);
+    const whole = limitsWith({ whole: true });
+    expect(presetIds(addChoices('money', cal, DEFAULT_POLICY4, whole))).toContain('renew-state');
+  });
+
+  it("a renewal picked from the menu raises its own source's odds", () => {
+    const rcal = roundsCalibration();
+    renewals.list = [renewalOf(rcal, 'state-ahsc')];
+    const pick = addChoices('money', rcal, DEFAULT_POLICY4).find((c) => c.group === 'renew')!;
+    const { doc, ref } = addPolicy(DEFAULT_POLICY4, pick.choice as AddChoice, {
+      w: { asOf: rcal.asOf, months: 480 },
+      month: 1,
+      cal: rcal
+    });
+    const added = policyOf(doc, 'money', ref.id)!;
+    expect(added.preset).toBe('renew-state-ahsc');
+    expect(added.where).toEqual({ tag: 'fund', pool: 'u-renew-state-ahsc-1' });
+    const day = rcal.asOf + 400;
+    const before = roundSchedule(DEFAULT_POLICY4, rcal, undefined)!;
+    const after = roundSchedule(doc, rcal, undefined)!;
+    expect(after.programmeOf.get('u-renew-state-ahsc-1')).toBe('state-ahsc');
+    expect(nextRound(after, 'state-ahsc', day)!.odds).toBeGreaterThan(
+      nextRound(before, 'state-ahsc', day)!.odds
+    );
+    expect(nextRound(after, 'state-prop-1-2026', day)).toEqual(
+      nextRound(before, 'state-prop-1-2026', day)
+    );
+  });
+});
+
 describe('addPolicy fixes', () => {
   it('custom timing starts from the observed set under the custom label', () => {
     const { doc, ref } = addPolicy(DEFAULT_POLICY4, { kind: 'permitting', what: 'custom' }, ctx(4));
@@ -297,7 +376,7 @@ describe('addChoices under limits', () => {
         addChoices(kind, cal, DEFAULT_POLICY4).map((c) => c.label)
       );
     expect(labels('zoning')).toContain('Painted area');
-    expect(labels('money')).toContain('Your own pool');
+    expect(labels('money')).toContain('Your own source');
   });
 
   it('zoning: the protections before the end; the transit rule once whole; never a painted area', () => {
@@ -322,7 +401,7 @@ describe('addChoices under limits', () => {
 
   it('money: the free measures before the end; everything once whole', () => {
     expect(labels('money', round1)).toEqual(freeLabels());
-    for (const no of ['Your own pool', 'City funding scale', 'Market terms'])
+    for (const no of ['Your own source', 'City funding scale', 'Market terms'])
       expect(labels('money', round1)).not.toContain(no);
     expect(labels('money', whole)).toEqual(labels('money', OPEN_LIMITS));
   });

@@ -110,6 +110,12 @@ export const perYearText = (dollars: number): string => `${formatDollars(dollars
 /** The yearly amount of an older dataset's federal pool (`isNoCeiling`). */
 export const NO_CEILING = 'No ceiling';
 export const SWITCHED_OFF = 'switched off';
+/** A State or federal programme's next round (money-page spec, "The Funding tab"). */
+export const nextRoundText = (day: Day): string => `Next round: ${formatMonthYear(day)}`;
+/** That round's odds, as a whole percent. */
+export const winsText = (odds: number): string => `Wins ${Math.round(odds * 100)}%`;
+/** In place of both when the programme has no round to come in the window. */
+export const NO_ROUND = 'No round';
 export const NOTHING_ADDED = 'Nothing added yet.';
 export const SCALE_AMOUNT_DESC = '0% switches the source off: its programmes leave every offer.';
 export const scaleLimitDesc = (n: number): string =>
@@ -154,6 +160,8 @@ export const limitAlert = (k: LimitKind): string =>
 // --- Validation messages and descriptions (4.7, 4.8, 4.8a) ---
 
 export const NAME_ERROR = 'Enter a name of up to 48 characters.';
+/** Under an added State source's dollars: they raise the odds of State rounds, not a balance. */
+export const STATE_AMOUNT_HINT = 'Sets how much the odds rise.';
 export const AMOUNT_ERROR = 'Enter an amount above $0 and at most $100,000 million.';
 export const dateRangeError = (asOf: Day): string =>
   `Choose a month from ${formatMonthYear(asOf)} to ${formatMonthYear(windowLastMonth(asOf))}.`;
@@ -209,8 +217,8 @@ const millions = (dollars: number): string => `$${upTo6.format(dollars / 1e6)} m
 /** Preset added. */
 export const labelPresetAdded = (presetLabel: string): string => `Added: ${presetLabel}`;
 
-/** Your own pool. */
-export const labelOwnPoolAdded = (): string => 'Added: your own pool';
+/** Your own source. */
+export const labelOwnPoolAdded = (): string => 'Added: your own source';
 
 /** Pool removed, with the count of programmes removed with it. */
 export const labelPoolRemoved = (name: string, programmes: number): string =>

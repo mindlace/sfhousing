@@ -13,6 +13,7 @@ import { OBSERVED_TIMING, setStageMonths } from './timing';
 import { dayOf } from '$lib/sim/world/dates';
 import { monthFirstDay } from '$lib/sim/world/months';
 import { addPreset, fundingPresets } from './funding-presets';
+import { renewalPresets } from './funding-renewals';
 import {
   BOND_POLICY,
   FUND_ASOF,
@@ -379,5 +380,45 @@ describe('PolicySummary: Public money (funding-ui 4.14)', () => {
         .getByText(/^Affordable homes:/)
         .elements()
     ).toHaveLength(0);
+  });
+});
+
+describe('PolicySummary: a renewal (money-page)', () => {
+  const region = () => page.getByRole('region', { name: 'Public money' });
+  const rows = () =>
+    [...region().element().querySelectorAll('li')].map((li) => li.textContent?.trim() ?? '');
+
+  it('a renewal resolves by its preset id: the policy summary', async () => {
+    // fixture-0's Proposition 1 money ends inside the window: renewalPresets lists its renewal.
+    const renewal = renewalPresets(calibration).find((p) => p.id === 'renew-state-prop-1-2026')!;
+    const made = addPreset({ baselineScale: [], pools: [], programmes: [], terms: {} }, renewal);
+    const pool = made.pools[0];
+    // The amount edited by hand: no longer the renewal's own, so marked.
+    const edited = {
+      ...pool,
+      inflows: pool.inflows.map((f) => (f.kind === 'yearly' ? { ...f, dollarsPerYear: 1e6 } : f))
+    };
+    render(PolicySummary, {
+      policy: policyWith({ pools: [edited], programmes: made.programmes }),
+      calibration,
+      lotsOf: () => FINDING
+    });
+    await expect.element(region()).toBeVisible();
+    const own = rows().find((r) => r.startsWith(`${pool.label}:`))!;
+    expect(own).toContain('$1 million (custom, not sourced) a year');
+  });
+
+  it("a renewal's own values read unmarked", async () => {
+    const renewal = renewalPresets(calibration).find((p) => p.id === 'renew-state-prop-1-2026')!;
+    const made = addPreset({ baselineScale: [], pools: [], programmes: [], terms: {} }, renewal);
+    render(PolicySummary, {
+      policy: policyWith({ pools: made.pools, programmes: made.programmes }),
+      calibration,
+      lotsOf: () => FINDING
+    });
+    await expect.element(region()).toBeVisible();
+    const own = rows().filter((r) => !r.startsWith("Today's funding"));
+    expect(own.length).toBeGreaterThan(1);
+    for (const r of own) expect(r).not.toContain('(custom, not sourced)');
   });
 });
