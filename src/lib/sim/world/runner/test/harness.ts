@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 import { parseManifest, type Manifest } from '$lib/data/manifest';
 import type { FetchLike } from '$lib/sim/chunks';
 import type { FetchBytesLike } from '$lib/sim/world/input/load';
-import { miniAffordableModel, miniRoundsModel } from '$lib/sim/world/fixtures/money-mini';
 
 /** How an injected failure fails one fetch attempt (a fetch failure: status, reject or bad body). */
 export type Failure = { status: number } | 'reject' | 'body';
@@ -74,49 +73,12 @@ export function mapFetch(bodies: ReadonlyMap<string, unknown>): MapFetch {
   return bodyFetch((url) => bodies.get(url));
 }
 
-/** The path of the calibration the overlay is laid on, under the dataset's prefix. */
-const CALIBRATION = 'scenarios/fzp/calibration.json';
-
-/**
- * The test overlay on a calibration with baseline funding and no rounds model (ruling
- * money-system-2): `miniRoundsModel()` with its programmes kept for the pools the dataset's
- * baseline has (on fixture-0: `federal-tax-credits`, `state-ahsc`, `state-prop-1-2026`), and
- * `miniAffordableModel()` where the calibration has none. Any other calibration is left as read.
- */
-export function withRounds(cal: unknown): unknown {
-  const c = cal as {
-    baselineFunding?: { pools: { id: string }[] };
-    rounds?: unknown;
-    affordable?: unknown;
-  };
-  if (c.baselineFunding === undefined || c.rounds !== undefined) return cal;
-  const has = new Set(c.baselineFunding.pools.map((p) => p.id));
-  const model = miniRoundsModel();
-  const programmes = model.programmes.filter(
-    (p) => has.has(p.pool) && (p.rides === null || has.has(p.rides.on))
-  );
-  if (!programmes.some((p) => p.pool === model.addedState)) {
-    throw new Error(
-      `datasetFetch: the overlay's addedState ${model.addedState} is not in the data`
-    );
-  }
-  return {
-    ...c,
-    rounds: { ...model, programmes },
-    ...(c.affordable === undefined ? { affordable: miniAffordableModel() } : {})
-  };
-}
-
 /**
  * A dataset directory (`e2e/fixtures/data/fixture-0` or a pipeline output) served at
  * `/data/<datasetVersion>/`: JSON files parsed, every other file as bytes. A relative `dir` is
- * read from the repository root. Unless `rounds` is false, `scenarios/fzp/calibration.json` is
- * served with the rounds overlay (`withRounds`); no file on disk changes.
+ * read from the repository root.
  */
-export function datasetFetch(
-  dir: string,
-  opts: { rounds?: boolean } = {}
-): {
+export function datasetFetch(dir: string): {
   manifest: Manifest;
   fetch: FetchLike;
   fetchBytes: FetchBytesLike;
@@ -134,8 +96,7 @@ export function datasetFetch(
       return undefined;
     }
     if (!/\.(json|geojson)$/.test(url)) return new Uint8Array(bytes);
-    const json: unknown = JSON.parse(bytes.toString('utf8'));
-    return opts.rounds !== false && url === prefix + CALIBRATION ? withRounds(json) : json;
+    return JSON.parse(bytes.toString('utf8')) as unknown;
   });
   return { manifest, fetch: f.fetch, fetchBytes: f.fetchBytes };
 }

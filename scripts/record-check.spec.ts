@@ -51,7 +51,6 @@ import { miniInput } from '../src/lib/sim/world/test/mini';
 import { horizonMonth, runWorld, SEEDS } from '../src/lib/sim/world/test/run';
 import { frameOf, oneFrame } from '../src/lib/sim/world/test/timeline';
 import { NO_DAY, ORIGIN_SIM } from '../src/lib/sim/world/types';
-import { withRounds } from '../src/lib/sim/world/runner/test/harness';
 import { STAGE_ORDER } from '../src/lib/timelapse/types';
 import { pushRev } from '../src/lib/sim/world/columns';
 import { LIMIT_BUCKETS, PROJECT_MIN_HOMES } from '../pipeline/lib/building-records';
@@ -1385,25 +1384,11 @@ describe('the world builders with no option', () => {
   );
 });
 
-/**
- * A copy of the fixture in a temporary directory whose calibration carries the test rounds overlay
- * (`withRounds`, ruling money-system-2), so a run has public money; the fixture's files are left
- * as they are.
- */
-function fixtureWithRounds(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'record-check-rounds-'));
-  temps.push(dir);
-  cpSync(FIXTURE, dir, { recursive: true });
-  const cal = join(dir, 'scenarios/fzp/calibration.json');
-  writeFileSync(cal, JSON.stringify(withRounds(JSON.parse(readFileSync(cal, 'utf8')))));
-  return dir;
-}
-
 describe("the world builders' ledger", () => {
   it(
     'a run asked for its ledger carries commit events; one not asked carries none',
     async () => {
-      const w = await openWorlds(fixtureWithRounds());
+      const w = await openWorlds(FIXTURE);
       const asked = w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, ledger: true });
       expect(asked.ledger?.some((e) => e.kind === 'commit' && e.dollars > 0)).toBe(true);
       expect(w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS }).ledger).toBeUndefined();
@@ -1413,15 +1398,15 @@ describe("the world builders' ledger", () => {
 });
 
 /**
- * The rounds overlay with the City's site call opened to any building size (test values only), so
- * the City buys sites and its pipeline holds homes.
+ * The fixture with the City's site call opened to any building size (test values only), so the
+ * City buys sites and its pipeline holds homes.
  */
 function fixtureWithCityPipeline(): string {
   const dir = mkdtempSync(join(tmpdir(), 'record-check-pipeline-'));
   temps.push(dir);
   cpSync(FIXTURE, dir, { recursive: true });
   const file = join(dir, 'scenarios/fzp/calibration.json');
-  const cal = withRounds(JSON.parse(readFileSync(file, 'utf8'))) as {
+  const cal = JSON.parse(readFileSync(file, 'utf8')) as {
     affordable: { call: { minHomes: number; maxHomes: number } };
   };
   cal.affordable.call = { ...cal.affordable.call, minHomes: 1, maxHomes: 100_000 };
@@ -1455,7 +1440,7 @@ describe("the world builders' events", () => {
   it(
     'events are collected only when asked',
     async () => {
-      const w = await openWorlds(fixtureWithRounds());
+      const w = await openWorlds(FIXTURE);
       const plain = w.run(DEFAULT_POLICY4, { months: RECORD_MONTHS, series: true });
       expect(plain.events).toBeUndefined();
       expect(plain.statics).toBeDefined();
@@ -1471,7 +1456,7 @@ describe("the world builders' money and base", () => {
   let worlds: Worlds;
   let engine: Engine;
   beforeAll(async () => {
-    const dir = fixtureWithRounds();
+    const dir = FIXTURE;
     worlds = await openWorlds(dir);
     engine = await openEngine({ dir });
   }, FILL_HOOK_MS);

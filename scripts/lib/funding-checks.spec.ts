@@ -18,7 +18,6 @@ import {
 } from '../../src/lib/sim/world/types';
 import { MONTH_DAYS, type Day } from '../../src/lib/timelapse/time';
 import type { Calibration, FundingRecord } from '../../src/lib/timelapse/types';
-import { withRounds } from '../../src/lib/sim/world/runner/test/harness';
 import { DEFAULT_POLICY4 } from '../../src/lib/timeline/policy4';
 import {
   formatLine,
@@ -534,14 +533,9 @@ const MAIN_RUN = {
 
 describe('fundingCheckLines on a real run', () => {
   it(
-    'the real lines on the fixture with the rounds overlay',
+    'the real lines on the fixture',
     async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'funding-checks-rounds-'));
-      temps.push(dir);
-      cpSync(FIXTURE, dir, { recursive: true });
-      const cal = join(dir, 'scenarios/fzp/calibration.json');
-      writeFileSync(cal, JSON.stringify(withRounds(JSON.parse(readFileSync(cal, 'utf8')))));
-      const worlds = await openWorlds(dir);
+      const worlds = await openWorlds(FIXTURE);
       const lines = fundingCheckLines(worlds.run(DEFAULT_POLICY4, MAIN_RUN), worlds.cal);
       const keys = Object.values(FUNDING_LINE);
       expect(lines.length).toBeGreaterThan(0);
