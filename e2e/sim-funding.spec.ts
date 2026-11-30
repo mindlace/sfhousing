@@ -664,6 +664,9 @@ test('10. no baselineFunding: no Public money kind, funding-off notice', async (
     const res = await route.fetch();
     const cal = (await res.json()) as Record<string, unknown>;
     delete cal.baselineFunding;
+    // rounds name baseline pools, and affordable comes with rounds (parseCalibration)
+    delete cal.rounds;
+    delete cal.affordable;
     await route.fulfill({ response: res, json: cal });
   });
   await gotoHydrated(page, '/about');
