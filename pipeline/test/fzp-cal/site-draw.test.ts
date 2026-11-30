@@ -308,9 +308,17 @@ const EMPTY_REPORT: AffordableRecordsReport = {
   phaseRecords: 0,
   workbookBefore2018: 0,
   workbookNoConstruction: [],
+  mohcdLeftOut: {
+    rehabilitation: { entries: 0, projects: [] },
+    infrastructure: { entries: 0, projects: [] },
+    neitherList: { entries: 0, projects: [] }
+  },
+  joinedByName: [],
+  staffReportsLeftOut: [],
   listDay: LIST_DAY,
   afterListDay: 0,
-  noStartDay: { records: 0, homes: 0 }
+  noStartDay: { records: 0, homes: 0 },
+  plannedApplications: []
 };
 
 /** The fixture rounds file with its first City call's first site naming record 1. */

@@ -507,3 +507,84 @@ describe('deriveProjects with no affordable records', () => {
     for (const [k, v] of Object.entries(none.counts)) expect(empty.counts[k], k).toBe(v);
   });
 });
+
+describe('D1 on the mini fixture: mixed phases and unscheduled masters (ruling project-records-14)', () => {
+  it("counts a mixed phase's affordable blocks' homes under its site; an affordable row counts nothing", () => {
+    const { records, spent } = miniD1();
+    const separateRecords = separateRecordsOf(miniProjectInput().multiphase);
+    const asFixture = deriveProjects(miniProjectInput(), {
+      affordable: { records, spent, separateRecords }
+    });
+    expect(asFixture.counts['multiphase.affordableBlockHomes.2007.0001PRX']).toBeUndefined();
+    // The affordable row on its own lot is affordable.
+    const shipyard = asFixture.file.projects.find((p) => p.id === 'CASE:2007.0001PRX')!;
+    expect(shipyard.phases?.map((ph) => ph.affordable)).toEqual([true]);
+    // Phase B as one mixed row: its affordable blocks share a lot with market blocks.
+    const input = miniProjectInput();
+    const b = input.multiphase.projects[0].phases.find((ph) => ph.name === 'Phase B')!;
+    delete b.affordable;
+    delete b.facts.affordable;
+    b.affordableBlockHomes = 60;
+    b.facts.affordableBlockHomes = b.facts.units;
+    const mixed = deriveProjects(input, { affordable: { records, spent, separateRecords } });
+    expect(mixed.counts['multiphase.affordableBlockHomes.2007.0001PRX']).toBe(60);
+    expect(mixed.warnings).toContain(
+      "2007.0001PRX: 60 homes on affordable blocks of phases not marked affordable load as a market phase's"
+    );
+    const master = mixed.file.projects.find((p) => p.id === 'CASE:2007.0001PRX')!;
+    expect(master.phases?.every((ph) => ph.affordable === undefined)).toBe(true);
+  });
+
+  it('does not load a record on an unscheduled master with no permit project, lists it and does not fail', () => {
+    const { records, spent } = miniD1();
+    const base = records.find((r) => r.id === 'AFF:FIXTURE-AFF-WAIT')!;
+    const onVillage: AffordableRecord = {
+      ...base,
+      id: 'AFF:FIXTURE-ON-VILLAGE',
+      lots: ['3512009'],
+      inFlightId: null
+    };
+    const separateRecords = separateRecordsOf(miniProjectInput().multiphase);
+    const before = deriveProjects(miniProjectInput(), {
+      affordable: { records, spent, separateRecords }
+    });
+    const out = deriveProjects(miniProjectInput(), {
+      affordable: { records: [...records, onVillage], spent, separateRecords }
+    });
+    expect(out.counts['projects.affordable.unscheduled']).toBe(1);
+    expect(out.warnings).toContain(
+      `AFF:FIXTURE-ON-VILLAGE stands on lot 3512009 of CASE:2010.0002PRX, a master with no schedule, and no permit project is its building; not loaded (${onVillage.homes} homes)`
+    );
+    expect(out.file.projects.map((p) => p.id)).toEqual(before.file.projects.map((p) => p.id));
+    const village = (f: typeof out) => f.file.projects.find((p) => p.id === 'CASE:2010.0002PRX')!;
+    expect(village(out).units).toBe(village(before).units);
+  });
+
+  it('loads a linked record on an unscheduled master as its permit project, its lot a fallback phase', () => {
+    const { records, spent } = miniD1();
+    const separateRecords = separateRecordsOf(miniProjectInput().multiphase);
+    const before = deriveProjects(miniProjectInput(), {
+      affordable: { records, spent, separateRecords }
+    });
+    const village = before.file.projects.find((p) => p.id === 'CASE:2010.0002PRX')!;
+    expect(village.phases?.[0].parcelIds).toEqual(['3512009']);
+    const permit = before.file.projects.find(
+      (p) => !p.multiPhase && p.affordable === undefined && !p.id.startsWith('AFF:')
+    )!;
+    const base = records.find((r) => r.id === 'AFF:FIXTURE-AFF-WAIT')!;
+    const linked: AffordableRecord = {
+      ...base,
+      id: 'AFF:FIXTURE-ON-VILLAGE',
+      lots: ['3512009'],
+      inFlightId: permit.id
+    };
+    const out = deriveProjects(miniProjectInput(), {
+      affordable: { records: [...records, linked], spent, separateRecords }
+    });
+    expect(out.file.projects.find((p) => p.id === permit.id)?.affordable).toBeDefined();
+    expect(out.counts['projects.affordable.joined']).toBe(
+      before.counts['projects.affordable.joined'] + 1
+    );
+    expect(out.counts['projects.affordable.unscheduled']).toBe(0);
+  });
+});
