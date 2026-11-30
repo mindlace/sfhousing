@@ -506,12 +506,25 @@ describe('a record on an unscheduled master', () => {
     ).toThrow(/AFF:F-1 joins PRJ:1, whose lot U1 is a remaining phase's of CASE:2010\.0002PRX/);
   });
 
-  it('is a new project, which nets the master', () => {
+  it('is a new project to net from the master, on unscheduled land too', () => {
+    // U1 is the unscheduled master's land: before ruling project-records-19 such a record was left
+    // out here; now it is a netting candidate (the netting itself is tested in fixture-d1).
     const r = rec(1, { lots: ['U1'], inFlightId: null });
     const resolve = (b: string[]) => [...new Set(b)].sort();
     expect(newAffordableProjects([], [r], resolve)).toEqual([
       { id: 'AFF:F-1', units: r.homes, parcelIds: ['U1'] }
     ]);
+  });
+
+  it('holds the lots that are not unscheduled to the separate-phase rule', () => {
+    // M1 is a free DA lot of the scheduled Shipyard; U2 is unscheduled land.
+    const r = rec(1, { lots: ['M1', 'U2'], inFlightId: null });
+    expect(() =>
+      mergeAffordable(fileWith([phasedMaster()]), [r], new Map(), {
+        ...ctx,
+        unscheduled: new Map([['U2', 'CASE:2010.0002PRX']])
+      })
+    ).toThrow(/AFF:F-1 stands on lot M1 of CASE:2007\.0001PRX, and no phase marked separate/);
   });
 
   it('fails where a record on unscheduled land lowers no master, naming both', () => {

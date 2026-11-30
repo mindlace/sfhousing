@@ -687,8 +687,8 @@ export interface AffordableMergeCtx {
   masterParcels?: ReadonlyMap<ParcelId, string>;
   /**
    * By parcel, the master with no schedule whose land it is. A record standing there that no permit
-   * project holds or names is not loaded: it is listed with its homes, which stay in the master's
-   * phases (D1).
+   * project is the building of loads as its own `AFF:` project, counted `unscheduled`; derive nets
+   * the master by its homes and fails where it lowers none (D1, ruling project-records-19).
    */
   unscheduled?: ReadonlyMap<ParcelId, string>;
   /**
@@ -713,9 +713,12 @@ export class AffordableMergeError extends Error {
 
 /**
  * D1: writes the affordable records into the projects file. A record that does not load
- * (`loadsIntoDataset`) is counted `notLoaded`. One with no `inFlightId` whose lots no project holds,
- * on the land of a master with no schedule (`ctx.unscheduled`), is not loaded either: counted
- * `unscheduled` and warned with its homes. A loading record with no `inFlightId` whose lots resolve
+ * (`loadsIntoDataset`) is counted `notLoaded`. One a `part:` link names one building of a larger
+ * filing (`ctx.partOf`) loads as its own `AFF:` project; the filing, which must hold its lot and have
+ * more homes, keeps the homes left and gains no `affordable` (counted `part`, `partHomes`). One with
+ * no `inFlightId` on the land of a master with no schedule (`ctx.unscheduled`) that no permit
+ * project is the building of loads as its own `AFF:` project, counted `unscheduled` and warned with
+ * its homes; derive nets the master by them. A loading record with no `inFlightId` whose lots resolve
  * to a remaining phase's parcel fails, naming both; one with `inFlightId` fails where the project it
  * names stands on a remaining phase. One with `inFlightId` adds `affordable` to that project (never
  * a master). Otherwise its resolved parcels decide: held by a project that is not a master, it
@@ -946,9 +949,12 @@ export function mergeAffordableProjects(
       warnings.push(`${r.id}: no lot resolves to a parcel; not loaded (${r.homes} homes)`);
       continue;
     }
-    // A record on unscheduled land nets its master; a part: record's homes come out of its filing.
-    const free = ctx.partOf?.has(r.id) === true || parcelIds.some((id) => ctx.unscheduled?.has(id));
-    const onMaster = free ? undefined : parcelIds.find((id) => masterOf.has(id));
+    // A part: record's homes come out of its filing; a lot on unscheduled land nets its master. The
+    // record's other lots are still held to the separate-phase rule.
+    const onMaster =
+      ctx.partOf?.has(r.id) === true
+        ? undefined
+        : parcelIds.find((id) => masterOf.has(id) && ctx.unscheduled?.has(id) !== true);
     if (onMaster !== undefined) {
       if (!ctx.separateRecords.has(r.id)) {
         throw new AffordableMergeError(

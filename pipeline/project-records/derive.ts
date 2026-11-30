@@ -1810,11 +1810,11 @@ export function deriveProjects(
     counts[`multiphase.descendants.${caseNo}`] = da.descendants.length;
   }
   // D1: the land of each in-flight master with no schedule. A record standing there that no permit
-  // project holds or names is not loaded, and nets nothing: its homes stay in the master's phases.
+  // project is the building of loads as its own project and nets the master; the build fails on
+  // one that lowers no master's homes (ruling project-records-19).
   const scheduleOf = new Map(input.multiphase.projects.map((e) => [e.caseNo, e.schedule]));
   // A parcel that is also a scheduled master's land has a phase to mark, and is not counted here.
-  // `masters` is taken before netting: a master netted to 0 keeps no phases to hold a dropped
-  // record's homes, which cannot happen today, since a dropped record nets nothing.
+  // `masters` is taken before netting, the same list the netting reads.
   const unscheduled = new Map<ParcelId, string>();
   const scheduledLand = new Set<ParcelId>();
   const landOf = (m: (typeof masters)[number]): ParcelId[] => [

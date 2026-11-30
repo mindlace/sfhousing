@@ -2219,11 +2219,11 @@ describe('buildAffordableRecords', () => {
       expect(r.inFlightId).toBeNull();
     });
     it('fails on a record with two link forms, naming both', () => {
-      for (const other of ['project:none', 'project:PRJ:2019-021884PRJ']) {
+      for (const other of ['project:none', 'project:PRJ:2019-021884PRJ', 'part:PRJ:OTHER']) {
         expect(() =>
           build({
             cityPipeline: [cityRow({})],
-            projects: [filing],
+            projects: [filing, project({ id: 'PRJ:OTHER', parcelIds: ['9999001'] })],
             links: {
               schema: 1,
               links: [
