@@ -300,12 +300,16 @@ describe('affordableFitReport', () => {
 
   it('prints each value beside the design figure on a live build only', () => {
     const live = affordableFitReport(reportInput({ fixture: false })).join('\n');
-    expect(live).toContain('design: 33 of 55');
+    expect(live).toContain('design: 43 of 47');
     expect(live).toContain('design: 1064 Mission, 258 homes');
     expect(live).toContain('design: 130 homes over 47 awards');
     const share = (key: string) => live.split('\n').find((l) => l.startsWith(`- ${key}:`))!;
     expect(share('ownShare')).not.toContain('design');
     expect(share('stateMoneyShare')).not.toContain('design');
+    expect(share('call')).toContain('call.homes: 1 records, median 60 homes');
+    expect(share('call')).toContain(
+      'design: 22 on record, of 35 to 248 homes, with a median of 133.5 (differs)'
+    );
     expect(live).toContain('design: five to seven');
     expect(live).toContain('(differs)');
     const fixture = affordableFitReport(reportInput({ fixture: true })).join('\n');

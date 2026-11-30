@@ -51,7 +51,8 @@ export const YEARS_FALLBACK = 6;
 /** The design's figures each value is printed beside (spec sec-design-crosscheck). */
 export const DESIGN_FIGURES = {
   yearsToConstruction: [5, 7],
-  firstTry: { first: 33, awarded: 55 },
+  firstTry: { first: 43, awarded: 47 },
+  callHomes: { records: 22, low: 35, high: 248, median: 133.5 },
   largestCityBacked: 258,
   medianAward: { homes: 130, awards: 47 }
 } as const;
@@ -627,11 +628,18 @@ export function fitAffordableAndStages(
           })
         };
 
-  // call
-  const named = rounds.cityCalls.flatMap((c) =>
-    c.sites.flatMap((s) => (s.record !== null && byId.has(s.record) ? [byId.get(s.record)!] : []))
-  );
+  // call: the records the City calls selected, each once; minHomes and homes both read them.
+  const named = [
+    ...new Map(
+      rounds.cityCalls.flatMap((c) =>
+        c.sites.flatMap((s) =>
+          s.record !== null && byId.has(s.record) ? [[s.record, byId.get(s.record)!] as const] : []
+        )
+      )
+    ).values()
+  ];
   if (named.length === 0) nothingToCount('call.minHomes', 'no City call site names a record');
+  const callHomes = named.map((r) => r.homes).sort((a, b) => a - b);
   const backedNew = records.filter(
     (r) => r.newConstruction && cityBacked(r) && latestBondAward(r) !== null
   );
@@ -639,15 +647,16 @@ export function fitAffordableAndStages(
     nothingToCount('call.maxHomes', 'no City-backed new building holds a bond and credit award');
   }
   const call = {
-    minHomes: Math.min(...named.map((r) => r.homes)),
+    minHomes: callHomes[0],
     maxHomes: Math.max(...backedNew.map((r) => r.homes)),
+    homes: callHomes,
     provenance: prov({
       tier: 0,
       label: 'City calls and affordable records: the homes a call site may hold',
       sources: [...MOHCD_SOURCES, ...rounds.cityCalls.map((c) => ({ ...c.source }))].map(
         ({ label, url }) => ({ label, url })
       ),
-      method: `minHomes the fewest homes of the ${new Set(named.map((r) => r.id)).size} records the City calls selected; maxHomes the most homes of the ${backedNew.length} City-backed new buildings (origin not own) that hold a bond and credit award; n the distinct records of the two; the window spans the calls' issue days`,
+      method: `minHomes the fewest homes of the ${named.length} records the City calls selected, and homes the homes of each of them, ascending; maxHomes the most homes of the ${backedNew.length} City-backed new buildings (origin not own) that hold a bond and credit award; n the distinct records of the two; the window spans the calls' issue days`,
       n: new Set([...named, ...backedNew].map((r) => r.id)).size,
       window: windowOf(rounds.cityCalls.map((c) => c.issued))
     })
@@ -1075,6 +1084,20 @@ function recordLines(x: AffordableFitReportInput): string[] {
   ];
 }
 
+/** call.homes' count and median, beside the design's 22 sites on record on a live build. */
+function callHomesText(homes: number[], fixture: boolean): string {
+  const d = DESIGN_FIGURES.callHomes;
+  return beside(
+    `call.homes: ${homes.length} records, median ${medianOf(homes, 'homes')}`,
+    `${d.records} on record, of ${d.low} to ${d.high} homes, with a median of ${d.median}`,
+    homes.length !== d.records ||
+      homes[0] !== d.low ||
+      homes[homes.length - 1] !== d.high ||
+      median(homes) !== d.median,
+    fixture
+  );
+}
+
 /** Section 23's lines: the affordable model's values, each beside its design figure on a live build. */
 export function affordableFitReport(x: AffordableFitReportInput): string[] {
   const m = x.model;
@@ -1116,7 +1139,9 @@ export function affordableFitReport(x: AffordableFitReportInput): string[] {
         `1064 Mission, ${d.largestCityBacked} homes`,
         m.call.maxHomes !== d.largestCityBacked,
         f
-      ),
+      ) +
+      '; ' +
+      callHomesText(m.call.homes ?? [], f),
     ...siteDrawLines(x),
     `- own: ${num(own.perYear)} a year, ${tierText(own.provenance, f)}, ${own.homes.length} buildings, homes ${own.homes.join(', ') || 'none'}`,
     `- phaseGap: ${gaps.byPermit} by permit, ${gaps.byStart} by construction start, median ` +
