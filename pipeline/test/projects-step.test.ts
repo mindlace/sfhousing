@@ -19,7 +19,12 @@ import {
   miniProjectInput
 } from './fixtures/mini/projects-raw';
 import { buildAffordableRecords } from '../lib/affordable-records/build';
-import { separateRecordsOf, spentByRecord } from '../lib/affordable-records/read';
+import {
+  linkedToNoneOf,
+  partOfLinks,
+  separateRecordsOf,
+  spentByRecord
+} from '../lib/affordable-records/read';
 import { miniAffordableRaw } from './fixtures/mini/affordable-raw';
 
 /** The City's two lists the step reads for D1, as the mini pages hold them. */
@@ -41,7 +46,9 @@ function deriveMerged() {
     affordable: {
       records,
       spent: spentByRecord(records, raw.mohcdReports),
-      separateRecords: separateRecordsOf(miniProjectInput().multiphase)
+      separateRecords: separateRecordsOf(miniProjectInput().multiphase),
+      linkedToNone: linkedToNoneOf(raw.links),
+      partOf: partOfLinks(raw.links)
     }
   });
 }

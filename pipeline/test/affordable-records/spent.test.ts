@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MohcdReportEntry } from '../../enrichment/mohcd-reports-schema';
 import { buildAffordableRecords } from '../../lib/affordable-records/build';
-import { spentByRecord } from '../../lib/affordable-records/read';
+import { linkedToNoneOf, spentByRecord } from '../../lib/affordable-records/read';
 import { cityRow, rawWith } from './raw-helper';
 
 const entry = (o: Partial<MohcdReportEntry>): MohcdReportEntry => ({
@@ -59,5 +59,18 @@ describe('spentByRecord', () => {
     const spent = spentByRecord(records, mohcdReports);
     expect(spent.get('AFF:P1')).toBe(100);
     expect(spent.get('AFF:P2')).toBe(200);
+  });
+});
+
+describe('linkedToNoneOf', () => {
+  it('lists the records a project:none link sets apart, and no other', () => {
+    const links = {
+      schema: 1,
+      links: [
+        { a: 'AFF:2008-001', b: 'project:none', reason: 'neither permit' },
+        { a: 'AFF:2019-002', b: 'project:PRJ:1', reason: 'same building' }
+      ]
+    };
+    expect([...linkedToNoneOf(links)]).toEqual(['AFF:2008-001']);
   });
 });

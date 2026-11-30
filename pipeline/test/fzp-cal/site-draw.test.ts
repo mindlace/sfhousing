@@ -318,7 +318,9 @@ const EMPTY_REPORT: AffordableRecordsReport = {
   listDay: LIST_DAY,
   afterListDay: 0,
   noStartDay: { records: 0, homes: 0 },
-  plannedApplications: []
+  plannedApplications: [],
+  joinedHomes: [],
+  rowsSetAside: { rows: [], buildings: 0, homes: 0 }
 };
 
 /** The fixture rounds file with its first City call's first site naming record 1. */

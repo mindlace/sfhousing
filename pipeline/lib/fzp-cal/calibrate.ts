@@ -167,6 +167,12 @@ export interface CalInput {
   affordableRaw?: AffordableRaw;
   /** The earlier of the two City lists' days (R1 `BuildCtx.listDay`); needed with `affordableRaw`. */
   listDay?: Day;
+  /**
+   * D1's count of records on a master's phase, from the projects step (`projects.affordable.onPhase`).
+   * The records here are built over the final projects file, where no record stands on a master
+   * any more, so the records report prints this count where it is given.
+   */
+  phaseRecords?: number;
   /** R2: the rounds file, the CTCAC transcription text of the same kind and its accepted cases. */
   rounds?: { file: RoundsFile; ctcac: string; accepted: readonly AcceptedCase[] };
 }
@@ -634,7 +640,10 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
       buildCtx,
       records,
       setAside,
-      recordsReport: built.report,
+      recordsReport:
+        input.phaseRecords === undefined
+          ? built.report
+          : { ...built.report, phaseRecords: input.phaseRecords },
       spells: cohort,
       file,
       rounds: roundsModel,

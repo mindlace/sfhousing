@@ -125,4 +125,16 @@ export interface AffordableRecordsReport {
   noStartDay: { records: number; homes: number };
   /** Applications MOHCD's reports print that no round's list bears out: planned, no application. */
   plannedApplications: { record: string; report: string; page: number; printed: string }[];
+  /** Each record with an inFlightId: its homes beside its project's, so that a wrong join shows. */
+  joinedHomes: { record: string; homes: number; project: string; projectHomes: number }[];
+  /**
+   * City list rows a link makes one building with another (ruling project-records-20): each row
+   * set aside and the row that stands, and the buildings and their homes, the list's new 100%
+   * affordable projects less those rows. The list's own counts (`cityList`) stay as printed.
+   */
+  rowsSetAside: {
+    rows: { record: string; standing: string; homes: number }[];
+    buildings: number;
+    homes: number;
+  };
 }
