@@ -66,7 +66,13 @@ import {
 } from './inflight';
 import type { V2xInputs } from './invariants';
 import { isSplitPart, linkProjects } from './link';
-import { checkMultiphaseFile, netMasters, recordPhases, type Netting } from './multiphase';
+import {
+  affordableBlockHomesOf,
+  checkMultiphaseFile,
+  netMasters,
+  recordPhases,
+  type Netting
+} from './multiphase';
 import { BuildError } from '../lib/build-error';
 import type { AffordableRecord } from '../lib/affordable-records/types';
 import { linkNoDateRows, rowKey } from './nodate';
@@ -1798,6 +1804,28 @@ export function deriveProjects(
     const caseNo = a.proj.pipelineRows[0].caseNo as string;
     counts[`multiphase.descendants.${caseNo}`] = da.descendants.length;
   }
+  // D1: the land of each in-flight master with no schedule. A record standing there that no permit
+  // project holds or names is not loaded, and nets nothing: its homes stay in the master's phases.
+  const scheduleOf = new Map(input.multiphase.projects.map((e) => [e.caseNo, e.schedule]));
+  // A parcel that is also a scheduled master's land has a phase to mark, and is not counted here.
+  // `masters` is taken before netting: a master netted to 0 keeps no phases to hold a dropped
+  // record's homes, which cannot happen today, since a dropped record nets nothing.
+  const unscheduled = new Map<ParcelId, string>();
+  const scheduledLand = new Set<ParcelId>();
+  const landOf = (m: (typeof masters)[number]): ParcelId[] => [
+    ...m.a.proj.parcelIds,
+    ...m.da.daParcels,
+    ...m.da.trackingParcels
+  ];
+  const isScheduled = (m: (typeof masters)[number]): boolean =>
+    scheduleOf.get(m.a.proj.pipelineRows[0].caseNo as string) != null;
+  for (const m of masters) if (isScheduled(m)) for (const id of landOf(m)) scheduledLand.add(id);
+  for (const m of masters) {
+    if (isScheduled(m)) continue;
+    for (const id of landOf(m)) {
+      if (!scheduledLand.has(id) && !unscheduled.has(id)) unscheduled.set(id, m.a.proj.id);
+    }
+  }
   // D1: a record that becomes a new AFF: project is an in-flight non-master with no pipeline row,
   // so it nets a master whose DA parcels it stands on, after the records' own projects.
   const newAffordable =
@@ -1810,7 +1838,8 @@ export function deriveProjects(
             parcelIds: a.proj.parcelIds
           })),
           opts.affordable.records,
-          resolve
+          resolve,
+          unscheduled
         );
   const netting = netMasters(
     masters.map(({ a, da }) => ({ id: a.proj.id, units: a.units ?? 0, daParcels: da.daParcels })),
@@ -1909,13 +1938,35 @@ export function deriveProjects(
     warnings
   });
 
+  // D1: by site, the homes on 100% affordable blocks of remaining phases not marked affordable, those
+  // blocks sharing a lot with market blocks: they load as a market phase's (a stated limit).
+  {
+    const byCase = new Map(input.multiphase.projects.map((e) => [e.caseNo, e]));
+    for (const { a } of inFlightMasters) {
+      const caseNo = a.proj.pipelineRows[0].caseNo as string;
+      const entry = byCase.get(caseNo);
+      const n = entry === undefined ? 0 : affordableBlockHomesOf(entry);
+      if (n === 0) continue;
+      counts[`multiphase.affordableBlockHomes.${caseNo}`] = n;
+      warnings.push(
+        `${caseNo}: ${n} homes on affordable blocks of phases not marked affordable load as a market phase's`
+      );
+    }
+  }
+
   // D1: each in-flight master's land for the record on a master's phase: its parcels, its tracking
   // parcels and the lots of its phases not built, separate ones among them (a new AFF: project's
   // parcels are no longer the master's).
   const masterParcels = new Map<ParcelId, string>();
   if (opts.affordable !== undefined) {
     const byCase = new Map(input.multiphase.projects.map((e) => [e.caseNo, e]));
-    for (const { a, da } of inFlightMasters) {
+    // A parcel two masters hold names the scheduled one, whose phase can be marked separate.
+    const ordered = [...inFlightMasters].sort(
+      (x, y) =>
+        Number(byCase.get(y.a.proj.pipelineRows[0].caseNo as string)?.schedule != null) -
+        Number(byCase.get(x.a.proj.pipelineRows[0].caseNo as string)?.schedule != null)
+    );
+    for (const { a, da } of ordered) {
       const entry = byCase.get(a.proj.pipelineRows[0].caseNo as string);
       const lots = (entry?.phases ?? []).filter((ph) => ph.status !== 'built');
       const ids = [
@@ -1997,7 +2048,8 @@ export function deriveProjects(
       resolve,
       existingUnits: (ids) => existingUnitsAt([...ids], input.latestRollYear, input.assessorUnits),
       separateRecords,
-      masterParcels
+      masterParcels,
+      unscheduled
     });
     const before = new Set(projects.map((p) => p.id));
     const made = merged.projects.filter((p) => !before.has(p.id));

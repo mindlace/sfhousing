@@ -69,7 +69,8 @@ export function recordedApplication(a: TranscribedApplication): RecordedApplicat
     round: a.programme.startsWith('other:')
       ? a.roundPrinted
       : roundIdOf(a.programme, a.year, a.stateRound),
-    outcome: a.outcome,
+    // Where the reports leave the outcome unknown and the State's list gives it, the list's (R1).
+    outcome: a.outcome === 'unknown' && a.roundSource?.outcome ? a.roundSource.outcome : a.outcome,
     dollars: a.dollars,
     day: dayOf(a.day)
   };

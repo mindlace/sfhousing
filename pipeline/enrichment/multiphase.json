@@ -99,6 +99,22 @@
         {
           "url": "https://sfbos.archive.sf.gov/sites/default/files/r0204-23.pdf",
           "retrieved": "2026-10-16"
+        },
+        {
+          "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/Loan%20Committee/Approved%20Hunters%20View%20Phase%20III%20Infrastructure%20Gap%20Financing%20Loan%20Eval%20-%20Loan%20Committee%207-2-2021.pdf",
+          "retrieved": "2026-11-30"
+        },
+        {
+          "url": "https://commissions.sfplanning.org/presentations/CPC_HUNTERS_VIEW-CPCpacketDforD.pdf",
+          "retrieved": "2026-11-30"
+        },
+        {
+          "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2007.0168Cc1.pdf",
+          "retrieved": "2026-11-30"
+        },
+        {
+          "url": "https://sfplanning.org/development-agreements",
+          "retrieved": "2026-11-30"
         }
       ],
       "phases": []
@@ -131,6 +147,10 @@
         {
           "url": "https://www.sfbos.org/sites/default/files/m25-0133.pdf",
           "retrieved": "2026-10-16"
+        },
+        {
+          "url": "https://sf.gov/sites/default/files/2024-10/Exhibit%20E%20-%20Housing%20Plan%20%5BExecution%20as%20of%208-15-2024%5D_106812416_14_0.pdf",
+          "retrieved": "2026-11-28"
         }
       ],
       "phases": [
@@ -159,7 +179,7 @@
             "units": {
               "url": "https://sf.gov/sites/default/files/2024-07/TI%20Sub-Phase%20Application%203%20Book-Revision%201%20-%20reduced.pdf",
               "retrieved": "2026-10-17",
-              "locator": "net units by subtraction: Sub-Area 1A Total 953 (Sub-Phase Application 3 Rev. 1, Table 2.3, p. 33) minus Lot IC4.3 140 (same table; Authority lot, separately tracked as 6jgi-cpb4 bpa 202506209120, 401 California Ave) = 813"
+              "locator": "net units by subtraction: Sub-Area 1A Total 953 (Sub-Phase Application 3 Rev. 1, Table 2.3, PDF p. 34) minus Lot IC4.3 140 (same table; Authority lot, separately tracked as 6jgi-cpb4 bpa 202506209120, 401 California Ave) = 813"
             },
             "blklots": {
               "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot,project_id_add,project_id_drop&$where=blklot%20in('8930003','8930004','8930005','8930006','8930007','8930008','8931001','8931002','8932001','8933001','8934008','8934037','8934039','8934040')",
@@ -183,14 +203,20 @@
             "units": {
               "url": "https://sf.gov/sites/default/files/2024-07/TI%20Sub-Phase%20Application%203%20Book-Revision%201%20-%20reduced.pdf",
               "retrieved": "2026-10-17",
-              "locator": "Sub-Phase Application 3 (Rev. 1, 2024), Table 2.3, p. 33: IC4.3, 61,180 sf, Authority, 140 units (the 6jgi-cpb4 row shows 150 units)"
+              "locator": "Sub-Phase Application 3 (Rev. 1, 2024), Table 2.3, PDF p. 34: IC4.3, 61,180 sf, Authority, 140 units (the 6jgi-cpb4 row shows 150 units)"
             },
             "blklots": {
               "url": "https://data.sf.gov/resource/6jgi-cpb4.json?bpa_no=202506209120",
               "retrieved": "2026-10-17",
               "locator": "6jgi-cpb4 row bpa_no 202506209120 (401 California Ave, 150 units, BP Issued, no da value) sits on 8933003, the lot matched to IC4.3 by area (61,031 vs 61,180 sf)"
+            },
+            "affordable": {
+              "url": "https://data.sf.gov/resource/aaxw-2cb8.json?project_id=2023-002",
+              "retrieved": "2026-11-30",
+              "locator": "TI Housing Plan (DDA Exhibit E, execution as of 2024-08-15), 1.8 (p. 4, PDF p. 9): an Authority Housing Lot is a lot \"identified as Authority Housing Lots on the Housing Map\" (Attachment B, not printed in the published copy, PDF p. 46); IC4.3 is \"Authority\" in Sub-Phase Application 3 Rev. 1, Table 2.3 (PDF p. 34), and the City list row AFF:2023-002 (Treasure Island IC4.3 - HomeRise, 150 homes, MOHCD 100% Affordable) stands on its lot 8933003, joining the in-flight permit bpa 202506209120 named in separateRef"
             }
-          }
+          },
+          "affordable": true
         },
         {
           "name": "Major Phase 1, Sub-Phase 1D (Blocks IC1.2, IC1.3, IC2)",
@@ -202,7 +228,7 @@
             "units": {
               "url": "https://sf.gov/sites/default/files/2024-07/TI%20Sub-Phase%20Application%203%20Book-Revision%201%20-%20reduced.pdf",
               "retrieved": "2026-10-16",
-              "locator": "Sub-Phase Application 3 (Rev. 1, 2024), Table 2.3, p. 33: Sub-Area 1D Total 458 units"
+              "locator": "Sub-Phase Application 3 (Rev. 1, 2024), Table 2.3, PDF p. 34: Sub-Area 1D Total 458 units"
             },
             "blklots": {
               "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot,project_id_add,project_id_drop&$where=blklot%20in('8935003','8935004','8935005','8936002')",
@@ -212,21 +238,51 @@
           }
         },
         {
-          "name": "Major Phase 1, Sub-Phase 1F (Blocks E1, E2)",
-          "units": 621,
-          "blklots": ["1939150", "8937001", "8937004", "8938001", "8938002"],
+          "name": "Major Phase 1, Sub-Phase 1F (Blocks E1, E2), excluding Lot E1.2",
+          "units": 521,
+          "blklots": ["1939150", "8937001", "8938001", "8938002"],
           "plannedPermitFiled": null,
           "status": "remaining",
           "facts": {
             "units": {
               "url": "https://sf.gov/sites/default/files/2024-07/TI%20Sub-Phase%20Application%203%20Book-Revision%201%20-%20reduced.pdf",
               "retrieved": "2026-10-16",
-              "locator": "Sub-Phase Application 3 (Rev. 1, 2024), Table 2.3, p. 33: Sub-Area 1F Total 621 units"
+              "locator": "net units by subtraction: Sub-Area 1F Total 621 (Sub-Phase Application 3 Rev. 1, Table 2.3, PDF p. 34) minus Lot E1.2 100 (the City list row AFF:2020-014, Treasure Island E1.2 - Senior, 100 homes, Construction, on 8937002, now 8937004) = 521. Table 2.3 (PDF p. 34) prints E1.2 at 115; the record's 100 is subtracted, so the remaining phase holds the homes left after the record (the brief's rule)"
             },
             "blklots": {
-              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot,project_id_add,project_id_drop&$where=blklot%20in('1939150','8937001','8937004','8938001','8938002')",
-              "retrieved": "2026-10-17",
-              "locator": "mapped by the curator: DA lot areas in Sub-Phase Application 3 Table 2.5 (p. 39) matched to the assessor lots created by the 2019 TI transfer map (acdm-wktn project_id_add 25273, now partly retired by Final Map 10347, project 27471), within about 3% by area and checked by position against Figure 2.6 (p. 39). E1.1 = 8937001 (51,933 vs 52,272 sf); E1.2 = 8937002+8937003 (49,279 vs 50,018 sf), merged 2026 into 8937004; E2 (154,298 sf) = 8938001+8938002+1939150 (153,199 sf). Round 2 (active lots only): lots retired on 2026-08-06 by Final Map 10347 (project 27471) are replaced by their active base lots, i.e. the non-condominium lots whose centroids fall inside the retired lot: 8930001->8930003/004/005, 8930002->8930006/007/008, 8934001->8934037, 8934002 and 8934003->8934008, 8934004->8934039, 8934005->8934040, 8935001->8935003/004/005, 8935002->8935003, 8937002/003->8937004. The stacked condominium lots (e.g. 8930009-8930709) share those footprints and are not listed."
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('1939150','8937001','8938001','8938002')",
+              "retrieved": "2026-11-30",
+              "locator": "mapped by the curator: DA lot areas in Sub-Phase Application 3 Table 2.5 (p. 39) matched to the assessor lots created by the 2019 TI transfer map (acdm-wktn project_id_add 25273, now partly retired by Final Map 10347, project 27471), within about 3% by area and checked by position against Figure 2.6 (p. 39). E1.1 = 8937001 (51,933 vs 52,272 sf); E1.2 = 8937002+8937003 (49,279 vs 50,018 sf), merged 2026 into 8937004; E2 (154,298 sf) = 8938001+8938002+1939150 (153,199 sf). Round 2 (active lots only): lots retired on 2026-08-06 by Final Map 10347 (project 27471) are replaced by their active base lots, i.e. the non-condominium lots whose centroids fall inside the retired lot: 8930001->8930003/004/005, 8930002->8930006/007/008, 8934001->8934037, 8934002 and 8934003->8934008, 8934004->8934039, 8934005->8934040, 8935001->8935003/004/005, 8935002->8935003, 8937002/003->8937004. The stacked condominium lots (e.g. 8930009-8930709) share those footprints and are not listed. Round 3 (2026-11-30): 8937004 (E1.2) removed; it is the City list record AFF:2020-014's lot."
+            }
+          }
+        },
+        {
+          "name": "Major Phase 1, Sub-Phase 1F, Lot E1.2 (Authority lot; City list 2020-014, Treasure Island E1.2 - Senior)",
+          "units": 100,
+          "blklots": ["8937004"],
+          "plannedPermitFiled": null,
+          "status": "separate",
+          "separateRef": {
+            "dataset": "aaxw-2cb8",
+            "id": "AFF:2020-014",
+            "key": "project_id"
+          },
+          "affordable": true,
+          "facts": {
+            "units": {
+              "url": "https://data.sf.gov/resource/aaxw-2cb8.json?project_id=2020-014",
+              "retrieved": "2026-11-30",
+              "locator": "City list (aaxw-2cb8) row AFF:2020-014, Treasure Island E1.2 - Senior, total_project_units 100, Construction. The plan prints 115 (Sub-Phase Application 3 Rev. 1, Table 2.3, PDF p. 34); the record's count (100) is used, as the record is the building under construction"
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('8937004')",
+              "retrieved": "2026-11-30",
+              "locator": "the City list row AFF:2020-014 prints block 8937 lot 2; E1.2 = 8937002+8937003 (Sub-Phase Application 3 Table 2.5, p. 39, by area), merged in 2026 into 8937004 (see the 1F phase's blklots fact); no permit row stands on it, so the record loads as its own AFF: project"
+            },
+            "affordable": {
+              "url": "https://sf.gov/sites/default/files/2024-07/TI%20Sub-Phase%20Application%203%20Book-Revision%201%20-%20reduced.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sub-Phase Application 3 Rev. 1, Table 2.3 (PDF p. 34): \"E1.2 50,018 Authority 115\"; Appendix C Sub-Phase Housing Data Table (PDF p. 136): \"E1.2 Authority 1.15 Low Rise ... 115 ... Rental 115\" under Authority Units. TI Housing Plan (DDA Exhibit E, 2024-08-15) 1.8 (p. 4, PDF p. 9) defines Authority Housing Lots by its Housing Map, not printed in the published copy. The City list row AFF:2020-014 (MOHCD 100% Affordable (New Development)) stands on the lot"
             }
           }
         },
@@ -240,7 +296,7 @@
             "units": {
               "url": "https://sf.gov/sites/default/files/2024-07/TI%20Sub-Phase%20Application%203%20Book-Revision%201%20-%20reduced.pdf",
               "retrieved": "2026-10-16",
-              "locator": "Sub-Phase Application 3 (Rev. 1, 2024), Table 2.3, p. 33: Sub-Area 1G Total 100 units (IC4.5)"
+              "locator": "Sub-Phase Application 3 (Rev. 1, 2024), Table 2.3, PDF p. 34: Sub-Area 1G Total 100 units (IC4.5)"
             },
             "blklots": {
               "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot,project_id_add,project_id_drop&$where=blklot%20in('8933002','8933004','8936001')",
@@ -795,7 +851,11 @@
     {
       "caseNo": "2010.0305PRX",
       "label": "HOPE SF Sunnydale",
-      "schedule": null,
+      "schedule": {
+        "label": "Sunnydale HOPE SF Development Agreement (2017), Exhibit C Project Development Phases and Exhibit J Phasing Plan (Plan 1); block homes from the Design Standards and Guidelines (rev. 2023-09-14) Figure 3.6, Phase 4 from its Development Phase approval (2010.0305PHA-04)",
+        "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Development_Agreement.pdf",
+        "retrieved": "2026-11-28"
+      },
       "searched": [
         {
           "url": "https://sfplanning.org/resource/sunnydale-hope-sf",
@@ -828,14 +888,265 @@
         {
           "url": "https://data.sf.gov/resource/acdm-wktn.json?$where=block_num in('6310','6311','6312','6313','6314','6315','6316')",
           "retrieved": "2026-10-16"
+        },
+        {
+          "url": "https://media.api.sf.gov/documents/Approved_-_Sunnydale_Phase_3_Infra_Gap_Loan_Evaluation_-_LC_4-19-2024.pdf",
+          "retrieved": "2026-11-28"
         }
       ],
-      "phases": []
+      "phases": [
+        {
+          "name": "Phase 4 (DA Phases 1B, 1C and 3C), Block 7 (City list 2015-033d; Planning bpa 202211297323, 1501 Sunnydale Ave)",
+          "units": 89,
+          "blklots": ["6311021"],
+          "plannedPermitFiled": null,
+          "status": "separate",
+          "separateRef": {
+            "dataset": "6jgi-cpb4",
+            "id": "202211297323",
+            "key": "bpa_no"
+          },
+          "affordable": true,
+          "facts": {
+            "units": {
+              "url": "https://media.api.sf.gov/documents/Approved_-_Sunnydale_Phase_3_Infra_Gap_Loan_Evaluation_-_LC_4-19-2024.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "Sunnydale Phase 3 Infrastructure Gap Loan Evaluation (LC 2024-04-19), p. 2: \"Block 7 with 89 units\"; the City list row AFF:2015-033d (Sunnydale Block 7, 89 homes, Construction) and 6jgi-cpb4 bpa 202211297323 (89 units, Construction) agree. The plan prints 69: DSG Figure 3.6 (doc p. 40, PDF p. 42) Block 7 69 u, and DA Exhibit C (PDF p. 116, C-4) \"approximately 69 Affordable Housing family units\"; the record's count (89) is used, as the record is the building under construction"
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6311021')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. the City list row AFF:2015-033d prints block 6311 lot 11 and the permit row 6311001, both retired; the curator places Block 7 in the current lot 6311021. Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "affordable": {
+              "url": "https://data.sf.gov/resource/aaxw-2cb8.json?project_id=2015-033d",
+              "retrieved": "2026-11-30",
+              "locator": "City list (aaxw-2cb8) row AFF:2015-033d, MOHCD 100% Affordable (New Development); DA Exhibit C (PDF p. 116, C-4): \"Construction of Block 7, approximately 69 Affordable Housing family units\""
+            }
+          }
+        },
+        {
+          "name": "Phase 4 (DA Phases 1B, 1C and 3C), Block 9 (City list 2015-033e; Planning bpa 202211146447, 1652 Sunnydale Ave)",
+          "units": 95,
+          "blklots": ["6310008"],
+          "plannedPermitFiled": null,
+          "status": "separate",
+          "separateRef": {
+            "dataset": "6jgi-cpb4",
+            "id": "202211146447",
+            "key": "bpa_no"
+          },
+          "affordable": true,
+          "facts": {
+            "units": {
+              "url": "https://media.api.sf.gov/documents/Approved_-_Sunnydale_Phase_3_Infra_Gap_Loan_Evaluation_-_LC_4-19-2024.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "Sunnydale Phase 3 Infrastructure Gap Loan Evaluation (LC 2024-04-19), p. 2: \"Block 9 with 95 units\"; the City list row AFF:2015-033e (Sunnydale Block 9, 95 homes, Construction) and 6jgi-cpb4 bpa 202211146447 (95 units, Construction) agree. The plan prints 100: DSG Figure 3.6 (doc p. 40, PDF p. 42) Block 9 100 u, and DA Exhibit C (PDF p. 116, C-4) \"100 new Affordable Housing family units in Block 9\"; the record's count (95) is used, as the record is the building under construction"
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6310008')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. the City list row AFF:2015-033e and the permit row print 6310001, retired; the curator places Block 9 in the current lot 6310008, its area (52,339 sf) the evaluation's Block 9 site (52,278 sf, p. 12). Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "affordable": {
+              "url": "https://data.sf.gov/resource/aaxw-2cb8.json?project_id=2015-033e",
+              "retrieved": "2026-11-30",
+              "locator": "City list (aaxw-2cb8) row AFF:2015-033e, MOHCD 100% Affordable (New Development); DA Exhibit C (PDF p. 116, C-4): \"Construction of 100 new Affordable Housing family units in Block 9\""
+            }
+          }
+        },
+        {
+          "name": "Phase 4 (DA Phases 1B, 1C and 3C), market-rate Blocks 8A and 8B",
+          "units": 78,
+          "blklots": ["6311023", "6311024"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://sfplanning.org/sites/default/files/documents/devagreements/Sunnydale_HopeSF_Phase4_Approval_Notification.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "Notice of Application Approval, Sunnydale HOPE SF Phase 4 (Blocks 2, 4, 7, 8a, 8b and 9), case 2010.0305PHA-04, p. 1: \"approximately 177 affordable units and 78 market rate units\"; the 78 market-rate units are Blocks 8A and 8B (Blocks 7 and 9 are the affordable ones, Blocks 2 and 4 open space). The 2024 infrastructure evaluation (p. 12) maps 8A and 8B \"for up to 64 condominium units\". DSG Figure 3.6 (doc p. 40, PDF p. 42) prints 8A 26 u + 8B 22 u = 48. Of 78, 64 and 48, 78 is used: the approved Development Phase Application is the phase's own plan under DA Exhibit K. No document sets that rule; it is the curator's choice, tier 2"
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6311023','6311024')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. The curator places Block 8B in 6311023 and Block 8A in 6311024. Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            }
+          }
+        },
+        {
+          "name": "Phase 1A-2, market-rate Block 5",
+          "units": 8,
+          "blklots": ["6312011"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sunnydale HOPE SF Design Standards and Guidelines (approved 2016-11-17, revised 2023-09-14), Figure 3.6 Building Type Diagram (doc p. 40, PDF p. 42): Block 5, 8 u. DA Exhibit C (PDF p. 115, C-3): Phase 1A-2 \"Preparation of market rate Block 5 for sale\"; no record of its building was found"
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6312011')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. Block 5. Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            }
+          }
+        },
+        {
+          "name": "Phase 2A (affordable Blocks 10 and 15; market-rate Blocks 14 and 16)",
+          "units": 220,
+          "blklots": ["6310011", "6315001"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sunnydale HOPE SF Design Standards and Guidelines (approved 2016-11-17, revised 2023-09-14), Figure 3.6 Building Type Diagram (doc p. 40, PDF p. 42): Block 10 79 u, Block 15 54 u, Block 14 75 u, Block 16 12 u = 220. Blocks per DA Exhibit C (PDF p. 116, C-4): \"79 Affordable Housing family units in Block 10\", \"54 Affordable Housing family units in Block 15\", \"market rate blocks 14, and 16\""
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6310011','6315001')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. Blocks 10, 14, 15 and 16. Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "affordableBlockHomes": {
+              "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sunnydale DSG (rev. 2023-09-14) Figure 3.6 (doc p. 40, PDF p. 42): Block 10 79 + Block 15 54 = 133; Blocks 10 and 15 are the affordable blocks per DA Exhibit C (PDF p. 116, C-4). The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            }
+          },
+          "affordableBlockHomes": 133
+        },
+        {
+          "name": "Phase 2B (affordable Block 11; market-rate Blocks 17 and 18)",
+          "units": 165,
+          "blklots": ["6310011", "6315001"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sunnydale HOPE SF Design Standards and Guidelines (approved 2016-11-17, revised 2023-09-14), Figure 3.6 Building Type Diagram (doc p. 40, PDF p. 42): Block 11 79 u, Block 17 74 u, Block 18 12 u = 165. Blocks per DA Exhibit C (PDF p. 116, C-4): \"64-79 new Affordable Housing units in Block 11\", \"market rate blocks 17 and 18\""
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6310011','6315001')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. Blocks 11, 17 and 18. Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "affordableBlockHomes": {
+              "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sunnydale DSG (rev. 2023-09-14) Figure 3.6 (doc p. 40, PDF p. 42): Block 11 79; Block 11 is the affordable block per DA Exhibit C (PDF p. 116, C-4). The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            }
+          },
+          "affordableBlockHomes": 79
+        },
+        {
+          "name": "Phase 2C (affordable Block 19; market-rate Blocks 12, 13 and 20)",
+          "units": 181,
+          "blklots": ["6310011", "6315001"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sunnydale HOPE SF Design Standards and Guidelines (approved 2016-11-17, revised 2023-09-14), Figure 3.6 Building Type Diagram (doc p. 40, PDF p. 42): Block 19 66 u, Block 12 62 u, Block 13 41 u, Block 20 12 u = 181. Blocks per DA Exhibit C (PDF p. 116, C-4): \"66 new Affordable Housing units in Block 19\", \"market rate blocks 12, 13, and 20\""
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6310011','6315001')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. Blocks 12, 13, 19 and 20. Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "affordableBlockHomes": {
+              "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sunnydale DSG (rev. 2023-09-14) Figure 3.6 (doc p. 40, PDF p. 42): Block 19 66; Block 19 is the affordable block per DA Exhibit C (PDF p. 116, C-4). The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            }
+          },
+          "affordableBlockHomes": 66
+        },
+        {
+          "name": "Phase 3A (affordable Block 24; market-rate Blocks 22A, 22B, 23, 32 and 33)",
+          "units": 265,
+          "blklots": ["6313002", "6314002"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sunnydale HOPE SF Design Standards and Guidelines (approved 2016-11-17, revised 2023-09-14), Figure 3.6 Building Type Diagram (doc p. 40, PDF p. 42): Block 24 72 u, Block 22A 53 u, Block 22B 32 u, Block 23 14 u, Block 32 50 u, Block 33 44 u = 265. Blocks per DA Exhibit C (PDF p. 116, C-4): \"72 new affordable units in Block 24\", \"market rate blocks 22A, 22B, 23, 32 and 33\""
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6313002','6314002')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. Blocks 22A, 22B, 23, 24, 32 and 33. Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "affordableBlockHomes": {
+              "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sunnydale DSG (rev. 2023-09-14) Figure 3.6 (doc p. 40, PDF p. 42): Block 24 72; Block 24 is the affordable block per DA Exhibit C (PDF p. 116, C-4). The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            }
+          },
+          "affordableBlockHomes": 72
+        },
+        {
+          "name": "Phase 3B (affordable Blocks 34 and 35; market-rate Blocks 26, 27, 28, 29, 31 and 36)",
+          "units": 304,
+          "blklots": ["6313002", "6314002", "6315001"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sunnydale HOPE SF Design Standards and Guidelines (approved 2016-11-17, revised 2023-09-14), Figure 3.6 Building Type Diagram (doc p. 40, PDF p. 42): Block 34 40 u, Block 35 37 u, Block 26 12 u, Block 27 58 u, Block 28 12 u, Block 29 69 u, Block 31 50 u, Block 36 26 u = 304. Blocks per DA Exhibit C (PDF pp. 116-117, C-4 to C-5): \"40 units in Block 34 and 37 in Block 35\", \"market rate blocks ... 26, 27, 28, 29, 31, and 36\""
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6313002','6314002','6315001')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. Blocks 26-29, 31 and 34-36. Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "affordableBlockHomes": {
+              "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sunnydale DSG (rev. 2023-09-14) Figure 3.6 (doc p. 40, PDF p. 42): Block 34 40 + Block 35 37 = 77; Blocks 34 and 35 are the affordable blocks per DA Exhibit C (PDF pp. 116-117, C-4 to C-5). The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            }
+          },
+          "affordableBlockHomes": 77
+        },
+        {
+          "name": "Phase 3C (market-rate Block 21)",
+          "units": 71,
+          "blklots": ["6315001"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Sunnydale HOPE SF Design Standards and Guidelines (approved 2016-11-17, revised 2023-09-14), Figure 3.6 Building Type Diagram (doc p. 40, PDF p. 42): Block 21, 71 u. DA Exhibit C (PDF p. 117, C-5): Phase 3C \"Preparation of Block 21 market rate lot for sale\" (Exhibit D, PDF p. 119, lists Phase 3C with no housing parcels; Exhibit C and the DSG are followed)"
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6315001')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. Block 21. Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            }
+          }
+        }
+      ]
     },
     {
       "caseNo": "2010.0515PRX",
       "label": "Hope SF Potrero (Rebuild Potrero)",
-      "schedule": null,
+      "schedule": {
+        "label": "Potrero HOPE SF Development Agreement (2017), Exhibit C Project Development Phases and Exhibit J Phasing Plan (Plan 1 Parcel Map); block homes from the Phase 2 Development Phase Approval (2017-10-13) Vertical Development Summary Table",
+        "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Development_Agreement.pdf",
+        "retrieved": "2026-11-28"
+      },
       "searched": [
         {
           "url": "https://sfplanning.org/potrero-hope-sf",
@@ -854,7 +1165,152 @@
           "retrieved": "2026-10-16"
         }
       ],
-      "phases": []
+      "phases": [
+        {
+          "name": "Phase 2, market-rate Block A",
+          "units": 102,
+          "blklots": ["4285B003"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "Blocks per DA Exhibit C (PDF p. 123, C-3): Phase 2 \"Construction of Block B ... Offer of sale of Block A for the development of market rate housing\". Potrero HOPE SF Phase 2 (Blocks A and B) Development Phase Approval, case 2010.0515DVA-02 (2017-10-13), Table 5 Potrero HOPE SF Vertical Development Summary Table (PDF pp. 13-14), Total Units: Block A 102 (market rate). Block B (120) of the same phase is built (Potrero Block B, City portfolio, complete)"
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('4285B003')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Potrero DA Exhibit J Plan 1 (Parcel Map, PDF p. 166, J-10), which prints blocks and no assessor lots, and DA Exhibit A (PDF pp. 108-118), onto acdm-wktn parcel geometry. Block A. Method: Plan 1 read against acdm-wktn parcel geometry and the street grid (Wisconsin, Arkansas, Connecticut, Missouri, Texas; 23rd, 25th, 26th). The DA site is Lot 001 of Blocks 4220A, 4222A, 4223 and 4285B and Lots 004 and 004A of Block 4167 (Exhibit A, PDF pp. 108-118); 4285B001 is now 4285B003 (Block A), 4285B005 (Arkansas St) and 4285B004 (Block B). The Terrace's three fan-shaped superblocks underlie the new grid: 4222A001 the north-west and centre (J, K, L, D, E), 4223001 the east triangle (M, H) and 4220A001 the south-west (F, G, C). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            }
+          }
+        },
+        {
+          "name": "Phase 3 (affordable Blocks Q and R; market-rate Blocks N, O and P)",
+          "units": 350,
+          "blklots": ["4167004", "4167004A"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "Blocks per DA Exhibit C (PDF p. 123, C-3): Phase 3 \"Construction of Blocks Q & R ... Preparation of market rate Blocks N, O, and P for sale\". Potrero HOPE SF Phase 2 (Blocks A and B) Development Phase Approval, case 2010.0515DVA-02 (2017-10-13), Table 5 Potrero HOPE SF Vertical Development Summary Table (PDF pp. 13-14), Total Units: N 110, O 100, Q 55, P 45, R 40 = 350"
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('4167004','4167004A')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Potrero DA Exhibit J Plan 1 (Parcel Map, PDF p. 166, J-10), which prints blocks and no assessor lots, and DA Exhibit A (PDF pp. 108-118), onto acdm-wktn parcel geometry. Blocks N, O, P, Q and R (the Annex). Method: Plan 1 read against acdm-wktn parcel geometry and the street grid (Wisconsin, Arkansas, Connecticut, Missouri, Texas; 23rd, 25th, 26th). The DA site is Lot 001 of Blocks 4220A, 4222A, 4223 and 4285B and Lots 004 and 004A of Block 4167 (Exhibit A, PDF pp. 108-118); 4285B001 is now 4285B003 (Block A), 4285B005 (Arkansas St) and 4285B004 (Block B). The Terrace's three fan-shaped superblocks underlie the new grid: 4222A001 the north-west and centre (J, K, L, D, E), 4223001 the east triangle (M, H) and 4220A001 the south-west (F, G, C). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "affordableBlockHomes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: Q 55 + R 40 = 95 (Table 5, PDF p. 13); Q and R are the affordable blocks per DA Exhibit C (PDF p. 123, C-3): \"Construction of Blocks Q & R, approximately 95 units of Affordable Housing\". That Q and R stand with N, O and P on the Annex lot 4167004 is the curator's inference, tier 2: no document places Q, and Exhibit J Plan 1 (PDF p. 166) places R at the Annex's north tip; it rests on DA Exhibit A (PDF pp. 108-118), whose Annex is \"Lot 004 and Lot 004A; Block 4167\", and on the Annex's blocks lying within lot 4167004 by the curator's mapping. So the phase is not split. The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            }
+          },
+          "affordableBlockHomes": 95
+        },
+        {
+          "name": "Phase 4, affordable Block J1",
+          "units": 65,
+          "blklots": ["4222A001"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "Blocks per DA Exhibit C (PDF p. 124, C-4): Phase 4 \"Construction of Block J1\". Potrero HOPE SF Phase 2 (Blocks A and B) Development Phase Approval, case 2010.0515DVA-02 (2017-10-13), Table 5 Potrero HOPE SF Vertical Development Summary Table (PDF pp. 13-14), Total Units: J1 65 (49 resident replacement, 16 affordable, no market rate)"
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('4222A001')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Potrero DA Exhibit J Plan 1 (Parcel Map, PDF p. 166, J-10), which prints blocks and no assessor lots, and DA Exhibit A (PDF pp. 108-118), onto acdm-wktn parcel geometry. Block J (J1 its north part). Method: Plan 1 read against acdm-wktn parcel geometry and the street grid (Wisconsin, Arkansas, Connecticut, Missouri, Texas; 23rd, 25th, 26th). The DA site is Lot 001 of Blocks 4220A, 4222A, 4223 and 4285B and Lots 004 and 004A of Block 4167 (Exhibit A, PDF pp. 108-118); 4285B001 is now 4285B003 (Block A), 4285B005 (Arkansas St) and 4285B004 (Block B). The Terrace's three fan-shaped superblocks underlie the new grid: 4222A001 the north-west and centre (J, K, L, D, E), 4223001 the east triangle (M, H) and 4220A001 the south-west (F, G, C). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "affordable": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Development_Agreement.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "Potrero HOPE SF DA (2017), Exhibit D Affordable Housing Plan, 2.a.iv (PDF p. 126, D-2): \"Phase IV: 100% affordable\"; Exhibit C (PDF p. 124, C-4): Phase 4 \"Construction of Block J1, approximately 65 of Affordable Housing\""
+            }
+          },
+          "affordable": true
+        },
+        {
+          "name": "Phase 5A (affordable Blocks J2 and M; market-rate Blocks K and L)",
+          "units": 415,
+          "blklots": ["4222A001", "4223001"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "Blocks per DA Exhibit C (PDF p. 124, C-4): Sub-phase 5A \"Construction of Blocks J2 and M ... Preparation of market rate Blocks K and L for sale\". Potrero HOPE SF Phase 2 (Blocks A and B) Development Phase Approval, case 2010.0515DVA-02 (2017-10-13), Table 5 Potrero HOPE SF Vertical Development Summary Table (PDF pp. 13-14), Total Units: J2 40, K 125, L 130, M 120 = 415"
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('4222A001','4223001')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Potrero DA Exhibit J Plan 1 (Parcel Map, PDF p. 166, J-10), which prints blocks and no assessor lots, and DA Exhibit A (PDF pp. 108-118), onto acdm-wktn parcel geometry. Blocks J2, K, L and M. Method: Plan 1 read against acdm-wktn parcel geometry and the street grid (Wisconsin, Arkansas, Connecticut, Missouri, Texas; 23rd, 25th, 26th). The DA site is Lot 001 of Blocks 4220A, 4222A, 4223 and 4285B and Lots 004 and 004A of Block 4167 (Exhibit A, PDF pp. 108-118); 4285B001 is now 4285B003 (Block A), 4285B005 (Arkansas St) and 4285B004 (Block B). The Terrace's three fan-shaped superblocks underlie the new grid: 4222A001 the north-west and centre (J, K, L, D, E), 4223001 the east triangle (M, H) and 4220A001 the south-west (F, G, C). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "affordableBlockHomes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: J2 40 + M 120 = 160 (Table 5, PDF p. 14); J2 and M are the affordable blocks per DA Exhibit C (PDF p. 124, C-4): \"Construction of Blocks J2 and M, approximately 185 units of Affordable Housing\"; Exhibit C's 185 and Table 5's 160 differ, and 160 is used: Table 5 is the later block-by-block count, in the approved Phase 2 application. No document says which governs; it is the curator's choice, tier 2. The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            }
+          },
+          "affordableBlockHomes": 160
+        },
+        {
+          "name": "Phase 5B (affordable Blocks C and G; market-rate Block F)",
+          "units": 230,
+          "blklots": ["4220A001", "4222A001"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "Blocks per DA Exhibit C (PDF p. 124, C-4): Sub-phase 5B \"Construction of Blocks C and G ... Preparation of market rate Block F for sale\". Potrero HOPE SF Phase 2 (Blocks A and B) Development Phase Approval, case 2010.0515DVA-02 (2017-10-13), Table 5 Potrero HOPE SF Vertical Development Summary Table (PDF pp. 13-14), Total Units: F 70, G 60, C 100 = 230"
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('4220A001','4222A001')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Potrero DA Exhibit J Plan 1 (Parcel Map, PDF p. 166, J-10), which prints blocks and no assessor lots, and DA Exhibit A (PDF pp. 108-118), onto acdm-wktn parcel geometry. Blocks C, F and G. Method: Plan 1 read against acdm-wktn parcel geometry and the street grid (Wisconsin, Arkansas, Connecticut, Missouri, Texas; 23rd, 25th, 26th). The DA site is Lot 001 of Blocks 4220A, 4222A, 4223 and 4285B and Lots 004 and 004A of Block 4167 (Exhibit A, PDF pp. 108-118); 4285B001 is now 4285B003 (Block A), 4285B005 (Arkansas St) and 4285B004 (Block B). The Terrace's three fan-shaped superblocks underlie the new grid: 4222A001 the north-west and centre (J, K, L, D, E), 4223001 the east triangle (M, H) and 4220A001 the south-west (F, G, C). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "affordableBlockHomes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: C 100 + G 60 = 160 (Table 5, PDF p. 14); C and G are the affordable blocks per DA Exhibit C (PDF p. 124, C-4): \"Construction of Blocks C and G, approximately 160 units of Affordable Housing\". The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            }
+          },
+          "affordableBlockHomes": 160
+        },
+        {
+          "name": "Phase 5C (affordable Blocks D and H; market-rate Block E)",
+          "units": 285,
+          "blklots": ["4222A001", "4223001"],
+          "plannedPermitFiled": null,
+          "status": "remaining",
+          "facts": {
+            "units": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "Blocks per DA Exhibit C (PDF p. 124, C-4): Sub-phase 5C \"Construction of Blocks D and H ... Preparation of market rate Block E for sale\". Potrero HOPE SF Phase 2 (Blocks A and B) Development Phase Approval, case 2010.0515DVA-02 (2017-10-13), Table 5 Potrero HOPE SF Vertical Development Summary Table (PDF pp. 13-14), Total Units: D 100, H 60, E 125 = 285"
+            },
+            "blklots": {
+              "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('4222A001','4223001')",
+              "retrieved": "2026-11-30",
+              "locator": "Tier 2, an inference: the curator's mapping from Potrero DA Exhibit J Plan 1 (Parcel Map, PDF p. 166, J-10), which prints blocks and no assessor lots, and DA Exhibit A (PDF pp. 108-118), onto acdm-wktn parcel geometry. Blocks D, E and H. Method: Plan 1 read against acdm-wktn parcel geometry and the street grid (Wisconsin, Arkansas, Connecticut, Missouri, Texas; 23rd, 25th, 26th). The DA site is Lot 001 of Blocks 4220A, 4222A, 4223 and 4285B and Lots 004 and 004A of Block 4167 (Exhibit A, PDF pp. 108-118); 4285B001 is now 4285B003 (Block A), 4285B005 (Arkansas St) and 4285B004 (Block B). The Terrace's three fan-shaped superblocks underlie the new grid: 4222A001 the north-west and centre (J, K, L, D, E), 4223001 the east triangle (M, H) and 4220A001 the south-west (F, G, C). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "affordableBlockHomes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
+              "retrieved": "2026-11-30",
+              "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: D 100 + H 60 = 160 (Table 5, PDF p. 14); D and H are the affordable blocks per DA Exhibit C (PDF p. 124, C-4): \"Construction of Blocks D and H, approximately 160 units of Affordable Housing\". The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            }
+          },
+          "affordableBlockHomes": 160
+        }
+      ]
     },
     {
       "caseNo": "2013.0196PRX",

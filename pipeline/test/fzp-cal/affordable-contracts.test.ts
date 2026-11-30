@@ -87,9 +87,17 @@ interface RowAffordableRecordsReport {
   phaseRecords: number;
   workbookBefore2018: number;
   workbookNoConstruction: string[];
+  mohcdLeftOut: {
+    rehabilitation: { entries: number; projects: string[] };
+    infrastructure: { entries: number; projects: string[] };
+    neitherList: { entries: number; projects: string[] };
+  };
+  joinedByName: { id: string; name: string; reportHomes: number[]; listHomes: number | null }[];
+  staffReportsLeftOut: { application: string; project: string }[];
   listDay: Day;
   afterListDay: number;
   noStartDay: { records: number; homes: number };
+  plannedApplications: { record: string; report: string; page: number; printed: string }[];
 }
 
 type RowBuildAffordableRecords = (
