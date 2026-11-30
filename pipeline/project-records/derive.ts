@@ -1812,7 +1812,7 @@ export function deriveProjects(
   }
   // D1: the land of each in-flight master with no schedule. A record standing there that no permit
   // project is the building of loads as its own project and nets the master; the build fails on
-  // one that lowers no master's homes (ruling project-records-19).
+  // one that is not among the projects netting that master (ruling conductor-10).
   const scheduleOf = new Map(input.multiphase.projects.map((e) => [e.caseNo, e.schedule]));
   // A parcel that is also a scheduled master's land has a phase to mark, and is not counted here.
   // `masters` is taken before netting, the same list the netting reads.
@@ -1865,7 +1865,8 @@ export function deriveProjects(
   });
   // D1: a phase marked separate for an affordable record is netted by that record's project; one
   // whose record nets nothing would leave its homes on the master's remaining phases. A record on
-  // an unscheduled master's land must lower a master's homes (ruling project-records-19).
+  // an unscheduled master's land must be among the projects netting that master (ruling
+  // conductor-10).
   if (opts.affordable !== undefined) {
     checkUnscheduledNetted(newAffordable, unscheduled, netting);
     // Ruling conductor-10: a record's homes beyond what it took off its master, by master.
