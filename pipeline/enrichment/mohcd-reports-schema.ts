@@ -24,6 +24,8 @@ export interface TranscribedLoan {
   approved: IsoDate;
   dollars: number;
   printed: string;
+  /** Earlier loans of the record this loan's amount includes, as a report or loan evaluation says; [] otherwise. */
+  includes: LoanKind[];
 }
 export interface TranscribedApplication {
   programme: string;
@@ -77,11 +79,19 @@ export const notFoundSchema = z.strictObject({
     .min(1, 'searched must name where it was looked for')
 });
 
+const loanKind = z.enum([
+  'acquisition',
+  'predevelopment',
+  'preliminaryGap',
+  'finalGap',
+  'additionalGap'
+]);
 const loan = z.strictObject({
-  kind: z.enum(['acquisition', 'predevelopment', 'preliminaryGap', 'finalGap', 'additionalGap']),
+  kind: loanKind,
   approved: isoDate,
   dollars: z.number().nonnegative(),
-  printed: text
+  printed: text,
+  includes: z.array(loanKind).default([])
 });
 const application = z.strictObject({
   programme: z
