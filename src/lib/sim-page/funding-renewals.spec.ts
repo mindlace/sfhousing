@@ -117,7 +117,7 @@ describe('funding renewals', () => {
     const p = byId('renew-city-trust');
     const ending = cal.baselineFunding!.pools.findIndex((x) => x.id === 'city-trust');
     expect(p.pools).toEqual([
-      expect.objectContaining({ id: 'renew-city-trust', kind: 'generalRevenue', debt: null })
+      expect.objectContaining({ id: 'u-renew-city-trust-1', kind: 'generalRevenue', debt: null })
     ]);
     expect(p.pools[0].inflows).toEqual([
       { kind: 'yearly', from: dayOf(2043, 7, 1), to: windowEnd, dollarsPerYear: 40_000_000 }
@@ -127,7 +127,8 @@ describe('funding renewals', () => {
     expect(p.dates).toBe('fixed');
     expect(p.provenance).toEqual([cal.baselineFunding!.provenance[ending]]);
     expect(p.programmes).toHaveLength(1);
-    expect(p.programmes[0].pool).toBe('renew-city-trust');
+    expect(p.programmes[0].id).toBe('u-renew-city-trust-1');
+    expect(p.programmes[0].pool).toBe('u-renew-city-trust-1');
     expect(p.programmes[0].from).toBe(dayOf(2043, 7, 1));
     expect(p.programmes[0].to).toBeNull();
   });
@@ -227,12 +228,19 @@ describe('a renewed State round pool in the engine', () => {
 
   it("a renewed State round pool holds rounds on the ending programme's calendar", () => {
     const p = renewalPresets(cal).find((x) => x.id === `renew-${ENDING}`)!;
-    const renew = fundPolicy('renew', p.pools[0].id, p.pools[0], p.programmes);
-    const withRenewal = rounds(miniDoc(renew));
-    expect(withRenewal.map((x) => x.day)).toEqual(
-      [2033, 2034, 2035, 2036].map((y) => dayOf(y, 11, 1))
-    );
-    expect(withRenewal.every((x) => x.pays === fin().pools.length)).toBe(true);
+    const none = { ...fundingOnly(), baselineScale: [], pools: [], programmes: [] };
+    const once1 = addPreset(none, p);
+    const twice = addPreset(once1, p);
+    expect(twice.pools.map((x) => x.id)).toEqual([`u-renew-${ENDING}-1`, `u-renew-${ENDING}-2`]);
+    const policy = (f: typeof twice, k: number) =>
+      fundPolicy(`renew-${k}`, f.pools[k].id, f.pools[k], [f.programmes[k]]);
+    const expected = [2033, 2034, 2035, 2036].map((y) => dayOf(y, 11, 1));
+    const index = fin().pools.length;
+    for (const k of [0, 1]) {
+      const held = rounds(miniDoc(policy(twice, k)));
+      expect(held.map((x) => x.day)).toEqual(expected);
+      expect(held.every((x) => x.pays === index)).toBe(true);
+    }
     expect(rounds(miniDoc())).toEqual([]);
   });
 });

@@ -45,6 +45,7 @@ export function renewalPresets(cal: Calibration): FundingPreset[] {
     if (ending.length === 0) return;
 
     const id = `renew-${pool.id}`;
+    const placeholder = `u-${id}-1`;
     const entry: Provenance = bf.provenance[poolIndex];
     let inflows: Inflow[];
     let debt: Pool['debt'] = null;
@@ -71,13 +72,9 @@ export function renewalPresets(cal: Calibration): FundingPreset[] {
       earliest = { after: 'now', lagMonths: 0, provenance: entry };
     }
     const from = inflows[0].kind === 'once' ? inflows[0].day : inflows[0].from;
-    const programmes: Programme[] = ending.map((g, k) => ({
-      ...structuredClone(g),
-      id: `${id}-${k + 1}`,
-      pool: id,
-      from,
-      to: null
-    }));
+    const programmes: Programme[] = [
+      { ...structuredClone(ending[0]), id: placeholder, pool: placeholder, from, to: null }
+    ];
     out.push({
       id,
       label: `Renew: ${pool.label}`,
@@ -85,7 +82,16 @@ export function renewalPresets(cal: Calibration): FundingPreset[] {
       group: GROUPS[pool.kind] ?? 'city',
       dates: 'fixed',
       baselineScale: [],
-      pools: [{ id, kind: pool.kind, label: pool.label, inflows, debt, leverage: pool.leverage }],
+      pools: [
+        {
+          id: placeholder,
+          kind: pool.kind,
+          label: pool.label,
+          inflows,
+          debt,
+          leverage: pool.leverage
+        }
+      ],
       programmes,
       provenance: [entry],
       available: true,
