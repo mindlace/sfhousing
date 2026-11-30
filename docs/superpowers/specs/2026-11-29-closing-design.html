@@ -283,7 +283,9 @@ export interface InFlightProject {
         <li>A project that is not <code>cityBacked</code> has <code>cityCommitted</code> and <code>cityPaid</code> 0, and one in construction has <code>cityCommitted</code> 0. The pipeline writes them so, and the world's loader refuses a project that breaks either, naming it.</li>
         <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>
         <li>A master with phases carries no <code>affordable</code> of its own: its affordable parts are its phases. The pipeline writes none on a master, and the world's loader reads <code>affordable</code> only on a project that is not a master.</li>
-        <li>The sixteen multi-phase entries of <code>multiphase.json</code> with no schedule gain one where the site's plan is on record: the HOPE SF agreements, the Treasure Island housing plan, the Mission Bay block. A site with no plan on record keeps the fallback.</li>
+        <li>The sixteen multi-phase entries of <code>multiphase.json</code> with no schedule gain one where the site's plan is on record: the HOPE SF sites, from their agreements. A site with no plan on record keeps the fallback.</li>
+        <li>An entry that has a schedule keeps it. Its phases are marked <code>affordable</code> from the site's plan where one names its 100% affordable parcels: Treasure Island's, from its housing plan's Authority housing lots.</li>
+        <li>A site with no entry gains none: an entry is a project of the planning and permit records. The Mission Bay South block's two phases are rows of the City's list; each loads as a record of its own, at its recorded status, under the site's name.</li>
         <li>A rehabilitation or preservation row is not loaded.</li>
         <li>The fixture carries at least one City-backed project waiting for money, one awarded, one sponsor's own, and one site with an affordable phase.</li>
       </ul>
