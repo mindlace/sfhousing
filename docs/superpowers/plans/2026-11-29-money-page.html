@@ -550,7 +550,7 @@ npx vitest --run --project client src/lib/fzp/MoneyResults.svelte.spec.ts src/li
 
   <section id="sec-task-8">
     <h2>Task 8: The card's funding line</h2>
-    <p><strong>Needs S1 merged</strong> (<code>ProjectCard.funding</code>'s new shape; <code>certain</code> removed). Today <code>card.ts:365-391</code> reads "Funded by: … · fully funded".</p>
+    <p><strong>Needs S1 merged</strong> (<code>ProjectCard.funding</code>'s new shape; <code>certain</code> removed). S1 fills these fields for the card's day from the world's dated log (<code>World.steps</code>, design §sec-if-s1); the line reads them as given and counts nothing itself. Today <code>card.ts:365-391</code> reads "Funded by: … · fully funded".</p>
     <ul>
       <li>Modify: <code>src/lib/fzp/card.ts:364-391</code>, <code>src/lib/sim-page/funding-view.ts:1183-1210</code> (<code>fundingName</code>), <code>src/lib/fzp/ProjectCardPanel.svelte:48-52</code> (doc comment only, if the prop's meaning changes)</li>
       <li>Test: <code>src/lib/fzp/card.spec.ts</code>, <code>src/lib/fzp/ProjectCardPanel.svelte.spec.ts</code>, <code>src/lib/sim-page/funding-view.spec.ts</code></li>
