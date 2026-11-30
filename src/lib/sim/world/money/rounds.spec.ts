@@ -459,6 +459,23 @@ describe('a bond and credit round', () => {
     expect(bookingsOf(w.ctx, w.row)).toEqual([]);
   });
 
+  it('a lost round is counted in lost and applied before its round event', () => {
+    for (const before of [0, 255]) {
+      const w = bondRow([{ odds: 0 }]);
+      const p = w.world.projects;
+      p.lost[w.row] = before;
+      const seen: { lost: number; applied: number }[] = [];
+      const sink = (e: WorldEvent) => {
+        w.events.push(e);
+        if (e.kind === 'round') seen.push({ lost: p.lost[e.row], applied: p.applied[e.row] });
+      };
+      holdRounds({ ...w.ctx, out: { ...w.ctx.out, event: sink } }, true);
+      expect(seen, `lost ${before} before`).toEqual([
+        { lost: Math.min(255, before + 1), applied: RDAY }
+      ]);
+    }
+  });
+
   it('lost stops at 255', () => {
     const w = bondRow([{ odds: 0 }]);
     w.world.projects.lost[w.row] = 255;
