@@ -47,6 +47,9 @@ export function affordableRecordsReport(report: AffordableRecordsReport, ctx: Bu
   const setAside = report.rowsSetAside.rows.map(
     (x) => `${x.record} as ${x.standing} (${fmt(x.homes)} homes)`
   );
+  const unjoinedRows = report.roundRowsUnjoined.map(
+    (x) => `${x.application} ${x.name}, ${x.round}, ${x.outcome}`
+  );
   const joined = report.joinedHomes.map(
     (j) => `${j.record} ${fmt(j.homes)}, ${j.project} ${fmt(j.projectHomes)}`
   );
@@ -84,6 +87,9 @@ export function affordableRecordsReport(report: AffordableRecordsReport, ctx: Bu
     `City list days after the lists' date, on or before the dataset date, left out: ${fmt(report.afterListDay)}`,
     `Records in construction with no construction start on record: ${fmt(report.noStartDay.records)}, ${fmt(report.noStartDay.homes)} homes`,
     `Planned applications, no list bears out: ${listOr(planned, '; ')}`,
-    `Joined records' homes beside their projects': ${listOr(joined, '; ')}`
+    `Joined records' homes beside their projects': ${listOr(joined, '; ')}`,
+    `Bond rounds' San Francisco rows joining no record: ${
+      unjoinedRows.length === 0 ? '0' : `${fmt(unjoinedRows.length)} (${unjoinedRows.join('; ')})`
+    }`
   ];
 }

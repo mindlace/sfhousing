@@ -320,6 +320,7 @@ const EMPTY_REPORT: AffordableRecordsReport = {
   noStartDay: { records: 0, homes: 0 },
   plannedApplications: [],
   joinedHomes: [],
+  roundRowsUnjoined: [],
   rowsSetAside: { rows: [], buildings: 0, homes: 0 }
 };
 

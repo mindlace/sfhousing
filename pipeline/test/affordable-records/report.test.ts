@@ -58,6 +58,14 @@ const designReport = (): AffordableRecordsReport => ({
   joinedHomes: [
     { record: 'AFF:2019-002', homes: 74, project: 'PRJ:2019-000123PRJ', projectHomes: 26 }
   ],
+  roundRowsUnjoined: [
+    {
+      application: 'CA-21-515',
+      name: '180 Jones Street',
+      round: 'federal-tax-credits-2021-r1',
+      outcome: 'notAwarded'
+    }
+  ],
   rowsSetAside: {
     rows: [{ record: 'AFF:2025-001', standing: 'AFF:2016-133', homes: 314 }],
     buildings: 56,
@@ -226,6 +234,17 @@ describe('affordableRecordsReport', () => {
         'City list rows set aside as one building with another: none',
         'Buildings: 57 (design 56; differs, a question for the operator), 7,079 homes (design 6,765; differs, a question for the operator)'
       ])
+    );
+  });
+
+  it('names each round row that joins no record, with its round and outcome, or none', () => {
+    expect(affordableRecordsReport(designReport(), fixture)).toContain(
+      "Bond rounds' San Francisco rows joining no record: 1 (CA-21-515 180 Jones Street, federal-tax-credits-2021-r1, notAwarded)"
+    );
+    const r = designReport();
+    r.roundRowsUnjoined = [];
+    expect(affordableRecordsReport(r, fixture)).toContain(
+      "Bond rounds' San Francisco rows joining no record: 0"
     );
   });
 });

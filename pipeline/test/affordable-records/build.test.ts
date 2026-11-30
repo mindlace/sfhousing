@@ -1034,7 +1034,8 @@ describe('buildAffordableRecords', () => {
       noStartDay: { records: 1, homes: 60 },
       plannedApplications: [],
       joinedHomes: [],
-      rowsSetAside: { rows: [], buildings: 2, homes: 100 }
+      rowsSetAside: { rows: [], buildings: 2, homes: 100 },
+      roundRowsUnjoined: []
     });
   });
 
@@ -2317,6 +2318,160 @@ describe('buildAffordableRecords', () => {
       ).toThrow(
         /link AFF:2016-133 and AFF:2099-999: AFF:2099-999 is no row of the City pipeline list/
       );
+    });
+  });
+
+  describe("the State's bond and credit rounds as applications (ruling closing-13)", () => {
+    const R1 = day('2021-04-28');
+    const R2 = day('2021-08-11');
+    const R3 = day('2022-01-26');
+    type Row = { application: string; name: string; homes: number | null; awarded: boolean | null };
+    const round = (id: string, awarded: number, sanFrancisco: Row[]) => ({
+      id,
+      awarded,
+      sanFrancisco,
+      source: { label: 'list', url: 'https://example.invalid', retrieved: '2026-11-29' }
+    });
+    const rounds = (...rs: ReturnType<typeof round>[]) => ({
+      schema: 1,
+      programmes: [
+        { id: 'federal-tax-credits', pool: 'federal-tax-credits', rounds: rs },
+        // Another programme's rows are never read; nor is anything else of the file checked.
+        {
+          id: 'state-ahsc',
+          pool: 'state-ahsc',
+          caps: 'not checked',
+          rounds: [round('state-ahsc-2021-r1', R1, [row('CA-21-760', false)])]
+        }
+      ],
+      cityCalls: 'not checked'
+    });
+    const row = (application: string, awarded: boolean | null, name = 'Printed name'): Row => ({
+      application,
+      name,
+      homes: 40,
+      awarded
+    });
+    const bondApps = (r: AffordableRecord) =>
+      r.applications.filter((a) => a.programme === 'federal-tax-credits');
+    const city = () => [cityRow({ project_status: 'Construction' })];
+    const wb760 = () => workbook(wb({ application: 'CA-2021-760', parcel: '3580-018' }));
+
+    it('merges an awarded row with the workbook application of its number, taking its round and day', () => {
+      const { records } = build({
+        cityPipeline: city(),
+        stateWorkbook: wb760(),
+        stateRounds: rounds(round('federal-tax-credits-2021-r2', R2, [row('CA-21-760', true)]))
+      });
+      expect(bondApps(byId(records, 'AFF:P1'))).toEqual([
+        {
+          programme: 'federal-tax-credits',
+          round: 'federal-tax-credits-2021-r2',
+          outcome: 'awarded',
+          dollars: null,
+          day: R2
+        }
+      ]);
+    });
+
+    it("adds a lost row by a state: link, dated its round's award day, and counts the loss", () => {
+      const { records, report } = build({
+        cityPipeline: city(),
+        stateWorkbook: wb760(),
+        stateRounds: rounds(
+          round('federal-tax-credits-2021-r1', R1, [row('CA-21-514', false, '78 Haight Street')]),
+          round('federal-tax-credits-2021-r2', R2, [row('CA-21-760', true)])
+        ),
+        links: {
+          schema: 1,
+          links: [{ a: 'AFF:P1', b: 'state:CA-21-514', reason: 'same building' }]
+        }
+      });
+      expect(bondApps(byId(records, 'AFF:P1'))).toContainEqual({
+        programme: 'federal-tax-credits',
+        round: 'federal-tax-credits-2021-r1',
+        outcome: 'notAwarded',
+        dollars: null,
+        day: R1
+      });
+      expect(report.lostBeforeAward).toEqual([0, 1]);
+      expect(report.roundRowsUnjoined).toEqual([]);
+    });
+
+    it('counts and names a row that joins no record, and fails nothing', () => {
+      const { records, report } = build({
+        cityPipeline: city(),
+        stateRounds: rounds(
+          round('federal-tax-credits-2021-r1', R1, [row('CA-21-514', false, '78 Haight Street')])
+        )
+      });
+      expect(bondApps(byId(records, 'AFF:P1'))).toEqual([]);
+      expect(report.roundRowsUnjoined).toEqual([
+        {
+          application: 'CA-21-514',
+          name: '78 Haight Street',
+          round: 'federal-tax-credits-2021-r1',
+          outcome: 'notAwarded'
+        }
+      ]);
+    });
+
+    it('gives a row of a round whose list is not held an unknown outcome, which is no loss', () => {
+      const { records, report } = build({
+        cityPipeline: city(),
+        stateWorkbook: wb760(),
+        stateRounds: rounds(
+          round('federal-tax-credits-2021-r1', R1, [row('CA-21-514', null)]),
+          round('federal-tax-credits-2021-r2', R2, [row('CA-21-760', true)])
+        ),
+        links: { schema: 1, links: [{ a: 'AFF:P1', b: 'state:CA-21-514', reason: 'r' }] }
+      });
+      expect(bondApps(byId(records, 'AFF:P1'))).toContainEqual(
+        expect.objectContaining({
+          round: 'federal-tax-credits-2021-r1',
+          outcome: 'unknown',
+          day: R1
+        })
+      );
+      expect(report.lostBeforeAward).toEqual([1]);
+    });
+
+    it('counts a record that lost two rounds and won the third under two, not a first try', () => {
+      const { report } = build({
+        cityPipeline: city(),
+        stateWorkbook: workbook(wb({ application: 'CA-2022-301', parcel: '3580-018' })),
+        stateRounds: rounds(
+          round('federal-tax-credits-2021-r1', R1, [row('CA-21-514', false)]),
+          round('federal-tax-credits-2021-r2', R2, [row('CA-21-640', false)]),
+          round('federal-tax-credits-2022-r1', R3, [row('CA-22-301', true)])
+        ),
+        links: {
+          schema: 1,
+          links: [
+            { a: 'AFF:P1', b: 'state:CA-21-514', reason: 'r' },
+            { a: 'AFF:P1', b: 'state:CA-21-640', reason: 'r' }
+          ]
+        }
+      });
+      expect(report.lostBeforeAward).toEqual([0, 0, 1]);
+    });
+
+    it('reads only the federal credits programme: another programme of the same number joins nothing', () => {
+      const { records } = build({
+        cityPipeline: city(),
+        stateWorkbook: wb760(),
+        stateRounds: rounds()
+      });
+      expect(byId(records, 'AFF:P1').applications.map((a) => a.programme)).toEqual([
+        'federal-tax-credits'
+      ]);
+      expect(bondApps(byId(records, 'AFF:P1'))[0].round).toBe('federal-tax-credits-2021-r0');
+    });
+
+    it('is as it was with no rounds file given', () => {
+      const { records, report } = build({ cityPipeline: city(), stateWorkbook: wb760() });
+      expect(bondApps(byId(records, 'AFF:P1'))[0].round).toBe('federal-tax-credits-2021-r0');
+      expect(report.roundRowsUnjoined).toEqual([]);
     });
   });
 });

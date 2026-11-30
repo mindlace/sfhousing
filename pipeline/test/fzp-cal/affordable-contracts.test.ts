@@ -65,6 +65,7 @@ interface RowAffordableRaw {
   mohcdReports: unknown;
   staffReports: unknown;
   links: unknown;
+  stateRounds?: unknown;
   projects: InFlightProject[];
 }
 
@@ -99,6 +100,12 @@ interface RowAffordableRecordsReport {
   noStartDay: { records: number; homes: number };
   plannedApplications: { record: string; report: string; page: number; printed: string }[];
   joinedHomes: { record: string; homes: number; project: string; projectHomes: number }[];
+  roundRowsUnjoined: {
+    application: string;
+    name: string;
+    round: string;
+    outcome: 'awarded' | 'notAwarded' | 'unknown';
+  }[];
   rowsSetAside: {
     rows: { record: string; standing: string; homes: number }[];
     buildings: number;
