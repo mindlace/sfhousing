@@ -43,14 +43,14 @@
         <li><code>src/lib/sim-page/SimPage.svelte</code>: the document carries <code>rounds</code>; load, undo and <code>TimelineMode</code> take it (Tasks 1, 2).</li>
         <li><code>src/lib/timeline/round-setting-view.ts</code> (new): the game rule, the choice, the control's view model (Tasks 1, 3).</li>
         <li><code>src/lib/timeline/session.svelte.ts</code>, <code>TimelineMode.svelte</code>, <code>test/TimelineModeHost.svelte</code>: the setting on every open and send (Task 2).</li>
-        <li><code>src/lib/timeline/RoundSettingDetails.svelte</code> (new), <code>Inspector.svelte</code>: the control (Task 3).</li>
-        <li><code>src/lib/timeline/test/rounds.ts</code>, <code>test/jargon.ts</code> (new): a calibration with a rounds model; the forbidden-words check (Task 3).</li>
+        <li><code>src/lib/timeline/RoundSettingDetails.svelte</code> (new), <code>Inspector.svelte</code>: the control; <code>Timeline.svelte</code> and <code>TimelineMode.svelte</code>: the Outlook row names a setting that is not the default (Task 3).</li>
+        <li><code>src/lib/timeline/test/rounds.ts</code>, <code>test/jargon.ts</code> (new): a calibration with a rounds model; the word check (Task 3).</li>
         <li><code>src/lib/sim-page/round-view.ts</code> (new): frames to next rounds (Task 4).</li>
-        <li><code>src/lib/sim-page/funding-view.ts</code>, <code>funding-copy.ts</code>, <code>FundingTab.svelte</code>, <code>src/lib/timeline/money-copy.ts</code>, <code>WhatEditor.svelte</code>: the tab (Task 5); <code>funding-view.ts</code> again for the card's names (Task 8).</li>
+        <li><code>src/lib/sim-page/funding-view.ts</code>, <code>funding-copy.ts</code>, <code>FundingTab.svelte</code> and its editors (<code>FundingGroupEditor.svelte</code>, <code>FundingPoolRow.svelte</code>, <code>ProgrammeList.svelte</code>, <code>ProgrammeEditor.svelte</code>), <code>src/lib/timeline/money-copy.ts</code>, <code>WhatEditor.svelte</code>: the tab and "source" for "pool" in it (Task 5); <code>funding-view.ts</code> again for the card's names (Task 8).</li>
         <li><code>src/lib/timeline/pool-level.ts</code>, <code>TimelineMode.svelte</code>: the level (Task 6).</li>
         <li><code>src/lib/fzp/money-view.ts</code>, <code>MoneyResults.svelte</code>, <code>src/lib/timeline/activity-view.ts</code>, <code>SimActivity.svelte</code>: Details and Activity (Task 7).</li>
         <li><code>src/lib/fzp/card.ts</code>, <code>ProjectCardPanel.svelte</code>: the card (Task 8).</li>
-        <li><code>src/lib/sim-page/funding-presets.ts</code>, <code>src/lib/timeline/add.ts</code>, <code>AddMenu.svelte</code>: presets (Task 9).</li>
+        <li><code>src/lib/sim-page/funding-presets.ts</code>, <code>funding-copy.ts</code>, <code>FundingPoolRow.svelte</code>, <code>AddMoney.svelte</code>, <code>src/lib/timeline/add.ts</code>, <code>AddMenu.svelte</code>: presets, the menu's own entry, the State hint (Task 9).</li>
       </ul>
       <p>Not written: <code>src/lib/sim-page/funding-renewals.ts</code> and <code>funding-sources.ts</code> (G1's), <code>src/lib/timeline/round-setting.ts</code> (P1's; read only), the docs (<code>closing</code>'s), the e2e specs (<code>closing</code>'s). No e2e is run: the 46 fixture-0 failures for want of public money are <code>closing</code>'s.</p>
     </section>
@@ -244,11 +244,11 @@ it('a new setting is one setPolicy carrying it and pauses; the default sends no 
 
   <section id="sec-task-3">
     <h2>Task 3: The setting's control beside the Outlook</h2>
-    <p>Needs C2 and P1 (merged). Placement pending open question 1: the plan puts it in the Inspector's Outlook branch (<code>Inspector.svelte:441-454</code>), under <code>OutlookDetails</code>, built from the Outlook's control (<code>OutlookDetails.svelte</code>: a labelled select, the one line, a Sources disclosure).</p>
+    <p>Needs C2 and P1 (merged). The setting sits in the Inspector's Outlook branch ("The world · whole window", <code>Inspector.svelte:441-454</code>), under the Outlook's own choice (<code>OutlookDetails</code>), built from the Outlook's control (<code>OutlookDetails.svelte</code>: a labelled select, the one line, a Sources disclosure). It has no timeline row of its own. The Outlook's row (<code>Timeline.svelte:290-300</code>, text <code>outlook.label</code> at :293) shows the setting's name after the outlook's, joined by " · ", while the setting is not the dataset's default; with the default it shows the outlook alone (money-page §sec-design-setting).</p>
     <ul>
-      <li>Modify: <code>src/lib/timeline/round-setting-view.ts</code>, <code>src/lib/timeline/Inspector.svelte</code></li>
+      <li>Modify: <code>src/lib/timeline/round-setting-view.ts</code>, <code>src/lib/timeline/Inspector.svelte</code>, <code>src/lib/timeline/Timeline.svelte:85-86, :293</code>, <code>src/lib/timeline/TimelineMode.svelte:2037</code></li>
       <li>Create: <code>src/lib/timeline/RoundSettingDetails.svelte</code>, <code>src/lib/timeline/test/rounds.ts</code>, <code>src/lib/timeline/test/jargon.ts</code></li>
-      <li>Test: <code>src/lib/timeline/RoundSettingDetails.svelte.spec.ts</code>, <code>src/lib/timeline/Inspector.rounds.svelte.spec.ts</code>, <code>src/lib/sim-page/SimPage.rounds.svelte.spec.ts</code></li>
+      <li>Test: <code>src/lib/timeline/RoundSettingDetails.svelte.spec.ts</code>, <code>src/lib/timeline/Inspector.rounds.svelte.spec.ts</code>, <code>src/lib/timeline/round-setting-view.spec.ts</code>, <code>src/lib/timeline/Timeline.outlook.svelte.spec.ts</code>, <code>src/lib/sim-page/SimPage.rounds.svelte.spec.ts</code></li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
@@ -265,11 +265,15 @@ it('a new setting is one setPolicy carrying it and pauses; the default sends no 
 }
 /** Null when the dataset has no rounds model; an id the list lacks shows the default. */
 export function roundSettingViewOf(cal: Calibration, rounds: string | undefined, editable: boolean): RoundSettingView | null;
+/** The Outlook row's text: the outlook's label, then ' · ' and the setting's label while `rounds` (the setting in play) is not the default; the outlook's alone otherwise. */
+export function outlookRowText(outlook: OutlookView, cal: Calibration, rounds: string | undefined): string;
+// Timeline.svelte, new prop: outlookText?: string   (absent: outlook.label, as today)
+// TimelineMode.svelte:2037 passes outlookText={outlookRowText(view, calibration, rounds)}
 // test/rounds.ts
 /** A calibration with baselineFunding, market and miniRoundsModel() (two settings, five programmes). */
 export function roundsCalibration(): Calibration;
 // test/jargon.ts
-/** Fails when the element's text holds pool, line, queue, lapse or displaced (word forms, any case). */
+/** Fails when the element's text or an accessible name in it (aria-label, the text aria-labelledby and aria-describedby point to, title, alt) holds "pool", "queue", "lapse" or "displaced" in any form of the word, any case. "Line" is not checked (spec §sec-tests). */
 export function expectNoMoneyJargon(el: Element): void;
 // RoundSettingDetails.svelte props
 { view: RoundSettingView; onrounds(rounds: string | undefined, label: string): void }</code></pre>
@@ -291,8 +295,13 @@ it('no horizontal scroll at 375 px', ...);          // scrollWidth &lt;= clientW
 it('has no money jargon', ...);                     // expectNoMoneyJargon(container)
 it('passes axe in light and dark', ...);
 // Inspector.rounds.svelte.spec.ts
-it('the Outlook branch shows the setting beside the outlook', ...);
+it("renders the dataset's choices in the Inspector's Outlook branch, under the outlook's choice", ...);
 it('hidden with no rounds model', ...);   // no group named 'State and federal rounds'
+// round-setting-view.spec.ts
+it('outlookRowText: "Controller, low growth · Crunch of 2021" for a setting not the default; the outlook alone for the default and with no rounds model', ...);
+// Timeline.outlook.svelte.spec.ts (added cases)
+it("the Outlook's row names a setting that is not the default", ...);   // tl-outlook text 'Today holds' outlook + ' · Crunch of 2021'
+it("the Outlook's row names no setting for the default", ...);
 // SimPage.rounds.svelte.spec.ts, as SimPage.outlook.svelte.spec.ts:115-164
 it('no game: choosing a setting sends one setPolicy with it; Undo sends one without', ...);
 it("a game's rounds: no select, no rounds in any message, the document keeps its own", ...);
@@ -301,8 +310,8 @@ it('/s/&lt;id&gt;: its own setting, read-only, and it runs on it', ...);</code><
       <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
         <pre><code data-lang="sh">npx vitest --run --project client src/lib/timeline/RoundSettingDetails.svelte.spec.ts src/lib/timeline/Inspector.rounds.svelte.spec.ts src/lib/sim-page/SimPage.rounds.svelte.spec.ts</code></pre>
       </li>
-      <li id="t3-s3"><input type="checkbox"> Implement <code>roundSettingViewOf</code>, the fixtures, <code>expectNoMoneyJargon</code> (word-bounded, case-insensitive: <code>/\bpools?\b/</code>, <code>/\blines?\b/</code>, <code>/\bqueues?\b/</code>, <code>/laps(e|ed|es)\b/</code>, <code>/displaced/</code>), the component (one <code>section</code> with an <code>h3</code> or a labelled select as <code>OutlookDetails.svelte</code> does, the line as <code>p</code>, Sources as <code>details</code>), and the Inspector branch: <code>view={roundSettingViewOf(calibration, roundsInPlay(store.rounds, limits), roundsEditable(readonly, limits))}</code>, rendered only when it is not null, <code>onrounds={(r, l) =&gt; store.setRounds(r, l)}</code>.</li>
-      <li id="t3-s4"><input type="checkbox"> Run the three files and <code>Inspector.outlook.svelte.spec.ts</code>, <code>OutlookDetails.svelte.spec.ts</code>; all pass.</li>
+      <li id="t3-s3"><input type="checkbox"> Implement <code>roundSettingViewOf</code>, the fixtures, <code>expectNoMoneyJargon</code> (case-insensitive, every form of the word: <code>/\bpool(s|ed|ing)?\b/</code>, <code>/\bqueu(e|es|ed|ing)\b/</code>, <code>/\blaps(e|es|ed|ing)\b/</code>, <code>/\bdisplac(e|es|ed|ing|ement)\b/</code>; no check of "line"), the component (one <code>section</code> with an <code>h3</code> or a labelled select as <code>OutlookDetails.svelte</code> does, the line as <code>p</code>, Sources as <code>details</code>), and the Inspector branch: <code>view={roundSettingViewOf(calibration, roundsInPlay(store.rounds, limits), roundsEditable(readonly, limits))}</code>, rendered only when it is not null, <code>onrounds={(r, l) =&gt; store.setRounds(r, l)}</code>; then <code>outlookRowText</code>, <code>Timeline</code>'s <code>outlookText</code> prop and <code>TimelineMode</code>'s call with its <code>rounds</code> prop (Task 2). The Outlook row's marks and selection are unchanged.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the five files and <code>Inspector.outlook.svelte.spec.ts</code>, <code>OutlookDetails.svelte.spec.ts</code>, <code>Timeline.svelte.spec.ts</code>, <code>TimelineMode.world.svelte.spec.ts</code>; all pass.</li>
       <li id="t3-s5"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git commit -m "feat(money-page): the State and federal rounds setting beside the Outlook"</code></pre>
       </li>
@@ -365,9 +374,9 @@ export function nextRound(s: RoundSchedule, pool: string, day: Day): RoundAt | n
 
   <section id="sec-task-5">
     <h2>Task 5: The Funding tab's round rows and the coverage sentence</h2>
-    <p>Needs Task 4. The City group stays as <code>FundingTab.svelte:523-558</code> renders it. Each State or federal group, when the calibration has a rounds model, shows per programme that holds rounds its label, "Next round: March 2027" and "Wins 74%", or "No round"; under it the labels of the pools riding on it and of the added State sources of its programme; then the group's dated change as today. Open question 2 settles whether the group's amount line stays; the plan drops "$X a year"/"No ceiling" and keeps the group's button, its editor and its pays line.</p>
+    <p>Needs Task 4. The City group stays as <code>FundingTab.svelte:523-558</code> renders it. Each State or federal group, when the calibration has a rounds model, shows per programme that holds rounds its label, "Next round: March 2027" and "Wins 74%", or "No round"; under it the labels of the pools riding on it and of the added State sources of its programme; then the group's dated change as today. A round group's row loses its yearly amount, "$X a year" or "No ceiling"; "Pays $Y per home", the row's button and its editor stay (money-page §sec-design-tab). Wherever the tab and its editors name a pool to the reader, in text or in an accessible name, the word is "source" (§sec-design-presets).</p>
     <ul>
-      <li>Modify: <code>src/lib/sim-page/funding-view.ts</code>, <code>src/lib/sim-page/funding-copy.ts</code>, <code>src/lib/sim-page/FundingTab.svelte</code>, <code>src/lib/timeline/money-copy.ts:21-26</code>, <code>src/lib/timeline/WhatEditor.svelte:179-188</code>, <code>src/lib/timeline/Inspector.svelte</code> (passes the schedule to <code>WhatEditor</code>)</li>
+      <li>Modify: <code>src/lib/sim-page/funding-view.ts</code>, <code>src/lib/sim-page/funding-copy.ts</code>, <code>src/lib/sim-page/FundingTab.svelte</code>, the editors' reader-facing strings in <code>FundingGroupEditor.svelte</code>, <code>FundingPoolRow.svelte</code>, <code>ProgrammeList.svelte</code>, <code>ProgrammeEditor.svelte</code>, <code>src/lib/timeline/money-copy.ts:21-26</code>, <code>src/lib/timeline/WhatEditor.svelte:179-188</code>, <code>src/lib/timeline/Inspector.svelte</code> (passes the schedule to <code>WhatEditor</code>)</li>
       <li>Test: <code>src/lib/sim-page/funding-view.rounds.spec.ts</code>, <code>src/lib/sim-page/FundingTab.rounds.svelte.spec.ts</code>, <code>src/lib/timeline/Inspector.rounds.svelte.spec.ts</code></li>
     </ul>
     <h3>Interfaces</h3>
@@ -392,13 +401,16 @@ export function roundRows(
 export const nextRoundText = (day: Day): string =&gt; `Next round: ${formatMonthYear(day)}`;
 export const winsText = (odds: number): string =&gt; `Wins ${Math.round(odds * 100)}%`;
 export const NO_ROUND = 'No round';
-// money-copy.ts
-export const COVERAGE_ROUNDS_SENTENCE4 =
-  'State and federal money is won in rounds; a project that loses applies to the next.';
+// money-copy.ts, rewritten
+export const COVERAGE_OFF_SHORT_SENTENCE4 =
+  'Switching a source off takes it out of every offer. City money that runs short makes ' +
+  'projects wait for more. State and federal money is won in rounds; a project that loses ' +
+  'applies to the next.';
+// COVERAGE_RUN_SENTENCE4 stays as it is.
 // FundingTab.svelte, new prop
 schedule?: RoundSchedule | null;   // absent or null: no round rows</code></pre>
       </li>
-      <li><code>COVERAGE_OFF_SHORT_SENTENCE4</code> keeps only its first sentence ("Switching a source off takes it out of every offer, so projects go ahead on the rest, at lower odds."); its runs-short and closes clause is replaced by <code>COVERAGE_ROUNDS_SENTENCE4</code> (pending open question 3).</li>
+      <li><code>COVERAGE_OFF_SHORT_SENTENCE4</code> reads exactly the three sentences above: nothing closes and no odds fall with a source switched off, so those words go; <code>COVERAGE_RUN_SENTENCE4</code> stays (§sec-design-tab).</li>
       <li>The Inspector builds the schedule once per document and setting: <code>roundSchedule(store.policy, calibration, roundsInPlay(store.rounds, limits))</code>, passed through <code>WhatEditor</code>; the playhead moves only <code>priceDay</code>.</li>
     </ul>
     <ol>
@@ -415,9 +427,16 @@ it('with no round to come reads "No round" in place of both', ...);
 it('the City group is unchanged', ...);            // its row text equals today's: name · $X a year, pays line
 it('a round group shows no balance, level or "ran out"', ...);   // no /a year|ran out|% left|No ceiling/
 it('with no rounds model the groups read as today', ...);
-it('the coverage disclosure has the rounds sentence and no "runs short" or "closes"', ...);
+it('the coverage disclosure reads COVERAGE_OFF_SHORT_SENTENCE4\'s three sentences exactly, and COVERAGE_RUN_SENTENCE4 as before', ...);
+//  'Switching a source off takes it out of every offer. City money that runs short makes projects
+//  wait for more. State and federal money is won in rounds; a project that loses applies to the next.'
+//  no 'closes', no 'lower odds'
+it('a round group\'s row has no "$X a year" or "No ceiling"; its "Pays $Y per home", button and editor stay', ...);
 it('a dated change reads "Changes from …" as a City source\'s', ...);
-it('no horizontal scroll at 375 px; no money jargon in the State and federal rows; passes axe in light and dark', ...);
+it('no horizontal scroll at 375 px; passes axe in light and dark', ...);
+it('the tab and each of its editors, opened in turn, hold no "pool", "queue", "lapse" or "displaced" in text or accessible name', ...);
+//  expectNoMoneyJargon on the tab with the City and State group editors open, an added source's
+//  row expanded and a programme editor open
 // Inspector.rounds.svelte.spec.ts
 it('moving the playhead does not rebuild the frames', ...);   // vi.spyOn on roundSchedule's track: one build across six months</code></pre>
       </li>
@@ -425,8 +444,8 @@ it('moving the playhead does not rebuild the frames', ...);   // vi.spyOn on rou
         <pre><code data-lang="sh">npx vitest --run --project server src/lib/sim-page/funding-view.rounds.spec.ts
 npx vitest --run --project client src/lib/sim-page/FundingTab.rounds.svelte.spec.ts src/lib/timeline/Inspector.rounds.svelte.spec.ts</code></pre>
       </li>
-      <li id="t5-s3"><input type="checkbox"> Implement <code>roundRows</code>, the copy, the tab's round rows (inside the group's <code>li</code>, after the group button, as a list; the sibling <code>role="status"</code> span speaks the first row's text instead of the amount) and the schedule's path. The group button keeps <code>aria-pressed</code> and its editor.</li>
-      <li id="t5-s4"><input type="checkbox"> Run the new files and every existing spec of the tab (<code>FundingTab.svelte.spec.ts</code>, <code>funding-state-group.spec.ts</code>, <code>funding-tab-copy.spec.ts</code>, <code>funding-view.spec.ts</code>, <code>money-copy.spec.ts</code>, <code>WhatEditor</code>'s through <code>Inspector.svelte.spec.ts</code>). An assertion of the removed amount line or the runs-short clause is restated by the least edit and listed in the task report; any other failure is a defect.</li>
+      <li id="t5-s3"><input type="checkbox"> Implement <code>roundRows</code>, the copy, "source" for "pool" in every reader-facing string and accessible name of the tab and its editors (<code>rg -n -i "pool" src/lib/sim-page/{FundingTab,FundingGroupEditor,FundingPoolRow,ProgrammeList,ProgrammeEditor}.svelte src/lib/sim-page/funding-{copy,view}.ts</code>, then each hit that reaches the reader; ids, types and comments stay), the tab's round rows (inside the group's <code>li</code>, after the group button, as a list; the sibling <code>role="status"</code> span speaks the first row's text instead of the amount) and the schedule's path. The group button keeps <code>aria-pressed</code> and its editor.</li>
+      <li id="t5-s4"><input type="checkbox"> Run the new files and every existing spec of the tab (<code>FundingTab.svelte.spec.ts</code>, <code>funding-state-group.spec.ts</code>, <code>funding-tab-copy.spec.ts</code>, <code>funding-view.spec.ts</code>, <code>money-copy.spec.ts</code>, <code>WhatEditor</code>'s through <code>Inspector.svelte.spec.ts</code>). An assertion of the removed amount line, the old coverage sentence or a reader-facing "pool" is restated by the least edit and listed in the task report; any other failure is a defect. A word-check hit from text written outside this unit's files (a source list from <code>src/lib/sim/</code>) is reported to the conductor, not edited.</li>
       <li id="t5-s5"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git commit -m "feat(money-page): State and federal programmes show their next round and odds"</code></pre>
       </li>
@@ -534,7 +553,8 @@ it('the note under the per-home rows reads "High early in the forecast; falls as
 it('no Lapsed, closed or displaced line', ...);   // no fzp-money-lapsed, fzp-money-closed, fzp-money-displaced
 it('no money jargon; passes axe in light and dark', ...);
 // SimActivity.svelte.spec.ts (restate the existing 'Per added home' rows at :132, :143, :370)
-it('the per-home item reads "Per funded home", and "no homes funded yet" for null', ...);</code></pre>
+it('the per-home item reads "Per funded home", and "no homes funded yet" for null', ...);
+it("Activity's money figures hold no pool, queue, lapse or displaced word", ...);</code></pre>
       </li>
       <li id="t7-s2"><input type="checkbox"> Run them and see them fail.
         <pre><code data-lang="sh">npx vitest --run --project server src/lib/fzp/money-view.spec.ts
@@ -607,8 +627,8 @@ npx vitest --run --project client src/lib/fzp/ProjectCardPanel.svelte.spec.ts</c
     <p><strong>Needs G1's seam merged</strong>: <code>renewalPresets(cal: Calibration): FundingPreset[]</code> in <code>src/lib/sim-page/funding-renewals.ts</code> (contracts §sec-if-g1; on this branch as the contracts' stub returning no preset since c8990551, real when <code>game-policies</code> merges). The live menu is the timeline's "+" (<code>addChoices</code>, <code>add.ts:87-135</code>; <code>AddMenu.svelte</code>); <code>AddMoney.svelte</code> renders only when <code>FundingTab</code> has no <code>only</code>, which no page passes. Listing <code>REGIONAL_BOND</code> is the contracts' line in <code>funding-presets.ts</code>, not this task's.</p>
     <p>Delivers row U1: with this task the page's rounds, setting, Details, card and presets are complete.</p>
     <ul>
-      <li>Modify: <code>src/lib/sim-page/funding-presets.ts</code> (<code>revolving-fund</code> at :436-460 gains <code>retired: true</code>; the State presets' descriptions), <code>src/lib/timeline/add.ts</code>, <code>src/lib/timeline/AddMenu.svelte</code></li>
-      <li>Test: <code>src/lib/timeline/add.spec.ts</code>, <code>src/lib/timeline/AddMenu.svelte.spec.ts</code>, <code>src/lib/sim-page/funding-presets.spec.ts</code></li>
+      <li>Modify: <code>src/lib/sim-page/funding-presets.ts</code> (<code>revolving-fund</code> at :436-460 gains <code>retired: true</code>; <code>state-bond-next</code>'s description; the unavailable reasons "This data has no … pool." at :348 and :592 say "source"), <code>src/lib/sim-page/funding-copy.ts:213</code> (<code>labelOwnPoolAdded</code>), <code>src/lib/sim-page/FundingPoolRow.svelte</code> (the hint under an added State source's dollars), <code>src/lib/sim-page/AddMoney.svelte:103</code>, <code>src/lib/timeline/add.ts:133</code>, <code>src/lib/timeline/AddMenu.svelte</code></li>
+      <li>Test: <code>src/lib/timeline/add.spec.ts</code>, <code>src/lib/timeline/AddMenu.svelte.spec.ts</code>, <code>src/lib/sim-page/funding-presets.spec.ts</code>, <code>src/lib/sim-page/FundingPoolRow</code>'s cases in <code>FundingTab.svelte.spec.ts</code></li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
@@ -620,9 +640,15 @@ export const RENEW_GROUP = 'Renew a source that ends';
 export function addChoices(kind, cal, doc, limits?): { choice: AddOffer; label: string; group?: 'renew' }[];
 /** The presets a money choice resolves against: fundingPresets(cal), then renewalPresets(cal). */
 export function menuPresets(cal: Calibration): FundingPreset[];
-// AddMenu.svelte: the renew entries under an h4 RENEW_GROUP after the others; no heading when none.</code></pre>
+// AddMenu.svelte: the renew entries under an h4 RENEW_GROUP after the others; no heading when none.
+// add.ts:133: { choice: { kind, what: 'ownPool' }, label: 'Your own source' }
+// funding-copy.ts
+export const labelOwnPoolAdded = (): string =&gt; 'Added: your own source';
+export const STATE_AMOUNT_HINT = 'Sets how much the odds rise.';
+// funding-presets.ts, state-bond-next
+//   description: 'A second state bond the size of Proposition 1 (2026): more State rounds won.'</code></pre>
       </li>
-      <li>A preset adding State money reads as more rounds won (copy pending open question 4); its amount stays editable.</li>
+      <li>A preset adding State money describes itself as more rounds won, not a balance: <code>state-bond-next</code>'s description is the string above. Its dollars stay editable, and <code>STATE_AMOUNT_HINT</code> shows under an added State source's dollars (a pool of kind <code>state</code>) as their accessible description. The menu's own entry reads "Your own source" and its notice "Added: your own source"; wherever the menu names a pool to the reader, the word is "source" (money-page §sec-design-presets).</li>
     </ul>
     <ol>
       <li id="t9-s1"><input type="checkbox"> Write the failing tests (<code>vi.mock('$lib/sim-page/funding-renewals')</code> for a list of two renewals and for none).
@@ -634,20 +660,23 @@ it('in a game before the end no renewal is offered', ...);
 // restate ~:91-102: no offer carries a market programme now, so
 //   expect(market).toEqual([]) replaces the revolving-fund branch (the least edit; listed in the report)
 it('a renewal picked from the menu raises its own source\'s odds', ...);
-//  addPolicy(renew-state-ahsc preset) then roundSchedule: state-ahsc's next odds rise; state-prop-1-2026's do not (E6 reads the pool id <code>u-renew-state-ahsc-&lt;n&gt;</code> that <code>addPreset</code> gives)
+//  addPolicy(renew-state-ahsc preset) then roundSchedule: state-ahsc's next odds rise; state-prop-1-2026's do not (E6 reads the pool id u-renew-state-ahsc-&lt;n&gt; that addPreset gives)
 // AddMenu.svelte.spec.ts
-it('"Renew a source that ends" heads the renewals; absent with none; no money jargon; passes axe', ...);
+it('"Renew a source that ends" heads the renewals; absent with none; passes axe', ...);
+it('the menu holds no "pool", "queue", "lapse" or "displaced" in text or accessible name', ...);
 // funding-presets.spec.ts
 it('revolving-fund is retired: it still resolves by id, offeredPresets leaves it out', ...);
-it('a State preset describes more rounds won and its dollars stay editable', ...);
+it('state-bond-next reads "A second state bond the size of Proposition 1 (2026): more State rounds won."', ...);
+it('an added State source\'s dollars stay editable, described by "Sets how much the odds rise."', ...);
+it('the menu\'s own entry reads "Your own source"; adding it announces "Added: your own source"', ...);
 it('a renewal resolves by its preset id in the policy summary and a stored value\'s source', ...);</code></pre>
       </li>
       <li id="t9-s2"><input type="checkbox"> Run them and see them fail.
         <pre><code data-lang="sh">npx vitest --run --project server src/lib/timeline/add.spec.ts src/lib/sim-page/funding-presets.spec.ts
 npx vitest --run --project client src/lib/timeline/AddMenu.svelte.spec.ts</code></pre>
       </li>
-      <li id="t9-s3"><input type="checkbox"> Implement: retire <code>revolving-fund</code>; <code>menuPresets</code>; the money case of <code>addChoices</code> and of <code>addPolicy</code> (<code>add.ts:221</code>) resolve through <code>menuPresets</code>; <code>AddMenu</code>'s heading and its <code>earliestLine</code> lookup through <code>menuPresets</code>; the State descriptions; a renewal resolves by its preset id wherever the page resolves a listed preset: the menu's add, the policy summary and a stored value's source (each through <code>menuPresets</code>). <code>addPreset</code> is not changed.</li>
-      <li id="t9-s4"><input type="checkbox"> Run the three files, <code>FundingTab.svelte.spec.ts</code> (its <code>presetById('revolving-fund')</code> at :1094 still resolves), <code>funding-view.spec.ts</code>, <code>Inspector.svelte.spec.ts</code> and <code>src/lib/game/catalogue/rounds.spec.ts</code>; all pass. Then <code>npm run check</code> and <code>npm run lint</code>, clean.</li>
+      <li id="t9-s3"><input type="checkbox"> Implement: retire <code>revolving-fund</code>; <code>menuPresets</code>; the money case of <code>addChoices</code> and of <code>addPolicy</code> (<code>add.ts:221</code>) resolve through <code>menuPresets</code>; <code>AddMenu</code>'s heading and its <code>earliestLine</code> lookup through <code>menuPresets</code>; the State description and hint; "source" in the menu's entry, its notice and the presets' reasons; a renewal resolves by its preset id wherever the page resolves a listed preset: the menu's add, the policy summary and a stored value's source (each through <code>menuPresets</code>). <code>addPreset</code> is not changed.</li>
+      <li id="t9-s4"><input type="checkbox"> Run the three files, <code>FundingTab.svelte.spec.ts</code> (its <code>presetById('revolving-fund')</code> at :1094 still resolves), <code>funding-view.spec.ts</code>, <code>Inspector.svelte.spec.ts</code> and <code>src/lib/game/catalogue/rounds.spec.ts</code>; all pass. Existing assertions of "Your own pool", "Added: your own pool" or a reason naming a pool (<code>funding-edit.spec.ts</code>, <code>funding-presets.spec.ts</code>, <code>FundingTab.svelte.spec.ts</code>, <code>SimPage.svelte.spec.ts</code>, <code>funding-view.spec.ts</code>, <code>funding-state-group.spec.ts</code>, <code>src/lib/game/limits.spec.ts</code>) are restated by the least edit and listed in the task report. Read the views these tasks changed (the setting, the tab and its editors, the menu, Details' money rows, Activity's money figures, the card's line) for any mention of a line of applications; the spec checks "line" by review, not by word. Then <code>npm run check</code> and <code>npm run lint</code>, clean.</li>
       <li id="t9-s5"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git commit -m "feat(money-page): retire revolving-fund and offer renewals of sources that end"</code></pre>
       </li>
@@ -655,12 +684,12 @@ npx vitest --run --project client src/lib/timeline/AddMenu.svelte.spec.ts</code>
   </section>
 
   <section id="sec-open-questions">
-    <h2>Open questions</h2>
-    <aside data-kind="question"><strong>1. Where the setting sits.</strong> The spec says "beside the Outlook, built from the Outlook's control". The Outlook is a timeline row whose control lives in the Inspector's Outlook branch. Options: (a) a group in that branch under the outlook (Task 3 as planned); (b) a timeline row of its own with its own Inspector branch. Recommendation: (a).</aside>
-    <aside data-kind="question"><strong>2. The State and federal groups' amount and pays lines.</strong> "No balance, level or ran out": does "$X a year" / "No ceiling" go? Does "pays $Y per home" stay? Recommendation: drop the amount, keep the pays line, the button and the editor (Task 5 as planned).</aside>
-    <aside data-kind="question"><strong>3. Which coverage sentences go.</strong> The runs-short-and-closes clause is one sentence with a semicolon inside <code>COVERAGE_OFF_SHORT_SENTENCE4</code>, after a switching-off sentence; <code>COVERAGE_RUN_SENTENCE4</code> ("Whether the money lasts…") is balance talk too. Recommendation: replace the clause, keep the switching-off sentence and <code>COVERAGE_RUN_SENTENCE4</code> (true of City money).</aside>
-    <aside data-kind="question"><strong>4. A State preset's words.</strong> No string is given. Recommendation for <code>state-bond-next</code>: "A second state bond the size of Proposition 1 (2026): more State rounds won." and, on its amount, "Sets how much the odds rise."</aside>
-    <aside data-kind="question"><strong>5. The jargon check's reach.</strong> The menu's "Your own pool" (<code>add.ts</code>) and the pool editor's words hold "pool". Options: scope the check to the views this unit changes, leaving the menu's own-pool entry; or rename it ("Your own source"). Recommendation: scope it, and ask the owner about the rename.</aside>
+    <h2>Decisions</h2>
+    <aside data-kind="decision"><strong>1. Where the setting sits (ruled, money-page-1).</strong> In the Inspector's Outlook branch, under the Outlook's own choice, with no timeline row of its own; the Outlook's row names the setting after the outlook's, joined by " · ", while it is not the default (money-page §sec-design-setting). Task 3.</aside>
+    <aside data-kind="decision"><strong>2. The State and federal groups' amount and pays lines (ruled, money-page-2).</strong> A round programme's row loses "$X a year" or "No ceiling"; "Pays $Y per home", the button and the editor stay (money-page §sec-design-tab). Task 5.</aside>
+    <aside data-kind="decision"><strong>3. The coverage sentences (ruled, money-page-2).</strong> <code>COVERAGE_OFF_SHORT_SENTENCE4</code> reads "Switching a source off takes it out of every offer. City money that runs short makes projects wait for more. State and federal money is won in rounds; a project that loses applies to the next."; <code>COVERAGE_RUN_SENTENCE4</code> stays (money-page §sec-design-tab). Task 5.</aside>
+    <aside data-kind="decision"><strong>4. A State preset's words (ruled, money-page-2).</strong> <code>state-bond-next</code>: "A second state bond the size of Proposition 1 (2026): more State rounds won."; under an added State source's dollars: "Sets how much the odds rise." (money-page §sec-design-presets). Task 9.</aside>
+    <aside data-kind="decision"><strong>5. "Source" for "pool", and the word check's reach (ruled, money-page-2).</strong> The menu's entry reads "Your own source" and its notice "Added: your own source"; wherever these views name a pool to the reader, in text or accessible name, the word is "source" (§sec-design-presets). The check covers the Funding tab and its editors, the Add money menu, the round setting, Details' money rows, Activity's money figures and the card's funding line, for "pool", "queue", "lapse" and "displaced" in any form; "line" is read by review, not checked by word (§sec-tests). Tasks 3, 5, 7, 8, 9.</aside>
     <aside data-kind="decision"><strong>6. A renewal's pool id (ruled, money-page-3).</strong> A renewal's pool keeps the id <code>addPreset</code> gives it, <code>u-renew-&lt;pool&gt;-&lt;n&gt;</code>, and E6 reads exactly that form; <code>addPreset</code> stays as it is (money-page §sec-design-presets; design §sec-if-e6, §sec-if-g1).</aside>
   </section>
 </article>
