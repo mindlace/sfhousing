@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { BuildError } from '../lib/build-error';
 import { awardedBondWithoutDay, isProgrammeId } from '../lib/affordable-records/programmes';
+import { REPORT_STATUSES } from '../lib/affordable-records/report-statuses';
 import type { LoanKind } from '../lib/affordable-records/types';
 
 /** 'YYYY-MM-DD'. */
@@ -298,6 +299,13 @@ export const MohcdReportsFileSchema = z
   })
   .superRefine((f, ctx) => {
     const ids = new Set(f.reports.map((r) => r.id));
+    // A rehabilitation entry: under a Rehabilitation or Preservation heading, or listed in leftOut
+    // as one. It needs no award day (R1).
+    const listedRehab = new Set(
+      (f.leftOut ?? []).filter((l) => l.kind === 'rehabilitation').map((l) => l.project.trim())
+    );
+    const rehabilitation = (e: { status: string; project: string }): boolean =>
+      REPORT_STATUSES[e.status]?.heading === true || listedRehab.has(e.project.trim());
     const listed = new Set<string>();
     (f.leftOut ?? []).forEach((l, i) => {
       const name = l.project.trim();
@@ -370,7 +378,7 @@ export const MohcdReportsFileSchema = z
             message: `dollars are not whole (report ${e.report}, page ${e.page})`
           });
         }
-        if (awardedBondWithoutDay(a, e.stage)) {
+        if (awardedBondWithoutDay(a, e.stage, rehabilitation(e))) {
           ctx.addIssue({
             code: 'custom',
             path: ['entries', i, 'applications', j, 'day'],

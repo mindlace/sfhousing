@@ -250,6 +250,24 @@ describe('mohcd-reports schema', () => {
     const e = mEntry({ stage: 'preConstruction', applications: [app({ day: null })] });
     fails(() => parseMohcdReports(mFile([e]), P), /applications\[0\]\.day/, /no day/);
   });
+  it('accepts that application on a rehabilitation entry: under its heading, or listed in leftOut', () => {
+    const heading = mEntry({
+      status: 'REHABILITATION',
+      stage: 'preConstruction',
+      applications: [app({ day: null })]
+    });
+    expect(parseMohcdReports(mFile([heading]), P).entries).toHaveLength(1);
+    const listed = mEntry({
+      project: 'Golden Gate Apartments',
+      status: 'Predevelopment',
+      stage: 'preConstruction',
+      applications: [app({ day: null })]
+    });
+    const leftOut = [
+      { project: 'Golden Gate Apartments', kind: 'rehabilitation', cityProject: '1998-013' }
+    ];
+    expect(parseMohcdReports({ ...mFile([listed]), leftOut }, P).entries).toHaveLength(1);
+  });
   it('accepts that application on an entry in construction and on one complete', () => {
     for (const stage of ['construction', 'complete'] as const) {
       const e = mEntry({ stage, applications: [app({ day: null })] });

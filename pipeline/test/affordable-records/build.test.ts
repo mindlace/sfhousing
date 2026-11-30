@@ -459,7 +459,7 @@ describe('buildAffordableRecords', () => {
     // One address: one building listed twice (ruling project-records-15).
     const second = { project_id: 'P2', plannning_approval_address: '1 Main Street' };
     expect(() => build({ cityPipeline: [cityRow({}), cityRow(second)] })).toThrow(
-      /AFF:P1 and AFF:P2 share a lot/
+      /AFF:P1 and AFF:P2 share a lot, the status preConstruction and the address/
     );
     const { records } = build({
       cityPipeline: [cityRow({}), cityRow({ ...second, project_status: 'Construction' })]
@@ -2043,6 +2043,8 @@ describe('buildAffordableRecords', () => {
     });
 
     it('needs no award day on a rehabilitation record not yet in construction (1998-013)', () => {
+      // Golden Gate's shape: a pre-construction rehabilitation, its entry under the reports'
+      // Rehabilitation heading, its 4% award the workbook's, with no day on record.
       const { records } = build({
         cityPipeline: [
           cityRow({
@@ -2051,15 +2053,27 @@ describe('buildAffordableRecords', () => {
             project_type: 'Rehabilitation'
           })
         ],
+        stateWorkbook: workbook(
+          wb({
+            application: 'CA-2019-913',
+            construction: 'Acquisition and Rehabilitation',
+            parcel: '3580-018'
+          })
+        ),
         mohcdReports: mohcdFile([
           entry({
             project: 'Golden Gate Apartments',
-            stage: 'construction',
+            status: 'REHABILITATION',
+            stage: 'preConstruction',
             applications: [bond()]
           })
         ])
       });
-      expect(byId(records, 'AFF:1998-013').newConstruction).toBe(false);
+      const r = byId(records, 'AFF:1998-013');
+      expect(r).toMatchObject({ newConstruction: false, status: 'preConstruction' });
+      expect(r.applications).toContainEqual(
+        expect.objectContaining({ programme: 'federal-tax-credits', outcome: 'awarded', day: null })
+      );
     });
 
     const twoHolders = [
@@ -2088,7 +2102,41 @@ describe('buildAffordableRecords', () => {
         projects: [twoHolders[0], project({ id: 'PRJ:9', parcelIds: ['9999001'] })],
         links: { schema: 1, links: [{ a: 'AFF:P1', b: 'project:PRJ:9', reason: 'r' }] }
       });
-      expect(byId(records, 'AFF:P1').inFlightId).toBe('BP:202207289451');
+      const r = byId(records, 'AFF:P1');
+      expect(r.inFlightId).toBe('BP:202207289451');
+      expect(r.quality).toContain(
+        'lot held by BP:202207289451; the link to PRJ:9 does not override it'
+      );
+    });
+    it('takes the linked holder where it is not the first', () => {
+      for (const [holders, linked] of [
+        [twoHolders, 'BP:202207289452'],
+        [[twoHolders[1], twoHolders[0]], 'BP:202207289451']
+      ] as const) {
+        const { records } = build({
+          cityPipeline: [cityRow({})],
+          projects: [...holders],
+          links: { schema: 1, links: [{ a: 'AFF:P1', b: `project:${linked}`, reason: 'r' }] }
+        });
+        expect(byId(records, 'AFF:P1').inFlightId).toBe(linked);
+      }
+    });
+    it('stops where links name two holders of the lot, naming both', () => {
+      expect(() =>
+        build({
+          cityPipeline: [cityRow({})],
+          projects: twoHolders,
+          links: {
+            schema: 1,
+            links: [
+              { a: 'AFF:P1', b: 'project:BP:202207289451', reason: 'r' },
+              { a: 'AFF:P1', b: 'project:BP:202207289452', reason: 'r' }
+            ]
+          }
+        })
+      ).toThrow(
+        /AFF:P1: links name both BP:202207289451 and BP:202207289452, which hold its lots; keep one/
+      );
     });
   });
 });

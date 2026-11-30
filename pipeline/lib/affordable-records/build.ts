@@ -514,7 +514,7 @@ export function buildAffordableRecords(
   for (const r of records) {
     for (const a of r.applications) {
       // A rehabilitation record needs no day: it is not loaded and is in no fit (R1).
-      if (r.newConstruction && awardedBondWithoutDay(a, r.status)) {
+      if (awardedBondWithoutDay(a, r.status, !r.newConstruction)) {
         throw new BuildError(
           `${r.id}: awarded federal-tax-credits application in round ${a.round} has no day; ` +
             `its staff report's meeting, else MOHCD's award date, is needed`
@@ -690,7 +690,12 @@ function fillRecord(
     }
   } else if (held.length > 1) {
     const chosen = held.filter((p) => linked.includes(p.id));
-    if (chosen.length !== 1) {
+    if (chosen.length > 1) {
+      throw new BuildError(
+        `${d.id}: links name both ${chosen.map((p) => p.id).join(' and ')}, which hold its lots; keep one`
+      );
+    }
+    if (chosen.length === 0) {
       throw new BuildError(
         `${d.id}: its lots are held by ${held.map((p) => p.id).join(' and ')}; add a link to decide`
       );
