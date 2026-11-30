@@ -14,14 +14,19 @@ import { dirname, join, resolve } from 'node:path';
 import type { TransitNetwork } from '../../src/lib/data/transit';
 import { decodeTransit } from '../../src/lib/data/transit-codec';
 import type { CarModel } from '../../src/lib/sim/cars';
-import { parseProjectsFile } from '../../src/lib/timelapse/projects';
+import { parseProjectsFile, type InFlightProject } from '../../src/lib/timelapse/projects';
 import type { Day, ProjectHistoriesFile, Provenance } from '../../src/lib/timelapse/types';
 import { parseFundingFile, type FundingFile } from '../enrichment/funding-schema';
 import { parseRoundsFile } from '../enrichment/rounds-schema';
 import { parseMarketFile, type MarketFile } from '../enrichment/market-schema';
 import { BuildError } from '../lib/build-error';
 import { listDay } from '../lib/affordable-records/list-day';
-import { cityListDay } from '../lib/affordable-records/read';
+import {
+  AFFORDABLE_ENRICHMENT,
+  cityListDay,
+  readAffordableRaw
+} from '../lib/affordable-records/read';
+import type { AffordableRaw } from '../lib/affordable-records/types';
 import { isoOf } from '../project-records/parse';
 import { RECORD_TARGETS_JSON } from '../lib/building-records';
 import type { Duck } from '../lib/duck';
@@ -111,6 +116,28 @@ export function readRoundsInput(kind: 'live' | 'fixture'): NonNullable<CalInput[
     ctcac: readFileSync(kind === 'live' ? CTCAC_AWARDS_CSV : FIXTURE_CTCAC_CSV, 'utf8'),
     accepted: ACCEPTED[kind]
   };
+}
+
+/**
+ * R1's raw sources of one kind (`readAffordableRaw` over `AFFORDABLE_ENRICHMENT[kind]`), with
+ * `projects` less those whose id starts 'AFF:': they are the builder's own output from the
+ * projects step, and left in, each record would join itself. A lock without either City list is
+ * R1's BuildError naming the fetch to run.
+ */
+export function affordableRawFor(o: {
+  lock: Lock;
+  rawDir: string;
+  byName: boolean;
+  kind: 'live' | 'fixture';
+  projects: InFlightProject[];
+}): AffordableRaw {
+  return readAffordableRaw({
+    lock: o.lock,
+    rawDir: o.rawDir,
+    byName: o.byName,
+    enrichmentDir: AFFORDABLE_ENRICHMENT[o.kind],
+    projects: o.projects.filter((p) => !p.id.startsWith('AFF:'))
+  });
 }
 
 /**
@@ -272,6 +299,15 @@ export async function writeCalibration(o: {
   const projects = parseProjectsFile(
     JSON.parse(readFileSync(join(o.outDir, PROJECTS_JSON), 'utf8'))
   );
+  const kind = o.cal.name;
+  const affordableRaw = affordableRawFor({
+    lock: o.lock,
+    rawDir: o.rawDir,
+    byName: o.byName,
+    kind,
+    projects: projects.projects
+  });
+  const rounds = readRoundsInput(kind);
   const parcels = readParcelsBin(join(o.outDir, PARCELS_BIN));
   const histories =
     o.histories ??
@@ -302,7 +338,9 @@ export async function writeCalibration(o: {
     costIndex: readCostIndex(o.lock, o.rawDir, o.byName),
     cars: { model: o.cars ?? null, report: o.carsReport ?? [], backcast: o.carsBackcast ?? [] },
     transit: readTransitNetwork(o.outDir),
-    ...enrichment
+    ...enrichment,
+    affordableRaw,
+    rounds
   };
   const a = await calibrate(input, o.cal);
   const b = await calibrate(input, o.cal);

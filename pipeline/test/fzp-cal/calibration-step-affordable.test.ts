@@ -1,13 +1,38 @@
-// The calibration step's affordable inputs: the rounds file, the CTCAC text and the accepted cases.
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+// The calibration step's affordable inputs: the rounds file, the CTCAC text and the accepted cases,
+// and R1's raw sources read into the calibration.
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { dirname, join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { InFlightProject } from '../../../src/lib/timelapse/projects';
 import { parseRoundsFile } from '../../enrichment/rounds-schema';
+import { PORTFOLIO_SOURCE } from '../../lib/affordable-records/city-lists';
+import { AFFORDABLE_ENRICHMENT } from '../../lib/affordable-records/read';
 import { BuildError } from '../../lib/build-error';
+import { openDuck } from '../../lib/duck';
+import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
 import { ACCEPTED, ROUNDS_JSON } from '../../lib/fzp-cal/rounds';
+import { readLock } from '../../lib/lock';
 import { CTCAC_AWARDS_CSV } from '../../sources/ctcac';
-import { FIXTURE_CTCAC_CSV, readRoundsInput } from '../../steps/calibration';
+import {
+  CALIBRATION_JSON,
+  FIXTURE_CTCAC_CSV,
+  affordableRawFor,
+  readRoundsInput,
+  writeCalibration
+} from '../../steps/calibration';
+import { fixture } from '../../steps/fixture';
+import { PROJECTS_JSON } from '../../steps/projects';
+
+const REPO = join(import.meta.dirname, '../../..');
+const MINI = join(REPO, 'pipeline/test/fixtures/mini');
+/** The mini fixture's lock, raw pages and funding file, as `build` passes them. */
+const sources = {
+  lock: readLock(join(MINI, 'sources.lock.json')),
+  rawDir: join(MINI, 'raw'),
+  byName: true,
+  fundingPath: join(MINI, 'enrichment/funding.json')
+};
 
 const parsed = (path: string) => parseRoundsFile(JSON.parse(readFileSync(path, 'utf8')), path);
 
@@ -42,5 +67,79 @@ describe('readRoundsInput', () => {
     } finally {
       ROUNDS_JSON.fixture = saved;
     }
+  });
+});
+
+describe('affordableRawFor', () => {
+  const project = (id: string) => ({ id }) as InFlightProject;
+
+  it("passes on the projects less those whose id starts 'AFF:'", () => {
+    const raw = affordableRawFor({
+      ...sources,
+      kind: 'fixture',
+      projects: [project('AFF:F-1'), project('PRJ:1')]
+    });
+    expect(raw.projects.map((p) => p.id)).toEqual(['PRJ:1']);
+  });
+
+  it("reads the transcriptions of its kind: the fixture's CTCAC text is the fixture's", () => {
+    const raw = affordableRawFor({ ...sources, kind: 'fixture', projects: [] });
+    expect(raw.stateWorkbook).toBe(
+      readFileSync(join(AFFORDABLE_ENRICHMENT.fixture, 'ctcac-sf-awards.csv'), 'utf8')
+    );
+    expect(raw.stateWorkbook).toBe(readRoundsInput('fixture').ctcac);
+  });
+});
+
+describe('writeCalibration with the affordable sources', () => {
+  it("rejects a lock missing a City list with R1's BuildError naming it", async () => {
+    const lock = {
+      ...sources.lock,
+      sources: sources.lock.sources.filter((s) => s.id !== PORTFOLIO_SOURCE)
+    };
+    const tmp = mkdtempSync(join(tmpdir(), 'sfh-cal-aff-lock-'));
+    const src = join(REPO, 'e2e/fixtures/data/fixture-0', PROJECTS_JSON);
+    mkdirSync(dirname(join(tmp, PROJECTS_JSON)), { recursive: true });
+    copyFileSync(src, join(tmp, PROJECTS_JSON));
+    const db = await openDuck();
+    let err: unknown;
+    try {
+      err = await writeCalibration({
+        db,
+        outDir: tmp,
+        derivedDir: tmp,
+        datasetVersion: 'fixture-0',
+        asOf: 0,
+        cal: FIXTURE_CAL,
+        counts: {},
+        ...sources,
+        lock
+      }).then(
+        () => null,
+        (e: unknown) => e
+      );
+    } finally {
+      db.close();
+    }
+    expect(err).toBeInstanceOf(BuildError);
+    expect((err as Error).message).toBe(
+      `lock has no entry for ${PORTFOLIO_SOURCE}: run npm run pipeline -- fetch to lock the City's lists`
+    );
+  });
+
+  describe('on the mini sources', () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'sfh-cal-aff-out-'));
+    const derivedRoot = mkdtempSync(join(tmpdir(), 'sfh-cal-aff-derived-'));
+    let code: number;
+    beforeAll(async () => {
+      code = await fixture({ outDir, skipTiles: true, derivedRoot });
+    });
+
+    it('writes calibration.json with affordable and rounds', () => {
+      expect(code).toBe(0);
+      const cal = JSON.parse(readFileSync(join(outDir, CALIBRATION_JSON), 'utf8'));
+      expect(cal).toHaveProperty('affordable');
+      expect(cal).toHaveProperty('rounds');
+    });
   });
 });
