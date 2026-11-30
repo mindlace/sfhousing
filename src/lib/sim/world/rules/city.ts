@@ -37,7 +37,7 @@ export function fundedPerYear(
   let dollars = 0;
   for (let q = 0; q < finance.pools.length; q++) {
     const pool = finance.pools[q];
-    if (finance.round?.[q] === 1 || !isCityTier(pool.kind)) continue;
+    if (finance.round[q] === 1 || !isCityTier(pool.kind)) continue;
     const counted = finance.programmes.some(
       (g, i) => finance.offered[i] === 1 && g.reach === 'affordable' && g.pool === pool.id
     );

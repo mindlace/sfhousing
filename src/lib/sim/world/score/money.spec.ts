@@ -230,7 +230,22 @@ function withoutRounds(t: PolicyTimeline): PolicyTimeline {
         if (g.finance === null) f = g;
         else {
           const { pools, programmes, offered, terms, arrivals } = g.finance;
-          f = { ...g, finance: { pools, programmes, offered, terms, arrivals } };
+          const n = pools.length;
+          f = {
+            ...g,
+            finance: {
+              pools,
+              programmes,
+              offered,
+              terms,
+              arrivals,
+              round: new Uint8Array(n),
+              rounds: [],
+              scale: new Float64Array(n).fill(1),
+              programmePool: new Int32Array(n).fill(-1),
+              closing: []
+            }
+          };
         }
         memo.set(month, f);
       }
@@ -246,7 +261,7 @@ describe('finance with no rounds', () => {
   it('every pool reads round false with no application or award; waiting and pipeline fill', () => {
     const ctx = moneyCtx();
     const m = mini(ctx, withoutRounds(moneyTimeline(miniDoc(), ctx)));
-    expect(m.finance.round).toBeUndefined();
+    expect(m.finance.round.every((x) => x === 0)).toBe(true);
     expect(m.run.events.some((e) => e.kind === 'round')).toBe(false);
     const money = m.view.money!;
     expect(money.pools.length).toBeGreaterThan(0);

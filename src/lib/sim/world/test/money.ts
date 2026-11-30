@@ -21,7 +21,12 @@ export const EMPTY_FINANCE: FinanceFrame = {
   programmes: [],
   offered: new Uint8Array(0),
   terms: resolveTerms(MARKET_TERMS),
-  arrivals: []
+  arrivals: [],
+  round: new Uint8Array(0),
+  rounds: [],
+  scale: new Float64Array(0),
+  programmePool: new Int32Array(0),
+  closing: []
 };
 
 /**

@@ -57,9 +57,8 @@ describe('closingOf', () => {
     expect(closingOf(handFinance({ closing: [4, 2] }))).toEqual([2, 3, 6]);
     expect(closingOf(offering([3], { closing: [4, 2] }))).toEqual([2, 6]);
   });
-  it('reads an absent closing as none', () => {
-    const f = handFinance();
-    delete f.closing;
+  it('reads an empty closing as none', () => {
+    const f = handFinance({ closing: [] });
     expect(closingOf(f)).toEqual([]);
   });
 });

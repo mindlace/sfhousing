@@ -299,11 +299,11 @@ describe('funding-rounds rows', () => {
         ? Equals<
             Pick<FinanceFrame, 'round' | 'rounds' | 'scale' | 'programmePool' | 'closing'>,
             {
-              round?: Uint8Array;
-              rounds?: FrameRound[];
-              scale?: Float64Array;
-              programmePool?: Int32Array;
-              closing?: number[];
+              round: Uint8Array;
+              rounds: FrameRound[];
+              scale: Float64Array;
+              programmePool: Int32Array;
+              closing: number[];
             }
           > extends true
           ? Equals<
