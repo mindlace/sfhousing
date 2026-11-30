@@ -21,8 +21,9 @@ export interface ListSource {
     // A PDF's pdftotext -layout output: the numbers that lead a line, within the section.
     | { kind: 'text'; text: string; section?: { from?: RegExp; until?: RegExp } }
     | { kind: 'status'; column: string; awarded: string[] } // HCD and SGC lists: status words
-    // HCD's point-score lists: a positive amount in the column is an award; 0 or text is not
-    | { kind: 'amount'; column: string }
+    // HCD's point-score lists: a positive amount in the column is an award; 0, a blank cell or
+    // one of the list's own words for no award (`none`, e.g. "N/A") is not; other text throws
+    | { kind: 'amount'; column: string; none?: string[] }
     | null; // not held
   /**
    * A form of application number the list uses besides the State's, kept as printed. Without it a
@@ -112,11 +113,19 @@ function numberOf(cell: Cell, form: RegExp | undefined, t: Table, i: number): st
   return n;
 }
 
-/** A cell's amount: its number, or a numeric text with commas or a $; anything else is 0. */
-function amountOf(cell: Cell): number {
+/** A currency figure as a list prints it: "$20,000,000", "1,250.50", "0". */
+const CURRENCY_RE = /^\$?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/;
+
+/**
+ * A cell's amount: a number, a currency figure, 0 for a blank cell or one of the list's declared
+ * words for no award. Any other text throws, naming the list, the row and the text.
+ */
+function amountOf(cell: Cell, none: readonly string[], t: Table, i: number): number {
   if (typeof cell === 'number') return cell;
-  const n = Number(clean(cell).replace(/[$,]/g, ''));
-  return clean(cell) !== '' && Number.isFinite(n) ? n : 0;
+  const text = clean(cell);
+  if (text === '' || none.some((w) => key(w) === key(text))) return 0;
+  if (CURRENCY_RE.test(text)) return Number(text.replace(/[$,\s]/g, ''));
+  throw new Error(`${t.where}, row ${t.rowNumbers[i]}: "${text}" is no amount`);
 }
 
 function homesOf(cell: Cell): number | null {
@@ -265,7 +274,8 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
       county: at.county === null ? '' : key(clean(r[at.county] ?? null)),
       homes: at.homes === null ? null : homesOf(r[at.homes] ?? null),
       mark: at.mark === null ? null : (r[at.mark] ?? null),
-      row: r
+      row: r,
+      at: i
     }))
     .filter((a) => (at.application === null ? a.name !== '' : a.number !== null))
     .filter((a) => a.number === null || !supplemental.has(a.number));
@@ -279,7 +289,9 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
     awarded = (a) => words.has(key(clean(a.mark)));
     awards = applicants.filter(awarded).length;
   } else if (award && award.kind === 'amount') {
-    awarded = (a) => amountOf(a.mark) > 0;
+    const none = award.none ?? [];
+    const amounts = new Map(applicants.map((a) => [a, amountOf(a.mark, none, t, a.at)]));
+    awarded = (a) => amounts.get(a)! > 0;
     awards = applicants.filter(awarded).length;
   } else if (award) {
     if (src.application === null) {
@@ -846,7 +858,7 @@ const PROP1_ROUNDS: ListSource[] = [
   {
     round: `${PROP1}-2023-r1`,
     applicants: { file: `${RF}/r2-mfsn-r1-list/file.xlsx`, sheet: 'Awardee List' },
-    award: { kind: 'amount', column: 'Total Award' },
+    award: { kind: 'amount', column: 'Total Award', none: ['N/A'] },
     county: 'County',
     application: 'App #',
     // Its last nine rows, none scored, print the number with a star ("234*").

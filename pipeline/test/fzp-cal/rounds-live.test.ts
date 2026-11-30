@@ -1,11 +1,18 @@
 // The live rounds file against its sources: the transcription's header, the census of the held
 // lists (funding-rounds surveys/evidence-held.md §3b), the bond figures and the cross-check.
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parseFundingFile } from '../../enrichment/funding-schema';
 import { parseRoundsFile, type RoundsFile } from '../../enrichment/rounds-schema';
+import { LIVE_CAL } from '../../lib/fzp-cal/config';
+import { AMI_BANDS, MOHCD_PROGRAM, baselineFunding } from '../../lib/fzp-cal/funding';
+import { FUNDING_DATES_PATH, fundingDatesOf } from '../../lib/fzp-cal/funding-dates';
+import type { RawRow } from '../../project-records/types';
 import {
   DESIGN_BOND_FIGURES,
   ROUNDS_JSON,
+  compileRounds,
   crunchMultiple,
   ctcacCheck,
   roundsFrom,
@@ -302,5 +309,44 @@ describe('the live rounds file', () => {
     expect(gap.sanFrancisco).toEqual([]);
     expect(gap.source.label).toMatch(/release of 2026-08-11/);
     expect(sfCounts(prop1.rounds)).toEqual({ applications: 24, decided: 24, awarded: 10 });
+  });
+  it('compiled with the live pools and transcription, the rider behind is empty at 0 of 0', () => {
+    const asOf = Date.parse('2026-11-27T00:00:00Z') / 86_400_000;
+    const fundingPath = resolve(__dirname, '../../enrichment/funding.json');
+    const funding = parseFundingFile(JSON.parse(readFileSync(fundingPath, 'utf8')), fundingPath);
+    // One MOHCD row per income band: the pools do not depend on the rows' homes.
+    const rows: RawRow[] = AMI_BANDS.map((b, i) => {
+      const row: RawRow = {
+        project_id: `B${i}`,
+        general_housing_program: MOHCD_PROGRAM,
+        project_type: 'New Construction',
+        total_project_units: '1',
+        mohcd_affordable_units: '1',
+        ami_undeclared: '0'
+      };
+      for (const other of AMI_BANDS) row[other] = other === b ? '1' : '0';
+      return row;
+    });
+    const dates = fundingDatesOf(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')));
+    const pools = baselineFunding(funding, rows, asOf, LIVE_CAL, dates).baselineFunding.pools;
+    const awards = parseCtcacCsv(readFileSync(CTCAC_AWARDS_CSV, 'utf8'));
+    const model = compileRounds(live(), pools, awards, { asOf, fixture: false });
+    expect(model.programmes.map((p) => p.pool)).toEqual([
+      'federal-tax-credits',
+      'state-tax-credits',
+      'state-ahsc',
+      'state-prop-1-2026',
+      'state-mhp-general-fund-2026'
+    ]);
+    const rider = model.programmes.find((p) => p.pool === 'state-mhp-general-fund-2026')!;
+    expect(rider).toMatchObject({
+      rides: { on: 'state-prop-1-2026', how: 'behind' },
+      recorded: [],
+      yearly: [],
+      leadDays: 0,
+      odds: { awarded: 0, decided: 0 },
+      caps: [],
+      startWithin: null
+    });
   });
 });

@@ -262,7 +262,7 @@ describe('roundOf', () => {
     ];
     const r = roundOf(
       {
-        ...base({ kind: 'amount', column: 'Amount Awarded' }),
+        ...base({ kind: 'amount', column: 'Amount Awarded', none: ['N/A'] }),
         round: 'state-prop-1-2026-2019-r1',
         applicants: { file: 'mhp.xlsx', sheet: 'Awardee List' },
         application: null,
@@ -285,6 +285,37 @@ describe('roundOf', () => {
     ]);
   });
 
+  it('an amount list: text that is no amount and no declared word for none throws', () => {
+    const sheet: XlsxCell[][] = [
+      ['Project Name', 'County', 'Amount Awarded'],
+      ['Block Nine', 'San Francisco', '$17,000,000'],
+      ['Colton', 'San Francisco', 'N/A'],
+      ['Elsewhere', 'Fresno', 'Pending']
+    ];
+    const src: ListSource = {
+      ...base({ kind: 'amount', column: 'Amount Awarded', none: ['N/A'] }),
+      round: 'state-prop-1-2026-2019-r1',
+      applicants: { file: 'mhp.xlsx', sheet: 'Awardee List' },
+      application: null,
+      name: 'Project Name',
+      county: 'County',
+      homes: null,
+      awarded: '2019-12-20'
+    };
+    const read = reader({ 'mhp.xlsx': makeXlsx({ 'Awardee List': sheet }) });
+    expect(() => roundOf(src, read)).toThrow(
+      /state-prop-1-2026-2019-r1: applicant list, sheet "Awardee List", row 4: "Pending" is no amount/
+    );
+    // Undeclared, "N/A" is text like any other.
+    const noneUndeclared = { ...src, award: { kind: 'amount' as const, column: 'Amount Awarded' } };
+    expect(() => roundOf(noneUndeclared, read)).toThrow(/row 3: "N\/A" is no amount/);
+    const fine = makeXlsx({ 'Awardee List': sheet.slice(0, 3) });
+    expect(roundOf(src, reader({ 'mhp.xlsx': fine })).statewide).toEqual({
+      applications: 2,
+      awards: 1
+    });
+  });
+
   it("a sheet's rows end at the source's closing row; a starred number is kept as printed", () => {
     const sheet: XlsxCell[][] = [
       ['App #', 'Project Name', 'County', 'Total Units', 'Total Award'],
@@ -294,7 +325,7 @@ describe('roundOf', () => {
       ['Total: ', null, null, null, 36363022]
     ];
     const src: ListSource = {
-      ...base({ kind: 'amount', column: 'Total Award' }),
+      ...base({ kind: 'amount', column: 'Total Award', none: ['N/A'] }),
       round: 'state-prop-1-2026-2023-r1',
       applicants: { file: 'r1.xlsx', sheet: 'Awardee List' },
       application: 'App #',
