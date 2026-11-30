@@ -739,7 +739,6 @@ const RECORDED_SPANS: Partial<
     [keyof AffordableRecord['days'], keyof AffordableRecord['days']]
   >
 > = {
-  entitled: ['entitled', 'permitIssued'],
   construction: ['constructionStart', 'placedInService']
 };
 
@@ -773,6 +772,11 @@ function beside(text: string, design: string, differs: boolean, fixture: boolean
   return `${text}; design: ${design}${differs ? ' (differs)' : ''}`;
 }
 
+/** A provenance's tier, with "(Fixture)" on a fixture build, where every tier is 4. */
+function tierText(p: Provenance, fixture: boolean): string {
+  return `tier ${p.tier}${fixture ? ' (Fixture)' : ''}`;
+}
+
 function windowText(p: Provenance): string {
   return p.window === undefined ? 'no window' : `window ${p.window[0]} to ${p.window[1]}`;
 }
@@ -790,7 +794,7 @@ function stageLines(x: AffordableFitReportInput): string[] {
     const n = s.pathways.streamlined;
     const table =
       t !== undefined
-        ? `n = ${num(t.provenance.n)}, tier ${t.provenance.tier}`
+        ? `n = ${num(t.provenance.n)}, ${tierText(t.provenance, x.ctx.fixture)}`
         : n < AFFORDABLE_MIN_SPELLS
           ? `absent: ${n} streamlined spells, under ${AFFORDABLE_MIN_SPELLS}; the market's table`
           : `absent: ${n} streamlined spells, the events floor or the checks fail; the market's table`;
@@ -838,8 +842,12 @@ function constructionLines(c: ConstructionWeightCheck | undefined): string[] {
   ];
 }
 
-function perHomeLine(name: string, v: { dollars: number; provenance: Provenance }): string {
-  return `- ${name}: $${num(Math.round(v.dollars))} per home, ${num(v.provenance.n)} records, ${windowText(v.provenance)}`;
+function perHomeLine(
+  name: string,
+  v: { dollars: number; provenance: Provenance },
+  fixture: boolean
+): string {
+  return `- ${name}: $${num(Math.round(v.dollars))} per home, ${tierText(v.provenance, fixture)}, ${num(v.provenance.n)} records, ${windowText(v.provenance)}`;
 }
 
 function gapReadingLines(): string[] {
@@ -864,11 +872,16 @@ function recordLines(x: AffordableFitReportInput): string[] {
   const med = awards.length === 0 ? null : median(awards);
   const [lo, hi] = r.awardedHomesThreeYearRange;
   const pipeline = r.pipelineHomes.map((p) => `${num(p.homes)} on ${p.asOf}`).join(', ');
+  // fundingRecordFields' order: awarded a year, its range, first try, own, State money, the
+  // roster's when there is one, months from site to construction last.
+  const pr = r.provenance;
+  const tier = (i: number) => tierText(pr[i], f);
+  const roster = r.pipelineHomes.length > 0 ? `, ${tier(5)}` : '';
   return [
-    `- awardedHomesPerYear: ${num(r.awardedHomesPerYear)}, three-year range ${num(lo)} to ${num(hi)}`,
+    `- awardedHomesPerYear: ${num(r.awardedHomesPerYear)}, ${tier(0)}; three-year range ${num(lo)} to ${num(hi)}, ${tier(1)}`,
     '- ' +
       beside(
-        `firstTryShare: ${r.firstTryShare.first} of ${r.firstTryShare.awarded}`,
+        `firstTryShare: ${r.firstTryShare.first} of ${r.firstTryShare.awarded}, ${tier(2)}`,
         `${d.firstTry.first} of ${d.firstTry.awarded}`,
         r.firstTryShare.first !== d.firstTry.first ||
           r.firstTryShare.awarded !== d.firstTry.awarded,
@@ -876,14 +889,14 @@ function recordLines(x: AffordableFitReportInput): string[] {
       ),
     '- ' +
       beside(
-        `ownShare: ${r.ownShare.own} of ${r.ownShare.homes} homes`,
+        `ownShare: ${r.ownShare.own} of ${r.ownShare.homes} homes, ${tier(3)}`,
         `${d.ownShare.own} of ${d.ownShare.homes}`,
         r.ownShare.own !== d.ownShare.own || r.ownShare.homes !== d.ownShare.homes,
         f
       ),
     '- ' +
       beside(
-        `stateMoneyShare: ${r.stateMoneyShare.withState} of ${r.stateMoneyShare.awards} City-backed awards`,
+        `stateMoneyShare: ${r.stateMoneyShare.withState} of ${r.stateMoneyShare.awards} City-backed awards, ${tier(4)}`,
         `${d.stateMoneyShare.withState} of ${d.stateMoneyShare.awards}`,
         r.stateMoneyShare.withState !== d.stateMoneyShare.withState ||
           r.stateMoneyShare.awards !== d.stateMoneyShare.awards,
@@ -891,13 +904,13 @@ function recordLines(x: AffordableFitReportInput): string[] {
       ),
     '- ' +
       beside(
-        `median award: ${num(med)} homes over ${awards.length} awards`,
+        `median award: ${num(med)} homes over ${awards.length} awards, ${tier(0)}`,
         `${d.medianAwardHomes} homes`,
         med !== d.medianAwardHomes,
         f
       ),
-    `- pipelineHomes: ${pipeline || 'none'}`,
-    `- monthsSiteToConstruction: ${num(r.monthsSiteToConstruction.low)} to ${num(r.monthsSiteToConstruction.high)}`
+    `- pipelineHomes: ${pipeline || 'none'}${roster}`,
+    `- monthsSiteToConstruction: ${num(r.monthsSiteToConstruction.low)} to ${num(r.monthsSiteToConstruction.high)}, ${tierText(pr[pr.length - 1], f)}`
   ];
 }
 
@@ -921,29 +934,29 @@ export function affordableFitReport(x: AffordableFitReportInput): string[] {
     '',
     ...constructionLines(x.construction),
     `- closingDays: ${m.closingDays.days.length} lags, ${closing.negative} negative left out, ` +
-      `median ${medianOf(m.closingDays.days, 'days')}; permit to construction start: ` +
+      `median ${medianOf(m.closingDays.days, 'days')}, ${tierText(m.closingDays.provenance, f)}; permit to construction start: ` +
       `${permit.length} cohort permitIssued spells, median ${monthsText(permitMedian)}`,
-    perHomeLine('predevelopmentPerHome', m.predevelopmentPerHome),
-    perHomeLine('acquisitionPerHome', m.acquisitionPerHome),
-    perHomeLine('gapPerHome', m.gapPerHome),
+    perHomeLine('predevelopmentPerHome', m.predevelopmentPerHome, f),
+    perHomeLine('acquisitionPerHome', m.acquisitionPerHome, f),
+    perHomeLine('gapPerHome', m.gapPerHome, f),
     ...gapReadingLines(),
     '- ' +
       beside(
-        `yearsToConstruction: ${num(years.years)} years, tier ${years.provenance.tier}, ${num(years.provenance.n)} records`,
+        `yearsToConstruction: ${num(years.years)} years, ${tierText(years.provenance, f)}, ${num(years.provenance.n)} records`,
         'five to seven',
         years.years < d.yearsToConstruction[0] || years.years > d.yearsToConstruction[1],
         f
       ),
-    `- call: minHomes ${m.call.minHomes}, ` +
+    `- call: ${tierText(m.call.provenance, f)}, minHomes ${m.call.minHomes}, ` +
       beside(
         `maxHomes ${m.call.maxHomes}`,
         `${d.largestCityBacked} homes`,
         m.call.maxHomes !== d.largestCityBacked,
         f
       ),
-    `- own: ${num(own.perYear)} a year, ${own.homes.length} buildings, homes ${own.homes.join(', ') || 'none'}`,
+    `- own: ${num(own.perYear)} a year, ${tierText(own.provenance, f)}, ${own.homes.length} buildings, homes ${own.homes.join(', ') || 'none'}`,
     `- phaseGap: ${gaps.byPermit} by permit, ${gaps.byStart} by construction start, median ` +
-      medianOf(gaps.days, 'days'),
+      `${medianOf(gaps.days, 'days')}, ${tierText(m.phaseGap.provenance, f)}`,
     `- applications before the rounds file's first round, by programme: ${early || 'none'}`,
     ...recordLines(x)
   ];

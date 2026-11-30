@@ -260,4 +260,48 @@ describe('affordableFitReport', () => {
       "K1's fields: no funding record"
     );
   });
+
+  it('marks every tier 4 Fixture on a fixture build, line by line', () => {
+    const lines = affordableFitReport(
+      reportInput({ fixture: true, spells: run(40, 'filed', 'streamlined') })
+    );
+    const line = (start: string) => {
+      const found = lines.find((l) => l.startsWith(start));
+      expect(found, start).toBeDefined();
+      return found!;
+    };
+    for (const start of [
+      '| filed |',
+      '- closingDays:',
+      '- predevelopmentPerHome:',
+      '- acquisitionPerHome:',
+      '- gapPerHome:',
+      '- yearsToConstruction:',
+      '- call:',
+      '- own:',
+      '- phaseGap:',
+      '- awardedHomesPerYear:',
+      '- firstTryShare:',
+      '- ownShare:',
+      '- stateMoneyShare:',
+      '- median award:',
+      '- pipelineHomes:',
+      '- monthsSiteToConstruction:'
+    ]) {
+      expect(line(start), start).toContain('tier 4 (Fixture)');
+      expect(line(start), start).not.toMatch(/tier 4(?! \(Fixture\))/);
+    }
+    const live = affordableFitReport(reportInput({ fixture: false })).join('\n');
+    expect(live).not.toContain('(Fixture)');
+  });
+
+  it('matches recorded days for the construction stage only, not the entitled one', () => {
+    const lines = affordableFitReport(reportInput({}));
+    expect(lines.find((l) => l.startsWith('| entitled |'))).toMatch(
+      /\| no matching recorded days \|$/
+    );
+    expect(lines.find((l) => l.startsWith('| construction |'))).toMatch(
+      /\| constructionStart to placedInService: \d+ records, median [\d.]+ months \|$/
+    );
+  });
 });
