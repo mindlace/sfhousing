@@ -318,6 +318,7 @@
     "projects.affordable.noLot": 7,
     "projects.affordable.notLoaded": 6,
     "projects.affordable.onPhase": 1,
+    "projects.affordable.unscheduled": 0,
     "projects.asOf": 20736,
     "projects.byPathway.discretionary": 10,
     "projects.byPathway.permitOnly": 4,
