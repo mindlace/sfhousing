@@ -1,14 +1,20 @@
 // The odds step (contracts S1): start odds read the cost step in force `valueLagMonths` before the
 // month, sizes the one in force on its first day; a frame keeps `oddsStep` only where they differ.
 import { describe, expect, it, vi } from 'vitest';
+import { seedHash } from '$lib/sim/world/rules/rng';
+import { precomputeOf } from '$lib/sim/world/input/build';
 import type { SimInput } from '$lib/sim/world/input/types';
 import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
 import { monthFirstDay } from './months';
 import { compileTimeline } from './policy/compile';
-import type { PolicyTimeline } from './policy/frame';
+import type { PolicyFrame, PolicyTimeline } from './policy/frame';
+import { frameIdOf } from './policy/intern';
 import { fakeClock, miniCompileCtx } from './policy/test/compile-fixtures';
 import { miniDoc } from './policy/test/fixtures';
-import { oddsStepOf } from './rates';
+import { oddsStepOf, ordinaryStart } from './rates';
+import { staticsOf } from './statics';
+import { Recorder, runWorld } from './test/run';
+import { changingAt, frameOf, oneFrame } from './test/timeline';
 
 type Lag = 0 | 12 | 24;
 
@@ -118,5 +124,83 @@ describe('the odds step', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe('the odds step in the clocks', () => {
+  const input = withCostStep(
+    miniCompileCtx().input,
+    monthFirstDay(miniCompileCtx().input.asOf, 49)
+  );
+  const statics = staticsOf(input);
+  const base = oneFrame(frameOf(input));
+
+  /** `base` with frames from month 49 on rewritten by `edit`, each with a new id. */
+  function from49(tag: string, edit: (f: PolicyFrame) => PolicyFrame): PolicyTimeline {
+    const frames = new Map<number, PolicyFrame>();
+    return {
+      frameAt: (m) => {
+        if (m < 49) return base.frameAt(m);
+        let f = frames.get(m);
+        if (f === undefined) {
+          const b = base.frameAt(m);
+          frames.set(m, (f = { ...edit(b), id: frameIdOf(`odds-step|${tag}|${b.id}`) }));
+        }
+        return f;
+      },
+      changes: () => [...new Set([...base.changes(), 49])].sort((a, b) => a - b),
+      touched: (m) => (m === 49 ? null : base.touched(m)),
+      readyThrough: () => Number.MAX_SAFE_INTEGER
+    };
+  }
+
+  it('reads start odds at the odds step and sizes at the cost step', () => {
+    const T1 = from49('t1', (f) => ({ ...f, choiceStep: 1, oddsStep: 0 }));
+    const T0 = from49('t0', (f) => ({ ...f, choiceStep: 0 }));
+    const T2 = from49('t2', (f) => ({ ...f, choiceStep: 1 })); // odds at the cost step
+    const pre = precomputeOf(input);
+    let moved = 0;
+    for (let seed = 1; seed <= 3; seed++) {
+      const sh = seedHash(seed);
+      for (const lot of pre.candidates) {
+        const one = ordinaryStart(statics, T1, 60, sh, lot, input.asOf, 0);
+        expect(one).toEqual(ordinaryStart(statics, T0, 60, sh, lot, input.asOf, 0));
+        const two = ordinaryStart(statics, T2, 60, sh, lot, input.asOf, 0);
+        if (JSON.stringify(two) !== JSON.stringify(one)) moved++;
+      }
+    }
+    expect(moved).toBeGreaterThan(0);
+  });
+
+  it('replans every free lot when only the odds step changes', () => {
+    const plain = withCostStep(miniCompileCtx().input, monthFirstDay(asOf, 49));
+    const f1: PolicyFrame = { ...frameOf(plain), id: 1, choiceStep: 1 };
+    const f2: PolicyFrame = { ...f1, id: 2, oddsStep: 0 };
+    // touched is empty: no lot's row or zoning moves, only the odds step
+    const t = changingAt(2, f1, f2, new Int32Array(0));
+    const st = staticsOf(plain);
+    const through = 120;
+    let checked = 0;
+    for (let seed = 1; seed <= 3; seed++) {
+      const once = new Recorder();
+      const w = runWorld(st, t, seed, through, once);
+      const rebuilt = new Recorder();
+      runWorld(st, t, seed, through, rebuilt, { rebuildEvery: 1 });
+      // a due list planned once and replanned at month 2 gives what one rebuilt each month gives
+      expect(once.events).toEqual(rebuilt.events);
+      const sh = seedHash(seed);
+      for (const e of once.events) {
+        if (e.kind !== 'start' || e.month < 2) continue;
+        // a first start on a lot free since the dataset date
+        if (w.projects.sub[e.row] !== 0) continue;
+        const lot = w.projects.src[e.row];
+        const s = ordinaryStart(st, t, 2, sh, lot, plain.asOf, 0);
+        const old = ordinaryStart(st, changingAt(2, f1, f1, null), 2, sh, lot, plain.asOf, 0);
+        if (s === null || old === null || s.day === old.day) continue;
+        expect(e.day).toBe(s.day);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 });

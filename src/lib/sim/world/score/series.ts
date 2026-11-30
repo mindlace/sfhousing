@@ -64,8 +64,8 @@ const UNKNOWN = -2;
 /** Started, in no LIVE stage. */
 const NONE = -1;
 /**
- * `award` of a funded row that completed before its `'award'` arrived (world-funding sends it after
- * the chain `startProject` began, so a project that passes every stage in its award step completes
+ * `award` of a funded row that completed before its `'award'` arrived (the money system sends it after
+ * the chain `startAffordable` began, so a project that passes every stage in its award step completes
  * first): its tiers are filed by the definitions of its completion's model month until the award
  * day is known.
  */

@@ -657,7 +657,7 @@ describe('outside a money world nothing changes', () => {
     );
   }
 
-  it('under withFunding and in the unfunded world, D1 projects and an affordable phase give the same events as without the key', () => {
+  it('under withMoney(null) and in the unfunded world, D1 projects and an affordable phase give the same events as without the key', () => {
     const s = staticsOf(keyed);
     expect(s.projects.filter((p) => p.affordable !== undefined)).toHaveLength(5);
     expect(s.projects.find((p) => p.id === M.entitled3)?.phases?.[0].affordable).toBe(true);
