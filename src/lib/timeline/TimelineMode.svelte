@@ -196,7 +196,7 @@
     cards?: boolean;
     /** The card's "Allowed by" line: the policy that set a clicked lot's limit (`ownerName4`). */
     ownerName?: (owner: LimitOwner, parcelId: ParcelId) => string | null;
-    /** The card's funding line (`fundingName4`). */
+    /** The card's funding line (`fundingName4`, with the rounds model). */
     fundingName?: (f: CardFunding) => string | null;
     /** The page's own header actions. */
     actions?: Snippet;
@@ -1999,7 +1999,7 @@
               anchor={cardAnchor}
               allowedBy={cardAllowedBy}
               fundedBy={cardFundedBy}
-              affordable={cardFunded?.kind === 'affordable'}
+              affordable={cardState.kind === 'project' && cardState.card.kind === 'affordable'}
               onsize={(s) => (cardSize = s)}
             />
           </div>

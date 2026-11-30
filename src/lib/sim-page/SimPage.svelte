@@ -1322,7 +1322,7 @@
   cards={readonly || tools.tool === 'move'}
   spacePlays={!canPaint(brush, readonly || !limits.open)}
   ownerName={(o) => ownerName4(o, store.policy)}
-  fundingName={(c) => fundingName4(store.policy, cal?.baselineFunding)(c)}
+  fundingName={(c) => fundingName4(store.policy, cal?.baselineFunding, cal?.rounds)(c)}
   {actions}
   layers={layerSwitches}
   status={readonly ? undefined : saveState}

@@ -1234,14 +1234,16 @@ export function summaryRows(
 }
 
 /**
- * The card's "Funded by" line (4.13): each programme id resolved against `f.programmes`, then the
- * baseline's; a programme on a baseline pool is named by its group ("the City", "the state",
- * "federal tax credits"), one on an added pool by that pool's name. Ids that no longer resolve
- * are left out; distinct names in order, joined by `fundingLine`.
+ * The card's funding line: each programme id resolved against `f.programmes`, then the baseline's,
+ * and named by its pool, looked up by pool id: a pool that holds rounds by its `RoundProgramme`
+ * label, a pool a policy adds by its own label (any tier), a baseline City pool not at all, any
+ * other baseline pool by its own label. Ids that no longer resolve are left out; names are
+ * distinct, in the card's order; `fundingLine` joins them.
  */
 export function fundingName(
   f: FinanceLevers,
-  baseline: Baseline | undefined
+  baseline: Baseline | undefined,
+  rounds?: RoundsModel
 ): (c: CardFunding) => string | null {
   // Later entries win: an id in `f.programmes` is resolved there before the baseline.
   const programmes = new Map(
@@ -1249,15 +1251,23 @@ export function fundingName(
   );
   const basePools = new Map((baseline?.pools ?? []).map((p) => [p.id, p]));
   const added = new Map(f.pools.map((p) => [p.id, p]));
+  const holders = new Map((rounds?.programmes ?? []).map((r) => [r.pool, r.label]));
+  const nameOf = (pool: string): string | undefined => {
+    const held = holders.get(pool);
+    if (held !== undefined) return held;
+    const own = added.get(pool);
+    if (own !== undefined) return own.label;
+    const base = basePools.get(pool);
+    if (base === undefined || groupOf(base.kind) === 'city') return undefined;
+    return base.label;
+  };
   return (c) => {
     const names: string[] = [];
     for (const id of c.programmes) {
       const g = programmes.get(id);
-      if (g === undefined) continue;
-      const base = basePools.get(g.pool);
-      const name = base !== undefined ? GROUP_OWNER[groupOf(base.kind)] : added.get(g.pool)?.label;
+      const name = g === undefined ? undefined : nameOf(g.pool);
       if (name !== undefined && !names.includes(name)) names.push(name);
     }
-    return fundingLine(names);
+    return fundingLine(c, names);
   };
 }
