@@ -416,7 +416,14 @@ export interface RowPrice {
   covered: boolean;
 }
 /** Prices `row` this month over the frame programmes `set`. */
-export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice;</code></pre>
+export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice;
+/** Prices `building` on `lot` this month over `set`, as `priceRow` prices a row started with it. */
+export function priceBuilding(
+  ctx: StepCtx,
+  lot: number,
+  building: AffordableBuilding,
+  set: readonly number[]
+): RowPrice;</code></pre>
       <dl>
         <dt>The City tier</dt><dd>The balance pools of kind <code>goBond</code>, <code>cop</code>, <code>generalRevenue</code> and <code>dedicatedTax</code>, as <code>isCityTier</code> says today.</dd>
         <dt>Free dollars</dt><dd>Leverage times received, less committed, spent grants, loans out and losses: today's rule, with no lapse.</dd>
@@ -428,6 +435,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>Without it a kept world meets a pool it has no row for: the pool's arrivals are dropped unseen, and the first commitment that counts the City's pot throws.</li>
         <li>The cost is one run of the whole window when a policy that adds or removes a pool is added or removed. A change to a policy already in the document keeps its months.</li>
         <li><code>priceRow</code> prices with <code>fundBundle</code>, kind <code>affordable</code>, the month's terms, at the cost step in force that month.</li>
+        <li><code>priceBuilding</code> prices the lot's option <code>building.f</code> at the building's stories and homes. It gives what <code>priceRow</code> gives, in the same month, for a row started with that building. A row that has an option is priced by the same code, so the two cannot differ.</li>
         <li>A row with an option is priced as that option (<code>sizedPrototype</code>). A row with none, a recorded project or a phase, is priced as the prototype <code>prototypeFor</code> picks from its homes and stories, B when its stories are unknown. That binning is tier 4, as it is today.</li>
         <li>A binned row is priced at the same cost step as a row with an option: its prototype's cost multiple is that prototype's anchor's cost per home at the month's price step over the anchor's cost per home at the dataset's price step, the ratio <code>optionPrototype</code> gives an option at that anchor. Tier 4, as the binning.</li>
         <li>A part is the bundle's dollars per home times the row's homes, rounded as <code>projectDollars</code> rounds.</li>

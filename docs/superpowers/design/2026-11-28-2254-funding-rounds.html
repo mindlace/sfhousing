@@ -280,7 +280,7 @@
         <li>With no plan on record, a phase's size is the dataset's fallback of today, and the gap to the next is drawn from the recorded gaps between affordable phases of other sites. A gap to or from a phase that is not affordable is today's.</li>
         <li>A call admits no lot whose building is larger than the largest City-backed building on record, so no simulated application is larger than any award the record holds.</li>
         <li>This answers ruling 3: a large site is cut into projects of a size a round funds, by its phases or by the largest building a call admits, and a round's unawarded money goes to the next applicant, as the State's rules say.</li>
-        <li>A dollar cap on record is a second bound. A project over one programme's cap applies to the others; one the City's ceiling leaves short and every State programme's cap shuts out would wait without end. The live run counts such projects, and one of them under current law is a defect to rule on, not a limit to state.</li>
+        <li>A dollar cap on record is a second bound. A project over one programme's cap applies to the others; one the City's ceiling leaves short and every State programme's cap shuts out would wait without end. The bound in homes does not keep the dollars under a cap: 258 homes ask the Affordable Housing and Sustainable Communities programme for about $51 million against its cap of $35 million. So a call buys no building whose ask is over the cap of every State housing programme then on offer (E4). The live run still counts such projects, which a recorded project or a phase may be, and one of them under current law is a defect to rule on, not a limit to state.</li>
       </ul>
     </section>
 
@@ -1138,6 +1138,10 @@ export function holdSiteCall(ctx: StepCtx): void;</code></pre>
         <li>A lot's draw is fixed by the seed and the lot alone. So a lot keeps its place in the City's order whatever the City's money, the sites bought before it or a policy that does not touch it: more money buys further down the same order, and less stops sooner.</li>
         <li>The homes of a call's k-th draw are fixed by the seed, the year and k alone.</li>
         <li>A lot can hold a site's homes when its affordable building has at least as many, and its largest option of at most as many (<code>affordableUpTo</code>) has at least <code>call.minHomes</code>. That option is the site's building.</li>
+        <li>A call buys no building that every State housing cap shuts out. A State housing programme is one of the round model that does not close and rides on no other. It is on offer in a month when a pool that pays it has a programme on offer: its own pool, else the first pool whose <code>programmePool</code> is its pool.</li>
+        <li>A building is shut out when at least one State housing programme is on offer in the call's month and, for each one on offer, the building's ask of it is over the cap in force on the call's day (<code>capOn</code>, E6). A programme with no cap shuts nothing out.</li>
+        <li>The ask is what E3 holds against a cap for a row of that building that holds nothing: the paying pool's part, by instrument, of the building priced (<code>priceBuilding</code>, E7) over the closing programmes and the paying pool's programmes on offer, with no pool riding.</li>
+        <li>A lot whose building for the site is shut out cannot hold the site's homes, and with no <code>call.homes</code> is passed over. So homes whose every building is shut out buy nothing, like homes no lot can hold.</li>
         <li>Homes that no admitted lot can hold buy nothing, and the call draws again. A call makes at most 255 draws.</li>
         <li>Each site bought starts an affordable row that day (<code>startAffordable</code>, <code>BACKING_CITY</code>) and spends its acquisition money.</li>
         <li>An added pool of kind <code>bank</code> lends as today, at the commitment.</li>
@@ -1337,7 +1341,14 @@ export interface RowPrice {
   covered: boolean;
 }
 /** Prices `row` this month over the frame programmes `set`. */
-export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice;</code></pre>
+export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice;
+/** Prices `building` on `lot` this month over `set`, as `priceRow` prices a row started with it. */
+export function priceBuilding(
+  ctx: StepCtx,
+  lot: number,
+  building: AffordableBuilding,
+  set: readonly number[]
+): RowPrice;</code></pre>
       <dl>
         <dt>The City tier</dt><dd>The balance pools of kind <code>goBond</code>, <code>cop</code>, <code>generalRevenue</code> and <code>dedicatedTax</code>, as <code>isCityTier</code> says today.</dd>
         <dt>Free dollars</dt><dd>Leverage times received, less committed, spent grants, loans out and losses: today's rule, with no lapse.</dd>
@@ -1349,6 +1360,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>Without it a kept world meets a pool it has no row for: the pool's arrivals are dropped unseen, and the first commitment that counts the City's pot throws.</li>
         <li>The cost is one run of the whole window when a policy that adds or removes a pool is added or removed. A change to a policy already in the document keeps its months.</li>
         <li><code>priceRow</code> prices with <code>fundBundle</code>, kind <code>affordable</code>, the month's terms, at the cost step in force that month.</li>
+        <li><code>priceBuilding</code> prices the lot's option <code>building.f</code> at the building's stories and homes. It gives what <code>priceRow</code> gives, in the same month, for a row started with that building. A row that has an option is priced by the same code, so the two cannot differ.</li>
         <li>A row with an option is priced as that option (<code>sizedPrototype</code>). A row with none, a recorded project or a phase, is priced as the prototype <code>prototypeFor</code> picks from its homes and stories, B when its stories are unknown. That binning is tier 4, as it is today.</li>
         <li>A binned row is priced at the same cost step as a row with an option: its prototype's cost multiple is that prototype's anchor's cost per home at the month's price step over the anchor's cost per home at the dataset's price step, the ratio <code>optionPrototype</code> gives an option at that anchor. Tier 4, as the binning.</li>
         <li>A part is the bundle's dollars per home times the row's homes, rounded as <code>projectDollars</code> rounds.</li>
