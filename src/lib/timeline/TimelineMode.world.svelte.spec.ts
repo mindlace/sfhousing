@@ -52,7 +52,7 @@ const outlookBar = () => page.getByTestId('tl-outlook').getByRole('button');
 function setup(
   over: {
     initialWorld?: WorldSetting;
-    onundoto?: (p: SimPolicy4, w: WorldSetting | undefined) => void;
+    onundoto?: (p: SimPolicy4, w: WorldSetting | undefined, r: string | undefined) => void;
     game?: GameStore;
   } = {}
 ) {
@@ -132,7 +132,8 @@ describe('TimelineMode and the world setting', () => {
   });
 
   it('a new world is one setPolicy and pauses; a rejected one is undone', async () => {
-    const onundoto = vi.fn<(p: SimPolicy4, w: WorldSetting | undefined) => void>();
+    const onundoto =
+      vi.fn<(p: SimPolicy4, w: WorldSetting | undefined, r: string | undefined) => void>();
     const s = setup({ initialWorld: w1, onundoto });
     await expect.poll(() => worker()?.lastOf('openTimeline')).toBeTruthy();
     const open = worker().lastOf('openTimeline')!;
@@ -151,13 +152,14 @@ describe('TimelineMode and the world setting', () => {
     await expect.element(outlookBar()).toHaveTextContent('Controller, high growth');
     worker().emit(errorMsg(sent.rev, 'bad-request'));
     await expect.poll(() => onundoto.mock.calls.length).toBe(1);
-    expect(onundoto).toHaveBeenCalledWith(open.policy, w1);
+    expect(onundoto).toHaveBeenCalledWith(open.policy, w1, undefined);
     // Exactly one setPolicy for the change.
     expect(worker().all('setPolicy')).toHaveLength(before + 1);
   });
 
   it('one store step that changes policy and world posts one setPolicy with both', async () => {
-    const onundoto = vi.fn<(p: SimPolicy4, w: WorldSetting | undefined) => void>();
+    const onundoto =
+      vi.fn<(p: SimPolicy4, w: WorldSetting | undefined, r: string | undefined) => void>();
     const s = await opened({ initialWorld: w1, onundoto });
     const before = worker().all('setPolicy').length;
     // A redo across a pair step: policy and world in one change, then PolicySync's lots.
@@ -171,7 +173,7 @@ describe('TimelineMode and the world setting', () => {
     // Rejected, it undoes to the pair the store held before.
     worker().emit(errorMsg(sent.rev, 'bad-request'));
     await expect.poll(() => onundoto.mock.calls.length).toBe(1);
-    expect(onundoto).toHaveBeenCalledWith(DEFAULT_POLICY4, w1);
+    expect(onundoto).toHaveBeenCalledWith(DEFAULT_POLICY4, w1, undefined);
     expect(worker().all('setPolicy')).toHaveLength(before + 1);
   });
 

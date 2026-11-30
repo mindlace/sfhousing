@@ -25,6 +25,7 @@ import { CTCAC_AWARDS_CSV, parseCtcacCsv, readCtcacHeader } from '../../sources/
 import { capOn } from '../../../src/lib/sim/world/policy/round-days';
 import { parseCalibration } from '../../../src/lib/timelapse/model';
 import { miniCalibrationWith } from './rounds-mini';
+import { MOHCD_DAY } from './mini-cal-input';
 
 /** The 2022 round 1 final list's rows marked "N/A - Supplemental" (pp.1-2), none San Francisco's. */
 const SUPPLEMENTALS_2022_R1 = [
@@ -195,7 +196,8 @@ function liveModel() {
     return row;
   });
   const dates = fundingDatesOf(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')));
-  const pools = baselineFunding(funding, rows, asOf, LIVE_CAL, dates).baselineFunding.pools;
+  const pools = baselineFunding(funding, rows, asOf, LIVE_CAL, dates, MOHCD_DAY).baselineFunding
+    .pools;
   const awards = parseCtcacCsv(readFileSync(CTCAC_AWARDS_CSV, 'utf8'));
   return compileRounds(live(), pools, awards, { asOf, fixture: false }, ACCEPTED_CASES);
 }
@@ -203,7 +205,7 @@ function liveModel() {
 describe('the live rounds file', () => {
   it("the transcription's header names the stateAward column and its sha256", () => {
     const csv = readFileSync(CTCAC_AWARDS_CSV, 'utf8');
-    expect(csv.split('\n')[1].endsWith(',stateAward')).toBe(true);
+    expect(csv.split('\n')[1].endsWith(',stateAward,placedInService,parcel,address')).toBe(true);
     expect(readCtcacHeader(csv)?.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
@@ -729,9 +731,11 @@ describe("the live file's City calls", () => {
     );
   });
 
-  it("leaves every site's record null for project-records, and cites each call's pages", () => {
+  it("names a site's record by an AFF: id (project-records fills them), and cites each call's pages", () => {
     const calls = live().cityCalls;
-    expect(calls.flatMap((c) => c.sites.filter((s) => s.record !== null))).toEqual([]);
+    for (const s of calls.flatMap((c) => c.sites)) {
+      if (s.record !== null) expect(s.record).toMatch(/^AFF:/);
+    }
     for (const c of calls) {
       expect(c.source.url).toMatch(/^https:\/\//);
       expect(c.source.label).toMatch(/PDF p\.\d+/);

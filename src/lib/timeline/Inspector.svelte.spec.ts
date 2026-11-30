@@ -2,15 +2,15 @@
 // The inspector (timeline-ui spec, rules 10 to 15 and 17): When and What on the selected span,
 // the policy's switch, Remove and order, "+" through the add menu, the funding draft's discard,
 // read-only view and focus going back to the bar.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import '../../routes/layout.css';
 import { formatMonthYear } from '$lib/fzp/format';
 import { FREE_MEASURES, OPEN_LIMITS, type Limits } from '$lib/game/limits';
-import { DRAFT_DISCARDED, limitAlert } from '$lib/sim-page/funding-copy';
+import { CUSTOM_LINE, DRAFT_DISCARDED, limitAlert, sourcedLine } from '$lib/sim-page/funding-copy';
 import { FINANCE_LIMITS } from '$lib/sim/levers/finance';
-import { fundingPresets, offeredPresets } from '$lib/sim-page/funding-presets';
+import { fundingPresets, offeredPresets, type FundingPreset } from '$lib/sim-page/funding-presets';
 import { DEFAULT_BANDS } from '$lib/sim-page/policy';
 import type { FundingDrafts } from '$lib/sim-page/funding-drafts.svelte';
 import type { PolicyStore } from '$lib/sim-page/policy-store.svelte';
@@ -27,8 +27,27 @@ import { movePolicy, removePolicy, setOn, type SpanRef, type TimelineWindow } fr
 import { limitsWith } from './test/limits';
 import { upgradePolicy } from './upgrade';
 import InspectorHost from './test/InspectorHost.svelte';
+import { renewalOf } from './test/renewals';
+import { withoutRounds } from './test/rounds';
+import type { Calibration } from '$lib/timelapse/types';
+import { RENEW_GROUP } from './add';
 
-const cal = fundingCalibration();
+/** The renewals renewalPresets gives while set; the real ones while null. */
+const renewals = vi.hoisted(() => ({ list: null as FundingPreset[] | null }));
+vi.mock('$lib/sim-page/funding-renewals', async (orig) => {
+  const real = await orig<typeof import('$lib/sim-page/funding-renewals')>();
+  return {
+    ...real,
+    renewalPresets: vi.fn((c: Calibration) => renewals.list ?? real.renewalPresets(c))
+  };
+});
+afterEach(() => {
+  renewals.list = null;
+});
+
+// fundingCalibration() swaps in its own baseline pools, which fixture-0's rounds model does not
+// name: the money specs here run with no rounds model.
+const cal = withoutRounds(fundingCalibration());
 const asOf = cal.asOf;
 const w: TimelineWindow = { asOf, months: WINDOW_MONTHS };
 const first = (m: number) => monthFirstDay(asOf, m);
@@ -239,7 +258,7 @@ describe('Inspector', () => {
 
     // A fund being added sets its terms.
     await page.getByRole('button', { name: 'Add money', exact: true }).click();
-    await page.getByRole('button', { name: 'Your own pool' }).click();
+    await page.getByRole('button', { name: 'Your own source' }).click();
     expect(drafts.isOpen).toBe(true);
     await userEvent.selectOptions(kind, 'goBond');
     const rate = editor()!.querySelector<HTMLInputElement>('input[data-field="rate"]')!;
@@ -313,7 +332,7 @@ describe('Inspector', () => {
   it('discards an unfinished funding draft when another policy is selected, and says so', async () => {
     const { drafts } = setup();
     await page.getByRole('button', { name: 'Add money', exact: true }).click();
-    await page.getByRole('button', { name: 'Your own pool' }).click();
+    await page.getByRole('button', { name: 'Your own source' }).click();
     expect(drafts.isOpen).toBe(true);
     await bar('zoning/z1/0').click();
     await expect.poll(() => drafts.isOpen).toBe(false);
@@ -441,7 +460,7 @@ describe('Inspector', () => {
     const { store } = setup({ doc: { schema: 4, kinds: { zoning: [], permitting: [], money } } });
     const before = store.policy;
     await page.getByRole('button', { name: 'Add money', exact: true }).click();
-    await page.getByRole('button', { name: 'Your own pool' }).click();
+    await page.getByRole('button', { name: 'Your own source' }).click();
     await expect.element(page.getByText(limitAlert('pools'))).toBeVisible();
     expect(store.policy).toBe(before);
   });
@@ -449,7 +468,7 @@ describe('Inspector', () => {
   it('discards a draft when the editor closes or "+" opens', async () => {
     const { drafts } = setup();
     await page.getByRole('button', { name: 'Add money', exact: true }).click();
-    await page.getByRole('button', { name: 'Your own pool' }).click();
+    await page.getByRole('button', { name: 'Your own source' }).click();
     expect(drafts.isOpen).toBe(true);
     await page.getByRole('button', { name: 'Close editor' }).click();
     expect(drafts.isOpen).toBe(false);
@@ -460,7 +479,7 @@ describe('Inspector', () => {
     await expect
       .poll(() => document.activeElement?.textContent)
       .toBe(document.querySelector('[data-testid="inspector"] ul button')!.textContent);
-    await page.getByRole('button', { name: 'Your own pool' }).click();
+    await page.getByRole('button', { name: 'Your own source' }).click();
     expect(drafts.isOpen).toBe(true);
     await page.getByRole('button', { name: 'Add zoning' }).click();
     await expect.poll(() => drafts.isOpen).toBe(false);
@@ -691,7 +710,7 @@ describe('Inspector with given measures', () => {
     expect(free.length).toBeGreaterThan(0);
     const names = menuNames();
     expect(names).toEqual(free);
-    expect(names).not.toContain('Your own pool');
+    expect(names).not.toContain('Your own source');
     expect(names).not.toContain('City funding scale');
     expect(names).not.toContain('Market terms');
   });
@@ -743,6 +762,35 @@ describe('Inspector with given measures', () => {
       })
       .toBeGreaterThan(0);
     await page.getByRole('button', { name: 'Add money', exact: true }).click();
-    await expect.element(page.getByRole('button', { name: 'Your own pool' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Your own source' })).toBeVisible();
+  });
+});
+
+describe('Inspector: a renewal (money-page)', () => {
+  const title =
+    "a renewal resolves by its preset id: the menu's add and the Inspector's preset rows";
+  it(title, async () => {
+    const renewal = renewalOf(cal, 'state');
+    renewals.list = [renewal];
+    const { store } = setup({
+      doc: { schema: 4, kinds: { zoning: [], permitting: [], money: [] } }
+    });
+    await page.getByRole('button', { name: 'Add money', exact: true }).click();
+    await expect.element(page.getByRole('heading', { name: RENEW_GROUP })).toBeVisible();
+    await page.getByRole('button', { name: renewal.label, exact: true }).click();
+    await expect.poll(() => store.policy.kinds.money.length).toBe(1);
+    const added = store.policy.kinds.money[0];
+    expect(added).toMatchObject({ preset: 'renew-state', label: renewal.label });
+    expect(added.where).toEqual({ tag: 'fund', pool: 'u-renew-state-1' });
+    // Its amount reads the renewal's source while it holds the renewal's value.
+    const amount = () => editor()!.querySelector<HTMLInputElement>('input[data-field="amount-0"]');
+    await expect.poll(amount).not.toBeNull();
+    const line = () =>
+      amount()!.closest('label')!.parentElement!.querySelector('[data-source-line]')?.textContent;
+    const p = renewal.provenance[0];
+    await expect.poll(line).toBe(sourcedLine(p.label, p.tier));
+    await userEvent.fill(amount()!, '2');
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(line).toBe(CUSTOM_LINE);
   });
 });

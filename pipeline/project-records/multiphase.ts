@@ -118,6 +118,13 @@ interface Draft {
   stories: number | null;
   /** The phase's curated tallest permitted stories (tier 1), else null. */
   maxStories: number | null;
+  /** The site's plan names the phase a 100% affordable parcel. */
+  affordable: boolean;
+}
+
+/** A phase's `affordable`: written only when true, so a phase that is not carries no key. */
+function affordableOf(affordable: boolean): Pick<Phase, 'affordable'> {
+  return affordable ? { affordable: true } : {};
 }
 
 /** The value of `k` every draft agrees on, else null (an unknown height disagrees). */
@@ -137,7 +144,8 @@ function heightsOf(
 /**
  * Folds every draft for which `drop` holds into the nearest earlier kept draft, else the next kept
  * one: units, parcels and the earliest planned date go with it, and the target keeps its stories
- * and its maxStories, each only when the two agree. Needs at least one kept draft.
+ * and its maxStories, each only when the two agree, and is affordable only when both are. Needs at
+ * least one kept draft.
  */
 function mergeInto(
   drafts: Draft[],
@@ -157,6 +165,7 @@ function mergeInto(
     t.planned = minDay(t.planned, d.planned);
     if (t.stories !== d.stories) t.stories = null;
     if (t.maxStories !== d.maxStories) t.maxStories = null;
+    t.affordable = t.affordable && d.affordable;
     merged++;
   });
   return { kept: out.filter((d): d is Draft => d !== null), merged };
@@ -210,14 +219,16 @@ function enriched(
         retrieved: ph.facts.units.retrieved
       },
       stories: ph.stories ?? null,
-      maxStories: ph.maxStories ?? null
+      maxStories: ph.maxStories ?? null,
+      affordable: ph.affordable === true
     };
   });
 
   const sum = drafts.reduce((s, d) => s + d.units, 0);
   // The curation factor uses R before netting (netting is reported apart). It is returned, not
-  // checked here: checkV24 reports one out of bounds once.
-  const scale = rBefore / sum;
+  // checked here: checkV24 reports one out of bounds once. A phase separate for an affordable
+  // record (D1) is in Planning's R and is netted by the record's project, so it counts here.
+  const scale = rBefore / (sum + recordPhaseUnits(ctx.entry));
 
   if (drafts.every((d) => d.parcelIds.length === 0)) {
     const parcelIds = ctx.trackingParcels.filter((id) => !ctx.excluded.has(id)).sort();
@@ -236,7 +247,8 @@ function enriched(
           parcelIds,
           plannedPermitFiled: planned,
           source: drafts[0].source,
-          ...heightsOf(agreed(drafts, 'stories'), agreed(drafts, 'maxStories'))
+          ...heightsOf(agreed(drafts, 'stories'), agreed(drafts, 'maxStories')),
+          ...affordableOf(drafts.every((d) => d.affordable))
         }
       ],
       scale,
@@ -257,10 +269,35 @@ function enriched(
     parcelIds: d.parcelIds,
     plannedPermitFiled: d.planned,
     source: d.source,
-    ...heightsOf(d.stories, d.maxStories)
+    ...heightsOf(d.stories, d.maxStories),
+    ...affordableOf(d.affordable)
   }));
   return { phases, scale, merged: first.merged + second.merged };
 }
+
+/**
+ * D1: the homes on a site's 100% affordable blocks in its remaining phases that are not affordable,
+ * those blocks sharing a lot with market blocks (`affordableBlockHomes`): they load as a market
+ * phase's. The build report counts them by site.
+ */
+export function affordableBlockHomesOf(entry: MultiphaseEntry): number {
+  return entry.phases
+    .filter((ph) => ph.status === 'remaining')
+    .reduce((n, ph) => n + (ph.affordableBlockHomes ?? 0), 0);
+}
+
+/** The id prefix of an affordable record (D1) a `separate` phase may cite. */
+export const AFFORDABLE_RECORD_PREFIX = 'AFF:';
+
+/** The phases of `entry` marked separate for an affordable record (`separateRef.id` 'AFF:…'). */
+export function recordPhases(entry: MultiphaseEntry | null): MultiphasePhase[] {
+  return (entry?.phases ?? []).filter(
+    (p) => p.status === 'separate' && p.separateRef?.id.startsWith(AFFORDABLE_RECORD_PREFIX)
+  );
+}
+
+const recordPhaseUnits = (entry: MultiphaseEntry | null): number =>
+  recordPhases(entry).reduce((n, p) => n + p.units, 0);
 
 /**
  * Builds the master's T3 `phases` (spec 4.10.2) for R = `ctx.units` (netted). Enriched when the

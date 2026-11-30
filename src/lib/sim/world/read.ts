@@ -45,8 +45,8 @@ function enteredOf(w: World, row: number, day: Day): Partial<Record<Stage, Day>>
   return out;
 }
 
-/** The first day of a schedule row: its earliest entered day. */
-function firstDay(w: World, row: number): Day {
+/** The first day of a schedule row: its earliest entered day (its start). */
+export function firstDay(w: World, row: number): Day {
   const p = w.projects;
   let first = Infinity;
   for (let s = 0; s < S; s++) {
@@ -99,9 +99,7 @@ function simulatedAt(w: World, statics: Statics, row: number, day: Day): Schedul
       applied: p.applied[row],
       granted: p.granted[row],
       lent: p.lent[row],
-      guaranteed: p.guaranteed[row],
-      displaced: 0,
-      certain: p.certain[row] === 1
+      guaranteed: p.guaranteed[row]
     };
   }
   return s;

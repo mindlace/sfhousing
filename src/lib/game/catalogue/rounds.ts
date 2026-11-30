@@ -3,6 +3,7 @@ import {
   FEDERAL_SUPPORT_AMOUNT_PROVENANCE,
   GENERAL_FUND_FY25,
   PUBLIC_BANK_HOUSING,
+  REGIONAL_BOND_ALLOTMENT,
   REVOLVING_FUND_SIZE,
   STATE_DOUBLE_TERM_YEARS
 } from '$lib/sim-page/funding-sources';
@@ -22,6 +23,7 @@ export type PolicyKey =
   | 'housing-bond'
   | 'general-revenue'
   | 'revolving-fund'
+  | 'regional-bond'
   | 'federal-support'
   | 'public-bank'
   | 'state-bond-next'
@@ -182,18 +184,18 @@ export const CATALOGUE: readonly RoundEntry[] = [
     null
   ),
   money(
-    'revolving-fund',
+    'regional-bond',
     3,
-    'Revolving fund',
-    'A $100 million fund that lends to private builders.',
-    'revolving-fund',
-    source(REVOLVING_FUND_SIZE.provenance)
+    'Regional housing bond',
+    "A Bay Area bond; San Francisco's share builds affordable homes.",
+    'regional-bond',
+    source(REGIONAL_BOND_ALLOTMENT.provenance)
   ),
   money(
     'federal-support',
     3,
     'Federal support',
-    'A yearly federal grant for ten years.',
+    'Yearly federal money for ten years; wins more rounds of bonds and tax credits.',
     'federal-support',
     source(FEDERAL_SUPPORT_AMOUNT_PROVENANCE)
   ),
@@ -217,7 +219,7 @@ export const CATALOGUE: readonly RoundEntry[] = [
     'state-bond-next',
     4,
     'Second state housing bond',
-    'A second state bond the size of Proposition 1 (2026).',
+    'A second state bond the size of Proposition 1 (2026); wins more rounds.',
     'state-bond-next',
     PROP_1_2026_TEXT
   )
@@ -226,7 +228,8 @@ export const CATALOGUE: readonly RoundEntry[] = [
 /**
  * Entries in no round's offer that the game still knows: a saved game that opened their round
  * with one loads, shows and runs it (limitsOf), and the version 2 upgrade reads their keys.
- * `state-double` stood where `state-bond-next` stands in round 4.
+ * `state-double` stood where `state-bond-next` stands in round 4; `revolving-fund` stood where
+ * `regional-bond` stands in round 3.
  */
 export const RETIRED: readonly RoundEntry[] = [
   money(
@@ -236,6 +239,14 @@ export const RETIRED: readonly RoundEntry[] = [
     "Twice today's state money for ten years.",
     'state-double',
     source(STATE_DOUBLE_TERM_YEARS.provenance)
+  ),
+  money(
+    'revolving-fund',
+    3,
+    'Revolving fund',
+    'A $100 million fund that lends to private builders.',
+    'revolving-fund',
+    source(REVOLVING_FUND_SIZE.provenance)
   )
 ];
 

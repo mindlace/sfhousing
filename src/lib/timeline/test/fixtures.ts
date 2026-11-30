@@ -70,13 +70,15 @@ export function poolRow(id: string, k: number, base = 0): MoneyRow['pools'][numb
     repaid: 0,
     lost: 0,
     lostCredit: 0,
-    lapsed: 0
+    round: false,
+    applications: 0,
+    awards: 0
   };
 }
 
 /**
  * Months `from` to `from + n - 1`. `base` shifts every value; with `pools`, the plan world's money with
- * one row per pool (funded homes above displaced ones, so per added home is a number); with
+ * one row per pool (funded homes from month 0, so per funded home is a number); with
  * `cars`, the plan world's cars.
  */
 export function chunk(
@@ -95,9 +97,9 @@ export function chunk(
       ? ks.map((k) => ({
           pools: pools.map((id) => poolRow(id, k, base)),
           fundedHomes: 2 * (k + 1),
-          displacedHomes: 0,
-          displacedHomesCompleted: k > 2 ? 1 : 0,
-          publicSpent: base + 100 * (k + 1)
+          publicSpent: base + 100 * (k + 1),
+          waiting: 0,
+          pipeline: 0
         }))
       : null,
     tiers: null,

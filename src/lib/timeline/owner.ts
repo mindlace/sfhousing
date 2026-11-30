@@ -6,7 +6,7 @@ import type { CardFunding } from '$lib/fzp/card';
 import { fundingName, type Baseline } from '$lib/sim-page/funding-view';
 import type { LimitOwner } from '$lib/sim/levers/source';
 import type { PolicyLimitOwner } from '$lib/sim/world/policy/limits';
-import type { Pool, Programme } from '$lib/timelapse/types';
+import type { Pool, Programme, RoundsModel } from '$lib/timelapse/types';
 import type { SimPolicy4 } from './policy4';
 
 /**
@@ -41,11 +41,12 @@ export function fundsOf4(doc: SimPolicy4): { pools: Pool[]; programmes: Programm
   return { pools: [...pools.values()], programmes: [...programmes.values()] };
 }
 
-/** The card's "Funded by" line: `fundingName` over the document's money and the baseline's. */
+/** The card's funding line: `fundingName` over the document's money, baseline and rounds. */
 export function fundingName4(
   doc: SimPolicy4,
-  baseline: Baseline | undefined
+  baseline: Baseline | undefined,
+  rounds?: RoundsModel
 ): (c: CardFunding) => string | null {
   const { pools, programmes } = fundsOf4(doc);
-  return fundingName({ baselineScale: [], pools, programmes, terms: {} }, baseline);
+  return fundingName({ baselineScale: [], pools, programmes, terms: {} }, baseline, rounds);
 }

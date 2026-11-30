@@ -143,7 +143,7 @@ describe('MultiphaseFileSchema', () => {
       expect(e.searched, e.caseNo).toHaveLength(1);
     }
     expect(f.projects[0].phases.map((p) => [p.name, p.units, p.blklots, p.status])).toEqual([
-      ['Phase A', 120, ['3512014'], 'remaining'],
+      ['Phase A', 120, ['3512014'], 'separate'],
       ['Phase B', 180, ['3512002'], 'remaining'],
       ['Phase C', 40, ['3512007'], 'built']
     ]);
@@ -202,6 +202,25 @@ describe('MultiphaseFileSchema', () => {
     });
     phases[2].status = 'built';
     expect(() => parseMultiphase(j)).toThrow(/separateRef/);
+  });
+
+  it('reads affordableBlockHomes with its fact, on a phase that is not affordable', () => {
+    const j = miniJson();
+    const phases = j.projects[0].phases as Record<string, unknown>[];
+    const p = phases.findIndex((ph) => ph.status === 'remaining');
+    delete phases[p].affordable;
+    delete (phases[p].facts as Record<string, unknown>).affordable;
+    phases[p].affordableBlockHomes = 95;
+    expect(() => parseMultiphase(j)).toThrow(/a fact is required for affordableBlockHomes/);
+    const facts = phases[p].facts as Record<string, unknown>;
+    facts.affordableBlockHomes = { ...(facts.units as object) };
+    expect(parseMultiphase(j).projects[0].phases[p].affordableBlockHomes).toBe(95);
+    phases[p].affordableBlockHomes = 0;
+    expect(() => parseMultiphase(j)).toThrow(MultiphaseFormatError);
+    phases[p].affordableBlockHomes = 95;
+    phases[p].affordable = true;
+    (phases[p].facts as Record<string, unknown>).affordable = { ...(facts.units as object) };
+    expect(() => parseMultiphase(j)).toThrow(/affordableBlockHomes/);
   });
 
   it('rejects a bad date, a bad url and an unknown schema', () => {
@@ -362,9 +381,17 @@ describe('largestRemainder and median', () => {
 describe('buildPhases: enriched', () => {
   it('M9: remaining phases in file order, built phase excluded, scale 1', () => {
     const f = mini();
+    // The phases as they were before D1: Phase A remaining (not separate for
+    // AFF:FIXTURE-AFF-PHASE), Phase B not marked affordable.
+    const entry = {
+      ...f.projects[0],
+      phases: f.projects[0].phases.map(({ separateRef: _ref, affordable: _aff, ...ph }) =>
+        ph.name === 'Phase A' ? { ...ph, status: 'remaining' as const } : ph
+      )
+    };
     const out = buildPhases(
       ctx({
-        entry: f.projects[0],
+        entry,
         daParcels: ['3512014', '3512002', '3512007'],
         excluded: new Set(['3512007'])
       })

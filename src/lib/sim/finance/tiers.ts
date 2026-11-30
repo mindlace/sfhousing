@@ -1,4 +1,4 @@
-// Income tiers, the inclusionary table and the displacement range (spec 4.6, 4.7).
+// Income tiers and the inclusionary table (spec 4.6, 4.7).
 // Pure; relative imports only.
 import { INCOME_TIERS, type IncomeTier } from '../../timelapse/types';
 import type { Sourced } from './evidence';
@@ -19,19 +19,6 @@ const CONTROLLER = {
     '2026-04-30, corrected 2026-05-19',
   url: 'https://media.api.sf.gov/documents/Triennial_Economic_Feasibilty_Report_2026.final.pdf'
 };
-const NBER = {
-  label:
-    'Ferreira, Meyer and Turner, "The Effect of LIHTC on Housing Markets", NBER Summer ' +
-    'Institute slides, 2026-07-29',
-  url: 'https://conference.nber.org/conf_papers/f240610/f240610.slides.pdf'
-};
-const SOLTAS = {
-  label:
-    'Soltas, "Tax Incentives and the Supply of Low-Income Housing", working paper, ' +
-    'May 11, 2024',
-  url: 'https://economics.sas.upenn.edu/system/files/2024-08/Empirical%20Micro%2010312024.pdf'
-};
-
 export const AMI_TIER_BOUNDS: Sourced<{ veryLow: number; low: number; moderate: number }> = {
   value: Object.freeze({ veryLow: 0.5, low: 0.8, moderate: 1.2 }),
   provenance: {
@@ -161,22 +148,3 @@ export function inclusionaryUnits(
   for (let i = 0; given < total; i++, given++) out[rems[i].tier] += 1;
   return out;
 }
-
-export const DISPLACEMENT_RANGE: Sourced<{ low: number; high: number }> = {
-  value: Object.freeze({ low: 0.115, high: 0.8 }),
-  provenance: {
-    tier: 3,
-    label: 'Share of subsidised homes that displace private housing that would have been built',
-    sources: [NBER, SOLTAS],
-    method:
-      `Low, accessed 2026-11-09: Ferreira, Meyer and Turner, slide 17: "89 LIHTC units ` +
-      `allocated ⇒ 87 placed-in-service ⇒ 77 ACS multi-family units … 1 − 77/87 = 11.5% ` +
-      `crowd-out, CI95[−6%, 28%]"; local, the block group. High: Soltas, p. 4: "For every ten ` +
-      `LIHTC units, I find about eight units displace private housing that would have ` +
-      `otherwise been built within ten years"; Table 5 (p. 39) gives the model's displacement ` +
-      `rate as 0.777 (standard error 0.018). Soltas counts later tax-credit projects on a ` +
-      `losing site as displacement (Ferreira, Meyer and Turner, slide 8). National studies; ` +
-      `neither measured San Francisco or any supply-constrained coastal market; no San ` +
-      `Francisco estimate exists.`
-  }
-};

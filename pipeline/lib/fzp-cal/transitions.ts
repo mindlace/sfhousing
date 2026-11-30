@@ -169,13 +169,13 @@ function exitShares(spells: Spell[]): Partial<Record<ExitReason, number>> | null
 }
 
 /** Reasons with at least one observed event in the cell, in `EXIT_ORDER`. */
-function keptReasons(spells: Spell[]): ExitReason[] {
+export function keptReasons(spells: Spell[]): ExitReason[] {
   const seen = new Set<string>();
   for (const s of spells) seen.add(s.outcome);
   return EXIT_ORDER.filter((r) => seen.has(r));
 }
 
-function buildTransition(
+export function buildTransition(
   t: {
     months: number;
     advance: number[];
@@ -202,7 +202,7 @@ function buildTransition(
   };
 }
 
-function tailProv(
+export function tailProv(
   p: Provenance,
   months: number,
   k0: number,
@@ -220,7 +220,7 @@ function tailProv(
 }
 
 /** A plain AJ cell: table, tail, rejection and the ladder thresholds. */
-function ajCell(spells: Spell[], cal: CalProfile) {
+export function ajCell(spells: Spell[], cal: CalProfile) {
   const sw = ajSweep(spells);
   const events = observedEvents(sw);
   const table = ajTable(sw, undefined, cal.kMax, cal.nRiskMin, spells);
