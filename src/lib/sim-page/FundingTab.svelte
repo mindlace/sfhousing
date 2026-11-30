@@ -79,7 +79,7 @@
     type Refused
   } from './funding-edit';
   import { FINANCE_LIMITS } from '$lib/sim/levers/finance';
-  import { fundingPresets, pastItems, type FundingPreset } from './funding-presets';
+  import { menuPresets, pastItems, type FundingPreset } from './funding-presets';
   import {
     addedPresets,
     baselineGroups,
@@ -145,7 +145,7 @@
   const showPools = $derived(only === undefined || only.tag === 'fund');
   const showTerms = $derived(only === undefined || only.tag === 'terms');
   const f = $derived(store.policy.funding);
-  const presets = $derived(fundingPresets(calibration));
+  const presets = $derived(menuPresets(calibration));
 
   const steps = $derived(baseline ? coverageSteps(f, baseline, priced, windowEnd(asOf)) : []);
   const summary = $derived(steps.length > 0 ? coverageSummaryText(steps) : '');

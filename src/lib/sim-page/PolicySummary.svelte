@@ -12,7 +12,7 @@
   import { count, customSummary, lotsText, ruleSummary, type LotStatus } from './brush-summary';
   import type { SimPolicy } from './policy';
   import { OBSERVED_TIMING, routeView, shownRouteShares, timingLabel } from './timing';
-  import { fundingPresets } from './funding-presets';
+  import { menuPresets } from './funding-presets';
   import { coverageSteps, moneyOnly, summaryRows, windowEnd } from './funding-view';
   import Explain from '$lib/timeline/Explain.svelte';
   import { COVERAGE_CHANCE_NOTE, coverageShortLine } from '$lib/timeline/money-copy';
@@ -73,7 +73,7 @@
     summaryRows(
       policy.funding,
       calibration?.baselineFunding,
-      calibration ? fundingPresets(calibration) : [],
+      calibration ? menuPresets(calibration) : [],
       calibration?.asOf ?? null
     )
   );

@@ -29,7 +29,7 @@
   import { DRAFT_DISCARDED, limitAlert } from '$lib/sim-page/funding-copy';
   import type { FundingDrafts } from '$lib/sim-page/funding-drafts.svelte';
   import { completeDraft, newOwnPool, type PoolDraft } from '$lib/sim-page/funding-edit';
-  import { fundingPresets } from '$lib/sim-page/funding-presets';
+  import { menuPresets } from '$lib/sim-page/funding-presets';
   import { roundSchedule } from '$lib/sim-page/round-view';
   import FundingPoolRow from '$lib/sim-page/FundingPoolRow.svelte';
   import { DEFAULT_POLICY } from '$lib/sim-page/policy';
@@ -445,7 +445,7 @@
           id={null}
           selected={true}
           policy={DEFAULT_POLICY}
-          presets={fundingPresets(calibration)}
+          presets={menuPresets(calibration)}
           past={{ pool: false, inflows: [] }}
           {asOf}
           onselect={() => {}}

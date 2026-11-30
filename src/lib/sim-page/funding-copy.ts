@@ -160,6 +160,8 @@ export const limitAlert = (k: LimitKind): string =>
 // --- Validation messages and descriptions (4.7, 4.8, 4.8a) ---
 
 export const NAME_ERROR = 'Enter a name of up to 48 characters.';
+/** Under an added State source's dollars: they raise the odds of State rounds, not a balance. */
+export const STATE_AMOUNT_HINT = 'Sets how much the odds rise.';
 export const AMOUNT_ERROR = 'Enter an amount above $0 and at most $100,000 million.';
 export const dateRangeError = (asOf: Day): string =>
   `Choose a month from ${formatMonthYear(asOf)} to ${formatMonthYear(windowLastMonth(asOf))}.`;

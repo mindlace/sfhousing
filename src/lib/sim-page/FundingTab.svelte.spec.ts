@@ -4,7 +4,7 @@
 // when empty, and the selection clearing on an undo that removes the selected row.
 import { tick, type ComponentProps } from 'svelte';
 import axe from 'axe-core';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { cdp, page, userEvent } from 'vitest/browser';
 import '../../routes/layout.css';
@@ -30,6 +30,7 @@ import {
   RATE_CUT_DESC,
   RATE_CUT_ERROR,
   SCALE_AMOUNT_DESC,
+  STATE_AMOUNT_HINT,
   TERM_IN_USE_DESC,
   YOUR_MIX_LINE,
   YOUR_VALUE_LINE,
@@ -39,7 +40,8 @@ import {
   limitAlert,
   removeChangeName,
   scaleLimitDesc,
-  smallProjectsCaveat
+  smallProjectsCaveat,
+  sourcedLine
 } from './funding-copy';
 import type { FundingDrafts } from './funding-drafts.svelte';
 import { addPresetEdit, isRefused, newProgramme } from './funding-edit';
@@ -57,6 +59,20 @@ import type { SimPolicy } from './policy';
 import type { PolicyStore } from './policy-store.svelte';
 import { BOND_POLICY, FUND_ASOF, fundingCalibration, policyWith } from './test/funding';
 import FundingTabHost from './test/FundingTabHost.svelte';
+import { renewalOf } from '$lib/timeline/test/renewals';
+
+/** The renewals renewalPresets gives while set; the real ones while null. */
+const renewals = vi.hoisted(() => ({ list: null as FundingPreset[] | null }));
+vi.mock('./funding-renewals', async (orig) => {
+  const real = await orig<typeof import('./funding-renewals')>();
+  return {
+    ...real,
+    renewalPresets: vi.fn((c: Calibration) => renewals.list ?? real.renewalPresets(c))
+  };
+});
+afterEach(() => {
+  renewals.list = null;
+});
 
 const JULY = nextFiscal(FUND_ASOF);
 const YEAR = new Date(JULY * 86_400_000).getUTCFullYear();
@@ -1450,5 +1466,53 @@ describe('FundingTab: every date ends within the window', () => {
       const res = await axe.run(editor, { runOnly: TAGS });
       expect(res.violations.map((v) => v.id)).toEqual([]);
     }
+  });
+});
+
+describe('FundingTab: renewals and State money (money-page)', () => {
+  const sourceUnder = (el: Element) =>
+    el.closest('label')!.parentElement!.querySelector('[data-source-line]')?.textContent;
+
+  it("a renewal resolves by its preset id: a stored value's source", async () => {
+    const renewal = renewalOf(fundingCalibration(), 'state');
+    renewals.list = [renewal];
+    const { store } = setup();
+    applyPreset(store, renewal);
+    const pool = store.policy.funding.pools[0];
+    expect(pool.id).toBe('u-renew-state-1');
+    await page.getByRole('button', { name: new RegExp(`^${esc(pool.label)} ·`) }).click();
+    const amount = amountInput();
+    const p = renewal.provenance[0];
+    await expect.poll(() => sourceUnder(amount.element())).toBe(sourcedLine(p.label, p.tier));
+    await amount.fill('2');
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => sourceUnder(amount.element())).toBe(CUSTOM_LINE);
+  });
+
+  const stateTitle =
+    "an added State source's dollars stay editable, described by " +
+    '"Sets how much the odds rise."';
+  it(stateTitle, async () => {
+    expect(STATE_AMOUNT_HINT).toBe('Sets how much the odds rise.');
+    const { store } = setup();
+    const state: FinanceLevers['pools'][number] = { ...ownPoolOf('u-pool-9'), kind: 'state' };
+    store.apply((p) => ({ ...p, funding: { ...p.funding, pools: [state] } }), 'state');
+    await page.getByRole('button', { name: new RegExp(`^${esc(state.label)} ·`) }).click();
+    const amount = amountInput();
+    await expect.element(amount).toHaveAccessibleDescription(STATE_AMOUNT_HINT);
+    await expect.element(amount).toBeEnabled();
+    await amount.fill('3');
+    await userEvent.keyboard('{Enter}');
+    expect(store.policy.funding.pools[0].inflows[0]).toMatchObject({ dollars: 3_000_000 });
+    await expect.element(amount).toHaveAccessibleDescription(STATE_AMOUNT_HINT);
+  });
+
+  it('a City source carries no State hint', async () => {
+    const { store } = setup();
+    applyPreset(store, presetById('general-revenue'));
+    const pool = store.policy.funding.pools[0];
+    await page.getByRole('button', { name: new RegExp(`^${esc(pool.label)} ·`) }).click();
+    await expect.element(amountInput()).toBeVisible();
+    expect(document.body.textContent).not.toContain(STATE_AMOUNT_HINT);
   });
 });
