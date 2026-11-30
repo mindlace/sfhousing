@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 const ROOTS = ['src', 'scripts'];
 const NAMES = [
-  /displaced/i,
+  // The names, alone or at the head of a longer one, and the quoted event kind; the plain word
+  // stays for people who must move.
+  /\bdisplaced(Homes|Share)/,
+  /['"`]displaced['"`]/,
   /perAddedHome/,
   /DISPLACEMENT_RANGE/,
   /\blapsed\b/,
@@ -23,7 +26,7 @@ function* walk(dir: string): Generator<string> {
 }
 
 describe('removed money names', () => {
-  it('no source file names displaced, perAddedHome, DISPLACEMENT_RANGE, lapsed, shut or closed pools', () => {
+  it("no source file names displacedHomes or displacedShare, alone or at the head of a longer name, the quoted event kind 'displaced', perAddedHome, DISPLACEMENT_RANGE, lapsed, shut or closed pools", () => {
     const hits: string[] = [];
     for (const root of ROOTS) {
       for (const file of walk(join(process.cwd(), root))) {
