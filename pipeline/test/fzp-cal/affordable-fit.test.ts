@@ -281,14 +281,27 @@ describe('fitAffordable: the records alone', () => {
   });
 
   it('bounds a call by its smallest selected site and the largest City-backed new building', () => {
-    // record 2 holds 120 homes; record 3, own, holds 300 and is not City-backed
+    // record 4 holds 120 homes and an award; record 3, own, holds 300 and is not City-backed
     const m = fitAffordable(
-      withHomes(recent(), { 'AFF:F-2': 120, 'AFF:F-3': 300 }),
+      withHomes(recent(), { 'AFF:F-4': 120, 'AFF:F-3': 300 }),
       [],
       miniRoundsFile(),
       live
     );
     expect([m.call.minHomes, m.call.maxHomes]).toEqual([60, 120]);
+  });
+
+  it('ignores a larger City-backed building that holds no award, a null origin included', () => {
+    const noAward = bare('AFF:X-1', { homes: 400, origin: 'call', newConstruction: true });
+    const nullOrigin = bare('AFF:X-2', { homes: 500, origin: null, newConstruction: true });
+    const m = fitAffordable(
+      withHomes([...recent(), noAward, nullOrigin], { 'AFF:F-4': 120, 'AFF:F-2': 250 }),
+      [],
+      miniRoundsFile(),
+      live
+    );
+    expect(m.call.maxHomes).toBe(120);
+    expect(m.call.provenance.method).toContain('hold a bond and credit award');
   });
 
   it("counts sponsors' own buildings awarded since 2018", () => {
@@ -340,9 +353,9 @@ describe('fitAffordable: the records alone', () => {
   });
 
   it("counts the call's distinct records once", () => {
-    // named: record 1; City-backed new buildings: records 1, 2, 4, 5 and 6
+    // named: record 1; City-backed new buildings holding an award: record 4
     const m = fitAffordable(recent(), [], miniRoundsFile(), live);
-    expect(m.call.provenance.n).toBe(5);
+    expect(m.call.provenance.n).toBe(2);
   });
 
   it('gives every value a window', () => {
