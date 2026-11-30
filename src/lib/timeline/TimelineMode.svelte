@@ -195,7 +195,7 @@
     cards?: boolean;
     /** The card's "Allowed by" line: the policy that set a clicked lot's limit (`ownerName4`). */
     ownerName?: (owner: LimitOwner, parcelId: ParcelId) => string | null;
-    /** The card's "Funded by" line (`fundingName4`). */
+    /** The card's funding line (`fundingName4`). */
     fundingName?: (f: CardFunding) => string | null;
     /** The page's own header actions. */
     actions?: Snippet;
@@ -243,10 +243,10 @@
     readonly: boolean;
     onedit(change: (p: SimPolicy4) => SimPolicy4, label: string): void;
     /**
-     * Rule 34: undo to the last document the worker accepted and the world it ran with (the
-     * store's `undoTo`).
+     * Rule 34: undo to the last document the worker accepted and the world and round settings it
+     * ran with (the store's `undoTo`).
      */
-    onundoto(p: SimPolicy4, world: WorldSetting | undefined): void;
+    onundoto(p: SimPolicy4, world: WorldSetting | undefined, rounds: string | undefined): void;
     selected: SpanRef | null;
     onselect(ref: SpanRef | null): void;
     /** The timeline's "+" (the menu is the page's). */
@@ -329,6 +329,8 @@
     spacePlays?: boolean;
     /** The world setting the run uses (what runs); the Outlook row shows it. Default none. */
     world?: WorldSetting;
+    /** The round setting the run uses (what runs); none: the dataset's default. */
+    rounds?: string;
   }
 
   let {
@@ -364,6 +366,7 @@
     onselect,
     onadd,
     world = undefined,
+    rounds = undefined,
     inspector = undefined,
     inspectorOpen = true,
     detailKey = '',
@@ -1225,6 +1228,8 @@
   let seenLots: Lots | null = null;
   /** The world setting the session last took. */
   let seenWorld: WorldSetting | undefined = undefined;
+  /** The round setting the session last took. */
+  let seenRounds: string | undefined = undefined;
 
   function startSession(): void {
     if (dead || session || !manifest || !calibration) return;
@@ -1232,7 +1237,7 @@
     const s = new TimelineSession({
       manifest,
       calibration: cal,
-      undoTo: (p, w) => untrack(() => onundoto(p, w)),
+      undoTo: (p, w, r) => untrack(() => onundoto(p, w, r)),
       createWorker: () => createWorker(),
       createClient: (worker, events) => {
         const c = new TimelineClient(worker, {
@@ -1260,12 +1265,12 @@
         };
         const api = clientApi;
         return {
-          open: (m, p, l, w) => {
-            const rev = c.open(m, p, l, w);
+          open: (m, p, l, w, r) => {
+            const rev = c.open(m, p, l, w, r);
             if (!dead) onclient?.(api);
             return rev;
           },
-          setPolicy: (p, l, w) => c.setPolicy(p, l, w),
+          setPolicy: (p, l, w, r) => c.setPolicy(p, l, w, r),
           viewMonth: (m) => c.viewMonth(m),
           resyncMap: () => c.resyncMap(),
           retryChunks: () => c.retryChunks(),
@@ -1303,11 +1308,12 @@
       }
     });
     s.oncardrefresh = refreshCard;
-    const [p, l, wo] = untrack(() => [runDoc, lots, world] as const);
+    const [p, l, wo, ro] = untrack(() => [runDoc, lots, world, rounds] as const);
     seenPolicy = p;
     seenLots = l;
     seenWorld = wo;
-    s.open(p, l, wo);
+    seenRounds = ro;
+    s.open(p, l, wo, ro);
     s.playhead(day);
     session = s;
   }
@@ -1371,6 +1377,35 @@
         return;
       }
       // In a game the reset (P16), as an edit's: the world changes the forecast from the dataset
+      // date, so the playhead goes there.
+      const at = resetDay(asOf, asOf);
+      reveal = resetReveal(reveal, at);
+      day = at;
+      handleDay(at);
+      held = null;
+    });
+  });
+
+  // A change of the round setting that runs: an edit as above. It goes out at once with the pair
+  // the session last took, or, with an edit unsent (a policy change in the same step, or lots
+  // unresolved), the edit's send carries it.
+  $effect(() => {
+    const ro = rounds;
+    untrack(() => {
+      if (!session || ro === seenRounds) return;
+      seenRounds = ro;
+      const seen = shown.view ? { view: shown.view, inForce } : null;
+      const shownDoc = hold(session);
+      const before = session.rounds;
+      session.setRounds(ro);
+      if (session.rounds === before) return; // the same setting once reconciled
+      heldDoc = shownDoc;
+      playing = false;
+      if (!g) {
+        reveal = editedReveal(reveal, seen);
+        return;
+      }
+      // In a game the reset (P16), as an edit's: the round setting changes the forecast from the dataset
       // date, so the playhead goes there.
       const at = resetDay(asOf, asOf);
       reveal = resetReveal(reveal, at);

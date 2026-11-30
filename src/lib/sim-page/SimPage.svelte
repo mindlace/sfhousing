@@ -82,6 +82,7 @@
   import { PolicySync } from '$lib/timeline/policy-sync.svelte';
   import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
   import { worldInPlay } from '$lib/timeline/outlook-view';
+  import { roundsInPlay } from '$lib/timeline/round-setting-view';
   import type { WorldSetting } from '$lib/timeline/world-setting';
   import { isFixedRef } from '$lib/timeline/rows';
   import { openShared, restoreSim4, type SimNotice4 } from '$lib/timeline/session4';
@@ -1337,16 +1338,17 @@
   onlotsretry={() => sync.failed.forEach((k) => sync.retry(k))}
   {readonly}
   onedit={(change, label) => store.apply(change, label)}
-  onundoto={(p, w) =>
+  onundoto={(p, w, r) =>
     store.undoTo(
       offeredIn(wholeOf.get(p) ?? p),
       'Reverted a change',
-      limits.whole ? { world: w, rounds: store.rounds } : undefined
+      limits.whole ? { world: w, rounds: r } : undefined
     )}
   {selected}
   onselect={select}
   onadd={startAdd}
   world={worldInPlay(store.world, limits)}
+  rounds={roundsInPlay(store.rounds, limits)}
   inspector={inspectorPart}
   {inspectorOpen}
   {detailKey}
