@@ -13,6 +13,7 @@ import { affordableInFlight } from '../../lib/affordable-records/dataset';
 import type { AffordableRecord } from '../../lib/affordable-records/types';
 import {
   mergeAffordable,
+  newAffordableProjects,
   orderProject,
   type AffordableMergeCtx
 } from '../../project-records/assemble';
@@ -180,7 +181,8 @@ describe('mergeAffordable', () => {
       'projects.affordable.new': 4,
       'projects.affordable.onPhase': 0,
       'projects.affordable.noLot': 1,
-      'projects.affordable.notLoaded': 1
+      'projects.affordable.notLoaded': 1,
+      'projects.affordable.unscheduled': 0
     });
     expect(out.file.projects.map((p) => p.id)).toEqual([
       'AFF:F-1',
@@ -431,6 +433,71 @@ function phaseCtx(e: MultiphaseEntry): PhaseContext {
 
 const AFFORDABLE = { affordable: true as const };
 
+describe('a record on an unscheduled master', () => {
+  /** A master with no schedule: its fallback phase draws on U1, its DA land. */
+  const unscheduledMaster = () =>
+    project('CASE:2010.0002PRX', {
+      parcelIds: ['U1'],
+      units: 100,
+      multiPhase: true,
+      phases: [
+        {
+          units: 100,
+          parcelIds: ['U1'],
+          plannedPermitFiled: null,
+          source: null,
+          stories: null,
+          storiesTier: null,
+          maxStories: null
+        }
+      ]
+    });
+  const onUnscheduled: AffordableMergeCtx = {
+    ...ctx,
+    unscheduled: new Map([['U1', 'CASE:2010.0002PRX']])
+  };
+
+  it('with no permit project is not loaded, is listed with its homes, and the build does not fail', () => {
+    const r = rec(1, { lots: ['U1'], inFlightId: null });
+    const out = mergeAffordable(fileWith([unscheduledMaster()]), [r], new Map(), onUnscheduled);
+    expect(out.file.projects.map((p) => p.id)).toEqual(['CASE:2010.0002PRX']);
+    expect(out.file.projects[0].units).toBe(100);
+    expect(out.counts['projects.affordable.unscheduled']).toBe(1);
+    expect(out.warnings).toContain(
+      `AFF:F-1 stands on lot U1 of CASE:2010.0002PRX, a master with no schedule, and no permit project is its building; not loaded (${r.homes} homes)`
+    );
+  });
+
+  it('with a link to its permit project adds affordable to that project', () => {
+    // The permit project stands on U2, master land its fallback phase does not draw on.
+    const r = rec(1, { lots: ['U2'], inFlightId: 'PRJ:1' });
+    const out = mergeAffordable(
+      fileWith([unscheduledMaster(), project('PRJ:1', { parcelIds: ['U2'] })]),
+      [r],
+      new Map(),
+      {
+        ...onUnscheduled,
+        unscheduled: new Map([
+          ['U1', 'CASE:2010.0002PRX'],
+          ['U2', 'CASE:2010.0002PRX']
+        ])
+      }
+    );
+    expect(out.file.projects.find((p) => p.id === 'PRJ:1')?.affordable).toBeDefined();
+    expect(out.counts['projects.affordable.joined']).toBe(1);
+    expect(out.counts['projects.affordable.unscheduled']).toBe(0);
+  });
+
+  it('is no new project to net from the master', () => {
+    const r = rec(1, { lots: ['U1'], inFlightId: null });
+    const resolve = (b: string[]) => [...new Set(b)].sort();
+    expect(newAffordableProjects([], [r], resolve)).toEqual([
+      { id: 'AFF:F-1', units: r.homes, parcelIds: ['U1'] }
+    ]);
+    expect(newAffordableProjects([], [r], resolve, onUnscheduled.unscheduled)).toEqual([]);
+  });
+});
+
 describe('a phase affordable', () => {
   it('accepts a phase marked affordable with its fact, and refuses one without', () => {
     const ok = entry([
@@ -478,6 +545,14 @@ describe('a phase affordable', () => {
     );
     expect(mixed.phases).toHaveLength(1);
     expect(mixed.phases?.[0].affordable).toBeUndefined();
+  });
+
+  it('keeps a mixed row with affordable blocks on its lot not affordable', () => {
+    const facts = { units: FACT, blklots: FACT, affordableBlockHomes: FACT };
+    const r = buildPhases(
+      phaseCtx(entry([phase({ name: 'Mixed', blklots: ['A1'], affordableBlockHomes: 40, facts })]))
+    );
+    expect(r.phases?.map((p) => p.affordable)).toEqual([undefined]);
   });
 
   it('keeps affordable through orderPhase', () => {

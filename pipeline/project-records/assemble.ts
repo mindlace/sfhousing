@@ -685,6 +685,12 @@ export interface AffordableMergeCtx {
    * projects' parcels out of the masters' parcels.
    */
   masterParcels?: ReadonlyMap<ParcelId, string>;
+  /**
+   * By parcel, the master with no schedule whose land it is. A record standing there that no permit
+   * project holds or names is not loaded: it is listed with its homes, which stay in the master's
+   * phases (D1).
+   */
+  unscheduled?: ReadonlyMap<ParcelId, string>;
 }
 
 /** Thrown when an affordable record cannot be placed in the projects file; names the record. */
@@ -697,7 +703,9 @@ export class AffordableMergeError extends Error {
 
 /**
  * D1: writes the affordable records into the projects file. A record that does not load
- * (`loadsIntoDataset`) is counted `notLoaded`. A loading record whose lots resolve to a remaining
+ * (`loadsIntoDataset`) is counted `notLoaded`. One with no `inFlightId` whose lots no project holds,
+ * on the land of a master with no schedule (`ctx.unscheduled`), is not loaded either: counted
+ * `unscheduled` and warned with its homes. A loading record whose lots resolve to a remaining
  * phase's parcel fails, naming both. One with `inFlightId` adds `affordable` to that project (never
  * a master). Otherwise its resolved parcels decide: held by a project that is not a master, it
  * joins it (the lowest id, warned when several); on a master but no remaining phase, a new `AFF:`
@@ -732,7 +740,9 @@ export function mergeAffordable(
 export function newAffordableProjects(
   projects: readonly { id: string; multiPhase: boolean; parcelIds: readonly ParcelId[] }[],
   records: readonly AffordableRecord[],
-  resolve: (blklots: string[]) => ParcelId[]
+  resolve: (blklots: string[]) => ParcelId[],
+  /** As `AffordableMergeCtx.unscheduled`: a record there makes no new project. */
+  unscheduled?: ReadonlyMap<ParcelId, string>
 ): { id: string; units: number; parcelIds: ParcelId[] }[] {
   const held = new Set<ParcelId>();
   for (const p of projects) if (!p.multiPhase) for (const id of p.parcelIds) held.add(id);
@@ -741,6 +751,7 @@ export function newAffordableProjects(
     if (!loadsIntoDataset(r) || r.inFlightId !== null) continue;
     const parcelIds = [...new Set(resolve([...r.lots].sort(cmp)))].sort(cmp);
     if (parcelIds.length === 0 || parcelIds.some((id) => held.has(id))) continue;
+    if (unscheduled !== undefined && parcelIds.some((id) => unscheduled.has(id))) continue;
     out.push({ id: r.id, units: r.homes, parcelIds });
   }
   return out;
@@ -758,7 +769,8 @@ export function mergeAffordableProjects(
     'projects.affordable.new': 0,
     'projects.affordable.onPhase': 0,
     'projects.affordable.noLot': 0,
-    'projects.affordable.notLoaded': 0
+    'projects.affordable.notLoaded': 0,
+    'projects.affordable.unscheduled': 0
   };
   const warnings: string[] = [];
   const projects = [...input];
@@ -790,6 +802,18 @@ export function mergeAffordableProjects(
       continue;
     }
     const parcelIds = [...new Set(ctx.resolve([...r.lots].sort(cmp)))].sort(cmp);
+    // D1: on the land of a master with no schedule, held or named by no permit project.
+    const unscheduled =
+      r.inFlightId === null && !parcelIds.some((id) => holders.has(id))
+        ? parcelIds.find((id) => ctx.unscheduled?.has(id))
+        : undefined;
+    if (unscheduled !== undefined) {
+      counts['projects.affordable.unscheduled']++;
+      warnings.push(
+        `${r.id} stands on lot ${unscheduled} of ${ctx.unscheduled!.get(unscheduled)}, a master with no schedule, and no permit project is its building; not loaded (${r.homes} homes)`
+      );
+      continue;
+    }
     const onPhase = parcelIds.find((id) => phaseOf.has(id));
     if (onPhase !== undefined) {
       throw new AffordableMergeError(
