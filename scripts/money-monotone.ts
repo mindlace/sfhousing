@@ -3,12 +3,18 @@
 // offered funding presets through the timeline engine on a dataset and reads the homes at the
 // deadline years; a preset added to a set must not cost the set more than MONOTONE_TOLERANCE
 // homes on any reading. Exits 0 monotone, 1 an offender, 2 when the check could not run (one
-// stderr line, `money-monotone: {reason}`, nothing on stdout).
+// stderr line, `money-monotone: {reason}`, nothing on stdout). Renewals and withdrawals are left
+// out of the sets; the exit codes report, they do not gate.
 import { writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 import { utcParts } from '../src/lib/fzp/time';
-import { fundingPresets, offeredPresets as menuPresets } from '../src/lib/sim-page/funding-presets';
+import {
+  fundingPresets,
+  offeredPresets as menuPresets,
+  type FundingPreset
+} from '../src/lib/sim-page/funding-presets';
+import { renewalPresets } from '../src/lib/sim-page/funding-renewals';
 import { WINDOW_MONTHS } from '../src/lib/sim/timeline-client';
 import type { TimelineView } from '../src/lib/sim/world/score/types';
 import type { Day } from '../src/lib/timelapse/time';
@@ -45,15 +51,23 @@ export interface Offender {
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /**
- * The ids of the presets the data offers that add money, in list order: the offered ones
- * (`offeredPresets`: available and not retired), less those that withdraw a pool
- * (`federal-credits-off`: a baseline scale under 1). Adding a withdrawal builds fewer homes by
- * design, so it is not a case of more money.
+ * The ids of `menuPresets(list)` that add money, in list order: less those that withdraw a pool
+ * (a baseline scale under 1, as `federal-credits-off`) and the renewals. Adding a withdrawal
+ * builds fewer homes by design, and a renewal extends a pool rather than adding one.
  */
-export function offeredPresets(cal: Calibration): string[] {
-  return menuPresets(fundingPresets(cal))
-    .filter((p) => !p.baselineScale.some((s) => s.scale < 1))
+export function moneyPresetIds(
+  list: readonly FundingPreset[],
+  renewals: readonly FundingPreset[]
+): string[] {
+  const renewing = new Set(renewals.map((p) => p.id));
+  return menuPresets(list)
+    .filter((p) => !p.baselineScale.some((s) => s.scale < 1) && !renewing.has(p.id))
     .map((p) => p.id);
+}
+
+/** The ids of the presets the data offers that add money, in list order. */
+export function offeredPresets(cal: Calibration): string[] {
+  return moneyPresetIds(fundingPresets(cal), renewalPresets(cal));
 }
 
 /** Every subset of `ids` (2^n), members in `ids` order; the empty set first. */

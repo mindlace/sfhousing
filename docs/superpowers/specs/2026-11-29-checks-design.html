@@ -64,10 +64,37 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
 //     /** Bond and credit rounds lost by the card's day, those before the dataset date among them. */
 //     lost: number;
 //     steps: { day: Day; what: 'site' | 'ready' | 'committed' | 'round' | 'award'; pool?: string; won?: boolean }[];
-//   } | null;</code></pre>
+//   } | null;
+
+// src/lib/sim/world/types.ts
+export const STEP_LOADED = 0;
+export const STEP_ROUND = 1;
+export const STEP_COMMITTED = 2;
+export const STEP_AWARD = 3;
+/** The dated money steps of affordable rows, in the order they happened. */
+export interface MoneySteps {
+  n: number;
+  row: Int32Array;
+  day: Int32Array;
+  what: Uint8Array;
+  /** The round's pool id on a STEP_ROUND entry; '' on every other. */
+  pool: string[];
+  /** 1 on a STEP_ROUND entry of an application that won; 0 on every other. */
+  won: Uint8Array;
+  /** The row's `programmes` and `lost` columns just after the step. */
+  programmes: string[];
+  lost: Uint8Array;
+}
+// in World:
+//   steps: MoneySteps;</code></pre>
       <ul>
         <li><code>'award'</code> is sent once, on the day of the bond and credit award.</li>
-        <li>The card's <code>standing</code> and <code>lost</code> are read from the row's columns on the card's day, never counted from its steps: a recorded row's commitment, award and lost rounds from before the dataset date are in its columns and may have no step.</li>
+        <li>A card is built from the plan's world as it stands, which may be years past the card's day. So what a card says of its day is read from what the world keeps dated: the row's <code>ready</code>, <code>committedOn</code> and <code>awarded</code> days, and <code>World.steps</code>. A column that holds only the latest state, <code>fin</code>, <code>lost</code> or <code>programmes</code>, is never read for a card.</li>
+        <li><code>World.steps</code> gains one <code>STEP_LOADED</code> entry for each affordable row loaded from the dataset, dated the dataset date and written at the end of <code>createWorld</code>, after the money system's <code>create</code>. It gains one entry for each <code>'round'</code>, <code>'committed'</code> and <code>'award'</code> event a step sends, written just after the event is sent, in the order sent.</li>
+        <li>The world writes it where <code>createWorld</code> and the step hand events to their sink. No rule reads it, and it changes no draw. It is part of the world: a copy carries it, and a restored world goes on writing it.</li>
+        <li>A row's <code>programmes</code> and <code>lost</code> on a day are those of its last entry on or before that day; with no such entry, no programme and 0. So a recorded row's rounds lost before the dataset date are in its loaded entry and have no step.</li>
+        <li>On the card's day <code>standing</code> is <code>awarded</code> when the row's <code>awarded</code> day is on or before it; else <code>applied</code> when its <code>lost</code> that day is above 0; else <code>committed</code> when its <code>committedOn</code> is on or before it; else <code>ready</code> when its <code>ready</code> is; else <code>site</code>.</li>
+        <li>The card's <code>round</code> steps are the row's <code>STEP_ROUND</code> entries and its <code>committed</code> step its <code>STEP_COMMITTED</code> entry, each to the card's day. Its <code>award</code> step is on its <code>awarded</code> day, its <code>ready</code> step on its <code>ready</code> day and its <code>site</code> step on its start.</li>
         <li><code>standing</code> is <code>awarded</code> from the bond and credit award on; else <code>applied</code> once the row has lost a bond and credit round; else <code>committed</code> while the City's gap is committed; else <code>ready</code> once it is ready; else <code>site</code>. A State housing round changes no standing.</li>
         <li>A round pool's <code>received</code> is 0 throughout; its <code>committed</code> and <code>spent</code> are the awards' dollars, booked at the award and at construction as a grant's are today.</li>
         <li><code>fundedHomes</code> counts homes from the bond and credit award, as today. A row loaded in construction is not counted: its public money was spent before the dataset date and is in no ledger event. It is the funded row whose <code>closing</code> is <code>NO_DAY</code> (E1).</li>
@@ -75,6 +102,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
         <li>Removed from the score, its series, chunks and views (ruling 9): the <code>'displaced'</code> event, <code>displacedHomes</code>, <code>displacedHomesCompleted</code>, <code>displacedShare</code>, <code>displacedShareByMonth</code>, <code>perAddedHome</code> and <code>perAddedHomeByMonth</code>.</li>
         <li><code>DISPLACEMENT_RANGE</code> is removed from <code>src/lib/sim/finance/</code>, and its entry from <code>MONEY_SOURCES</code>. The per-home entry there is "Public money per funded home", and its method names no other homes.</li>
         <li><code>waiting</code> replaces the homes waiting in the line. <code>SeriesChunk.waiting</code> and <code>TimelineView.waitingMoney</code> carry it.</li>
+        <li>A row is in <code>waiting</code> from the day it is ready until its bond and credit award. A row in or past construction is never in it, whatever its record: one loaded in construction with no award on record is building and waits for nothing.</li>
         <li><code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> carry <code>pipeline</code>, shaped as the two for <code>waiting</code> are.</li>
         <li>"Pipeline" has one meaning in this package: the City's pipeline (E4), the homes of City-backed rows that have started and not entered construction. S1's <code>pipeline</code>, the site call's count and K1's <code>pipelineHomes</code> are all that. A sponsor's own row is in none of them; it is in <code>waiting</code> once it is ready.</li>
         <li>A funded row's income tiers are filed by its programmes in force in its award month, as today.</li>
@@ -90,6 +118,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
 export interface FundingRecord {
   /** Homes with a bond and credit award a year, 2018 to the dataset year. */
   awardedHomesPerYear: number;
+  /** The lowest and highest mean of any three years in a row of that window, in homes a year. */
   awardedHomesThreeYearRange: [number, number];
   /** Of projects awarded, the share that won on the first application. */
   firstTryShare: { awarded: number; first: number };
@@ -104,7 +133,7 @@ export interface FundingRecord {
 }</code></pre>
       <ul>
         <li>The record's fields are computed in the pipeline by <code>affordable-fit</code>, from the affordable records and the rounds file, in <code>pipeline/lib/fzp-cal/funding-record.ts</code>. <code>pipelineHomes</code> is the City's own count, from the report the funding data already cites.</li>
-        <li>The record check's one gated money line is homes with a bond and credit award a year against <code>awardedHomesThreeYearRange</code>.</li>
+        <li>The record check's one gated money line is homes with a bond and credit award a year, the mean of the run's first three whole calendar years, against <code>awardedHomesThreeYearRange</code>, a range of three-year means. Both are in homes a year, as the range the record carries today is made.</li>
         <li>It reports, each beside its record: the first-try share; the own share; the State money share; the pipeline at the third December; months from a site to construction for rows started in the window; days from award to construction against the State's deadline; and each round pool's dollars a year against its recorded yearly dollars.</li>
         <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
         <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
@@ -125,7 +154,7 @@ export interface FundingRecord {
           <tr><th scope="col">Line</th><th scope="col">From the run</th><th scope="col">Beside</th><th scope="col">Gate</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Homes awarded a year</th><td>Homes of rows with an <code>'award'</code>, by the award's year, over the first three whole calendar years.</td><td><code>awardedHomesThreeYearRange</code></td><td>Yes</td></tr>
+          <tr><th scope="row">Homes awarded a year</th><td>Homes of rows with an <code>'award'</code>, by the award's year: the mean of the first three whole calendar years, in homes a year.</td><td><code>awardedHomesThreeYearRange</code></td><td>Yes</td></tr>
           <tr><th scope="row">First-try share</th><td>Of rows with an <code>'award'</code> in the check's window, those whose <code>lost</code> is 0 at the award. The column holds a recorded row's rounds lost before the dataset date, so such a row is no first try.</td><td><code>firstTryShare</code></td><td>No</td></tr>
           <tr><th scope="row">Own share</th><td>Of homes awarded, those of sponsors' own rows.</td><td><code>ownShare</code></td><td>No</td></tr>
           <tr><th scope="row">State money share</th><td>Of City-backed rows awarded, those holding a booking of a State pool other than one riding with the bond and credit round. State tax credits are not State housing money, in the run or in the record.</td><td><code>stateMoneyShare</code></td><td>No</td></tr>
@@ -139,9 +168,9 @@ export interface FundingRecord {
         <li><code>scripts/lib/funding-checks.ts</code> computes the lines from a run's events and score, keeping its signature for the record check's caller.</li>
         <li>For a recorded row, the pools its record's <code>awarded</code> names count as held.</li>
         <li>The round dollars line leaves out commitments dated the dataset date: those are recorded awards booked at the start, not awards of the run's first year.</li>
-        <li>The gated line fails when the run's three-year sum is outside the range. Every other line prints its two values and never fails.</li>
+        <li>The gated line fails when that mean is outside the range, which is of three-year means. Every other line prints its two values and never fails.</li>
         <li>A line whose record field is absent from the dataset prints "no record" and does not fail.</li>
-        <li>The lines the check prints today about the line of applications, waits, lapses and pools in awards are removed.</li>
+        <li>The lines the check prints today about the line of applications, waits, lapses and pools in awards are removed, with their cases in <code>scripts/lib/funding-checks.spec.ts</code> and the inputs only they read. The two homes-waiting cases the cut-over deleted there are not written again.</li>
         <li><code>scripts/record-check-accepted.ts</code> loses its entries for removed lines. No new entry is added here.</li>
       </ul>
     </section>
@@ -160,7 +189,10 @@ export interface FundingRecord {
       <h3>Speed</h3>
       <ul>
         <li>The bar is the design's M9: no more than 1.5 times <code>main</code> at <code>50601298</code> on the whole-window fill, the first filled cells, and an edit settling.</li>
-        <li>The funded-month speed test is rewritten for the money system: a month with rounds, commitments, a site call and a sponsor's arrival, on a world made from the mini fixture's affordable rows repeated until it holds 400 of them, against the same bar it holds today. Every one of the 400 rows applies to a round of that month, so the test of each row's bookings against the round's programme is inside the bar.</li>
+        <li>The funded-month speed test is rewritten for the money system: a month with rounds, commitments, a site call and a sponsor's arrival, on a world of 400 affordable rows the test makes, against the same bar it holds today. Every one of the 400 rows applies to a round of that month, so the test of each row's bookings against the round's programme is inside the bar.</li>
+        <li>The month's inputs are the test's own, stated in its header, and chosen so the month holds all four kinds of work on every seed. The rows are the bench city's projects laid with the mini fixture's records and a test-local City-backed record that is ready and holds no commitment; most are sponsors' own, so the City's pipeline sits below the call's target. The round days, a bond round with no cap, <code>own.perYear</code> and City inflows that leave room after the recorded commitments are set in the test.</li>
+        <li>A City-backed row with no commitment applies to that month's State housing round and is committed at the month's end; a committed or sponsor's own row applies to its bond round. So every row has a <code>'round'</code>, and the month has a <code>'committed'</code>, a site bought by the call on 1 July and a sponsor's arrival. The test asserts each before it times anything.</li>
+        <li>No engine code, fixture or other unit's helper changes for the test.</li>
         <li>If that month misses the bar, the unit files a question with the profile; it does not change another unit's file.</li>
         <li>The live bars in <code>host.perf.spec.ts</code> keep their numbers.</li>
         <li>A test asserts the property the speed rests on: in a month where only money changed, the due list is not replanned.</li>
