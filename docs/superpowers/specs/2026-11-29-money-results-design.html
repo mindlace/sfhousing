@@ -480,8 +480,12 @@ export interface MoneySteps {
     <section id="sec-design-consumers">
       <h3>Consumers that stop compiling</h3>
       <ul>
-        <li>Removing S1's fields breaks readers in <code>src/lib/fzp/</code> and <code>src/lib/timeline/</code> (<code>money-view.ts</code>, <code>MoneyResults.svelte</code>, <code>provenance.ts</code>, <code>reveal.ts</code>, <code>activity-view.ts</code>, <code>chunk-log.ts</code>, their fixtures and tests).</li>
+        <li>Removing S1's fields breaks readers in <code>src/lib/fzp/</code>, <code>src/lib/timeline/</code> and <code>src/lib/sim-page/</code>: among them <code>money-view.ts</code>, <code>MoneyResults.svelte</code>, <code>provenance.ts</code>, <code>ProvenanceBody.svelte</code>, <code>card.ts</code>, <code>reveal.ts</code>, <code>activity-view.ts</code>, <code>chunk-log.ts</code>, <code>pool-level.ts</code>, <code>SimActivity.svelte</code>, <code>funding-view.ts</code>, their fixtures and tests. The list is not closed; the rule below is.</li>
+        <li>In any file that stops compiling, linting or passing because a removed name is gone, wherever the file is, this unit makes the edit below and lists the file in its report.</li>
         <li>This unit makes the least edit that compiles and stays true: it deletes the reads, the "Added homes" figure and the displacement line, and points the per-home figures at <code>perFundedHome</code> with the words "per funded home".</li>
+        <li>A read of a removed field goes with the term or the line it fed, and nothing is put in its place: a pool's level (<code>pool-level.ts</code>) loses its lapsed and shut terms, the card's "Funded by" line loses its fully and partly funded words, the per-home figure loses its method line. A comment that names a removed field is reworded.</li>
+        <li>Every affordable row's card now carries <code>funding</code>, a waiting row's too. So the card's "Funded by" line (<code>src/lib/fzp/card.ts</code>) shows only on a card whose <code>standing</code> is <code>awarded</code>, until <code>money-page</code> writes the line U1 gives.</li>
+        <li>A test that asserted a removed figure or word is restated to what replaced it, or deleted with a figure nothing replaced, by the global constraint on tests. No removed field is kept for a reader's sake.</li>
         <li>The page's wording, layout and new rows are <code>money-page</code>'s, which follows.</li>
       </ul>
     </section>
@@ -493,7 +497,7 @@ export interface MoneySteps {
       <li><code>src/lib/sim/world/score/</code>; the card's builder; <code>src/lib/sim/world/read.ts</code>.</li>
       <li><code>src/lib/sim/world/types.ts</code>, <code>src/lib/sim/world/input/types.ts</code>, <code>src/lib/sim/world/columns.ts</code> and <code>world.ts</code>, for the <code>'displaced'</code> event's and the retired fields' removal.</li>
       <li><code>src/lib/sim/finance/tiers.ts</code> and <code>index.ts</code>, for <code>DISPLACEMENT_RANGE</code>.</li>
-      <li>The least edits in <code>src/lib/fzp/</code> and <code>src/lib/timeline/</code> named above.</li>
+      <li>The least edits in <code>src/lib/fzp/</code>, <code>src/lib/timeline/</code> and <code>src/lib/sim-page/</code> that the rule on consumers reaches.</li>
     </ul>
   </section>
 

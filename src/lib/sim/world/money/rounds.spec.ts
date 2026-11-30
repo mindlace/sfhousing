@@ -160,7 +160,7 @@ describe('who applies', () => {
     expect(held(c2, events, true)).toHaveLength(1);
   });
 
-  it("a booking of renew-state-ahsc stops state-ahsc's rounds", () => {
+  it("a booking of u-renew-state-ahsc-1 stops state-ahsc's rounds", () => {
     const { world, ctx, events } = on({ rounds: [STATE] });
     const row = applicant(world);
     bookRound(ctx, row, asOf, grantPart(RENEW_AHSC, 1_000_000));
