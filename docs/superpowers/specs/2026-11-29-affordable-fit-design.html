@@ -222,6 +222,7 @@ export function gapCommitment(record: AffordableRecord): number;</code></pre>
         <li>Where the reports leave an application's outcome unknown and the State's list gives it, the outcome is the list's.</li>
         <li>An application to a programme that rides carries the round id of the programme it rides on: a State credit application names the bond round it was made in.</li>
         <li>The build does not read <code>rounds.json</code>. <code>fitAffordable</code>, which takes both, throws on an application whose programme is neither <code>other:</code> nor a programme of the rounds file. It throws on one whose round the file lacks, when the round's year is the year of the first round the file holds for that programme, or a later one.</li>
+        <li>The fit, the site draw and the record check's fields read the records of new construction and no other. A rehabilitation record is checked by none of them and is in no count they make, whatever loans and applications it carries: Golden Gate Apartments holds a bond award of 2025 with no round on record, and The Dudley Apartments a City final gap loan of $2,942,275.</li>
         <li>An application in a year before that first round is kept as written: the bond allocations before the first round of 2021, the Sustainable Communities rounds before the sixth. The file holds no list to check it against.</li>
         <li>Such an application counts wherever a record's own applications are counted: homes awarded a year, the closing days, the first-try share, the rounds lost before an award, the State money share. It is in no odds: a programme's odds are counted from the rounds file's own lists.</li>
         <li>The build fails when a pre-construction new 100% affordable row of the City's list has no record.</li>
@@ -455,6 +456,8 @@ export interface FundingRecord {
       <h3>Checks and the report</h3>
       <ul>
         <li><code>fitAffordable</code> throws, naming the record, on an application whose programme is neither <code>other:</code> nor in the rounds file, and on one whose round the file lacks in a year from the programme's first round in the file on (R1). A programme that rides is checked against the rounds of the one it rides on.</li>
+        <li>The calibration's assembly sets aside every record that is not new construction before it calls <code>fitAffordable</code>, the site draw's fit or the funding record's fields, and gives each of the three the rest (R1). The records' own report section still prints every record.</li>
+        <li>The report's section of this unit prints how many records were set aside, with their homes.</li>
         <li>The calibration's step gives the records' builder the dataset's projects less those whose id starts <code>AFF:</code>. Those are the builder's own output, made by the projects step from the same records; with them left in, each record would join itself. What is left is what the projects step gave the builder, so the two calls build the same records.</li>
         <li>The City lists' source ids, the transcriptions' paths and the records' report printer are taken from R1's merged code, by the names it exports.</li>
         <li>An application in an earlier year is kept and counted in every count this unit makes from a record's applications: <code>closingDays</code>, <code>awardedHomesPerYear</code> and its range, the three shares and the lost counts. The report prints, by programme, how many there are.</li>
@@ -493,6 +496,7 @@ export interface FundingRecord {
       <li><code>siteDraw</code> null under 30 bought lots in the fit, with the report's line reading "an even draw", tier 4, and the count; <code>fitAffordable</code> alone returns it null, and the assembly sets what <code>fitSiteDraw</code> gives.</li>
       <li>The stage tables take spells on the <code>streamlined</code> pathway only: a cohort spell on another pathway changes no table. The phase gap takes permit days where every record of the site has one, and construction starts otherwise.</li>
       <li>The cross-check: an unknown programme throws; a round the file lacks in a year the file covers throws; a bond award of 2019, before the file's first round, does not, and its homes are in <code>awardedHomesPerYear</code> and its days in <code>closingDays</code>; a State credit application is checked against the bond rounds.</li>
+      <li>Rehabilitation records: adding one with a City gap loan in the last five years, an awarded bond application of a round the file lacks and a construction start changes no value of the model, of the site draw or of the funding record's fields, and throws nothing; the report counts it as set aside.</li>
       <li>The throw on an unknown programme and on an unknown round; an <code>other:</code> application passes.</li>
       <li>K1's fields on the mini records; the three-year range on a window of four years.</li>
       <li>The fixture flag sets every tier to 4.</li>
