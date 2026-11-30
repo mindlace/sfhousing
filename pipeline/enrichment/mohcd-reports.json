@@ -6062,7 +6062,34 @@
       "status": "Complete",
       "stage": "complete",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 22625760,
+          "printed": "MOHCD Predevelopment Loan 22,625,760 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 74408049,
+          "printed": "MOHCD Preliminary Gap Loan 74,408,049 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 74391790,
+          "printed": "MOHCD Final Gap Loan 74,391,790 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A",
@@ -6077,7 +6104,34 @@
       "status": "Complete",
       "stage": "complete",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan 3,000,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 19668552,
+          "printed": "MOHCD Preliminary Gap Loan 19,668,552 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 23805311,
+          "printed": "MOHCD Final Gap Loan 23,805,311 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A 30,803,465 N/A",
@@ -6133,7 +6187,34 @@
       "status": "Complete",
       "stage": "complete",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4335000,
+          "printed": "MOHCD Predevelopment Loan 4,335,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 37858510,
+          "printed": "MOHCD Preliminary Gap Loan 37,858,510 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 39411507,
+          "printed": "MOHCD Final Gap Loan 39,411,507 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A 33,796,286",
@@ -6148,7 +6229,34 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 6551450,
+          "printed": "MOHCD Predevelopment Loan 6,551,450 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 39614447,
+          "printed": "MOHCD Preliminary Gap Loan 39,614,447 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 34728757,
+          "printed": "MOHCD Final Gap Loan 34,728,757 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A 50,416,989",
@@ -6163,7 +6271,34 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4300000,
+          "printed": "MOHCD Predevelopment Loan 4,300,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 30493772,
+          "printed": "MOHCD Preliminary Gap Loan 30,493,772 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 32204555,
+          "printed": "MOHCD Final Gap Loan 32,204,555 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A 44,532,832",
@@ -6178,7 +6313,34 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 5000000,
+          "printed": "MOHCD Predevelopment Loan 5,000,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 35000000,
+          "printed": "MOHCD Preliminary Gap Loan 35,000,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 39148960,
+          "printed": "MOHCD Final Gap Loan 39,148,960 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A 62,449,988",
@@ -6193,7 +6355,15 @@
       "status": "Closing",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 28174840,
+          "printed": "MOHCD Final Gap Loan 28,174,840 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A 40,590,574 N/A",
@@ -6208,7 +6378,15 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 31506016,
+          "printed": "MOHCD Final Gap Loan 31,506,016 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A N/A",
@@ -6223,7 +6401,15 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2820000,
+          "printed": "MOHCD Predevelopment Loan 2,820,000 (latest approval: -; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -6238,7 +6424,15 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3500000,
+          "printed": "MOHCD Predevelopment Loan 3,500,000 (latest approval: -; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -6253,7 +6447,15 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 15688292,
+          "printed": "MOHCD Final Gap Loan 15,688,292 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -6268,7 +6470,34 @@
       "status": "Closing",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 6192595,
+          "printed": "MOHCD Predevelopment Loan 6,192,595 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 25000000,
+          "printed": "MOHCD Preliminary Gap Loan 25,000,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 50295000,
+          "printed": "MOHCD Final Gap Loan 50,295,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A 61,999,922",
@@ -6283,7 +6512,34 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2600250,
+          "printed": "MOHCD Predevelopment Loan 2,600,250 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 24146217,
+          "printed": "MOHCD Preliminary Gap Loan 24,146,217 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 26746467,
+          "printed": "MOHCD Final Gap Loan 26,746,467 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "exactSum"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A",
@@ -6298,7 +6554,34 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan 3,000,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 39900000,
+          "printed": "MOHCD Preliminary Gap Loan 39,900,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 48200000,
+          "printed": "MOHCD Final Gap Loan 48,200,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "No 24,747,525 Awarded",
@@ -6313,7 +6596,15 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 39238000,
+          "printed": "MOHCD Final Gap Loan 39,238,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A 27,525,002",
@@ -6328,7 +6619,15 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 33452317,
+          "printed": "MOHCD Final Gap Loan 33,452,317 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A",
@@ -6343,7 +6642,22 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan 3,000,000 (latest approval: Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 14722000,
+          "printed": "MOHCD Preliminary Gap Loan 14,722,000 (latest approval: Gap; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -6358,7 +6672,15 @@
       "status": "Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan 3,000,000 (latest approval: N/A; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -6373,7 +6695,15 @@
       "status": "Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan 3,000,000 (latest approval: N/A; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -6388,7 +6718,34 @@
       "status": "Closing",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4500000,
+          "printed": "MOHCD Predevelopment Loan 4,500,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 52000000,
+          "printed": "MOHCD Preliminary Gap Loan 52,000,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 69528927,
+          "printed": "MOHCD Final Gap Loan 69,528,927 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [
         {
@@ -6414,7 +6771,34 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2500000,
+          "printed": "MOHCD Predevelopment Loan 2,500,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 15200000,
+          "printed": "MOHCD Preliminary Gap Loan 15,200,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 13950000,
+          "printed": "MOHCD Final Gap Loan 13,950,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A",
@@ -6429,7 +6813,34 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3500000,
+          "printed": "MOHCD Predevelopment Loan 3,500,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 72050000,
+          "printed": "MOHCD Preliminary Gap Loan 72,050,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 84277411,
+          "printed": "MOHCD Final Gap Loan 84,277,411 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "No 51,158,020",
@@ -6444,7 +6855,34 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2000000,
+          "printed": "MOHCD Predevelopment Loan 2,000,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 13000000,
+          "printed": "MOHCD Preliminary Gap Loan 13,000,000 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 23536029,
+          "printed": "MOHCD Final Gap Loan 23,536,029 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A",
@@ -6459,7 +6897,34 @@
       "status": "CONSTRUCTION",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 14538982,
+          "printed": "MOHCD Predevelopment Loan 14,538,982 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 18482086,
+          "printed": "MOHCD Preliminary Gap Loan 18,482,086 (latest approval: Final Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 20537592,
+          "printed": "MOHCD Final Gap Loan 20,537,592 (latest approval: Final Gap; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "N/A",
@@ -6474,7 +6939,22 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4993516,
+          "printed": "MOHCD Predevelopment Loan 4,993,516 (latest approval: Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 16759885,
+          "printed": "MOHCD Preliminary Gap Loan 16,759,885 (latest approval: Gap; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [
         {
@@ -6500,7 +6980,22 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 1000000,
+          "printed": "MOHCD Predevelopment Loan 1,000,000 (latest approval: Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 13594128,
+          "printed": "MOHCD Preliminary Gap Loan 13,594,128 (latest approval: Gap; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -6515,7 +7010,22 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan 3,000,000 (latest approval: Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 14000000,
+          "printed": "MOHCD Preliminary Gap Loan 14,000,000 (latest approval: Gap; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [
         {
@@ -6571,7 +7081,15 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2000000,
+          "printed": "MOHCD Predevelopment Loan 2,000,000 (latest approval: -; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -6586,7 +7104,15 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4100000,
+          "printed": "MOHCD Predevelopment Loan 4,100,000 (latest approval: -; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -6601,7 +7127,15 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4000000,
+          "printed": "MOHCD Predevelopment Loan 4,000,000 (latest approval: -; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [
         {
@@ -6613,16 +7147,6 @@
           "dollars": 35000000,
           "day": null,
           "printed": "Yes MHP/IIG 35,000,000 Pending"
-        },
-        {
-          "programme": "federal-tax-credits",
-          "year": 2023,
-          "stateRound": null,
-          "roundPrinted": "",
-          "outcome": "unknown",
-          "dollars": null,
-          "day": null,
-          "printed": "TCAC/CDLAC Submission 2023: Yes TBD N/A"
         }
       ],
       "bondStatus": "Yes TBD N/A",
@@ -6637,7 +7161,22 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4000000,
+          "printed": "MOHCD Predevelopment Loan 4,000,000 (latest approval: Gap; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 20077591,
+          "printed": "MOHCD Preliminary Gap Loan 20,077,591 (latest approval: Gap; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [
         {
@@ -6659,16 +7198,6 @@
           "dollars": 2500000,
           "day": null,
           "printed": "IIG 2,500,000 Pending"
-        },
-        {
-          "programme": "federal-tax-credits",
-          "year": 2023,
-          "stateRound": null,
-          "roundPrinted": "",
-          "outcome": "unknown",
-          "dollars": 45494256,
-          "day": null,
-          "printed": "TCAC/CDLAC Submission 2023: Yes 45,494,256"
         }
       ],
       "bondStatus": "Yes 45,494,256",
@@ -6683,7 +7212,15 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4000000,
+          "printed": "MOHCD Predevelopment Loan 4,000,000 (latest approval: -; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [
         {
@@ -6754,7 +7291,15 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 16000000,
+          "printed": "MOHCD Preliminary Gap Loan 16,000,000 (latest approval: Gap; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [
         {
@@ -6776,16 +7321,6 @@
           "dollars": null,
           "day": null,
           "printed": "Infill TBD Pending"
-        },
-        {
-          "programme": "federal-tax-credits",
-          "year": 2023,
-          "stateRound": null,
-          "roundPrinted": "",
-          "outcome": "unknown",
-          "dollars": null,
-          "day": null,
-          "printed": "TCAC/CDLAC Submission 2023: Yes TBD Pending"
         }
       ],
       "bondStatus": "Yes TBD Pending",
@@ -6815,7 +7350,27 @@
       "status": "Complete",
       "stage": "complete",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 5294562,
+          "printed": "MOHCD Predevelopment Loan 5,294,562 (latest approval: N/A; the table prints no dates)",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 44999712,
+          "printed": "MOHCD Final Gap Loan 44,999,712 (latest approval: N/A; the table prints no dates)",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "43,737,231",
@@ -6830,7 +7385,15 @@
       "status": "Complete",
       "stage": "complete",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 46033659,
+          "printed": "MOHCD Final Gap Loan 46,033,659 (latest approval: N/A; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -6845,7 +7408,15 @@
       "status": "Predevelopment",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan 3,000,000 (latest approval: -; the table prints no dates)",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -6958,12 +7529,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "35,076,407 269,819 Sept. 2020",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2020-01-01",
@@ -7023,12 +7589,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "19,579,000 181,287 Jan. 2020",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-03-01",
@@ -7088,12 +7649,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "17,693,000 170,125 Jan. 2020",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-12-01",
@@ -7117,7 +7673,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2021-03-01",
           "dollars": 23151666,
           "printed": "Preliminary Gap 23,151,666 Jan. 2019 (amended Mar. 2021)",
@@ -7126,7 +7682,8 @@
               "kind": "predevelopment",
               "known": "tableTotalRule"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -7172,12 +7729,7 @@
           "approved": "2020-09-01",
           "dollars": 25383290,
           "printed": "Preliminary Gap 25,383,290 Sep. 2020",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -7219,16 +7771,12 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "additionalGap",
           "approved": "2023-05-01",
           "dollars": 34728757,
           "printed": "Preliminary Gap 34,728,757 May 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": [],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -7268,7 +7816,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2022-05-01",
           "dollars": 13950000,
           "printed": "Preliminary Gap 13,950,000 May 2022",
@@ -7277,7 +7825,8 @@
               "kind": "predevelopment",
               "known": "tableTotalRule"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -7333,12 +7882,7 @@
           "approved": "2021-05-01",
           "dollars": 33452317,
           "printed": "Preliminary Gap 33,452,317 May 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -7390,7 +7934,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2022-07-01",
           "dollars": 84277411,
           "printed": "Preliminary Gap 84,277,411 July 2022",
@@ -7399,7 +7943,8 @@
               "kind": "predevelopment",
               "known": "tableTotalRule"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -7430,7 +7975,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2023-03-01",
           "dollars": 20537592,
           "printed": "Preliminary Gap 20,537,592 Mar. 2023",
@@ -7439,7 +7984,8 @@
               "kind": "predevelopment",
               "known": "tableTotalRule"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -7567,12 +8113,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "13,557,404 86,353 Jan. 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-03-01",
@@ -7596,7 +8137,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2023-03-01",
           "dollars": 23536029,
           "printed": "Preliminary Gap 23,536,029 Mar. 2023",
@@ -7605,7 +8146,8 @@
               "kind": "predevelopment",
               "known": "tableTotalRule"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -7693,12 +8235,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "26,044,937 325,562 June 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2023-02-01",
@@ -7722,7 +8259,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2022-04-01",
           "dollars": 26746467,
           "printed": "Preliminary Gap 26,746,467 Apr. 2022",
@@ -7731,7 +8268,8 @@
               "kind": "predevelopment",
               "known": "exactSum"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -7808,12 +8346,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "22,522,464 250,250 Mar. 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-06-01",
@@ -7862,12 +8395,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "25,000,000 211,864 Jan. 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-10-01",
@@ -7891,7 +8419,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2023-05-01",
           "dollars": 69528927,
           "printed": "Preliminary Gap 69,528,927 May 2023",
@@ -7900,7 +8428,8 @@
               "kind": "predevelopment",
               "known": "tableTotalRule"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -7972,7 +8501,12 @@
           "approved": "2022-06-01",
           "dollars": 16000000,
           "printed": "Acquisition Payoff, Predevelopment and Preliminary Gap 16,000,000 June 2022",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -8065,7 +8599,12 @@
           "approved": "2022-06-01",
           "dollars": 16759885,
           "printed": "Acquisition Payoff, Predevelopment and Preliminary Gap 16,759,885 June 2022",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -8669,12 +9208,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "17,693,000 170,125 Jan. 2020",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-12-01",
@@ -8698,7 +9232,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2021-03-01",
           "dollars": 23151666,
           "printed": "Preliminary Gap 23,151,666 Jan. 2019 (amended Mar. 2021)",
@@ -8707,7 +9241,8 @@
               "kind": "predevelopment",
               "known": "tableTotalRule"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -8785,12 +9320,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "25,383,290 125,041 Sep. 2020",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2020-04-01",
@@ -8814,16 +9344,12 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "additionalGap",
           "approved": "2023-05-01",
           "dollars": 34728757,
           "printed": "Preliminary Gap 34,728,757 May 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": [],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -8863,7 +9389,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2022-05-01",
           "dollars": 13950000,
           "printed": "Preliminary Gap 13,950,000 May 2022",
@@ -8872,7 +9398,8 @@
               "kind": "predevelopment",
               "known": "tableTotalRule"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -8928,12 +9455,7 @@
           "approved": "2021-05-01",
           "dollars": 33452317,
           "printed": "Preliminary Gap 33,452,317 May 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -8985,7 +9507,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2022-07-01",
           "dollars": 84277411,
           "printed": "Preliminary Gap 84,277,411 July 2022",
@@ -8994,7 +9516,8 @@
               "kind": "predevelopment",
               "known": "tableTotalRule"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -9025,7 +9548,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2023-03-01",
           "dollars": 20537592,
           "printed": "Preliminary Gap 20,537,592 Mar. 2023",
@@ -9034,7 +9557,8 @@
               "kind": "predevelopment",
               "known": "tableTotalRule"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -9162,12 +9686,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "13,557,404 86,353 Jan. 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-03-01",
@@ -9191,7 +9710,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2023-03-01",
           "dollars": 23536029,
           "printed": "Preliminary Gap 23,536,029 Mar. 2023",
@@ -9200,7 +9719,8 @@
               "kind": "predevelopment",
               "known": "tableTotalRule"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -9288,12 +9808,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "26,044,937 325,562 June 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-06-01",
@@ -9317,7 +9832,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2022-04-01",
           "dollars": 26746467,
           "printed": "Preliminary Gap 26,746,467 Apr. 2022",
@@ -9326,7 +9841,8 @@
               "kind": "predevelopment",
               "known": "exactSum"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -9403,12 +9919,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "22,522,464 250,250 Mar. 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-06-01",
@@ -9457,12 +9968,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "25,000,000 211,864 Jan. 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-10-01",
@@ -9486,7 +9992,7 @@
       "procurement": null,
       "loans": [
         {
-          "kind": "preliminaryGap",
+          "kind": "finalGap",
           "approved": "2023-05-01",
           "dollars": 69528927,
           "printed": "Preliminary Gap 69,528,927 May 2023",
@@ -9495,7 +10001,8 @@
               "kind": "predevelopment",
               "known": "tableTotalRule"
             }
-          ]
+          ],
+          "printedKind": "preliminaryGap"
         }
       ],
       "spent": null,
@@ -9530,12 +10037,7 @@
           "approved": "2023-07-01",
           "dollars": 44360000,
           "printed": "Preliminary Gap 44,360,000 July 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -9581,7 +10083,12 @@
           "approved": "2022-06-01",
           "dollars": 16000000,
           "printed": "Acquisition Payoff, Predevelopment and Preliminary Gap 16,000,000 June 2022",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -9688,7 +10195,12 @@
           "approved": "2022-06-01",
           "dollars": 16759885,
           "printed": "Acquisition Payoff, Predevelopment and Preliminary Gap 16,759,885 June 2022",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -9794,7 +10306,12 @@
           "approved": "2022-07-01",
           "dollars": 13594128,
           "printed": "Predevelopment and Preliminary Gap 13,594,128 July 2022",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -9883,7 +10400,12 @@
           "approved": "2023-01-01",
           "dollars": 14000000,
           "printed": "Predevelopment and Preliminary Gap 14,000,000 112,903 Jan. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -9934,7 +10456,12 @@
           "approved": "2023-01-01",
           "dollars": 14722000,
           "printed": "Predevelopment and Preliminary Gap 14,722,000 147,220 Jan. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -10069,7 +10596,12 @@
           "approved": "2023-11-01",
           "dollars": 15000000,
           "printed": "Predevelopment and Acquisition 15,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -10120,7 +10652,12 @@
           "approved": "2023-08-01",
           "dollars": 6500000,
           "printed": "Predevelopment and Acquisition 6,500,000 Aug. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -10596,12 +11133,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "25,383,290 125,041 Sep. 2020",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2020-04-01",
@@ -10685,7 +11217,7 @@
           "printed": "Additional Gap 30,525,994 Jan 2024",
           "includes": [
             {
-              "kind": "preliminaryGap",
+              "kind": "finalGap",
               "known": "tableTotalRule"
             }
           ]
@@ -10769,12 +11301,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "26,044,937 325,562 June 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-06-01",
@@ -10863,12 +11390,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "25,000,000 211,864 Jan. 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-10-01",
@@ -11060,12 +11582,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "22,522,464 250,250 Mar. 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-06-01",
@@ -11205,12 +11722,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "13,557,404 86,353 Jan. 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-03-01",
@@ -11299,12 +11811,7 @@
           "approved": "2021-05-01",
           "dollars": 33452317,
           "printed": "Preliminary Gap 33,452,317 May 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -11416,12 +11923,7 @@
           "approved": "2024-03-01",
           "dollars": 15350000,
           "printed": "Preliminary Gap 15,350,000 Mar. 2024",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -11626,7 +12128,12 @@
           "approved": "2023-11-01",
           "dollars": 15000000,
           "printed": "Predevelopment and Acquisition 15,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -11728,12 +12235,7 @@
           "approved": "2023-07-01",
           "dollars": 44360000,
           "printed": "Preliminary Gap 44,360,000 July 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -11900,7 +12402,12 @@
           "approved": "2023-01-01",
           "dollars": 14000000,
           "printed": "Predevelopment and Preliminary Gap 14,000,000 112,903 Jan. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -11951,7 +12458,12 @@
           "approved": "2023-01-01",
           "dollars": 14722000,
           "printed": "Predevelopment and Preliminary Gap 14,722,000 147,220 Jan. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -11974,7 +12486,12 @@
           "approved": "2022-07-01",
           "dollars": 13594128,
           "printed": "Predevelopment and Preliminary Gap 13,594,128 July 2022",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -12458,12 +12975,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "25,383,290 125,041 Sep. 2020",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2020-04-01",
@@ -12606,12 +13118,7 @@
           "approved": "2021-05-01",
           "dollars": 33452317,
           "printed": "Preliminary Gap 33,452,317 May 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -12708,7 +13215,7 @@
           "printed": "Additional Gap 30,525,994 Jan. 2024",
           "includes": [
             {
-              "kind": "preliminaryGap",
+              "kind": "finalGap",
               "known": "tableTotalRule"
             }
           ]
@@ -12853,12 +13360,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "26,044,937 325,562 June 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-06-01",
@@ -12947,12 +13449,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "25,000,000 211,864 Jan. 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-10-01",
@@ -13083,12 +13580,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "22,522,464 250,250 Mar. 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-06-01",
@@ -13228,12 +13720,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "13,557,404 86,353 Jan. 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-03-01",
@@ -13343,12 +13830,7 @@
           "column": 1,
           "latest": "predevelopment",
           "printed": "44,360,000 264,048 July 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2022-06-01",
@@ -13376,12 +13858,7 @@
           "approved": "2024-06-01",
           "dollars": 50218262,
           "printed": "Preliminary Gap 50,218,262 June 2024",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -13471,12 +13948,7 @@
           "approved": "2024-03-01",
           "dollars": 15350000,
           "printed": "Preliminary Gap 15,350,000 Mar. 2024",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -13681,7 +14153,12 @@
           "approved": "2023-11-01",
           "dollars": 15000000,
           "printed": "Predevelopment and Acquisition 15,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -13915,7 +14392,12 @@
           "approved": "2023-01-01",
           "dollars": 14000000,
           "printed": "Predevelopment and Preliminary Gap 14,000,000 112,903 Jan. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -13966,7 +14448,12 @@
           "approved": "2023-01-01",
           "dollars": 14722000,
           "printed": "Predevelopment and Preliminary Gap 14,722,000 147,220 Jan. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -13989,7 +14476,12 @@
           "approved": "2022-07-01",
           "dollars": 13594128,
           "printed": "Predevelopment and Preliminary Gap 13,594,128 July 2022",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -14473,12 +14965,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "25,383,290 125,041 Sep. 2020",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2020-04-01",
@@ -14621,12 +15108,7 @@
           "approved": "2021-05-01",
           "dollars": 33452317,
           "printed": "Preliminary Gap 33,452,317 May 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -14723,7 +15205,7 @@
           "printed": "Additional Gap 30,525,994 Jan. 2024",
           "includes": [
             {
-              "kind": "preliminaryGap",
+              "kind": "finalGap",
               "known": "tableTotalRule"
             }
           ]
@@ -14868,12 +15350,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "26,044,937 325,562 June 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-06-01",
@@ -14962,12 +15439,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "25,000,000 211,864 Jan. 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-10-01",
@@ -15098,12 +15570,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "22,522,464 250,250 Mar. 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-06-01",
@@ -15243,12 +15710,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "13,557,404 86,353 Jan. 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-03-01",
@@ -15373,12 +15835,7 @@
           "column": 1,
           "latest": "predevelopment",
           "printed": "44,360,000 264,048 July 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2022-06-01",
@@ -15406,12 +15863,7 @@
           "approved": "2024-06-01",
           "dollars": 50218262,
           "printed": "Preliminary Gap 50,218,262 June 2024",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -15501,12 +15953,7 @@
           "approved": "2024-03-01",
           "dollars": 15350000,
           "printed": "Preliminary Gap 15,350,000 Mar. 2024",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -15607,7 +16054,12 @@
           "approved": "2024-08-01",
           "dollars": 12440242,
           "printed": "Final Gap 12,440,242 August 2024",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -15721,7 +16173,12 @@
           "approved": "2023-11-01",
           "dollars": 15000000,
           "printed": "Predevelopment and Acquisition 15,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -15955,7 +16412,12 @@
           "approved": "2023-01-01",
           "dollars": 14000000,
           "printed": "Predevelopment and Preliminary Gap 14,000,000 112,903 Jan. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -16006,7 +16468,12 @@
           "approved": "2023-01-01",
           "dollars": 14722000,
           "printed": "Predevelopment and Preliminary Gap 14,722,000 147,220 Jan. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -16029,7 +16496,12 @@
           "approved": "2022-07-01",
           "dollars": 13594128,
           "printed": "Predevelopment and Preliminary Gap 13,594,128 July 2022",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -16616,7 +17088,7 @@
           "printed": "Additional Gap 30,525,994 Jan. 2024",
           "includes": [
             {
-              "kind": "preliminaryGap",
+              "kind": "finalGap",
               "known": "tableTotalRule"
             }
           ]
@@ -16761,12 +17233,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "26,044,937 325,562 June 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-06-01",
@@ -16855,12 +17322,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "25,000,000 211,864 Jan. 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-10-01",
@@ -16991,12 +17453,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "22,522,464 250,250 Mar. 2022",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2019-06-01",
@@ -17096,12 +17553,7 @@
           "column": 1,
           "latest": "finalGap",
           "printed": "13,557,404 86,353 Jan. 2021",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2017-03-01",
@@ -17355,7 +17807,12 @@
           "approved": "2024-08-01",
           "dollars": 12440242,
           "printed": "Final Gap 12,440,242 Aug. 2024",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "tableTotalRule"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -17416,12 +17873,7 @@
           "column": 1,
           "latest": "predevelopment",
           "printed": "44,360,000 264,048 July 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         },
         {
           "approved": "2022-06-01",
@@ -17449,12 +17901,7 @@
           "approved": "2024-06-01",
           "dollars": 50218262,
           "printed": "Preliminary Gap 50,218,262 June 2024",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -17498,12 +17945,7 @@
           "approved": "2024-03-01",
           "dollars": 15350000,
           "printed": "Preliminary Gap 15,350,000 Mar. 2024",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "tableTotalRule"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -17549,12 +17991,7 @@
           "approved": "2023-03-01",
           "dollars": 22577951,
           "printed": "Preliminary Gap and Additional Predevelopment 22,577,951 Mar. 2023",
-          "includes": [
-            {
-              "kind": "predevelopment",
-              "known": "statement"
-            }
-          ]
+          "includes": []
         }
       ],
       "spent": null,
@@ -17723,7 +18160,12 @@
           "approved": "2023-01-01",
           "dollars": 14000000,
           "printed": "Preliminary Gap and Predevelopment 14,000,000 Jan. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -17904,7 +18346,12 @@
           "approved": "2023-11-01",
           "dollars": 15000000,
           "printed": "Predevelopment and Acquisition 15,000,000 Nov. 2023",
-          "includes": []
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
         }
       ],
       "spent": null,
@@ -18268,7 +18715,15 @@
       "status": "(1) Preliminary Phase",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan $3,000,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -18283,7 +18738,29 @@
       "status": "(2) Predevelopment Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 651500,
+          "printed": "MOHCD Predevelopment Loan $651,500 Committed",
+          "includes": []
+        },
+        {
+          "kind": "acquisition",
+          "approved": null,
+          "dollars": 23348500,
+          "printed": "MOHCD Acquisition Loan $23,348,500 Committed",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 9735715,
+          "printed": "MOHCD Preliminary Gap $9,735,715 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity - Federal $76,373,077 Not Committed",
@@ -18298,7 +18775,15 @@
       "status": "(2) Predevelopment Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan $3,000,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -18343,7 +18828,22 @@
       "status": "(2) Predevelopment Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "acquisition",
+          "approved": null,
+          "dollars": 11964119,
+          "printed": "MOHCD Acquisition $11,964,119 Committed",
+          "includes": []
+        },
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 1035881,
+          "printed": "MOHCD Predevelopment Loan $1,035,881 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $51,018,244 Not Committed",
@@ -18358,7 +18858,22 @@
       "status": "(2) Predevelopment Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2500000,
+          "printed": "MOHCD Predevelopment Loan $2,500,000 Committed",
+          "includes": []
+        },
+        {
+          "kind": "acquisition",
+          "approved": null,
+          "dollars": 5500000,
+          "printed": "MOHCD Acquisition Loan $5,500,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $31,622,407 Not Committed",
@@ -18373,7 +18888,29 @@
       "status": "(2) Predevelopment Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2511689,
+          "printed": "MOHCD Predevelopment Loan $2,511,689 Committed",
+          "includes": []
+        },
+        {
+          "kind": "acquisition",
+          "approved": null,
+          "dollars": 6900000,
+          "printed": "MOHCD Acquisition $6,900,000 Committed",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 11100000,
+          "printed": "MOHCD Preliminary Gap $11,100,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $36,114,097 Not Committed",
@@ -18403,7 +18940,22 @@
       "status": "(2) Predevelopment Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan $3,000,000 Committed",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 24200000,
+          "printed": "MOHCD Final Gap $24,200,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $45,512,999 Not Committed",
@@ -18418,7 +18970,29 @@
       "status": "(2) Predevelopment Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 936205,
+          "printed": "MOHCD Predevelopment Loan $936,205 Committed",
+          "includes": []
+        },
+        {
+          "kind": "acquisition",
+          "approved": null,
+          "dollars": 2131526,
+          "printed": "MOH Acquisition $2,131,526 Committed",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 42300646,
+          "printed": "MOH Preliminary Gap $42,300,646 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $79,601,133 Not Committed",
@@ -18433,7 +19007,29 @@
       "status": "(2) Predevelopment Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3788138,
+          "printed": "MOHCD Predevelopment Loan-OCHO Funds /HSH Lease & property M $3,788,138 Committed",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 9629000,
+          "printed": "MOHCD Preliminary Gap-2020 General Obligation Bond $9,629,000 Committed",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 3293000,
+          "printed": "MOHCD Preliminary Gap-Our City Our Home $3,293,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -18448,7 +19044,15 @@
       "status": "(2) Predevelopment Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan $3,000,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $39,000,000 Not Committed",
@@ -18478,7 +19082,15 @@
       "status": "(2) Predevelopment Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan $3,000,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $27,817,169 Not Committed",
@@ -18493,7 +19105,15 @@
       "status": "(2) Predevelopment Feasibility",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan $3,000,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $54,188,195 Not Committed",
@@ -18523,7 +19143,29 @@
       "status": "(3) Design with Entitlements Approved",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2225000,
+          "printed": "MOHCD Predevelopment Loan $2,225,000 Committed",
+          "includes": []
+        },
+        {
+          "kind": "acquisition",
+          "approved": null,
+          "dollars": 12775000,
+          "printed": "MOHCD Acquisition $12,775,000 Committed",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 4000000,
+          "printed": "MOHCD Preliminary Gap $4,000,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $46,323,201 Committed",
@@ -18538,7 +19180,22 @@
       "status": "(3) Design with Entitlements Approved",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan $3,000,000 Committed",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 28346291,
+          "printed": "MOHCD Final Gap $28,346,291 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $62,647,387 Not Committed",
@@ -18583,7 +19240,15 @@
       "status": "(3) Design with Entitlements Approved",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3500000,
+          "printed": "MOHCD Predevelopment Loan $3,500,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -18598,7 +19263,22 @@
       "status": "(3) Design with Entitlements Approved",
       "stage": "preConstruction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 1289611,
+          "printed": "MOHCD Predevelopment Loan-part of 2023 ENP NOFA award $1,289,611 Committed",
+          "includes": []
+        },
+        {
+          "kind": "acquisition",
+          "approved": null,
+          "dollars": 4061151,
+          "printed": "MOHCD Acquisition-1999 Hotel Tax Fund Site loan $4,061,151 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $13,874,972 Not Committed",
@@ -18613,7 +19293,27 @@
       "status": "(4) Site Work Permit Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4000000,
+          "printed": "MOHCD Predevelopment Loan-Original Prev $4,000,000 Committed",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 52360000,
+          "printed": "MOHCD Preliminary Gap $52,360,000 Committed",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "evaluation"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $73,652,720 Not Committed",
@@ -18628,7 +19328,22 @@
       "status": "(4) Site Work Permit Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "preliminaryGap",
+          "approved": null,
+          "dollars": 23750000,
+          "printed": "MOHCD Preliminary Gap-For CDLAC/TCAC Application $23,750,000 Committed",
+          "includes": []
+        },
+        {
+          "kind": "additionalGap",
+          "approved": null,
+          "dollars": 12947619,
+          "printed": "MOHCD Additional Gap-For CDLAC/TCAC Application $12,947,619 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity-.95 per credit $37,189,330 Not Committed",
@@ -18643,7 +19358,15 @@
       "status": "(4) Site Work Permit Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 2942275,
+          "printed": "MOHCD Final Gap $2,942,275 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -18658,7 +19381,15 @@
       "status": "(4) Site Work Permit Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 4000000,
+          "printed": "MOHCD Final Gap-CPMC Funds $4,000,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -18673,7 +19404,20 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 22577900,
+          "printed": "MOHCD Final Gap $22,577,900 Committed",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "rolledInRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $44,282,000 Committed",
@@ -18688,7 +19432,22 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4993516,
+          "printed": "MOHCD Predevelopment Loan $4,993,516 Committed",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 10963134,
+          "printed": "MOHCD Final Gap $10,963,134 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $45,303,503 Committed",
@@ -18703,7 +19462,22 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 6805088,
+          "printed": "MOHCD Final Gap-Housing Trust Fund $6,805,088 Committed",
+          "includes": []
+        },
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2349000,
+          "printed": "MOHCD Predevelopment Loan $2,349,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $24,400,800 Committed",
@@ -18763,7 +19537,34 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "additionalGap",
+          "approved": null,
+          "dollars": 8559766,
+          "printed": "MOHCD Additional Gap $8,559,766 Committed",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 4780239,
+          "printed": "MOHCD Final Gap-NPLH $4,780,239 Committed",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 21021228,
+          "printed": "MOHCD Final Gap $21,021,228 Committed",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "rolledInRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity-federal and state $27,045,557 Committed",
@@ -18778,7 +19579,20 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 59945686,
+          "printed": "MOHCD Final Gap $59,945,686 Committed",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "rolledInRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $72,425,323 Committed",
@@ -18793,7 +19607,15 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 5000000,
+          "printed": "MOHCD Final Gap $5,000,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $43,408,375 Committed",
@@ -18823,7 +19645,20 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 43633623,
+          "printed": "MOHCD Final Gap + 1.6M MOHCD AHP Bridge Loan at same terms (no $43,633,623 Committed",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "rolledInRule"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity-Raymond James Affordable Housing Investm $78,523,805 Committed",
@@ -18838,7 +19673,20 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 50495000,
+          "printed": "MOHCD Final Gap-Includes predev $50,495,000 Committed",
+          "includes": [
+            {
+              "kind": "predevelopment",
+              "known": "statement"
+            }
+          ]
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $61,999,922 Not Committed",
@@ -18883,7 +19731,22 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2206907,
+          "printed": "MOHCD Predevelopment Loan $2,206,907 Committed",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 17680000,
+          "printed": "MOHCD Final Gap $17,680,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -18913,7 +19776,15 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 59698646,
+          "printed": "MOHCD Final Gap $59,698,646 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $57,449,304 Committed",
@@ -18943,7 +19814,22 @@
       "status": "(6) Complete",
       "stage": "complete",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3474613,
+          "printed": "MOHCD Predevelopment Loan $3,474,613 Committed",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 19393102,
+          "printed": "MOHCD Final Gap $19,393,102 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -18988,7 +19874,15 @@
       "status": "(6) Complete",
       "stage": "complete",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 57000430,
+          "printed": "MOHCD Final Gap $57,000,430 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $62,379,905 Committed",
@@ -19003,7 +19897,15 @@
       "status": "(6) Complete",
       "stage": "complete",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 34813441,
+          "printed": "MOHCD Final Gap $34,813,441 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC Tax Credit Equity $34,874,934 Committed",
@@ -19018,7 +19920,22 @@
       "status": "(6) Complete",
       "stage": "complete",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2000000,
+          "printed": "MOHCD Predevelopment Loan $2,000,000 Committed",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 21684459,
+          "printed": "MOHCD Final Gap $21,684,459 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -19145,6 +20062,13 @@
           "approved": "2023-10-13",
           "dollars": 2500000,
           "printed": "MOHCD Predevelopment Loan $2,500,000 Committed; Predevelopment 10/13/2023",
+          "includes": []
+        },
+        {
+          "kind": "acquisition",
+          "approved": null,
+          "dollars": 5500000,
+          "printed": "MOHCD Acquisition $5,500,000 Committed",
           "includes": []
         }
       ],
@@ -19311,6 +20235,13 @@
               "known": "evaluation"
             }
           ]
+        },
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4000000,
+          "printed": "MOHCD Predevelopment Loan $4,000,000 Committed",
+          "includes": []
         }
       ],
       "spent": null,
@@ -19327,7 +20258,22 @@
       "status": "(4) Site Work Permit Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan $3,000,000 Committed",
+          "includes": []
+        },
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 28346291,
+          "printed": "MOHCD Final Gap $28,346,291 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC - Tax Credit Equity $62,647,387 Not Committed",
@@ -19342,7 +20288,15 @@
       "status": "(4) Site Work Permit Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 2942275,
+          "printed": "MOHCD Final Gap $2,942,275 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": null,
@@ -19363,6 +20317,13 @@
           "approved": "2024-03-15",
           "dollars": 10963134,
           "printed": "MOHCD Final Gap $10,963,134 Committed; Final Gap 3/15/2024",
+          "includes": []
+        },
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4993516,
+          "printed": "MOHCD Predevelopment Loan $4,993,516 Committed",
           "includes": []
         }
       ],
@@ -19387,6 +20348,13 @@
           "dollars": 42163787,
           "printed": "MOHCD Final Gap $42,163,787 Committed; Final Gap 9/26/2025",
           "includes": []
+        },
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan $3,000,000 Committed",
+          "includes": []
         }
       ],
       "spent": null,
@@ -19403,7 +20371,22 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 6805088,
+          "printed": "MOHCD Final Gap $6,805,088 Committed",
+          "includes": []
+        },
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2349000,
+          "printed": "MOHCD Predevelopment Loan $2,349,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC - Tax Credit Equity $24,400,800 Committed",
@@ -19602,7 +20585,22 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 1289611,
+          "printed": "MOHCD Predevelopment Loan $1,289,611 Committed",
+          "includes": []
+        },
+        {
+          "kind": "acquisition",
+          "approved": null,
+          "dollars": 4061151,
+          "printed": "MOHCD Acquisition $4,061,151 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC - Tax Credit Equity $13,874,972 Committed",
@@ -19827,6 +20825,13 @@
       "procurement": null,
       "loans": [
         {
+          "kind": "acquisition",
+          "approved": null,
+          "dollars": 23348500,
+          "printed": "MOHCD Acquisition $23,348,500 Committed",
+          "includes": []
+        },
+        {
           "kind": "predevelopment",
           "approved": "2026-05-15",
           "dollars": 651500,
@@ -19877,6 +20882,13 @@
           "approved": "2023-10-13",
           "dollars": 2500000,
           "printed": "MOHCD Predevelopment Loan $2,500,000 Committed; Predevelopment Loan 10/13/2023",
+          "includes": []
+        },
+        {
+          "kind": "acquisition",
+          "approved": null,
+          "dollars": 5500000,
+          "printed": "MOHCD Acquisition $5,500,000 Committed",
           "includes": []
         }
       ],
@@ -20007,6 +21019,13 @@
           "dollars": 40393905,
           "printed": "MOHCD Preliminary Gap $40,393,905 Committed; 2nd Update to Preliminary Gap Loan (in advance of CDLAC/TCAC) 5/15/2026",
           "includes": []
+        },
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 11487367,
+          "printed": "MOHCD Predevelopment Loan $11,487,367 Committed",
+          "includes": []
         }
       ],
       "spent": null,
@@ -20129,6 +21148,13 @@
           "dollars": 28403604,
           "printed": "MOHCD Preliminary Gap $28,403,604 Committed; Preliminary Gap for AHSC 5/16/2025",
           "includes": []
+        },
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4350238,
+          "printed": "MOHCD Predevelopment Loan $4,350,238 Committed",
+          "includes": []
         }
       ],
       "spent": null,
@@ -20146,6 +21172,13 @@
       "stage": "construction",
       "procurement": null,
       "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4000000,
+          "printed": "MOHCD Predevelopment Loan $4,000,000 Committed",
+          "includes": []
+        },
         {
           "kind": "preliminaryGap",
           "approved": "2026-04-17",
@@ -20226,6 +21259,13 @@
           "dollars": 42163787,
           "printed": "MOHCD Final Gap $42,163,787 Committed; Gap Approval 9/26/2025",
           "includes": []
+        },
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 3000000,
+          "printed": "MOHCD Predevelopment Loan $3,000,000 Committed",
+          "includes": []
         }
       ],
       "spent": null,
@@ -20242,7 +21282,22 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "finalGap",
+          "approved": null,
+          "dollars": 6805088,
+          "printed": "MOHCD Final Gap $6,805,088 Committed",
+          "includes": []
+        },
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 2349000,
+          "printed": "MOHCD Predevelopment Loan $2,349,000 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC - Tax Credit Equity $24,400,800 Committed",
@@ -20296,6 +21351,13 @@
       "stage": "construction",
       "procurement": null,
       "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 4000000,
+          "printed": "MOHCD Predevelopment Loan $4,000,000 Committed",
+          "includes": []
+        },
         {
           "kind": "preliminaryGap",
           "approved": "2025-01-24",
@@ -20404,7 +21466,22 @@
       "status": "(5) First Construction Document Issued",
       "stage": "construction",
       "procurement": null,
-      "loans": [],
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": null,
+          "dollars": 1289611,
+          "printed": "MOHCD Predevelopment Loan $1,289,611 Committed",
+          "includes": []
+        },
+        {
+          "kind": "acquisition",
+          "approved": null,
+          "dollars": 4061151,
+          "printed": "MOHCD Acquisition $4,061,151 Committed",
+          "includes": []
+        }
+      ],
       "spent": null,
       "applications": [],
       "bondStatus": "TCAC - Tax Credit Equity $13,874,972 Committed",
