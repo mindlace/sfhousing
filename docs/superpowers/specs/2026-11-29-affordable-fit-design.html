@@ -303,6 +303,7 @@ export function fitAffordable(
 export interface FundingRecord {
   /** Homes with a bond and credit award a year, 2018 to the dataset year. */
   awardedHomesPerYear: number;
+  /** The lowest and highest mean of any three years in a row of that window, in homes a year. */
   awardedHomesThreeYearRange: [number, number];
   /** Of projects awarded, the share that won on the first application. */
   firstTryShare: { awarded: number; first: number };
@@ -317,7 +318,7 @@ export interface FundingRecord {
 }</code></pre>
       <ul>
         <li>The record's fields are computed in the pipeline by <code>affordable-fit</code>, from the affordable records and the rounds file, in <code>pipeline/lib/fzp-cal/funding-record.ts</code>. <code>pipelineHomes</code> is the City's own count, from the report the funding data already cites.</li>
-        <li>The record check's one gated money line is homes with a bond and credit award a year against <code>awardedHomesThreeYearRange</code>.</li>
+        <li>The record check's one gated money line is homes with a bond and credit award a year, the mean of the run's first three whole calendar years, against <code>awardedHomesThreeYearRange</code>, a range of three-year means. Both are in homes a year, as the range the record carries today is made.</li>
         <li>It reports, each beside its record: the first-try share; the own share; the State money share; the pipeline at the third December; months from a site to construction for rows started in the window; days from award to construction against the State's deadline; and each round pool's dollars a year against its recorded yearly dollars.</li>
         <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
         <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
@@ -360,7 +361,7 @@ export interface FundingRecord {
       <h3>The record the checks read</h3>
       <ul>
         <li><code>pipeline/lib/fzp-cal/funding-record.ts</code> computes K1's fields from the records and the rounds file.</li>
-        <li><code>awardedHomesPerYear</code> is the homes of new buildings with an awarded bond and credit application, by the year of the award, averaged from 2018 to the dataset year. <code>awardedHomesThreeYearRange</code> is the lowest and highest sum over any three consecutive years of that window.</li>
+        <li><code>awardedHomesPerYear</code> is the homes of new buildings with an awarded bond and credit application, by the year of the award, averaged from 2018 to the dataset year. <code>awardedHomesThreeYearRange</code> is the lowest and highest mean of any three consecutive years of that window, in homes a year, made as <code>pipeline/lib/fzp-cal/ctcac.ts</code> makes the range the record carries today.</li>
         <li><code>firstTryShare</code>, <code>ownShare</code> and <code>stateMoneyShare</code> are counts over the same awards. State housing money is an awarded application to any State programme but the State's tax credits, an <code>other:</code> one included.</li>
         <li><code>pipelineHomes</code> is the City's own count from the funding data's roster entry, with its date.</li>
         <li><code>monthsSiteToConstruction</code> is the tenth and ninetieth percentile of months from <code>acquired</code> to <code>constructionStart</code>.</li>
