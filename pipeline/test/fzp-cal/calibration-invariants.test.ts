@@ -28,6 +28,7 @@ import {
 import { parseMarketFile } from '../../enrichment/market-schema';
 import { parseFundingFile } from '../../enrichment/funding-schema';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
+import { AFFORDABLE_ROWS } from '../fixtures/mini/affordable-raw';
 import { CCCI_CSV } from '../fixtures/mini/ccci-raw';
 import { annualCostIndex } from '../../sources/dgs';
 import { checkDataset, type InvariantResult } from '../../steps/check';
@@ -138,7 +139,8 @@ describe('calibration invariants on fixture-0', () => {
       'sc.revision.carried-excluded': [0, 8],
       // finance-data spec 4.6: the mini MOHCD page's two rows used hold 8 affordable homes, 1
       // with no income band.
-      'sc.funding.ami-undeclared': [1, 8]
+      // D1's four rows (affordable-raw.ts) carry all their homes as ami_undeclared.
+      'sc.funding.ami-undeclared': [335, 342]
     };
     expect(Object.keys(rules).sort()).toEqual(
       QUALITY_RULES.filter((r) => r.id.startsWith('sc.'))
@@ -453,7 +455,7 @@ describe('calibration invariants on fixture-0', () => {
           path: MARKET_JSON
         },
         funding: parseFundingFile(JSON.parse(readFileSync(FUNDING_JSON, 'utf8')), FUNDING_JSON),
-        mohcd: MOHCD_RAW,
+        mohcd: [...MOHCD_RAW, ...AFFORDABLE_ROWS],
         costIndex: annualCostIndex(CCCI_CSV),
         // The car step's model as the build wrote it (the mini city has a Census population).
         cars: { model: (JSON.parse(json) as Calibration).cars ?? null, report: [] },

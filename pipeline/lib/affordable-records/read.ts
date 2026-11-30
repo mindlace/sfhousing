@@ -8,9 +8,9 @@ import { dirname, join, resolve } from 'node:path';
 import type { InFlightProject } from '../../../src/lib/timelapse/projects';
 import { parseMohcdReports, type MohcdReportEntry } from '../../enrichment/mohcd-reports-schema';
 import type { MultiphaseFile } from '../../enrichment/schema';
-import { readRows } from '../../steps/projects';
 import { BuildError } from '../build-error';
 import type { Lock } from '../lock';
+import { readRows } from '../raw-rows';
 import { PIPELINE_SOURCE, PORTFOLIO_SOURCE } from './city-lists';
 import type { AffordableRaw, AffordableRecord } from './types';
 

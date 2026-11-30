@@ -362,25 +362,40 @@ describe('largestRemainder and median', () => {
 describe('buildPhases: enriched', () => {
   it('M9: remaining phases in file order, built phase excluded, scale 1', () => {
     const f = mini();
+    // The phases as they were before D1: Phase A remaining (not separate for
+    // AFF:FIXTURE-AFF-PHASE), Phase B not marked affordable.
+    const entry = {
+      ...f.projects[0],
+      phases: f.projects[0].phases.map(({ separateRef: _ref, affordable: _aff, ...ph }) =>
+        ph.name === 'Phase A' ? { ...ph, status: 'remaining' as const } : ph
+      )
+    };
     const out = buildPhases(
       ctx({
-        entry: f.projects[0],
+        entry,
         daParcels: ['3512014', '3512002', '3512007'],
         excluded: new Set(['3512007'])
       })
     );
     expect(out.mode).toBe('enriched');
-    // D1: Phase A is separate for AFF:FIXTURE-AFF-PHASE; unnetted here, Phase B holds R.
     expect(out.phases).toEqual([
       {
-        units: 300,
+        units: 120,
+        parcelIds: ['3512014'],
+        plannedPermitFiled: null,
+        source: M9_SOURCE,
+        stories: null,
+        storiesTier: null,
+        maxStories: null
+      },
+      {
+        units: 180,
         parcelIds: ['3512002'],
         plannedPermitFiled: d('2027-03-01'),
         source: M9_SOURCE,
         stories: 6,
         storiesTier: 1,
-        maxStories: 10,
-        affordable: true
+        maxStories: 10
       }
     ]);
     expect(Object.keys(out.phases![0])).toEqual([
@@ -390,8 +405,7 @@ describe('buildPhases: enriched', () => {
       'source',
       'stories',
       'storiesTier',
-      'maxStories',
-      'affordable'
+      'maxStories'
     ]);
     expect(out.scale).toBe(1);
     expect(out.merged).toBe(0);

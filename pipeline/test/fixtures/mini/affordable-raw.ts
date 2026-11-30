@@ -11,7 +11,10 @@
  * | FIXTURE-AFF-OWN    | 007 (free)              | a sponsor's own: a new AFF: project                    |
  * | FIXTURE-AFF-PHASE  | 014 (Phase A, separate) | the Fixture Shipyard's affordable phase: a new AFF:    |
  *
- * Every row carries all its homes as `ami_undeclared`.
+ * Every row carries all its homes as `ami_undeclared`. WAIT's homes are its project's 24; AWARD keeps
+ * the 140 its State application CA-25-601 has in the mini workbook and rounds file, so it does not
+ * agree with the 40 units of the project on lot 013 it joins (the one in-flight project whose lot
+ * was free for it); a joined project keeps its own units (D1).
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -65,7 +68,7 @@ export const AFFORDABLE_ROWS: RawRow[] = [
   row({
     id: 'FIXTURE-AFF-WAIT',
     name: 'Fixture Wait',
-    homes: 60,
+    homes: 24,
     lot: '008',
     address: '800 Fixture St',
     stage: '(2) Predevelopment',

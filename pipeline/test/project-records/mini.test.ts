@@ -322,7 +322,8 @@ describe('mini project records: per-project values (spec 4.9 table)', () => {
       parcelIds: ['3512002', '3512014'],
       existingUnits: 43
     });
-    // D1: Phase A is separate for AFF:FIXTURE-AFF-PHASE; with no records merged, Phase B holds R.
+    // D1: Phase A is separate for AFF:FIXTURE-AFF-PHASE. With no records merged nothing nets it and
+    // Phase B holds R; the build merges the records and writes Phase B at 130.
     expect(p.phases).toEqual([
       {
         units: 300,

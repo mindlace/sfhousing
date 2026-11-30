@@ -18,11 +18,15 @@ import { deriveProjects, serializeProjects } from '../../project-records/derive'
 import { checkV21, checkV22, checkV23, checkV24 } from '../../project-records/invariants';
 import { FIXTURE_PROFILE } from '../../config';
 import type { Lock } from '../../lib/lock';
+import { parseRoundsFile } from '../../enrichment/rounds-schema';
 import { miniAffordableRaw } from '../fixtures/mini/affordable-raw';
 import { MINI_ASOF, miniProjectInput } from '../fixtures/mini/projects-raw';
 
 const MINI_LOCK = fileURLToPath(new URL('../fixtures/mini/sources.lock.json', import.meta.url));
 const MINI_RAW = fileURLToPath(new URL('../fixtures/mini/raw', import.meta.url));
+const MINI_ROUNDS = fileURLToPath(
+  new URL('../fixtures/mini/enrichment/rounds.json', import.meta.url)
+);
 
 function miniD1() {
   const derived = deriveProjects(miniProjectInput());
@@ -105,7 +109,8 @@ describe('D1 on the mini fixture', () => {
     expect(master).not.toHaveProperty('affordable');
     expect(master.phases).toHaveLength(1);
     // Phase A is separate; Phase B keeps the master's homes less the two AFF: projects on its DA
-    // land (Phase A's record and the sponsor's own on Phase C's lot 007).
+    // land: Phase A's record, and the sponsor's own, an artifact of the fixture's only free lot
+    // (007, Phase C's built DA lot, which the netting rule counts as DA land).
     expect(master.phases![0]).toMatchObject({
       parcelIds: ['3512002'],
       units: 130,
@@ -122,12 +127,110 @@ describe('D1 on the mini fixture', () => {
     expect(() => parseProjectsFile(merged.file, { asOf: MINI_ASOF })).not.toThrow();
   });
 
+  it('loads, leaves out with no lot, or leaves out as complete, each record by id', () => {
+    const { records, merged } = miniD1();
+    const ps = merged.file.projects;
+    const loaded = {
+      'AFF:FIXTURE-AFF-WAIT': 'PRJ:2026-000012PRJ',
+      'AFF:FIXTURE-AFF-AWARD': 'PRJ:2026-000002PRJ',
+      'AFF:FIXTURE-AFF-OWN': 'AFF:FIXTURE-AFF-OWN',
+      'AFF:FIXTURE-AFF-PHASE': 'AFF:FIXTURE-AFF-PHASE'
+    };
+    for (const [record, project] of Object.entries(loaded)) {
+      expect(byId(ps, project).affordable, record).toBeDefined();
+    }
+    expect(
+      ps
+        .filter((p) => p.affordable !== undefined)
+        .map((p) => p.id)
+        .sort()
+    ).toEqual(Object.values(loaded).sort());
+    const noLot = merged.warnings
+      .filter((w) => w.includes('no lot resolves to a parcel; not loaded'))
+      .map((w) => w.slice(0, w.indexOf(':', 4)));
+    expect(noLot).toEqual([
+      'AFF:CA-2023-501',
+      'AFF:CA-2025-701',
+      'AFF:FIXTURE-MOHCD-1',
+      'AFF:FIXTURE-MOHCD-2'
+    ]);
+    expect(
+      records
+        .filter((r) => r.status === 'complete')
+        .map((r) => r.id)
+        .sort()
+    ).toEqual([
+      'AFF:CA-2021-201',
+      'AFF:CA-2022-301',
+      'AFF:CA-2022-302',
+      'AFF:CA-2022-401',
+      'AFF:CA-2022-403',
+      'AFF:CA-2023-050'
+    ]);
+  });
+
+  it('gives every record round the mini rounds file holds, or one before its first round', () => {
+    const { records } = miniD1();
+    const rounds = parseRoundsFile(JSON.parse(readFileSync(MINI_ROUNDS, 'utf8')), MINI_ROUNDS);
+    const held = new Set(rounds.programmes.flatMap((p) => p.rounds.map((r) => r.id)));
+    const firstYear = new Map(
+      rounds.programmes
+        .filter((p) => p.rounds.length > 0)
+        .map((p) => [
+          p.id,
+          Math.min(...p.rounds.map((r) => Number(r.id.slice(p.id.length + 1, p.id.length + 5))))
+        ])
+    );
+    const outside: string[] = [];
+    for (const r of records) {
+      for (const a of r.applications) {
+        if (a.programme.startsWith('other:')) continue;
+        const m = /^(.*)-(\d{4})-r\d+$/.exec(a.round);
+        expect(m, `${r.id} ${a.round}`).not.toBeNull();
+        const [, programme, year] = m!;
+        if (held.has(a.round) || Number(year) < (firstYear.get(programme) ?? Infinity)) continue;
+        outside.push(`${r.id} ${a.round}`);
+      }
+    }
+    expect(outside).toEqual([]);
+  });
+
+  it('counts the merged projects in the report: its in-flight units are the file units', () => {
+    const { merged } = miniD1();
+    const ps = merged.file.projects;
+    expect(merged.counts['projects.inFlight']).toBe(ps.length);
+    expect(merged.counts['projects.inFlightUnits']).toBe(ps.reduce((n, p) => n + p.units, 0));
+    const byStage = (stage: string) => ps.filter((p) => p.stage === stage).length;
+    expect(merged.counts['projects.byStage.entitled']).toBe(byStage('entitled'));
+    expect(merged.counts['projects.byStage.preApplication']).toBe(byStage('preApplication'));
+    expect(merged.counts['projects.byPathway.streamlined']).toBe(
+      ps.filter((p) => p.pathway === 'streamlined').length
+    );
+    expect(merged.counts['projects.stories.null']).toBe(
+      ps.filter((p) => p.storiesTier === null).length
+    );
+  });
+
+  it('fails when a separate phase cites a record that nets no master, naming phase and master', () => {
+    const { records, spent } = miniD1();
+    const without = records.filter((r) => r.id !== 'AFF:FIXTURE-AFF-PHASE');
+    expect(() =>
+      deriveProjects(miniProjectInput(), {
+        affordable: {
+          records: without,
+          spent,
+          separateRecords: separateRecordsOf(miniProjectInput().multiphase)
+        }
+      })
+    ).toThrow(/Phase A.*AFF:FIXTURE-AFF-PHASE.*CASE:2007\.0001PRX/);
+  });
+
   it('nets the record from the master: its homes and the lot existing homes count once', () => {
     const { merged } = miniD1();
     const ps = merged.file.projects;
     const master = byId(ps, 'CASE:2007.0001PRX');
-    // Planning's 300 homes: 120 on the phase's record, 50 on the sponsor's own on DA lot 007, the
-    // rest on the master's remaining phase.
+    // 120 netted by the phase's record; 50 by the sponsor's own, an artifact of the fixture's only
+    // free lot (007 is DA land of the Shipyard), not a split of Planning's 300 homes.
     expect(merged.counts['multiphase.netted.2007.0001PRX']).toBe(170);
     expect(master.units).toBe(130);
     const own = byId(ps, 'AFF:FIXTURE-AFF-OWN');
@@ -213,8 +316,9 @@ describe('deriveProjects with no affordable records', () => {
   });
 
   it('is unchanged by an empty record set but for the merge counts', () => {
-    const none = deriveProjects(miniProjectInput());
-    const empty = deriveProjects(miniProjectInput(), {
+    // Before D1's phase: with Phase A separate, an empty set fails (no record nets the phase).
+    const none = deriveProjects(beforeD1());
+    const empty = deriveProjects(beforeD1(), {
       affordable: { records: [], spent: new Map(), separateRecords: new Set() }
     });
     expect(serializeProjects(empty.file)).toBe(serializeProjects(none.file));

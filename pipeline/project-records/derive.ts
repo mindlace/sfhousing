@@ -35,6 +35,7 @@ import {
   phaseMasters,
   projectQuality,
   qualityRulesOf,
+  AffordableMergeError,
   mergeAffordableProjects,
   newAffordableProjects,
   shareExisting,
@@ -65,7 +66,8 @@ import {
 } from './inflight';
 import type { V2xInputs } from './invariants';
 import { isSplitPart, linkProjects } from './link';
-import { checkMultiphaseFile, netMasters, type Netting } from './multiphase';
+import { checkMultiphaseFile, netMasters, recordPhases, type Netting } from './multiphase';
+import { BuildError } from '../lib/build-error';
 import type { AffordableRecord } from '../lib/affordable-records/types';
 import { linkNoDateRows, rowKey } from './nodate';
 import { resolveParcels } from './parcels';
@@ -1826,6 +1828,23 @@ export function deriveProjects(
     const caseNo = a.proj.pipelineRows[0].caseNo as string;
     warnings.push(...descendantWarnings(caseNo, da, holders, new Set(netting[k].by)));
   });
+  // D1: a phase marked separate for an affordable record is netted by that record's project; one
+  // whose record nets nothing would leave its homes on the master's remaining phases.
+  if (opts.affordable !== undefined) {
+    const byCase = new Map(input.multiphase.projects.map((e) => [e.caseNo, e]));
+    masters.forEach(({ a }, k) => {
+      const entry = byCase.get(a.proj.pipelineRows[0].caseNo as string);
+      const by = new Set(netting[k].by);
+      for (const ph of recordPhases(entry ?? null)) {
+        const id = ph.separateRef!.id;
+        if (by.has(id)) continue;
+        throw new AffordableMergeError(
+          `${a.proj.id} phase '${ph.name}' is separate for ${id}, which nets no project from ` +
+            `${a.proj.id}: the record does not load as an AFF: project on its land`
+        );
+      }
+    });
+  }
   const nettedR = new Map(netting.map((n) => [n.id, n.after]));
   const nettedOut = new Set<string>();
   masters.forEach(({ a }, k) => {
@@ -1980,18 +1999,25 @@ export function deriveProjects(
       separateRecords,
       masterParcels
     });
-    const made = merged.projects
-      .filter((p) => p.affordable !== undefined && !projects.some((q) => q.id === p.id))
-      .map((p) => p.id);
+    const before = new Set(projects.map((p) => p.id));
+    const made = merged.projects.filter((p) => !before.has(p.id));
     const netted = newAffordable.map((p) => p.id);
-    if (made.join() !== netted.join()) {
-      throw new Error(
-        `D1: new AFF: projects ${made.join()} are not those netted (${netted.join()})`
+    if (made.map((p) => p.id).join() !== netted.join()) {
+      throw new BuildError(
+        `D1: new AFF: projects ${made.map((p) => p.id).join()} are not those netted (${netted.join()})`
       );
     }
     projects.splice(0, projects.length, ...merged.projects);
     warnings.push(...merged.warnings);
     Object.assign(counts, merged.counts);
+    // The report's in-flight counts, the new AFF: projects among them.
+    for (const p of made) {
+      counts['projects.inFlight']++;
+      counts['projects.inFlightUnits'] += p.units;
+      counts[`projects.byPathway.${p.pathway}`]++;
+      counts[`projects.byStage.${p.stage}`]++;
+      counts[`projects.stories.${p.storiesTier === null ? 'null' : `tier${p.storiesTier}`}`]++;
+    }
   }
   const shared = shareExisting(
     projects,

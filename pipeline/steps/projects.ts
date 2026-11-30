@@ -21,8 +21,8 @@ import type { RefileReview } from '../enrichment/refiles-schema';
 import { parseMultiphase, type MultiphaseFile } from '../enrichment/schema';
 import { BuildError } from '../lib/build-error';
 import { openDuck, type Duck } from '../lib/duck';
-import { rawPath, type Lock } from '../lib/lock';
-import type { DatasfId } from '../sources/datasf';
+import type { Lock } from '../lib/lock';
+import { readRows } from '../lib/raw-rows';
 import {
   deriveProjects,
   serializeHistories,
@@ -103,24 +103,8 @@ export const PERMITS_COLUMNS: readonly [keyof PermitOut, string][] = [
 
 const sqlStr = (s: string) => `'${s.replaceAll("'", "''")}'`;
 
-/** Every page of a project source, concatenated in lock order; each page is a JSON row array. */
-export function readRows(lock: Lock, rawDir: string, byName: boolean, id: DatasfId): RawRow[] {
-  const entry = lock.sources.find((s) => s.id === id);
-  if (!entry) throw new BuildError(`lock has no entry for ${id}`);
-  const rows: RawRow[] = [];
-  for (const f of entry.files) {
-    const p = rawPath(rawDir, f, byName);
-    let page: unknown;
-    try {
-      page = JSON.parse(readFileSync(p, 'utf8'));
-    } catch (e) {
-      throw new BuildError(`${id}: ${f.name} is not readable JSON: ${(e as Error).message}`);
-    }
-    if (!Array.isArray(page)) throw new BuildError(`${id}: ${f.name} is not a JSON array`);
-    rows.push(...(page as RawRow[]));
-  }
-  return rows;
-}
+/** Re-exported from its lib module, where readers outside this step import it. */
+export { readRows };
 
 function readMultiphase(path: string): MultiphaseFile {
   try {
@@ -351,9 +335,11 @@ export async function writeProjectRecords(o: {
       separateRecords
     };
   };
+  // Built once: the rerun merges the same records, so V23 checks the merged derivation.
+  const records = affordable();
   const derive = (counts: Record<string, number>): DeriveResult => {
     try {
-      return deriveProjects(input(), { counts, refileReviews, affordable: affordable() });
+      return deriveProjects(input(), { counts, refileReviews, affordable: records });
     } catch (e) {
       if (e instanceof AffordableMergeError || e instanceof AffordableDatasetError) {
         throw new BuildError(e.message);
@@ -362,8 +348,7 @@ export async function writeProjectRecords(o: {
     }
   };
   const r = derive(o.counts);
-  // V23 rerun identity, the records built again. T14 rows are keyed per counts object, so the
-  // rerun gets its own.
+  // V23 rerun identity. T14 rows are keyed per counts object, so the rerun gets its own.
   const identical = bytesOf(r, asOf) === bytesOf(derive({}), asOf);
 
   const projectsFile = join(o.outDir, PROJECTS_JSON);

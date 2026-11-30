@@ -2,6 +2,176 @@
   "schema": 1,
   "entries": [
     {
+      "application": "CA-21-201",
+      "meeting": "2021-06-01",
+      "project": "Fixture project CA-21-201",
+      "address": null,
+      "homes": 90,
+      "credit": "4%",
+      "round": 1,
+      "roundPrinted": "2021 First Round",
+      "file": "fixture/staff-CA-21-201.pdf",
+      "url": "https://example.invalid/staff-CA-21-201.pdf",
+      "retrieved": "2026-10-01",
+      "page": 2,
+      "construction": [
+        {
+          "name": "Fixture Bank construction loan",
+          "dollars": 45000000,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "MOHCD",
+          "dollars": 18000000,
+          "note": null
+        },
+        {
+          "name": "Tax credit equity",
+          "dollars": 22500000,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-22-301",
+      "meeting": "2022-05-02",
+      "project": "Fixture project CA-22-301",
+      "address": null,
+      "homes": 100,
+      "credit": "4%",
+      "round": 1,
+      "roundPrinted": "2022 First Round",
+      "file": "fixture/staff-CA-22-301.pdf",
+      "url": "https://example.invalid/staff-CA-22-301.pdf",
+      "retrieved": "2026-10-01",
+      "page": 2,
+      "construction": [
+        {
+          "name": "Fixture Bank construction loan",
+          "dollars": 50000000,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "MOHCD",
+          "dollars": 20000000,
+          "note": null
+        },
+        {
+          "name": "Tax credit equity",
+          "dollars": 25000000,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-22-302",
+      "meeting": "2022-05-02",
+      "project": "Fixture project CA-22-302",
+      "address": null,
+      "homes": 75,
+      "credit": "4%",
+      "round": 1,
+      "roundPrinted": "2022 First Round",
+      "file": "fixture/staff-CA-22-302.pdf",
+      "url": "https://example.invalid/staff-CA-22-302.pdf",
+      "retrieved": "2026-10-01",
+      "page": 2,
+      "construction": [
+        {
+          "name": "Fixture Bank construction loan",
+          "dollars": 37500000,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "MOHCD",
+          "dollars": 15000000,
+          "note": null
+        },
+        {
+          "name": "Tax credit equity",
+          "dollars": 18750000,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-22-401",
+      "meeting": "2022-09-01",
+      "project": "Fixture project CA-22-401",
+      "address": null,
+      "homes": 110,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2022 Second Round",
+      "file": "fixture/staff-CA-22-401.pdf",
+      "url": "https://example.invalid/staff-CA-22-401.pdf",
+      "retrieved": "2026-10-01",
+      "page": 2,
+      "construction": [
+        {
+          "name": "Fixture Bank construction loan",
+          "dollars": 55000000,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "MOHCD",
+          "dollars": 22000000,
+          "note": null
+        },
+        {
+          "name": "Tax credit equity",
+          "dollars": 27500000,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
+      "application": "CA-22-403",
+      "meeting": "2022-09-01",
+      "project": "Fixture project CA-22-403",
+      "address": null,
+      "homes": 75,
+      "credit": "4%",
+      "round": 2,
+      "roundPrinted": "2022 Second Round",
+      "file": "fixture/staff-CA-22-403.pdf",
+      "url": "https://example.invalid/staff-CA-22-403.pdf",
+      "retrieved": "2026-10-01",
+      "page": 2,
+      "construction": [
+        {
+          "name": "Fixture Bank construction loan",
+          "dollars": 37500000,
+          "note": null
+        }
+      ],
+      "permanent": [
+        {
+          "name": "MOHCD",
+          "dollars": 15000000,
+          "note": null
+        },
+        {
+          "name": "Tax credit equity",
+          "dollars": 18750000,
+          "note": null
+        }
+      ],
+      "cityLease": null
+    },
+    {
       "application": "CA-23-501",
       "meeting": "2023-05-01",
       "project": "Fixture project CA-23-501",
