@@ -54,7 +54,15 @@ const designReport = (): AffordableRecordsReport => ({
       page: 3,
       printed: 'MHP (2022 SuperNOFA)'
     }
-  ]
+  ],
+  joinedHomes: [
+    { record: 'AFF:2019-002', homes: 74, project: 'PRJ:2019-000123PRJ', projectHomes: 26 }
+  ],
+  rowsSetAside: {
+    rows: [{ record: 'AFF:2025-001', standing: 'AFF:2016-133', homes: 314 }],
+    buildings: 56,
+    homes: 6765
+  }
 });
 
 describe('affordableRecordsReport', () => {
@@ -66,7 +74,9 @@ describe('affordableRecordsReport', () => {
       withLot: 46,
       multiPhaseRows: 40,
       multiPhaseSites: 14,
-      noCityCapital: 9
+      noCityCapital: 9,
+      buildings: 56,
+      buildingHomes: 6765
     });
   });
 
@@ -189,6 +199,33 @@ describe('affordableRecordsReport', () => {
     r.plannedApplications = [];
     expect(affordableRecordsReport(r, fixture)).toContain(
       'Planned applications, no list bears out: none'
+    );
+  });
+
+  it("prints each joined record's homes beside its project's, or none", () => {
+    expect(affordableRecordsReport(designReport(), fixture)).toContain(
+      "Joined records' homes beside their projects': AFF:2019-002 74, PRJ:2019-000123PRJ 26"
+    );
+    const r = designReport();
+    r.joinedHomes = [];
+    expect(affordableRecordsReport(r, fixture)).toContain(
+      "Joined records' homes beside their projects': none"
+    );
+  });
+
+  it('prints the rows set aside as one building with another, and the buildings beside the design', () => {
+    const lines = affordableRecordsReport(designReport(), live);
+    expect(lines).toContain(
+      'City list rows set aside as one building with another: AFF:2025-001 as AFF:2016-133 (314 homes)'
+    );
+    expect(lines).toContain('Buildings: 56 (design 56), 6,765 homes (design 6,765)');
+    const r = designReport();
+    r.rowsSetAside = { rows: [], buildings: 57, homes: 7079 };
+    expect(affordableRecordsReport(r, live)).toEqual(
+      expect.arrayContaining([
+        'City list rows set aside as one building with another: none',
+        'Buildings: 57 (design 56; differs, a question for the operator), 7,079 homes (design 6,765; differs, a question for the operator)'
+      ])
     );
   });
 });

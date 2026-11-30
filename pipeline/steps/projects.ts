@@ -40,6 +40,8 @@ import {
   cityListDay,
   isFixtureEnrichment,
   readAffordableRaw,
+  linkedToNoneOf,
+  partOfLinks,
   separateRecordsOf,
   spentByRecord
 } from '../lib/affordable-records/read';
@@ -334,7 +336,9 @@ export async function writeProjectRecords(o: {
     return {
       records,
       spent: spentByRecord(records, affordableRaw.mohcdReports),
-      separateRecords
+      separateRecords,
+      linkedToNone: linkedToNoneOf(affordableRaw.links),
+      partOf: partOfLinks(affordableRaw.links)
     };
   };
   // Built once: the rerun merges the same records, so V23 checks the merged derivation.

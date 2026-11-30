@@ -582,6 +582,45 @@ describe('affordable-links schema', () => {
     const live = JSON.parse(readFileSync('pipeline/enrichment/affordable-links.json', 'utf8'));
     expect(parseAffordableLinks(live, L)).toEqual(live);
   });
+  it('accepts project:none as the second id of a record, and refuses it elsewhere', () => {
+    const none = {
+      a: 'AFF:2008-001',
+      b: 'project:none',
+      reason: 'Block 48: neither 969 Oakdale permit'
+    };
+    expect(parseAffordableLinks({ schema: 1, links: [none] }, L).links).toEqual([none]);
+    fails(
+      () =>
+        parseAffordableLinks(
+          { schema: 1, links: [{ ...none, a: 'project:none', b: 'AFF:2008-001' }] },
+          L
+        ),
+      /links\[0\]/,
+      /project:none/
+    );
+    fails(
+      () => parseAffordableLinks({ schema: 1, links: [{ ...none, a: 'state:CA-24-653' }] }, L),
+      /links\[0\]/,
+      /project:none/
+    );
+    fails(
+      () => parseAffordableLinks({ schema: 1, links: [{ ...none, b: 'project:' }] }, L),
+      /links\[0\]\.b/
+    );
+  });
+  it('accepts part:<project id> as the second id of a record, and refuses it elsewhere or bare', () => {
+    const part = { a: 'AFF:2016-133', b: 'part:PRJ:2019-021884PRJ', reason: '99 of 513 homes' };
+    expect(parseAffordableLinks({ schema: 1, links: [part] }, L).links).toEqual([part]);
+    fails(
+      () => parseAffordableLinks({ schema: 1, links: [{ ...part, a: part.b, b: part.a }] }, L),
+      /links\[0\]/,
+      /part:/
+    );
+    fails(
+      () => parseAffordableLinks({ schema: 1, links: [{ ...part, b: 'part:' }] }, L),
+      /links\[0\]\.b/
+    );
+  });
   it('refuses a link with no reason', () => {
     fails(
       () => parseAffordableLinks({ schema: 1, links: [{ ...link, reason: '' }] }, L),

@@ -60,4 +60,23 @@ describe('D1 in the mini golden', () => {
     expect(masters.length).toBeGreaterThan(0);
     for (const m of masters) expect(m.affordable ?? null).toBeNull();
   });
+
+  it("prints the records on a master's phase as the projects step counts them (final review I3)", () => {
+    const md = readFileSync(
+      fileURLToPath(
+        new URL('../fixtures/mini/golden/derived/calibration-report.md', import.meta.url)
+      ),
+      'utf8'
+    );
+    const report = JSON.parse(
+      readFileSync(
+        fileURLToPath(new URL('../fixtures/mini/golden/report.json', import.meta.url)),
+        'utf8'
+      )
+    ) as { counts: Record<string, number> };
+    const printed = /^Records on a master's phase: (\d+)$/m.exec(md);
+    expect(printed).not.toBeNull();
+    expect(Number(printed![1])).toBe(report.counts['projects.affordable.onPhase']);
+    expect(report.counts['projects.affordable.onPhase']).toBeGreaterThan(0);
+  });
 });
