@@ -140,6 +140,7 @@ function reportInput(o: {
   const { model, stages } = fitAffordableAndStages(records, spells, file, ctx);
   return {
     records,
+    setAside: { records: 0, homes: 0 },
     recordsReport: EMPTY_REPORT,
     spells,
     file,
@@ -250,6 +251,14 @@ describe('the calibration report with the affordable records and the rounds', ()
 });
 
 describe('affordableFitReport', () => {
+  it('prints the records set aside as not new construction, with their homes, first', () => {
+    const lines = affordableFitReport({
+      ...reportInput({}),
+      setAside: { records: 4, homes: 1234 }
+    });
+    expect(lines[0]).toBe('- records set aside, not new construction: 4, 1234 homes');
+  });
+
   it('prints by stage the cohort spells on each pathway, and a stage under 30 as absent', () => {
     const lines = affordableFitReport(reportInput({ spells: run(29, 'filed', 'streamlined') }));
     expect(lines.join('\n')).toMatch(

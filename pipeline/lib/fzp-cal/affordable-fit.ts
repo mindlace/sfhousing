@@ -857,7 +857,10 @@ export interface ConstructionWeightCheck {
 
 /** What section 23 of the calibration report prints, and section 22 reads (the rounds). */
 export interface AffordableFitReportInput {
+  /** the new-construction records, the only ones the fit, the site draw and K1's fields read */
   records: AffordableRecord[];
+  /** the records set aside before the fit as not new construction, and their homes */
+  setAside: { records: number; homes: number };
   recordsReport: AffordableRecordsReport;
   /** the cohort's spells, the ones the model's tables are fitted on */
   spells: Spell[];
@@ -1099,6 +1102,8 @@ export function affordableFitReport(x: AffordableFitReportInput): string[] {
   const years = m.yearsToConstruction;
   const own = m.own;
   return [
+    `- records set aside, not new construction: ${x.setAside.records}, ${num(x.setAside.homes)} homes`,
+    '',
     ...stageLines(x),
     '',
     ...constructionLines(x.construction),
