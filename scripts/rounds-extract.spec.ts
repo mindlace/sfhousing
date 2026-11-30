@@ -96,6 +96,8 @@ describe('stateNumberOf', () => {
     expect(stateNumberOf('22-570')).toBe('CA-22-570');
     expect(stateNumberOf(' CA21-537 ')).toBe('CA-21-537');
     expect(stateNumberOf('CA-21-760')).toBe('CA-21-760');
+    expect(stateNumberOf('CA-2021-760')).toBe('CA-21-760');
+    expect(stateNumberOf('Total: 129')).toBeNull();
     expect(stateNumberOf('Total')).toBeNull();
   });
 });
@@ -227,6 +229,30 @@ describe('roundOf', () => {
     ).toThrow(/CA-21-999.*not on the applicant list/);
   });
 
+  it('throws on number-column text that is no application number, naming sheet, row and text', () => {
+    const footer = makeXlsx({
+      Applicants: [...APPLICANTS, ['Total: 129', null, null, null, null]]
+    });
+    expect(() => roundOf(base(null), reader({ ...files, 'app.xlsx': footer }))).toThrow(
+      'federal-tax-credits-2021-r3: applicant list, sheet "Applicants", row 7: "Total: 129" is no application number'
+    );
+  });
+
+  it("keeps a number of the source's declared form as printed", () => {
+    const sheet = makeXlsx({
+      Applicants: [HEAD, ['SGC-24-7', 'Hill Homes', 'San Francisco', 80, 'Yes']]
+    });
+    const src = {
+      ...base({ kind: 'column', file: 'app.xlsx', sheet: 'Applicants', column: 'AWARD' } as const),
+      numberForm: /^SGC-\d{2}-\d+$/
+    };
+    const r = roundOf(src, reader({ 'app.xlsx': sheet }));
+    expect(r.sanFrancisco.map((x) => [x.application, x.awarded])).toEqual([['SGC-24-7', true]]);
+    expect(() => roundOf({ ...src, numberForm: undefined }, reader({ 'app.xlsx': sheet }))).toThrow(
+      /"SGC-24-7" is no application number/
+    );
+  });
+
   it('throws on a column the list does not have', () => {
     expect(() => roundOf({ ...base(null), homes: 'UNITS' }, reader(files))).toThrow(/UNITS/);
   });
@@ -256,9 +282,10 @@ describe('correctRound', () => {
     ]);
   });
 
-  it('names a correction the list as read already agrees with', () => {
-    const { lines } = correctRound(read, [{ ...fix, application: 'CA-21-701', awarded: false }]);
-    expect(lines[0]).toMatch(/CA-21-701.*not awarded.*the list as read agrees/);
+  it('throws on a correction the list as read already agrees with', () => {
+    expect(() =>
+      correctRound(read, [{ ...fix, application: 'CA-21-701', awarded: false }])
+    ).toThrow(/CA-21-701.*already says not awarded; drop the correction/);
   });
 
   it('throws on a correction naming no row of the round', () => {

@@ -231,7 +231,8 @@ describe('roundsReport', () => {
       /read from the held sheet[^\n]*\n {2}- federal-tax-credits-2023-r1: no final list on the page/
     );
     const actual = roundsReport(f, m, live, none).join('\n');
-    if (NO_FINAL_LIST.length === 0) expect(actual).toMatch(/read from the held sheet[^\n]*: none/);
+    expect(NO_FINAL_LIST).toEqual([]);
+    expect(actual).toMatch(/read from the held sheet[^\n]*: none/);
     expect(
       roundsReport(f, m, ctx, none, { stateTotals: {}, noFinalList: held }).join('\n')
     ).not.toMatch(/held sheet/);

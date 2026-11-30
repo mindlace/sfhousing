@@ -22,6 +22,11 @@ export interface ListSource {
     | { kind: 'text'; text: string; section?: { from?: RegExp; until?: RegExp } }
     | { kind: 'status'; column: string; awarded: string[] } // HCD lists: status words
     | null; // not held
+  /**
+   * A form of application number the list uses besides the State's, kept as printed. Without it a
+   * non-blank number cell that is not the State's number throws.
+   */
+  numberForm?: RegExp;
   /** Column names, matched with white space collapsed and case ignored. */
   county: string;
   application: string | null;
@@ -52,8 +57,9 @@ type Cell = XlsxCell;
 type Row = RoundRecord['sanFrancisco'][number];
 
 const MS_PER_DAY = 86_400_000;
-const NUMBER_RE = /^(?:CA-?)?(\d{2})-(\d{3,4})$/;
-const LEADING_NUMBER_RE = /^(?:CA-?)?\d{2}-\d{3,4}(?![\d-])/;
+/** The State's number as the lists print it: CA-YY-NNN or CA-YYYY-NNN, at times without CA-. */
+const NUMBER_RE = /^(?:CA-?)?(\d{2}|\d{4})-(\d{3,4})$/;
+const LEADING_NUMBER_RE = /^(?:CA-?)?(?:\d{2}|\d{4})-\d{3,4}(?![\d-])/;
 
 const dayOf = (iso: string): number => {
   const ms = Date.parse(`${iso}T00:00:00Z`);
@@ -66,13 +72,20 @@ const key = (s: string): string => clean(s).toUpperCase();
 /** The State's application number in its CA- form ('22-570' -> 'CA-22-570'); null for no number. */
 export function stateNumberOf(cell: Cell): string | null {
   const m = NUMBER_RE.exec(clean(cell).toUpperCase());
-  return m ? `CA-${m[1]}-${m[2]}` : null;
+  return m ? `CA-${m[1].slice(-2)}-${m[2]}` : null;
 }
 
-/** A row's number: the State's CA- form, or any other text with a digit as printed; else null. */
-function numberOf(cell: Cell): string | null {
+/**
+ * A row's number: null for a blank cell; the State's number in its CA- form; text the source's own
+ * form matches, as printed. Anything else throws, naming the list, the row and the text.
+ */
+function numberOf(cell: Cell, form: RegExp | undefined, t: Table, i: number): string | null {
   const text = clean(cell);
-  return stateNumberOf(text) ?? (/\d/.test(text) ? text : null);
+  if (text === '') return null;
+  const n = stateNumberOf(text) ?? (form?.test(text) ? text : null);
+  if (n === null)
+    throw new Error(`${t.where}, row ${t.rowNumbers[i]}: "${text}" is no application number`);
+  return n;
 }
 
 function homesOf(cell: Cell): number | null {
@@ -84,6 +97,9 @@ interface Table {
   /** Upper-cased column name -> index. */
   columns: Map<string, number>;
   rows: Cell[][];
+  /** Each row's 1-based place in the sheet or text as read. */
+  rowNumbers: number[];
+  /** The list and its sheet, for messages. */
   where: string;
 }
 
@@ -94,7 +110,8 @@ function column(t: Table, name: string): number {
 }
 
 /** A sheet's rows under its header row: the first row naming the `anchor` column. */
-function sheetTable(xlsx: Uint8Array, sheet: string, anchor: string, where: string): Table {
+function sheetTable(xlsx: Uint8Array, sheet: string, anchor: string, list: string): Table {
+  const where = `${list}, sheet "${sheet}"`;
   const rows = sheetRows(xlsx, sheet);
   const at = rows.findIndex((r) => r.some((c) => key(clean(c)) === key(anchor)));
   if (at < 0) throw new Error(`${where} has no header row naming "${anchor}"`);
@@ -102,7 +119,8 @@ function sheetTable(xlsx: Uint8Array, sheet: string, anchor: string, where: stri
   rows[at].forEach((c, i) => {
     if (clean(c) !== '' && !columns.has(key(clean(c)))) columns.set(key(clean(c)), i);
   });
-  return { columns, rows: rows.slice(at + 1) as Cell[][], where };
+  const body = rows.slice(at + 1) as Cell[][];
+  return { columns, rows: body, rowNumbers: body.map((_, i) => at + 2 + i), where };
 }
 
 /** A table printed as text: columns start where their names start on the header line. */
@@ -119,7 +137,7 @@ function textTable(text: string, names: string[], where: string): Table {
       return cell === '' ? null : cell;
     })
   );
-  return { columns, rows, where };
+  return { columns, rows, rowNumbers: rows.map((_, i) => at + 2 + i), where };
 }
 
 const bytes = (read: Read, file: string): Uint8Array => {
@@ -165,9 +183,10 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
     application: src.application ? column(t, src.application) : null,
     status: status ? column(t, status.column) : null
   };
+  const form = src.numberForm;
   const applicants = t.rows
-    .map((r) => ({
-      number: at.application === null ? null : numberOf(r[at.application] ?? null),
+    .map((r, i) => ({
+      number: at.application === null ? null : numberOf(r[at.application] ?? null, form, t, i),
       name: clean(r[at.name] ?? null),
       county: key(clean(r[at.county] ?? null)),
       homes: homesOf(r[at.homes] ?? null),
@@ -195,8 +214,11 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
       const num = column(a, src.application);
       const mark = award.kind === 'column' ? column(a, award.column) : null;
       list = a.rows
-        .filter((r) => mark === null || clean(r[mark] ?? null) !== '')
-        .map((r) => numberOf(r[num] ?? null))
+        .map((r, i) =>
+          mark === null || clean(r[mark] ?? null) !== ''
+            ? numberOf(r[num] ?? null, form, a, i)
+            : null
+        )
         .filter((n): n is string => n !== null);
     }
     const listed = new Set(list);
@@ -230,7 +252,11 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
 const outcome = (a: boolean | null): string =>
   a === true ? 'awarded' : a === false ? 'not awarded' : 'undecided';
 
-/** The round with each correction's one row set; one report line per correction. */
+/**
+ * The round with each correction's one row set; one report line per correction. A correction
+ * exists to move a row from what its list as read says, so one the reading already agrees with
+ * throws: it would otherwise stand silently over a later reading.
+ */
 export function correctRound(
   round: RoundRecord,
   corrections: readonly ListCorrection[]
@@ -246,11 +272,17 @@ export function correctRound(
     if (round.statewide === null) {
       throw new Error(`correction ${c.application}: ${round.id}'s award list is not held`);
     }
-    const as = row.awarded === c.awarded ? 'agrees' : `says ${outcome(row.awarded)}`;
+    if (row.awarded === c.awarded) {
+      throw new Error(
+        `correction ${c.application}: ${round.id}'s list as read already says ` +
+          `${outcome(c.awarded)}; drop the correction`
+      );
+    }
+    const was = outcome(row.awarded);
     row.awarded = c.awarded;
     lines.push(
       `correction: ${round.id} ${c.application} ${row.name} ${outcome(c.awarded)} (${c.page}); ` +
-        `the list as read ${as}`
+        `the list as read says ${was}`
     );
   }
   return { round: out, lines };
@@ -348,6 +380,8 @@ const BOND_ROUNDS: BondRound[] = [
     year: 2021,
     n: 3,
     sheet: 'Sheet1',
+    // Its WAITLIST section (p.4) awards CA-21-760, 600 7th Street, which the held sheet of the
+    // 8 December meeting does not.
     final: `${RF}/r2-mismatch-CA-21-760/cdlac-2021-12-08-final-list-of-awards.pdf`,
     due: null,
     awarded: '2021-12-08'
@@ -483,17 +517,12 @@ export const LISTS: Readonly<Record<string, readonly ListSource[]>> = {
   [BOND]: BOND_ROUNDS.map(bondSource)
 };
 
-/** Rows a round's final list moves from the held sheet's reading, each with its page. */
-export const CORRECTIONS: readonly ListCorrection[] = [
-  {
-    round: `${BOND}-2021-r3`,
-    application: 'CA-21-760',
-    awarded: true,
-    page:
-      'Round 3 Final List of Awards, p.4, section WAITLIST: 600 7th Street awarded from the ' +
-      'waiting list; the held sheet of the 8 December meeting has no award for it'
-  }
-];
+/**
+ * Rows to move from what their list as read says, each with its page. None: every bond round is
+ * read from its final list. CA-21-760, 600 7th Street, needs none: the 2021 round 3 final list
+ * awards it from the waiting list (p.4, section WAITLIST), which the reading counts.
+ */
+export const CORRECTIONS: readonly ListCorrection[] = [];
 
 /** Lists the script cannot read, entered by hand as printed. */
 export const BY_HAND: readonly ByHandRound[] = [];

@@ -128,6 +128,10 @@ describe('the live rounds file', () => {
       ]
     ]);
     expect(f.cityCalls).toEqual([]);
+    // A setting's words carry no count: the counts are the compile's. Years only.
+    for (const s of f.settings) {
+      expect(`${s.label} ${s.line}`.replace(/\b(?:19|20)\d{2}\b/g, '')).not.toMatch(/\d/);
+    }
     expect(f.settings.map((s) => [s.id, s.label])).toEqual([
       ['today-holds', "Today's rules hold"],
       ['crunch-2021', 'The 2021 crunch returns']
