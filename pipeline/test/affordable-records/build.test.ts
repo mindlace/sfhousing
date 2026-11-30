@@ -1537,6 +1537,101 @@ describe('buildAffordableRecords', () => {
         )
       ).toBe(true);
     });
+    const undatedPre = (a: TranscribedLoan[]) =>
+      byId(
+        build({
+          cityPipeline: [cityRow({})],
+          mohcdReports: mohcdFile([
+            entry({ report: 'A', loans: a }),
+            entry({
+              report: 'B',
+              loans: [loan('predevelopment', 4_000_000, { approved: null })]
+            })
+          ])
+        }).records,
+        'AFF:P1'
+      );
+    it('prefers, among its kind dated by its period end, the approval of the same dollars', () => {
+      const r = undatedPre([
+        loan('predevelopment', 4_000_000, { approved: '2021-01-01' }),
+        loan('predevelopment', 1_000_000, { approved: '2022-01-01' })
+      ]);
+      expect(r.loans.find((l) => l.kind === 'predevelopment')!.day).toBe(day('2021-01-01'));
+    });
+    it('never takes the day of a same-dollars approval of another kind, or one after the period end', () => {
+      const r = undatedPre([
+        loan('additionalGap', 4_000_000, { approved: '2022-02-01' }),
+        loan('predevelopment', 4_000_000, { approved: '2023-09-01' }),
+        loan('predevelopment', 1_000_000, { approved: '2021-01-01' })
+      ]);
+      expect(r.loans.find((l) => l.kind === 'predevelopment')!.day).toBe(day('2021-01-01'));
+    });
+    it('says so where its kind is dated only after its period end', () => {
+      const r = undatedPre([loan('predevelopment', 1_000_000, { approved: '2023-09-01' })]);
+      expect(r.loans.find((l) => l.kind === 'predevelopment')!.day).toBe(day('2023-03-31'));
+      expect(r.quality).toContain(
+        'the undated predevelopment loan of 4000000 (report B, page 1): no report dates a predevelopment loan on or before 2023-06-30; dated 2023-03-31, the end of the period of report A, the first that prints it: an estimate, tier 2'
+      );
+    });
+    const marked =
+      (loans: TranscribedLoan[], earlier: TranscribedLoan[] = []) =>
+      () =>
+        build({
+          cityPipeline: [cityRow({})],
+          mohcdReports: mohcdFile([
+            ...(earlier.length ? [entry({ report: 'A', loans: earlier })] : []),
+            entry({ report: 'B', page: 3, loans })
+          ])
+        });
+    const table = (kind: TranscribedLoan['kind']) => ({
+      includes: [{ kind, known: 'tableTotalRule' as const }]
+    });
+    it('nets a final gap and an additional gap by the table rule beside them', () => {
+      const r = byId(
+        marked([
+          loan('predevelopment', 2),
+          loan('finalGap', 10, table('predevelopment')),
+          loan('additionalGap', 13, table('finalGap'))
+        ])().records,
+        'AFF:P1'
+      );
+      expect(Object.fromEntries(r.loans.map((l) => [l.kind, l.dollars]))).toEqual({
+        predevelopment: 2,
+        finalGap: 8,
+        additionalGap: 3
+      });
+    });
+    it('fails a table-rule mark on a wrong target, naming the loan', () => {
+      expect(
+        marked([loan('preliminaryGap', 5), loan('finalGap', 10, table('preliminaryGap'))])
+      ).toThrow(
+        /AFF:P1: the finalGap loan \(report B, page 3\) is marked tableTotalRule as containing preliminaryGap/
+      );
+      expect(
+        marked([loan('predevelopment', 2), loan('additionalGap', 13, table('predevelopment'))])
+      ).toThrow(
+        /AFF:P1: the additionalGap loan \(report B, page 3\) is marked tableTotalRule as containing predevelopment/
+      );
+    });
+    it('fails a final gap marked by the table rule with no predevelopment line beside it', () => {
+      expect(
+        marked([loan('finalGap', 10, table('predevelopment'))], [loan('predevelopment', 2)])
+      ).toThrow(
+        /AFF:P1: the finalGap loan \(report B, page 3\) is marked tableTotalRule.*no predevelopment line beside it/
+      );
+    });
+    it('fails a rolledInRule mark on anything but a final gap containing predevelopment', () => {
+      expect(
+        marked(
+          [
+            loan('preliminaryGap', 10, {
+              includes: [{ kind: 'predevelopment', known: 'rolledInRule' }]
+            })
+          ],
+          [loan('predevelopment', 2)]
+        )
+      ).toThrow(/AFF:P1: the preliminaryGap loan \(report B, page 3\) is marked rolledInRule/);
+    });
     it('lowers a final gap in the table by the predevelopment amount beside it, inferred', () => {
       const { records } = build({
         cityPipeline: [cityRow({})],
@@ -1577,7 +1672,7 @@ describe('buildAffordableRecords', () => {
           ])
         })
       ).toThrow(
-        /AFF:P1: the preliminaryGap loan \(report A, page 4\) carries a tableTotalRule mark/
+        /AFF:P1: the preliminaryGap loan \(report A, page 4\) is marked tableTotalRule as containing predevelopment/
       );
     });
     it('does not lower an unmarked preliminary gap beside a predevelopment loan, and says nothing shows which way', () => {
