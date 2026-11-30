@@ -26,7 +26,11 @@ export function workbookApplications(csv: string): WorkbookApplication[] {
     const application = stateApplicationOf(r.application);
     const seen = out.get(application);
     if (seen) {
+      // A multi-site application leaves construction blank on some rows: the first non-blank
+      // value stands for the application.
+      if (seen.construction.trim() === '') seen.construction = r.construction;
       for (const k of ['credit', 'year', 'construction', 'stage'] as const) {
+        if (k === 'construction' && r.construction.trim() === '') continue;
         if (seen[k] !== r[k]) {
           throw new BuildError(
             `workbook application ${application}: rows differ in ${k} (${JSON.stringify(seen[k])} and ${JSON.stringify(r[k])})`

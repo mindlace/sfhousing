@@ -145,4 +145,21 @@ describe('applications', () => {
     ].join('\n');
     expect(() => workbookApplications(csv)).toThrow(/CA-21-588.*construction/);
   });
+  it('reads a blank construction on some rows as the first non-blank value', () => {
+    const later = [
+      HEAD,
+      'CA-2009-503,2009,9%,Rehabilitation,Extended,A,82,80,0',
+      'CA-2009-503,2009,9%,,Extended,B,0,0,0'
+    ].join('\n');
+    expect(workbookApplications(later)[0]).toMatchObject({
+      construction: 'Rehabilitation',
+      rows: 2
+    });
+    const first = [
+      HEAD,
+      'CA-2009-503,2009,9%,,Extended,A,82,80,0',
+      'CA-2009-503,2009,9%,Rehabilitation,Extended,B,0,0,0'
+    ].join('\n');
+    expect(workbookApplications(first)[0].construction).toBe('Rehabilitation');
+  });
 });
