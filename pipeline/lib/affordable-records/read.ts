@@ -3,7 +3,7 @@
  * workbook extract and the three transcriptions from an enrichment directory (the one holding
  * multiphase.json). Also the spent amounts mergeAffordable takes beside the records.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { InFlightProject } from '../../../src/lib/timelapse/projects';
 import {
@@ -143,6 +143,11 @@ export function readAffordableRaw(o: {
     mohcdReports: readJson(join(o.enrichmentDir, 'mohcd-reports.json')),
     staffReports: readJson(join(o.enrichmentDir, 'staff-reports.json')),
     links: readJson(join(o.enrichmentDir, 'affordable-links.json')),
+    // R1 (ruling closing-13): the rounds file beside the transcriptions; the builder reads the
+    // San Francisco rows of its bond and credit rounds and nothing else of it.
+    ...(existsSync(join(o.enrichmentDir, 'rounds.json'))
+      ? { stateRounds: readJson(join(o.enrichmentDir, 'rounds.json')) }
+      : {}),
     projects: o.projects
   };
 }

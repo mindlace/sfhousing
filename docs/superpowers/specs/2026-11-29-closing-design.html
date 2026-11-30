@@ -417,8 +417,8 @@ export interface AffordableModel {
   /** The City's whole part per home in its recent commitments, site and predevelopment included, for the pipeline rule's first year. */
   gapPerHome: { dollars: Dollars; provenance: Provenance };
   yearsToConstruction: { years: number; provenance: Provenance };
-  /** The homes a City call's site may hold. */
-  call: { minHomes: number; maxHomes: number; provenance: Provenance };
+  /** The homes a City call's site may hold, and the homes of each site the calls have selected. */
+  call: { minHomes: number; maxHomes: number; homes?: number[]; provenance: Provenance };
   /** Terms of the draw among admitted lots; null means an even draw. */
   siteDraw: { terms: InitiationModel['terms']; provenance: Provenance } | null;
   /** Sponsors' own projects: how many a year, and the homes of each on record. */
@@ -445,6 +445,7 @@ export function fitAffordable(
         <dt><code>siteDraw.terms</code></dt><dd>Terms of the kind the start model already has, over the same lot features.</dd>
         <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records that holds a bond and credit award. A building only planned is no evidence that a round funds its size: Mission Bay South Block 12 West, 318 homes before construction with no application, does not count.</dd>
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
+        <dt><code>call.homes</code></dt><dd>The homes of each record a City call selected, the records <code>call.minHomes</code> is taken over, ascending. They are the sizes a call's sites take (E4). A live build always writes it. Under a calibration that states none, a site takes its lot's own building.</dd>
       </dl>
       <ul>
         <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent, and the calibration report's stage table says so with the stage's count of spells: an absent stage has no table to carry a provenance. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
@@ -752,9 +753,12 @@ export function holdSiteCall(ctx: StepCtx): void;</code></pre>
         <li>The target is <code>fundedPerYear</code> times <code>yearsToConstruction</code>. <code>fundedPerYear</code> is the inflows to City-tier pools dated in a window of whole years from <code>day</code>, per year of the window, over the gap per home of the City's commitments so far (<code>gapDollars</code> over <code>gapHomes</code>, E7), and C1's <code>gapPerHome</code> while <code>gapDollars</code> is 0: before any commitment, and while every commitment so far was of 0 dollars to a row the City had paid nothing.</li>
         <li>The window is <code>years</code> rounded to a whole number of years, at least 1. It runs from <code>day</code> to the day before the same month and day that many years later. So a source that arrives once a year counts once for each year of the window, whatever <code>years</code> is: the City's sources arrive on 1 July, the day of the call.</li>
         <li>Seen from a 29 February, the window ends before 28 February of a later year that has no 29 February, as <code>inflowArrivals</code> dates a yearly arrival. So a yearly source that arrives on <code>day</code> still counts once a year.</li>
-        <li><code>callHomes</code> is the target less the City's pipeline, rounded to the nearest whole home (<code>Math.round</code>), never below 0. The call buys sites until their homes reach it, no admitted lot is left, the pot cannot pay the site drawn, or it has bought 255 sites.</li>
+        <li><code>callHomes</code> is the target less the City's pipeline, rounded to the nearest whole home (<code>Math.round</code>), never below 0. The call buys sites until their homes reach it, no admitted lot is left, the pot cannot pay the site drawn, or it has made 255 draws.</li>
         <li>A call admits a free lot whose affordable building in the month's view has from <code>call.minHomes</code> to <code>call.maxHomes</code> homes.</li>
-        <li>Sites are drawn one at a time without replacement on the City's own seeded stream, weighted by <code>siteDraw</code>, evenly when it is null.</li>
+        <li>Each site takes its homes from the record: a call draws them from <code>call.homes</code>, evenly, on the City's own seeded stream. With no <code>call.homes</code> a site takes its lot's own building.</li>
+        <li>The site's lot is drawn among the admitted lots that can hold those homes, without replacement, on the same stream, weighted by <code>siteDraw</code>, evenly when it is null.</li>
+        <li>A lot can hold a site's homes when its affordable building has at least as many, and its largest option of at most as many (<code>affordableUpTo</code>) has at least <code>call.minHomes</code>. That option is the site's building.</li>
+        <li>Homes that no admitted lot can hold buy nothing, and the call draws again. A call makes at most 255 draws.</li>
         <li>Each site bought starts an affordable row that day (<code>startAffordable</code>, <code>BACKING_CITY</code>) and spends its acquisition money.</li>
         <li>An added pool of kind <code>bank</code> lends as today, at the commitment.</li>
         <li>No balance pool lapses or closes. A pool past its last arrival with nothing left simply has nothing.</li>
@@ -1188,6 +1192,9 @@ export interface FundingRecord {
         <li>The record's fields are computed in the pipeline by <code>affordable-fit</code>, from the affordable records and the rounds file, in <code>pipeline/lib/fzp-cal/funding-record.ts</code>. <code>pipelineHomes</code> is the City's own count, from the report the funding data already cites.</li>
         <li>The record check's one gated money line is homes with a bond and credit award a year, the mean of the run's first three whole calendar years, against <code>awardedHomesThreeYearRange</code>, a range of three-year means. Both are in homes a year, as the range the record carries today is made.</li>
         <li>It reports, each beside its record: the first-try share; the own share; the State money share; the pipeline at the third December; months from a site to construction for rows started in the window; days from award to construction against the State's deadline; and each round pool's dollars a year against its recorded yearly dollars.</li>
+        <li>The check's lines of months from permit issued, to construction and to completion by height band, count the run's market rows and no affordable row. An affordable row waits for its money at the permit (E1), so its months there are the wait and the closing lag, and the lines above hold those to their own records. The record's months at that stage are of projects that took the permit once their money was there, market and affordable alike, and the record is not split.</li>
+        <li>The run's affordable rows' months from permit issued to construction are reported on a line of their own, by height band, with no record beside them.</li>
+        <li>It reports the median homes of the rows the City's site calls started in the window beside the median of <code>call.homes</code>, read from the calibration (C1).</li>
         <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
         <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
         <li>The speed bars of M9 are measured by <code>closing</code> on a quiet machine and stated in the docs beside <code>main</code>'s. The funded-month speed test is rewritten for the money system with the same bar.</li>
@@ -1237,6 +1244,8 @@ export interface FundingRecord {
       <h3>The three checks</h3>
       <ul>
         <li>The record check's gated money line must pass on the live dataset. A miss is traced to its cause in the model or the data and fixed there. It is not added to the accepted list without the owner's ruling, asked by a question.</li>
+        <li>The lines of homes per project and of height ÷ limit count every row of the run, market and affordable, beside every project of the permit record. On the market rows alone the two lines that miss on dataset <code>2026-11-30-178b51f5</code> miss too: homes per project at 12 stories or fewer reads 62.5 over 18 rows against 101 ± 28.2, and the share at 0.9 or more above 12 stories reads 0.195 over 41 starts against 0.432 ± 0.225.</li>
+        <li>Both are read again on the dataset built with the sites' sizes from <code>call.homes</code>. Where <code>height ÷ limit above 12: share ≥ 0.9</code> still misses short, it joins the accepted list with the reason and the standing conditions of that bucket's mean line (beyond the bonus envelope, ruling closing-21), citing ruling closing-16 of this package and that dataset. It joins only while the report line over records within their limit does not miss short: on <code>2026-11-30-178b51f5</code> that line reads 0.204 against 0.160, and the records over their limit are 12 of the 16 at 0.9 or more. Where <code>homes per project ≤ 12 stories</code> still misses, a question, with the line's rows split by kind.</li>
         <li>Each report line is written into the docs with its two values.</li>
         <li>Each flag of the effect audit is traced by running the policy and reading the projects that differ. It gets a verdict only when its mechanism exists outside the model, with the evidence named; otherwise the artifact is fixed.</li>
         <li>The reach check: every catalogue policy at its fixed values reaches the goal inside the window. Where one does not, the game's fixed values are tuned, never the model, and the change is listed in the report.</li>
@@ -1327,6 +1336,8 @@ export interface FundingRecord {
       <li><code>scripts/effect-audit-verdicts.ts</code> and <code>scripts/record-check-accepted.ts</code>, for entries the rulings add; the measurement scripts in <code>scripts/</code>.</li>
       <li>The game's fixed values, where the reach check requires.</li>
       <li>The traced cause of a warning or failure that is already on <code>main</code> and fails signoff: the least edit there, in whatever file it lies, listed in the report as not this package's. The standard error line from <code>src/lib/timeline/session.svelte.ts</code> that the game's route spec raises is one. The series' month-final rule on a dataset dated a month's last day (S1) is another: the least edit in <code>src/lib/sim/world/score/</code>, with a test on such a date.</li>
+      <li><code>scripts/record-check.ts</code> and its test, for K1's rule on the lines of months from permit issued: the run's market rows in those lines, the affordable rows on a line of their own. The least edit there.</li>
+      <li><code>scripts/record-check.ts</code> and its test, for K1's line of the City's sites' homes: the median homes of the City-backed rows a site call started in the window beside the median of <code>call.homes</code>, a report. The least edit there.</li>
       <li><code>docs/dev/</code> and <code>CLAUDE.md</code>.</li>
     </ul>
   </section>
@@ -1344,6 +1355,8 @@ export interface FundingRecord {
       <li>The unit suite, the pipeline suite and the e2e suite pass on the rebuilt fixture.</li>
       <li>The three checks exit 0 on <code>pipeline/out/&lt;version&gt;</code>, in order, and their output is kept in the records folder.</li>
       <li>The series on a dataset dated a month's last day: creating it files the loaded rows' events and throws nothing, the dataset date's month is not final before the first step and is final after it, and the record check runs to its lines on such a dataset.</li>
+      <li>The record check's months from permit issued: a run with one market row and one affordable row in a height band gives the band's line the market row's months alone, and the affordable row's months appear on the affordable line, reported and never judged.</li>
+      <li>The record check's line of the City's sites' homes: a run whose calls started sites of 40, 100 and 160 homes, under a calibration whose <code>call.homes</code> has a median of 120, prints 100 beside 120 as a report; a recorded row, a phase and a sponsor's own row are not counted.</li>
       <li>The docs index test passes.</li>
       <li>The speed bars are met, or the unit files a question with the profile.</li>
     </ul>

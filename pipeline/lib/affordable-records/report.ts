@@ -10,7 +10,9 @@ export const DESIGN_COUNTS = {
   withLot: 46,
   multiPhaseRows: 40,
   multiPhaseSites: 14,
-  noCityCapital: 9,
+  noCityCapital: 8,
+  /** The records' eight buildings with no City capital hold 1,263 homes (98 Franklin is in none). */
+  noCityCapitalHomes: 1263,
   /** One of the 57 is listed twice: the buildings are 56, with 6,765 homes. */
   buildings: 56,
   buildingHomes: 6765
@@ -47,6 +49,9 @@ export function affordableRecordsReport(report: AffordableRecordsReport, ctx: Bu
   const setAside = report.rowsSetAside.rows.map(
     (x) => `${x.record} as ${x.standing} (${fmt(x.homes)} homes)`
   );
+  const unjoinedRows = report.roundRowsUnjoined.map(
+    (x) => `${x.application} ${x.name}, ${x.round}, ${x.outcome}`
+  );
   const joined = report.joinedHomes.map(
     (j) => `${j.record} ${fmt(j.homes)}, ${j.project} ${fmt(j.projectHomes)}`
   );
@@ -65,7 +70,7 @@ export function affordableRecordsReport(report: AffordableRecordsReport, ctx: Bu
     `Multi-phase sites: ${count(c.multiPhaseSites, DESIGN_COUNTS.multiPhaseSites)}`,
     `Records by origin: call ${fmt(o.call)}, site ${fmt(o.site)}, own ${fmt(o.own)}, not stated ${fmt(o.notStated)}`,
     `By procurement: ${listOr(procurement, ', ')}`,
-    `Records with no City capital: ${count(report.noCityCapital.records, DESIGN_COUNTS.noCityCapital)}, ${fmt(report.noCityCapital.homes)} homes`,
+    `Records with no City capital: ${count(report.noCityCapital.records, DESIGN_COUNTS.noCityCapital)}, ${count(report.noCityCapital.homes, DESIGN_COUNTS.noCityCapitalHomes).replace(/^([\d,]+)/, '$1 homes')}`,
     `Of those, origin own: ${fmt(report.noCityCapital.own)}`,
     `Loans kept from an earlier report: ${fmt(report.loansKept)}`,
     `Records with no lot: ${fmt(report.noLot.records)}, ${fmt(report.noLot.homes)} homes`,
@@ -84,6 +89,9 @@ export function affordableRecordsReport(report: AffordableRecordsReport, ctx: Bu
     `City list days after the lists' date, on or before the dataset date, left out: ${fmt(report.afterListDay)}`,
     `Records in construction with no construction start on record: ${fmt(report.noStartDay.records)}, ${fmt(report.noStartDay.homes)} homes`,
     `Planned applications, no list bears out: ${listOr(planned, '; ')}`,
-    `Joined records' homes beside their projects': ${listOr(joined, '; ')}`
+    `Joined records' homes beside their projects': ${listOr(joined, '; ')}`,
+    `Bond rounds' San Francisco rows joining no record: ${
+      unjoinedRows.length === 0 ? '0' : `${fmt(unjoinedRows.length)} (${unjoinedRows.join('; ')})`
+    }`
   ];
 }

@@ -60,6 +60,7 @@ const EMPTY_REPORT: AffordableRecordsReport = {
   staffReportsLeftOut: [],
   plannedApplications: [],
   joinedHomes: [],
+  roundRowsUnjoined: [],
   rowsSetAside: { rows: [], buildings: 0, homes: 0 }
 };
 

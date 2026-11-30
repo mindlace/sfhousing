@@ -975,6 +975,7 @@ City list days after the lists' date, on or before the dataset date, left out: 0
 Records in construction with no construction start on record: 2, 8 homes
 Planned applications, no list bears out: none
 Joined records' homes beside their projects': AFF:FIXTURE-AFF-WAIT 24, PRJ:2026-000012PRJ 24; AFF:FIXTURE-AFF-AWARD 140, PRJ:2026-000002PRJ 40
+Bond rounds' San Francisco rows joining no record: 9 (CA-20-101 Fixture project CA-20-101, federal-tax-credits-2020-r1, awarded; CA-20-102 Fixture project CA-20-102, federal-tax-credits-2020-r1, notAwarded; CA-21-202 Fixture project CA-21-202, federal-tax-credits-2021-r1, notAwarded; CA-21-203 Fixture project CA-21-203, federal-tax-credits-2021-r1, notAwarded; CA-22-303 Fixture project CA-22-303, federal-tax-credits-2022-r1, notAwarded; CA-22-402 Fixture project CA-22-402, federal-tax-credits-2022-r2, notAwarded; CA-23-502 Fixture project CA-23-502, federal-tax-credits-2023-r1, notAwarded; CA-25-602 Fixture project CA-25-602, federal-tax-credits-2025-r1, notAwarded; CA-26-801 Fixture project CA-26-801, federal-tax-credits-2026-r1, unknown)
 
 ## 22. Rounds and City calls
 

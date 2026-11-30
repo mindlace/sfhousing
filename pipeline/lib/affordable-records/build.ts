@@ -2,6 +2,7 @@
  * R1: one joined record per affordable project, from the City's two lists, the State's workbook
  * and the three transcriptions (MOHCD's reports, the State's staff reports, the links file).
  */
+import { z } from 'zod';
 import type { InFlightProject } from '../../../src/lib/timelapse/projects';
 import type { Day } from '../../../src/lib/timelapse/types';
 import {
@@ -110,9 +111,80 @@ interface Draft {
   workbook: WorkbookApp[];
   mohcd: MohcdReportEntry[];
   staff: StaffReportEntry[];
+  /** San Francisco rows of the bond and credit rounds that join it (ruling closing-13). */
+  rounds: RoundRow[];
 }
 
-type Sourced = SourcedApplication & { year: number; rank: number; claimed?: boolean };
+/** A San Francisco row of a bond and credit round: an application to that round. */
+interface RoundRow {
+  /** The State's form, 'CA-21-514'. */
+  number: string;
+  printed: string;
+  name: string;
+  round: string;
+  /** The round's award day. */
+  day: Day;
+  outcome: 'awarded' | 'notAwarded' | 'unknown';
+}
+
+/** The federal credits' pool id: the one programme whose rounds' rows the build reads. */
+const BOND_POOL = 'federal-tax-credits';
+
+const roundsFileRows = z.looseObject({
+  programmes: z.array(z.looseObject({ pool: z.string(), rounds: z.array(z.unknown()) }))
+});
+const bondRound = z.looseObject({
+  id: z.string().min(1),
+  awarded: z.number().int(),
+  sanFrancisco: z.array(
+    z.looseObject({
+      application: z.string().min(1),
+      name: z.string(),
+      awarded: z.boolean().nullable()
+    })
+  )
+});
+
+/**
+ * R1 (ruling closing-13): the San Francisco rows of the bond and credit rounds in rounds.json, the
+ * rounds of the programme whose pool is the federal credits and of no other. Each is an
+ * application to its round, dated the round's award day: awarded, not awarded, or of unknown
+ * outcome where the round's list is not held. Nothing else of the file is read or checked.
+ */
+function stateRoundRows(json: unknown): RoundRow[] {
+  const where = 'rounds.json';
+  const file = roundsFileRows.safeParse(json);
+  if (!file.success) throw new BuildError(`${where}: no programmes with their pools and rounds`);
+  const out: RoundRow[] = [];
+  for (const p of file.data.programmes.filter((x) => x.pool === BOND_POOL)) {
+    for (const r of p.rounds) {
+      const round = bondRound.safeParse(r);
+      if (!round.success) {
+        throw new BuildError(`${where}: a ${BOND_POOL} round lacks its id, award day or rows`);
+      }
+      for (const row of round.data.sanFrancisco) {
+        out.push({
+          number: stateApplicationOf(row.application),
+          printed: row.application,
+          name: row.name,
+          round: round.data.id,
+          day: round.data.awarded,
+          outcome:
+            row.awarded === true ? 'awarded' : row.awarded === false ? 'notAwarded' : 'unknown'
+        });
+      }
+    }
+  }
+  return out;
+}
+
+type Sourced = SourcedApplication & {
+  year: number;
+  rank: number;
+  claimed?: boolean;
+  /** From a round's own list (ruling closing-13): its round yields to a staff report's. */
+  fromList?: boolean;
+};
 
 const roundNumbered = (round: string): boolean => round !== '' && !/-r0$/.test(round);
 
@@ -127,7 +199,10 @@ const roundNumbered = (round: string): boolean => round !== '' && !/-r0$/.test(r
  */
 function claim(others: Sourced[], programme: string, w: WorkbookApp, record: string): Sourced[] {
   const byNumber = others.filter((o) => o.programme === programme && o.application === w.number);
-  const numbered = new Set(byNumber.map((m) => m.round).filter(roundNumbered));
+  // A round's list gives the round where no staff report gave one (ruling closing-13).
+  const numberedOf = (xs: Sourced[]) => new Set(xs.map((m) => m.round).filter(roundNumbered));
+  let numbered = numberedOf(byNumber.filter((o) => !o.fromList));
+  if (numbered.size === 0) numbered = numberedOf(byNumber);
   if (numbered.size > 1) {
     throw new BuildError(
       `${record}: ${w.printed} (${programme}) is printed in rounds ${[...numbered].join(' and ')}`
@@ -227,6 +302,7 @@ export function buildAffordableRecords(
   const pipeline = readCityPipeline(raw.cityPipeline);
   const portfolio = readCityPortfolio(raw.cityPortfolio);
   const workbook = workbookApps(raw.stateWorkbook);
+  const roundRows = raw.stateRounds === undefined ? [] : stateRoundRows(raw.stateRounds);
 
   for (const a of workbook) {
     if (!(a.stage in WORKBOOK_STAGES)) {
@@ -236,7 +312,11 @@ export function buildAffordableRecords(
     }
   }
   checkLinks(parsedLinks, {
-    state: new Set([...workbook.map((a) => a.number), ...staff.entries.map((e) => e.application)]),
+    state: new Set([
+      ...workbook.map((a) => a.number),
+      ...staff.entries.map((e) => e.application),
+      ...roundRows.map((r) => r.number)
+    ]),
     mohcd: new Set(mohcd.entries.map((e) => e.project)),
     project: new Set(raw.projects.map((p) => p.id))
   });
@@ -255,7 +335,15 @@ export function buildAffordableRecords(
     }
     const id = `AFF:${r.projectId}`;
     if (drafts.has(id)) throw new BuildError(`City list project ${r.projectId} is listed twice`);
-    drafts.set(id, { id, city: r, portfolio: null, workbook: [], mohcd: [], staff: [] });
+    drafts.set(id, {
+      id,
+      city: r,
+      portfolio: null,
+      workbook: [],
+      mohcd: [],
+      staff: [],
+      rounds: []
+    });
   }
 
   // R1 (ruling project-records-20): a link between two City rows' AFF: ids makes them one record.
@@ -323,7 +411,8 @@ export function buildAffordableRecords(
         portfolio: portfolioById.get(id) ?? null,
         workbook: [],
         mohcd: [],
-        staff: []
+        staff: [],
+        rounds: []
       };
       drafts.set(id, d);
     }
@@ -493,6 +582,41 @@ export function buildAffordableRecords(
     d.staff.push(s);
   }
 
+  // R1 (ruling closing-13): each San Francisco row of a bond and credit round joins the record
+  // holding its application number (the workbook's or a staff report's), else the record a
+  // state: link names; no name is matched. A row that joins no record fails nothing: it is
+  // counted and named.
+  const roundRowsUnjoined: AffordableRecordsReport['roundRowsUnjoined'] = [];
+  for (const row of roundRows) {
+    const key = `state:${row.number}`;
+    let d = [...drafts.values()].find(
+      (x) =>
+        x.workbook.some((a) => a.number === row.number) ||
+        x.staff.some((s) => stateApplicationOf(s.application) === row.number)
+    );
+    if (!d) {
+      const linked = links
+        .flatMap((l) => (l.a === key ? [l.b] : l.b === key ? [l.a] : []))
+        .filter((id) => drafts.has(id));
+      if (linked.length > 1) {
+        throw new BuildError(
+          `affordable-links.json: ${key} is linked to ${linked.join(' and ')}; keep one`
+        );
+      }
+      d = linked.length === 1 ? drafts.get(linked[0]) : undefined;
+    }
+    if (!d) {
+      roundRowsUnjoined.push({
+        application: row.printed,
+        name: row.name,
+        round: row.round,
+        outcome: row.outcome
+      });
+      continue;
+    }
+    d.rounds.push(row);
+  }
+
   const reportOrder = new Map<string, MohcdReport>(mohcd.reports.map((r) => [r.id, r]));
   const byReport = (x: MohcdReportEntry, y: MohcdReportEntry): number => {
     const a = reportOrder.get(x.report)!;
@@ -572,6 +696,7 @@ export function buildAffordableRecords(
     records,
     report: {
       cityList: cityListCounts(pipeline),
+      roundRowsUnjoined,
       rowsSetAside: (() => {
         // The buildings: the list's new 100% affordable projects less the rows set aside.
         const list = cityListCounts(pipeline);
@@ -970,6 +1095,30 @@ function fillRecord(
       source: `staff report ${s.application}`,
       year: Number(s.meeting.slice(0, 4)),
       rank: 0
+    });
+  }
+  // The rounds' own lists, after the staff reports and before MOHCD's (ruling closing-13). One
+  // number is one application: a row of a staff report's number takes the staff round where the
+  // staff report numbers one, and gives the staff application its own round where it does not.
+  for (const row of d.rounds) {
+    const fromStaff = others.find(
+      (o) => o.rank === 0 && o.programme === BOND_POOL && o.application === row.number
+    );
+    if (fromStaff !== undefined && !roundNumbered(fromStaff.round)) fromStaff.round = row.round;
+    others.push({
+      programme: BOND_POOL,
+      round: row.round,
+      outcome: row.outcome,
+      dollars: null,
+      day: row.day,
+      application: row.number,
+      source: `round list ${row.round}`,
+      ...(fromStaff !== undefined && roundNumbered(fromStaff.round)
+        ? { round: fromStaff.round }
+        : {}),
+      year: new Date(row.day * 86_400_000).getUTCFullYear(),
+      rank: 0.5,
+      fromList: true
     });
   }
   for (const e of [...entries].reverse()) {
