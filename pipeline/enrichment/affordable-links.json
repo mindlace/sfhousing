@@ -525,6 +525,31 @@
       "a": "AFF:2015-033e",
       "b": "project:PRJ:2010.0305:BP:202211146447",
       "reason": "The City lot (6310001) and the permit's (6310011) differ: multiphase.json's Sunnydale Block 9 cites 6jgi-cpb4 bpa 202211146447 (95 units, Construction) as its separate project, and the Sunnydale Phase 3 infrastructure gap loan evaluation (2024-04-19, p. 2) gives Block 9 95 units, as City list row 2015-033e."
+    },
+    {
+      "a": "AFF:2020-017",
+      "b": "project:PRJ:2025-010270PRJ",
+      "reason": "Lot 3553052 is held by two projects. City list row 2020-017 is 1979 Mission Family at 1979 Mission St (248 homes); permit project 2025-010270PRJ is at 1979 Mission St with 246 units. The other holder, 2025-002304PRJ, is at 2970 16th St with 136, the PSH building (row 2024-001)."
+    },
+    {
+      "a": "AFF:2024-001",
+      "b": "project:PRJ:2025-002304PRJ",
+      "reason": "Lot 3553052 is held by two projects. City list row 2024-001 is 2970 16th Street Permanent Supportive Housing at 2970 16th St (136 homes); permit project 2025-002304PRJ is at 2970 16th St with 136 units. The other holder, 2025-010270PRJ, is the family building at 1979 Mission St (row 2020-017)."
+    },
+    {
+      "a": "AFF:2023-039a",
+      "b": "project:PRJ:2024-003742PRJ",
+      "reason": "Lot 0770027 is held by two projects. City list row 2023-039a is Freedom West Senior at 880 McAllister St (115 homes), and staff report CA-26-642 gives it at 880 McAllister Street with 115. Permit project 2024-003742PRJ is at 880 Mcallister St with 115 units. The other holder, 2020-006887PRJ (867 McAllister St, 2,387 units), is the Freedom West master plan filing."
+    },
+    {
+      "a": "AFF:2016-090",
+      "b": "project:BP:202512161871",
+      "reason": "Lot 8711029B is held by two permits. City list row 2016-090 is Mission Bay South Block 4 East (Phase I) at 506 China Basin St (165 homes), and staff report CA-26-598 gives 506 China Basin with 165. Permit 202512161871 is at 506 China Basin St with 165 units. The other permit, 202512172072, is Phase II at 505 Mission Rock St."
+    },
+    {
+      "a": "AFF:2016-136",
+      "b": "project:BP:202512172072",
+      "reason": "Lot 8711029B is held by two permits. City list row 2016-136 is Mission Bay South Block 4 East (Phase II) at 505 Mission Rock St (233 homes). Permit 202512172072 is at 505 Mission Rock St with 233 units. The other permit, 202512161871, is Phase I at 506 China Basin St."
     }
   ]
 }

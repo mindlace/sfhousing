@@ -22089,6 +22089,18 @@
       "report": "mohcd-109-3-cy2026-q1-2",
       "page": 5,
       "addressSearched": "3900 Third Street"
+    },
+    {
+      "project": "Bernal Bundle Scattered Sites Positive Match",
+      "kind": "rehabilitation",
+      "cityProject": "1997-015",
+      "cityList": "portfolio"
+    },
+    {
+      "project": "4042 Fulton",
+      "kind": "rehabilitation",
+      "cityProject": "2015-006d",
+      "cityList": "portfolio"
     }
   ]
 }
