@@ -777,22 +777,52 @@ export function newAffordableProjects(
 }
 
 /**
- * D1: every new `AFF:` project on the land of a master with no schedule must lower a master's
- * homes through the netting; one that lowers none fails, naming it and the master.
+ * D1 (ruling conductor-10): the build fails on a new `AFF:` project on the land of a master with no
+ * schedule that is not among the projects netting that master, naming both: its homes would be in
+ * the forecast twice. One on a master already at 0 is among them (the netting lists it), and does
+ * not fail.
  */
 export function checkUnscheduledNetted(
   made: readonly { id: string; parcelIds: readonly ParcelId[] }[],
   unscheduled: ReadonlyMap<ParcelId, string>,
   netting: readonly { id: string; by: readonly string[] }[]
 ): void {
-  const netted = new Set(netting.flatMap((n) => n.by));
+  const byMaster = new Map(netting.map((n) => [n.id, new Set(n.by)]));
   for (const p of made) {
     const lot = p.parcelIds.find((id) => unscheduled.has(id));
-    if (lot === undefined || netted.has(p.id)) continue;
+    if (lot === undefined) continue;
+    const master = unscheduled.get(lot)!;
+    if (byMaster.get(master)?.has(p.id) === true) continue;
     throw new AffordableMergeError(
-      `${p.id} stands on lot ${lot} of ${unscheduled.get(lot)}, a master with no schedule, and lowers no master's homes`
+      `${p.id} stands on lot ${lot} of ${master}, a master with no schedule, and is not among the projects netting it: its homes would be in the forecast twice`
     );
   }
+}
+
+/**
+ * D1 (ruling conductor-10): a record keeps all its homes and its master is lowered to 0 and no
+ * further. Walking each master's netting in its order, each project takes what is left; a record
+ * (`records`) with more homes than it took has the difference beyond Planning's count, given by
+ * master with the record. No failure.
+ */
+export function homesBeyondMaster(
+  netting: readonly { id: string; before: number; by: readonly string[] }[],
+  units: ReadonlyMap<string, number>,
+  records: ReadonlySet<string>
+): { master: string; record: string; homes: number; beyond: number }[] {
+  const out: { master: string; record: string; homes: number; beyond: number }[] = [];
+  for (const n of netting) {
+    let left = n.before;
+    for (const id of n.by) {
+      const homes = units.get(id) ?? 0;
+      const took = Math.min(homes, left);
+      left -= took;
+      if (records.has(id) && homes > took) {
+        out.push({ master: n.id, record: id, homes, beyond: homes - took });
+      }
+    }
+  }
+  return out;
 }
 
 /** `mergeAffordable` over a project list: the same rules, the projects back in id order. */
