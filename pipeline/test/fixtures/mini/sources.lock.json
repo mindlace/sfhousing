@@ -17,10 +17,10 @@
           "url": "derived:building-boxes/roofs.parquet"
         },
         {
-          "archiveKey": "sources/bd8a0bba3ebca621cbeffc8aa325d4bffe9e4d96ea4a6a7f1e836c26eff156f8.json",
+          "archiveKey": "sources/b1ca724252727ce9785ac5fb56793936fb121dadf8c11886ec8c2d41296e7080.json",
           "bytes": 697,
           "name": "building-boxes/inputs.json",
-          "sha256": "bd8a0bba3ebca621cbeffc8aa325d4bffe9e4d96ea4a6a7f1e836c26eff156f8",
+          "sha256": "b1ca724252727ce9785ac5fb56793936fb121dadf8c11886ec8c2d41296e7080",
           "url": "derived:building-boxes/inputs.json"
         }
       ],
@@ -30,7 +30,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 12,
-      "upstreamVersion": "boxes/2 code=9465a718c160 config=edb99722c18b overture-buildings=9eafd45b224f overture-building-parts=01415fef6802 usgs-lidar-sf=d0f9c40490e4 datasf-parcels=043e64236abd datasf-streets=d189eabe60de datasf-neighborhoods=b4596d45e804"
+      "upstreamVersion": "boxes/2 code=95528749ff84 config=edb99722c18b overture-buildings=9eafd45b224f overture-building-parts=01415fef6802 usgs-lidar-sf=d0f9c40490e4 datasf-parcels=043e64236abd datasf-streets=d189eabe60de datasf-neighborhoods=b4596d45e804"
     },
     {
       "files": [
@@ -269,10 +269,10 @@
     {
       "files": [
         {
-          "archiveKey": "sources/4bd073817175dbf5d135dce8a03216276c4d988499390569d66d6cb5dcbe708a.json",
-          "bytes": 1480,
+          "archiveKey": "sources/2c8c461e136be04796f2a51a8cb21feedd5e3216f4a5108a345ab1529f0d5dec.json",
+          "bytes": 4363,
           "name": "datasf-mohcd-pipeline.page-000.json",
-          "sha256": "4bd073817175dbf5d135dce8a03216276c4d988499390569d66d6cb5dcbe708a",
+          "sha256": "2c8c461e136be04796f2a51a8cb21feedd5e3216f4a5108a345ab1529f0d5dec",
           "url": "https://fixture.invalid/datasf-mohcd-pipeline.page-000.json"
         }
       ],
@@ -281,7 +281,25 @@
       "label": "DataSF MOHCD Affordable Housing Pipeline",
       "license": "PDDL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
-      "rowCount": 3,
+      "rowCount": 7,
+      "upstreamVersion": "fixture"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/f96e0715d5f6ded6bd6ddc269feba123b55c16cafe27abd7e9fa342cb96bab32.json",
+          "bytes": 380,
+          "name": "datasf-mohcd-portfolio.page-000.json",
+          "sha256": "f96e0715d5f6ded6bd6ddc269feba123b55c16cafe27abd7e9fa342cb96bab32",
+          "url": "https://fixture.invalid/datasf-mohcd-portfolio.page-000.json"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/pyxv-n29e",
+      "id": "datasf-mohcd-portfolio",
+      "label": "DataSF MOHCD Affordable Housing Portfolio",
+      "license": "PDDL-1.0",
+      "retrievedAt": "2026-10-10T00:00:00.000Z",
+      "rowCount": 1,
       "upstreamVersion": "fixture"
     },
     {

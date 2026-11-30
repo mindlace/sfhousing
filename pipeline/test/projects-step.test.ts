@@ -18,6 +18,29 @@ import {
   PROJECT_RAW,
   miniProjectInput
 } from './fixtures/mini/projects-raw';
+import { buildAffordableRecords } from '../lib/affordable-records/build';
+import { separateRecordsOf, spentByRecord } from '../lib/affordable-records/read';
+import { miniAffordableRaw } from './fixtures/mini/affordable-raw';
+
+/** The City's two lists the step reads for D1, as the mini pages hold them. */
+const AFFORDABLE_PAGES = {
+  'datasf-mohcd-pipeline': miniAffordableRaw([]).cityPipeline,
+  'datasf-mohcd-portfolio': miniAffordableRaw([]).cityPortfolio
+};
+
+/** deriveProjects on the stubs with the mini affordable records merged, as the step does (D1). */
+function deriveMerged() {
+  const first = deriveProjects(miniProjectInput());
+  const raw = miniAffordableRaw(first.file.projects);
+  const { records } = buildAffordableRecords(raw, { asOf: MINI_ASOF, fixture: true });
+  return deriveProjects(miniProjectInput(), {
+    affordable: {
+      records,
+      spent: spentByRecord(records, raw.mohcdReports),
+      separateRecords: separateRecordsOf(miniProjectInput().multiphase)
+    }
+  });
+}
 
 const MULTIPHASE = 'pipeline/test/fixtures/mini/enrichment/multiphase.json';
 const VERIFIED = 'pipeline/test/fixtures/mini/enrichment/construction-verified.json';
@@ -70,7 +93,7 @@ function entry(id: string): LockEntry {
     ],
     retrievedAt: '2026-10-10T00:00:00.000Z',
     upstreamVersion: 'fixture',
-    rowCount: PROJECT_RAW[id as keyof typeof PROJECT_RAW].length,
+    rowCount: ({ ...PROJECT_RAW, ...AFFORDABLE_PAGES } as Record<string, unknown[]>)[id].length,
     license: 'PDDL-1.0',
     homepage: 'https://data.sf.gov'
   };
@@ -81,7 +104,10 @@ beforeAll(async () => {
   for (const id of PROJECT_SOURCE_IDS) {
     writeFileSync(join(rawDir, `${id}.page-000.json`), JSON.stringify(PROJECT_RAW[id]) + '\n');
   }
-  lock = { sources: PROJECT_SOURCE_IDS.map(entry) };
+  for (const [id, rows] of Object.entries(AFFORDABLE_PAGES)) {
+    writeFileSync(join(rawDir, `${id}.page-000.json`), JSON.stringify(rows) + '\n');
+  }
+  lock = { sources: [...PROJECT_SOURCE_IDS, ...Object.keys(AFFORDABLE_PAGES)].map(entry) };
   db = await openDuck();
   const ids = [...MINI_PARCELS].sort();
   await createTableFromRows(
@@ -185,7 +211,7 @@ describe('writeProjectRecords', () => {
     const { outDir, derivedDir, counts, result } = run();
     const r = await result;
     expect(r).not.toHaveProperty('counts');
-    const want = deriveProjects(miniProjectInput());
+    const want = deriveMerged();
     const projects = readFileSync(join(outDir, 'scenarios/fzp/projects.json'), 'utf8');
     expect(projects).toBe(serializeProjects(want.file));
     expect(readFileSync(join(derivedDir, 'project-histories.json'), 'utf8')).toBe(
@@ -299,7 +325,7 @@ describe('writeProjectRecords', () => {
     const r = await run({ counts }).result;
     expect(r.checks.find((c) => c.id === 'V23')?.ok).toBe(true);
     expect(counts['build.other']).toBe(1);
-    const want = deriveProjects(miniProjectInput()).counts;
+    const want = deriveMerged().counts;
     const quality = (c: Record<string, number>) =>
       Object.keys(c)
         .filter((k) => k.startsWith('quality.pr.'))

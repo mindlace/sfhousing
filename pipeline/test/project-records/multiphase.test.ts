@@ -143,7 +143,7 @@ describe('MultiphaseFileSchema', () => {
       expect(e.searched, e.caseNo).toHaveLength(1);
     }
     expect(f.projects[0].phases.map((p) => [p.name, p.units, p.blklots, p.status])).toEqual([
-      ['Phase A', 120, ['3512014'], 'remaining'],
+      ['Phase A', 120, ['3512014'], 'separate'],
       ['Phase B', 180, ['3512002'], 'remaining'],
       ['Phase C', 40, ['3512007'], 'built']
     ]);
@@ -370,24 +370,17 @@ describe('buildPhases: enriched', () => {
       })
     );
     expect(out.mode).toBe('enriched');
+    // D1: Phase A is separate for AFF:FIXTURE-AFF-PHASE; unnetted here, Phase B holds R.
     expect(out.phases).toEqual([
       {
-        units: 120,
-        parcelIds: ['3512014'],
-        plannedPermitFiled: null,
-        source: M9_SOURCE,
-        stories: null,
-        storiesTier: null,
-        maxStories: null
-      },
-      {
-        units: 180,
+        units: 300,
         parcelIds: ['3512002'],
         plannedPermitFiled: d('2027-03-01'),
         source: M9_SOURCE,
         stories: 6,
         storiesTier: 1,
-        maxStories: 10
+        maxStories: 10,
+        affordable: true
       }
     ]);
     expect(Object.keys(out.phases![0])).toEqual([
@@ -397,7 +390,8 @@ describe('buildPhases: enriched', () => {
       'source',
       'stories',
       'storiesTier',
-      'maxStories'
+      'maxStories',
+      'affordable'
     ]);
     expect(out.scale).toBe(1);
     expect(out.merged).toBe(0);

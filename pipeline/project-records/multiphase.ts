@@ -226,8 +226,9 @@ function enriched(
 
   const sum = drafts.reduce((s, d) => s + d.units, 0);
   // The curation factor uses R before netting (netting is reported apart). It is returned, not
-  // checked here: checkV24 reports one out of bounds once.
-  const scale = rBefore / sum;
+  // checked here: checkV24 reports one out of bounds once. A phase separate for an affordable
+  // record (D1) is in Planning's R and is netted by the record's project, so it counts here.
+  const scale = rBefore / (sum + recordPhaseUnits(ctx.entry));
 
   if (drafts.every((d) => d.parcelIds.length === 0)) {
     const parcelIds = ctx.trackingParcels.filter((id) => !ctx.excluded.has(id)).sort();
@@ -273,6 +274,19 @@ function enriched(
   }));
   return { phases, scale, merged: first.merged + second.merged };
 }
+
+/** The id prefix of an affordable record (D1) a `separate` phase may cite. */
+export const AFFORDABLE_RECORD_PREFIX = 'AFF:';
+
+/** The phases of `entry` marked separate for an affordable record (`separateRef.id` 'AFF:…'). */
+export function recordPhases(entry: MultiphaseEntry | null): MultiphasePhase[] {
+  return (entry?.phases ?? []).filter(
+    (p) => p.status === 'separate' && p.separateRef?.id.startsWith(AFFORDABLE_RECORD_PREFIX)
+  );
+}
+
+const recordPhaseUnits = (entry: MultiphaseEntry | null): number =>
+  recordPhases(entry).reduce((n, p) => n + p.units, 0);
 
 /**
  * Builds the master's T3 `phases` (spec 4.10.2) for R = `ctx.units` (netted). Enriched when the

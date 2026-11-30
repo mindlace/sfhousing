@@ -1,0 +1,111 @@
+/**
+ * D1's raw inputs for the projects step: the City's two lists from the lock, and the State's
+ * workbook extract and the three transcriptions from an enrichment directory (the one holding
+ * multiphase.json). Also the spent amounts mergeAffordable takes beside the records.
+ */
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import type { InFlightProject } from '../../../src/lib/timelapse/projects';
+import { parseMohcdReports, type MohcdReportEntry } from '../../enrichment/mohcd-reports-schema';
+import type { MultiphaseFile } from '../../enrichment/schema';
+import { readRows } from '../../steps/projects';
+import { BuildError } from '../build-error';
+import type { Lock } from '../lock';
+import { PIPELINE_SOURCE, PORTFOLIO_SOURCE } from './city-lists';
+import type { AffordableRaw, AffordableRecord } from './types';
+
+/** The live and the mini fixture's enrichment directories, absolute. */
+export const AFFORDABLE_ENRICHMENT: { live: string; fixture: string } = {
+  live: resolve(import.meta.dirname, '../../enrichment'),
+  fixture: resolve(import.meta.dirname, '../../test/fixtures/mini/enrichment')
+};
+
+/**
+ * ctx.fixture: resolve(dirname(multiphasePath)) === AFFORDABLE_ENRICHMENT.fixture, so a relative
+ * path and an absolute one agree.
+ */
+export function isFixtureEnrichment(multiphasePath: string): boolean {
+  return resolve(dirname(multiphasePath)) === AFFORDABLE_ENRICHMENT.fixture;
+}
+
+/** The record ids the phases marked separate in multiphase.json cite (`separateRef.id`). */
+export function separateRecordsOf(f: MultiphaseFile): Set<string> {
+  const ids = new Set<string>();
+  for (const e of f.projects) {
+    for (const ph of e.phases) {
+      if (ph.status === 'separate' && ph.separateRef) ids.add(ph.separateRef.id);
+    }
+  }
+  return ids;
+}
+
+/** A record's MOHCD source id, as the build writes it: '<report> p. <page>'. */
+const MOHCD_DATASET = 'mohcd-reports';
+const sourceId = (e: MohcdReportEntry): string => `${e.report} p. ${e.page}`;
+
+/** By record id, the drawn or disbursed column of its latest mohcd-reports.json entry. */
+export function spentByRecord(
+  records: readonly AffordableRecord[],
+  mohcdReports: unknown
+): Map<string, number | null> {
+  const file = parseMohcdReports(mohcdReports, 'mohcd-reports.json');
+  const period = new Map(file.reports.map((r) => [r.id, r.period]));
+  const entries = new Map(file.entries.map((e) => [sourceId(e), e]));
+  const out = new Map<string, number | null>();
+  for (const r of records) {
+    const mine = r.sources
+      .filter((s) => s.dataset === MOHCD_DATASET)
+      .map((s) => entries.get(s.id))
+      .filter((e): e is MohcdReportEntry => e !== undefined)
+      .sort((x, y) => {
+        const a = period.get(x.report)!;
+        const b = period.get(y.report)!;
+        return a.to.localeCompare(b.to) || a.from.localeCompare(b.from) || x.page - y.page;
+      });
+    out.set(r.id, mine.at(-1)?.spent ?? null);
+  }
+  return out;
+}
+
+function readText(path: string): string {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch (e) {
+    throw new BuildError(`${path}: ${(e as Error).message}`);
+  }
+}
+
+function readJson(path: string): unknown {
+  const text = readText(path);
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    throw new BuildError(`${path}: ${(e as Error).message}`);
+  }
+}
+
+/** A lock without either list is a BuildError naming the fetch to run. */
+export function readAffordableRaw(o: {
+  lock: Lock;
+  rawDir: string;
+  byName: boolean;
+  enrichmentDir: string;
+  projects: InFlightProject[];
+}): AffordableRaw {
+  for (const id of [PIPELINE_SOURCE, PORTFOLIO_SOURCE]) {
+    if (!o.lock.sources.some((s) => s.id === id)) {
+      throw new BuildError(
+        `lock has no entry for ${id}: run npm run pipeline -- fetch to lock the City's lists`
+      );
+    }
+  }
+  return {
+    cityPipeline: readRows(o.lock, o.rawDir, o.byName, PIPELINE_SOURCE),
+    cityPortfolio: readRows(o.lock, o.rawDir, o.byName, PORTFOLIO_SOURCE),
+    stateWorkbook: readText(join(o.enrichmentDir, 'ctcac-sf-awards.csv')),
+    mohcdReports: readJson(join(o.enrichmentDir, 'mohcd-reports.json')),
+    staffReports: readJson(join(o.enrichmentDir, 'staff-reports.json')),
+    links: readJson(join(o.enrichmentDir, 'affordable-links.json')),
+    projects: o.projects
+  };
+}

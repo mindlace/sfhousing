@@ -322,24 +322,17 @@ describe('mini project records: per-project values (spec 4.9 table)', () => {
       parcelIds: ['3512002', '3512014'],
       existingUnits: 43
     });
+    // D1: Phase A is separate for AFF:FIXTURE-AFF-PHASE; with no records merged, Phase B holds R.
     expect(p.phases).toEqual([
       {
-        units: 120,
-        parcelIds: ['3512014'],
-        plannedPermitFiled: null,
-        source,
-        stories: null,
-        storiesTier: null,
-        maxStories: null
-      },
-      {
-        units: 180,
+        units: 300,
         parcelIds: ['3512002'],
         plannedPermitFiled: day('2027-03-01'),
         source,
         stories: 6,
         storiesTier: 1,
-        maxStories: 10
+        maxStories: 10,
+        affordable: true
       }
     ]);
     expect(p.daHeights).toEqual({ stories: 8, maxStories: 12, openSpaceShare: 0.2 });

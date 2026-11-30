@@ -679,6 +679,12 @@ export interface AffordableMergeCtx {
   existingUnits(ids: readonly ParcelId[]): number;
   /** The record ids that phases marked separate in multiphase.json cite (`separateRef.id`). */
   separateRecords: ReadonlySet<string>;
+  /**
+   * By parcel, the master whose free DA land it is, for the record on a master's phase. Absent,
+   * each master's own `parcelIds`. deriveProjects passes it: it has already taken the new `AFF:`
+   * projects' parcels out of the masters' parcels.
+   */
+  masterParcels?: ReadonlyMap<ParcelId, string>;
 }
 
 /** Thrown when an affordable record cannot be placed in the projects file; names the record. */
@@ -709,6 +715,44 @@ export function mergeAffordable(
   spent: ReadonlyMap<string, number | null>,
   ctx: AffordableMergeCtx
 ): { file: ProjectsFile; warnings: string[]; counts: Record<string, number> } {
+  const { projects, warnings, counts } = mergeAffordableProjects(
+    file.projects,
+    records,
+    spent,
+    ctx
+  );
+  return { file: { ...file, projects }, warnings, counts };
+}
+
+/**
+ * The record ids `mergeAffordableProjects` makes new `AFF:` projects of, by their resolved parcels:
+ * loading records with no `inFlightId` whose parcels resolve and are held by no project that is
+ * not a master. deriveProjects nets them from a master's R before phasing (D1).
+ */
+export function newAffordableProjects(
+  projects: readonly { id: string; multiPhase: boolean; parcelIds: readonly ParcelId[] }[],
+  records: readonly AffordableRecord[],
+  resolve: (blklots: string[]) => ParcelId[]
+): { id: string; units: number; parcelIds: ParcelId[] }[] {
+  const held = new Set<ParcelId>();
+  for (const p of projects) if (!p.multiPhase) for (const id of p.parcelIds) held.add(id);
+  const out: { id: string; units: number; parcelIds: ParcelId[] }[] = [];
+  for (const r of [...records].sort((a, b) => cmp(a.id, b.id))) {
+    if (!loadsIntoDataset(r) || r.inFlightId !== null) continue;
+    const parcelIds = [...new Set(resolve([...r.lots].sort(cmp)))].sort(cmp);
+    if (parcelIds.length === 0 || parcelIds.some((id) => held.has(id))) continue;
+    out.push({ id: r.id, units: r.homes, parcelIds });
+  }
+  return out;
+}
+
+/** `mergeAffordable` over a project list: the same rules, the projects back in id order. */
+export function mergeAffordableProjects(
+  input: readonly InFlightProject[],
+  records: readonly AffordableRecord[],
+  spent: ReadonlyMap<string, number | null>,
+  ctx: AffordableMergeCtx
+): { projects: InFlightProject[]; warnings: string[]; counts: Record<string, number> } {
   const counts: Record<string, number> = {
     'projects.affordable.joined': 0,
     'projects.affordable.new': 0,
@@ -717,19 +761,20 @@ export function mergeAffordable(
     'projects.affordable.notLoaded': 0
   };
   const warnings: string[] = [];
-  const projects = [...file.projects];
+  const projects = [...input];
   const index = new Map(projects.map((p, i) => [p.id, i]));
   const phaseOf = new Map<ParcelId, string>();
   const masterOf = new Map<ParcelId, string>();
   const holders = new Map<ParcelId, string[]>();
   for (const p of projects) {
     if (p.multiPhase) {
-      for (const id of p.parcelIds) masterOf.set(id, p.id);
+      if (ctx.masterParcels === undefined) for (const id of p.parcelIds) masterOf.set(id, p.id);
       for (const ph of p.phases ?? []) for (const id of ph.parcelIds) phaseOf.set(id, p.id);
     } else {
       for (const id of p.parcelIds) holders.set(id, [...(holders.get(id) ?? []), p.id]);
     }
   }
+  for (const [id, m] of ctx.masterParcels ?? []) masterOf.set(id, m);
   const claimed = new Map<string, string>();
   const claim = (r: AffordableRecord, id: string): void => {
     const other = claimed.get(id);
@@ -808,5 +853,5 @@ export function mergeAffordable(
   }
 
   projects.sort((a, b) => cmp(a.id, b.id));
-  return { file: { ...file, projects }, warnings, counts };
+  return { projects, warnings, counts };
 }

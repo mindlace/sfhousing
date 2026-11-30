@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "reports": [
+    {
+      "id": "fixture-mohcd-2026-q2",
+      "title": "Fixture MOHCD affordable housing report, Q2 2026",
+      "period": {
+        "from": "2026-04-01",
+        "to": "2026-06-30"
+      },
+      "file": "fixture/mohcd-2026-q2.pdf",
+      "url": "https://example.invalid/mohcd-2026-q2.pdf",
+      "retrieved": "2026-10-01"
+    }
+  ],
+  "entries": [
+    {
+      "report": "fixture-mohcd-2026-q2",
+      "page": 3,
+      "project": "Fixture Wait",
+      "address": "800 Fixture St",
+      "homes": 60,
+      "status": "Predevelopment",
+      "stage": "preConstruction",
+      "procurement": "2018 RFQ",
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": "2023-06-01",
+          "dollars": 1500000,
+          "printed": "$1,500,000",
+          "includes": []
+        },
+        {
+          "kind": "preliminaryGap",
+          "approved": "2025-01-15",
+          "dollars": 20000000,
+          "printed": "$20,000,000",
+          "includes": []
+        }
+      ],
+      "spent": 0,
+      "applications": [
+        {
+          "programme": "federal-tax-credits",
+          "year": 2025,
+          "stateRound": 1,
+          "roundPrinted": "2025 Round 1",
+          "outcome": "notAwarded",
+          "dollars": null,
+          "day": "2025-04-15",
+          "printed": "CDLAC 2025 Round 1: not awarded"
+        }
+      ],
+      "bondStatus": "Not awarded, 2025 Round 1",
+      "constructionStart": null
+    },
+    {
+      "report": "fixture-mohcd-2026-q2",
+      "page": 4,
+      "project": "Fixture Award",
+      "address": "1300 Fixture St",
+      "homes": 140,
+      "status": "Predevelopment",
+      "stage": "preConstruction",
+      "procurement": null,
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": "2024-02-01",
+          "dollars": 2000000,
+          "printed": "$2,000,000",
+          "includes": []
+        }
+      ],
+      "spent": null,
+      "applications": [],
+      "bondStatus": "Awarded, 2025 Round 1",
+      "constructionStart": null
+    },
+    {
+      "report": "fixture-mohcd-2026-q2",
+      "page": 5,
+      "project": "Fixture Shipyard Block A",
+      "address": "1400 Fixture St",
+      "homes": 120,
+      "status": "Predevelopment",
+      "stage": "preConstruction",
+      "procurement": "Development Agreement",
+      "loans": [
+        {
+          "kind": "predevelopment",
+          "approved": "2025-03-01",
+          "dollars": 750000,
+          "printed": "$750,000",
+          "includes": []
+        }
+      ],
+      "spent": 250000,
+      "applications": [],
+      "bondStatus": null,
+      "constructionStart": null
+    }
+  ],
+  "notFound": []
+}

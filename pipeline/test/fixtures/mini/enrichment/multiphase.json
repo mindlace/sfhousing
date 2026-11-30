@@ -16,7 +16,11 @@
           "units": 120,
           "blklots": ["3512014"],
           "plannedPermitFiled": null,
-          "status": "remaining",
+          "status": "separate",
+          "separateRef": {
+            "dataset": "aaxw-2cb8",
+            "id": "AFF:FIXTURE-AFF-PHASE"
+          },
           "facts": {
             "units": {
               "url": "https://example.invalid/fixture-da.pdf",
@@ -38,6 +42,7 @@
           "status": "remaining",
           "stories": 6,
           "maxStories": 10,
+          "affordable": true,
           "facts": {
             "units": {
               "url": "https://example.invalid/fixture-da.pdf",
@@ -63,6 +68,11 @@
               "url": "https://example.invalid/fixture-da.pdf",
               "retrieved": "2026-10-01",
               "locator": "Exhibit C"
+            },
+            "affordable": {
+              "url": "https://example.invalid/fixture-da.pdf",
+              "retrieved": "2026-10-01",
+              "locator": "Exhibit D"
             }
           }
         },

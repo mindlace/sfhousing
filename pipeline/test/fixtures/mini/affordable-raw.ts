@@ -1,0 +1,136 @@
+/**
+ * D1's fixture cases (project-records spec, sec-if-d1): four rows of the City's pipeline list,
+ * appended to MOHCD_RAW on the mini's `datasf-mohcd-pipeline` page, and the mini portfolio page.
+ * With `enrichment/{mohcd-reports,staff-reports,affordable-links}.json` and the mini workbook
+ * extract they make the full mini record set.
+ *
+ * | row                | lot                     | case                                                   |
+ * | ------------------ | ----------------------- | ------------------------------------------------------ |
+ * | FIXTURE-AFF-WAIT   | 008 (PRJ:2026-000012PRJ) | City-backed, waiting for money: joins the project     |
+ * | FIXTURE-AFF-AWARD  | 013 (PRJ:2026-000002PRJ) | awarded CA-25-601: joins the project                  |
+ * | FIXTURE-AFF-OWN    | 007 (free)              | a sponsor's own: a new AFF: project                    |
+ * | FIXTURE-AFF-PHASE  | 014 (Phase A, separate) | the Fixture Shipyard's affordable phase: a new AFF:    |
+ *
+ * Every row carries all its homes as `ami_undeclared`.
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { InFlightProject } from '../../../../src/lib/timelapse/projects';
+import { MOHCD_PROGRAM } from '../../../lib/fzp-cal/funding';
+import type { AffordableRaw } from '../../../lib/affordable-records/types';
+import type { RawRow } from '../../../project-records/types';
+import { MOHCD_RAW } from './projects-raw';
+
+/** SODA floating timestamp. */
+const ts = (iso: string) => `${iso}T00:00:00.000`;
+
+const AMI_ZERO = Object.fromEntries(
+  [20, 30, 40, 50, 55, 60, 80, 90, 100, 105, 110, 120, 130, 150].map((n) => [`_${n}_ami`, '0'])
+);
+
+function row(o: {
+  id: string;
+  name: string;
+  homes: number;
+  lot: string;
+  address: string;
+  stage: string;
+  sponsor: string;
+  site?: string;
+  dates?: Record<string, string>;
+}): RawRow {
+  return {
+    project_id: o.id,
+    project_name: o.name,
+    project_status: 'Pre-Construction',
+    general_housing_program: MOHCD_PROGRAM,
+    project_type: 'New Construction',
+    housing_tenure: 'Rental',
+    total_project_units: String(o.homes),
+    mohcd_affordable_units: String(o.homes),
+    ...AMI_ZERO,
+    ami_undeclared: String(o.homes),
+    construction_status: o.stage,
+    plannning_approval_address: o.address,
+    block: '3512',
+    lot: o.lot,
+    ...(o.site ? { multiphase_or_multisite_project_name: o.site } : {}),
+    project_lead_sponsor: o.sponsor,
+    ...Object.fromEntries(Object.entries(o.dates ?? {}).map(([k, v]) => [k, ts(v)]))
+  };
+}
+
+/** The four D1 rows, appended to MOHCD_RAW on the pipeline page. */
+export const AFFORDABLE_ROWS: RawRow[] = [
+  row({
+    id: 'FIXTURE-AFF-WAIT',
+    name: 'Fixture Wait',
+    homes: 60,
+    lot: '008',
+    address: '800 Fixture St',
+    stage: '(2) Predevelopment',
+    sponsor: 'Fixture Sponsor W'
+  }),
+  row({
+    id: 'FIXTURE-AFF-AWARD',
+    name: 'Fixture Award',
+    homes: 140,
+    lot: '013',
+    address: '1300 Fixture St',
+    stage: '(3) Construction Financing',
+    sponsor: 'Fixture Sponsor A',
+    dates: { entitlement_approval: '2024-11-01' }
+  }),
+  row({
+    id: 'FIXTURE-AFF-OWN',
+    name: 'Fixture Own',
+    homes: 50,
+    lot: '007',
+    address: '700 Fixture St',
+    stage: '(2) Predevelopment',
+    sponsor: 'Fixture Sponsor O',
+    dates: { entitlement_approval: '2025-06-02' }
+  }),
+  row({
+    id: 'FIXTURE-AFF-PHASE',
+    name: 'Fixture Shipyard Block A',
+    homes: 120,
+    lot: '014',
+    address: '1400 Fixture St',
+    stage: '(0) Multiphase Project before Predevelopment',
+    sponsor: 'Fixture Sponsor P',
+    site: 'Fixture Shipyard'
+  })
+];
+
+/** The mini portfolio page: one completed building no source names, so no record. */
+export const PORTFOLIO_RAW: RawRow[] = [
+  {
+    mohcd_development_id: 'FIXTURE-PORT-1',
+    development_name: 'Fixture Portfolio 1',
+    marketing_address: '900 Fixture Way',
+    project_status: 'Completed',
+    development_type: 'New Construction',
+    general_housing_program: MOHCD_PROGRAM,
+    estimated_actual_construction: ts('2019-06-01'),
+    total_project_units: '30',
+    income_restricted_resid_units: '29'
+  }
+];
+
+const enrichment = (name: string): string =>
+  fileURLToPath(new URL(`./enrichment/${name}`, import.meta.url));
+const json = (name: string): unknown => JSON.parse(readFileSync(enrichment(name), 'utf8'));
+
+/** The mini AffordableRaw: the pipeline page's rows, the portfolio page and the mini enrichment. */
+export function miniAffordableRaw(projects: InFlightProject[]): AffordableRaw {
+  return {
+    cityPipeline: [...MOHCD_RAW, ...AFFORDABLE_ROWS],
+    cityPortfolio: PORTFOLIO_RAW,
+    stateWorkbook: readFileSync(enrichment('ctcac-sf-awards.csv'), 'utf8'),
+    mohcdReports: json('mohcd-reports.json'),
+    staffReports: json('staff-reports.json'),
+    links: json('affordable-links.json'),
+    projects
+  };
+}
