@@ -1,32 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { DISPLACEMENT_RANGE } from '$lib/sim/finance';
-import {
-  cityOf,
-  displacedShare,
-  owedAt,
-  perAddedHome,
-  type Money
-} from '$lib/sim/world/score/finance';
+import { cityOf, owedAt, perFundedHome, type Money } from '$lib/sim/world/score/finance';
 import { formatCount, formatPercent } from '$lib/scoreboard/format';
 import { INCOME_TIERS } from '$lib/timelapse/types';
 import { MARKET_FUNDING_SENTENCE } from '$lib/sim-page/funding-copy';
 import { fixtureCalibration } from './fixtures/calibration';
 import { MONEY_LAST, MONEY_SCORE } from './fixtures/money';
-import type { MoneyView } from '$lib/sim/world/score/types';
-import type { Day } from '$lib/timelapse/time';
-import { dayFromUtc } from './time';
-import { closedLines, plainSources } from './money-view';
+import { plainSources } from './money-view';
 import { TIER_SOURCES as TIERS } from '$lib/sim/world/score/finance';
-import { formatDollars, formatDollarsExact, formatSourcePercent } from './format';
+import { formatDollars, formatDollarsExact } from './format';
 import { marketSentence } from './market-view';
 import {
   affordableLine,
   allLine,
   bySourceColumns,
   cityLine,
-  displacementLine,
   fundedLine,
-  lapsedLine,
   limitLines,
   lostGrantsLine,
   marketText,
@@ -50,10 +38,9 @@ describe('moneyAt and tiersAt', () => {
       const m = moneyAt(money, i);
       expect(m.spent).toBe(money.publicSpent[i]);
       expect(m.citySpent).toBe(cityOf(money, i));
-      expect(m.perAddedHome).toBe(perAddedHome(money, i, 'all'));
-      expect(m.cityPerAddedHome).toBe(perAddedHome(money, i, 'city'));
+      expect(m.perFundedHome).toBe(perFundedHome(money, i, 'all'));
+      expect(m.cityPerFundedHome).toBe(perFundedHome(money, i, 'city'));
       expect(m.fundedHomes).toBe(money.fundedHomes[i]);
-      expect(m.displacedHomes).toBe(money.displacedHomes[i]);
       expect(m.pools.map((p) => p.id)).toEqual(money.pools.map((p) => p.id));
       m.pools.forEach((p, k) => {
         const s = money.pools[k];
@@ -66,8 +53,7 @@ describe('moneyAt and tiersAt', () => {
           out: s.out[i],
           repaid: s.repaid[i],
           lost: s.lost[i],
-          lostCredit: s.lostCredit[i],
-          lapsed: s.lapsed.slice(0, i + 1).reduce((a, b) => a + b, 0)
+          lostCredit: s.lostCredit[i]
         });
       });
 
@@ -106,15 +92,14 @@ describe('moneyAt and tiersAt', () => {
       allLine(m, money.publicSpent[0]),
       lostGrantsLine(m, 1),
       fundedLine(m),
-      displacementLine(money, 0),
       ...owedLines(money, 0),
       ...limitLines(money.limits).map((l) => `${l.word} ${l.text}`),
       affordableLine(t)
     ].filter((s): s is string => s !== null);
     for (const s of texts) expect(s).not.toMatch(/NaN|Infinity/);
-    expect(cityLine(m)).toBe('City money: no homes added yet · $0 spent so far');
+    expect(cityLine(m)).toBe('City money: no funded homes finished yet · $0 spent so far');
     expect(allLine(m, money.publicSpent[0])).toBe(
-      'All public money: no homes added yet · $0 spent so far'
+      'All public money: no funded homes finished yet · $0 spent so far'
     );
   });
 });
@@ -148,12 +133,12 @@ describe('row texts', () => {
     }
   });
 
-  it('City line first and its figure is perAddedHome(money, i, "city")', () => {
+  it('City line first and its figure is perFundedHome(money, i, "city")', () => {
     const m = moneyAt(money, L);
-    const city = perAddedHome(money, L, 'city')!;
+    const city = perFundedHome(money, L, 'city')!;
     expect(city).not.toBeNull();
     expect(cityLine(m)).toBe(
-      `City money: ${formatDollarsExact(city)} per added home · ${formatDollars(cityOf(money, L))} spent so far`
+      `City money: ${formatDollarsExact(city)} per funded home · ${formatDollars(cityOf(money, L))} spent so far`
     );
     const noCity: Money = {
       ...money,
@@ -162,29 +147,17 @@ describe('row texts', () => {
     expect(cityLine(moneyAt(noCity, L))).toBeNull();
   });
 
-  it('all line uses perAddedHome(money, i, "all")', () => {
+  it('all line uses perFundedHome(money, i, "all")', () => {
     const m = moneyAt(money, L);
-    const all = perAddedHome(money, L, 'all')!;
+    const all = perFundedHome(money, L, 'all')!;
     expect(all).not.toBeNull();
     expect(allLine(m, money.publicSpent[L])).toBe(
-      `All public money: ${formatDollarsExact(all)} per added home · ${formatDollars(money.publicSpent[L])} spent so far`
+      `All public money: ${formatDollarsExact(all)} per funded home · ${formatDollars(money.publicSpent[L])} spent so far`
     );
   });
 
   it('funded line', () => {
-    expect(fundedLine(moneyAt(money, L))).toBe('Funded homes finished: 3. Added homes: 2.');
-  });
-
-  it('displacement with and without funded homes', () => {
-    const range = `${formatSourcePercent(DISPLACEMENT_RANGE.value.low)} to ${formatSourcePercent(DISPLACEMENT_RANGE.value.high)} (tier ${DISPLACEMENT_RANGE.provenance.tier})`;
-    expect(range).toBe('11.5% to 80% (tier 3)');
-    const tail = `Studies outside San Francisco find ${range}; none has measured San Francisco.`;
-    expect(displacementLine(money, L)).toBe(
-      `Private homes these projects took the place of: ${formatCount(1)} (${formatPercent(displacedShare(money, L)!)} of funded homes). ${tail}`
-    );
-    expect(displacementLine(money, 0)).toBe(
-      `Private homes these projects took the place of: 0. ${tail}`
-    );
+    expect(fundedLine(moneyAt(money, L))).toBe('Funded homes finished: 3.');
   });
 
   it('limits ordered exceeded first', () => {
@@ -259,76 +232,19 @@ describe('moneyFigureAt', () => {
     const n = base.fundedHomes.length;
     const view = {
       ...base,
-      perAddedHome: { all: 7, city: 8 },
-      displacedShare: 0.25,
-      perAddedHomeByMonth: {
-        all: Array.from({ length: n }, (_, k) => 100 + k),
+      perFundedHome: { all: 7, city: 8 },
+      perFundedHomeByMonth: {
+        all: Array.from({ length: n }, (_, k) => (k === 2 ? null : 100 + k)),
         city: Array.from({ length: n }, (_, k) => 200 + k)
-      },
-      displacedShareByMonth: Array.from({ length: n }, (_, k) => (k === 2 ? null : k / 100))
+      }
     };
-    expect(moneyFigureAt(view, 3)).toEqual({
-      perAddedHome: { all: 103, city: 203 },
-      displacedShare: 0.03
+    expect(moneyFigureAt(view, 3)).toEqual({ perFundedHome: { all: 103, city: 203 } });
+    expect(moneyFigureAt(view, 2).perFundedHome.all).toBeNull();
+    expect(moneyFigureAt(base, L).perFundedHome).toEqual({
+      all: perFundedHome(base, L, 'all'),
+      city: perFundedHome(base, L, 'city')
     });
-    expect(moneyFigureAt(view, 2).displacedShare).toBeNull();
-    expect(displacementLine(view, 3)).toContain('(3.0% of funded homes)');
-    expect(displacementLine(view, 3)).not.toMatch(/ by \d{4}/);
-    expect(moneyFigureAt(base, 1).perAddedHome.all).toBe(moneyAt(base, 1).perAddedHome);
-  });
-});
-
-describe('closedLines', () => {
-  const CITY = 'City: general-obligation bonds and other debt';
-  const plainMoney = (): Money => money;
-  /** The fixture money with pools of the given ids and labels, and a `closed` map. */
-  function viewWith(pools: { id: string; label: string }[], closed: Record<string, Day | null>) {
-    const n = money.fundedHomes.length;
-    const view: MoneyView = {
-      ...money,
-      pools: pools.map((p) => ({ ...money.pools[0], ...p })),
-      displacedHomesCompleted: Array.from({ length: n }, () => 0),
-      perAddedHome: { all: null, city: null },
-      displacedShare: null,
-      perAddedHomeByMonth: {
-        all: Array.from({ length: n }, () => null),
-        city: Array.from({ length: n }, () => null)
-      },
-      displacedShareByMonth: Array.from({ length: n }, () => null),
-      closed,
-      shut: {}
-    };
-    return view;
-  }
-  const v = viewWith(
-    [
-      { id: 'go', label: CITY },
-      { id: 'st', label: 'State' }
-    ],
-    { go: dayFromUtc(2030, 4, 1), st: null }
-  );
-  it('lists nothing before the spent month', () => {
-    expect(closedLines(v, dayFromUtc(2030, 2, 1))).toEqual([]);
-  });
-  it('lists the pool from its spent month on', () => {
-    expect(closedLines(v, dayFromUtc(2030, 3, 1))).toEqual([`${CITY}: ran out Mar 2030`]);
-    expect(closedLines(v, dayFromUtc(2031, 7, 1))).toEqual([`${CITY}: ran out Mar 2030`]);
-  });
-  it('follows the pools order', () => {
-    const two = viewWith(
-      [
-        { id: 'b', label: 'B' },
-        { id: 'a', label: 'A' }
-      ],
-      { a: dayFromUtc(2029, 1, 1), b: dayFromUtc(2030, 4, 1) }
-    );
-    expect(closedLines(two, dayFromUtc(2031, 1, 1))).toEqual([
-      'B: ran out Mar 2030',
-      'A: ran out Dec 2028'
-    ]);
-  });
-  it('a money without closed gives none', () => {
-    expect(closedLines(plainMoney(), dayFromUtc(2031, 1, 1))).toEqual([]);
+    expect(moneyFigureAt(base, 1).perFundedHome.all).toBe(moneyAt(base, 1).perFundedHome);
   });
 });
 
@@ -349,26 +265,5 @@ describe('plainSources', () => {
     expect(plainSources([{ tier: 0, label: 'Other', sources: [], method: 'm' }])[0].label).toBe(
       'Other'
     );
-  });
-});
-
-describe('lapsed', () => {
-  const withLapsed = (series: number[][]): Money => ({
-    ...money,
-    pools: series.map((lapsed, k) => ({ ...money.pools[k % money.pools.length], lapsed }))
-  });
-  it("sums each pool's lapsed dollars through the month", () => {
-    const m = withLapsed([[0, 1_000_000, 0, 2_000_000]]);
-    expect(moneyAt(m, 2).pools[0].lapsed).toBe(1_000_000);
-    expect(moneyAt(m, 3).pools[0].lapsed).toBe(3_000_000);
-  });
-  it('lapsedLine shows only above 0', () => {
-    const m = withLapsed([
-      [0, 1_000_000, 0, 2_000_000],
-      [0, 0, 0, 0]
-    ]);
-    expect(lapsedLine(moneyAt(m, 3))).toBe(`Lapsed: ${formatDollars(3_000_000)}`);
-    expect(lapsedLine(moneyAt(m, 0))).toBeNull();
-    expect(lapsedLine(moneyAt(money, L))).toBeNull();
   });
 });
