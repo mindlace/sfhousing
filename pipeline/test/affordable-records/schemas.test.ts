@@ -211,13 +211,20 @@ describe('staff-reports schema', () => {
       'City and County of San Francisco',
       'City & County of SF',
       'City and County of SF',
-      'CCSF'
+      'CITY OF S.F.'
     ]) {
       expect(isCityCapital({ name, dollars: 1, note: null })).toBe(true);
     }
     expect(
       isCityCapital({ name: 'X', dollars: 1, note: 'City  and  County of San Francisco' })
     ).toBe(true);
+  });
+  it('does not count a non-City name that holds the words San Francisco', () => {
+    const name = 'San Francisco Housing Accelerator Fund';
+    expect(isCityCapital({ name, dollars: 1, note: null })).toBe(false);
+    expect(isCityCapital({ name: 'X', dollars: 1, note: 'Bank of San Francisco County' })).toBe(
+      false
+    );
   });
   it('refuses a negative source dollars', () => {
     const e = sEntry({ construction: [{ ...src, dollars: -1 }] });

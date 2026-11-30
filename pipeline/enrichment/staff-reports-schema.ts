@@ -45,23 +45,33 @@ export const CITY_CAPITAL_NAMES: readonly { name: string; firstSeen: string }[] 
   { name: 'MOHCD', firstSeen: 'CA-18-602' },
   { name: 'OCII', firstSeen: 'CA-18-662' },
   { name: 'City of SF', firstSeen: 'CA-23-567' },
-  { name: 'City & County of San Francisco', firstSeen: 'CA-24-535' },
-  // Spellings of the same City and County; firstSeen is the report of the spelling first seen.
-  { name: 'City and County of San Francisco', firstSeen: 'CA-24-535' },
-  { name: 'City & County of SF', firstSeen: 'CA-24-535' },
-  { name: 'City and County of SF', firstSeen: 'CA-24-535' },
-  { name: 'CCSF', firstSeen: 'CA-24-535' }
+  { name: 'City & County of San Francisco', firstSeen: 'CA-24-535' }
 ];
 
-const patterns = CITY_CAPITAL_NAMES.map(({ name }) => {
-  const body = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-  return new RegExp(`(?<![A-Za-z0-9])${body}(?![A-Za-z0-9])`, 'i');
-});
+/** Case, '&' as 'and', 'SF' as 'San Francisco', punctuation and whitespace collapsed. */
+function normalise(text: string): string {
+  return (
+    ' ' +
+    text
+      .toLowerCase()
+      .replace(/&/g, ' and ')
+      .replace(/\bs\.?\s?f\.?(?![a-z0-9])/g, ' san francisco ')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim() +
+    ' '
+  );
+}
 
-/** True when a City-capital name is a whole token of the source's name or note. */
+const normalisedNames = CITY_CAPITAL_NAMES.map(({ name }) => normalise(name));
+
+/**
+ * True when a listed City-capital name, normalised, is a whole run of words of the source's name
+ * or note, normalised. Only the listed names count; a new spelling of one matches through
+ * normalisation, a new name is added to the list with its report.
+ */
 export function isCityCapital(source: StaffSource): boolean {
-  const text = `${source.name}\n${source.note ?? ''}`;
-  return patterns.some((p) => p.test(text));
+  const text = `${normalise(source.name)}${normalise(source.note ?? '')}`;
+  return normalisedNames.some((n) => text.includes(n));
 }
 
 const source = z.strictObject({
