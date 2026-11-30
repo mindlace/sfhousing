@@ -8,7 +8,10 @@ import {
   EARLIEST,
   calendarMonthsOn,
   earliestDay,
-  earliestStartDay
+  earliestStartDay,
+  REGIONAL_BOND_ALLOTMENT,
+  REGIONAL_BOND_PRODUCTION,
+  REGIONAL_BOND_SERIES
 } from './funding-sources';
 import { fundingCalibration } from './test/funding';
 
@@ -27,12 +30,13 @@ const HCD_MHP_2019 =
 const NO_ENTRY = 'htf-2026';
 
 describe('EARLIEST', () => {
-  it('holds the seven presets with their events', () => {
+  it('holds the eight presets with their events', () => {
     expect(Object.keys(EARLIEST).sort()).toEqual([
       'federal-support',
       'general-revenue',
       'housing-bond',
       'public-bank',
+      'regional-bond',
       'revolving-fund',
       'state-bond-next',
       'state-double'
@@ -68,7 +72,8 @@ describe('EARLIEST', () => {
       'federal-support': /31 U\.S\.C\. section 1102/,
       'state-double': /Government Code section 13290/,
       'state-bond-next': /2018 state housing bond/,
-      'public-bank': /Municipal Finance Corporation plan/
+      'public-bank': /Municipal Finance Corporation plan/,
+      'regional-bond': /General Obligation Bonds Project Summary/
     };
     for (const [id, source] of Object.entries(named)) {
       expect(EARLIEST[id].provenance.label).toMatch(source);
@@ -90,6 +95,17 @@ describe('EARLIEST', () => {
     expect(urls).toContain(HCD_MHP_2019);
     expect(EARLIEST['state-bond-next'].provenance.method).toMatch(/November 6, 2018/);
     expect(EARLIEST['state-bond-next'].provenance.method).toMatch(/December 20, 2019/);
+  });
+  it("the regional bond's earliest start is the housing bond's lag after an election", () => {
+    const e = EARLIEST['regional-bond'];
+    expect(e.after).toBe('election');
+    expect(e.lagMonths).toBe(EARLIEST['housing-bond'].lagMonths);
+    const urls = e.provenance.sources.map((x) => x.url);
+    for (const s of EARLIEST['housing-bond'].provenance.sources) expect(urls).toContain(s.url);
+    expect(e.provenance.method).toMatch(/Oregon Metro/);
+    expect(e.provenance.method).toMatch(/as soon as 2025/);
+    expect(REGIONAL_BOND_PRODUCTION.value).toBe(0.52 * REGIONAL_BOND_ALLOTMENT.value);
+    expect(REGIONAL_BOND_SERIES.value.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
   });
 });
 
