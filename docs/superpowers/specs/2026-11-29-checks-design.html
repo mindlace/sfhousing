@@ -169,7 +169,7 @@ export interface FundingRecord {
         <li>The round dollars line leaves out commitments dated the dataset date: those are recorded awards booked at the start, not awards of the run's first year.</li>
         <li>The gated line fails when the run's three-year sum is outside the range. Every other line prints its two values and never fails.</li>
         <li>A line whose record field is absent from the dataset prints "no record" and does not fail.</li>
-        <li>The lines the check prints today about the line of applications, waits, lapses and pools in awards are removed.</li>
+        <li>The lines the check prints today about the line of applications, waits, lapses and pools in awards are removed, with their cases in <code>scripts/lib/funding-checks.spec.ts</code> and the inputs only they read. The two homes-waiting cases the cut-over deleted there are not written again.</li>
         <li><code>scripts/record-check-accepted.ts</code> loses its entries for removed lines. No new entry is added here.</li>
       </ul>
     </section>
