@@ -255,9 +255,8 @@ export function projectCard(s: Schedule, day: Day, ctx: CardCtx): ProjectCard {
     quality,
     // F10: copied from the schedule, never priced (finance-engine spec 4.12)
     ...(s.kind === 'affordable' ? { kind: 'affordable' as const } : {}),
-    ...(s.funding
-      ? { funding: { programmes: [...s.funding.programmes], certain: s.funding.certain } }
-      : {}),
+    // The row's money on the card's day: `cardAt` reads it from the world (S1).
+    funding: null,
     ...(s.bonus ? { bonus: { within: { ...s.bonus.within } } } : {}),
     // a phase shows none: the sizes are its master project's
     ...(pipeline && s.phase === null && row?.sizes

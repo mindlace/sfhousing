@@ -805,7 +805,7 @@ describe('Public money (funding-ui 4.12)', () => {
     expect(s.entries.length).toBeGreaterThan(10);
     for (const e of s.entries) expect(e.research, e.id).toBe(e.prov.tier >= 3);
     expect(entryOf('src-money-pipeline', [s]).research).toBe(true);
-    expect(entryOf('src-money-displacement', [s]).research).toBe(true);
+    expect(s.entries.some((e) => e.id === 'src-money-displacement')).toBe(false);
     expect(s.entries.some((e) => e.prov.tier < 3 && !e.research)).toBe(true);
     expect(new Set(s.entries.map((e) => e.id)).size).toBe(s.entries.length);
   });

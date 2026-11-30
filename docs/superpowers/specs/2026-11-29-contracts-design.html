@@ -94,6 +94,8 @@ export interface AffordableRecord {
 export interface BuildCtx {
   /** The dataset date. */
   asOf: Day;
+  /** The City's lists' date: the earlier of the two lists' `listDay`. */
+  listDay: Day;
   /** True for the fixture's synthetic sources. */
   fixture: boolean;
 }
@@ -137,21 +139,40 @@ export interface AffordableRecordsReport {
   notFound: { mohcdReports: string[]; staffReports: string[] };
   /** Records by bond and credit applications lost before an award: entry n counts those with n. */
   lostBeforeAward: number[];
+  /** The City's lists' date, as the build was given it. */
+  listDay: Day;
+  /** Days of the City's lists left out as after that date, though on or before the dataset date. */
+  afterListDay: number;
+  /** Records in construction with no construction start on record. */
+  noStartDay: { records: number; homes: number };
 }
 
 // pipeline/lib/affordable-records/build.ts
 export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
   records: AffordableRecord[];
   report: AffordableRecordsReport;
-};</code></pre>
+};
+
+// pipeline/lib/affordable-records/list-day.ts
+/** A locked list's date: the day its lock entry says it was last changed, else the day it was retrieved. */
+export function listDay(entry: LockEntry): Day;</code></pre>
       <dl>
-        <dt><code>days</code></dt><dd>Actual days only. A day after the dataset date in a source is an estimate and is left out.</dd>
+        <dt><code>days</code></dt><dd>Actual days only. An estimate is left out, by the rules below, and noted in <code>quality</code>.</dd>
+        <dt><code>status</code></dt><dd>Whether construction has begun; <code>days</code> say when. Neither is made to fit the other.</dd>
         <dt><code>origin</code></dt><dd>Decided in this order. <code>call</code> for a named funding call and <code>site</code> for a development agreement, public land or a dedicated site, where MOHCD's reports print a procurement source. Else <code>own</code>, when <code>cityCapital</code> is false and the staff report shows no lease or other payment by the City behind the project's debt. Else null. So a project the City backs with a lease and no capital, as at 833 Bryant, is never <code>own</code>.</dd>
         <dt><code>AffordableRaw</code></dt><dd>The locked sources, the three transcriptions below and the derived project records. <code>RawRow</code> is the pipeline's row of a fetched list (<code>pipeline/project-records/types.ts</code>); <code>InFlightProject</code> is the dataset's project.</dd>
         <dt><code>AffordableRecordsReport</code></dt><dd>The owner of this row may add a field for a further count. A field named here stays.</dd>
       </dl>
       <ul>
-        <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the lock's retrieval day is the list's date.</li>
+        <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the list's date takes its place.</li>
+        <li>A locked list's date is the day it was last changed, <code>listDay</code> of its lock entry: the entry holds the date DataSF's server gives for the list's last change. Where the entry holds none it is the day the list was retrieved.</li>
+        <li>The two can be months apart: the City's lists retrieved on 30 November 2026 were last changed on 21 May 2026.</li>
+        <li>A day after the dataset date in a source is an estimate and is left out.</li>
+        <li>A day in either City list after <code>ctx.listDay</code> is an estimate too and is left out: a list records nothing that came after it was written. The report counts these days.</li>
+        <li>The City's pipeline list prints one column for a construction start, estimated or actual. It is an actual day only on a row the list gives as in construction. On a row before construction it is an estimate, whatever its date.</li>
+        <li>A construction start in a MOHCD report is an actual day only where that report gives the project as in construction or complete.</li>
+        <li>A record in construction may have no <code>constructionStart</code>: the City's list gives a row as in construction once its site work permit or first construction document is issued, and prints a start for some of those rows only. The build does not fail on it, and the report counts these records.</li>
+        <li>A record before construction may have a <code>constructionStart</code>, from a MOHCD report or the permit records. Its status stays the City's list's.</li>
         <li>MOHCD's reports are transcribed to <code>pipeline/enrichment/mohcd-reports.json</code>: for each report and project, the procurement source, each loan committee approval, the State applications and awards, and the bond status. Every row names its report and page.</li>
         <li>The State's staff reports are transcribed to <code>pipeline/enrichment/staff-reports.json</code>: for each application, the permanent and construction sources as printed. <code>cityCapital</code> is read from it.</li>
         <li>Records are joined by block and lot, then by address. A join neither makes is decided in <code>pipeline/enrichment/affordable-links.json</code>, each entry with its two ids and a reason. No name is matched by rule.</li>
@@ -281,10 +302,13 @@ export interface InFlightProject {
 //   affordable?: boolean;   // the phase is a 100% affordable project</code></pre>
       <ul>
         <li>An affordable record whose <code>inFlightId</code> is set adds <code>affordable</code> to that project.</li>
-        <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>construction</code> among them, <code>preApplication</code> when none. A project loads at its recorded status (M7).</li>
+        <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>. A project loads at its recorded status (M7).</li>
+        <li>The record's <code>status</code> says whether that project is in construction, and its days say when it entered its stage. A record in <code>construction</code> loads at <code>construction</code>, with a start day or without.</li>
+        <li>A record that is <code>preConstruction</code> loads at the latest stage its permit and entitlement days give, <code>preApplication</code> with neither, whatever construction start a source prints for it. The status is the City's word on whether building has begun; a start day beside it is another source's, or an estimate.</li>
         <li>A record whose <code>origin</code> is null loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise, City-backed either way. The reports print no source for it, or the City backs it with a lease and no capital; the model has no lease, and treats it as any project the City backs.</li>
         <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
         <li><code>cityCommitted</code> is the record's gap commitment (R1) less the amount the report shows spent; 0 when it is in construction.</li>
+        <li>A project is in construction, here and in the loader's refusal below, when the stage it loads at is <code>construction</code>: an <code>AFF:</code> project's by its record's status, an in-flight project's as the planning and permit records give it.</li>
         <li><code>cityCommitted</code> and <code>cityPaid</code> are whole dollars, at least 0. The pipeline writes them whole, and the world's loader refuses a project where either is not, naming it.</li>
         <li>A project that is not <code>cityBacked</code> has <code>cityCommitted</code> and <code>cityPaid</code> 0, and one in construction has <code>cityCommitted</code> 0. The pipeline writes them so, and the world's loader refuses a project that breaks either, naming it.</li>
         <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>

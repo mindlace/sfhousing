@@ -19,7 +19,7 @@
  *   u-bond (goBond, 'Added bond')  received[i] 12,000,000 x floor(i / 12 + 1), spent[i] 1,000,000i
  *   federal (federal)              received[i] 20,000,000 x floor(i / 12 + 1),
  *                                  spent[i] 1,500,000i
- *   fundedHomes[i] 4i, displacedHomes[i] i, publicSpent[i] 2,500,000i (= sum of spent + lostCredit)
+ *   fundedHomes[i] 4i, publicSpent[i] 2,500,000i (= sum of spent + lostCredit)
  *   owed       u-bond, principal P = received[290] = 12,000,000 x 25 = 300,000,000,
  *              repayment debtService(P, { rate 0.06, termYears 20 }).total, nominal
  *   limits     limitStatements for that one goBond borrowing of P
@@ -189,7 +189,9 @@ function makeMoney(): NonNullable<TimelineScore['money']> {
         repaid: zeros(),
         lost: zeros(),
         lostCredit: zeros(),
-        lapsed: zeros()
+        round: false,
+        applications: zeros(),
+        awards: zeros()
       },
       {
         id: 'federal',
@@ -202,12 +204,15 @@ function makeMoney(): NonNullable<TimelineScore['money']> {
         repaid: zeros(),
         lost: zeros(),
         lostCredit: zeros(),
-        lapsed: zeros()
+        round: false,
+        applications: zeros(),
+        awards: zeros()
       }
     ],
     fundedHomes: idx.map((i) => 4 * i),
-    displacedHomes: idx,
     publicSpent: idx.map((i) => 2_500_000 * i),
+    waiting: zeros(),
+    pipeline: zeros(),
     owed: [
       {
         pool: 'u-bond',

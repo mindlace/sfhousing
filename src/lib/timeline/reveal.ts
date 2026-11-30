@@ -107,8 +107,7 @@ const POOL_FIELDS = [
   'spent',
   'repaid',
   'lost',
-  'lostCredit',
-  'lapsed'
+  'lostCredit'
 ] as const;
 
 /** The per-month money series, each read at month i (a missing entry reads as zero). */
@@ -121,12 +120,9 @@ function moneyChanged(a: MoneyView | null, b: MoneyView | null, i: number): bool
   if (a === null || b === null) return a !== b;
   const flat = (m: MoneyView): unknown[] => [
     m.fundedHomes[i],
-    m.displacedHomes[i],
-    m.displacedHomesCompleted[i],
     m.publicSpent[i],
-    m.perAddedHomeByMonth.all[i],
-    m.perAddedHomeByMonth.city[i],
-    m.displacedShareByMonth[i]
+    m.perFundedHomeByMonth.all[i],
+    m.perFundedHomeByMonth.city[i]
   ];
   const x = flat(a);
   const y = flat(b);
@@ -150,9 +146,8 @@ function currentLaw(s: Side, i: number): [number, number] {
 /**
  * Whether month i shows a different number in b than in a: every field of rows[i] (inProgress
  * included), the current-law homes and approvals (rows minus planEffect while in force, rows alone
- * otherwise), tiers[i], and money at i (fundedHomes, displacedHomes, displacedHomesCompleted,
- * publicSpent, perAddedHomeByMonth, displacedShareByMonth, and each pool's per-month series matched
- * by id, a missing pool reading as zeros).
+ * otherwise), tiers[i], and money at i (fundedHomes, publicSpent, perFundedHomeByMonth, and each
+ * pool's per-month series matched by id, a missing pool reading as zeros).
  */
 export function monthChanged(a: Side, b: Side, i: number): boolean {
   const p = a.view.rows[i];

@@ -47,7 +47,7 @@ const { bonusEnvelope, pickBonus, priceStepOf } = bonusModule;
 const { pathwayFrom } = stagesModule;
 const { P, drawOn, seedHash, streamOf } = rngModule;
 const { PATHWAYS, STAGE_ORDER } = timelapseTypesModule;
-const { addProject, emptyWorld, ensureLot, lotRow, pushRev } = columnsModule;
+const { addProject, emptyWorld, ensureLot, lotRow, pushRev, pushStep } = columnsModule;
 const { createHolds } = holdsModule;
 const { addedStoriesOf, bonusArgOf, ruleOf } = affordableModule;
 const { DueList, eachFreeLot, planDueWith } = dueModule;
@@ -76,7 +76,11 @@ const {
   NO_DAY,
   ORIGIN_SIM,
   RULE_NONE,
-  RULE_SIM
+  RULE_SIM,
+  STEP_AWARD,
+  STEP_COMMITTED,
+  STEP_LOADED,
+  STEP_ROUND
 } = typesModule;
 
 const S = STAGE_ORDER.length;
@@ -122,6 +126,9 @@ export function step(
  *   `startAffordable` and `release` may be called only from `month` (not from a hook it calls
  *   into, `onProjectEvent` included); elsewhere they throw.
  * - `planDue` plans as the unfunded world does.
+ * - `World.steps` (S1): `createWorld` ends money's create with one `STEP_LOADED` entry per
+ *   affordable row, dated the dataset date; `step` writes one entry per `'round'`, `'committed'`
+ *   and `'award'` just after it is sent, with the row's `programmes` and `lost` as they then are.
  * - The car system sees every event, and both `step` and `planDue` run under `cars.timelineOf`.
  *
  * With the car system `cars` (null: none, and the world is the one without cars):
@@ -160,6 +167,8 @@ function createWorldWith(
   out: StepSink
 ): World {
   const frame = timeline.frameAt(1);
+  // No 'round', 'committed' or 'award' is sent here, so the sink is the caller's own (money's
+  // create gets it as given); World.steps gains its loaded entries below.
   const w = emptyWorld(frame.id);
   const x: Sys3 = {
     w,
@@ -176,6 +185,12 @@ function createWorldWith(
   createProjects(x);
   if (x.freed.length > 0) throw new Error('createWorld: a lot was freed at the dataset date');
   if (money !== null && frame.finance !== null) money.create(w, statics, frame, out);
+  // World.steps: each affordable row as loaded, its programmes and lost after money's create.
+  const p = w.projects;
+  for (let row = 0; row < p.n; row++) {
+    if (p.fin[row] === FIN_NONE) continue;
+    pushStep(w.steps, row, statics.asOf, STEP_LOADED, '', false, p.programmes[row], p.lost[row]);
+  }
   cars?.create(w, statics);
   return w;
 }
@@ -630,6 +645,30 @@ function policyChanged(ctx: Step): void {
 }
 
 /**
+ * A sink that sends each event to `out`, then writes each `'round'`, `'committed'` and `'award'`
+ * to `world.steps` with the row's `programmes` and `lost` as they then are (S1); `ledger` is
+ * `out`'s own.
+ */
+function stepsTee(out: StepSink, world: World): StepSink {
+  const sink: StepSink = {
+    event(e: WorldEvent) {
+      out.event(e);
+      let what: number;
+      if (e.kind === 'round') what = STEP_ROUND;
+      else if (e.kind === 'committed') what = STEP_COMMITTED;
+      else if (e.kind === 'award') what = STEP_AWARD;
+      else return;
+      const p = world.projects;
+      const pool = e.kind === 'round' ? e.pool : '';
+      const won = e.kind === 'round' && e.won;
+      pushStep(world.steps, e.row, e.day, what, pool, won, p.programmes[e.row], p.lost[e.row]);
+    }
+  };
+  if (out.ledger) sink.ledger = out.ledger;
+  return sink;
+}
+
+/**
  * A sink that sends each event to `out`, then passes it to the car system; `ledger` is `out`'s
  * own (callers take it unbound).
  */
@@ -683,6 +722,8 @@ function stepWith(
   const ready = timeline.readyThrough();
   if (ready < month) throw new RangeError(`step: month ${month} is past readyThrough ${ready}`);
   const frame = timeline.frameAt(month);
+  // Every money event of the step is written to World.steps just after it is sent.
+  if (moneyHook !== null) out = stepsTee(out, world);
   // Every event of the step, whichever system or hook sends it, reaches the car system.
   if (cars !== null) out = carTee(out, cars, world, statics);
   const ctx = stepCtx(moneyHook, world, due, statics, timeline, seed, out, month, frame);
