@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { FIXTURE_RECORD } from '../../pipeline/lib/fzp-cal/ctcac';
+import { fixtureRecord } from '../../pipeline/lib/fzp-cal/ctcac';
 import { isoToDay as day } from '../../pipeline/project-records/multiphase';
 import { dayOf } from '../../src/lib/sim/world/dates';
 import { monthOfDay } from '../../src/lib/sim/world/months';
@@ -477,7 +477,7 @@ describe('fundingCheckLines', () => {
     const cal = withRecord({
       ...RECORD,
       awardedHomesThreeYearRange: [100, 110],
-      provenance: FIXTURE_RECORD.provenance
+      provenance: fixtureRecord('2026-10-10').provenance
     });
     const ls = fundingCheckLines(runWith(), cal);
     expect(line(ls, FUNDING_LINE.awarded)).toMatchObject({ status: 'report', sim: 290 / 3 });

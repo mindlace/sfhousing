@@ -147,6 +147,8 @@ export interface CalInput {
   funding: FundingFile;
   /** the locked `datasf-mohcd-pipeline` rows, as read (finance-data spec 4.1 "Reading") */
   mohcd: RawRow[];
+  /** The City list's day (R1 `listDay`, as ISO): the day the MOHCD rows are a snapshot of. */
+  mohcdDay: string;
   /** The locked DGS CCCI's yearly means (`readCostIndex`): the choice fit's cost by year. */
   costIndex: Record<number, number>;
   /**
@@ -171,6 +173,8 @@ export interface CalInput {
   ctcacAwards?: string;
   /** R1's raw sources; with `rounds`, the affordable model and the rounds are written. */
   affordableRaw?: AffordableRaw;
+  /** The earlier of the two City lists' days (R1 `BuildCtx.listDay`); needed with `affordableRaw`. */
+  listDay?: Day;
   /** R2: the rounds file, the CTCAC transcription text of the same kind and its accepted cases. */
   rounds?: { file: RoundsFile; ctcac: string; accepted: readonly AcceptedCase[] };
 }
@@ -550,7 +554,7 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
   const ar = affordableRoutes(p.norm, forNew, asOf);
   // F2: each source's arrival date and opening amount; F1: the federal-backed homes record.
   const fundingDates = fundingDatesOf(input.fundingDates);
-  const bf = baselineFunding(input.funding, input.mohcd, asOf, cal, fundingDates);
+  const bf = baselineFunding(input.funding, input.mohcd, asOf, cal, fundingDates, input.mohcdDay);
   const record = fundingRecord(input);
   if (record !== undefined) bf.baselineFunding.check.record = record;
   const sites = await siteChoice(filled, init.model, p.norm, lotArea);
@@ -573,7 +577,10 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
   let fundingRec = record;
   if (input.affordableRaw !== undefined && input.rounds !== undefined) {
     const fixture = cal.name === 'fixture';
-    const buildCtx: BuildCtx = { asOf, fixture };
+    if (input.listDay === undefined) {
+      throw new Error("calibrate: the affordable records' sources come with the City lists' day");
+    }
+    const buildCtx: BuildCtx = { asOf, listDay: input.listDay, fixture };
     const built = buildAffordableRecords(input.affordableRaw, buildCtx);
     const { file, ctcac, accepted } = input.rounds;
     const awards = parseCtcacCsv(ctcac);

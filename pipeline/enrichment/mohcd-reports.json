@@ -1,6 +1,282 @@
 {
   "schema": 1,
-  "reports": [],
+  "reports": [
+    {
+      "id": "mohcd-109-3-fy2018-19-q1",
+      "title": "Reporting on Prioritization of 100% Affordable Housing Projects (File #180547), FY19 Q1",
+      "period": {
+        "from": "2018-07-01",
+        "to": "2018-09-30"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-fy2018-19-q1/report.pdf",
+      "url": "https://api.sf.gov/documents/14314/100_AH_Quarterly_Report_-_FY_2018-19_-_Q1.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-fy2018-19-q2",
+      "title": "Reporting on Prioritization of 100% Affordable Housing Projects (File #180547), FY19 Q2",
+      "period": {
+        "from": "2018-10-01",
+        "to": "2018-12-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-fy2018-19-q2/report.pdf",
+      "url": "https://api.sf.gov/documents/14343/100_AH_Quarterly_Report_-_FY_2018-19_-_Q2_0.pdf",
+      "retrieved": "2026-11-29"
+    },
+    {
+      "id": "mohcd-109-3-fy2018-19-q3",
+      "title": "100% Affordable Project Quarterly Report, FY19: Q3 January 2019 - March 2019",
+      "period": {
+        "from": "2019-01-01",
+        "to": "2019-03-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-fy2018-19-q3/report.pdf",
+      "url": "https://api.sf.gov/documents/14344/100_AH_Quarterly_Report_-_FY_2018-19_-_Q3_0.pdf",
+      "retrieved": "2026-11-29"
+    },
+    {
+      "id": "mohcd-109-3-fy2018-19-q4",
+      "title": "Q4 FY18-19 Reporting on Prioritization of 100% Affordable Housing Projects (File #180547)",
+      "period": {
+        "from": "2019-04-01",
+        "to": "2019-06-30"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-fy2018-19-q4/report.pdf",
+      "url": "https://api.sf.gov/documents/14345/100_AH_Quarterly_Report_-_FY_2018-19_-_Q4_0.pdf",
+      "retrieved": "2026-11-29"
+    },
+    {
+      "id": "mohcd-109-3-fy2019-20-q1",
+      "title": "Q1 FY19-20 Reporting on Prioritization of 100% Affordable Housing Projects (File #180547)",
+      "period": {
+        "from": "2019-07-01",
+        "to": "2019-09-30"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-fy2019-20-q1/report.pdf",
+      "url": "https://api.sf.gov/documents/14338/100_AH_Quarterly_Report_-_FY_2019-20_-_Q1_0.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-fy2019-20-q2",
+      "title": "Q2 FY19-20 Reporting on Prioritization of 100% Affordable Housing Projects (File #180547)",
+      "period": {
+        "from": "2019-10-01",
+        "to": "2019-12-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-fy2019-20-q2/report.pdf",
+      "url": "https://api.sf.gov/documents/14339/100_AH_Quarterly_Report_-_FY_2019-20_-_Q2_0.pdf",
+      "retrieved": "2026-11-29"
+    },
+    {
+      "id": "mohcd-109-3-fy2019-20-q3",
+      "title": "100% Affordable Housing Projects quarterly report, Q1 CY20 (January 1, 2020 - March 31, 2020)",
+      "period": {
+        "from": "2020-01-01",
+        "to": "2020-03-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-fy2019-20-q3/report.pdf",
+      "url": "https://api.sf.gov/documents/14340/100_AH_Quarterly_Report_-_FY_2019-20_-_Q3_0.pdf",
+      "retrieved": "2026-11-29"
+    },
+    {
+      "id": "mohcd-109-3-fy2019-20-q4",
+      "title": "Q2 CY20 Reporting on Prioritization of 100% Affordable Housing Projects (File #180547)",
+      "period": {
+        "from": "2020-04-01",
+        "to": "2020-06-30"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-fy2019-20-q4/report.pdf",
+      "url": "https://api.sf.gov/documents/14341/100_AH_Quarterly_Report_-_FY_2019-20_-_Q4_0.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-fy2020-21-q1",
+      "title": "Q3 CY20 Reporting on Prioritization of 100% Affordable Housing Projects (File #180547)",
+      "period": {
+        "from": "2020-07-01",
+        "to": "2020-09-30"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-fy2020-21-q1/report.pdf",
+      "url": "https://api.sf.gov/documents/14334/100_AH_Quarterly_Report_-_FY_2020-21_-_Q1_0.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-fy2020-21-q2",
+      "title": "Quarterly Report for File 180547, Q4 CY20",
+      "period": {
+        "from": "2020-10-01",
+        "to": "2020-12-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-fy2020-21-q2/report.pdf",
+      "url": "https://api.sf.gov/documents/14335/100_AH_Quarterly_Report_-_FY_2020-21_-_Q2_0.pdf",
+      "retrieved": "2026-11-29"
+    },
+    {
+      "id": "mohcd-109-3-fy2020-21-q3",
+      "title": "Q1 CY21 Reporting on Prioritization of 100% Affordable Housing Projects (File #180547)",
+      "period": {
+        "from": "2021-01-01",
+        "to": "2021-03-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-fy2020-21-q3/report.pdf",
+      "url": "https://api.sf.gov/documents/14336/100_AH_Quarterly_Report_-_FY_2020-21_-_Q3_0.pdf",
+      "retrieved": "2026-11-29"
+    },
+    {
+      "id": "mohcd-109-3-fy2020-21-q4",
+      "title": "MOHCD Affordable Housing Quarterly Report - 100% Affordable (Non-DA), Q2 CY21",
+      "period": {
+        "from": "2021-04-01",
+        "to": "2021-06-30"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-fy2020-21-q4/report.pdf",
+      "url": "https://api.sf.gov/documents/14337/100_AH_Quarterly_Report_-_FY_2020-21_-_Q4_0.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-cy2021-q3-4",
+      "title": "Q3 & Q4 CY21 Reporting on Prioritization of 100% Affordable Housing Projects (File #180547)",
+      "period": {
+        "from": "2021-07-01",
+        "to": "2021-12-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2021-q3-4/report.pdf",
+      "url": "https://api.sf.gov/documents/14333/100_AH_Quarterly_Report_-_CY_21_-_Q3_and_Q4.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-cy2022-q1",
+      "title": "Q1 CY 2022 Reporting on Prioritization of 100% Affordable Housing Projects (File #180547)",
+      "period": {
+        "from": "2022-01-01",
+        "to": "2022-03-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2022-q1/report.pdf",
+      "url": "https://api.sf.gov/documents/14331/100_AH_Quarterly_Report_-_CY_2022_-_Q1.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-cy2022-q2-3",
+      "title": "Q2 and Q3 CY 2022 Reporting on Prioritization of 100% Affordable Housing Projects (File #180547)",
+      "period": {
+        "from": "2022-04-01",
+        "to": "2022-09-30"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2022-q2-3/report.pdf",
+      "url": "https://api.sf.gov/documents/14329/100_AH_Quarterly_Report_-_CY_2022_Q2_and_Q3.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-cy2022-q4",
+      "title": "Q4 CY 2022 Reporting on City-Funded 100% Affordable Housing Projects (Ordinance 216-18; File #180547)",
+      "period": {
+        "from": "2022-10-01",
+        "to": "2022-12-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2022-q4/report.pdf",
+      "url": "https://api.sf.gov/documents/20736/Q4_2022_AH_Report-FINAL.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-cy2023-q1-3",
+      "title": "Q1, Q2 & Q3 of CY 2023 Reporting on City-Funded 100% Affordable Housing Projects (Ordinance 216-18; File #180547)",
+      "period": {
+        "from": "2023-01-01",
+        "to": "2023-09-30"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2023-q1-3/report.pdf",
+      "url": "https://api.sf.gov/documents/21151/AH_Report-Q1_to_Q3_2023-FOR_UPLOAD.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-cy2023-q4",
+      "title": "CY 2023 - Q4 Report on City-Funded 100% Affordable Housing Projects (Ordinance 216-18; File #180547)",
+      "period": {
+        "from": "2023-10-01",
+        "to": "2023-12-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2023-q4/report.pdf",
+      "url": "https://api.sf.gov/documents/24926/AH_Report-Q4_2024_FINAL.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-cy2024-q1",
+      "title": "CY 2024 - Q1 Report on City-Funded 100% Affordable Housing Projects (Ordinance 216-18; File #180547)",
+      "period": {
+        "from": "2024-01-01",
+        "to": "2024-03-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2024-q1/report.pdf",
+      "url": "https://api.sf.gov/documents/28239/AH_Report-Q1_2024-FINAL.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-cy2024-q2",
+      "title": "CY 2024 - Q2 Report on City-Funded 100% Affordable Housing Projects (Ordinance 216-18; File #180547)",
+      "period": {
+        "from": "2024-04-01",
+        "to": "2024-06-30"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2024-q2/report.pdf",
+      "url": "https://api.sf.gov/documents/30730/AH_Report-Q2_2024-FINAL.pdf",
+      "retrieved": "2026-11-29"
+    },
+    {
+      "id": "mohcd-109-3-cy2024-q3",
+      "title": "CY 2024 - Q3 Report on City-Funded 100% Affordable Housing Projects (Ordinance 216-18; File #180547)",
+      "period": {
+        "from": "2024-07-01",
+        "to": "2024-09-30"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2024-q3/report.pdf",
+      "url": "https://api.sf.gov/documents/34332/AH_Report-Q3_2024-Final.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-cy2024-q4",
+      "title": "CY 2024 - Q4 Report on City-Funded 100% Affordable Housing Projects (Ordinance 216-18; File #180547)",
+      "period": {
+        "from": "2024-10-01",
+        "to": "2024-12-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2024-q4/report.pdf",
+      "url": "https://api.sf.gov/documents/36568/AH_Report-Q4_2024-Final.pdf",
+      "retrieved": "2026-11-29"
+    },
+    {
+      "id": "mohcd-109-3-cy2025-q1-2",
+      "title": "CY 2025 - Semi-Annual Report on City-Funded 100% Affordable Housing Projects (Ordinance 298-24; File #241083)",
+      "period": {
+        "from": "2025-01-01",
+        "to": "2025-06-30"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2025-q1-2/report.pdf",
+      "url": "https://api.sf.gov/documents/43123/AH_Report-2025_Q12.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-cy2025-q3-4",
+      "title": "CY 2025 - Semi-Annual Report on City-Funded 100% Affordable Housing Projects (Ordinance 298-24; File #241083)",
+      "period": {
+        "from": "2025-07-01",
+        "to": "2025-12-31"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2025-q3-4/report.pdf",
+      "url": "https://api.sf.gov/documents/50229/AH_Report-2025_Q34.pdf",
+      "retrieved": "2026-11-28"
+    },
+    {
+      "id": "mohcd-109-3-cy2026-q1-2",
+      "title": "Semi-Annual Report on City-Funded 100% Affordable Housing Projects (Ordinance 298-24; File #241083): Period of January 1 through June 30, 2026",
+      "period": {
+        "from": "2026-01-01",
+        "to": "2026-06-30"
+      },
+      "file": "evidence/downloads/city/mohcd-109-3-cy2026-q1-2/report.pdf",
+      "url": "https://api.sf.gov/documents/61647/2026_Q1Q2_BOS_Pipeline_Report.pdf",
+      "retrieved": "2026-11-28"
+    }
+  ],
   "entries": [],
   "notFound": []
 }

@@ -14,13 +14,15 @@ import type {
   AffordableRecordsReport
 } from '../../lib/affordable-records/types';
 import { calibrate, type CalInput } from '../../lib/fzp-cal/calibrate';
+import type { LockEntry } from '../../lib/lock';
 import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
-import { FIXTURE_RECORD } from '../../lib/fzp-cal/ctcac';
+import { cityListDay } from '../../lib/affordable-records/read';
+import { fixtureRecord } from '../../lib/fzp-cal/ctcac';
 import { ACCEPTED, ROUNDS_JSON } from '../../lib/fzp-cal/rounds';
 import { readParcelsBin } from '../../steps/scenario';
 import { sameRuns } from '../../steps/calibration';
 import { miniAffordableRecords } from '../fixtures/affordable-mini';
-import { AS_OF, FIXTURE_BIN, miniCalInput } from './mini-cal-input';
+import { AS_OF, FIXTURE_BIN, MOHCD_DAY, miniCalInput } from './mini-cal-input';
 
 vi.mock('../../lib/affordable-records/build', () => ({ buildAffordableRecords: vi.fn() }));
 
@@ -35,6 +37,9 @@ const EMPTY_RAW: AffordableRaw = {
 };
 
 const EMPTY_REPORT: AffordableRecordsReport = {
+  listDay: 0,
+  afterListDay: 0,
+  noStartDay: { records: 0, homes: 0 },
   cityList: { rows: 0, projects: 0, homes: 0, withLot: 0, multiPhaseRows: 0, multiPhaseSites: 0 },
   byOrigin: { call: 0, site: 0, own: 0, notStated: 0 },
   byProcurement: {},
@@ -68,10 +73,26 @@ function wiringRounds(): RoundsFile {
   };
 }
 
+function listEntry(id: string, iso: string): LockEntry {
+  return {
+    id,
+    upstreamVersion: iso,
+    retrievedAt: '2026-11-30T00:00:00Z'
+  } as unknown as LockEntry;
+}
+
 const fixtureCsv = readFileSync(
   join(import.meta.dirname, '../fixtures/mini/enrichment/ctcac-sf-awards.csv'),
   'utf8'
 );
+
+/** The earlier of two City lists last changed on different days. */
+const LIST_DAY = cityListDay({
+  sources: [
+    listEntry('datasf-mohcd-pipeline', '2026-06-10'),
+    listEntry('datasf-mohcd-portfolio', '2026-05-20')
+  ]
+});
 
 let parcels: ScenarioParcels;
 let withAffordable: CalInput;
@@ -85,6 +106,7 @@ beforeAll(() => {
   withAffordable = {
     ...miniCalInput(parcels),
     affordableRaw: EMPTY_RAW,
+    listDay: LIST_DAY,
     rounds: { file: wiringRounds(), ctcac: fixtureCsv, accepted: ACCEPTED.fixture }
   };
 });
@@ -98,11 +120,11 @@ describe('calibrate with the affordable records and the rounds file', () => {
     expect(c.rounds!.programmes.map((p) => p.pool)).toContain('federal-tax-credits');
   });
 
-  it('gives the records builder the dataset date and the fixture flag', async () => {
+  it('gives the records builder the dataset date, the earlier City list day and the fixture flag', async () => {
     vi.mocked(buildAffordableRecords).mockClear();
     await calibrate(withAffordable, FIXTURE_CAL);
     expect(vi.mocked(buildAffordableRecords).mock.calls).toEqual([
-      [EMPTY_RAW, { asOf: AS_OF, fixture: true }]
+      [EMPTY_RAW, { asOf: AS_OF, listDay: LIST_DAY, fixture: true }]
     ]);
   });
 
@@ -120,14 +142,13 @@ describe('calibrate with the affordable records and the rounds file', () => {
     ).rejects.toThrow(/together/);
   });
 
-  it("merges K1's fields into a new record and leaves FIXTURE_RECORD as it was", async () => {
-    const before = JSON.stringify(FIXTURE_RECORD);
+  it("merges K1's fields into a new record beside the fixture's", async () => {
+    const record = fixtureRecord(MOHCD_DAY);
     const out = await calibrate({ ...withAffordable, datasetVersion: 'fixture-0' }, FIXTURE_CAL);
     const r = out.calibration.baselineFunding!.check.record!;
     expect(r.federalHomesPerYear).toBe(25);
     expect(r.awardedHomesPerYear).toBeDefined();
-    expect(r.provenance.length).toBeGreaterThan(FIXTURE_RECORD.provenance.length);
-    expect(JSON.stringify(FIXTURE_RECORD)).toBe(before);
+    expect(r.provenance.length).toBeGreaterThan(record.provenance.length);
   });
 
   it('two runs are byte-identical', async () => {

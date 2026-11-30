@@ -32,6 +32,7 @@ import {
 import { dayOf } from '../../../src/lib/sim/world/dates';
 import { parseCalibration } from '../../../src/lib/timelapse/model';
 import type { Pool } from '../../../src/lib/timelapse/types';
+import { MOHCD_DAY } from './mini-cal-input';
 
 const day = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -340,7 +341,7 @@ describe("Proposition C's increase on the live data", () => {
 
   it('weighs the new source by its largest run', () => {
     const f = file();
-    const out = baselineFunding(f, MOHCD_RAW, asOf, LIVE_CAL, dates());
+    const out = baselineFunding(f, MOHCD_RAW, asOf, LIVE_CAL, dates(), MOHCD_DAY);
     const { perHome } = f;
     const uncovered = perHome.city + perHome.state + perHome.federal;
     const weight = f.city.sources.reduce((a, x) => a + x.dollarsPerYear, 0);

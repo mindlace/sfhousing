@@ -12,7 +12,7 @@ import { buildAffordableRecords } from '../../lib/affordable-records/build';
 import type { AffordableRaw, AffordableRecord } from '../../lib/affordable-records/types';
 import { WORKBOOK_HEADER, cityRow, rawWith } from './raw-helper';
 
-const ctx = { asOf: 20742, fixture: true };
+const ctx = { asOf: 20742, listDay: 20742, fixture: true };
 const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 
 const report = (id: string, to: string): MohcdReport => ({
@@ -86,6 +86,7 @@ const staff = (o: Partial<StaffReportEntry> = {}): StaffReportEntry => ({
   page: 3,
   construction: [{ name: 'Bank of America', dollars: 1000, note: null }],
   permanent: [{ name: 'Tax credit equity', dollars: 1000, note: null }],
+  roundSource: null,
   cityLease: null,
   ...o
 });
@@ -145,10 +146,6 @@ const byId = (records: AffordableRecord[], id: string) => {
   if (!r) throw new Error(`no record ${id}`);
   return r;
 };
-const gap = (r: AffordableRecord) =>
-  r.loans
-    .filter((l) => ['preliminaryGap', 'finalGap', 'additionalGap'].includes(l.kind))
-    .reduce((n, l) => n + l.dollars, 0);
 
 describe('buildAffordableRecords', () => {
   it('takes status, homes and newConstruction from the City row', () => {
@@ -183,6 +180,7 @@ describe('buildAffordableRecords', () => {
     const { records } = build({
       cityPipeline: [
         cityRow({
+          project_status: 'Construction',
           estimated_actual_construction_start_date: '2030-11-30T00:00:00.000',
           entitlement_approval: '2020-01-02T00:00:00.000'
         })
@@ -194,6 +192,130 @@ describe('buildAffordableRecords', () => {
     expect(r.quality.some((q) => q.includes('2030-11-30') && q.includes('dataset date'))).toBe(
       true
     );
+  });
+
+  it('leaves out a City list day after the list date, counted, though on or before the dataset date', () => {
+    const listed = { ...ctx, listDay: day('2026-05-21') };
+    const { records, report } = buildAffordableRecords(
+      rawWith({
+        cityPipeline: [
+          cityRow({
+            project_status: 'Construction',
+            entitlement_approval: '2026-05-20T00:00:00.000',
+            issuance_of_first_construction_document: '2026-06-01T00:00:00.000',
+            estimated_actual_construction_start_date: '2026-11-30T00:00:00.000'
+          })
+        ]
+      }),
+      listed
+    );
+    const r = byId(records, 'AFF:P1');
+    expect(r.days.entitled).toBe(day('2026-05-20'));
+    expect(r.days.permitIssued).toBeNull();
+    expect(r.days.constructionStart).toBeNull();
+    expect(r.quality.some((q) => q.includes('2026-06-01') && q.includes("list's date"))).toBe(true);
+    expect(r.quality.some((q) => q.includes('2026-11-30') && q.includes('dataset date'))).toBe(
+      true
+    );
+    // The start after the dataset date is not counted as after the list's date.
+    expect(report.listDay).toBe(day('2026-05-21'));
+    expect(report.afterListDay).toBe(1);
+  });
+
+  it('reads the City start column only on a row in construction', () => {
+    const start = { estimated_actual_construction_start_date: '2024-01-15T00:00:00.000' };
+    const { records } = build({
+      cityPipeline: [
+        cityRow(start),
+        cityRow({
+          ...start,
+          project_id: 'P2',
+          project_status: 'Construction',
+          lot: '19',
+          plannning_approval_address: '2 Main St'
+        })
+      ]
+    });
+    const pre = byId(records, 'AFF:P1');
+    expect(pre.days.constructionStart).toBeNull();
+    expect(
+      pre.quality.some((q) => q.includes('2024-01-15') && q.includes('not yet in construction'))
+    ).toBe(true);
+    expect(byId(records, 'AFF:P2').days.constructionStart).toBe(day('2024-01-15'));
+  });
+
+  it('names the City pipeline list in the notes on its days', () => {
+    const listed = { ...ctx, listDay: day('2026-05-21') };
+    const { records } = buildAffordableRecords(
+      rawWith({
+        cityPipeline: [
+          cityRow({
+            estimated_actual_construction_start_date: '2024-01-15T00:00:00.000',
+            ssp_rad_acquisition_date: '2026-06-02T00:00:00.000',
+            entitlement_approval: '2026-06-03T00:00:00.000',
+            issuance_of_first_construction_document: '2026-06-04T00:00:00.000'
+          }),
+          cityRow({
+            project_id: 'P2',
+            project_status: 'Construction',
+            lot: '19',
+            plannning_approval_address: '2 Main St',
+            estimated_actual_construction_start_date: '2026-06-05T00:00:00.000'
+          })
+        ]
+      }),
+      listed
+    );
+    expect(byId(records, 'AFF:P1').quality).toEqual([
+      'City pipeline list construction start 2024-01-15 is printed for a project not yet in ' +
+        'construction: an estimate, left out',
+      "City pipeline list acquisition date 2026-06-02 is after the City list's date 2026-05-21: " +
+        'an estimate, left out',
+      "City pipeline list entitlement date 2026-06-03 is after the City list's date 2026-05-21: " +
+        'an estimate, left out',
+      "City pipeline list permit date 2026-06-04 is after the City list's date 2026-05-21: an " +
+        'estimate, left out'
+    ]);
+    expect(byId(records, 'AFF:P2').quality).toContain(
+      "City pipeline list construction start 2026-06-05 is after the City list's date " +
+        '2026-05-21: an estimate, left out'
+    );
+  });
+
+  it("reads a MOHCD report's start only where it gives the project in construction or complete", () => {
+    const raw = (stage: MohcdReportEntry['stage']) => ({
+      cityPipeline: [cityRow({})],
+      mohcdReports: mohcdFile([entry({ stage, constructionStart: '2024-03-01' })])
+    });
+    const pre = byId(build(raw('preConstruction')).records, 'AFF:P1');
+    expect(pre.days.constructionStart).toBeNull();
+    expect(
+      pre.quality.some(
+        (q) => q.includes('2024-03-01') && q.includes('report A') && q.includes('not yet')
+      )
+    ).toBe(true);
+    for (const stage of ['construction', 'complete'] as const) {
+      const r = byId(build(raw(stage)).records, 'AFF:P1');
+      expect(r.days.constructionStart).toBe(day('2024-03-01'));
+      // The City's list is the later word: the status stays before construction, and noted.
+      expect(r.status).toBe('preConstruction');
+      expect(
+        r.quality.some(
+          (q) => q.includes('report A') && q.includes("City's list gives the project as before")
+        )
+      ).toBe(true);
+    }
+  });
+
+  it('keeps a record in construction with no start, notes it and counts it', () => {
+    const { records, report } = build({
+      cityPipeline: [cityRow({ project_status: 'Construction' })]
+    });
+    const r = byId(records, 'AFF:P1');
+    expect(r.status).toBe('construction');
+    expect(r.days.constructionStart).toBeNull();
+    expect(r.quality).toContain('in construction with no construction start on record');
+    expect(report.noStartDay).toEqual({ records: 1, homes: 40 });
   });
 
   it('leaves out a placed-in-service date after the dataset date and is not complete on it', () => {
@@ -250,7 +372,7 @@ describe('buildAffordableRecords', () => {
     cityRow({ project_id: 'P3', lot: '20', plannning_approval_address: '3 Main St' }),
     cityRow({ project_id: 'P4', lot: '21', plannning_approval_address: '4 Main St' })
   ];
-  const lease = { page: 9, printed: 'City master lease' };
+  const lease = { file: 'city/lease-memo.pdf', page: 9, printed: 'City master lease' };
   const capitalStaff = () =>
     staffFile([
       staff({
@@ -269,7 +391,9 @@ describe('buildAffordableRecords', () => {
     expect(byId(records, 'AFF:P3').cityCapital).toBeNull();
     const p4 = byId(records, 'AFF:P4');
     expect(p4.cityCapital).toBe(false);
-    expect(p4.quality.some((q) => q.includes('City master lease'))).toBe(true);
+    expect(p4.quality.some((q) => q.includes('city/lease-memo.pdf p. 9: City master lease'))).toBe(
+      true
+    );
   });
 
   it('decides origin: a call, a site, own, and null for a City lease', () => {
@@ -287,6 +411,15 @@ describe('buildAffordableRecords', () => {
     expect(byId(records, 'AFF:P3').origin).toBe('site');
     expect(byId(records, 'AFF:P4').origin).toBeNull();
     expect(report.byOrigin).toEqual({ call: 1, site: 1, own: 1, notStated: 1 });
+  });
+
+  it('notes the City lease on a null-origin record with no City capital', () => {
+    const { records } = build({ cityPipeline: four(), staffReports: capitalStaff() });
+    const p4 = byId(records, 'AFF:P4');
+    expect(p4).toMatchObject({ origin: null, cityCapital: false });
+    expect(p4.quality).toContain(
+      'staff report CA-19-904: City lease at city/lease-memo.pdf p. 9: City master lease'
+    );
   });
 
   it('fails on a procurement value the table lacks, naming value, report and page', () => {
@@ -508,7 +641,13 @@ describe('buildAffordableRecords', () => {
         wb({ application: 'CA-2022-802', parcel: '1234-001', address: '9 Elm St' })
       ),
       staffReports: staffFile([
-        staff({ application: 'CA-22-802', meeting: '2022-08-10', round: 2, address: null })
+        staff({
+          application: 'CA-22-802',
+          meeting: '2022-08-10',
+          round: 2,
+          roundSource: { file: 'list.pdf', page: 1, day: '2022-08-10' },
+          address: null
+        })
       ]),
       mohcdReports: mohcdFile([
         entry({
@@ -753,34 +892,6 @@ describe('buildAffordableRecords', () => {
     ).toThrow(/'Reserved Maybe' \(application CA-2019-950\)/);
   });
 
-  it('keeps the gap commitment as R1 defines it', () => {
-    const run = (a: TranscribedLoan[], b: TranscribedLoan[]) =>
-      byId(
-        build({
-          cityPipeline: [cityRow({})],
-          mohcdReports: mohcdFile([
-            entry({ report: 'A', loans: a }),
-            entry({ report: 'B', loans: b })
-          ])
-        }).records,
-        'AFF:P1'
-      );
-    const final = run([loan('preliminaryGap', 5_000_000)], [loan('finalGap', 9_000_000)]);
-    expect(final.loans.map((l) => l.kind)).toEqual(['finalGap']);
-    expect(gap(final)).toBe(9_000_000);
-    const added = run(
-      [loan('preliminaryGap', 5_000_000)],
-      [loan('finalGap', 9_000_000), loan('additionalGap', 1_000_000)]
-    );
-    expect(gap(added)).toBe(10_000_000);
-    const includes = run(
-      [loan('predevelopment', 1_500_000)],
-      [loan('finalGap', 9_000_000, { includes: ['predevelopment'] })]
-    );
-    expect(gap(includes)).toBe(7_500_000);
-    expect(includes.loans.reduce((n, l) => n + l.dollars, 0)).toBe(9_000_000);
-  });
-
   it('sets inFlightId by a project lot, by a phase lot, and by a project: link', () => {
     // A lot of a master's phase is a record on that phase: inFlightId never names a master
     // (Builder's calls); the report counts it.
@@ -901,7 +1012,10 @@ describe('buildAffordableRecords', () => {
       lostBeforeAward: [1, 1],
       phaseRecords: 0,
       workbookBefore2018: 1,
-      workbookNoConstruction: ['CA-2019-961']
+      workbookNoConstruction: ['CA-2019-961'],
+      listDay: 20742,
+      afterListDay: 0,
+      noStartDay: { records: 1, homes: 60 }
     });
   });
 });

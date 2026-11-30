@@ -25,6 +25,7 @@ import { CTCAC_AWARDS_CSV, parseCtcacCsv, readCtcacHeader } from '../../sources/
 import { capOn } from '../../../src/lib/sim/world/policy/round-days';
 import { parseCalibration } from '../../../src/lib/timelapse/model';
 import { miniCalibrationWith } from './rounds-mini';
+import { MOHCD_DAY } from './mini-cal-input';
 
 /** The 2022 round 1 final list's rows marked "N/A - Supplemental" (pp.1-2), none San Francisco's. */
 const SUPPLEMENTALS_2022_R1 = [
@@ -195,7 +196,8 @@ function liveModel() {
     return row;
   });
   const dates = fundingDatesOf(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')));
-  const pools = baselineFunding(funding, rows, asOf, LIVE_CAL, dates).baselineFunding.pools;
+  const pools = baselineFunding(funding, rows, asOf, LIVE_CAL, dates, MOHCD_DAY).baselineFunding
+    .pools;
   const awards = parseCtcacCsv(readFileSync(CTCAC_AWARDS_CSV, 'utf8'));
   return compileRounds(live(), pools, awards, { asOf, fixture: false }, ACCEPTED_CASES);
 }
