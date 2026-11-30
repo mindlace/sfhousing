@@ -1312,7 +1312,8 @@ export interface FundingRecord {
     <ul>
       <li>The fixture's four cases, each asserted on the loaded dataset.</li>
       <li>A pipeline test in the place of <code>pipeline/test/fixture-funding.test.ts</code>, which the cut-over deleted: public money runs on the rebuilt fixture, with an award in its first years.</li>
-      <li>A run on the fixture books State credits to some bond winners and not others, and holds a housing-programme round paid by the stream behind once the first has ended.</li>
+      <li>A run on the fixture books State credits to some bond winners and not others.</li>
+      <li>The fixture's frames hold a housing-programme round paid by the stream behind: in the first June whose round the first stream's money no longer reaches, the round is held and its <code>pays</code> is the stream behind. No award from that stream is asserted on the fixture, which has no project that applies to the programme in those years. A booking by a pool riding behind is asserted in the engine's own tests (E3, E6).</li>
       <li>No source file names a retired key but the parser's list of the keys it drops and the pipeline's invariant that refuses them.</li>
       <li>A calibration of an older dataset, carrying all four keys, parses to one without them; the pipeline's invariant fails on a built calibration that carries any.</li>
       <li>It runs with no public money, shown by a run and not by the track alone. The test makes an older calibration from the mini one, without <code>affordable</code> and <code>rounds</code> and with the four keys, and steps the mini world on it over the whole window: nothing throws, no <code>'round'</code>, <code>'committed'</code> or <code>'award'</code> event and no ledger event is sent, and a recorded project with <code>affordable</code> builds as a project with none does. The rebuilt fixture leaves no other input of the older shape in the tests, so this one keeps the promise to earlier policies.</li>
