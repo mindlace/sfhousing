@@ -571,18 +571,18 @@ function moneyOn(c: MoneyCase, schedules: Schedule[] = [], baseline: Pool[] = []
 const MD = (m: number, day: number) => dayOf(2027, m, day);
 
 describe('moneyOf: funded homes (spec 6 test 18)', () => {
-  const mk = (final: number, existing: number, displaced: number, end: Schedule['end']) => {
+  const mk = (final: number, existing: number, end: Schedule['end']) => {
     const s = schedule({ units: [final], existingUnits: existing, end });
     s.kind = 'affordable';
-    s.funding = { ...affordable(['g'], 1).funding!, displaced };
+    s.funding = affordable(['g'], 1).funding!;
     return s;
   };
 
   it('counts net homes at completion', () => {
     const schedules = [
-      mk(40, 4, 10, { kind: 'complete', day: MD(3, 10) }),
-      mk(20, 0, 0, { kind: 'complete', day: MD(6, 10) }),
-      mk(99, 0, 5, { kind: 'open' }),
+      mk(40, 4, { kind: 'complete', day: MD(3, 10) }),
+      mk(20, 0, { kind: 'complete', day: MD(6, 10) }),
+      mk(99, 0, { kind: 'open' }),
       schedule({ units: [77], end: { kind: 'complete', day: MD(3, 11) } })
     ];
     const m = moneyOn(MC.grantSpent, schedules);
@@ -590,14 +590,14 @@ describe('moneyOf: funded homes (spec 6 test 18)', () => {
   });
 
   it('keys on funding, not origin: a funded pipeline-origin schedule is counted', () => {
-    const s = mk(12, 2, 3, { kind: 'complete', day: MD(2, 5) });
+    const s = mk(12, 2, { kind: 'complete', day: MD(2, 5) });
     s.origin = 'pipeline';
     const m = moneyOn(MC.grantSpent, [s]);
     expect(m.fundedHomes[1]).toBe(10);
   });
 
   it('an exit is not completed, and no funded schedule gives all zeros', () => {
-    const s = mk(12, 0, 3, { kind: 'exit', day: MD(2, 5) } as Schedule['end']);
+    const s = mk(12, 0, { kind: 'exit', day: MD(2, 5) } as Schedule['end']);
     const m = moneyOn(MC.grantSpent, [s]);
     expect(m.fundedHomes).toEqual(new Array(12).fill(0));
   });

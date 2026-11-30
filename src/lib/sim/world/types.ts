@@ -177,6 +177,27 @@ export interface ProjectColumns {
   revPrev: Int32Array;
 }
 
+/** What a `MoneySteps` entry records (S1). */
+export const STEP_LOADED = 0;
+export const STEP_ROUND = 1;
+export const STEP_COMMITTED = 2;
+export const STEP_AWARD = 3;
+
+/** The dated money steps of affordable rows, in the order they happened. */
+export interface MoneySteps {
+  n: number;
+  row: Int32Array;
+  day: Int32Array;
+  what: Uint8Array;
+  /** The round's pool id on a STEP_ROUND entry; '' on every other. */
+  pool: string[];
+  /** 1 on a STEP_ROUND entry of an application that won; 0 on every other. */
+  won: Uint8Array;
+  /** The row's `programmes` and `lost` columns just after the step. */
+  programmes: string[];
+  lost: Uint8Array;
+}
+
 /** The whole state of one run between steps; `structuredClone(world)` is a full copy (S1). */
 export interface World {
   month: number;
@@ -184,6 +205,11 @@ export interface World {
   lots: LotColumns;
   projects: ProjectColumns;
   pools: PoolColumns;
+  /**
+   * One `STEP_LOADED` entry per affordable row loaded at the dataset date, then one per
+   * `'round'`, `'committed'` and `'award'` event, written as the event is sent. No rule reads it.
+   */
+  steps: MoneySteps;
   /** The car population (`world/cars`), present when a car system is plugged in. */
   cars?: CarColumns;
 }

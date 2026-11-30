@@ -70,8 +70,6 @@ interface RowSchedule {
     granted: Dollars;
     lent: Dollars;
     guaranteed: Dollars;
-    displaced: number;
-    certain: boolean;
   };
   bonus?: { base: number; within: { units: number; stories: number } };
 }
@@ -111,7 +109,18 @@ type RowProjectCard = {
   multiPhase: boolean;
   phase: RowSchedule['phase'];
   kind?: 'affordable';
-  funding?: { programmes: string[]; certain: boolean };
+  funding: {
+    programmes: string[];
+    backing: 'city' | 'own';
+    standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded';
+    lost: number;
+    steps: {
+      day: Day;
+      what: 'site' | 'ready' | 'committed' | 'round' | 'award';
+      pool?: string;
+      won?: boolean;
+    }[];
+  } | null;
   bonus?: { within: { units: number; stories: number } };
   sizes?: RecordedSize[];
   localProgram: boolean;
