@@ -4,6 +4,8 @@ import {
   CITY_CALLS_LEFT_OUT,
   CLOSING_POOL,
   DESIGN_BOND_FIGURES,
+  NO_FINAL_LIST,
+  STATE_TOTALS,
   compileRounds,
   crunchMultiple,
   roundsReport,
@@ -194,24 +196,56 @@ describe('roundsReport', () => {
     const f = bondFile(12, 13);
     const text = roundsReport(f, compile(f), ctx, none).join('\n');
     expect(DESIGN_BOND_FIGURES.applications).toBe(77);
-    expect(text).toMatch(/applications: 78 \(design 77\) differs/);
-    expect(text).toMatch(/awarded: 33 \(design 33\) matches/);
-    expect(text).toMatch(/not awarded: 32 \(design 31\) differs/);
-    expect(text).toMatch(/undecided: 13 \(design 13\) matches/);
-    expect(text).toMatch(/1 of 21 \(design 1 of 21\) matches/);
-    expect(text).toMatch(/32 of 44 \(design 32 of 43\) differs/);
+    expect(text).toMatch(/the design['’]s, made from the lists as first held/);
+    expect(text).toMatch(/applications: build 78, design 77: differs/);
+    expect(text).toMatch(/awarded: build 33, design 33: matches/);
+    expect(text).toMatch(/not awarded: build 32, design 31: differs/);
+    expect(text).toMatch(/undecided: build 13, design 13: matches/);
+    expect(text).toMatch(/build 1 of 21, design 1 of 21: matches/);
+    expect(text).toMatch(/build 32 of 44, design 32 of 43: differs/);
     expect(text).toMatch(/crunch multiple: 0\.06/);
+  });
+
+  it("prints the State's own total beside a round's statewide awards, with its page", () => {
+    expect(STATE_TOTALS['federal-tax-credits-2021-r3'].projects).toBe(62);
+    const f = bondFile(11, 0);
+    const bond = bondOf(f);
+    bond.rounds[0] = {
+      ...bond.rounds[0],
+      id: 'federal-tax-credits-2021-r3',
+      statewide: { applications: 103, awards: 71 }
+    };
+    const text = roundsReport(f, compile(f), ctx, none).join('\n');
+    const { source } = STATE_TOTALS['federal-tax-credits-2021-r3'];
+    expect(text).toContain(
+      `federal-tax-credits-2021-r3: statewide 71 (the State's total: 62 projects, ${source.label}, ${source.page}) awards of 103 applications`
+    );
+  });
+
+  it('names each bond round read from the held sheet on a live build', () => {
+    const f = miniCompileFile();
+    const m = compile(f);
+    const held = [{ round: 'federal-tax-credits-2023-r1', note: 'no final list on the page' }];
+    const text = roundsReport(f, m, live, none, { stateTotals: {}, noFinalList: held }).join('\n');
+    expect(text).toMatch(
+      /read from the held sheet[^\n]*\n {2}- federal-tax-credits-2023-r1: no final list on the page/
+    );
+    const actual = roundsReport(f, m, live, none).join('\n');
+    if (NO_FINAL_LIST.length === 0) expect(actual).toMatch(/read from the held sheet[^\n]*: none/);
+    expect(
+      roundsReport(f, m, ctx, none, { stateTotals: {}, noFinalList: held }).join('\n')
+    ).not.toMatch(/held sheet/);
   });
 
   it('prints accepted cases and awards on undecided rows', () => {
     const f = miniCompileFile();
     const check: CtcacCheck = {
       mismatches: [],
-      accepted: ['accepted: CA-21-760 ...'],
+      accepted: ['accepted: CA-22-570 ...'],
       undecided: ['CA-24-494 ...']
     };
     const text = roundsReport(f, compile(f), ctx, check).join('\n');
-    expect(text).toMatch(/accepted: CA-21-760/);
+    expect(text).toMatch(/accepted: CA-22-570/);
     expect(text).toMatch(/CA-24-494/);
   });
 

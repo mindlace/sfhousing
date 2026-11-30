@@ -1,0 +1,804 @@
+{
+  "schema": 1,
+  "programmes": [
+    {
+      "id": "federal-tax-credits",
+      "label": "Bonds with 4% federal tax credits",
+      "pool": "federal-tax-credits",
+      "rounds": [
+        {
+          "id": "federal-tax-credits-2021-r1",
+          "applicationsDue": 18662,
+          "awarded": 18745,
+          "statewide": {
+            "applications": 122,
+            "awards": 47
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-21-514",
+              "name": "78 Haight Street",
+              "homes": 63,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-515",
+              "name": "180 Jones Street",
+              "homes": 70,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-516",
+              "name": "Hunters View Phase 3",
+              "homes": 118,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-517",
+              "name": "Potrero Block B",
+              "homes": 157,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-518",
+              "name": "Shirley Chisholm Village",
+              "homes": 135,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2021 program year: Qualified Residential Rental Projects Round 1, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2021",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2021-r2",
+          "applicationsDue": null,
+          "awarded": 18850,
+          "statewide": {
+            "applications": 129,
+            "awards": 59
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-21-583",
+              "name": "Shirley Chisholm Village",
+              "homes": 135,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-584",
+              "name": "180 Jones Street",
+              "homes": 70,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-585",
+              "name": "Hunters View Phase 3",
+              "homes": 118,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-586",
+              "name": "Potrero Block B",
+              "homes": 157,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-587",
+              "name": "Treasure Island Parcel C3.1",
+              "homes": 138,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-588",
+              "name": "SFHA Scattered Sites",
+              "homes": 69,
+              "awarded": true
+            },
+            {
+              "application": "CA-21-589",
+              "name": "San Cristina",
+              "homes": 58,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2021 program year: Qualified Residential Rental Projects Round 2, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2021",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2021-r3",
+          "applicationsDue": null,
+          "awarded": 18969,
+          "statewide": {
+            "applications": 103,
+            "awards": 71
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-21-722",
+              "name": "Shirley Chisholm Village",
+              "homes": 135,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-758",
+              "name": "Hunters Point Shipyard Block 52 and 54",
+              "homes": 112,
+              "awarded": false
+            },
+            {
+              "application": "CA-21-760",
+              "name": "600 7th Street",
+              "homes": 221,
+              "awarded": true
+            },
+            {
+              "application": "CA-21-764",
+              "name": "Sunnydale HOPE SF Block 3B",
+              "homes": 90,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2021 program year: Qualified Residential Rental Projects Round 3, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2021",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2022-r1",
+          "applicationsDue": 19067,
+          "awarded": 19158,
+          "statewide": {
+            "applications": 111,
+            "awards": 68
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-22-468",
+              "name": "The Kelsey Civic Center",
+              "homes": 112,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-483",
+              "name": "Hunters View Phase 3",
+              "homes": 118,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-499",
+              "name": "Hunters Point Shipyard Block 52 and 54",
+              "homes": 112,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-501",
+              "name": "Sunnydale HOPE SF Block 3B",
+              "homes": 90,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-503",
+              "name": "4200 Geary",
+              "homes": 98,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2022 program year: Qualified Residential Rental Projects Round 1, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2022",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2022-r2",
+          "applicationsDue": 19213,
+          "awarded": 19326,
+          "statewide": {
+            "applications": 100,
+            "awards": 53
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-22-540",
+              "name": "Hunters Point Shipyard Block 52 and 54",
+              "homes": 112,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-570",
+              "name": "98 Franklin",
+              "homes": 72,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-574",
+              "name": "730 Stanyan",
+              "homes": 160,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-588",
+              "name": "The Kelsey Civic Center",
+              "homes": 112,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-590",
+              "name": "Hunters Point Shipyard Block 56",
+              "homes": 73,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-610",
+              "name": "Balboa Reservoir Building E",
+              "homes": 128,
+              "awarded": false
+            },
+            {
+              "application": "CA-22-624",
+              "name": "Sunnydale HOPE SF Block 3A",
+              "homes": 80,
+              "awarded": true
+            },
+            {
+              "application": "CA-22-627",
+              "name": "Hunters View Phase 3",
+              "homes": 118,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2022 program year: Qualified Residential Rental Projects Round 2, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2022",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2023-r1",
+          "applicationsDue": 19395,
+          "awarded": 19487,
+          "statewide": {
+            "applications": 85,
+            "awards": 36
+          },
+          "sanFrancisco": [],
+          "source": {
+            "label": "CDLAC 2023 program year: Qualified Residential Rental Projects Round 1, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2023",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2023-r2",
+          "applicationsDue": 19500,
+          "awarded": 19592,
+          "statewide": {
+            "applications": 60,
+            "awards": 34
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-23-565",
+              "name": "All Hallows Apartments",
+              "homes": 157,
+              "awarded": false
+            },
+            {
+              "application": "CA-23-567",
+              "name": "Transbay Block 2 West",
+              "homes": 151,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-569",
+              "name": "La Salle Apartments",
+              "homes": 145,
+              "awarded": false
+            },
+            {
+              "application": "CA-23-570",
+              "name": "Shoreview Apartments",
+              "homes": 156,
+              "awarded": false
+            },
+            {
+              "application": "CA-23-571",
+              "name": "Bayview Apartments",
+              "homes": 146,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2023 program year: Qualified Residential Rental Projects Round 2, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2023",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2023-r3",
+          "applicationsDue": 19606,
+          "awarded": 19697,
+          "statewide": {
+            "applications": 79,
+            "awards": 66
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-23-624",
+              "name": "2550 Irving",
+              "homes": 90,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-629",
+              "name": "Sierra Madre Apartments",
+              "homes": 47,
+              "awarded": false
+            },
+            {
+              "application": "CA-23-630",
+              "name": "1633 Valencia",
+              "homes": 146,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-638",
+              "name": "Transbay Block 2 Family",
+              "homes": 184,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-655",
+              "name": "Lassen Apartments",
+              "homes": 81,
+              "awarded": false
+            },
+            {
+              "application": "CA-23-660",
+              "name": "All Hallows Apartments",
+              "homes": 157,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-661",
+              "name": "Bayview Apartments",
+              "homes": 146,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-662",
+              "name": "La Salle Apartments",
+              "homes": 145,
+              "awarded": true
+            },
+            {
+              "application": "CA-23-664",
+              "name": "Shoreview Apartments",
+              "homes": 156,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2023 program year: Qualified Residential Rental Projects Round 3, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2023",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2024-r1",
+          "applicationsDue": 19836,
+          "awarded": 19941,
+          "statewide": {
+            "applications": 161,
+            "awards": 61
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-24-463",
+              "name": "850 Turk Street",
+              "homes": 92,
+              "awarded": false
+            },
+            {
+              "application": "CA-24-490",
+              "name": "Golden Gate Avenue Phase 1 LIHTC",
+              "homes": 55,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-494",
+              "name": "Sutter Street",
+              "homes": 102,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-535",
+              "name": "Casa Adelante",
+              "homes": 168,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2024 program year: Qualified Residential Rental Projects Round 1, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2024",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2024-r2",
+          "applicationsDue": 19962,
+          "awarded": 20068,
+          "statewide": {
+            "applications": 193,
+            "awards": 79
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-24-653",
+              "name": "850 Turk Street",
+              "homes": 92,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-670",
+              "name": "Balboa Reservoir - Building E",
+              "homes": 128,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-686",
+              "name": "Sunnydale HOPE SF Block 9",
+              "homes": 95,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-719",
+              "name": "Sunnydale HOPE SF Block 7",
+              "homes": 89,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-734",
+              "name": "Mendelsohn House",
+              "homes": 190,
+              "awarded": false
+            },
+            {
+              "application": "CA-24-737",
+              "name": "Larkin Pine Senior Housing",
+              "homes": 63,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-745",
+              "name": "300 De Haro",
+              "homes": 425,
+              "awarded": true
+            },
+            {
+              "application": "CA-24-767",
+              "name": "160 Freelon",
+              "homes": 85,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2024 program year: Qualified Residential Rental Projects Round 2, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2024",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2025-r1",
+          "applicationsDue": 20116,
+          "awarded": 20186,
+          "statewide": {
+            "applications": 91,
+            "awards": 38
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-25-446",
+              "name": "967 Mission",
+              "homes": 95,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2025 program year: Qualified Residential Rental Projects Round 1, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2025",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2025-r2",
+          "applicationsDue": 20228,
+          "awarded": 20305,
+          "statewide": {
+            "applications": 129,
+            "awards": 50
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-25-600",
+              "name": "Balboa Reservoir - Building A",
+              "homes": 159,
+              "awarded": true
+            },
+            {
+              "application": "CA-25-622",
+              "name": "Bayshore Apartments",
+              "homes": 119,
+              "awarded": false
+            },
+            {
+              "application": "CA-25-634",
+              "name": "2970 16th Street",
+              "homes": 136,
+              "awarded": true
+            },
+            {
+              "application": "CA-25-639",
+              "name": "Golden Gate Apartments",
+              "homes": 72,
+              "awarded": false
+            },
+            {
+              "application": "CA-25-646",
+              "name": "960 Howard Street",
+              "homes": 202,
+              "awarded": true
+            },
+            {
+              "application": "CA-25-648",
+              "name": "399 5th Street",
+              "homes": 207,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2025 program year: Qualified Residential Rental Projects Round 2, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2025",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2025-r3",
+          "applicationsDue": 20340,
+          "awarded": 20432,
+          "statewide": {
+            "applications": 165,
+            "awards": 108
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-25-786",
+              "name": "Bayshore Apartments",
+              "homes": 119,
+              "awarded": false
+            },
+            {
+              "application": "CA-25-796",
+              "name": "Golden Gate Apartments",
+              "homes": 72,
+              "awarded": true
+            },
+            {
+              "application": "CA-25-809",
+              "name": "1687 Market Residences",
+              "homes": 94,
+              "awarded": true
+            },
+            {
+              "application": "CA-25-830",
+              "name": "321 Florida",
+              "homes": 176,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2025 program year: Qualified Residential Rental Projects Round 3, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2025",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2026-r1",
+          "applicationsDue": 20487,
+          "awarded": 20585,
+          "statewide": {
+            "applications": 122,
+            "awards": 74
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-26-526",
+              "name": "Ocean Beach Apartments II",
+              "homes": 91,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2026 program year: Qualified Residential Rental Projects Round 1, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2026",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2026-r2",
+          "applicationsDue": 20592,
+          "awarded": 20697,
+          "statewide": {
+            "applications": 123,
+            "awards": 83
+          },
+          "sanFrancisco": [
+            {
+              "application": "CA-26-598",
+              "name": "506 China Basin",
+              "homes": 165,
+              "awarded": true
+            },
+            {
+              "application": "CA-26-636",
+              "name": "1939 Market Street",
+              "homes": 187,
+              "awarded": true
+            },
+            {
+              "application": "CA-26-637",
+              "name": "Treasure Island E1.2 Senior",
+              "homes": 100,
+              "awarded": true
+            },
+            {
+              "application": "CA-26-639",
+              "name": "Ocean Beach Apartments II",
+              "homes": 103,
+              "awarded": true
+            },
+            {
+              "application": "CA-26-642",
+              "name": "Freedom West Senior",
+              "homes": 115,
+              "awarded": true
+            },
+            {
+              "application": "CA-26-658",
+              "name": "772+758 Pacific Ave",
+              "homes": 175,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2026 program year: Qualified Residential Rental Projects Round 2, applicant list and Final List of Awards",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2026",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "federal-tax-credits-2026-r3",
+          "applicationsDue": 20704,
+          "awarded": 20796,
+          "statewide": null,
+          "sanFrancisco": [
+            {
+              "application": "CA-26-741",
+              "name": "Treasure Island IC4.3",
+              "homes": 150,
+              "awarded": null
+            },
+            {
+              "application": "CA-26-748",
+              "name": "Alexis Apartments",
+              "homes": 206,
+              "awarded": null
+            },
+            {
+              "application": "CA-26-757",
+              "name": "Martin Luther Tower",
+              "homes": 121,
+              "awarded": null
+            },
+            {
+              "application": "CA-26-768",
+              "name": "Rich Sorro Commons",
+              "homes": 100,
+              "awarded": null
+            }
+          ],
+          "source": {
+            "label": "CDLAC 2026 program year: Qualified Residential Rental Projects Round 3, applicant list (no award list yet)",
+            "url": "https://www.treasurer.ca.gov/cdlac/py/2026",
+            "retrieved": "2026-11-29"
+          }
+        }
+      ],
+      "caps": [
+        {
+          "from": 18312,
+          "dollars": 50000000,
+          "source": {
+            "label": "CDLAC Regulations, adopted 2/20/2020, §5232(a), PDF p.50",
+            "url": "https://www.treasurer.ca.gov/sites/default/files/2025-11/20200219.pdf"
+          }
+        },
+        {
+          "from": 18745,
+          "dollars": 75000000,
+          "source": {
+            "label": "CDLAC Regulations, adopted February 1, 2021, §5232(a), p.47 (from the award day of 2021 Round 1)",
+            "url": "https://www.treasurer.ca.gov/sites/default/files/2025-11/approved-regulations%20%281%29.pdf"
+          }
+        },
+        {
+          "from": 20186,
+          "dollars": 80000000,
+          "source": {
+            "label": "CDLAC Regulations, adopted December 11, 2024, §5232(a), PDF p.66 (from 2025 Round 1, the first round under them)",
+            "url": "https://www.treasurer.ca.gov/sites/default/files/2025-11/approved-regulations-december-2024.pdf"
+          }
+        },
+        {
+          "from": 20432,
+          "dollars": null,
+          "source": {
+            "label": "CDLAC Regulations, adopted December 10, 2025, §5108(b), PDF p.46: \"awards made after Round 2 of 2025 cannot exceed 30% of the aggregated depreciable basis plus land basis\"; no dollar cap (from 2025 Round 3)",
+            "url": "https://www.treasurer.ca.gov/sites/default/files/2026-03/approved.pdf"
+          }
+        }
+      ],
+      "startWithin": {
+        "days": 222,
+        "extension": 90,
+        "source": {
+          "label": "CDLAC Regulations, adopted December 10, 2025, §5105(h), PDF pp.36-37: construction begins within 180, 201 or 222 days of the allocation; one extension of up to 90 days",
+          "url": "https://www.treasurer.ca.gov/sites/default/files/2026-03/approved.pdf"
+        }
+      },
+      "rulesFrom": "federal-tax-credits-2022-r2",
+      "rides": null
+    },
+    {
+      "id": "state-tax-credits",
+      "label": "State low-income housing tax credits",
+      "pool": "state-tax-credits",
+      "rounds": [],
+      "caps": [],
+      "startWithin": null,
+      "rulesFrom": "federal-tax-credits-2022-r2",
+      "rides": {
+        "on": "federal-tax-credits",
+        "how": "with"
+      }
+    }
+  ],
+  "cityCalls": [],
+  "settings": [
+    {
+      "id": "today-holds",
+      "label": "Today's rules hold",
+      "line": "San Francisco's odds since the State's 2022 rules.",
+      "source": {
+        "label": "CDLAC program-year pages: applicant lists and Final Lists of Awards",
+        "url": "https://www.treasurer.ca.gov/cdlac/py/2022"
+      }
+    },
+    {
+      "id": "crunch-2021",
+      "label": "The 2021 crunch returns",
+      "line": "San Francisco's odds of 2021 and early 2022: 2 wins in 21.",
+      "source": {
+        "label": "CDLAC program-year pages: applicant lists and Final Lists of Awards",
+        "url": "https://www.treasurer.ca.gov/cdlac/py/2021"
+      }
+    }
+  ]
+}

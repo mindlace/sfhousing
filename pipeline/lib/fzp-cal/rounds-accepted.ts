@@ -15,4 +15,14 @@ export interface AcceptedCase {
   reason: string;
 }
 
-export const ACCEPTED_CASES: readonly AcceptedCase[] = [];
+export const ACCEPTED_CASES: readonly AcceptedCase[] = [
+  {
+    application: 'CA-22-570',
+    round: 'federal-tax-credits-2022-r2',
+    list:
+      'awarded: 22-570, 98 Franklin, $26,794,425 (2022 Round 2 Final List of Awards, p.2, ' +
+      'Bay Area Region)',
+    workbook: 'no row: no CA-2022-570 and no 98 Franklin on any sheet of the List of Projects',
+    reason: 'The State awarded it in the round and its credit workbook does not list it (ruling).'
+  }
+];

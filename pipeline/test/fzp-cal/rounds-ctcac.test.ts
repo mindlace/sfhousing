@@ -58,20 +58,32 @@ const OWN: CtcacAward[] = [
   award('CA-2023-1', 2023, 'Fixture')
 ];
 
-const CASE_21_760: AcceptedCase = {
-  application: 'CA-21-760',
-  round: 'federal-tax-credits-2021-r3',
-  list: 'not awarded',
-  workbook: '4% award',
+const CASE_22_570: AcceptedCase = {
+  application: 'CA-22-570',
+  round: 'federal-tax-credits-2022-r2',
+  list: 'awarded',
+  workbook: 'no row',
   reason: 'the State’s two documents disagree'
 };
 
 const r3 = () =>
   bondRound('federal-tax-credits-2021-r3', 19000, [row('CA-21-760', '600 7th', false)]);
 
+/** The mini file with 98 Franklin awarded in its 2022 r2 bond round, which the workbook lacks. */
+function withFranklin(): RoundsFile {
+  const file = miniCompileFile();
+  file.programmes
+    .find((p) => p.id === 'federal-tax-credits')!
+    .rounds.find((r) => r.id === 'federal-tax-credits-2022-r2')!
+    .sanFrancisco.push(row('CA-22-570', '98 Franklin', true));
+  return file;
+}
+
 describe('ctcacCheck', () => {
-  it('has no accepted cases until a ruling enters one', () => {
-    expect(ACCEPTED_CASES).toEqual([]);
+  it('holds CA-22-570 alone, the one case a ruling entered', () => {
+    expect(ACCEPTED_CASES.map((c) => [c.application, c.round])).toEqual([
+      ['CA-22-570', 'federal-tax-credits-2022-r2']
+    ]);
   });
 
   it('counts an application of several site rows once', () => {
@@ -137,25 +149,22 @@ describe('ctcacCheck', () => {
   });
 
   it('an accepted case passes and prints as accepted', () => {
-    const file = fileWith(r3());
-    const awards = [...OWN, award('CA-2021-760', 2021, '600 7th Street')];
-    const check = ctcacCheck(file, awards, [CASE_21_760]);
+    const file = withFranklin();
+    const check = ctcacCheck(file, OWN, [CASE_22_570]);
     expect(check.mismatches).toEqual([]);
     expect(check.accepted).toHaveLength(1);
-    expect(check.accepted[0]).toMatch(/accepted.*CA-21-760/);
+    expect(check.accepted[0]).toMatch(/accepted.*CA-22-570/);
     expect(
-      compileRounds(file, MINI_POOLS, awards, { asOf: MINI_AS_OF, fixture: false }, [CASE_21_760])
+      compileRounds(file, MINI_POOLS, OWN, { asOf: MINI_AS_OF, fixture: false }, [CASE_22_570])
         .programmes.length
     ).toBeGreaterThan(0);
   });
 
   it('an accepted case for another round does not excuse the mismatch', () => {
-    const file = fileWith(r3());
-    const awards = [...OWN, award('CA-2021-760', 2021, '600 7th Street')];
-    const other = { ...CASE_21_760, round: 'federal-tax-credits-2021-r9' };
-    const { mismatches } = ctcacCheck(file, awards, [other]);
+    const other = { ...CASE_22_570, round: 'federal-tax-credits-2022-r9' };
+    const { mismatches } = ctcacCheck(withFranklin(), OWN, [other]);
     expect(mismatches).toHaveLength(2); // the disagreement, and the case that excused nothing
-    expect(mismatches[0]).toMatch(/CA-2021-760/);
+    expect(mismatches[0]).toMatch(/CA-22-570.*98 Franklin/);
     expect(mismatches[1]).toMatch(/stale/);
   });
 
@@ -180,15 +189,13 @@ describe('ctcacCheck', () => {
   });
 
   it('a stale accepted case fails naming the case', () => {
-    const check = ctcacCheck(miniCompileFile(), OWN, [CASE_21_760]);
+    const check = ctcacCheck(miniCompileFile(), OWN, [CASE_22_570]);
     expect(check.mismatches).toHaveLength(1);
-    expect(check.mismatches[0]).toMatch(/CA-21-760.*federal-tax-credits-2021-r3.*stale/);
+    expect(check.mismatches[0]).toMatch(/CA-22-570.*federal-tax-credits-2022-r2.*stale/);
   });
 
   it('an accepted case in the workbook form still matches', () => {
-    const file = fileWith(r3());
-    const awards = [...OWN, award('CA-2021-760', 2021, '600 7th Street')];
-    const check = ctcacCheck(file, awards, [{ ...CASE_21_760, application: 'CA-2021-760' }]);
+    const check = ctcacCheck(withFranklin(), OWN, [{ ...CASE_22_570, application: 'CA-2022-570' }]);
     expect(check.mismatches).toEqual([]);
     expect(check.accepted).toHaveLength(1);
   });

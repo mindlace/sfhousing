@@ -108,10 +108,13 @@ describe('compileRounds', () => {
   });
 
   it('writes tier 2 without the fixture flag, each part with its own tier', () => {
-    const m = compileRounds(miniCompileFile(), MINI_POOLS, MINI_CTCAC, {
-      asOf: MINI_AS_OF,
-      fixture: false
-    });
+    const m = compileRounds(
+      miniCompileFile(),
+      MINI_POOLS,
+      MINI_CTCAC,
+      { asOf: MINI_AS_OF, fixture: false },
+      []
+    );
     expect(m.programmes.every((p) => p.provenance.tier === 2)).toBe(true);
     const bond = m.programmes[0].provenance.method;
     expect(bond).toMatch(/tier 0/);
@@ -303,10 +306,13 @@ describe('compileRounds', () => {
 
   it('the compiled model parses beside the mini affordable model', () => {
     expect(() => parseCalibration(miniCalibrationWith(compile()))).not.toThrow();
-    const live = compileRounds(miniCompileFile(), MINI_POOLS, MINI_CTCAC, {
-      asOf: MINI_AS_OF,
-      fixture: false
-    });
+    const live = compileRounds(
+      miniCompileFile(),
+      MINI_POOLS,
+      MINI_CTCAC,
+      { asOf: MINI_AS_OF, fixture: false },
+      []
+    );
     expect(() => parseCalibration(miniCalibrationWith(live))).not.toThrow();
   });
 });

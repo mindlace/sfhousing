@@ -1,0 +1,201 @@
+// The live rounds file against its sources: the transcription's header, the census of the held
+// lists (funding-rounds surveys/evidence-held.md §3b), the bond figures and the cross-check.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { parseRoundsFile, type RoundsFile } from '../../enrichment/rounds-schema';
+import { ROUNDS_JSON, ctcacCheck, roundsFrom, sfCounts } from '../../lib/fzp-cal/rounds';
+import { ACCEPTED_CASES } from '../../lib/fzp-cal/rounds-accepted';
+import { CTCAC_AWARDS_CSV, parseCtcacCsv, readCtcacHeader } from '../../sources/ctcac';
+
+const live = (): RoundsFile =>
+  parseRoundsFile(JSON.parse(readFileSync(ROUNDS_JSON.live, 'utf8')), ROUNDS_JSON.live);
+const bond = () => live().programmes.find((p) => p.id === 'federal-tax-credits')!;
+
+/** The census's San Francisco rows of the bond lists as first held: round, number, name, homes, outcome. */
+const CENSUS: [string, string, string, number, boolean | null][] = [
+  ['2021-r1', 'CA-21-514', '78 Haight Street', 63, false],
+  ['2021-r1', 'CA-21-515', '180 Jones Street', 70, false],
+  ['2021-r1', 'CA-21-516', 'Hunters View Phase 3', 118, false],
+  ['2021-r1', 'CA-21-517', 'Potrero Block B', 157, false],
+  ['2021-r1', 'CA-21-518', 'Shirley Chisholm Village', 135, false],
+  ['2021-r2', 'CA-21-583', 'Shirley Chisholm Village', 135, false],
+  ['2021-r2', 'CA-21-584', '180 Jones Street', 70, false],
+  ['2021-r2', 'CA-21-585', 'Hunters View Phase 3', 118, false],
+  ['2021-r2', 'CA-21-586', 'Potrero Block B', 157, false],
+  ['2021-r2', 'CA-21-587', 'Treasure Island Parcel C3.1', 138, false],
+  ['2021-r2', 'CA-21-588', 'SFHA Scattered Sites', 69, true],
+  ['2021-r2', 'CA-21-589', 'San Cristina', 58, false],
+  ['2021-r3', 'CA-21-722', 'Shirley Chisholm Village', 135, false],
+  ['2021-r3', 'CA-21-758', 'Hunters Point Shipyard Block 52 and 54', 112, false],
+  ['2021-r3', 'CA-21-760', '600 7th Street', 221, false],
+  ['2021-r3', 'CA-21-764', 'Sunnydale HOPE SF Block 3B', 90, false],
+  ['2022-r1', 'CA-22-468', 'The Kelsey Civic Center', 112, false],
+  ['2022-r1', 'CA-22-483', 'Hunters View Phase 3', 118, false],
+  ['2022-r1', 'CA-22-499', 'Hunters Point Shipyard Block 52 and 54', 112, false],
+  ['2022-r1', 'CA-22-501', 'Sunnydale HOPE SF Block 3B', 90, false],
+  ['2022-r1', 'CA-22-503', '4200 Geary', 98, false],
+  ['2022-r2', 'CA-22-540', 'Hunters Point Shipyard Block 52 and 54', 112, true],
+  ['2022-r2', 'CA-22-570', '98 Franklin', 72, true],
+  ['2022-r2', 'CA-22-574', '730 Stanyan', 160, true],
+  ['2022-r2', 'CA-22-588', 'The Kelsey Civic Center', 112, false],
+  ['2022-r2', 'CA-22-590', 'Hunters Point Shipyard Block 56', 73, true],
+  ['2022-r2', 'CA-22-610', 'Balboa Reservoir Building E', 128, false],
+  ['2022-r2', 'CA-22-624', 'Sunnydale HOPE SF Block 3A', 80, true],
+  ['2022-r2', 'CA-22-627', 'Hunters View Phase 3', 118, true],
+  ['2023-r2', 'CA-23-565', 'All Hallows Apartments', 157, null],
+  ['2023-r2', 'CA-23-567', 'Transbay Block 2 West', 151, null],
+  ['2023-r2', 'CA-23-569', 'La Salle Apartments', 145, null],
+  ['2023-r2', 'CA-23-570', 'Shoreview Apartments', 156, null],
+  ['2023-r2', 'CA-23-571', 'Bayview Apartments', 146, null],
+  ['2023-r3', 'CA-23-624', '2550 Irving', 90, true],
+  ['2023-r3', 'CA-23-629', 'Sierra Madre Apartments', 47, false],
+  ['2023-r3', 'CA-23-630', '1633 Valencia', 146, true],
+  ['2023-r3', 'CA-23-638', 'Transbay Block 2 Family', 184, true],
+  ['2023-r3', 'CA-23-655', 'Lassen Apartments', 81, false],
+  ['2023-r3', 'CA-23-660', 'All Hallows Apartments', 157, true],
+  ['2023-r3', 'CA-23-661', 'Bayview Apartments', 146, true],
+  ['2023-r3', 'CA-23-662', 'La Salle Apartments', 145, true],
+  ['2023-r3', 'CA-23-664', 'Shoreview Apartments', 156, true],
+  ['2024-r1', 'CA-24-463', '850 Turk Street', 92, null],
+  ['2024-r1', 'CA-24-490', 'Golden Gate Avenue Phase 1 LIHTC', 55, null],
+  ['2024-r1', 'CA-24-494', 'Sutter Street', 102, null],
+  ['2024-r1', 'CA-24-535', 'Casa Adelante', 168, null],
+  ['2024-r2', 'CA-24-653', '850 Turk Street', 92, true],
+  ['2024-r2', 'CA-24-670', 'Balboa Reservoir - Building E', 128, true],
+  ['2024-r2', 'CA-24-686', 'Sunnydale HOPE SF Block 9', 95, true],
+  ['2024-r2', 'CA-24-719', 'Sunnydale HOPE SF Block 7', 89, true],
+  ['2024-r2', 'CA-24-734', 'Mendelsohn House', 190, false],
+  ['2024-r2', 'CA-24-737', 'Larkin Pine Senior Housing', 63, true],
+  ['2024-r2', 'CA-24-745', '300 De Haro', 425, true],
+  ['2024-r2', 'CA-24-767', '160 Freelon', 85, true],
+  ['2025-r1', 'CA-25-446', '967 Mission', 95, true],
+  ['2025-r2', 'CA-25-600', 'Balboa Reservoir - Building A', 159, true],
+  ['2025-r2', 'CA-25-622', 'Bayshore Apartments', 119, false],
+  ['2025-r2', 'CA-25-634', '2970 16th Street', 136, true],
+  ['2025-r2', 'CA-25-639', 'Golden Gate Apartments', 72, false],
+  ['2025-r2', 'CA-25-646', '960 Howard Street', 202, true],
+  ['2025-r2', 'CA-25-648', '399 5th Street', 207, false],
+  ['2025-r3', 'CA-25-786', 'Bayshore Apartments', 119, false],
+  ['2025-r3', 'CA-25-796', 'Golden Gate Apartments', 72, true],
+  ['2025-r3', 'CA-25-809', '1687 Market Residences', 94, true],
+  ['2025-r3', 'CA-25-830', '321 Florida', 176, false],
+  ['2026-r1', 'CA-26-526', 'Ocean Beach Apartments II', 91, false],
+  ['2026-r2', 'CA-26-598', '506 China Basin', 165, true],
+  ['2026-r2', 'CA-26-636', '1939 Market Street', 187, true],
+  ['2026-r2', 'CA-26-637', 'Treasure Island E1.2 Senior', 100, true],
+  ['2026-r2', 'CA-26-639', 'Ocean Beach Apartments II', 103, true],
+  ['2026-r2', 'CA-26-642', 'Freedom West Senior', 115, true],
+  ['2026-r2', 'CA-26-658', '772+758 Pacific Ave', 175, true],
+  ['2026-r3', 'CA-26-741', 'Treasure Island IC4.3', 150, null],
+  ['2026-r3', 'CA-26-748', 'Alexis Apartments', 206, null],
+  ['2026-r3', 'CA-26-757', 'Martin Luther Tower', 121, null],
+  ['2026-r3', 'CA-26-768', 'Rich Sorro Commons', 100, null]
+];
+
+/**
+ * The rows whose outcome the lists read since the census move: 600 7th Street from the 2021
+ * round 3 final list's waiting list (p.4), and the 2023 round 2 and 2024 round 1 final lists
+ * Task 5 fetched.
+ */
+const MOVED: Record<string, boolean> = {
+  'CA-21-760': true,
+  'CA-23-565': false,
+  'CA-23-567': true,
+  'CA-23-569': false,
+  'CA-23-570': false,
+  'CA-23-571': false,
+  'CA-24-463': false,
+  'CA-24-490': true,
+  'CA-24-494': true,
+  'CA-24-535': true
+};
+
+describe('the live rounds file', () => {
+  it("the transcription's header names the stateAward column and its sha256", () => {
+    const csv = readFileSync(CTCAC_AWARDS_CSV, 'utf8');
+    expect(csv.split('\n')[1].endsWith(',stateAward')).toBe(true);
+    expect(readCtcacHeader(csv)?.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('parses whole: the bond programme, the State credits riding with it, no City calls yet', () => {
+    const f = live();
+    expect(f.programmes.map((p) => [p.id, p.rides, p.rulesFrom])).toEqual([
+      ['federal-tax-credits', null, 'federal-tax-credits-2022-r2'],
+      [
+        'state-tax-credits',
+        { on: 'federal-tax-credits', how: 'with' },
+        'federal-tax-credits-2022-r2'
+      ]
+    ]);
+    expect(f.cityCalls).toEqual([]);
+    expect(f.settings.map((s) => [s.id, s.label])).toEqual([
+      ['today-holds', "Today's rules hold"],
+      ['crunch-2021', 'The 2021 crunch returns']
+    ]);
+  });
+
+  it("the bond rounds' San Francisco rows are the census's, but for the rows the final lists move", () => {
+    const rows = bond().rounds.flatMap((r) =>
+      r.sanFrancisco.map((x) => [r.id.slice('federal-tax-credits-'.length), x])
+    );
+    expect(rows.map(([round, x]) => [round, (x as { application: string }).application])).toEqual(
+      CENSUS.map(([round, application]) => [round, application])
+    );
+    for (const [round, application, name, homes, outcome] of CENSUS) {
+      const row = rows.find(
+        ([r, x]) => r === round && (x as { application: string }).application === application
+      )![1];
+      expect(row).toEqual({
+        application,
+        name,
+        homes,
+        awarded: application in MOVED ? MOVED[application] : outcome
+      });
+    }
+  });
+
+  it("the statewide counts are the applicant lists' rows and the final lists' rows", () => {
+    expect(bond().rounds.map((r) => [r.id, r.statewide])).toEqual([
+      ['federal-tax-credits-2021-r1', { applications: 122, awards: 47 }],
+      ['federal-tax-credits-2021-r2', { applications: 129, awards: 59 }],
+      ['federal-tax-credits-2021-r3', { applications: 103, awards: 71 }],
+      ['federal-tax-credits-2022-r1', { applications: 111, awards: 68 }],
+      ['federal-tax-credits-2022-r2', { applications: 100, awards: 53 }],
+      ['federal-tax-credits-2023-r1', { applications: 85, awards: 36 }],
+      ['federal-tax-credits-2023-r2', { applications: 60, awards: 34 }],
+      ['federal-tax-credits-2023-r3', { applications: 79, awards: 66 }],
+      ['federal-tax-credits-2024-r1', { applications: 161, awards: 61 }],
+      ['federal-tax-credits-2024-r2', { applications: 193, awards: 79 }],
+      ['federal-tax-credits-2025-r1', { applications: 91, awards: 38 }],
+      ['federal-tax-credits-2025-r2', { applications: 129, awards: 50 }],
+      ['federal-tax-credits-2025-r3', { applications: 165, awards: 108 }],
+      ['federal-tax-credits-2026-r1', { applications: 122, awards: 74 }],
+      ['federal-tax-credits-2026-r2', { applications: 123, awards: 83 }],
+      ['federal-tax-credits-2026-r3', null]
+    ]);
+  });
+
+  it("the bond figures are the build's own, from the final lists", () => {
+    const b = bond();
+    const all = sfCounts(b.rounds);
+    expect(all).toEqual({ applications: 77, decided: 73, awarded: 38 });
+    expect(all.decided - all.awarded).toBe(35); // not awarded
+    expect(all.applications - all.decided).toBe(4); // undecided: 2026 round 3
+    const from = roundsFrom(b.rounds, b.rulesFrom);
+    const fromIds = new Set(from.map((r) => r.id));
+    const before = b.rounds.filter((r) => !fromIds.has(r.id));
+    expect(sfCounts(before)).toEqual({ applications: 21, decided: 21, awarded: 2 });
+    expect(
+      before.flatMap((r) => r.sanFrancisco.filter((x) => x.awarded).map((x) => x.application))
+    ).toEqual(['CA-21-588', 'CA-21-760']);
+    expect(sfCounts(from)).toEqual({ applications: 56, decided: 52, awarded: 36 });
+  });
+
+  it('the cross-check with the transcription and the accepted cases has no mismatch', () => {
+    const awards = parseCtcacCsv(readFileSync(CTCAC_AWARDS_CSV, 'utf8'));
+    const check = ctcacCheck(live(), awards, ACCEPTED_CASES);
+    expect(check.mismatches).toEqual([]);
+    expect(check.accepted).toHaveLength(1);
+    expect(check.accepted[0]).toMatch(/^accepted: CA-22-570 in federal-tax-credits-2022-r2/);
+  });
+});

@@ -1,0 +1,334 @@
+import { strToU8, zipSync } from 'fflate';
+import { describe, expect, it } from 'vitest';
+import type { XlsxCell } from '../pipeline/lib/xlsx';
+import {
+  correctRound,
+  extractProgramme,
+  roundOf,
+  stateNumberOf,
+  type ByHandRound,
+  type ListCorrection,
+  type ListSource
+} from './rounds-extract';
+
+const esc = (s: string) =>
+  s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const colName = (i: number) => String.fromCharCode(65 + i);
+
+/** A minimal workbook of inline-string and number cells, one worksheet part per sheet. */
+function makeXlsx(sheets: Record<string, XlsxCell[][]>): Uint8Array {
+  const names = Object.keys(sheets);
+  const files: Record<string, Uint8Array> = {};
+  names.forEach((name, n) => {
+    const rows = sheets[name].map((row, r) => {
+      const cells = row.map((v, c) => {
+        const ref = `${colName(c)}${r + 1}`;
+        if (v === null) return '';
+        if (typeof v === 'number') return `<c r="${ref}"><v>${v}</v></c>`;
+        return `<c r="${ref}" t="inlineStr"><is><t>${esc(v)}</t></is></c>`;
+      });
+      return `<row r="${r + 1}">${cells.join('')}</row>`;
+    });
+    files[`xl/worksheets/sheet${n + 1}.xml`] = strToU8(
+      `<worksheet><sheetData>${rows.join('')}</sheetData></worksheet>`
+    );
+  });
+  files['xl/workbook.xml'] = strToU8(
+    `<workbook><sheets>${names
+      .map((s, n) => `<sheet name="${esc(s)}" sheetId="${n + 1}" r:id="rId${n + 1}"/>`)
+      .join('')}</sheets></workbook>`
+  );
+  files['xl/_rels/workbook.xml.rels'] = strToU8(
+    `<Relationships>${names
+      .map(
+        (_, n) => `<Relationship Id="rId${n + 1}" Type="x" Target="worksheets/sheet${n + 1}.xml"/>`
+      )
+      .join('')}</Relationships>`
+  );
+  return zipSync(files);
+}
+
+const HEAD = ['APPLICATION\nNUMBER', 'PROJECT NAME', 'COUNTY', 'TOTAL UNITS', 'AWARD'];
+
+/** An applicant sheet under a title row: two San Francisco rows, one elsewhere, one with no county. */
+const APPLICANTS: XlsxCell[][] = [
+  ['*The project information provided on this list is as submitted', null, null, null, null],
+  HEAD,
+  ['CA-21-701', 'Mission  Place', 'San Francisco', 60, 'Yes'],
+  ['21-702', 'Oak Court', 'Alameda', 40, 'Yes'],
+  ['CA-21-703', 'No County', null, 30, null],
+  ['CA-21-704', 'Bay View', 'SAN FRANCISCO', '120', null]
+];
+
+const round = 'federal-tax-credits-2021-r3';
+const source = { label: 'Fixture list', url: 'https://example.org/list', retrieved: '2026-11-29' };
+
+function base(award: ListSource['award']): ListSource {
+  return {
+    round,
+    applicants: { file: 'app.xlsx', sheet: 'Applicants' },
+    award,
+    county: 'COUNTY',
+    application: 'APPLICATION NUMBER',
+    name: 'PROJECT NAME',
+    homes: 'TOTAL UNITS',
+    applicationsDue: '2021-09-01',
+    awarded: '2021-12-08',
+    source
+  };
+}
+
+function reader(files: Record<string, Uint8Array | string>) {
+  return (path: string): Uint8Array | string => {
+    const f = files[path];
+    if (f === undefined) throw new Error(`no file ${path}`);
+    return f;
+  };
+}
+
+const files = {
+  'app.xlsx': makeXlsx({ Applicants: APPLICANTS }),
+  'award.xlsx': makeXlsx({ Awards: [HEAD, ['CA-21-702', 'Oak Court', 'Alameda', 40, null]] })
+};
+
+describe('stateNumberOf', () => {
+  it("writes the State's number in its CA- form", () => {
+    expect(stateNumberOf('22-570')).toBe('CA-22-570');
+    expect(stateNumberOf(' CA21-537 ')).toBe('CA-21-537');
+    expect(stateNumberOf('CA-21-760')).toBe('CA-21-760');
+    expect(stateNumberOf('Total')).toBeNull();
+  });
+});
+
+describe('roundOf', () => {
+  it('a column list: a non-blank cell is an award; a row with no county is not San Francisco’s', () => {
+    const r = roundOf(
+      base({ kind: 'column', file: 'app.xlsx', sheet: 'Applicants', column: 'AWARD' }),
+      reader(files)
+    );
+    expect(r.id).toBe(round);
+    expect(r.statewide).toEqual({ applications: 4, awards: 2 });
+    expect(r.sanFrancisco).toEqual([
+      { application: 'CA-21-701', name: 'Mission Place', homes: 60, awarded: true },
+      { application: 'CA-21-704', name: 'Bay View', homes: 120, awarded: false }
+    ]);
+    expect(r.applicationsDue).toBe(18871); // 2021-09-01
+    expect(r.awarded).toBe(18969); // 2021-12-08
+    expect(r.source).toEqual(source);
+  });
+
+  it('a sheet list: every row is an award', () => {
+    const r = roundOf(base({ kind: 'sheet', file: 'award.xlsx', sheet: 'Awards' }), reader(files));
+    expect(r.statewide).toEqual({ applications: 4, awards: 1 });
+    expect(r.sanFrancisco.map((x) => x.awarded)).toEqual([false, false]);
+  });
+
+  it('a text list: numbers that lead a line, its waiting list and marked rows included', () => {
+    const text = [
+      'QUALIFIED RESIDENTIAL RENTAL PROJECTS',
+      '  APP NUM     APPLICANT    PROJECT NAME   RESO',
+      '  CA-21-702   City         Oak Court      21-704',
+      'WAITLIST',
+      '  total reverted before end of year',
+      '* 21-701**    City         Mission Place  $1,000',
+      'EXEMPT FACILITY PROGRAM',
+      '  CA-21-010   Authority    Fuel Plant'
+    ].join('\n');
+    const r = roundOf(
+      base({ kind: 'text', text: 'final.txt', section: { until: /^EXEMPT FACILITY PROGRAM$/ } }),
+      reader({ ...files, 'final.txt': text })
+    );
+    expect(r.statewide).toEqual({ applications: 4, awards: 2 });
+    expect(r.sanFrancisco.map((x) => [x.application, x.awarded])).toEqual([
+      ['CA-21-701', true],
+      ['CA-21-704', false]
+    ]);
+  });
+
+  it('a text section can start at a line', () => {
+    const text = ['  CA-21-010  Exempt', 'QRRP', '  CA-21-704  Bay View'].join('\n');
+    const r = roundOf(
+      base({ kind: 'text', text: 'final.txt', section: { from: /^QRRP$/ } }),
+      reader({ ...files, 'final.txt': text })
+    );
+    expect(r.statewide).toEqual({ applications: 4, awards: 1 });
+    expect(r.sanFrancisco.map((x) => x.awarded)).toEqual([false, true]);
+  });
+
+  it('a status list: the awarded words, a declined award among them; no numbers gives #n', () => {
+    const sheet: XlsxCell[][] = [
+      ['Project', 'County', 'Units', 'Status'],
+      ['First Place', 'San Francisco', 50, 'Awarded'],
+      ['Second Place', 'Fresno', 20, 'Awarded'],
+      ['Third Place', 'San Francisco', 70, 'Declined'],
+      ['Fourth Place', 'San Francisco', null, 'Not funded']
+    ];
+    const r = roundOf(
+      {
+        ...base({ kind: 'status', column: 'Status', awarded: ['Awarded', 'Declined'] }),
+        round: 'state-prop-1-2026-2025-r3',
+        applicants: { file: 'hcd.xlsx', sheet: 'List' },
+        application: null,
+        name: 'Project',
+        county: 'County',
+        homes: 'Units',
+        applicationsDue: null,
+        awarded: '2025-09-18'
+      },
+      reader({ 'hcd.xlsx': makeXlsx({ List: sheet }) })
+    );
+    expect(r.applicationsDue).toBeNull();
+    expect(r.statewide).toEqual({ applications: 4, awards: 3 });
+    expect(r.sanFrancisco).toEqual([
+      { application: 'state-prop-1-2026-2025-r3#1', name: 'First Place', homes: 50, awarded: true },
+      { application: 'state-prop-1-2026-2025-r3#2', name: 'Third Place', homes: 70, awarded: true },
+      {
+        application: 'state-prop-1-2026-2025-r3#3',
+        name: 'Fourth Place',
+        homes: null,
+        awarded: false
+      }
+    ]);
+  });
+
+  it('an applicant list printed as text is read by its header columns', () => {
+    const text = [
+      'Applicant list',
+      'APP NUM     PROJECT NAME        COUNTY          UNITS',
+      'CA-24-101   Hill Homes          San Francisco   80',
+      'CA-24-102   Vale Homes          Kern            20',
+      '            (continued note)'
+    ].join('\n');
+    const r = roundOf(
+      {
+        ...base({ kind: 'text', text: 'award.txt' }),
+        round: 'federal-tax-credits-2024-r1',
+        applicants: { text: 'app.txt' },
+        application: 'APP NUM',
+        name: 'PROJECT NAME',
+        county: 'COUNTY',
+        homes: 'UNITS',
+        awarded: '2024-08-06'
+      },
+      reader({ 'app.txt': text, 'award.txt': 'CA-24-101 Hill Homes' })
+    );
+    expect(r.statewide).toEqual({ applications: 2, awards: 1 });
+    expect(r.sanFrancisco).toEqual([
+      { application: 'CA-24-101', name: 'Hill Homes', homes: 80, awarded: true }
+    ]);
+  });
+
+  it('throws on an award-list number missing from the applicant list', () => {
+    expect(() =>
+      roundOf(
+        base({ kind: 'text', text: 'final.txt' }),
+        reader({ ...files, 'final.txt': '  CA-21-999  Elsewhere' })
+      )
+    ).toThrow(/CA-21-999.*not on the applicant list/);
+  });
+
+  it('throws on a column the list does not have', () => {
+    expect(() => roundOf({ ...base(null), homes: 'UNITS' }, reader(files))).toThrow(/UNITS/);
+  });
+
+  it('a list not held: statewide null and every row undecided', () => {
+    const r = roundOf(base(null), reader(files));
+    expect(r.statewide).toBeNull();
+    expect(r.sanFrancisco.map((x) => x.awarded)).toEqual([null, null]);
+  });
+});
+
+describe('correctRound', () => {
+  const read = roundOf(base({ kind: 'sheet', file: 'award.xlsx', sheet: 'Awards' }), reader(files));
+  const fix: ListCorrection = {
+    round,
+    application: 'CA-21-704',
+    awarded: true,
+    page: 'final list p.4, WAITLIST'
+  };
+
+  it('changes its one row and names it with its page', () => {
+    const { round: out, lines } = correctRound(read, [fix]);
+    expect(out.sanFrancisco.map((x) => x.awarded)).toEqual([false, true]);
+    expect(out.statewide).toEqual(read.statewide);
+    expect(lines).toEqual([
+      `correction: ${round} CA-21-704 Bay View awarded (final list p.4, WAITLIST); the list as read says not awarded`
+    ]);
+  });
+
+  it('names a correction the list as read already agrees with', () => {
+    const { lines } = correctRound(read, [{ ...fix, application: 'CA-21-701', awarded: false }]);
+    expect(lines[0]).toMatch(/CA-21-701.*not awarded.*the list as read agrees/);
+  });
+
+  it('throws on a correction naming no row of the round', () => {
+    expect(() => correctRound(read, [{ ...fix, application: 'CA-21-702' }])).toThrow(
+      /CA-21-702.*no San Francisco row/
+    );
+  });
+});
+
+describe('extractProgramme', () => {
+  const sources: ListSource[] = [
+    base({ kind: 'sheet', file: 'award.xlsx', sheet: 'Awards' }),
+    { ...base(null), round: 'federal-tax-credits-2022-r1', awarded: '2022-06-15' },
+    {
+      ...base({ kind: 'sheet', file: 'missing.xlsx', sheet: 'Awards' }),
+      round: 'federal-tax-credits-2022-r2',
+      awarded: '2022-11-30'
+    }
+  ];
+  const byHand: ByHandRound[] = [
+    {
+      round: {
+        id: 'federal-tax-credits-2022-r2',
+        applicationsDue: null,
+        awarded: 19326,
+        statewide: { applications: 9, awards: 3 },
+        sanFrancisco: [],
+        source
+      },
+      page: 'list p.2'
+    }
+  ];
+
+  it('reads each list, takes a by-hand round for one it cannot read, and names both', () => {
+    const out = extractProgramme(sources, reader(files), [], byHand);
+    expect(out.rounds.map((r) => r.id)).toEqual([
+      round,
+      'federal-tax-credits-2022-r1',
+      'federal-tax-credits-2022-r2'
+    ]);
+    expect(out.unread).toEqual([]);
+    expect(out.report).toContain(
+      'by hand: federal-tax-credits-2022-r2, entered as printed (list p.2)'
+    );
+  });
+
+  it('names a list it cannot read and has no by-hand round for', () => {
+    const out = extractProgramme(sources, reader(files), [], []);
+    expect(out.unread).toEqual(['federal-tax-credits-2022-r2']);
+    expect(out.report.join('\n')).toMatch(
+      /could not read federal-tax-credits-2022-r2: .*missing\.xlsx/
+    );
+  });
+
+  it('applies the corrections and names them', () => {
+    const fix: ListCorrection = { round, application: 'CA-21-704', awarded: true, page: 'p.4' };
+    const out = extractProgramme(sources, reader(files), [fix], byHand);
+    expect(out.rounds[0].sanFrancisco[1].awarded).toBe(true);
+    expect(out.report.join('\n')).toMatch(/correction: federal-tax-credits-2021-r3 CA-21-704/);
+  });
+
+  it('throws on a correction for a round it does not read', () => {
+    const fix: ListCorrection = {
+      round: 'federal-tax-credits-2030-r1',
+      application: 'CA-30-1',
+      awarded: true,
+      page: 'p.1'
+    };
+    expect(() => extractProgramme(sources, reader(files), [fix], byHand)).toThrow(
+      /federal-tax-credits-2030-r1/
+    );
+  });
+});

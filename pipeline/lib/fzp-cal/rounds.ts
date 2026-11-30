@@ -494,6 +494,29 @@ export const DESIGN_BOND_FIGURES = {
   from: { awarded: 32, decided: 43 }
 } as const;
 
+/** The State's own stated total of a round, where it differs from the final list's rows; cited. */
+export const STATE_TOTALS: Readonly<
+  Record<string, { projects: number; source: { label: string; url: string; page: string } }>
+> = {
+  // 71 rows; nine allocations were returned before the year's end and eight awarded from the
+  // waiting list, so the TOTALS cell reads 62 PROJECTS.
+  'federal-tax-credits-2021-r3': {
+    projects: 62,
+    source: {
+      label: 'CDLAC 2021 Round 3 Final List of Awards, TOTALS cell',
+      url: 'https://www.treasurer.ca.gov/sites/default/files/cdlac/09_Final_List_of_Awards.pdf',
+      page: 'p.4'
+    }
+  }
+};
+
+/**
+ * Bond rounds read from the held sheet because no final list was found, and why. Every bond
+ * round's final list was found on its CDLAC program-year page; 2026 round 3 has no list of
+ * awards yet, so its rows are undecided and it is not read from a sheet.
+ */
+export const NO_FINAL_LIST: readonly { round: string; note: string }[] = [];
+
 /** The City calls not transcribed and why; filled in Task 8. */
 export const CITY_CALLS_LEFT_OUT: readonly { call: string; why: string }[] = [];
 
@@ -587,10 +610,29 @@ function compileSetting(
 }
 
 function figureLine(name: string, build: string, design: string): string {
-  return `  - ${name}: ${build} (design ${design}) ${build === design ? 'matches' : 'differs'}`;
+  return `  - ${name}: build ${build}, design ${design}: ${build === design ? 'matches' : 'differs'}`;
 }
 
-function programmeLines(p: ProgrammeRecord, model: RoundsModel): string[] {
+/** The notes the report prints beside the rounds: the State's own totals and the held sheets read. */
+export interface RoundListNotes {
+  stateTotals: typeof STATE_TOTALS;
+  noFinalList: typeof NO_FINAL_LIST;
+}
+
+function statewideLine(r: RoundRecord, notes: RoundListNotes): string {
+  if (!r.statewide) return `  - ${r.id}: list not held`;
+  const total = notes.stateTotals[r.id];
+  const stated = total
+    ? ` (the State's total: ${total.projects} projects, ${total.source.label}, ${total.source.page})`
+    : '';
+  return (
+    `  - ${r.id}: statewide ${r.statewide.awards}${stated} awards of ` +
+    `${r.statewide.applications} applications ` +
+    `(${share(r.statewide.awards, r.statewide.applications)})`
+  );
+}
+
+function programmeLines(p: ProgrammeRecord, model: RoundsModel, notes: RoundListNotes): string[] {
   const written = model.programmes.find((x) => x.pool === p.pool);
   const head = `- ${p.label} (${p.pool})`;
   if (p.rides) {
@@ -621,14 +663,7 @@ function programmeLines(p: ProgrammeRecord, model: RoundsModel): string[] {
         `from ${p.rulesFrom}`
     );
   }
-  for (const r of p.rounds) {
-    lines.push(
-      r.statewide
-        ? `  - ${r.id}: statewide ${r.statewide.awards} awards of ${r.statewide.applications} ` +
-            `applications (${share(r.statewide.awards, r.statewide.applications)})`
-        : `  - ${r.id}: list not held`
-    );
-  }
+  for (const r of p.rounds) lines.push(statewideLine(r, notes));
   return lines;
 }
 
@@ -641,7 +676,8 @@ function bondLines(bond: ProgrammeRecord, model: RoundsModel): string[] {
   const today = sfCounts(from);
   const crunch = model.settings.list.find((s) => s.id === CRUNCH_2021)?.multiples[CLOSING_POOL];
   return [
-    `- ${bond.pool}: the build's San Francisco figures beside the design's`,
+    `- ${bond.pool}: the build's San Francisco figures, from the final lists, beside the ` +
+      "design's, made from the lists as first held",
     figureLine('applications', String(all.applications), String(d.applications)),
     figureLine('awarded', String(all.awarded), String(d.awarded)),
     figureLine('not awarded', String(all.decided - all.awarded), String(d.notAwarded)),
@@ -668,9 +704,10 @@ export function roundsReport(
   file: RoundsFile,
   model: RoundsModel,
   ctx: CompileCtx,
-  check: CtcacCheck
+  check: CtcacCheck,
+  notes: RoundListNotes = { stateTotals: STATE_TOTALS, noFinalList: NO_FINAL_LIST }
 ): string[] {
-  const lines = file.programmes.flatMap((p) => programmeLines(p, model));
+  const lines = file.programmes.flatMap((p) => programmeLines(p, model, notes));
   const bond = file.programmes.find((p) => p.id === CLOSING_POOL);
   if (bond) lines.push('', ...bondLines(bond, model));
   const list = (items: readonly string[]) =>
@@ -683,6 +720,11 @@ export function roundsReport(
     ...list(check.undecided)
   );
   if (!ctx.fixture) {
+    const held = '- Bond rounds read from the held sheet, their final list not found';
+    if (notes.noFinalList.length === 0) lines.push('', `${held}: none`);
+    else {
+      lines.push('', `${held}:`, ...notes.noFinalList.map((r) => `  - ${r.round}: ${r.note}`));
+    }
     if (CITY_CALLS_LEFT_OUT.length === 0) lines.push('', '- City calls left out: none');
     else {
       lines.push(
