@@ -232,15 +232,8 @@ describe('calibration invariants on fixture-0', () => {
   it('fundingOutcomes holds on the fixture calibration and names the three outcomes', () => {
     const cal = parseCalibration(JSON.parse(json));
     const funding = FIXTURE_FUNDING;
-    expect(fundingOutcomes(cal, false)).toEqual({
-      problems: [],
-      detail: `${funding}; affordableRoutes tier 4`
-    });
-    // A live build with the fallback: the method starts `Only `, and the step warned.
-    expect(fundingOutcomes(cal, true)).toEqual({
-      problems: [],
-      detail: `${funding}; affordableRoutes fallback, warned`
-    });
+    expect(fundingOutcomes(cal, false)).toEqual({ problems: [], detail: funding });
+    expect(fundingOutcomes(cal, true)).toEqual({ problems: [], detail: funding });
   });
 
   it('fundingOutcomes fails when the programmes are not one per pool with an inflow, in order', () => {
@@ -330,20 +323,12 @@ describe('calibration invariants on fixture-0', () => {
     expect(fundingOutcomes(c, false).problems).toEqual(['baselineFunding has no programme']);
   });
 
-  it('fundingOutcomes fails a live build whose tier 4 routes are not the warned fallback', () => {
-    const c = parseCalibration(JSON.parse(json));
-    c.affordableRoutes!.provenance = { ...c.affordableRoutes!.provenance, method: 'Invented' };
-    expect(fundingOutcomes(c, false).problems).toEqual([]);
-    expect(fundingOutcomes(c, true).problems).toHaveLength(1);
-  });
-
   it('fundingOutcomes is ok without either key', () => {
     const c = parseCalibration(JSON.parse(json));
-    delete c.affordableRoutes;
     delete c.baselineFunding;
     expect(fundingOutcomes(c, true)).toEqual({
       problems: [],
-      detail: 'no baselineFunding; no affordableRoutes'
+      detail: 'no baselineFunding'
     });
   });
 
@@ -360,7 +345,7 @@ describe('calibration invariants on fixture-0', () => {
     );
     const r = (await run(outDir)).find((x) => x.id === 'V25')!;
     expect(r.ok).toBe(true);
-    expect(r.detail).toContain(`${FIXTURE_FUNDING}; affordableRoutes tier 4`);
+    expect(r.detail).toContain(FIXTURE_FUNDING);
   });
 
   it('V26 fails when permitOnly.construction is deleted', async () => {

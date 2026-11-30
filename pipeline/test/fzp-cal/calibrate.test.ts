@@ -73,7 +73,6 @@ describe('calibrate', () => {
       'streamlinedForLocalProgram',
       'phaseGap',
       'market',
-      'affordableRoutes',
       'baselineFunding',
       'choice',
       'heightTime',
@@ -152,8 +151,6 @@ describe('calibrate', () => {
       'calibration.market.weightStarts',
       'calibration.market.unbinnedHomes',
       'calibration.market.unbinnedStories',
-      'calibration.affordable.histories',
-      'calibration.affordable.fallback',
       'calibration.funding.mohcdRows',
       'calibration.funding.impliedHomesPerYear',
       'calibration.funding.observedHomesPerYear',
@@ -180,7 +177,7 @@ describe('calibrate', () => {
   it('writes the report sections in order, with the window and method counts', () => {
     expect(REPORT_SECTIONS).toHaveLength(16);
     expect(REPORT_SECTIONS.slice(-5)).toEqual([
-      '## 12. Publicly funded housing: routes, stages and baseline funding',
+      '## 12. Publicly funded housing: stages and baseline funding',
       '## 13. Where publicly funded housing starts',
       '## 14. Car ownership',
       '## 15. Car back-cast',
@@ -362,19 +359,6 @@ function section(md: string, heading: string): string {
 }
 
 describe('publicly funded housing (finance-data spec 4.4, 4.6-4.9)', () => {
-  it('emits affordableRoutes as the tier 4 fallback with pathwayForNew shares', () => {
-    const r = a.calibration.affordableRoutes!;
-    const f = a.calibration.pathwayForNew;
-    expect(r.provenance.tier).toBe(4);
-    expect([r.discretionary, r.streamlined, r.permitOnly]).toEqual([
-      f.discretionary,
-      f.streamlined,
-      f.permitOnly
-    ]);
-    expect(a.counts['calibration.affordable.fallback']).toBe(1);
-    expect(a.counts['calibration.affordable.histories']).toBe(0);
-  });
-
   it('emits the fixture baseline funding: minHomes 2, every provenance tier 4', () => {
     const bf = a.calibration.baselineFunding!;
     expect(bf.programmes.every((p) => p.minHomes === 2)).toBe(true);
@@ -428,29 +412,15 @@ describe('publicly funded housing (finance-data spec 4.4, 4.6-4.9)', () => {
     expect(a.tallies['sc.funding.ami-undeclared']).toMatchObject({ fired: 1, of: 8 });
   });
 
-  it('warns of the routes fallback on a live profile only, once', async () => {
-    expect(a.warnings.filter((w) => w.startsWith('affordableRoutes:'))).toEqual([]);
-    const live = await calibrate(input, { ...FIXTURE_CAL, name: 'live' });
-    expect(live.warnings.filter((w) => w.startsWith('affordableRoutes:'))).toEqual([
-      'affordableRoutes: only 0 100% affordable histories (fewer than 30); the pathway mix of all new projects is used, labelled tier 4'
-    ]);
-    expect(live.reportMd).toContain('affordableRoutes: only 0 100% affordable histories');
-  });
-
   it('writes sections 12 and 13 after section 11', () => {
     const md = a.reportMd;
     const s11 = md.indexOf("\n## 11. Today's market\n");
-    const s12 = md.indexOf(
-      '\n## 12. Publicly funded housing: routes, stages and baseline funding\n'
-    );
+    const s12 = md.indexOf('\n## 12. Publicly funded housing: stages and baseline funding\n');
     const s13 = md.indexOf('\n## 13. Where publicly funded housing starts\n');
     expect(s11).toBeGreaterThan(0);
     expect(s12).toBeGreaterThan(s11);
     expect(s13).toBeGreaterThan(s12);
-    const twelve = section(
-      md,
-      '## 12. Publicly funded housing: routes, stages and baseline funding'
-    );
+    const twelve = section(md, '## 12. Publicly funded housing: stages and baseline funding');
     expect(twelve).toContain(FILL_TIER_SENTENCE);
     expect(twelve).toContain('ami_undeclared');
     expect(twelve).toContain('minHomes');
@@ -469,7 +439,6 @@ describe('publicly funded housing (finance-data spec 4.4, 4.6-4.9)', () => {
 
   it('indexes the new provenances in section 8', () => {
     const n = a.calibration.baselineFunding!.provenance.length;
-    expect(a.reportMd).toMatch(/\| affordableRoutes\.provenance \| 4 \|/);
     for (let i = 0; i < n; i++) {
       expect(a.reportMd).toContain(`| baselineFunding.provenance[${i}] | 4 |`);
     }
@@ -483,7 +452,6 @@ describe('publicly funded housing (finance-data spec 4.4, 4.6-4.9)', () => {
       i === 2 ? { ...h, id, planningProposed: { units: 12, affordable: 12 } } : h
     );
     const out = await calibrate({ ...input, histories }, FIXTURE_CAL);
-    expect(out.counts['calibration.affordable.histories']).toBe(1);
     // The spells calibrate fits on, rebuilt here: the cohort's are those of `id`.
     const q = histories.filter(qualifies).sort((x, y) => (x.id < y.id ? -1 : 1));
     const p = purgeCensor(normalise(q, AS_OF).norm, FIXTURE_CAL);
@@ -492,7 +460,7 @@ describe('publicly funded housing (finance-data spec 4.4, 4.6-4.9)', () => {
     expect(mine.length).toBeGreaterThan(0);
     const twelve = section(
       out.reportMd,
-      '## 12. Publicly funded housing: routes, stages and baseline funding'
+      '## 12. Publicly funded housing: stages and baseline funding'
     );
     const rows = twelve
       .split('\n')

@@ -51,13 +51,7 @@ import { isoOf } from '../../project-records/parse';
 import { isoToDay } from '../../project-records/multiphase';
 import { overLimitTargets, recordTargets, type RecordTargets } from '../building-records';
 import type { RawRow } from '../../project-records/types';
-import {
-  affordableRoutes,
-  cohortSpells,
-  fundedStages,
-  routesWarning,
-  siteChoice
-} from './affordable';
+import { cohortSpells, fundedStages, siteChoice } from './affordable';
 import {
   AFFORDABLE_MIN_SPELLS,
   affordableTransitions,
@@ -547,7 +541,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
   const forNew = pathwayForNew(p.norm, input.inFlight, asOf, cal);
   // Publicly funded housing (finance-data spec 4.4, 4.6-4.8). The stage table reads the spells
   // the transition tables are fitted on, joined on the history id (`Spell.projectId`).
-  const ar = affordableRoutes(p.norm, forNew, asOf);
   // F2: each source's arrival date and opening amount; F1: the federal-backed homes record.
   const fundingDates = fundingDatesOf(input.fundingDates);
   const bf = baselineFunding(input.funding, input.mohcd, asOf, cal, fundingDates);
@@ -617,7 +610,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     streamlinedForLocalProgram: localProgram,
     phaseGap: gaps.phaseGap,
     market: mk.market,
-    affordableRoutes: ar.routes,
     baselineFunding: bf.baselineFunding,
     ...(input.cars?.model ? { cars: input.cars.model } : {}),
     choice,
@@ -676,8 +668,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     'calibration.panel.noPermit': ev.noPermit,
     'calibration.panel.outOfRange': ev.outOfRange,
     'calibration.purge.windows': p.windows.length,
-    'calibration.affordable.histories': ar.n,
-    'calibration.affordable.fallback': ar.fallback ? 1 : 0,
     'calibration.funding.mohcdRows': bf.report.mix.used,
     'calibration.funding.impliedHomesPerYear': bf.report.check.impliedHomesPerYear,
     'calibration.funding.observedHomesPerYear': bf.report.check.observedHomesPerYear,
@@ -698,7 +688,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
   const spreadWarning = choiceSpreadWarning(spread, cal);
   if (spreadWarning) warnings.push(spreadWarning);
   // A fixture build takes the routes fallback by design and does not warn (spec 4.4).
-  if (ar.fallback && cal.name !== 'fixture') warnings.push(routesWarning(ar.n));
   warnings.push(...bf.warnings);
   const backcast = backcastGate(r);
 
@@ -755,7 +744,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     phaseGap: { rung: gaps.rung, groups: gaps.groups },
     market: mk.report,
     affordable: {
-      routes: { n: ar.n, fallback: ar.fallback },
       stages,
       funding: bf.report,
       siteChoice: sites

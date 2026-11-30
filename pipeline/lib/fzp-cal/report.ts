@@ -177,7 +177,7 @@ export const REPORT_SECTIONS = [
   '## 9. Method constants',
   '## 10. Data-quality rules (sc.*) and method counts',
   "## 11. Today's market",
-  '## 12. Publicly funded housing: routes, stages and baseline funding',
+  '## 12. Publicly funded housing: stages and baseline funding',
   '## 13. Where publicly funded housing starts',
   '## 14. Car ownership',
   '## 15. Car back-cast',
@@ -668,7 +668,6 @@ function provenanceIndex(c: Calibration): [string, Provenance][] {
       ['market.slope.crossChecks.provenance', c.market.slope.crossChecks.provenance]
     );
   }
-  if (c.affordableRoutes) out.push(['affordableRoutes.provenance', c.affordableRoutes.provenance]);
   if (c.choice) {
     for (const [k, p] of Object.entries(c.choice.provenance)) {
       out.push([`choice.provenance.${k}`, p]);
@@ -948,38 +947,29 @@ export const SITE_CHOICE_SENTENCE =
   'A ratio near 1 means funded projects started on lots like those private projects chose (the draw of F9 (d)); well above 1 means they took the likeliest lots; well below 1, lots private projects pass over. No San Francisco estimate of displacement exists.';
 
 function requireFunded(c: Calibration): {
-  routes: NonNullable<Calibration['affordableRoutes']>;
   funding: NonNullable<Calibration['baselineFunding']>;
 } {
-  if (!c.affordableRoutes || !c.baselineFunding) {
-    throw new Error(
-      'calibration report: calibration.affordableRoutes or baselineFunding is missing'
-    );
+  if (!c.baselineFunding) {
+    throw new Error('calibration report: calibration.baselineFunding is missing');
   }
-  return { routes: c.affordableRoutes, funding: c.baselineFunding };
+  return { funding: c.baselineFunding };
 }
 
 /**
- * Section 12 (finance-data spec 4.7): the routes line, the pathway and stage tables by group, and
+ * Section 12 (finance-data spec 4.7): the pathway and stage tables by group, and
  * the baseline funding with its MOHCD mix and check. Ships nothing beyond `calibration.json`;
  * every number through `num`.
  */
 export function fundedSection(x: ReportInput): string[] {
-  const { routes, funding } = requireFunded(x.calibration);
+  const { funding } = requireFunded(x.calibration);
   const a = x.affordable;
   const { pathways, rows, leftOut } = a.stages;
   const f = a.funding;
   const mix = f.mix;
   const groups = Object.keys(pathways) as FundedGroup[];
   const cell = (spells: number, v: number | null) => (spells === 0 ? 'none' : num(v));
-  const routesLine =
-    `- affordableRoutes: discretionary ${num(routes.discretionary)}, streamlined ${num(routes.streamlined)}, ` +
-    `permitOnly ${num(routes.permitOnly)}; tier ${routes.provenance.tier}; n ${num(a.routes.n)}` +
-    (a.routes.fallback ? '; fallback (the pathway mix of all new projects)' : '');
   const out: string[] = [
     REPORT_SECTIONS[11],
-    '',
-    routesLine,
     '',
     `**Pathways by group** (qualifying histories first recorded ${PLANNING_START} to ${isoOf(x.calibration.asOf)}, with a Planning pair of 10 homes or more and a recorded affordable count)`,
     '',

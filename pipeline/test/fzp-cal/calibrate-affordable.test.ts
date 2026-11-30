@@ -98,6 +98,16 @@ describe('calibrate with the affordable records and the rounds file', () => {
     expect(c.rounds!.programmes.map((p) => p.pool)).toContain('federal-tax-credits');
   });
 
+  it('the assembled calibration parses, has affordable and rounds, and has no affordableRoutes', async () => {
+    const out = await calibrate(withAffordable, FIXTURE_CAL);
+    const c = parseCalibration(JSON.parse(out.json));
+    expect(c.affordable).toBeDefined();
+    expect(c.rounds).toBeDefined();
+    expect('affordableRoutes' in c).toBe(false);
+    expect(out.reportMd).not.toContain('affordableRoutes');
+    expect(out.warnings.some((w) => w.startsWith('affordableRoutes:'))).toBe(false);
+  });
+
   it('gives the records builder the dataset date and the fixture flag', async () => {
     vi.mocked(buildAffordableRecords).mockClear();
     await calibrate(withAffordable, FIXTURE_CAL);
