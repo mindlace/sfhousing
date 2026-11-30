@@ -29,7 +29,10 @@ export interface TimelineView {
 export interface TenYearHomes {
   datasetVersion: string;
   outlook: string;
-  /** The month read: the end of model month 120. */
+  /**
+   * The month read: the last day of the view's entry 120, the calendar month holding the end of
+   * model month 120 (`months[0]` is the dataset date's own month).
+   */
   month: number;
   /** Homes completed in each income tier below market, cumulative to that month. */
   completed: { veryLow: number; low: number; moderate: number };
@@ -46,17 +49,20 @@ function monthEnd(day: number): number {
 }
 
 /**
- * The homes below market and the funded homes of `view` at model month 120, its entry 119. Throws
- * when the view is not filled through it or carries no tiers.
+ * The homes below market and the funded homes of `view` at the end of model month 120: its entry
+ * 120, since entry 0 is the dataset date's own calendar month and entry m holds the end of model
+ * month m. Throws when the view is not filled through it or carries no tiers.
  */
 export function tenYearHomes(
   view: TimelineView,
   datasetVersion: string,
   outlook: string
 ): TenYearHomes {
-  const i = TEN_YEARS - 1;
+  const i = TEN_YEARS;
   if (view.filledThrough < i || view.months.length <= i) {
-    throw new Error(`the view is filled through month ${view.filledThrough + 1}, not ${TEN_YEARS}`);
+    throw new Error(
+      `the view is filled through entry ${view.filledThrough}, not entry ${i} (model month ${TEN_YEARS})`
+    );
   }
   const tier = view.tiers?.[i];
   if (tier === undefined) throw new Error(`the view has no income tiers at month ${TEN_YEARS}`);
@@ -153,7 +159,7 @@ export async function main(
       else {
         io.out(`Dataset ${read.datasetVersion}; outlook ${read.outlook}; code ${args.root}`);
         io.out(
-          `Current law, view entry ${TEN_YEARS - 1}: the calendar month ending ${iso(read.month)}`
+          `Current law, the end of model month ${TEN_YEARS}: view entry ${TEN_YEARS}, ending ${iso(read.month)}`
         );
         io.out(`completed, very low income: ${read.completed.veryLow}`);
         io.out(`completed, low income: ${read.completed.low}`);

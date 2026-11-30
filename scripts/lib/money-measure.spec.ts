@@ -28,13 +28,31 @@ import {
 } from '../../src/lib/sim/world/types';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Calibration, FundingRecord, Pool, Programme } from '../../src/lib/timelapse/types';
-import { formatMoneyCounts, moneyCounts, type MeasureRun } from './money-measure';
+import { priceRow } from '../../src/lib/sim/world/money/price';
+import {
+  ctxOf,
+  frameWith,
+  handFinance,
+  sink,
+  started,
+  statics as handStatics,
+  affordableRow
+} from '../../src/lib/sim/world/money/test/hand';
+import type { FinanceFrame, FrameRound } from '../../src/lib/sim/world/policy/frame';
+import type { Provenance, RoundProgramme } from '../../src/lib/timelapse/types';
+import {
+  endAsksOf,
+  formatMoneyCounts,
+  moneyCounts,
+  stateRoundsAt,
+  type MeasureRun
+} from './money-measure';
 
 /** The hand dataset date; month 36 ends on 30 December 2028. */
 const AS_OF: Day = dayOf(2025, 12, 31);
 const MONTHS = 36;
 const SEED = 1;
-const PROVENANCE = { tier: 4, label: 'hand', sources: [], method: 'hand' };
+const PROVENANCE: Provenance = { tier: 4, label: 'hand', sources: [], method: 'hand' };
 
 const pool = (id: string, kind: Pool['kind']): Pool => ({
   id,
@@ -476,11 +494,107 @@ describe('formatMoneyCounts', () => {
     } as unknown as FundingRecord;
     const lines = formatMoneyCounts(counts, record);
     expect(lines.find((l) => l.startsWith('State money share'))).toBe(
-      'State money share of City-backed awards: 0 of 0; record 7 of 20 (0.350)'
+      'State money share of City-backed awards, every award of the run: 0 of 0; record (its own window, not like for like) 7 of 20 (0.350)'
     );
     expect(formatMoneyCounts(counts, undefined).find((l) => l.startsWith('State money'))).toBe(
-      'State money share of City-backed awards: 0 of 0; no record'
+      'State money share of City-backed awards, every award of the run: 0 of 0; no record'
     );
     expect(lines.some((l) => l.startsWith('own arrivals'))).toBe(true);
+  });
+});
+
+/** A round of a hand frame: held by pool `pool`, paid by `pays`. */
+const frameRound = (pool: number, pays: number, day: Day, closes = false): FrameRound => ({
+  pool,
+  pays,
+  day,
+  leadDays: 30,
+  closes,
+  odds: 0.5,
+  cap: null,
+  riders: []
+});
+
+describe('stateRoundsAt', () => {
+  it('takes the State programmes with a round in the last twelve months, capped on the next round day', () => {
+    // Pools: 0 st-a, 1 st-b, 2 fed (closes), 3 st-a-behind (pays st-a's rounds), 4 fed-other.
+    const pools = [
+      pool('st-a', 'state'),
+      pool('st-b', 'state'),
+      pool('fed', 'federal'),
+      pool('st-a-behind', 'state'),
+      pool('fed-other', 'federal')
+    ];
+    const last = 36; // December 2028
+    const roundsIn: Record<number, FrameRound[]> = {
+      24: [frameRound(1, 1, monthFirstDay(AS_OF, 24))], // st-b: 13 months before the end, out
+      25: [frameRound(0, 3, monthFirstDay(AS_OF, 25))], // st-a: the window's first month, in
+      30: [frameRound(2, 2, monthFirstDay(AS_OF, 30), true)], // fed closes: out
+      31: [frameRound(4, 4, monthFirstDay(AS_OF, 31))] // a federal pool: out
+    };
+    const timeline = {
+      frameAt: (m: number) => ({ finance: { pools, rounds: roundsIn[m] ?? [] } })
+    } as unknown as PolicyTimeline;
+    const programme = (id: string, over: Partial<RoundProgramme> = {}): RoundProgramme => ({
+      ...roundProgramme(id, false),
+      ...over
+    });
+    // st-a's next round day from 1 December 2028 is 1 June 2029, under the 30e6 cap from 2029,
+    // not the 50e6 one in force in the window.
+    const stA = programme('st-a', {
+      caps: [
+        { from: dayOf(2020, 1, 1), dollars: 50e6 },
+        { from: dayOf(2029, 1, 1), dollars: 30e6 }
+      ]
+    });
+    const programmes = [
+      stA,
+      programme('st-b'),
+      programme('fed', { closes: true }),
+      programme('st-a-behind', { rides: { on: 'st-a', how: 'behind' } }),
+      programme('fed-other')
+    ];
+    expect(stateRoundsAt(timeline, AS_OF, programmes, last)).toEqual([
+      { programme: stA, pays: 3, cap: 30e6 }
+    ]);
+  });
+});
+
+describe('endAsksOf', () => {
+  it("asks each City-backed row ready and uncommitted the paying pool's part over the closing, held and paying programmes", () => {
+    // The hand money: st-ahsc (pool 1, programme 1) holds a State round in the last month; the
+    // closing programme is fed-credits-grant (programme 6). An application set is {1, 6}.
+    const { world } = started();
+    const last = 2;
+    const asOf = handStatics.asOf;
+    const fin: FinanceFrame = handFinance({
+      rounds: [frameRound(1, 1, monthFirstDay(asOf, last))]
+    });
+    const frame = frameWith(fin);
+    const timeline = { frameAt: () => frame } as unknown as PolicyTimeline;
+    const asked = affordableRow(world, 40, 6);
+    world.projects.ready[asked] = asOf + 10;
+    const notReady = affordableRow(world, 30, 6);
+    const committed = affordableRow(world, 20, 6);
+    world.projects.ready[committed] = asOf + 10;
+    world.projects.fin[committed] = FIN_COMMITTED;
+    const own = affordableRow(world, 25, 6);
+    world.projects.ready[own] = asOf + 10;
+    world.projects.backing[own] = BACKING_OWN;
+    const cal = {
+      rounds: {
+        programmes: [
+          { ...roundProgramme('st-ahsc', false), caps: [{ from: asOf - 1, dollars: 1e6 }] },
+          roundProgramme('fed-credits', true)
+        ]
+      }
+    } as unknown as Calibration;
+    const part = priceRow(ctxOf(world, frame, sink().out, last), asked, [1, 6]).parts[0];
+    expect(part.programme).toBe(1);
+    expect(part.granted).toBeGreaterThan(0);
+    expect(notReady).not.toBe(asked);
+    expect(endAsksOf(world, handStatics, timeline, cal, last)).toEqual([
+      { row: asked, asks: [{ pool: 'st-ahsc', ask: part.granted, cap: 1e6 }] }
+    ]);
   });
 });

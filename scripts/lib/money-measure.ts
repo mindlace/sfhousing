@@ -217,7 +217,7 @@ const HELD_MONTHS = 12;
  * pool, with a round in the frames of the twelve months ending with `last`. For each, the pool
  * that paid its latest such round, and its cap on its next round day from `last`'s first day.
  */
-function stateRoundsAt(
+export function stateRoundsAt(
   timeline: PolicyTimeline,
   asOf: Day,
   programmes: readonly RoundProgramme[],
@@ -249,7 +249,7 @@ function stateRoundsAt(
  * closing programmes (`closingOf`), those it holds (`heldOf`) and each State programme's paying
  * pool's, as an application is priced (E3), its ask held beside that programme's cap.
  */
-function endAsksOf(
+export function endAsksOf(
   world: World,
   statics: Statics,
   timeline: PolicyTimeline,
@@ -529,8 +529,10 @@ export function formatMoneyCounts(c: MoneyCounts, record: FundingRecord | undefi
   const recorded = record?.stateMoneyShare;
   const lines = [
     `own arrivals: ${c.own.arrivals}, started ${c.own.started}, dropped ${c.own.dropped}`,
-    `State money share of City-backed awards: ${share(c.stateMoneyShare.withState, c.stateMoneyShare.awards)}; ` +
-      (recorded ? `record ${share(recorded.withState, recorded.awards)}` : 'no record')
+    `State money share of City-backed awards, every award of the run: ${share(c.stateMoneyShare.withState, c.stateMoneyShare.awards)}; ` +
+      (recorded
+        ? `record (its own window, not like for like) ${share(recorded.withState, recorded.awards)}`
+        : 'no record')
   ];
   for (const s of c.sitesByYear)
     lines.push(`sites bought, ${s.year}: ${s.sites} sites, ${whole(s.homes)} homes`);
