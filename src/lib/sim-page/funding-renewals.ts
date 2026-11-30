@@ -26,6 +26,10 @@ import type { EarliestStart } from './funding-sources';
 const dollarsOf = (f: Inflow): number => (f.kind === 'once' ? f.dollars : f.dollarsPerYear);
 const paying = (pool: Pool): Inflow[] => pool.inflows.filter((f) => dollarsOf(f) > 0);
 
+const LABEL_MAX = 80;
+const clip = (s: string): string =>
+  s.length > LABEL_MAX ? `${s.slice(0, LABEL_MAX - 1)}\u2026` : s;
+
 const GROUPS: Partial<Record<Pool['kind'], FundingPreset['group']>> = {
   state: 'state',
   federal: 'federal',
@@ -62,7 +66,8 @@ export function renewalPresets(cal: Calibration): FundingPreset[] {
     let earliest: EarliestStart;
     if (pool.kind === 'goBond' || pool.kind === 'cop') {
       const floor = earliestStartDay(EARLIEST['housing-bond'], cal.asOf, ELECTION_DAYS.value);
-      const start = floor === null ? last + 1 : Math.max(last + 1, floor);
+      if (floor === null) return;
+      const start = Math.max(last + 1, floor);
       if (start > windowEnd) return;
       inflows = arrivals.map((a) => ({
         kind: 'once',
@@ -83,11 +88,18 @@ export function renewalPresets(cal: Calibration): FundingPreset[] {
     }
     const from = inflows[0].kind === 'once' ? inflows[0].day : inflows[0].from;
     const programmes: Programme[] = [
-      { ...structuredClone(ending[0]), id: placeholder, pool: placeholder, from, to: null }
+      {
+        ...structuredClone(ending[0]),
+        id: placeholder,
+        label: clip(ending[0].label),
+        pool: placeholder,
+        from,
+        to: null
+      }
     ];
     out.push({
       id,
-      label: `Renew: ${pool.label}`,
+      label: clip(`Renew: ${pool.label}`),
       description: `${pool.label}, continued after its money ends in ${isoOf(last).slice(0, 4)}.`,
       group: GROUPS[pool.kind] ?? 'city',
       dates: 'fixed',
@@ -96,7 +108,7 @@ export function renewalPresets(cal: Calibration): FundingPreset[] {
         {
           id: placeholder,
           kind: pool.kind,
-          label: pool.label,
+          label: clip(pool.label),
           inflows,
           debt,
           leverage: pool.leverage

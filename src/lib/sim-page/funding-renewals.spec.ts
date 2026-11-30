@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parsePolicy4 } from '$lib/timeline/parse4';
 import {
   baselineFixture,
   FIXTURE_AS_OF,
@@ -205,6 +206,54 @@ describe('funding renewals', () => {
     const bare: Calibration = { ...cal };
     delete bare.baselineFunding;
     expect(renewalPresets(bare)).toEqual([]);
+  });
+});
+
+describe('renewal labels', () => {
+  const long = (n: number, tag: string) => (tag + ' x'.repeat(n)).slice(0, n);
+
+  it('are at most 80 characters and the policy they make parses', () => {
+    const c = calWith();
+    const bf = c.baselineFunding!;
+    const q = bf.pools.find((p) => p.id === 'state-prop-1-2026')!;
+    q.label = long(78, 'Pool');
+    for (const g of bf.programmes.filter((x) => x.pool === q.id)) g.label = long(109, 'Prog');
+    const p = renewalPresets(c).find((x) => x.id === 'renew-state-prop-1-2026')!;
+    const labels = [p.label, ...p.pools.map((x) => x.label), ...p.programmes.map((x) => x.label)];
+    for (const l of labels) expect(l.length).toBeLessThanOrEqual(80);
+    expect(p.label.endsWith('\u2026')).toBe(true);
+    expect(p.programmes[0].label).toHaveLength(80);
+    const f = addPreset(fundingOnly(), p);
+    const added = f.pools[f.pools.length - 1];
+    const pol = fundPolicy(
+      'renew',
+      added.id,
+      added,
+      f.programmes.filter((g) => g.pool === added.id)
+    );
+    pol.label = p.label;
+    const doc = miniDoc(pol);
+    expect(() => parsePolicy4(structuredClone(doc), { asOf })).not.toThrow();
+  });
+
+  it('keeps "Renew: " and the source label whole when it fits', () => {
+    const c = calWith();
+    c.baselineFunding!.pools.find((p) => p.id === 'city-trust')!.label = long(73, 'Fits');
+    const p = renewalPresets(c).find((x) => x.id === 'renew-city-trust')!;
+    expect(p.label).toBe(`Renew: ${long(73, 'Fits')}`);
+    expect(p.label).toHaveLength(80);
+  });
+});
+
+describe('a bond renewal with no election left', () => {
+  it('gets none', () => {
+    const saved = [...ELECTION_DAYS.value];
+    try {
+      ELECTION_DAYS.value.length = 0;
+      expect(renewalPresets(calWith()).map((p) => p.id)).not.toContain('renew-city-debt');
+    } finally {
+      ELECTION_DAYS.value.splice(0, 0, ...saved);
+    }
   });
 });
 
