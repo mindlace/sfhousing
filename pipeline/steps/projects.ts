@@ -1,9 +1,11 @@
 // Project-records build step (project-records spec §4.9): reads the seven DataSF project sources
 // from the lock and the curated multiphase.json and construction-verified.json, serves
 // deriveProjects its callbacks from the build's DuckDB tables (parcel_out,
-// active src_parcels, scenario-data's parcel_lineage, scenario_panel and src_parcel_attrs), runs
-// it twice (V23 rerun identity) and writes `scenarios/fzp/projects.json` to the dataset, and
-// `project-histories.json` and `permits.parquet` to the derived cache. Pure TS, like writeTransit.
+// active src_parcels, scenario-data's parcel_lineage, scenario_panel and src_parcel_attrs), builds
+// the recorded affordable projects (D1) from the City's two lists and the transcriptions beside
+// multiphase.json and has deriveProjects merge them, runs it all twice (V23 rerun identity) and
+// writes `scenarios/fzp/projects.json` to the dataset, and `project-histories.json` and
+// `permits.parquet` to the derived cache. Pure TS, like writeTransit.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -19,17 +21,28 @@ import type { RefileReview } from '../enrichment/refiles-schema';
 import { parseMultiphase, type MultiphaseFile } from '../enrichment/schema';
 import { BuildError } from '../lib/build-error';
 import { openDuck, type Duck } from '../lib/duck';
-import { rawPath, type Lock } from '../lib/lock';
-import type { DatasfId } from '../sources/datasf';
+import type { Lock } from '../lib/lock';
+import { readRows } from '../lib/raw-rows';
 import {
   deriveProjects,
   serializeHistories,
   serializeProjects,
+  type AffordableInput,
   type DeriveResult,
   type PermitOut
 } from '../project-records/derive';
 import { descendantsIndex, type ParcelAttrsRow } from '../project-records/descendants';
 import { checkV21, checkV22, checkV23, checkV24 } from '../project-records/invariants';
+import { AffordableMergeError } from '../project-records/assemble';
+import { buildAffordableRecords } from '../lib/affordable-records/build';
+import { AffordableDatasetError } from '../lib/affordable-records/dataset';
+import {
+  cityListDay,
+  isFixtureEnrichment,
+  readAffordableRaw,
+  separateRecordsOf,
+  spentByRecord
+} from '../lib/affordable-records/read';
 import { PROJECT_SOURCE_IDS, type ProjectSourceId, type RawRow } from '../project-records/types';
 import type { InvariantResult } from './check';
 
@@ -91,24 +104,8 @@ export const PERMITS_COLUMNS: readonly [keyof PermitOut, string][] = [
 
 const sqlStr = (s: string) => `'${s.replaceAll("'", "''")}'`;
 
-/** Every page of a project source, concatenated in lock order; each page is a JSON row array. */
-export function readRows(lock: Lock, rawDir: string, byName: boolean, id: DatasfId): RawRow[] {
-  const entry = lock.sources.find((s) => s.id === id);
-  if (!entry) throw new BuildError(`lock has no entry for ${id}`);
-  const rows: RawRow[] = [];
-  for (const f of entry.files) {
-    const p = rawPath(rawDir, f, byName);
-    let page: unknown;
-    try {
-      page = JSON.parse(readFileSync(p, 'utf8'));
-    } catch (e) {
-      throw new BuildError(`${id}: ${f.name} is not readable JSON: ${(e as Error).message}`);
-    }
-    if (!Array.isArray(page)) throw new BuildError(`${id}: ${f.name} is not a JSON array`);
-    rows.push(...(page as RawRow[]));
-  }
-  return rows;
-}
+/** Re-exported from its lib module, where readers outside this step import it. */
+export { readRows };
 
 function readMultiphase(path: string): MultiphaseFile {
   try {
@@ -188,8 +185,8 @@ const bytesOf = (r: DeriveResult, asOf: Day) =>
  * report count, the `pr.*` T14 rows included, into `counts` (the build's single counts); the
  * determinism rerun records into a fresh object. Returns the warnings, the histories (for
  * stage-calibration) and V21-V24.
- * Throws BuildError for a missing lock entry, an unreadable page, or an invalid multiphase.json or
- * construction-verified.json.
+ * Throws BuildError for a missing lock entry (the City's two lists included), an unreadable page,
+ * an invalid multiphase.json or construction-verified.json, or a record D1 cannot place.
  */
 export async function writeProjectRecords(o: {
   db: Duck;
@@ -316,10 +313,45 @@ export async function writeProjectRecords(o: {
   const refileReviews: RefileReview[] | undefined = existsSync(REFILES_JSON)
     ? (JSON.parse(readFileSync(REFILES_JSON, 'utf8')) as RefileReview[])
     : undefined;
-  const r = deriveProjects(input(), { counts: o.counts, refileReviews });
+  // D1: the recorded affordable projects, from the City's lists in the lock and the transcriptions
+  // beside multiphase.json. The records are built over a first derivation's projects, then merged
+  // by deriveProjects before DA netting, phasing and shared parcels.
+  const separateRecords = separateRecordsOf(multiphase);
+  const affordable = (): AffordableInput => {
+    const first = deriveProjects(input(), { counts: {}, refileReviews });
+    const affordableRaw = readAffordableRaw({
+      lock: o.lock,
+      rawDir: o.rawDir,
+      byName: o.byName,
+      enrichmentDir: dirname(o.multiphasePath),
+      projects: first.file.projects
+    });
+    const { records } = buildAffordableRecords(affordableRaw, {
+      asOf,
+      listDay: cityListDay(o.lock),
+      fixture: isFixtureEnrichment(o.multiphasePath)
+    });
+    return {
+      records,
+      spent: spentByRecord(records, affordableRaw.mohcdReports),
+      separateRecords
+    };
+  };
+  // Built once: the rerun merges the same records, so V23 checks the merged derivation.
+  const records = affordable();
+  const derive = (counts: Record<string, number>): DeriveResult => {
+    try {
+      return deriveProjects(input(), { counts, refileReviews, affordable: records });
+    } catch (e) {
+      if (e instanceof AffordableMergeError || e instanceof AffordableDatasetError) {
+        throw new BuildError(e.message);
+      }
+      throw e;
+    }
+  };
+  const r = derive(o.counts);
   // V23 rerun identity. T14 rows are keyed per counts object, so the rerun gets its own.
-  const identical =
-    bytesOf(r, asOf) === bytesOf(deriveProjects(input(), { counts: {}, refileReviews }), asOf);
+  const identical = bytesOf(r, asOf) === bytesOf(derive({}), asOf);
 
   const projectsFile = join(o.outDir, PROJECTS_JSON);
   mkdirSync(dirname(projectsFile), { recursive: true });

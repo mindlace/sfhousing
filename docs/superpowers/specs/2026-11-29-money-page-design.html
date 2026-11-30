@@ -375,7 +375,8 @@ export interface MoneySteps {
         <li>"Added homes" and the line on private homes are already gone: <code>money-results</code> removed them with the fields they read. This unit's test that no view says "displaced" holds the removal.</li>
         <li>For each round programme with an application so far, one row: its label, then "12 applied · 9 awarded", counted to the playhead's month.</li>
         <li>The homes-waiting row reads "Waiting for an award: 1,240 homes", from <code>waiting</code>; below it "City pipeline: 5,310 homes", from <code>pipeline</code>.</li>
-        <li>The per-home rows read "City money: $412,000 per funded home · $1.2B spent so far" and "All public money: … per funded home · … spent so far", and "no homes funded yet" for null.</li>
+        <li>The per-home rows read "City money: $412,000 per funded home · $1.2 billion spent so far" and "All public money: … per funded home · … spent so far", and "no homes funded yet" for null.</li>
+        <li>A total is written as the page writes every money total (<code>formatDollars</code>, <code>src/lib/fzp/format.ts</code>): "$1.2 billion", never a letter for the unit. A figure per home is written in whole dollars.</li>
         <li>The note under them reads "High early in the forecast; falls as projects finish."</li>
         <li>The funded-homes row reads "Funded homes finished: 3,420."</li>
         <li>Activity's per-home label is "Per funded home".</li>

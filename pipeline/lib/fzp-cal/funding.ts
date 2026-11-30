@@ -80,8 +80,6 @@ export const BAND_TIER: Record<AmiBand, IncomeTier> = {
 
 export const MOHCD_PROGRAM = 'MOHCD 100% Affordable (New Development)';
 const NEW_CONSTRUCTION = 'New Construction';
-/** The MOHCD pipeline is a snapshot of this date. */
-const MOHCD_SNAPSHOT = '2023-09-30';
 const NO_ROWS = 'funding: no MOHCD 100% affordable new-construction rows with income bands';
 const FIXTURE_PREFIX = 'Fixture (tier 4): ';
 
@@ -452,7 +450,9 @@ export function baselineFunding(
   mohcd: RawRow[],
   asOf: Day,
   profile: CalProfile,
-  dates: Record<string, SourceDates> = {}
+  dates: Record<string, SourceDates>,
+  /** The City list's day (R1 `listDay`), the day its rows are a snapshot of. */
+  mohcdDay: string
 ): {
   baselineFunding: NonNullable<Calibration['baselineFunding']>;
   report: FundingReport;
@@ -809,7 +809,7 @@ export function baselineFunding(
       "rows with 0 or blank homes left out. MOHCD's AMI is the City's published AMI table, not " +
       "the state's income limits (inferred).",
     n: mix.used,
-    window: [MOHCD_SNAPSHOT, MOHCD_SNAPSHOT]
+    window: [mohcdDay, mohcdDay]
   });
 
   /** Every stream's and ended programme's rows of 2018 to 2025, each round once by name. */
