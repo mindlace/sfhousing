@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIXTURE_RECORD } from '../../pipeline/lib/fzp-cal/ctcac';
+import { fixtureRecord } from '../../pipeline/lib/fzp-cal/ctcac';
 import { isoToDay as day } from '../../pipeline/project-records/multiphase';
 import { NO_DAY, ORIGIN_SIM, type LedgerEvent, type World } from '../../src/lib/sim/world/types';
 import { isoOf as iso } from '../../src/lib/sim/world/dates';
@@ -297,7 +297,7 @@ describe('fundingCheckLines', () => {
   });
 
   it("on the fixture's record every line is a report", () => {
-    const ls = fundingCheckLines(runWith([], 0), withRecord(CAL, FIXTURE_RECORD));
+    const ls = fundingCheckLines(runWith([], 0), withRecord(CAL, fixtureRecord('2026-10-10')));
     expect(ls.length).toBeGreaterThan(1);
     expect(ls.every((l) => l.status === 'report')).toBe(true);
   });

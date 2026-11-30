@@ -10,6 +10,7 @@ import type { RawRow } from '../../project-records/types';
 import { isoOf } from '../../project-records/parse';
 import { inflowArrivals } from '../../../src/lib/sim/world/rules/funding';
 import type { Day } from '../../../src/lib/timelapse/time';
+import { MOHCD_DAY } from '../fzp-cal/mini-cal-input';
 
 const LIVE = resolve(__dirname, '../../enrichment/funding.json');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -188,8 +189,8 @@ describe('scheduleInflows', () => {
 
 describe('baselineFunding with a scheduled source', () => {
   const f = parseFundingFile(withSchedule(RUNS), LIVE);
-  const out = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL);
-  const base = baselineFunding(live, PER_BAND, AS_OF, LIVE_CAL);
+  const out = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL, {}, MOHCD_DAY);
+  const base = baselineFunding(live, PER_BAND, AS_OF, LIVE_CAL, {}, MOHCD_DAY);
   const pools = out.baselineFunding.pools;
 
   it("takes a scheduled source's inflows from its schedule", () => {
@@ -218,7 +219,7 @@ describe('baselineFunding with a scheduled source', () => {
   it("reads a scheduled source's dollarsPerYear only for the split", () => {
     const g = structuredClone(f);
     g.city.sources[X].dollarsPerYear = 90_000_000;
-    const other = baselineFunding(g, PER_BAND, AS_OF, LIVE_CAL);
+    const other = baselineFunding(g, PER_BAND, AS_OF, LIVE_CAL, {}, MOHCD_DAY);
     expect(other.baselineFunding.pools.map((p) => p.inflows)).toEqual(pools.map((p) => p.inflows));
     expect(other.report.rows.map((r) => r.firstYear)).toEqual(
       out.report.rows.map((r) => r.firstYear)
@@ -254,7 +255,7 @@ describe('baselineFunding with a scheduled source', () => {
     );
     const plain = structuredClone(live);
     plain.city.sources = plain.city.sources.filter((s) => s.schedule === undefined);
-    const none = baselineFunding(plain, PER_BAND, AS_OF, LIVE_CAL).baselineFunding;
+    const none = baselineFunding(plain, PER_BAND, AS_OF, LIVE_CAL, {}, MOHCD_DAY).baselineFunding;
     expect(none.check.provenance.method).not.toContain(clause);
   });
 

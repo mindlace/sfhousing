@@ -223,6 +223,8 @@ function inputFor(cal: CalProfile): CalInput {
     market: { file: marketFile, path: 'market.json' },
     funding: fundingFile,
     mohcd: MOHCD_RAW,
+    // the day the pinned hashes below were taken on; the fit does not read it
+    mohcdDay: '2023-09-30',
     costIndex: annualCostIndex(CCCI_CSV)
   };
 }

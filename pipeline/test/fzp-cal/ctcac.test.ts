@@ -8,7 +8,7 @@ import { cacheRoot, sharedCache } from '../../lib/cache-root';
 import { rawPath, readLock } from '../../lib/lock';
 import {
   FIXTURE_LABEL,
-  FIXTURE_RECORD,
+  fixtureRecord,
   RECORD_YEARS,
   WAITING_REPORT,
   awardRowsOf,
@@ -46,7 +46,7 @@ const mohcdRows = (): RawRow[] => {
 const MOHCD_ROWS = mohcdRows();
 
 const liveInput = (o: Partial<CalInput>): CalInput =>
-  ({ datasetVersion: 'v-live', mohcd: [], ...o }) as CalInput;
+  ({ datasetVersion: 'v-live', mohcd: [], mohcdDay: '2026-10-10', ...o }) as CalInput;
 
 const row = (status: string, type: string, units: string): RawRow => ({
   project_status: status,
@@ -82,7 +82,7 @@ describe('the federal record', () => {
       expect(r.federalHomesThreeYearRange).toEqual(
         federalFigures(awards, RECORD_YEARS).threeYearRange
       );
-      expect(r.waitingHomes[0]).toEqual({ homes: 3883, projects: 26, asOf: '2023-09-30' });
+      expect(r.waitingHomes[0]).toEqual({ homes: 3883, projects: 26, asOf: '2026-10-10' });
       expect(r.waitingHomes).toHaveLength(WAITING_REPORT === null ? 1 : 2);
       expect(r.provenance).toHaveLength(r.waitingHomes.length + 1);
       expect(r.provenance[0]).toMatchObject({
@@ -97,7 +97,7 @@ describe('the federal record', () => {
       liveInput({ ctcacAwards: text, mohcd: [row('Pre-Construction', 'New Construction', '40')] })
     )!;
     expect(r.waitingHomes).toEqual([
-      { homes: 40, projects: 1, asOf: '2023-09-30' },
+      { homes: 40, projects: 1, asOf: '2026-10-10' },
       { homes: 12600, projects: 59, asOf: '2025-12-01' }
     ]);
     expect(r.provenance).toHaveLength(3);
@@ -109,7 +109,7 @@ describe('the federal record', () => {
   });
   it("a fixture build gets the fixture's record, labelled", () => {
     const r = fundingRecord(liveInput({ datasetVersion: 'fixture-0', ctcacAwards: text }))!;
-    expect(r).toEqual(FIXTURE_RECORD);
+    expect(r).toEqual(fixtureRecord('2026-10-10'));
     for (const p of r.provenance) {
       expect(p.tier).toBe(4);
       expect(p.label.startsWith(FIXTURE_LABEL)).toBe(true);
@@ -123,17 +123,20 @@ describe('the federal record', () => {
     expect(block.rows.every((r) => r.newConstruction)).toBe(true);
   });
   it('waitingSnapshot counts only pre-construction new developments', () => {
-    const s = waitingSnapshot([
-      row('Pre-Construction', 'New Construction', '57'),
-      row('Construction', 'New Construction', '30'),
-      row('Pre-Construction', 'Rehabilitation', '20')
-    ]);
-    expect(s).toEqual({ homes: 57, projects: 1, asOf: '2023-09-30' });
+    const s = waitingSnapshot(
+      [
+        row('Pre-Construction', 'New Construction', '57'),
+        row('Construction', 'New Construction', '30'),
+        row('Pre-Construction', 'Rehabilitation', '20')
+      ],
+      '2026-10-10'
+    );
+    expect(s).toEqual({ homes: 57, projects: 1, asOf: '2026-10-10' });
   });
   it('waitingSnapshot throws when no row qualifies', () => {
-    expect(() => waitingSnapshot([row('Construction', 'New Construction', '30')])).toThrow(
-      CalibrationError
-    );
+    expect(() =>
+      waitingSnapshot([row('Construction', 'New Construction', '30')], '2026-10-10')
+    ).toThrow(CalibrationError);
   });
   it('a live record, with the December 2025 report, passes parseCalibration, each entry at tier 0 to 2 with its n and window', () => {
     const record = fundingRecord(
@@ -148,7 +151,8 @@ describe('the federal record', () => {
       expect(p.n).toBeGreaterThan(0);
       expect(p.window).toBeDefined();
     }
-    expect(record.provenance[1].window).toEqual(['2023-09-30', '2023-09-30']);
+    expect(record.provenance[1].window).toEqual(['2026-10-10', '2026-10-10']);
+    expect(record.provenance[1].label).toBe('Affordable homes waiting for funds, 2026-10-10');
     expect(record.provenance[2].window).toEqual(['2025-12-01', '2025-12-01']);
     expect(record.provenance[2].n).toBe(59);
   });

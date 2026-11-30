@@ -27,6 +27,7 @@ import {
 } from '../../steps/calibration';
 import { parseMarketFile } from '../../enrichment/market-schema';
 import { parseFundingFile } from '../../enrichment/funding-schema';
+import { MOHCD_DAY } from './mini-cal-input';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
 import { AFFORDABLE_ROWS } from '../fixtures/mini/affordable-raw';
 import { CCCI_CSV } from '../fixtures/mini/ccci-raw';
@@ -457,6 +458,7 @@ describe('calibration invariants on fixture-0', () => {
         },
         funding: parseFundingFile(JSON.parse(readFileSync(FUNDING_JSON, 'utf8')), FUNDING_JSON),
         mohcd: [...MOHCD_RAW, ...AFFORDABLE_ROWS],
+        mohcdDay: MOHCD_DAY,
         costIndex: annualCostIndex(CCCI_CSV),
         // The car step's model as the build wrote it (the mini city has a Census population).
         cars: { model: (JSON.parse(json) as Calibration).cars ?? null, report: [] },

@@ -15,6 +15,7 @@ import type { FundingRecord } from '../../../src/lib/timelapse/types';
 import { WINDOW_MONTHS } from '../../../src/lib/sim/timeline-client';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
 import type { RawRow } from '../../project-records/types';
+import { MOHCD_DAY } from './mini-cal-input';
 
 const LIVE = resolve(__dirname, '../../enrichment/funding.json');
 const FIXTURE = resolve(__dirname, '../fixtures/mini/enrichment/funding.json');
@@ -37,7 +38,7 @@ const ctcacRecordForTest: FundingRecord = {
 };
 
 const outOf = (file: FundingFile): CalOutput => {
-  const bf = baselineFunding(file, PER_BAND, AS_OF, LIVE_CAL).baselineFunding;
+  const bf = baselineFunding(file, PER_BAND, AS_OF, LIVE_CAL, {}, MOHCD_DAY).baselineFunding;
   return {
     profile: 'live',
     calibration: {

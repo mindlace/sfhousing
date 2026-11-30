@@ -18,13 +18,20 @@ import {
 import { isoToDay as day } from '../../project-records/multiphase';
 import { parseCtcacCsv, readCtcacHeader } from '../../sources/ctcac';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
-import { AS_OF, fundingFile } from './mini-cal-input';
+import { AS_OF, fundingFile, MOHCD_DAY } from './mini-cal-input';
 
 const FIXTURE_CTCAC = join(import.meta.dirname, '../fixtures/mini/enrichment/ctcac-sf-awards.csv');
 
 const file = parseRoundsFile(JSON.parse(readFileSync(ROUNDS_JSON.fixture, 'utf8')), 'fixture');
 const rows = parseCtcacCsv(readFileSync(FIXTURE_CTCAC, 'utf8'));
-const bf = baselineFunding(fundingFile, MOHCD_RAW, AS_OF, FIXTURE_CAL).baselineFunding;
+const bf = baselineFunding(
+  fundingFile,
+  MOHCD_RAW,
+  AS_OF,
+  FIXTURE_CAL,
+  {},
+  MOHCD_DAY
+).baselineFunding;
 const m = compileRounds(file, bf.pools, rows, { asOf: AS_OF, fixture: true }, ACCEPTED.fixture);
 
 describe("the fixture's synthetic sources", () => {

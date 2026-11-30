@@ -10,6 +10,7 @@ import { FIXTURE_CAL, LIVE_CAL } from '../../lib/fzp-cal/config';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
 import { parseCalibration } from '../../../src/lib/timelapse/model';
 import type { Calibration } from '../../../src/lib/timelapse/types';
+import { MOHCD_DAY } from './mini-cal-input';
 
 const LIVE_PATH = resolve(__dirname, '../../enrichment/funding.json');
 const MINI_PATH = resolve(__dirname, '../fixtures/mini/enrichment/funding.json');
@@ -27,7 +28,8 @@ describe('the roster is not compiled', () => {
       MOHCD_RAW,
       AS_OF,
       LIVE_CAL,
-      liveDates()
+      liveDates(),
+      MOHCD_DAY
     ).baselineFunding;
     expect('roster' in bf).toBe(false);
     expect(Object.keys(bf)).toEqual(['pools', 'programmes', 'provenance', 'check']);
@@ -38,15 +40,29 @@ describe('the roster is not compiled', () => {
     expect(f.roster).toBeDefined();
     const without = { ...f };
     delete without.roster;
-    const a = baselineFunding(f, MOHCD_RAW, AS_OF, LIVE_CAL, liveDates()).baselineFunding;
-    const b = baselineFunding(without, MOHCD_RAW, AS_OF, LIVE_CAL, liveDates()).baselineFunding;
+    const a = baselineFunding(
+      f,
+      MOHCD_RAW,
+      AS_OF,
+      LIVE_CAL,
+      liveDates(),
+      MOHCD_DAY
+    ).baselineFunding;
+    const b = baselineFunding(
+      without,
+      MOHCD_RAW,
+      AS_OF,
+      LIVE_CAL,
+      liveDates(),
+      MOHCD_DAY
+    ).baselineFunding;
     expect(b).toEqual(a);
   });
 
   it('the mini build writes no roster', () => {
     const f = load(MINI_PATH);
     expect(f.roster).toBeDefined();
-    const bf = baselineFunding(f, MOHCD_RAW, AS_OF, FIXTURE_CAL).baselineFunding;
+    const bf = baselineFunding(f, MOHCD_RAW, AS_OF, FIXTURE_CAL, {}, MOHCD_DAY).baselineFunding;
     expect('roster' in bf).toBe(false);
   });
 
@@ -56,7 +72,8 @@ describe('the roster is not compiled', () => {
       MOHCD_RAW,
       AS_OF,
       LIVE_CAL,
-      liveDates()
+      liveDates(),
+      MOHCD_DAY
     ).baselineFunding;
     const cal = raw(SMALL) as unknown as Calibration;
     const parsed = parseCalibration(structuredClone({ ...cal, baselineFunding: bf }));
