@@ -31,6 +31,13 @@ export const AffordableLinksFileSchema = z
   .superRefine((f, ctx) => {
     const seen = new Set<string>();
     f.links.forEach((l, i) => {
+      if (l.a === l.b) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['links', i],
+          message: `link joins ${l.a} to itself`
+        });
+      }
       const key = [l.a, l.b].sort().join('\n');
       if (seen.has(key)) {
         ctx.addIssue({

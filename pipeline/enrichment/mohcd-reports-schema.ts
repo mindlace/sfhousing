@@ -61,7 +61,13 @@ export interface MohcdReportsFile {
   notFound: NotFound[];
 }
 
-export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'not a YYYY-MM-DD date');
+export const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'not a YYYY-MM-DD date')
+  .refine((s) => {
+    const d = new Date(`${s}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
+  }, 'not a real date');
 const text = z.string().min(1);
 
 export const notFoundSchema = z.strictObject({
@@ -74,18 +80,18 @@ export const notFoundSchema = z.strictObject({
 const loan = z.strictObject({
   kind: z.enum(['acquisition', 'predevelopment', 'preliminaryGap', 'finalGap', 'additionalGap']),
   approved: isoDate,
-  dollars: z.number(),
+  dollars: z.number().nonnegative(),
   printed: text
 });
 const application = z.strictObject({
   programme: z
     .string()
     .refine(isProgrammeId, 'programme is neither an R2 pool id nor other:<name>'),
-  year: z.number().int(),
+  year: z.number().int().nonnegative(),
   stateRound: z.number().int().nullable(),
   roundPrinted: z.string(),
   outcome: z.enum(['awarded', 'notAwarded', 'unknown']),
-  dollars: z.number().nullable(),
+  dollars: z.number().nonnegative().nullable(),
   day: isoDate.nullable(),
   printed: text
 });
@@ -99,7 +105,7 @@ const entry = z.strictObject({
   stage: z.enum(['preConstruction', 'construction', 'complete']),
   procurement: z.string().nullable(),
   loans: z.array(loan),
-  spent: z.number().nullable(),
+  spent: z.number().nonnegative().nullable(),
   applications: z.array(application),
   bondStatus: z.string().nullable(),
   constructionStart: isoDate.nullable()

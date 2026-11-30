@@ -108,6 +108,26 @@ describe('mohcd-reports schema', () => {
     const ok = mEntry({ applications: [app({ programme: 'other:Sustainable Communities' })] });
     expect(parseMohcdReports(mFile([ok]), P).entries).toHaveLength(1);
   });
+  it('refuses an impossible date', () => {
+    for (const day of ['2024-13-45', '2023-02-30']) {
+      fails(
+        () => parseMohcdReports(mFile([], [{ ...report, retrieved: day }]), P),
+        /reports\[0\]\.retrieved/
+      );
+    }
+  });
+  it('refuses negative dollars and a negative year', () => {
+    const loan = { kind: 'finalGap' as const, approved: '2022-01-01', dollars: -5, printed: 'x' };
+    fails(() => parseMohcdReports(mFile([mEntry({ loans: [loan] })]), P), /loans\[0\]\.dollars/);
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ applications: [app({ dollars: -1 })] })]), P),
+      /applications\[0\]\.dollars/
+    );
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ applications: [app({ year: -2022 })] })]), P),
+      /applications\[0\]\.year/
+    );
+  });
   it('refuses an entry naming a report the file does not list', () => {
     fails(
       () => parseMohcdReports(mFile([mEntry({ report: 'nope' })]), P),
@@ -186,6 +206,23 @@ describe('staff-reports schema', () => {
       expect(n.firstSeen).not.toBe('');
     }
   });
+  it('counts the other spellings of the City and County as City capital', () => {
+    for (const name of [
+      'City and County of San Francisco',
+      'City & County of SF',
+      'City and County of SF',
+      'CCSF'
+    ]) {
+      expect(isCityCapital({ name, dollars: 1, note: null })).toBe(true);
+    }
+    expect(
+      isCityCapital({ name: 'X', dollars: 1, note: 'City  and  County of San Francisco' })
+    ).toBe(true);
+  });
+  it('refuses a negative source dollars', () => {
+    const e = sEntry({ construction: [{ ...src, dollars: -1 }] });
+    fails(() => parseStaffReports(sFile([e]), SP), /construction\[0\]\.dollars/);
+  });
   it('refuses a 4% entry from 2021 on whose round is null', () => {
     const e = sEntry({ credit: '4%', round: null, meeting: '2021-03-10' });
     fails(() => parseStaffReports(sFile([e]), SP), /entries\[0\]\.round/);
@@ -227,6 +264,13 @@ describe('affordable-links schema', () => {
       () =>
         parseAffordableLinks({ schema: 1, links: [{ ...link, a: 'Kapuso at the Upper Yard' }] }, L),
       /links\[0\]\.a/
+    );
+  });
+  it('refuses a link whose two ids are the same', () => {
+    fails(
+      () => parseAffordableLinks({ schema: 1, links: [{ ...link, b: link.a }] }, L),
+      /links\[0\]/,
+      /itself/
     );
   });
   it('refuses the same pair twice, either way round', () => {

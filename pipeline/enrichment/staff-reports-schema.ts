@@ -45,7 +45,12 @@ export const CITY_CAPITAL_NAMES: readonly { name: string; firstSeen: string }[] 
   { name: 'MOHCD', firstSeen: 'CA-18-602' },
   { name: 'OCII', firstSeen: 'CA-18-662' },
   { name: 'City of SF', firstSeen: 'CA-23-567' },
-  { name: 'City & County of San Francisco', firstSeen: 'CA-24-535' }
+  { name: 'City & County of San Francisco', firstSeen: 'CA-24-535' },
+  // Spellings of the same City and County; firstSeen is the report of the spelling first seen.
+  { name: 'City and County of San Francisco', firstSeen: 'CA-24-535' },
+  { name: 'City & County of SF', firstSeen: 'CA-24-535' },
+  { name: 'City and County of SF', firstSeen: 'CA-24-535' },
+  { name: 'CCSF', firstSeen: 'CA-24-535' }
 ];
 
 const patterns = CITY_CAPITAL_NAMES.map(({ name }) => {
@@ -61,7 +66,7 @@ export function isCityCapital(source: StaffSource): boolean {
 
 const source = z.strictObject({
   name: z.string().min(1),
-  dollars: z.number(),
+  dollars: z.number().nonnegative(),
   note: z.string().nullable()
 });
 const entry = z.strictObject({
