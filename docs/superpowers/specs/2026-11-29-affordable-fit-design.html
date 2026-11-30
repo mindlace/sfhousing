@@ -97,7 +97,7 @@ export interface AffordableRaw {
   staffReports: unknown;
   /** affordable-links.json as read; the build checks it with its schema file. */
   links: unknown;
-  /** The derived project records, for `inFlightId` and a construction start. */
+  /** The derived project records, for `inFlightId` and a construction start: never the `AFF:` projects made from these records. */
   projects: InFlightProject[];
 }
 
@@ -371,6 +371,8 @@ export interface FundingRecord {
       <h3>Checks and the report</h3>
       <ul>
         <li><code>fitAffordable</code> throws, naming the record, on an application whose programme is neither <code>other:</code> nor in the rounds file, and on one whose round the file lacks in a year from the programme's first round in the file on (R1). A programme that rides is checked against the rounds of the one it rides on.</li>
+        <li>The calibration's step gives the records' builder the dataset's projects less those whose id starts <code>AFF:</code>. Those are the builder's own output, made by the projects step from the same records; with them left in, each record would join itself. What is left is what the projects step gave the builder, so the two calls build the same records.</li>
+        <li>The City lists' source ids, the transcriptions' paths and the records' report printer are taken from R1's merged code, by the names it exports.</li>
         <li>An application in an earlier year is kept and counted in every count this unit makes from a record's applications: <code>closingDays</code>, <code>awardedHomesPerYear</code> and its range, the three shares and the lost counts. The report prints, by programme, how many there are.</li>
         <li>This unit wires the calibration's assembly: it calls <code>buildAffordableRecords</code>, the rounds' compile and <code>fitAffordable</code>, and writes <code>affordable</code> and <code>rounds</code>. It stops writing <code>affordableRoutes</code>, and removes the pipeline's code that computed and checked it. The key stays in the calibration's type, optional, until <code>closing</code>.</li>
         <li>It passes the rounds' compile the credit transcription's rows: the live <code>ctcac-sf-awards.csv</code>, and on a fixture build the fixture's own (<code>pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv</code>), with the rounds file of the same kind. The funding compile's own reading of the transcription is not changed.</li>
