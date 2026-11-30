@@ -10,8 +10,10 @@ import type { ScenarioParcels } from '../../../src/lib/data/scenario-codec';
 import type { TransitNetwork } from '../../../src/lib/data/transit';
 import {
   allowedCount,
+  capFrom,
   choiceCtxOf,
   choiceFeatures,
+  topHomes,
   type ChoiceCtx
 } from '../../../src/lib/sim/choice/choose';
 import {
@@ -32,37 +34,27 @@ import type {
   FeatureId,
   FundingRecord,
   ProjectHistory,
-  Provenance,
-  RoundsModel
+  Provenance
 } from '../../../src/lib/timelapse/types';
 import type { SourceDates } from '../../enrichment/funding-dates-schema';
 import type { Bound, FundingFile } from '../../enrichment/funding-schema';
 import type { MarketFile } from '../../enrichment/market-schema';
 import type { RoundsFile } from '../../enrichment/rounds-schema';
 import { buildAffordableRecords } from '../affordable-records/build';
-import type {
-  AffordableRaw,
-  AffordableRecord,
-  AffordableRecordsReport,
-  BuildCtx
-} from '../affordable-records/types';
+import type { AffordableRaw, BuildCtx } from '../affordable-records/types';
 import { parseCtcacCsv } from '../../sources/ctcac';
 import { isoOf } from '../../project-records/parse';
 import { isoToDay } from '../../project-records/multiphase';
 import { overLimitTargets, recordTargets, type RecordTargets } from '../building-records';
 import type { RawRow } from '../../project-records/types';
-import {
-  affordableRoutes,
-  cohortSpells,
-  fundedStages,
-  routesWarning,
-  siteChoice
-} from './affordable';
+import { cohortSpells, fundedStages, siteChoice } from './affordable';
 import {
   AFFORDABLE_MIN_SPELLS,
-  affordableTransitions,
-  fitAffordable,
-  type AffordableStageRow
+  admittedLots,
+  fitAffordableAndStages,
+  fitSiteDraw,
+  type AffordableFitReportInput,
+  type ConstructionWeightCheck
 } from './affordable-fit';
 import {
   affordableRule,
@@ -89,7 +81,7 @@ import {
   type StartResponseFit
 } from './initiation';
 import { marketModel } from './market';
-import { weightAdvances, type AdvanceWeighting } from './no-fcd';
+import { weightAdvances } from './no-fcd';
 import { firstFiledDays, initiationEvents, projectTypes, type PanelSource } from './panel';
 import {
   localProgramDiagnostic,
@@ -99,7 +91,7 @@ import {
 } from './pathway-mix';
 import { phaseGap } from './phase-gap';
 import { purgeCensor, purgeCensorTally } from './purge';
-import { compileRounds, ctcacCheck, type CtcacCheck } from './rounds';
+import { compileRounds, ctcacCheck } from './rounds';
 import type { AcceptedCase } from './rounds-accepted';
 import { buildOutlooks } from './outlooks';
 import { calibrationReport, reportExtras } from './report';
@@ -179,31 +171,14 @@ export interface CalInput {
   rounds?: { file: RoundsFile; ctcac: string; accepted: readonly AcceptedCase[] };
 }
 
-/**
- * Report-only check: the affordable cohort's streamlined construction spells fitted as they are
- * given (the table that ships) and weighted for the cohort's no-FCD completions (`weightAdvances`,
- * as the market's tables are). A table is fitted only at `AFFORDABLE_MIN_SPELLS` spells or more.
- */
-export interface ConstructionWeightCheck {
-  spells: number;
-  /** the cohort's streamlined no-FCD construction completions (X), and the weighting */
-  weighting: AdvanceWeighting;
-  unweighted: ReturnType<typeof ajCell> | null;
-  weighted: ReturnType<typeof ajCell> | null;
-}
+export type { ConstructionWeightCheck } from './affordable-fit';
 
-/** What the affordable fit read and made, kept for its report section. */
-export interface AffordableFitOutput {
-  /** The one context the records' builder is given. */
+/**
+ * What the affordable fit read and made, kept for its report sections (22 and 23): the one
+ * object the report prints, with the one context the records' builder is given.
+ */
+export interface AffordableFitOutput extends AffordableFitReportInput {
   buildCtx: BuildCtx;
-  records: AffordableRecord[];
-  recordsReport: AffordableRecordsReport;
-  rounds: RoundsModel;
-  /** The rounds' cross-check against the CTCAC transcription (compileRounds stops on a mismatch). */
-  ctcac: CtcacCheck;
-  /** The cohort's per-stage rows of the stage tables, from the spells the model is fitted on. */
-  stages: AffordableStageRow[];
-  construction: ConstructionWeightCheck;
 }
 
 export interface CalOutput {
@@ -301,6 +276,21 @@ export function fzpApplication(
     },
     hostable
   };
+}
+
+/**
+ * The homes of a lot's affordable building under current law, as the engine admits a call's lot
+ * (world/affordable.ts): the most homes after the FZP cap among the options within its stories
+ * limit (`topHomes`); 0 with none.
+ */
+export function largestHomes(
+  t: OptionTable,
+  lot: number,
+  stories: number,
+  cap: number | null,
+  existing: number
+): number {
+  return topHomes(t, lot, allowedCount(t, lot, stories), cap, existing);
 }
 
 /**
@@ -551,7 +541,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
   const forNew = pathwayForNew(p.norm, input.inFlight, asOf, cal);
   // Publicly funded housing (finance-data spec 4.4, 4.6-4.8). The stage table reads the spells
   // the transition tables are fitted on, joined on the history id (`Spell.projectId`).
-  const ar = affordableRoutes(p.norm, forNew, asOf);
   // F2: each source's arrival date and opening amount; F1: the federal-backed homes record.
   const fundingDates = fundingDatesOf(input.fundingDates);
   const bf = baselineFunding(input.funding, input.mohcd, asOf, cal, fundingDates, input.mohcdDay);
@@ -592,18 +581,39 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
       accepted
     );
     const cohort = cohortSpells(p.norm, spells, asOf);
-    affordable = fitAffordable(built.records, cohort, file, { asOf, fixture });
-    affordableFit = {
-      buildCtx,
+    const fitted = fitAffordableAndStages(built.records, cohort, file, { asOf, fixture });
+    // The site draw: the lots a call admits, through the FZP application the start fit reads.
+    const fzp = fzpApplication(
+      parcels,
+      input.inFlight,
+      choiceCtxOf(input.options, choice, heightTime)
+    );
+    const draw = admittedLots({
+      ids: parcels.id,
+      index: (id) => parcels.index.get(id),
+      hostable: (i) => parcels.hostable[i] === 1,
+      free: fzp.hostable,
+      features: (i) => fzp.features(i),
+      largestHomes: (i) =>
+        largestHomes(
+          input.options,
+          i,
+          parcels.envelopeStories[i],
+          capFrom(parcels.fzpCap[i]),
+          parcels.existingUnits[i]
+        ),
       records: built.records,
-      recordsReport: built.report,
-      rounds: roundsModel,
-      ctcac: ctcacCheck(file, awards, accepted),
-      stages: affordableTransitions(cohort, asOf, fixture).stages,
-      construction: constructionWeightCheck(cohort, unobserved, asOf, cal)
+      call: fitted.model.call
+    });
+    affordable = {
+      ...fitted.model,
+      siteDraw: fitSiteDraw(draw.lots, init.model.terms, { asOf, fixture, records: built.records })
     };
-    if (record !== undefined) {
-      const fields = fundingRecordFields(built.records, file, input.funding, { asOf, fixture });
+    const fields =
+      record === undefined
+        ? undefined
+        : fundingRecordFields(built.records, file, input.funding, { asOf, fixture });
+    if (record !== undefined && fields !== undefined) {
       fundingRec = {
         ...record,
         ...fields,
@@ -611,6 +621,22 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
       };
       bf.baselineFunding.check.record = fundingRec;
     }
+    affordableFit = {
+      buildCtx,
+      records: built.records,
+      recordsReport: built.report,
+      spells: cohort,
+      file,
+      rounds: roundsModel,
+      // compileRounds runs the same check and stops on a mismatch; this keeps its lists to print.
+      ctcac: ctcacCheck(file, awards, accepted),
+      model: affordable,
+      stages: fitted.stages,
+      construction: constructionWeightCheck(cohort, unobserved, asOf, cal),
+      record: fields,
+      ctx: { asOf, fixture },
+      siteDrawLots: draw.counts
+    };
   }
 
   const calibration: Calibration = {
@@ -624,7 +650,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     streamlinedForLocalProgram: localProgram,
     phaseGap: gaps.phaseGap,
     market: mk.market,
-    affordableRoutes: ar.routes,
     baselineFunding: bf.baselineFunding,
     ...(input.cars?.model ? { cars: input.cars.model } : {}),
     choice,
@@ -683,8 +708,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     'calibration.panel.noPermit': ev.noPermit,
     'calibration.panel.outOfRange': ev.outOfRange,
     'calibration.purge.windows': p.windows.length,
-    'calibration.affordable.histories': ar.n,
-    'calibration.affordable.fallback': ar.fallback ? 1 : 0,
     'calibration.funding.mohcdRows': bf.report.mix.used,
     'calibration.funding.impliedHomesPerYear': bf.report.check.impliedHomesPerYear,
     'calibration.funding.observedHomesPerYear': bf.report.check.observedHomesPerYear,
@@ -704,8 +727,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
   warnings.push(...mk.report.warnings);
   const spreadWarning = choiceSpreadWarning(spread, cal);
   if (spreadWarning) warnings.push(spreadWarning);
-  // A fixture build takes the routes fallback by design and does not warn (spec 4.4).
-  if (ar.fallback && cal.name !== 'fixture') warnings.push(routesWarning(ar.n));
   warnings.push(...bf.warnings);
   const backcast = backcastGate(r);
 
@@ -762,7 +783,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     phaseGap: { rung: gaps.rung, groups: gaps.groups },
     market: mk.report,
     affordable: {
-      routes: { n: ar.n, fallback: ar.fallback },
       stages,
       funding: bf.report,
       siteChoice: sites
@@ -770,7 +790,8 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     cars: input.cars?.report ?? [],
     carsBackcast: input.cars?.backcast ?? [],
     warnings,
-    extra: reportExtras(out)
+    extra: reportExtras(out),
+    ...(affordableFit !== undefined ? { affordableFit } : {})
   });
   return out;
 }

@@ -80,7 +80,9 @@ const lots = Object.fromEntries(queriesOf4(withPaint).map((q) => [q.key, ['p1', 
 let workers: FakeTimelineWorker[];
 let worker: FakeTimelineWorker;
 let session: TimelineSession;
-let undoTo: ReturnType<typeof vi.fn<(p: SimPolicy4, w: WorldSetting | undefined) => void>>;
+let undoTo: ReturnType<
+  typeof vi.fn<(p: SimPolicy4, w: WorldSetting | undefined, r: string | undefined) => void>
+>;
 let clock: number;
 let timers: { at: number; fn: () => void; id: number }[];
 let deps: SessionDeps;
@@ -103,7 +105,7 @@ function advance(ms: number): void {
 
 beforeEach(() => {
   workers = [];
-  undoTo = vi.fn<(p: SimPolicy4, w: WorldSetting | undefined) => void>();
+  undoTo = vi.fn<(p: SimPolicy4, w: WorldSetting | undefined, r: string | undefined) => void>();
   clock = 1000;
   timers = [];
   let id = 0;
@@ -230,7 +232,7 @@ describe('TimelineSession', () => {
     session.edited();
     session.send(doc2, {});
     emit(error(2, 'bad-request'));
-    expect(undoTo).toHaveBeenCalledWith(doc1, undefined);
+    expect(undoTo).toHaveBeenCalledWith(doc1, undefined, undefined);
     expect(session.notices).toContainEqual({ id: 'not-applied' });
     expect(session.accepted).toEqual(doc1);
     // the store's undo comes back as the same pair: nothing is sent, nothing stays stale
@@ -248,9 +250,9 @@ describe('TimelineSession', () => {
     session.send(doc3, {});
     session.send(doc4, {});
     emit(error(4, 'bad-request'));
-    expect(undoTo).toHaveBeenLastCalledWith(doc3, undefined);
+    expect(undoTo).toHaveBeenLastCalledWith(doc3, undefined, undefined);
     emit(error(3, 'bad-request'));
-    expect(undoTo).toHaveBeenLastCalledWith(doc2, undefined);
+    expect(undoTo).toHaveBeenLastCalledWith(doc2, undefined, undefined);
     expect(session.shown(5).stale).toBe(true);
     emit(compiled(2));
     emit(refill(2, 20));
@@ -270,7 +272,7 @@ describe('TimelineSession', () => {
     session.edited();
     session.send(doc3, {});
     emit(error(3, 'bad-request'));
-    expect(undoTo).toHaveBeenLastCalledWith(doc2, undefined);
+    expect(undoTo).toHaveBeenLastCalledWith(doc2, undefined, undefined);
     emit(compiled(2));
     emit(refill(2, 5));
     expect(session.shown(15).stale).toBe(true);
@@ -331,7 +333,7 @@ describe('TimelineSession', () => {
     expect(undoTo).not.toHaveBeenCalled();
     emit(compiled(1));
     expect(undoTo).toHaveBeenCalledTimes(1);
-    expect(undoTo).toHaveBeenCalledWith(doc1, undefined);
+    expect(undoTo).toHaveBeenCalledWith(doc1, undefined, undefined);
     expect(session.notices).toEqual([{ id: 'not-applied' }]);
     expect(session.stoppedByError).toBe(false);
     expect(session.accepted).toEqual(doc1);
@@ -557,7 +559,7 @@ describe('TimelineSession', () => {
     session.send(doc3, {});
     emit(compiled(3));
     emit(error(3, 'bad-request'));
-    expect(undoTo).toHaveBeenLastCalledWith(doc2, undefined);
+    expect(undoTo).toHaveBeenLastCalledWith(doc2, undefined, undefined);
     session.edited();
     session.send(doc2, {});
     emit(compiled(2));
@@ -610,7 +612,7 @@ describe('TimelineSession', () => {
     emit(refill(2, 10));
     emit(filled(2, 10, 3));
     emit(error(3, 'bad-request'));
-    expect(undoTo).toHaveBeenLastCalledWith(doc2, undefined);
+    expect(undoTo).toHaveBeenLastCalledWith(doc2, undefined, undefined);
     // filled to month 12, past the playhead, but short of the 19 held before the edit
     expect(session.shown(5).stale).toBe(true);
     emit(filled(2, 13, 7));

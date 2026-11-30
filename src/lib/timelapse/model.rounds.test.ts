@@ -54,12 +54,15 @@ describe('parseCalibration: affordable and rounds', () => {
     ] as any[];
     for (const input of inputs) {
       const parsed = parseCalibration(structuredClone(input)) as any;
-      expect('affordable' in parsed).toBe(false);
-      expect('rounds' in parsed).toBe(false);
+      expect('affordable' in parsed).toBe('affordable' in input);
+      expect('rounds' in parsed).toBe('rounds' in input);
       const without = structuredClone(input);
       delete without.affordable;
       delete without.rounds;
-      expect(parsed).toEqual(parseCalibration(without));
+      const { affordable, rounds, ...rest } = parsed;
+      void affordable;
+      void rounds;
+      expect(rest).toEqual(parseCalibration(without));
     }
   });
 

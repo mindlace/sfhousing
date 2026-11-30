@@ -24,8 +24,13 @@ import {
   tiersAt,
   TIERS_FUNDED_SENTENCE,
   TIERS_UNRECORDED_SENTENCE,
-  moneyFigureAt
+  moneyFigureAt,
+  PER_FUNDED_HOME_NOTE,
+  pipelineLine,
+  roundLines,
+  waitingLine
 } from './money-view';
+import type { RoundsModel } from '$lib/timelapse/types';
 import { LEGACY_UNCAPPED_DOLLARS } from '$lib/timelapse/model';
 
 const money = MONEY_SCORE.money as Money;
@@ -97,9 +102,9 @@ describe('moneyAt and tiersAt', () => {
       affordableLine(t)
     ].filter((s): s is string => s !== null);
     for (const s of texts) expect(s).not.toMatch(/NaN|Infinity/);
-    expect(cityLine(m)).toBe('City money: no funded homes finished yet · $0 spent so far');
+    expect(cityLine(m)).toBe('City money: no homes funded yet · $0 spent so far');
     expect(allLine(m, money.publicSpent[0])).toBe(
-      'All public money: no funded homes finished yet · $0 spent so far'
+      'All public money: no homes funded yet · $0 spent so far'
     );
   });
 });
@@ -264,6 +269,99 @@ describe('plainSources', () => {
     });
     expect(plainSources([{ tier: 0, label: 'Other', sources: [], method: 'm' }])[0].label).toBe(
       'Other'
+    );
+  });
+});
+
+describe('round rows, waiting and pipeline lines', () => {
+  const N = 12;
+  const series = (f: (k: number) => number) => Array.from({ length: N }, (_, k) => f(k));
+  const base = money.pools[0];
+  const pool = (id: string, label: string, round: boolean, apps: number[], awards: number[]) => ({
+    ...base,
+    id,
+    label,
+    round,
+    applications: apps,
+    awards,
+    received: series(() => 0),
+    committed: series(() => 0),
+    out: series(() => 0),
+    spent: series(() => 0),
+    repaid: series(() => 0),
+    lost: series(() => 0),
+    lostCredit: series(() => 0)
+  });
+  const rm = {
+    ...money,
+    pools: [
+      pool(
+        'federal',
+        'Federal pool',
+        true,
+        series((k) => ({ 2: 1, 4: 2, 7: 2 })[k] ?? 0),
+        series((k) => ({ 3: 2, 6: 1 })[k] ?? 0)
+      ),
+      pool(
+        'state',
+        'State pool',
+        true,
+        series(() => 0),
+        series(() => 0)
+      ),
+      pool(
+        'go',
+        'City bonds',
+        false,
+        series(() => 0),
+        series(() => 0)
+      )
+    ],
+    waiting: series(() => 1240),
+    pipeline: series(() => 5310)
+  } as unknown as Money;
+  const rounds = {
+    programmes: [
+      { pool: 'federal', label: 'Federal tax credits' },
+      { pool: 'state', label: 'State programmes' }
+    ]
+  } as unknown as RoundsModel;
+
+  it('roundLines: counts summed through the month; at month 4 "3 applied · 2 awarded", at 8 "5 applied · 3 awarded"', () => {
+    expect(roundLines(rm, 4, rounds)[0].counts).toBe('3 applied · 2 awarded');
+    expect(roundLines(rm, 8, rounds)[0].counts).toBe('5 applied · 3 awarded');
+  });
+
+  it("roundLines: labelled with the C2 programme's label, not the pool's", () => {
+    expect(roundLines(rm, 4, rounds)).toEqual([
+      { pool: 'federal', label: 'Federal tax credits', counts: '3 applied · 2 awarded' }
+    ]);
+  });
+
+  it('roundLines: a round programme with no application so far has no row; a balance pool never', () => {
+    expect(roundLines(rm, 1, rounds)).toEqual([]);
+    expect(roundLines(rm, 11, rounds).map((r) => r.pool)).toEqual(['federal']);
+  });
+
+  it('waitingLine and pipelineLine read "Waiting for an award: 1,240 homes" and "City pipeline: 5,310 homes"', () => {
+    expect(waitingLine(rm, 3)).toBe('Waiting for an award: 1,240 homes');
+    expect(pipelineLine(rm, 3)).toBe('City pipeline: 5,310 homes');
+  });
+
+  it('the note reads as the spec words it', () => {
+    expect(PER_FUNDED_HOME_NOTE).toBe('High early in the forecast; falls as projects finish.');
+  });
+
+  it('regression check: per-home rows at a value read "City money: $412,000 per funded home · $1.2 billion spent so far"', () => {
+    const m = moneyAt(money, L);
+    expect(cityLine({ ...m, cityPerFundedHome: 412_000, citySpent: 1.2e9 })).toBe(
+      'City money: $412,000 per funded home · $1.2 billion spent so far'
+    );
+  });
+
+  it('regression check: fundedLine reads "Funded homes finished: 3,420."', () => {
+    expect(fundedLine({ ...moneyAt(money, L), fundedHomes: 3420 })).toBe(
+      'Funded homes finished: 3,420.'
     );
   });
 });
