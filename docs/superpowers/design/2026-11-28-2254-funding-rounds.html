@@ -69,7 +69,8 @@
           <li>San Francisco made 77 bond applications with the 4% credit in those lists, the programme the model holds rounds for: 38 awarded, 35 not, and 4 in the third round of 2026, whose awards are not yet made. It made 13 more for the 9% credit, which has no programme.</li>
           <li>The counts are made by the build from the State's final list of awards for each round, awards from a round's waiting list among them: 600 7th Street won from the waiting list of the third round of 2021.</li>
           <li>The odds moved with the State's rules. Across the three rounds of 2021 and the first of 2022, San Francisco won 2 of 21 bond applications. From the second round of 2022 on it won 36 of 52. Statewide the award share ran from about four in ten to more than eight in ten applicants by round.</li>
-          <li>A project that loses applies again. By project: 33 funded on the first try, 5 on the second, 3 later, 14 not on the held lists, of 55 decided. Several of the 14 were built with other State money (Potrero Block B, Sunnydale Block 3B).</li>
+          <li>A project that loses applies again. By project, over every San Francisco application in the held lists, the 9% credit's and rehabilitations among them: 33 funded on the first try, 5 on the second, 3 later, 14 not on the held lists, of 55 decided. Several of the 14 were built with other State money (Potrero Block B, Sunnydale Block 3B).</li>
+          <li>The records count their own new buildings, awards from before 2021 among them. Of 47 with a bond and credit award, 43 won on the first application on record, 2 after one lost round, 1 after two and 1 after three. Eight more lost a round and hold no bond award on record.</li>
           <li>The State's housing programmes publish applicants with their outcome. The round of the combined housing notice awarded in 2024 gave 52 awards to 241 applications; the round awarded in 2025, 30 to 165. San Francisco won 1 of 5 and 1 of 4. Tier 0.</li>
           <li>A bond award must be used: construction within 180, 201 or 222 days, one extension of up to 90 days, and the allocation is rescinded otherwise (bond regulations of 2025-12-10, §5105(h)). An applicant must hold the site and its land-use approvals when it applies (credit regulations §10325(f)(2), (f)(4)). Tier 1.</li>
           <li>The University of California study of 699 California credit applications (Terner Center, April 2025) gives: each further public source adds about four months; 27% of awarded projects had applied before; a project that lost its first application waited 17 months. Tier 3, a check on the above and not an input.</li>
@@ -266,6 +267,7 @@
         <li>It buys sites when its pipeline of homes not yet in construction is below that yearly number times the years from a site to construction. Source: the sites report, p. 42, and p. 41: "scaling new site acquisitions to align with funding levels" (tier 1, the City's stated rule; the years are the record's).</li>
         <li>A site costs the City its recorded acquisition and predevelopment dollars per home, paid when it is bought (tier 0).</li>
         <li>A call's sites are drawn among the lots its printed terms admit: a building of at least the calls' smallest and at most the largest City-backed building on record. The terms are the record's (tier 0). The draw among admitted lots is fitted from the sites bought through the City's calls where enough exist, else even, labelled.</li>
+        <li>Each site takes its homes from the sites the calls have selected: 22 on record, of 35 to 248 homes, with a median of 133.5 (tier 0; that later calls select such sizes is an inference, tier 2). The lots alone do not give those sizes. Small lots far outnumber large ones, so a draw that takes each admitted lot's own building gives sites with a median near 54 homes.</li>
         <li>City sites come only from the record: the City's listed projects, and the affordable phases of the recorded multi-phase sites (named development agreements, HOPE SF, the former redevelopment areas). A parcel of such a site with no phase on record is not in the model, and the model invents no public land. A stated limit.</li>
       </ul>
     </section>
@@ -793,8 +795,8 @@ export interface AffordableModel {
   /** The City's whole part per home in its recent commitments, site and predevelopment included, for the pipeline rule's first year. */
   gapPerHome: { dollars: Dollars; provenance: Provenance };
   yearsToConstruction: { years: number; provenance: Provenance };
-  /** The homes a City call's site may hold. */
-  call: { minHomes: number; maxHomes: number; provenance: Provenance };
+  /** The homes a City call's site may hold, and the homes of each site the calls have selected. */
+  call: { minHomes: number; maxHomes: number; homes?: number[]; provenance: Provenance };
   /** Terms of the draw among admitted lots; null means an even draw. */
   siteDraw: { terms: InitiationModel['terms']; provenance: Provenance } | null;
   /** Sponsors' own projects: how many a year, and the homes of each on record. */
@@ -821,6 +823,7 @@ export function fitAffordable(
         <dt><code>siteDraw.terms</code></dt><dd>Terms of the kind the start model already has, over the same lot features.</dd>
         <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records that holds a bond and credit award. A building only planned is no evidence that a round funds its size: Mission Bay South Block 12 West, 318 homes before construction with no application, does not count.</dd>
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
+        <dt><code>call.homes</code></dt><dd>The homes of each record a City call selected, the records <code>call.minHomes</code> is taken over, ascending. They are the sizes a call's sites take (E4). A live build always writes it. Under a calibration that states none, a site takes its lot's own building.</dd>
       </dl>
       <ul>
         <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent, and the calibration report's stage table says so with the stage's count of spells: an absent stage has no table to carry a provenance. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
@@ -1128,9 +1131,12 @@ export function holdSiteCall(ctx: StepCtx): void;</code></pre>
         <li>The target is <code>fundedPerYear</code> times <code>yearsToConstruction</code>. <code>fundedPerYear</code> is the inflows to City-tier pools dated in a window of whole years from <code>day</code>, per year of the window, over the gap per home of the City's commitments so far (<code>gapDollars</code> over <code>gapHomes</code>, E7), and C1's <code>gapPerHome</code> while <code>gapDollars</code> is 0: before any commitment, and while every commitment so far was of 0 dollars to a row the City had paid nothing.</li>
         <li>The window is <code>years</code> rounded to a whole number of years, at least 1. It runs from <code>day</code> to the day before the same month and day that many years later. So a source that arrives once a year counts once for each year of the window, whatever <code>years</code> is: the City's sources arrive on 1 July, the day of the call.</li>
         <li>Seen from a 29 February, the window ends before 28 February of a later year that has no 29 February, as <code>inflowArrivals</code> dates a yearly arrival. So a yearly source that arrives on <code>day</code> still counts once a year.</li>
-        <li><code>callHomes</code> is the target less the City's pipeline, rounded to the nearest whole home (<code>Math.round</code>), never below 0. The call buys sites until their homes reach it, no admitted lot is left, the pot cannot pay the site drawn, or it has bought 255 sites.</li>
+        <li><code>callHomes</code> is the target less the City's pipeline, rounded to the nearest whole home (<code>Math.round</code>), never below 0. The call buys sites until their homes reach it, no admitted lot is left, the pot cannot pay the site drawn, or it has made 255 draws.</li>
         <li>A call admits a free lot whose affordable building in the month's view has from <code>call.minHomes</code> to <code>call.maxHomes</code> homes.</li>
-        <li>Sites are drawn one at a time without replacement on the City's own seeded stream, weighted by <code>siteDraw</code>, evenly when it is null.</li>
+        <li>Each site takes its homes from the record: a call draws them from <code>call.homes</code>, evenly, on the City's own seeded stream. With no <code>call.homes</code> a site takes its lot's own building.</li>
+        <li>The site's lot is drawn among the admitted lots that can hold those homes, without replacement, on the same stream, weighted by <code>siteDraw</code>, evenly when it is null.</li>
+        <li>A lot can hold a site's homes when its affordable building has at least as many, and its largest option of at most as many (<code>affordableUpTo</code>) has at least <code>call.minHomes</code>. That option is the site's building.</li>
+        <li>Homes that no admitted lot can hold buy nothing, and the call draws again. A call makes at most 255 draws.</li>
         <li>Each site bought starts an affordable row that day (<code>startAffordable</code>, <code>BACKING_CITY</code>) and spends its acquisition money.</li>
         <li>An added pool of kind <code>bank</code> lends as today, at the commitment.</li>
         <li>No balance pool lapses or closes. A pool past its last arrival with nothing left simply has nothing.</li>
@@ -1566,6 +1572,7 @@ export interface FundingRecord {
         <li>It reports, each beside its record: the first-try share; the own share; the State money share; the pipeline at the third December; months from a site to construction for rows started in the window; days from award to construction against the State's deadline; and each round pool's dollars a year against its recorded yearly dollars.</li>
         <li>The check's lines of months from permit issued, to construction and to completion by height band, count the run's market rows and no affordable row. An affordable row waits for its money at the permit (E1), so its months there are the wait and the closing lag, and the lines above hold those to their own records. The record's months at that stage are of projects that took the permit once their money was there, market and affordable alike, and the record is not split.</li>
         <li>The run's affordable rows' months from permit issued to construction are reported on a line of their own, by height band, with no record beside them.</li>
+        <li>It reports the median homes of the rows the City's site calls started in the window beside the median of <code>call.homes</code>, read from the calibration (C1).</li>
         <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
         <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
         <li>The speed bars of M9 are measured by <code>closing</code> on a quiet machine and stated in the docs beside <code>main</code>'s. The funded-month speed test is rewritten for the money system with the same bar.</li>

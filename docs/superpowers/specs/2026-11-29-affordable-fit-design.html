@@ -343,8 +343,8 @@ export interface AffordableModel {
   /** The City's whole part per home in its recent commitments, site and predevelopment included, for the pipeline rule's first year. */
   gapPerHome: { dollars: Dollars; provenance: Provenance };
   yearsToConstruction: { years: number; provenance: Provenance };
-  /** The homes a City call's site may hold. */
-  call: { minHomes: number; maxHomes: number; provenance: Provenance };
+  /** The homes a City call's site may hold, and the homes of each site the calls have selected. */
+  call: { minHomes: number; maxHomes: number; homes?: number[]; provenance: Provenance };
   /** Terms of the draw among admitted lots; null means an even draw. */
   siteDraw: { terms: InitiationModel['terms']; provenance: Provenance } | null;
   /** Sponsors' own projects: how many a year, and the homes of each on record. */
@@ -371,6 +371,7 @@ export function fitAffordable(
         <dt><code>siteDraw.terms</code></dt><dd>Terms of the kind the start model already has, over the same lot features.</dd>
         <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records that holds a bond and credit award. A building only planned is no evidence that a round funds its size: Mission Bay South Block 12 West, 318 homes before construction with no application, does not count.</dd>
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
+        <dt><code>call.homes</code></dt><dd>The homes of each record a City call selected, the records <code>call.minHomes</code> is taken over, ascending. They are the sizes a call's sites take (E4). A live build always writes it. Under a calibration that states none, a site takes its lot's own building.</dd>
       </dl>
       <ul>
         <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent, and the calibration report's stage table says so with the stage's count of spells: an absent stage has no table to carry a provenance. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
@@ -415,6 +416,7 @@ export interface FundingRecord {
         <li>It reports, each beside its record: the first-try share; the own share; the State money share; the pipeline at the third December; months from a site to construction for rows started in the window; days from award to construction against the State's deadline; and each round pool's dollars a year against its recorded yearly dollars.</li>
         <li>The check's lines of months from permit issued, to construction and to completion by height band, count the run's market rows and no affordable row. An affordable row waits for its money at the permit (E1), so its months there are the wait and the closing lag, and the lines above hold those to their own records. The record's months at that stage are of projects that took the permit once their money was there, market and affordable alike, and the record is not split.</li>
         <li>The run's affordable rows' months from permit issued to construction are reported on a line of their own, by height band, with no record beside them.</li>
+        <li>It reports the median homes of the rows the City's site calls started in the window beside the median of <code>call.homes</code>, read from the calibration (C1).</li>
         <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
         <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
         <li>The speed bars of M9 are measured by <code>closing</code> on a quiet machine and stated in the docs beside <code>main</code>'s. The funded-month speed test is rewritten for the money system with the same bar.</li>
@@ -438,6 +440,7 @@ export interface FundingRecord {
         <li>The provenance's method says what the three loan evaluations read show: a final gap loan restates the preliminary one in each; a headline totals in the predevelopment loan at 1939 Market and 750 Golden Gate and not at 1234 Great Highway, where the acquisition loan stays apart too. So inclusion is read loan by loan in R1, and this unit applies no rule of its own for it.</li>
         <li>Each of the three is total dollars over total homes, in the dollars of the year approved. Its provenance gives the records counted and the window.</li>
         <li><code>yearsToConstruction</code>, <code>call</code>, <code>own</code> and <code>siteDraw</code> follow C1.</li>
+        <li><code>call.homes</code> is the homes of the records <code>call.minHomes</code> is taken over, one value a record, ascending. The report's line for <code>call</code> prints their count and their median.</li>
         <li><code>own.homes</code> is the homes of each new building awarded since 2018 whose record's <code>origin</code> is <code>own</code>; <code>own.perYear</code> and <code>ownShare</code> count the same records.</li>
         <li><code>phaseGap.days</code>: for records sharing a <code>site</code>, the days from one phase to the next, as C1 measures them. Records with a <code>permitIssued</code> day are ordered by it and each gap is from one permit to the next; a site where a record lacks one is measured by <code>constructionStart</code> throughout, records with no start left out. The provenance counts the gaps of each kind.</li>
       </ul>
@@ -485,7 +488,7 @@ export interface FundingRecord {
         <li>It adds to the calibration report the records' section, the rounds' section and its own.</li>
         <li>With <code>ctx.fixture</code> true every provenance is tier 4 and its label starts "Fixture".</li>
         <li>On the fixture every value is counted from the fixture's records and rounds file, as on the live data. This unit edits no fixture source and writes no stand-in for a count the fixture lacks: <code>project-records</code> owns those sources and gives each value its count (R1's spec). A value the fixture still cannot count is a question to that unit.</li>
-        <li>The report prints each value beside a figure of the design's it can be checked against, where the design has one for the same population: years to construction beside the City's "five to seven"; the first-try share beside the design's count by project; the largest City-backed building beside 1064 Mission's 258 homes; the median award beside 130 homes over the 47 awards for new construction from 2018.</li>
+        <li>The report prints each value beside a figure of the design's it can be checked against, where the design has one for the same population: years to construction beside the City's "five to seven"; the first-try share beside the design's 43 of 47 records; the largest City-backed building beside 1064 Mission's 258 homes; the median award beside 130 homes over the 47 awards for new construction from 2018.</li>
         <li>The own share and the State money share are printed with their counts and no figure beside them. The design quotes none for the records as this package builds them: 815 of 5,835 and 18 of 31 were the last package's counts, made from the staff reports' source names and the State's low-income units over 2018 to 2025.</li>
         <li>Where a computed value differs from the figure the design quotes, the report prints both and the unit files a question.</li>
         <li>The comparison is read on a live build, local and never uploaded, made with <code>project-records</code>' live transcriptions and links merged into this unit's branch: without the links a live build stops in the records' joins (R1). It is this unit's last step and the only one that waits for them. The fits, the report and the rows this unit produces are tested and delivered on the fixture.</li>
@@ -520,7 +523,7 @@ export interface FundingRecord {
       <li>The throw on an unknown programme and on an unknown round; an <code>other:</code> application passes.</li>
       <li>K1's fields on the mini records; the three-year range on a window of four years.</li>
       <li>The fixture flag sets every tier to 4.</li>
-      <li>The fixture build writes a whole <code>affordable</code>: every value counted from the fixture's records, <code>closingDays.days</code> and <code>phaseGap.days</code> not empty, and <code>call.minHomes</code> the homes of the fixture site's record.</li>
+      <li>The fixture build writes a whole <code>affordable</code>: every value counted from the fixture's records, <code>closingDays.days</code> and <code>phaseGap.days</code> not empty, <code>call.minHomes</code> the homes of the fixture site's record, and <code>call.homes</code> the homes of the fixture's call records.</li>
       <li>The assembled calibration parses, has <code>affordable</code> and <code>rounds</code>, and has no <code>affordableRoutes</code>.</li>
       <li>The report holds the three sections.</li>
     </ul>
