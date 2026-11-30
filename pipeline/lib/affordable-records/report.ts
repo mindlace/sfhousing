@@ -1,4 +1,5 @@
 /** The affordable records' section of the calibration report; affordable-fit adds it. */
+import type { Day } from '../../../src/lib/timelapse/types';
 import type { AffordableRecordsReport, BuildCtx } from './types';
 
 /** The counts the design quotes from the City's list and the staff reports. */
@@ -13,6 +14,7 @@ export const DESIGN_COUNTS = {
 } as const;
 
 const fmt = (n: number): string => n.toLocaleString('en-US');
+const isoOf = (d: Day): string => new Date(d * 86_400_000).toISOString().slice(0, 10);
 const listOr = (xs: readonly string[], sep: string): string => (xs.length ? xs.join(sep) : 'none');
 
 /** The calibration report's section; affordable-fit adds it. The design column only when live. */
@@ -48,6 +50,9 @@ export function affordableRecordsReport(report: AffordableRecordsReport, ctx: Bu
     `Records by bond rounds lost before an award: ${listOr(lost, ', ')}`,
     `Records on a master's phase: ${fmt(report.phaseRecords)}`,
     `Workbook applications before 2018 left out: ${fmt(report.workbookBefore2018)}`,
-    `Workbook applications with no construction kind: ${listOr(report.workbookNoConstruction, ', ')}`
+    `Workbook applications with no construction kind: ${listOr(report.workbookNoConstruction, ', ')}`,
+    `City lists' date: ${isoOf(report.listDay)}`,
+    `City list days after the lists' date, on or before the dataset date, left out: ${fmt(report.afterListDay)}`,
+    `Records in construction with no construction start on record: ${fmt(report.noStartDay.records)}, ${fmt(report.noStartDay.homes)} homes`
   ];
 }

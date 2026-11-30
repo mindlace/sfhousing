@@ -9,9 +9,11 @@ import type { InFlightProject } from '../../../src/lib/timelapse/projects';
 import { parseMohcdReports, type MohcdReportEntry } from '../../enrichment/mohcd-reports-schema';
 import type { MultiphaseFile } from '../../enrichment/schema';
 import { BuildError } from '../build-error';
+import type { Day } from '../../../src/lib/timelapse/types';
 import type { Lock } from '../lock';
 import { readRows } from '../raw-rows';
 import { PIPELINE_SOURCE, PORTFOLIO_SOURCE } from './city-lists';
+import { listDay } from './list-day';
 import type { AffordableRaw, AffordableRecord } from './types';
 
 /** The live and the mini fixture's enrichment directories, absolute. */
@@ -84,6 +86,24 @@ function readJson(path: string): unknown {
   }
 }
 
+function lockEntry(lock: Lock, id: string) {
+  const e = lock.sources.find((s) => s.id === id);
+  if (!e) {
+    throw new BuildError(
+      `lock has no entry for ${id}: run npm run pipeline -- fetch to lock the City's lists`
+    );
+  }
+  return e;
+}
+
+/** BuildCtx.listDay: the earlier of the two City lists' `listDay`. */
+export function cityListDay(lock: Lock): Day {
+  return Math.min(
+    listDay(lockEntry(lock, PIPELINE_SOURCE)),
+    listDay(lockEntry(lock, PORTFOLIO_SOURCE))
+  );
+}
+
 /** A lock without either list is a BuildError naming the fetch to run. */
 export function readAffordableRaw(o: {
   lock: Lock;
@@ -92,13 +112,7 @@ export function readAffordableRaw(o: {
   enrichmentDir: string;
   projects: InFlightProject[];
 }): AffordableRaw {
-  for (const id of [PIPELINE_SOURCE, PORTFOLIO_SOURCE]) {
-    if (!o.lock.sources.some((s) => s.id === id)) {
-      throw new BuildError(
-        `lock has no entry for ${id}: run npm run pipeline -- fetch to lock the City's lists`
-      );
-    }
-  }
+  for (const id of [PIPELINE_SOURCE, PORTFOLIO_SOURCE]) lockEntry(o.lock, id);
   return {
     cityPipeline: readRows(o.lock, o.rawDir, o.byName, PIPELINE_SOURCE),
     cityPortfolio: readRows(o.lock, o.rawDir, o.byName, PORTFOLIO_SOURCE),

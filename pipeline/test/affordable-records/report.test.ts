@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DESIGN_COUNTS, affordableRecordsReport } from '../../lib/affordable-records/report';
 import type { AffordableRecordsReport } from '../../lib/affordable-records/types';
 
-const live = { asOf: 20742, fixture: false };
-const fixture = { asOf: 20742, fixture: true };
+const live = { asOf: 20742, listDay: 20594, fixture: false };
+const fixture = { asOf: 20742, listDay: 20594, fixture: true };
 
 const designReport = (): AffordableRecordsReport => ({
   cityList: {
@@ -23,7 +23,10 @@ const designReport = (): AffordableRecordsReport => ({
   lostBeforeAward: [20, 4, 1],
   phaseRecords: 6,
   workbookBefore2018: 41,
-  workbookNoConstruction: ['CA-2019-901', 'CA-2020-077']
+  workbookNoConstruction: ['CA-2019-901', 'CA-2020-077'],
+  listDay: 20594,
+  afterListDay: 1234,
+  noStartDay: { records: 3, homes: 1250 }
 });
 
 describe('affordableRecordsReport', () => {
@@ -109,6 +112,17 @@ describe('affordableRecordsReport', () => {
     r.workbookNoConstruction = [];
     expect(affordableRecordsReport(r, fixture)).toContain(
       'Workbook applications with no construction kind: none'
+    );
+  });
+
+  it("prints the City lists' date, the days left out after it and the starts not on record", () => {
+    const lines = affordableRecordsReport(designReport(), live);
+    expect(lines).toContain("City lists' date: 2026-05-21");
+    expect(lines).toContain(
+      "City list days after the lists' date, on or before the dataset date, left out: 1,234"
+    );
+    expect(lines).toContain(
+      'Records in construction with no construction start on record: 3, 1,250 homes'
     );
   });
 });

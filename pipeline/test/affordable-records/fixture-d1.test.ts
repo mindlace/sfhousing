@@ -31,7 +31,11 @@ const MINI_ROUNDS = fileURLToPath(
 function miniD1() {
   const derived = deriveProjects(miniProjectInput());
   const raw = miniAffordableRaw(derived.file.projects);
-  const { records, report } = buildAffordableRecords(raw, { asOf: MINI_ASOF, fixture: true });
+  const { records, report } = buildAffordableRecords(raw, {
+    asOf: MINI_ASOF,
+    listDay: MINI_ASOF,
+    fixture: true
+  });
   const spent = spentByRecord(records, raw.mohcdReports);
   const separateRecords = separateRecordsOf(miniProjectInput().multiphase);
   const merged = deriveProjects(miniProjectInput(), {

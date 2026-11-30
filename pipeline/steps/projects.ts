@@ -37,6 +37,7 @@ import { AffordableMergeError } from '../project-records/assemble';
 import { buildAffordableRecords } from '../lib/affordable-records/build';
 import { AffordableDatasetError } from '../lib/affordable-records/dataset';
 import {
+  cityListDay,
   isFixtureEnrichment,
   readAffordableRaw,
   separateRecordsOf,
@@ -327,6 +328,7 @@ export async function writeProjectRecords(o: {
     });
     const { records } = buildAffordableRecords(affordableRaw, {
       asOf,
+      listDay: cityListDay(o.lock),
       fixture: isFixtureEnrichment(o.multiphasePath)
     });
     return {

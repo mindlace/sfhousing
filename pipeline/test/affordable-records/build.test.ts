@@ -12,7 +12,7 @@ import { buildAffordableRecords } from '../../lib/affordable-records/build';
 import type { AffordableRaw, AffordableRecord } from '../../lib/affordable-records/types';
 import { WORKBOOK_HEADER, cityRow, rawWith } from './raw-helper';
 
-const ctx = { asOf: 20742, fixture: true };
+const ctx = { asOf: 20742, listDay: 20742, fixture: true };
 const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 
 const report = (id: string, to: string): MohcdReport => ({
@@ -183,6 +183,7 @@ describe('buildAffordableRecords', () => {
     const { records } = build({
       cityPipeline: [
         cityRow({
+          project_status: 'Construction',
           estimated_actual_construction_start_date: '2030-11-30T00:00:00.000',
           entitlement_approval: '2020-01-02T00:00:00.000'
         })
@@ -194,6 +195,92 @@ describe('buildAffordableRecords', () => {
     expect(r.quality.some((q) => q.includes('2030-11-30') && q.includes('dataset date'))).toBe(
       true
     );
+  });
+
+  it('leaves out a City list day after the list date, counted, though on or before the dataset date', () => {
+    const listed = { ...ctx, listDay: day('2026-05-21') };
+    const { records, report } = buildAffordableRecords(
+      rawWith({
+        cityPipeline: [
+          cityRow({
+            project_status: 'Construction',
+            entitlement_approval: '2026-05-20T00:00:00.000',
+            issuance_of_first_construction_document: '2026-06-01T00:00:00.000',
+            estimated_actual_construction_start_date: '2026-11-30T00:00:00.000'
+          })
+        ]
+      }),
+      listed
+    );
+    const r = byId(records, 'AFF:P1');
+    expect(r.days.entitled).toBe(day('2026-05-20'));
+    expect(r.days.permitIssued).toBeNull();
+    expect(r.days.constructionStart).toBeNull();
+    expect(r.quality.some((q) => q.includes('2026-06-01') && q.includes("list's date"))).toBe(true);
+    expect(r.quality.some((q) => q.includes('2026-11-30') && q.includes('dataset date'))).toBe(
+      true
+    );
+    // The start after the dataset date is not counted as after the list's date.
+    expect(report.listDay).toBe(day('2026-05-21'));
+    expect(report.afterListDay).toBe(1);
+  });
+
+  it('reads the City start column only on a row in construction', () => {
+    const start = { estimated_actual_construction_start_date: '2024-01-15T00:00:00.000' };
+    const { records } = build({
+      cityPipeline: [
+        cityRow(start),
+        cityRow({
+          ...start,
+          project_id: 'P2',
+          project_status: 'Construction',
+          lot: '19',
+          plannning_approval_address: '2 Main St'
+        })
+      ]
+    });
+    const pre = byId(records, 'AFF:P1');
+    expect(pre.days.constructionStart).toBeNull();
+    expect(
+      pre.quality.some((q) => q.includes('2024-01-15') && q.includes('not yet in construction'))
+    ).toBe(true);
+    expect(byId(records, 'AFF:P2').days.constructionStart).toBe(day('2024-01-15'));
+  });
+
+  it("reads a MOHCD report's start only where it gives the project in construction or complete", () => {
+    const raw = (stage: MohcdReportEntry['stage']) => ({
+      cityPipeline: [cityRow({})],
+      mohcdReports: mohcdFile([entry({ stage, constructionStart: '2024-03-01' })])
+    });
+    const pre = byId(build(raw('preConstruction')).records, 'AFF:P1');
+    expect(pre.days.constructionStart).toBeNull();
+    expect(
+      pre.quality.some(
+        (q) => q.includes('2024-03-01') && q.includes('report A') && q.includes('not yet')
+      )
+    ).toBe(true);
+    for (const stage of ['construction', 'complete'] as const) {
+      const r = byId(build(raw(stage)).records, 'AFF:P1');
+      expect(r.days.constructionStart).toBe(day('2024-03-01'));
+      // The City's list is the later word: the status stays before construction, and noted.
+      expect(r.status).toBe('preConstruction');
+      expect(
+        r.quality.some(
+          (q) => q.includes('report A') && q.includes("City's list gives the project as before")
+        )
+      ).toBe(true);
+    }
+  });
+
+  it('keeps a record in construction with no start, notes it and counts it', () => {
+    const { records, report } = build({
+      cityPipeline: [cityRow({ project_status: 'Construction' })]
+    });
+    const r = byId(records, 'AFF:P1');
+    expect(r.status).toBe('construction');
+    expect(r.days.constructionStart).toBeNull();
+    expect(r.quality).toContain('in construction with no construction start on record');
+    expect(report.noStartDay).toEqual({ records: 1, homes: 40 });
   });
 
   it('leaves out a placed-in-service date after the dataset date and is not complete on it', () => {
@@ -908,7 +995,10 @@ describe('buildAffordableRecords', () => {
       lostBeforeAward: [1, 1],
       phaseRecords: 0,
       workbookBefore2018: 1,
-      workbookNoConstruction: ['CA-2019-961']
+      workbookNoConstruction: ['CA-2019-961'],
+      listDay: 20742,
+      afterListDay: 0,
+      noStartDay: { records: 1, homes: 60 }
     });
   });
 });

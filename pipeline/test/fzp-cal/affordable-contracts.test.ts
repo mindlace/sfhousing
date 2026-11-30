@@ -54,6 +54,7 @@ interface RowAffordableRecord {
 
 interface RowBuildCtx {
   asOf: Day;
+  listDay: Day;
   fixture: boolean;
 }
 
@@ -86,6 +87,9 @@ interface RowAffordableRecordsReport {
   phaseRecords: number;
   workbookBefore2018: number;
   workbookNoConstruction: string[];
+  listDay: Day;
+  afterListDay: number;
+  noStartDay: { records: number; homes: number };
 }
 
 type RowBuildAffordableRecords = (

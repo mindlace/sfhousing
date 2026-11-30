@@ -43,15 +43,6 @@ function gapCommitment(r: AffordableRecord): number {
   return sumOf(r, [final ? 'finalGap' : 'preliminaryGap', 'additionalGap'], null);
 }
 
-/** A record in construction must have its construction start on record: D1 enters it on it. */
-function checkStart(r: AffordableRecord): void {
-  if (r.status === 'construction' && r.days.constructionStart === null) {
-    throw new AffordableDatasetError(
-      `${r.id}: in construction with no construction start on record`
-    );
-  }
-}
-
 /**
  * spent: the drawn or disbursed dollars of the record's latest MOHCD entry; null where none is
  * printed. stage: the stage the project carrying it is written at; cityCommitted is 0 exactly
@@ -63,7 +54,6 @@ export function affordableInFlight(
   spent: number | null,
   stage: Stage
 ): AffordableInFlight {
-  checkStart(r);
   r.loans.forEach((l) => whole(r, `the ${l.kind} loan`, l.dollars));
   if (spent !== null) whole(r, 'the spent amount', spent);
   if (r.origin === 'own' && (r.loans.length > 0 || r.cityCapital === true)) {
@@ -99,19 +89,24 @@ export function affordableInFlight(
   };
 }
 
-/** The stage of a new `AFF:` project and the day it entered it. */
+/**
+ * The stage of a new `AFF:` project and the day it entered it, from the record's status (D1). In
+ * construction: on its construction start, else on the dataset date (the model's own day, tier 4).
+ * Before construction: whatever start is on record, permitIssued, else entitled, else
+ * preApplication.
+ */
 function stageOf(r: AffordableRecord, asOf: Day): { stage: Stage; day: Day } {
-  checkStart(r);
   const d = r.days;
-  if (d.constructionStart !== null) return { stage: 'construction', day: d.constructionStart };
+  if (r.status === 'construction')
+    return { stage: 'construction', day: d.constructionStart ?? asOf };
   if (d.permitIssued !== null) return { stage: 'permitIssued', day: d.permitIssued };
   if (d.entitled !== null) return { stage: 'entitled', day: d.entitled };
   return { stage: 'preApplication', day: d.acquired ?? asOf };
 }
 
 /**
- * Stage the latest of construction, permitIssued, entitled, else preApplication on acquired or
- * asOf. A record in construction with no construction start fails. `spent` goes to
+ * Staged by `stageOf`: a record in construction at construction, on its start or the dataset
+ * date; else permitIssued, entitled, else preApplication on acquired or asOf. `spent` goes to
  * `affordableInFlight` with the stage written.
  */
 export function affordableProject(

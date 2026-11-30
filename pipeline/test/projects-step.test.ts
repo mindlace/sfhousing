@@ -32,7 +32,11 @@ const AFFORDABLE_PAGES = {
 function deriveMerged() {
   const first = deriveProjects(miniProjectInput());
   const raw = miniAffordableRaw(first.file.projects);
-  const { records } = buildAffordableRecords(raw, { asOf: MINI_ASOF, fixture: true });
+  const { records } = buildAffordableRecords(raw, {
+    asOf: MINI_ASOF,
+    listDay: MINI_ASOF,
+    fixture: true
+  });
   return deriveProjects(miniProjectInput(), {
     affordable: {
       records,

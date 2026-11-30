@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AffordableDatasetError,
   affordableInFlight,
   affordableProject,
   loadsIntoDataset
@@ -112,23 +111,33 @@ describe('affordableInFlight', () => {
     expect(affordableInFlight(r, ASOF, null, PRE).cityCommitted).toBe(9000000);
   });
 
-  it('commits nothing for a preConstruction record with an actual start on record', () => {
-    // The City list still says Pre-Construction; the start on record puts it at construction.
-    const r = rec(6, {
-      days: { ...rec(6).days, constructionStart: 20000 },
-      loans: [{ kind: 'finalGap', day: 19000, dollars: 9000000 }]
+  it('stages a preConstruction record with a start on record by its permit and entitlement days', () => {
+    // The City list says Pre-Construction: a start on record sets no stage.
+    const days = { ...rec(6).days, constructionStart: 20000 };
+    const loans = [{ kind: 'finalGap' as const, day: 19000, dollars: 9000000 }];
+    const permitted = affordableProject(
+      rec(6, { days: { ...days, permitIssued: 19900, entitled: 19800 }, loans }),
+      o
+    );
+    expect(permitted).toMatchObject({ stage: 'permitIssued', history: { permitIssued: 19900 } });
+    expect(permitted.affordable?.cityCommitted).toBe(9000000);
+    expect(affordableProject(rec(6, { days: { ...days, entitled: 19800 } }), o)).toMatchObject({
+      stage: 'entitled',
+      history: { entitled: 19800 }
     });
-    const p = affordableProject(r, o);
-    expect(p).toMatchObject({ stage: 'construction', history: { construction: 20000 } });
-    expect(p.affordable?.cityCommitted).toBe(0);
+    expect(affordableProject(rec(6, { days: { ...days, acquired: 18900 } }), o)).toMatchObject({
+      stage: 'preApplication',
+      history: { preApplication: 18900 }
+    });
+    expect(affordableProject(rec(6, { days }), o).history).toEqual({ preApplication: ASOF });
   });
 
-  it('fails on a record in construction with no construction start, naming the record', () => {
+  it('loads a record in construction with no start at construction on the dataset date', () => {
     const r = rec(6, { status: 'construction' });
-    expect(() => affordableInFlight(r, ASOF, null, 'construction')).toThrow(
-      /AFF:F-6.*construction start/
-    );
-    expect(() => affordableProject(r, o)).toThrow(AffordableDatasetError);
+    expect(affordableInFlight(r, ASOF, null, 'construction').cityCommitted).toBe(0);
+    const p = affordableProject(r, o);
+    expect(p).toMatchObject({ stage: 'construction', history: { construction: ASOF } });
+    expect(Object.keys(p.history)).toEqual(['construction']);
   });
 
   it('commits nothing below zero when more is spent than committed', () => {

@@ -279,24 +279,29 @@ describe('mergeAffordable', () => {
     expect(() => parseProjectsFile(out.file, { asOf: ASOF })).not.toThrow();
   });
 
-  it('commits nothing for a new project a start on record puts at construction', () => {
+  it('stages a new preConstruction project by its days, whatever start is on record', () => {
     const r = rec(6, {
-      days: { ...rec(6).days, constructionStart: 20000 },
+      days: { ...rec(6).days, constructionStart: 20000, entitled: 19800 },
       loans: [{ kind: 'finalGap', day: 19000, dollars: 9000000 }]
     });
     const out = mergeAffordable(emptyFile(ASOF), [r], new Map(), ctx);
     expect(out.file.projects[0]).toMatchObject({
-      stage: 'construction',
-      affordable: { cityCommitted: 0 }
+      stage: 'entitled',
+      history: { entitled: 19800 },
+      affordable: { cityCommitted: 9000000 }
     });
     expect(() => parseProjectsFile(out.file, { asOf: ASOF })).not.toThrow();
   });
 
-  it('fails on a record in construction with no construction start, naming the record', () => {
+  it('loads a record in construction with no start at construction on the dataset date', () => {
     const r = rec(6, { status: 'construction' });
-    expect(() => mergeAffordable(emptyFile(ASOF), [r], new Map(), ctx)).toThrow(
-      /AFF:F-6.*construction start/
-    );
+    const out = mergeAffordable(emptyFile(ASOF), [r], new Map(), ctx);
+    expect(out.file.projects[0]).toMatchObject({
+      stage: 'construction',
+      history: { construction: ASOF },
+      affordable: { cityCommitted: 0 }
+    });
+    expect(() => parseProjectsFile(out.file, { asOf: ASOF })).not.toThrow();
   });
 
   it('fails on a loading record that shares a lot with a remaining phase, naming the record and the phase', () => {

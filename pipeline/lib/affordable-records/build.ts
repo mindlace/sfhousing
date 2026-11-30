@@ -354,11 +354,13 @@ export function buildAffordableRecords(
 
   let loansKept = 0;
   let phaseRecords = 0;
+  let afterListDay = 0;
   const records: AffordableRecord[] = [];
   for (const d of drafts.values()) {
     const filled = fillRecord(d, { ctx, links, projects: raw.projects, byReport });
     loansKept += filled.loansKept;
     if (filled.onPhase) phaseRecords++;
+    afterListDay += filled.afterListDay;
     records.push(filled.record);
   }
 
@@ -398,6 +400,9 @@ export function buildAffordableRecords(
     }
   }
 
+  const noStart = records.filter(
+    (r) => r.status === 'construction' && r.days.constructionStart === null
+  );
   return {
     records,
     report: {
@@ -429,7 +434,13 @@ export function buildAffordableRecords(
       lostBeforeAward: lostBeforeAward(records),
       phaseRecords,
       workbookBefore2018,
-      workbookNoConstruction
+      workbookNoConstruction,
+      listDay: ctx.listDay,
+      afterListDay,
+      noStartDay: {
+        records: noStart.length,
+        homes: noStart.reduce((n, r) => n + r.homes, 0)
+      }
     }
   };
 }
@@ -470,12 +481,29 @@ function fillRecord(
     projects: readonly InFlightProject[];
     byReport: (a: MohcdReportEntry, b: MohcdReportEntry) => number;
   }
-): { record: AffordableRecord; loansKept: number; onPhase: boolean } {
+): { record: AffordableRecord; loansKept: number; onPhase: boolean; afterListDay: number } {
   const quality: string[] = [];
   const actual = (day: Day | null, what: string): Day | null => {
     if (day === null || day <= o.ctx.asOf) return day;
     quality.push(`${what} ${isoOf(day)} is after the dataset date: an estimate, left out`);
     return null;
+  };
+  // A day of either City list is kept on or before both the list's date and the dataset date;
+  // one after the list's date alone is counted.
+  let afterListDay = 0;
+  const listed = (day: Day | null, what: string): Day | null => {
+    if (day === null || day > o.ctx.asOf) return actual(day, what);
+    if (day <= o.ctx.listDay) return day;
+    afterListDay++;
+    quality.push(
+      `${what} ${isoOf(day)} is after the City list's date ${isoOf(o.ctx.listDay)}: an estimate, left out`
+    );
+    return null;
+  };
+  const notStarted = (what: string, day: Day): void => {
+    quality.push(
+      `${what} ${isoOf(day)} is printed for a project not yet in construction: an estimate, left out`
+    );
   };
   const entries = [...d.mohcd].sort(o.byReport);
   const latest = entries.at(-1) ?? null;
@@ -526,14 +554,28 @@ function fillRecord(
     .filter((x): x is Day => x !== null);
   const placedInService = serviceDays.length
     ? Math.max(...serviceDays)
-    : actual(d.portfolio?.completed ?? null, 'portfolio completion date');
-  let constructionStart = actual(city?.days.constructionStart ?? null, 'construction start');
+    : listed(d.portfolio?.completed ?? null, 'portfolio completion date');
+  // The City's start column is an actual day only on a row in construction; a MOHCD report's only
+  // where that report gives the project in construction or complete.
+  let constructionStart: Day | null = null;
+  const printedStart = city?.days.constructionStart ?? null;
+  if (printedStart !== null && city!.status !== 'construction') {
+    notStarted('construction start', printedStart);
+  } else {
+    constructionStart = listed(printedStart, 'construction start');
+  }
+  let reportStart: string | null = null;
   for (const e of [...entries].reverse()) {
     if (constructionStart !== null) break;
-    constructionStart = actual(
-      dayOf(e.constructionStart),
-      `construction start (report ${e.report}, page ${e.page})`
-    );
+    const start = dayOf(e.constructionStart);
+    if (start === null) continue;
+    const what = `construction start (report ${e.report}, page ${e.page})`;
+    if (e.stage === 'preConstruction') {
+      notStarted(what, start);
+      continue;
+    }
+    constructionStart = actual(start, what);
+    if (constructionStart !== null) reportStart = what;
   }
   if (constructionStart === null && inFlight?.history.construction !== undefined) {
     constructionStart = actual(
@@ -542,9 +584,9 @@ function fillRecord(
     );
   }
   const days = {
-    acquired: actual(city?.days.acquired ?? null, 'acquisition date'),
-    entitled: actual(city?.days.entitled ?? null, 'entitlement date'),
-    permitIssued: actual(city?.days.permitIssued ?? null, 'permit date'),
+    acquired: listed(city?.days.acquired ?? null, 'acquisition date'),
+    entitled: listed(city?.days.entitled ?? null, 'entitlement date'),
+    permitIssued: listed(city?.days.permitIssued ?? null, 'permit date'),
     constructionStart,
     placedInService
   };
@@ -556,6 +598,13 @@ function fillRecord(
       : constructionStart !== null
         ? 'construction'
         : 'preConstruction';
+  if (city?.status === 'preConstruction' && reportStart !== null) {
+    quality.push(`${reportStart} kept; the City's list gives the project as before construction`);
+  }
+  // D1 enters such a record at construction on the dataset date.
+  if (status === 'construction' && constructionStart === null) {
+    quality.push('in construction with no construction start on record');
+  }
 
   let homes =
     city?.homes ??
@@ -743,6 +792,7 @@ function fillRecord(
       quality
     },
     loansKept,
-    onPhase
+    onPhase,
+    afterListDay
   };
 }
