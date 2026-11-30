@@ -571,6 +571,15 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     }
     const buildCtx: BuildCtx = { asOf, listDay: input.listDay, fixture };
     const built = buildAffordableRecords(input.affordableRaw, buildCtx);
+    // The fit, the site draw and the funding record's fields read new construction only: every
+    // other record is set aside here, once, and counted in the fit's report section. The records'
+    // own section prints the builder's report, over every record.
+    const records = built.records.filter((r) => r.newConstruction);
+    const setAsideRecords = built.records.filter((r) => !r.newConstruction);
+    const setAside = {
+      records: setAsideRecords.length,
+      homes: setAsideRecords.reduce((n, r) => n + r.homes, 0)
+    };
     const { file, ctcac, accepted } = input.rounds;
     const awards = parseCtcacCsv(ctcac);
     const roundsModel = compileRounds(
@@ -581,7 +590,7 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
       accepted
     );
     const cohort = cohortSpells(p.norm, spells, asOf);
-    const fitted = fitAffordableAndStages(built.records, cohort, file, { asOf, fixture });
+    const fitted = fitAffordableAndStages(records, cohort, file, { asOf, fixture });
     // The site draw: the lots a call admits, through the FZP application the start fit reads.
     const fzp = fzpApplication(
       parcels,
@@ -602,17 +611,17 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
           capFrom(parcels.fzpCap[i]),
           parcels.existingUnits[i]
         ),
-      records: built.records,
+      records,
       call: fitted.model.call
     });
     affordable = {
       ...fitted.model,
-      siteDraw: fitSiteDraw(draw.lots, init.model.terms, { asOf, fixture, records: built.records })
+      siteDraw: fitSiteDraw(draw.lots, init.model.terms, { asOf, fixture, records })
     };
     const fields =
       record === undefined
         ? undefined
-        : fundingRecordFields(built.records, file, input.funding, { asOf, fixture });
+        : fundingRecordFields(records, file, input.funding, { asOf, fixture });
     if (record !== undefined && fields !== undefined) {
       fundingRec = {
         ...record,
@@ -623,7 +632,8 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     }
     affordableFit = {
       buildCtx,
-      records: built.records,
+      records,
+      setAside,
       recordsReport: built.report,
       spells: cohort,
       file,
