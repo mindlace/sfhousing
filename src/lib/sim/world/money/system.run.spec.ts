@@ -16,7 +16,14 @@ import type { SimInput } from '../input/types';
 import { monthFirstDay } from '../months';
 import type { CompileCtx } from '../policy/compile';
 import type { PolicyTimeline } from '../policy/frame';
-import { baselinePolicy, fundPolicy, miniDoc, span, type Months } from '../policy/test/fixtures';
+import {
+  baselinePolicy,
+  fundPolicy,
+  miniDoc,
+  off,
+  span,
+  type Months
+} from '../policy/test/fixtures';
 import { fundedPerYear } from '../rules/city';
 import { staticsOf } from '../statics';
 import { FakeMoney } from '../test/money';
@@ -26,6 +33,7 @@ import {
   BACKING_OWN,
   END_ALIVE,
   FIN_BUILDING,
+  FIN_NONE,
   ORIGIN_PIPELINE,
   ORIGIN_SIM,
   type Due,
@@ -661,5 +669,59 @@ describe('no finance', () => {
     // Nothing is released: no row holds money, so none enters construction by an award.
     expect(rec.events.some((e) => e.kind === 'award' || e.kind === 'round')).toBe(false);
     expect(world.projects.fin.every((f) => f !== FIN_BUILDING)).toBe(true);
+  });
+});
+
+/** `ctx` whose finance has no `rounds` and no `roundSetting`: a dataset from before rounds. */
+function withoutRounds(ctx: CompileCtx): CompileCtx {
+  const finance: Finance = { ...ctx.input.finance! };
+  delete finance.rounds;
+  delete finance.roundSetting;
+  return { ...ctx, input: { ...ctx.input, finance } };
+}
+
+describe('finance with no rounds', () => {
+  it('finance with no rounds runs with no public money', () => {
+    const id = MINI_PROJECTS.permitIssued;
+    const ctx = withoutRounds(
+      moneyCtx({ projects: { [id]: { affordable: { ...miniAffordable()[1] } } } })
+    );
+    const tl = moneyTimeline(miniDoc(), ctx);
+    for (let k = 1; k <= ctx.windowMonths; k++) expect(tl.frameAt(k).finance).toBeNull();
+    const statics = staticsOf(ctx.input);
+    const { world, rec, ledger } = moneyRun(ctx, tl, 1, ctx.windowMonths);
+    const plain = new Recorder();
+    const other = runWorld(statics, tl, 1, ctx.windowMonths, plain);
+    expect(rec.events).toEqual(plain.events);
+    expect(ledger).toEqual([]);
+    const p = world.projects;
+    let row = -1;
+    for (let r = 0; r < p.n; r++) {
+      if (p.origin[r] === ORIGIN_PIPELINE && statics.projects[p.src[r]].id === id) row = r;
+    }
+    expect(row).toBeGreaterThanOrEqual(0);
+    expect(p.fin[row]).toBe(FIN_NONE);
+    const ends = (events: Ev[]) => events.filter((e) => e.row === row && e.kind === 'end');
+    expect(ends(rec.events)).toEqual(ends(plain.events));
+    expect(p.endKind[row]).toBe(other.projects.endKind[row]);
+    expect(p.entered.slice(row * STAGES, (row + 1) * STAGES)).toEqual(
+      other.projects.entered.slice(row * STAGES, (row + 1) * STAGES)
+    );
+  });
+
+  it('a published money document on a dataset without rounds still runs', () => {
+    const ctx = withoutRounds(SCALED);
+    const { pool, programme } = addedCity();
+    const other: Pool = { ...pool, id: 'u-other', label: 'Another added pool' };
+    const grant: Programme = { ...programme, id: 'u-other-grant', pool: other.id };
+    const entries = ['city-general', 'city-bond'].map((pool) => ({ pool, from: ASOF, scale: 2 }));
+    const doc = miniDoc(
+      onMini(fundPolicy('more', pool.id, pool, [programme])),
+      onMini(baselinePolicy('double', entries)),
+      off(onMini(fundPolicy('other', other.id, other, [grant])))
+    );
+    const tl = moneyTimeline(doc, ctx);
+    for (let k = 1; k <= 60; k++) expect(tl.frameAt(k).finance).toBeNull();
+    expect(() => moneyRun(ctx, tl, 1, 60)).not.toThrow();
   });
 });

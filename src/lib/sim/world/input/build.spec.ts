@@ -336,18 +336,9 @@ describe('buildSimInput', () => {
     };
     const input = buildSimInput(files);
     expect(input.finance!.rosterHomes).toBe(9421);
-    // It reaches the money frames the engine reads.
-    const track = createMoneyTrack(DEFAULT_POLICY4, input);
-    expect(
-      track.month(1, moneyLeversOf(inForceAt(DEFAULT_POLICY4, input.asOf)))!.frame.rosterHomes
-    ).toBe(9421);
     files.calibration = { ...files.calibration, baselineFunding: miniFunding() };
     const none = buildSimInput(files);
     expect('rosterHomes' in none.finance!).toBe(false);
-    const noTrack = createMoneyTrack(DEFAULT_POLICY4, none);
-    expect(
-      'rosterHomes' in noTrack.month(1, moneyLeversOf(inForceAt(DEFAULT_POLICY4, none.asOf)))!.frame
-    ).toBe(false);
   });
 
   it('under rounds the track runs on a calibration with a baseline market programme', () => {

@@ -412,7 +412,10 @@ function roundParts(
 }
 
 export interface MoneyTrack {
-  /** Call for m = 1, 2, … in order; null when `input.finance` is undefined (frames then have `finance: null`). */
+  /**
+   * Call for m = 1, 2, … in order; null when `input.finance` or its `rounds` is undefined (frames
+   * then have `finance: null`: a dataset without rounds runs with no public money).
+   */
   month(m: number, levers: FinanceLevers): { frame: FinanceFrame; key: string } | null;
 }
 
@@ -428,7 +431,7 @@ export function createMoneyTrack(
 ): MoneyTrack {
   const base = input.finance;
   const asOf = input.asOf;
-  if (base === undefined) return { month: () => null };
+  if (base === undefined || base.rounds === undefined) return { month: () => null };
 
   const order = moneyOrder(doc, base);
   const poolAt = new Map(order.pools.map((id, q) => [id, q]));
