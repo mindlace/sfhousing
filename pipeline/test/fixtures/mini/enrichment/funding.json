@@ -250,8 +250,7 @@
   "state": {
     "id": "state",
     "label": "State of California: housing programmes",
-    "lapse": "yearly",
-    "method": "Fixture: invented state group (tier 4), not a transcription. The streams are tried in the order state-ahsc, state-prop-1-2026 (tier 4); each pool's money lapses at its yearly arrival (tier 2).",
+    "method": "Fixture: invented state group (tier 4), not a transcription. The streams are tried in the order state-ahsc, state-prop-1-2026 (tier 4); each pool's money arrives yearly (tier 2).",
     "cites": [
       {
         "label": "Fixture: invented state group (tier 4)",
@@ -439,7 +438,6 @@
     "id": "federal-tax-credits",
     "label": "Federal: low-income housing tax credits",
     "dollarsPerYear": 11077700,
-    "lapse": "yearly",
     "tier": 2,
     "method": "The fixture level is the mean of 25 homes a year over 2024 and 2025 times $443,108; invented (tier 4).",
     "cite": {

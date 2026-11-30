@@ -150,9 +150,7 @@ describe('baselineFunding on the live file', () => {
       label: '',
       inflows: [{ kind: 'yearly', from: day('2026-11-10'), to: null, dollarsPerYear: 323_025_732 }],
       debt: null,
-      leverage: 1,
-      lapse: 'yearly',
-      holdYears: 1.7289
+      leverage: 1
     });
     const trust = poolOf(bf.pools, 'city-housing-trust-fund');
     expect(shape(trust)).toEqual({
@@ -219,11 +217,7 @@ describe('baselineFunding on the live file', () => {
     expect(bf.pools.filter((p) => p.debt !== null).map((p) => p.id)).toEqual(['city-debt']);
     expect(bf.pools.every((p) => p.leverage === 1)).toBe(true);
     for (const p of bf.pools) {
-      expect(Object.keys(p)).toEqual(
-        p.id === 'federal-tax-credits' || p.kind === 'state'
-          ? ['id', 'kind', 'label', 'inflows', 'debt', 'leverage', 'lapse', 'holdYears']
-          : ['id', 'kind', 'label', 'inflows', 'debt', 'leverage']
-      );
+      expect(Object.keys(p)).toEqual(['id', 'kind', 'label', 'inflows', 'debt', 'leverage']);
     }
   });
 
@@ -374,18 +368,12 @@ describe('baselineFunding on the live file', () => {
     const state = bf.provenance[8];
     const ahsc = live.state.streams[0];
     expect(state.tier).toBe(2);
-    expect(state.label).toBe(
-      `${ahsc.label}: $66.0 million a year, at most 1.3 years held (no end)`
-    );
+    expect(state.label).toBe(`${ahsc.label}: $66.0 million a year (no end)`);
     expect(state.method.startsWith(ahsc.method)).toBe(true);
     expect(state.method).toContain('The first inflow is on 2026-11-10');
     expect(state.method).toContain(boundSentence(ahsc.bound, bf.pools[8].inflows, AS_OF, TODAY));
-    expect(state.method).toContain('then yearly on that date. On each arrival date it keeps');
-    expect(
-      state.method.endsWith(
-        "the model's stand-in for statewide rounds, which it does not yet model."
-      )
-    ).toBe(true);
+    expect(state.method).toContain('then yearly on that date.');
+    expect(state.method).not.toContain('holdYears');
     expect(state.sources[state.sources.length - 1]).toEqual({
       label: `${ahsc.bound.cite.label}, ${ahsc.bound.cite.page}`,
       url: ahsc.bound.cite.url
@@ -393,7 +381,7 @@ describe('baselineFunding on the live file', () => {
     const federal = bf.provenance[12];
     expect(federal.tier).toBe(2);
     expect(federal.label).toBe(
-      'Federal: low-income housing tax credits: $323.0 million a year, at most 1.7 years held (no end)'
+      'Federal: low-income housing tax credits: $323.0 million a year (no end)'
     );
     expect(federal.label).not.toContain('uncapped');
     const award =
@@ -402,12 +390,8 @@ describe('baselineFunding on the live file', () => {
     const fedSentence = boundSentence(live.federal.bound, bf.pools[12].inflows, AS_OF, TODAY);
     expect(federal.method.startsWith(`${live.federal.method} ${award} Share: `)).toBe(true);
     expect(federal.method).toContain(` ${fedSentence} The first inflow is on `);
-    expect(federal.method).toContain(' FY2024-25 dollars, not adjusted. On each arrival date ');
-    expect(
-      federal.method.endsWith(
-        "the model's stand-in for statewide rounds, which it does not yet model."
-      )
-    ).toBe(true);
+    expect(federal.method.endsWith(' FY2024-25 dollars, not adjusted.')).toBe(true);
+    expect(federal.method).not.toContain('holdYears');
     expect(federal.method).not.toContain('evidence digest');
     expect(federal.sources).toEqual([
       {
@@ -696,7 +680,7 @@ describe('baselineFunding in a fixture build', () => {
       )
     ).toBe(true);
     expect(federal.label).toBe(
-      'Fixture (tier 4): Federal: low-income housing tax credits: $11.1 million a year, at most 1.2 years held (no end)'
+      'Fixture (tier 4): Federal: low-income housing tax credits: $11.1 million a year (no end)'
     );
   });
 

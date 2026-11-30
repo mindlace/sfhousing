@@ -1,5 +1,5 @@
-// The roster compiled to `baselineFunding.roster` (money-limited §sec-if-f1, §sec-design-p4;
-// ruling conductor-17): the homes and developments of the rows that are not rehabilitation.
+// The roster is no longer compiled into `baselineFunding`: the file's `roster` entry stays a source
+// for the affordable-fit, and the compile writes none (round-records Task 9).
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -20,8 +20,8 @@ const AS_OF = Date.parse('2026-11-27T00:00:00Z') / 86_400_000;
 const liveDates = () => fundingDatesOf(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')));
 const SMALL = resolve(__dirname, '../../../src/lib/timelapse/fixtures/calibration-small.json');
 
-describe('the roster compiled', () => {
-  it('the live roster compiles to 9,421 homes in 38 developments, dated 2025-07-01, tier 1', () => {
+describe('the roster is not compiled', () => {
+  it('the live compile writes no roster', () => {
     const bf = baselineFunding(
       load(LIVE_PATH),
       MOHCD_RAW,
@@ -29,39 +29,28 @@ describe('the roster compiled', () => {
       LIVE_CAL,
       liveDates()
     ).baselineFunding;
-    expect(bf.roster).toBeDefined();
-    const r = bf.roster!;
-    expect([r.homes, r.developments, r.asOf]).toEqual([9421, 38, '2025-07-01']);
-    expect(r.provenance.tier).toBe(1);
-    expect(r.provenance.n).toBe(6);
-    expect(r.provenance.label).toBe('City roster: 9,421 homes in 38 developments (July 2025)');
-    expect(r.provenance.sources[0].url).toBe(
-      'https://sfplanning.org/sites/default/files/documents/citywide/AHSAS-final-report-2025.pdf'
-    );
-    expect(Object.keys(bf)).toEqual(['pools', 'programmes', 'provenance', 'check', 'roster']);
+    expect('roster' in bf).toBe(false);
+    expect(Object.keys(bf)).toEqual(['pools', 'programmes', 'provenance', 'check']);
   });
 
-  it('no roster table, no roster key; the provenance is unchanged', () => {
+  it('a roster table or none, the compile and its provenance are the same', () => {
     const f = load(LIVE_PATH);
+    expect(f.roster).toBeDefined();
     const without = { ...f };
     delete without.roster;
     const a = baselineFunding(f, MOHCD_RAW, AS_OF, LIVE_CAL, liveDates()).baselineFunding;
     const b = baselineFunding(without, MOHCD_RAW, AS_OF, LIVE_CAL, liveDates()).baselineFunding;
-    expect('roster' in b).toBe(false);
-    expect(b.provenance).toEqual(a.provenance);
+    expect(b).toEqual(a);
   });
 
-  it('the mini build compiles a roster without its rehabilitation rows, marked tier 4', () => {
+  it('the mini build writes no roster', () => {
     const f = load(MINI_PATH);
+    expect(f.roster).toBeDefined();
     const bf = baselineFunding(f, MOHCD_RAW, AS_OF, FIXTURE_CAL).baselineFunding;
-    const kept = f.roster!.rows.filter((x) => !x.rehabilitation);
-    expect(bf.roster!.homes).toBe(kept.reduce((a, x) => a + x.homes, 0));
-    expect(bf.roster!.developments).toBe(kept.reduce((a, x) => a + x.developments, 0));
-    expect(bf.roster!.provenance.tier).toBe(4);
-    expect(bf.roster!.provenance.label.startsWith('Fixture')).toBe(true);
+    expect('roster' in bf).toBe(false);
   });
 
-  it('a calibration with the compiled roster parses; one without parses and has no roster', () => {
+  it('a calibration with the compiled baseline parses and has no roster', () => {
     const bf = baselineFunding(
       load(LIVE_PATH),
       MOHCD_RAW,
@@ -70,11 +59,7 @@ describe('the roster compiled', () => {
       liveDates()
     ).baselineFunding;
     const cal = raw(SMALL) as unknown as Calibration;
-    const withRoster = parseCalibration(structuredClone({ ...cal, baselineFunding: bf }));
-    expect(withRoster.baselineFunding!.roster!.homes).toBe(9421);
-    const { roster: _drop, ...rest } = bf;
-    void _drop;
-    const without = parseCalibration(structuredClone({ ...cal, baselineFunding: rest }));
-    expect(without.baselineFunding!.roster).toBeUndefined();
+    const parsed = parseCalibration(structuredClone({ ...cal, baselineFunding: bf }));
+    expect(parsed.baselineFunding!.roster).toBeUndefined();
   });
 });
