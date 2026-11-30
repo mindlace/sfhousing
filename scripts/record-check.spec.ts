@@ -1412,6 +1412,45 @@ describe("the world builders' ledger", () => {
   );
 });
 
+/**
+ * The rounds overlay with the City's site call opened to any building size (test values only), so
+ * the City buys sites and its pipeline holds homes.
+ */
+function fixtureWithCityPipeline(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'record-check-pipeline-'));
+  temps.push(dir);
+  cpSync(FIXTURE, dir, { recursive: true });
+  const file = join(dir, 'scenarios/fzp/calibration.json');
+  const cal = withRounds(JSON.parse(readFileSync(file, 'utf8'))) as {
+    affordable: { call: { minHomes: number; maxHomes: number } };
+  };
+  cal.affordable.call = { ...cal.affordable.call, minHomes: 1, maxHomes: 100_000 };
+  writeFileSync(file, JSON.stringify(cal));
+  return dir;
+}
+
+describe("the world builders' City pipeline", () => {
+  it(
+    "reads the City's pipeline series the host's view gives, not zeros",
+    async () => {
+      const dir = fixtureWithCityPipeline();
+      const w = await openWorlds(dir);
+      const engine = await openEngine({ dir });
+      try {
+        const r = w.run(DEFAULT_POLICY4, { series: true, money: true });
+        const view = await engine.view(DEFAULT_POLICY4);
+        expect(r.money!.pipeline).toHaveLength(r.rows.length);
+        expect(r.money!.pipeline).toEqual(view.pipelineMoney);
+        // Not vacuous: the City's pipeline holds homes.
+        expect(Math.max(...r.money!.pipeline)).toBeGreaterThan(0);
+      } finally {
+        await engine.close();
+      }
+    },
+    FILL_HOOK_MS
+  );
+});
+
 describe("the world builders' events", () => {
   it(
     'events are collected only when asked',
