@@ -1,0 +1,307 @@
+/**
+ * The "1) Financing Updates" table of MOHCD's 109.3 reports of CY2023 Q4 to CY2024 Q4, read from
+ * `pdftotext -layout` text by column position: one draft entry per project row, with its page.
+ *
+ * Columns are found from the header's labels (Status, Name, Number, Street, # Units, Dist.,
+ * Source, the loan committee approval, three amount / per-unit / date groups, the State applied
+ * and awarded columns, the TCAC/CDLAC amount and status, the TCO and the summary). A text run is
+ * put in the column whose label centre is nearest its own centre. A row is the line holding its
+ * homes and district, with the lines around it up to the longest blank run before the next row.
+ *
+ * The loan amounts are given raw (`printedLoans`): their column, the type printed over the first
+ * (the others print none), dollars, per-unit text and date text. Which loan kind each is, and
+ * whether an amount takes in an earlier loan, is decided in the transcription, not here.
+ *
+ * CLI: npx tsx pipeline/lib/affordable-records/report-table.ts <report.txt> <report id>
+ * Prints the drafts as JSON. Exit 2 on bad arguments.
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { MohcdReportEntry } from '../../enrichment/mohcd-reports-schema';
+
+export interface PrintedLoan {
+  /** 1 to 3, left to right. */
+  column: number;
+  /** The "Most Recent Loan Committee Approval" type over column 1; null on the others. */
+  type: string | null;
+  dollars: number;
+  perUnit: string | null;
+  printed: string;
+  /** The first of the latest month printed, YYYY-MM-DD; null when none reads. */
+  day: string | null;
+}
+
+export type FinancingRow = Partial<MohcdReportEntry> & {
+  printedLoans: PrintedLoan[];
+  /** Every column's text as printed, by column name. */
+  printed: Record<string, string>;
+};
+
+interface Run {
+  start: number;
+  end: number;
+  text: string;
+}
+
+const MONTHS: Record<string, number> = {
+  jan: 1,
+  feb: 2,
+  mar: 3,
+  apr: 4,
+  may: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  sep: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12
+};
+
+/** The first of the latest month printed ("Jan. 2019 (amended Mar. 2021)" gives 2021-03-01). */
+export function latestMonthDay(text: string): string | null {
+  let best: number | null = null;
+  for (const m of text.matchAll(/\b([A-Za-z]{3,9})\.?\s+(\d{4})\b/g)) {
+    const month = MONTHS[m[1].slice(0, 3).toLowerCase()];
+    if (!month) continue;
+    const key = Number(m[2]) * 100 + month;
+    if (best === null || key > best) best = key;
+  }
+  for (const m of text.matchAll(/\b(\d{1,2})\/\d{1,2}\/(\d{4})\b/g)) {
+    const key = Number(m[2]) * 100 + Number(m[1]);
+    if (best === null || key > best) best = key;
+  }
+  if (best === null) return null;
+  const y = Math.floor(best / 100);
+  const mo = best % 100;
+  return `${y}-${String(mo).padStart(2, '0')}-01`;
+}
+
+const AMOUNT = /^\$?\d{1,3}(?:,\d{3})+$/;
+
+/** Runs of text apart by two spaces; a run joining an amount and a word at one space is split. */
+function runs(line: string): Run[] {
+  const out: Run[] = [];
+  for (const m of line.matchAll(/\S+(?: \S+)*/g)) {
+    const words = [...m[0].matchAll(/\S+/g)].map((w) => ({
+      start: m.index + w.index,
+      text: w[0]
+    }));
+    let cur: { start: number; text: string } | null = null;
+    let prev = '';
+    for (const w of words) {
+      const cut =
+        cur !== null &&
+        ((AMOUNT.test(prev) && /^[A-Za-z]/.test(w.text)) ||
+          (/[A-Za-z)]$/.test(prev) && AMOUNT.test(w.text)));
+      if (cur === null || cut) {
+        if (cur) out.push({ start: cur.start, end: cur.start + cur.text.length, text: cur.text });
+        cur = { start: w.start, text: w.text };
+      } else {
+        cur.text = line.slice(cur.start, w.start + w.text.length);
+      }
+      prev = w.text;
+    }
+    if (cur) out.push({ start: cur.start, end: cur.start + cur.text.length, text: cur.text });
+  }
+  return out;
+}
+
+const centre = (r: Run): number => (r.start + r.end) / 2;
+const overlaps = (a: Run, b: Run): boolean => a.start < b.end && b.start < a.end;
+
+/** The header's columns, each a name and a centre, left to right. */
+function columnsOf(header: string[]): { name: string; at: number }[] {
+  const all = header.flatMap(runs);
+  const has = (re: RegExp) => all.filter((r) => re.test(r.text));
+  const numbers = has(/^Number$/);
+  const applied = has(/^Applied For$/);
+  const awardedLabels = has(/^Awarded$/);
+  const tco = has(/^Actual TCO$/);
+  const awarded = awardedLabels.filter((r) => !tco.some((t) => overlaps(r, t)));
+  const found: { kind: string; at: number }[] = [];
+  const add = (kind: string, rs: Run[]) => rs.forEach((r) => found.push({ kind, at: centre(r) }));
+  add('status', has(/^Status$/));
+  add('name', has(/^Name$/));
+  add('streetNumber', numbers);
+  add(
+    'street',
+    has(/^Street$/).filter((r) => !numbers.some((n) => overlaps(r, n)))
+  );
+  add('units', has(/^# Units$/));
+  add('district', has(/^Dist\.$/));
+  add('procurement', has(/^Source$/));
+  add('loanType', has(/^(Approval|Committee Approval)$/));
+  add('perUnit', has(/^Subsidy Amt\.$/));
+  add('loanDate', has(/^(Date|LC Approval Date)$/));
+  add(
+    'amount',
+    has(/^Amount$/).filter((r) => ![...applied, ...awarded].some((a) => overlaps(r, a)))
+  );
+  add('appliedAmount', applied);
+  add('awardedAmount', awarded);
+  add('type', has(/^Type$/));
+  add('tco', tco);
+  add('summary', has(/^Summary \/ Causes of Delay$/));
+  found.sort((a, b) => a.at - b.at);
+  const seen: Record<string, number> = {};
+  const named = (kind: string, n: number): string => {
+    switch (kind) {
+      case 'status':
+        return ['status', 'appliedStatus', 'tcacStatus'][n] ?? `status${n}`;
+      case 'amount':
+        return n < 3 ? `loanAmount${n + 1}` : 'tcacAmount';
+      case 'type':
+        return n < 2 ? `appliedType${n + 1}` : `awardedType${n - 1}`;
+      case 'perUnit':
+      case 'loanDate':
+      case 'appliedAmount':
+      case 'awardedAmount':
+        return `${kind}${n + 1}`;
+      default:
+        return kind;
+    }
+  };
+  return found.map((f) => {
+    const n = seen[f.kind] ?? 0;
+    seen[f.kind] = n + 1;
+    return { name: named(f.kind, n), at: f.at };
+  });
+}
+
+function columnOf(cols: { name: string; at: number }[], r: Run): string {
+  const c = centre(r);
+  let best = cols[0];
+  for (const col of cols) if (Math.abs(col.at - c) < Math.abs(best.at - c)) best = col;
+  return best.name;
+}
+
+const clean = (s: string): string => s.replace(/\s+/g, ' ').trim();
+const dollarsOf = (s: string | undefined): number | null =>
+  s && AMOUNT.test(s.trim()) ? Number(s.replace(/[$,]/g, '')) : null;
+
+function stageOf(status: string): MohcdReportEntry['stage'] {
+  if (/COMPLETE/i.test(status)) return 'complete';
+  if (/CONSTRUCTION/i.test(status)) return 'construction';
+  return 'preConstruction';
+}
+
+function pageRows(page: string, pageNo: number, report: string): FinancingRow[] {
+  const all = page.split('\n');
+  // The unit totals printed under the last row end the table.
+  const end = all.findIndex((l) => /\bTOTAL UNITS\b/.test(l));
+  const lines = (end < 0 ? all : all.slice(0, end)).map((l) =>
+    /^\s*Page \d+ of \d+\s*$/.test(l) ? '' : l
+  );
+  const statusLine = lines.findIndex((l) => /^\s*Status\s{2,}Name\b/.test(l));
+  if (statusLine < 0) return [];
+  // The header: from the group-heading line above "Status ... Name" to the last label line.
+  let top = statusLine;
+  while (
+    top > 0 &&
+    lines[top - 1].trim() !== '' &&
+    !/Financing Updates|^Q\d|^\w+ \d/.test(lines[top - 1])
+  )
+    top--;
+  let bottom = statusLine;
+  while (
+    bottom + 1 < lines.length &&
+    lines[bottom + 1].trim() !== '' &&
+    !/^\s*(COMPLETE|CONSTRUCTION|PRE)/i.test(lines[bottom + 1])
+  )
+    bottom++;
+  const cols = columnsOf(lines.slice(top, bottom + 1));
+  const body = lines.slice(bottom + 1).map((l) => {
+    const cells: Record<string, string[]> = {};
+    for (const r of runs(l)) (cells[columnOf(cols, r)] ??= []).push(r.text);
+    return cells;
+  });
+  const anchors = body
+    .map((c, i) => ({ c, i }))
+    .filter(
+      ({ c }) =>
+        c.units?.length === 1 &&
+        /^(\d+|N\/A)$/.test(c.units[0]) &&
+        c.district?.length === 1 &&
+        /^(\d+|Var\.)$/.test(c.district[0])
+    )
+    .map(({ i }) => i);
+  const blank = (i: number) => Object.keys(body[i]).length === 0;
+  const cutBetween = (a: number, b: number): number => {
+    // The start of the longest blank run between two anchors; its middle when the run is long.
+    let best = Math.floor((a + b) / 2) + 1;
+    let bestLen = -1;
+    for (let i = a + 1; i < b;) {
+      if (!blank(i)) {
+        i++;
+        continue;
+      }
+      let j = i;
+      while (j < b && blank(j)) j++;
+      if (j - i > bestLen) {
+        bestLen = j - i;
+        best = i + Math.ceil((j - i) / 2);
+      }
+      i = j;
+    }
+    return best;
+  };
+  const rows: FinancingRow[] = [];
+  anchors.forEach((a, k) => {
+    const from = k === 0 ? 0 : cutBetween(anchors[k - 1], a);
+    const to = k + 1 < anchors.length ? cutBetween(a, anchors[k + 1]) : body.length;
+    const cells: Record<string, string[]> = {};
+    for (let i = from; i < to; i++) {
+      for (const [name, texts] of Object.entries(body[i])) (cells[name] ??= []).push(...texts);
+    }
+    const printed: Record<string, string> = {};
+    for (const [name, texts] of Object.entries(cells)) printed[name] = clean(texts.join(' '));
+    const loans: PrintedLoan[] = [];
+    for (const n of [1, 2, 3]) {
+      const dollars = dollarsOf(printed[`loanAmount${n}`]);
+      if (dollars === null) continue;
+      const date = printed[`loanDate${n}`] ?? '';
+      loans.push({
+        column: n,
+        type: n === 1 ? (printed.loanType ?? null) : null,
+        dollars,
+        perUnit: printed[`perUnit${n}`] ?? null,
+        printed: date,
+        day: latestMonthDay(date)
+      });
+    }
+    const status = printed.status ?? '';
+    const tcac = [printed.tcacAmount, printed.tcacStatus].filter((x) => x).join(' ');
+    rows.push({
+      report,
+      page: pageNo,
+      project: printed.name ?? '',
+      address: [printed.streetNumber, printed.street].filter((x) => x).join(' ') || null,
+      homes: /^\d+$/.test(printed.units ?? '') ? Number(printed.units) : null,
+      status,
+      stage: stageOf(status),
+      procurement: printed.procurement ?? null,
+      bondStatus: tcac || null,
+      printedLoans: loans,
+      printed
+    });
+  });
+  return rows;
+}
+
+/** The "1) Financing Updates" table of the CY2022 Q4 to CY2024 layout, read by column position
+ *  from pdftotext -layout text, one draft entry per project row with its page. CLI prints JSON. */
+export function financingRows(layoutText: string, report: string): FinancingRow[] {
+  return layoutText
+    .split('\f')
+    .flatMap((page, i) => (/Financing Updates/.test(page) ? pageRows(page, i + 1, report) : []));
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const [file, report] = process.argv.slice(2);
+  if (!file || !report) {
+    console.error('usage: report-table.ts <report.txt> <report id>');
+    process.exit(2);
+  }
+  console.log(JSON.stringify(financingRows(readFileSync(file, 'utf8'), report), null, 2));
+}
