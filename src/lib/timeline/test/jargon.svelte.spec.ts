@@ -4,7 +4,7 @@ import { expectNoMoneyJargon } from './jargon';
 function box(html: string): HTMLElement {
   const el = document.createElement('div');
   el.innerHTML = html;
-  document.body.append(el);
+  document.body.appendChild(el);
   return el;
 }
 
