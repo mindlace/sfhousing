@@ -102,7 +102,6 @@ const C = () => stream('C', 3_000_000, [row('C1', 3_000_000, 20)]);
 const synthetic = (streams: StateStream[] = [A(), B(), C()]): StateGroup => ({
   id: 'state',
   label: 'State',
-  lapse: 'yearly',
   method: 'Synthetic group.',
   cites: [CITE],
   streams,
@@ -134,7 +133,7 @@ describe('streamAwardsPerHome and the stream pools', () => {
     const bf = out.baselineFunding;
     const pool = poolOf(bf.pools, 'A');
     expect(pool).toMatchObject({ id: 'A', kind: 'state', debt: null, leverage: 1 });
-    expect(pool.lapse).toBe('yearly');
+    expect('lapse' in pool).toBe(false);
     const prog = bf.programmes.find((p) => p.id === 'baseline-A');
     expect(prog?.pool).toBe('A');
     expect(prog?.instrument).toEqual({ kind: 'grant', share: 0.116073 });
@@ -192,7 +191,7 @@ describe('the live streams', () => {
 
   it('the scheduled stream pays its runs and its closing run of 0 lapses what it holds', () => {
     const pool = poolOf(out().baselineFunding.pools, 'state-prop-1-2026');
-    expect(pool.lapse).toBe('yearly');
+    expect('lapse' in pool).toBe(false);
     expect(pool.kind).toBe('state');
     expect(pool.inflows).toEqual([
       ...[2028, 2029, 2030, 2031, 2032].map((y) => ({
@@ -209,7 +208,7 @@ describe('the live streams', () => {
 
   it('the General Fund stream pays one run and lapses on its closing run', () => {
     const pool = poolOf(out().baselineFunding.pools, 'state-mhp-general-fund-2026');
-    expect(pool.lapse).toBe('yearly');
+    expect('lapse' in pool).toBe(false);
     expect(pool.inflows).toEqual([
       {
         kind: 'yearly',
@@ -226,7 +225,7 @@ describe('the live streams', () => {
     expect(pool.inflows).toEqual([
       { kind: 'yearly', from: day('2027-07-01'), to: null, dollarsPerYear: 65_964_133 }
     ]);
-    expect(pool.lapse).toBe('yearly');
+    expect('lapse' in pool).toBe(false);
   });
 
   it('a run ended before the dataset date pays nothing; none left means no programme', () => {
@@ -369,14 +368,12 @@ describe('the provenance of the streams and the group', () => {
       for (const r of s.awards) expect(p.sources.some((x) => x.url === r.cite.url)).toBe(true);
     }
     const label = (id: string) => bf.provenance[bf.pools.findIndex((p) => p.id === id)].label;
-    expect(label('state-ahsc')).toBe(
-      `${f.state.streams[0].label}: $66.0 million a year, at most 1.3 years held (no end)`
-    );
+    expect(label('state-ahsc')).toBe(`${f.state.streams[0].label}: $66.0 million a year (no end)`);
     expect(label('state-prop-1-2026')).toBe(
-      `${f.state.streams[1].label}: dated, 5 runs of $80,773,858, at most 1.7 years held (ends 2032-07-01)`
+      `${f.state.streams[1].label}: dated, 5 runs of $80,773,858 (ends 2032-07-01)`
     );
     expect(label('state-mhp-general-fund-2026')).toBe(
-      `${f.state.streams[2].label}: dated, 1 run of $12,401,263, at most 1.7 years held (ends 2028-07-01)`
+      `${f.state.streams[2].label}: dated, 1 run of $12,401,263 (ends 2028-07-01)`
     );
   });
 

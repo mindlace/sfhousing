@@ -11,6 +11,7 @@ import type { Day } from '../../../src/lib/timelapse/time';
 import type { Pool, RoundsModel } from '../../../src/lib/timelapse/types';
 import type { RoundsFile } from '../../enrichment/rounds-schema';
 import type { CtcacAward } from '../../sources/ctcac';
+import { stateApplicationOf } from '../../lib/fzp-cal/rounds';
 import { miniRoundsFile } from '../fixtures/affordable-mini';
 
 /** 2026-10-10. */
@@ -90,4 +91,37 @@ export function miniCalibrationWith(rounds: RoundsModel): unknown {
     check: structuredClone(baselineFixture().baselineFunding.check)
   };
   return c;
+}
+
+/**
+ * The transcription rows of `base` whose bond row is awarded or undecided, with a row (no state
+ * award) for each awarded bond row from 2021 that has none: a transcription the cross-check
+ * accepts for a file whose rounds a test has rewritten. An empty base stays empty.
+ */
+export function agreeingCtcac(
+  file: RoundsFile,
+  base: readonly CtcacAward[] = MINI_CTCAC
+): CtcacAward[] {
+  if (base.length === 0) return [];
+  const bond = file.programmes.find((p) => p.id === 'federal-tax-credits')!;
+  const out = base.filter(
+    (a) =>
+      a.credit !== '4%' ||
+      bond.rounds.some((r) =>
+        r.sanFrancisco.some(
+          (row) =>
+            stateApplicationOf(row.application) === stateApplicationOf(a.application) &&
+            row.awarded !== false
+        )
+      )
+  );
+  for (const r of bond.rounds) {
+    for (const row of r.sanFrancisco) {
+      const year = /^CA-(\d{4})-/.exec(row.application)?.[1];
+      if (row.awarded !== true || year === undefined || Number(year) < 2021) continue;
+      if (out.some((a) => a.application === row.application)) continue;
+      out.push(ctcacRow(row.application, Number(year), 0));
+    }
+  }
+  return out;
 }

@@ -93,11 +93,12 @@ export interface RoundsFile {
         <li>A stream applied for in another's rounds names it in <code>rides</code> and has no rounds of its own in the file.</li>
         <li>The missing award lists (bonds 2023 round 2, 2024 round 1, 2026 round 3) are fetched; a round still without one stays undecided.</li>
         <li>An application and its award are tied by the State's application number, never by name. Where a list prints no number, a row's <code>application</code> is the round's id, <code>#</code>, and the row's place among the list's San Francisco rows as printed.</li>
-        <li>A row is awarded when the State's list awards it, an award the sponsor declined among them: the odds count the round's decision. Every other status on a held list is not awarded.</li>
+        <li>A row is awarded when the State's list awards it, an award the sponsor declined or an allocation it later returned among them: the odds count the round's decision. A round's statewide awards are the final list's rows; where the State's own total leaves out returned allocations, the report prints that total beside the count. Every other status on a held list is not awarded.</li>
         <li><code>statewide</code> is null exactly when the round's award list is not held. Every San Francisco row of such a round is undecided, and no row of a held round is.</li>
         <li>A City call site's <code>record</code> is the R1 id of its project. <code>round-records</code> writes it null; <code>project-records</code>, which builds those ids, fills it and changes nothing else in the file.</li>
         <li>A programme's <code>id</code> is the id of the baseline pool it awards, so <code>id</code> equals <code>pool</code>. A round's id is its programme's id, the award year and the round's number as the State prints it: its number in the year for a bond round, the programme's own running number for the others. No round of the file is numbered 0.</li>
         <li>Where the held lists and <code>ctcac-sf-awards.csv</code> disagree on an award of the 4% credit, the build fails with both rows. The 9% credit's rows are outside the check: it has no programme.</li>
+        <li>A round's own award list is the State's final list of awards for the round, its waiting-list section and any later one included. A sheet of the award meeting is not the round's list where a final list exists: awards made from the waiting list before the year's end are the round's.</li>
         <li>A row's <code>awarded</code> is what its round's own award list says. A credit award in a round whose list is not held leaves the row undecided and is no disagreement; the report lists it.</li>
         <li>Where the State's two documents themselves disagree, the row follows the round's list and the case is entered, with both rows and what each document says, in the accepted cases beside the compile. An accepted case does not fail the build and is printed as accepted. A case enters that list only by a ruling.</li>
       </ul>
@@ -512,7 +513,7 @@ export function ctcacCheck(
       <li id="t3-s1"><input type="checkbox"> Write the failing tests.
         <pre><code data-lang="ts">it('counts an application of several site rows once', ...); // five CA-2021-588 rows, one bond row -&gt; no mismatch
 it('a 4% award with no awarded bond row fails with both rows', () =&gt; {
-  // bond row CA-21-760 awarded false in federal-tax-credits-2021-r3; CSV CA-2021-760 600 7th Street
+  // planted: bond row CA-21-760 awarded false in federal-tax-credits-2021-r3; CSV CA-2021-760
   const { mismatches } = ctcacCheck(file, awards, []);
   expect(mismatches).toHaveLength(1);
   expect(mismatches[0]).toMatch(/CA-2021-760.*600 7th Street/);
@@ -530,9 +531,9 @@ it('an award in a round whose list is not held passes and is listed', () =&gt; {
 });
 it('a 9% row is not checked', ...); // CA-2023-151 9% with no bond row -&gt; no mismatch
 it('an accepted case passes and prints as accepted', () =&gt; {
-  const check = ctcacCheck(file, awards, [CASE_21_760]);
+  const check = ctcacCheck(file, awards, [CASE_22_570]); // CA-22-570, awarded on the list, no CSV row
   expect(check.mismatches).toEqual([]);
-  expect(check.accepted[0]).toMatch(/accepted.*CA-21-760/);
+  expect(check.accepted[0]).toMatch(/accepted.*CA-22-570/);
 });
 it('rows before 2021 are not checked', ...);</code></pre>
       </li>
@@ -590,7 +591,7 @@ export function roundsReport(
       <li><code>settings.default</code> is <code>'today-holds'</code>; <code>settings.list</code> is the file's settings in file order, each with its <code>label</code>, <code>line</code> and a provenance citing its <code>source</code>. <code>today-holds</code> has <code>multiples: {}</code>; <code>crunch-2021</code> has <code>{ [CLOSING_POOL]: crunchMultiple(bond) }</code>, its method printing both counts.</li>
       <li><code>crunchMultiple</code> takes every round of the bond programme before <code>rulesFrom</code> in the file, rounded to six places with <code>round6</code>; it reads no round outside the file. <code>miniCompileFile()</code> and Task 10's fixture file each carry a decided bond round before <code>rulesFrom</code>.</li>
       <li>Per programme the report prints: its rounds; San Francisco applications, decided, awarded, undecided; the odds written and whether they are the statewide share; and one line per round with its statewide awards over applications and the share (or "list not held"). For riders it prints the pool ridden and how.</li>
-      <li>For the bond programme it then prints the build's figures beside <code>DESIGN_BOND_FIGURES</code>, each line ending "matches" or "differs", and the crunch multiple.</li>
+      <li>For the bond programme it then prints the build's figures beside <code>DESIGN_BOND_FIGURES</code> (made from the lists as first held), both sets in full, each line ending "matches" or "differs", and the crunch multiple.</li>
       <li>Then the cross-check from <code>check</code>: each accepted case as accepted, and each transcription award whose bond row is undecided. On a live build (<code>ctx.fixture</code> false) last, each City call left out and why.</li>
     </ul>
     <ol>
@@ -618,9 +619,9 @@ it('prints the design\'s figures beside the build\'s and marks a difference', ()
   expect(text).toMatch(/1 of 21 \(design 1 of 21\) matches/);
 });
 it('prints accepted cases and awards on undecided rows', () =&gt; {
-  const check: CtcacCheck = { mismatches: [], accepted: ['accepted: CA-21-760 ...'], undecided: ['CA-24-494 ...'] };
+  const check: CtcacCheck = { mismatches: [], accepted: ['accepted: CA-22-570 ...'], undecided: ['CA-24-494 ...'] };
   const text = roundsReport(file, model, ctx, check).join('\n');
-  expect(text).toMatch(/accepted: CA-21-760/);
+  expect(text).toMatch(/accepted: CA-22-570/);
   expect(text).toMatch(/CA-24-494/);
 });
 it('names the City calls left out on a live build, and none on a fixture', ...);</code></pre>
@@ -641,16 +642,17 @@ git commit -m "feat(round-records): odds settings and the rounds report section"
     <h2>Task 5: The missing award lists and the known mismatches, read at the source</h2>
     <p>No repo change but notes for Task 6. Every download goes into its own new directory under <code>RF/evidence/downloads/state/</code>; record each URL, the day and the sha256 in a <code>source.txt</code> beside the file.</p>
     <ol>
-      <li id="t5-s1"><input type="checkbox"> Fetch the CDLAC QRRP award list of <strong>2023 Round 2</strong> (award meeting 2023-08-23). Start at <code>https://www.treasurer.ca.gov/cdlac/meeting/2023</code> (the 2023-08-23 meeting's documents) and CDLAC's QRRP award lists page; take the "Final Awards" or award list (xlsx or PDF). Save to <code>RF/evidence/downloads/state/r2-4p-2023-r2-award/</code>. Check it is not an HTML error page (<code>file</code>), and that every application number on it is on the 2023 R2 applicant list (<code>SR/evidence/downloads/unfunded/4p-2023-r2-app/file.xlsx</code>).</li>
-      <li id="t5-s2"><input type="checkbox"> The same for <strong>2024 Round 1</strong> (award meeting 2024-08-06; <code>https://www.treasurer.ca.gov/cdlac/meeting/2024</code>), saved to <code>RF/evidence/downloads/state/r2-4p-2024-r1-award/</code>; the held copy at <code>SR/evidence/downloads/unfunded/4p-2024-r1-award/</code> is an HTML page, not the list.</li>
-      <li id="t5-s3"><input type="checkbox"> <strong>2026 Round 3</strong>: its award meeting is 2026-12-09 (<code>RF/surveys/evidence-state.md</code> §B, Rounds and dates), after today, so no list can exist yet. Look once at <code>https://www.treasurer.ca.gov/cdlac/meeting/2026</code>; save nothing unless a list is posted, and note in Task 6's report that its rows stay <code>awarded: null</code>.</li>
+      <li id="t5-s1"><input type="checkbox"> Fetch the CDLAC QRRP final list of awards of <strong>2023 Round 2</strong> (award meeting 2023-08-23). The award lists sit on CDLAC's program-year pages, <code>https://www.treasurer.ca.gov/cdlac/py/2023</code>, not on the meeting pages (which list agenda, minutes and e-binder only). Save to <code>RF/evidence/downloads/state/r2-4p-2023-r2-award/</code>. Check it is not an HTML error page (<code>file</code>), and that every application number on it is on the 2023 R2 applicant list (<code>SR/evidence/downloads/unfunded/4p-2023-r2-app/file.xlsx</code>).</li>
+      <li id="t5-s2"><input type="checkbox"> The same for <strong>2024 Round 1</strong> (award meeting 2024-08-06; <code>https://www.treasurer.ca.gov/cdlac/py/2024</code>), saved to <code>RF/evidence/downloads/state/r2-4p-2024-r1-award/</code>; the held copy at <code>SR/evidence/downloads/unfunded/4p-2024-r1-award/</code> is an HTML page, not the list.</li>
+      <li id="t5-s3"><input type="checkbox"> <strong>2026 Round 3</strong>: its award meeting is 2026-12-09 (<code>RF/surveys/evidence-state.md</code> §B, Rounds and dates), after today, so no list can exist yet. Look once at <code>https://www.treasurer.ca.gov/cdlac/py/2026</code>; save nothing unless a final list is posted (a preliminary recommendation list is not one), and note in Task 6's report that its rows stay <code>awarded: null</code>.</li>
       <li id="t5-s4"><input type="checkbox"> A list not found after these pages stays not found: its round's rows stay <code>awarded: null</code> and its <code>statewide</code> null. Do not take a count from minutes in its place.</li>
-      <li id="t5-s5"><input type="checkbox"> For each 4% mismatch of a bond row against <code>ctcac-sf-awards.csv</code> (<code>RF/surveys/evidence-held.md</code> §3c, "Awards not on the held lists"), read both documents at the State: the round's own award list (or the meeting's minutes and any later supplemental or waiting-list award) and the CTCAC List of Projects workbook (the locked raw file, <code>pipeline/sources.lock.json:544-555</code>; <code>https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx</code>). Save what is fetched under <code>RF/evidence/downloads/state/r2-mismatch-&lt;application&gt;/</code>. The cases known: <code>CA-21-760</code> (600 7th Street) and <code>CA-22-570</code> (98 Franklin; also CTCAC's staff report CA-22-570 in <code>SR</code>, <code>ctcac-22-570</code>). <code>CA-23-567</code> and <code>CA-24-490</code>, <code>-494</code>, <code>-535</code> are mismatches only if Steps 1 and 2 find their lists; otherwise they are awards on undecided rows, which the report lists.</li>
+      <li id="t5-s5"><input type="checkbox"> For each 4% mismatch of a bond row against <code>ctcac-sf-awards.csv</code> (<code>RF/surveys/evidence-held.md</code> §3c, "Awards not on the held lists"), read both documents at the State: the round's final list of awards, its waiting-list section included and the CTCAC List of Projects workbook (the locked raw file, <code>pipeline/sources.lock.json:544-555</code>; <code>https://www.treasurer.ca.gov/sites/default/files/ctcac/List%20of%20Projects_1.xlsx</code>). Save what is fetched under <code>RF/evidence/downloads/state/r2-mismatch-&lt;application&gt;/</code>. The cases known: <code>CA-21-760</code> (600 7th Street) and <code>CA-22-570</code> (98 Franklin; also CTCAC's staff report CA-22-570 in <code>SR</code>, <code>ctcac-22-570</code>). <code>CA-23-567</code> and <code>CA-24-490</code>, <code>-494</code>, <code>-535</code> are mismatches only if Steps 1 and 2 find their lists; otherwise they are awards on undecided rows, which the report lists.</li>
       <li id="t5-s6"><input type="checkbox"> Write, for Task 6, one line per case with the page that shows it, in a <code>notes.txt</code> in that case's <code>r2-mismatch-&lt;application&gt;/</code> directory and in the task report:
         <ul>
           <li>the reading of the round's list is wrong: Task 6 corrects it in the script's source table (the CTCAC transcription is a copy of the workbook and is never edited, and the workbook is not fetched again);</li>
-          <li><code>CA-21-760</code> with no award on the third round of 2021's list and placed in service in the workbook, or <code>CA-22-570</code> awarded on the second round of 2022's list and absent from the workbook: found as stated, it is an accepted case by ruling, entered in Task 6;</li>
-          <li>any other disagreement of the State's two documents, or either ruled case not found as stated: stop and report it to the conductor with both pages; do not enter it.</li>
+          <li><code>CA-22-570</code>, awarded on the final list of 2022 R2 and absent from the workbook: found as stated, it is the one accepted case by ruling, entered in Task 6;</li>
+          <li><code>CA-21-760</code> is no such case: the final list of 2021 R3 awards it from the waiting list (p.4, "WAITLIST") and the workbook has it placed in service, so the two agree; only the held sheet of the 8 December meeting lacks it, and Task 6 reads the final list;</li>
+          <li>any other disagreement of the State's two documents: stop and report it to the conductor with both pages; do not enter it.</li>
         </ul>
       </li>
     </ol>
@@ -662,12 +664,12 @@ git commit -m "feat(round-records): odds settings and the rounds report section"
     <ul>
       <li>Create: <code>scripts/rounds-extract.ts</code>, <code>scripts/rounds-extract.spec.ts</code>. Every count in the file is that script's; a list it cannot read is entered by hand as printed, with its page, and the script's report names it.</li>
       <li>Create: <code>pipeline/enrichment/rounds.json</code>: the <code>federal-tax-credits</code> and <code>state-tax-credits</code> programmes, the two settings and <code>cityCalls: []</code>, so that it parses whole through <code>parseRoundsFile</code> from this task on. Task 7 adds the other programmes, Task 8 the calls.</li>
-      <li>Modify: <code>pipeline/lib/fzp-cal/rounds-accepted.ts</code> (the ruled cases Task 5 found as stated).</li>
+      <li>Modify: <code>pipeline/lib/fzp-cal/rounds-accepted.ts</code> (<code>CA-22-570</code>, the one accepted case); <code>pipeline/lib/fzp-cal/rounds.ts</code> (<code>STATE_TOTALS</code>, <code>NO_FINAL_LIST</code> and their report lines); <code>pipeline/test/fzp-cal/rounds-ctcac.test.ts</code> (an assertion that <code>ACCEPTED_CASES</code> is empty, if Task 3 wrote one, becomes one that it holds <code>CA-22-570</code> alone); <code>pipeline/test/fzp-cal/rounds-report.test.ts</code>.</li>
       <li>Test: <code>pipeline/test/fzp-cal/rounds-live.test.ts</code> (new).</li>
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li>Consumes: Task 1's <code>parseRoundsFile</code>, <code>roundIdOf</code>; Task 3's <code>AcceptedCase</code>; <code>sheetRecords</code>, <code>sheetHeader</code> (<code>pipeline/lib/xlsx.ts:66</code>, <code>:71</code>); <code>readCtcacHeader</code>, <code>parseCtcacCsv</code> (<code>pipeline/sources/ctcac.ts</code>); Task 5's lists and notes.</li>
+      <li>Consumes: Task 1's <code>parseRoundsFile</code>, <code>roundIdOf</code>; Task 3's <code>AcceptedCase</code>; Task 4's <code>roundsReport</code>; <code>sheetRecords</code>, <code>sheetHeader</code> (<code>pipeline/lib/xlsx.ts:66</code>, <code>:71</code>); <code>readCtcacHeader</code>, <code>parseCtcacCsv</code> (<code>pipeline/sources/ctcac.ts</code>); Task 5's lists and notes.</li>
       <li>Produces:
         <pre><code data-lang="ts">// scripts/rounds-extract.ts
 export interface ListSource {
@@ -691,12 +693,22 @@ export interface ListCorrection { round: string; application: string; awarded: b
 export interface ByHandRound { round: RoundRecord; page: string }
 // CLI: npx tsx scripts/rounds-extract.ts &lt;programme&gt; --lists &lt;root&gt; prints the programme's
 // rounds as JSON and a report naming each list it could not read, each by-hand round and each
-// correction; its per-round ListSource table, corrections and by-hand rounds live in the script.</code></pre>
+// correction; its per-round ListSource table, corrections and by-hand rounds live in the script.
+
+// pipeline/lib/fzp-cal/rounds.ts
+/** The State's own stated total of a round, where it differs from the final list's rows; cited. */
+export const STATE_TOTALS: Readonly&lt;
+  Record&lt;string, { projects: number; source: { label: string; url: string; page: string } }&gt;
+&gt;; // { 'federal-tax-credits-2021-r3': { projects: 62, ... TOTALS cell } }
+/** Bond rounds read from the held sheet because no final list was found, and why. */
+export const NO_FINAL_LIST: readonly { round: string; note: string }[];</code></pre>
       </li>
     </ul>
     <ul>
       <li>San Francisco rows are the applicant list's rows whose county is San Francisco; a row with no county is not San Francisco's. Each carries the State's application number; where a list prints none (<code>application: null</code> in its source), a row's <code>application</code> is the round's id, <code>#</code>, and its place among the list's San Francisco rows as printed (<code>state-prop-1-2026-2025-r3#1</code>).</li>
-      <li>A held list: <code>statewide</code> is its applicant rows and its awards, and every San Francisco row is <code>true</code> or <code>false</code>. A list not held: <code>statewide</code> null and every row <code>null</code>.</li>
+      <li>A round's own list is the State's final list of awards for the round, its waiting-list section and any later one included; a sheet of the award meeting is not the round's list where a final list exists. A row is awarded when the final list awards it, a declined award or an allocation later returned among them. A held list: <code>statewide</code> is its applicant rows and the final list's rows, and every San Francisco row is <code>true</code> or <code>false</code>. A list not held: <code>statewide</code> null and every row <code>null</code>.</li>
+      <li>Final lists, for every bond round: check the held sheet against the State's final list of awards and read the final list where they differ. The final lists sit on CDLAC's program-year pages: start at <code>https://www.treasurer.ca.gov/cdlac/py/2021</code>, <code>/py/2022</code>, <code>/py/2023</code>, <code>/py/2024</code>, <code>/py/2025</code> and <code>/py/2026</code>, and take each round's "Final List of Awards". Each one not yet held is fetched into its own <code>RF/evidence/downloads/state/r2-4p-&lt;year&gt;-r&lt;n&gt;-final/</code> with a <code>source.txt</code>. Already held (Task 5, <code>.superpowers/sdd/2026-11-29-round-records.html/task-5-report.md</code>): 2021 R3 at <code>r2-mismatch-CA-21-760/cdlac-2021-12-08-final-list-of-awards.pdf</code>; 2022 R2 at <code>r2-mismatch-CA-22-570/cdlac-2022-r2-final-list-of-awards.pdf</code>; 2023 R2 at <code>r2-4p-2023-r2-award/file.pdf</code> (34 awards; <code>CA-23-567</code> awarded, <code>CA-23-565</code>, <code>-569</code>, <code>-570</code>, <code>-571</code> not); 2024 R1 at <code>r2-4p-2024-r1-award/file.pdf</code> (61 awards; <code>CA-24-490</code>, <code>-494</code>, <code>-535</code> awarded, <code>CA-24-463</code> not; applicants the 161 rows of the sheet the survey counted, named in its <code>ListSource</code>). 2026 R3 has no final list (award meeting 2026-12-09): its rows stay <code>null</code>. A round whose final list is not found keeps the held sheet and is entered in <code>NO_FINAL_LIST</code>.</li>
+      <li>2021 R3: the round's award source is its final list (71 rows, a waiting-list section of eight). Each San Francisco row the final list moves from the held sheet's reading is a named <code>ListCorrection</code> with its page: <code>CA-21-760</code>, 600 7th Street, awarded from the waiting list (p.4, "WAITLIST"). Its <code>statewide.awards</code> is 71; <code>STATE_TOTALS</code> holds the list's stated total, 62 projects (its TOTALS cell, nine allocations having been returned before the year's end), and the report prints the 62 beside the 71.</li>
       <li>Rounds: the State's bond allocation rounds with 4% credits, 2021 R1 to 2026 R3 (16 rounds; <code>RF/surveys/evidence-held.md</code> §3a lists every file), each numbered in its year as the State numbers it. <code>rulesFrom</code> is <code>federal-tax-credits-2022-r2</code>.</li>
       <li>An award list must hold only numbers of its applicant list; <code>roundOf</code> throws otherwise.</li>
       <li>Days: application deadlines and award meetings read at the State's schedules and minutes (<code>RF/evidence/downloads/state/b-minutes</code>, <code>b-minutes-2026</code>, <code>b-sched-2024</code>); 2021 and 2022 deadlines <code>null</code> unless read.</li>
@@ -709,19 +721,22 @@ export interface ByHandRound { round: RoundRecord; page: string }
         <pre><code data-lang="sh">npx vitest run --project server scripts/rounds-extract.spec.ts</code></pre>
       </li>
       <li id="t6-s2"><input type="checkbox"> Implement <code>roundOf</code> and the CLI. Run the spec; it passes.</li>
-      <li id="t6-s3"><input type="checkbox"> Enter each reading Task 5 found wrong as a <code>ListCorrection</code> with its page. Run the CLI for <code>federal-tax-credits</code> over the held lists and Task 5's directories; write its output into <code>rounds.json</code> with the caps, <code>startWithin</code> and <code>rulesFrom</code> above, the <code>state-tax-credits</code> rider, <code>cityCalls: []</code> and the settings: <code>today-holds</code>, label "Today's rules hold"; <code>crunch-2021</code>, label "The 2021 crunch returns"; each <code>line</code> one short plain sentence (for example "San Francisco's odds since the State's 2022 rules." and "San Francisco's odds of 2021: 1 win in 21."), each <code>source</code> the bond lists' CDLAC page. No count in <code>rounds.json</code> is edited by hand; <code>ctcac-sf-awards.csv</code> is never edited.</li>
-      <li id="t6-s4"><input type="checkbox"> Enter in <code>ACCEPTED_CASES</code> each ruled case Task 5 found as stated (<code>CA-21-760</code> in <code>federal-tax-credits-2021-r3</code>, <code>CA-22-570</code> in <code>federal-tax-credits-2022-r2</code>), with what the list prints, what the workbook prints and one line of reason. The rows follow their rounds' lists.</li>
+      <li id="t6-s3"><input type="checkbox"> Fetch the final lists not yet held and compare each with its held sheet; set each round's award source to its final list, and enter each San Francisco row it moves as a <code>ListCorrection</code> with its page (<code>CA-21-760</code> among them). Run the CLI for <code>federal-tax-credits</code> over the held lists and Task 5's directories; write its output into <code>rounds.json</code> with the caps, <code>startWithin</code> and <code>rulesFrom</code> above, the <code>state-tax-credits</code> rider, <code>cityCalls: []</code> and the settings: <code>today-holds</code>, label "Today's rules hold"; <code>crunch-2021</code>, label "The 2021 crunch returns"; each <code>line</code> one short plain sentence (for example "San Francisco's odds since the State's 2022 rules." and "San Francisco's odds of 2021: 1 win in 21."), each <code>source</code> the bond lists' CDLAC page. No count in <code>rounds.json</code> is edited by hand; <code>ctcac-sf-awards.csv</code> is never edited.</li>
+      <li id="t6-s4"><input type="checkbox"> Enter in <code>ACCEPTED_CASES</code> the one accepted case, <code>CA-22-570</code> in <code>federal-tax-credits-2022-r2</code>: the final list prints it awarded (p.2, Bay Area Region), the workbook has no row for it; one line of reason. Its row follows the round's list. Rewrite the assertion in <code>rounds-ctcac.test.ts</code> that <code>ACCEPTED_CASES</code> is empty, if there is one, to assert it holds <code>CA-22-570</code> alone. Fill <code>STATE_TOTALS</code> and <code>NO_FINAL_LIST</code>, and extend <code>roundsReport</code>: beside a round's statewide awards it prints the <code>STATE_TOTALS</code> entry with its source; on a live build it names each <code>NO_FINAL_LIST</code> round as read from the held sheet. Add report tests: a round with a <code>STATE_TOTALS</code> entry prints "71 (the State's total: 62 projects" and its page; a <code>NO_FINAL_LIST</code> round is named.</li>
       <li id="t6-s5"><input type="checkbox"> Write <code>rounds-live.test.ts</code>'s first tests and run them:
         <ul>
           <li>the transcription's header names the <code>stateAward</code> column (<code>pipeline/enrichment/ctcac-sf-awards.csv</code>, line 2 ends <code>,stateAward</code>, and <code>readCtcacHeader</code> reads its sha256);</li>
           <li>the live file parses whole through <code>parseRoundsFile</code>; the bond programme's San Francisco rows match the census (<code>RF/surveys/evidence-held.md</code> §3b) wherever Task 5 changed nothing;</li>
-          <li>the bond figures are fixed numbers: 77 applications, 33 awarded, 31 not, 13 undecided; 1 awarded of 21 decided before <code>rulesFrom</code>, 32 of 43 from it. Each number Task 5's lists or corrections move is written as its new value with a comment naming the move, named in the task report, and filed as a question;</li>
+          <li>the bond figures are the build's own, fixed numbers, never the design's. From the lists read so far they are 77 applications, 38 awarded, 35 not, 4 undecided (2026 R3); 2 awarded of 21 decided before <code>rulesFrom</code> (<code>CA-21-588</code>, <code>CA-21-760</code>), 36 of 52 from it. A final list read in this task that moves one is written as its new value with a comment naming the row, and named in the task report;</li>
           <li><code>ctcacCheck</code> of the live file and the live transcription with <code>ACCEPTED_CASES</code> has no mismatch.</li>
         </ul>
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/rounds-live.test.ts</code></pre>
       </li>
-      <li id="t6-s6"><input type="checkbox"> Commit.
-        <pre><code data-lang="sh">git add scripts/rounds-extract.ts scripts/rounds-extract.spec.ts pipeline/enrichment/rounds.json pipeline/lib/fzp-cal/rounds-accepted.ts pipeline/test/fzp-cal/rounds-live.test.ts
+      <li id="t6-s6"><input type="checkbox"> Run the cross-check and report tests again; all pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/rounds-ctcac.test.ts pipeline/test/fzp-cal/rounds-report.test.ts</code></pre>
+      </li>
+      <li id="t6-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add scripts/rounds-extract.ts scripts/rounds-extract.spec.ts pipeline/enrichment/rounds.json pipeline/lib/fzp-cal/rounds-accepted.ts pipeline/lib/fzp-cal/rounds.ts pipeline/test/fzp-cal/rounds-live.test.ts pipeline/test/fzp-cal/rounds-ctcac.test.ts pipeline/test/fzp-cal/rounds-report.test.ts
 git commit -m "feat(round-records): the bond rounds transcribed from the State's lists"</code></pre>
       </li>
     </ol>
@@ -741,7 +756,7 @@ git commit -m "feat(round-records): the bond rounds transcribed from the State's
     <ul>
       <li>Round numbers: the programme's own running number as the State prints it, with the year of the award day (AHSC Round 9, awarded 2025-12-10, is <code>state-ahsc-2025-r9</code>; the 2023 Super NOFA, listed 2024-04-15, is <code>state-prop-1-2026-2024-r2</code>).</li>
       <li><code>rulesFrom</code> of each holder here is its first round in the file.</li>
-      <li>Outcome words: "AWARDED" and a declined award ("AWARD DECLINED", "DECLINED AWARD") are awarded; every other status on a held list is not awarded.</li>
+      <li>Outcome words: "AWARDED", a declined award ("AWARD DECLINED", "DECLINED AWARD") and an allocation later returned are awarded; every other status on a held list is not awarded. A round's list is its final list of awards where one exists.</li>
       <li><code>startWithin</code> is null for both holders.</li>
     </ul>
     <ol>
@@ -782,7 +797,7 @@ git commit -m "feat(round-records): AHSC and housing-programme rounds"</code></p
       <li id="t8-s1"><input type="checkbox"> Transcribe the City calls for new construction of affordable housing whose own document is held (<code>RF/surveys/evidence-city.md</code> §B, Table of calls; paths under <code>RF/evidence/downloads/city/</code> in its Source entries): the 4th and Folsom RFP, the 180 Jones, 600 7th, 730 Stanyan and Laguna Honda RFQs, the 2019 Prop A NOFA, the Multisite RFQ, the 2022 families NOFA, the 2023 site acquisition and educator NOFAs, the 1979 Mission RFQ and the two 2024 NOFAs. For each, read its own document and write <code>issued</code>, <code>dollars</code> offered, <code>perHomeCap</code>, <code>minHomes</code> and <code>maxHomes</code> where it says, and the sites it selected (from the call's results release or the loan evaluations it names), with <code>acquisitionDollars</code> where a held document states it, else <code>null</code>. Every site's <code>record</code> is <code>null</code> (<code>project-records</code> fills it). A call document listed live but not held (for example <code>https://sfmohcd.org/180-jones-rfq</code>) is fetched into its own <code>RF/evidence/downloads/city/r2-call-&lt;id&gt;/</code>.</li>
       <li id="t8-s2"><input type="checkbox"> Fill <code>CITY_CALLS_LEFT_OUT</code>: a call whose document was not found (Upper Yard, Francis Scott Key Annex), and each document that is no call for building money (the 9% queue RFP, the 2024 bond's programmes, the survivors' RFI, the Prop G rent-subsidy NOFA, the Midtown rehabilitation RFQ), each with its reason.</li>
       <li id="t8-s3"><input type="checkbox"> Extend <code>rounds-live.test.ts</code>: the whole file parses; every call site's <code>record</code> is null; <code>compileRounds</code> over it, the live pools and the live transcription's rows, with <code>asOf</code> the live calibration's (as <code>pipeline/test/fzp-cal/funding.test.ts</code> takes it) and <code>ACCEPTED_CASES</code>, compiles; <code>roundsReport</code> with <code>ctcacCheck(file, rows, ACCEPTED_CASES)</code> prints each accepted case as accepted and lists each award on an undecided row; the compiled model parses through <code>parseCalibration</code> beside <code>miniAffordableModel()</code>; every programme but the one behind has <code>decided</code> at least 1.</li>
-      <li id="t8-s4"><input type="checkbox"> Print <code>roundsReport</code> for the live file and compare with <code>DESIGN_BOND_FIGURES</code>; where the build's differ, file a question with both. Run the test.
+      <li id="t8-s4"><input type="checkbox"> With every round read, print <code>roundsReport</code> for the live file: it prints the build's bond counts beside <code>DESIGN_BOND_FIGURES</code>, which were made from the lists as first held. File the difference as one question with both sets. The live test asserts the build's figures. Run the test.
         <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/fzp-cal/rounds-live.test.ts</code></pre>
       </li>
       <li id="t8-s5"><input type="checkbox"> Commit.
@@ -939,7 +954,7 @@ git commit -m "test(round-records): regenerate the mini golden"</code></pre>
     <ul>
       <li><strong>Task 9</strong> (funding removal) shares no file with Tasks 1 to 8 and depends on none of them. It must come before Task 10 (both edit the mini funding file) and Task 11.</li>
       <li><strong>Task 5</strong> (fetches and readings, records folder only) depends on nothing and shares no repo file; it can run beside Tasks 1 to 4.</li>
-      <li>The true edges: Task 2 needs Task 1; Tasks 3 and 4 each need Task 2 only; Task 6 needs Tasks 1, 3 (the accepted cases' file) and 5; Task 7 needs Task 6; Task 8 needs Tasks 2, 3, 4 and 7; Task 10 needs Tasks 2, 3, 4 and 9; Task 11 needs Tasks 9 and 10.</li>
+      <li>The true edges: Task 2 needs Task 1; Tasks 3 and 4 each need Task 2 only; Task 6 needs Tasks 1, 3 (the accepted cases' file), 4 (the report it extends) and 5; Task 7 needs Task 6; Task 8 needs Tasks 2, 3, 4 and 7; Task 10 needs Tasks 2, 3, 4 and 9; Task 11 needs Tasks 9 and 10.</li>
     </ul>
   </section>
 

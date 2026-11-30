@@ -4,6 +4,8 @@ import {
   CITY_CALLS_LEFT_OUT,
   CLOSING_POOL,
   DESIGN_BOND_FIGURES,
+  NO_FINAL_LIST,
+  STATE_TOTALS,
   compileRounds,
   crunchMultiple,
   roundsReport,
@@ -11,14 +13,14 @@ import {
   type CtcacCheck
 } from '../../lib/fzp-cal/rounds';
 import { CalibrationError } from '../../lib/fzp-cal/types';
-import { MINI_AS_OF, MINI_CTCAC, MINI_POOLS, miniCompileFile } from './rounds-mini';
+import { MINI_AS_OF, MINI_POOLS, agreeingCtcac, miniCompileFile } from './rounds-mini';
 
 const ctx: CompileCtx = { asOf: MINI_AS_OF, fixture: true };
 const live: CompileCtx = { asOf: MINI_AS_OF, fixture: false };
 const none: CtcacCheck = { mismatches: [], accepted: [], undecided: [] };
 
 const compile = (f: RoundsFile = miniCompileFile()) =>
-  compileRounds(f, MINI_POOLS, MINI_CTCAC, ctx, []);
+  compileRounds(f, MINI_POOLS, agreeingCtcac(f), ctx, []);
 
 const retrieved = { label: 'Fixture', url: 'https://example.org/rounds', retrieved: '2026-01-01' };
 
@@ -135,7 +137,13 @@ describe('the settings', () => {
   });
 
   it("carries each setting's label, line and source, its method free of a false claim", () => {
-    const s = compileRounds(miniCompileFile(), MINI_POOLS, MINI_CTCAC, live, []).settings;
+    const s = compileRounds(
+      miniCompileFile(),
+      MINI_POOLS,
+      agreeingCtcac(miniCompileFile()),
+      live,
+      []
+    ).settings;
     expect(s.list.map((x) => [x.label, x.line])).toEqual([
       ['Today holds', 'Fixture line.'],
       ['Crunch of 2021', 'Fixture line.']
@@ -186,26 +194,139 @@ describe('roundsReport', () => {
   it("prints the design's figures beside the build's and marks a difference", () => {
     // a bond file of 78 SF applications, 33 awarded, 32 not, 13 undecided, 1 of 21, 32 of 44
     const f = bondFile(12, 13);
+    const text = roundsReport(f, compile(f), live, none).join('\n');
+    expect(text).toMatch(/applications: build 78, design 77: differs/);
+    expect(text).toMatch(/awarded: build 33, design 38: differs/);
+    expect(text).toMatch(/not awarded: build 32, design 35: differs/);
+    expect(text).toMatch(/undecided: build 13, design 4: differs/);
+    expect(text).toMatch(/build 1 of 21, design 2 of 21: differs/);
+    expect(text).toMatch(/build 32 of 44, design 36 of 52: differs/);
+  });
+
+  it("prints the design's bond figures matching a build of the same counts", () => {
+    expect(DESIGN_BOND_FIGURES).toEqual({
+      applications: 77,
+      awarded: 38,
+      notAwarded: 35,
+      undecided: 4,
+      before: { awarded: 2, decided: 21 },
+      from: { awarded: 36, decided: 52 },
+      crunch: 0.137566
+    });
+    // 2 of 21 before rulesFrom; 24 of 40 and 12 of 12 from it; 4 undecided on a list not held
+    const f = miniCompileFile();
+    bondOf(f).rounds = [
+      round(
+        'federal-tax-credits-2021-r1',
+        18750,
+        { applications: 100, awards: 30 },
+        rows('CA-2021', 2, 19)
+      ),
+      round(
+        'federal-tax-credits-2022-r2',
+        19050,
+        { applications: 90, awards: 50 },
+        rows('CA-2022', 24, 16)
+      ),
+      round(
+        'federal-tax-credits-2023-r1',
+        19450,
+        { applications: 80, awards: 40 },
+        rows('CA-2023-A', 12, 0)
+      ),
+      round('federal-tax-credits-2023-r2', 19550, null, rows('CA-2023-B', 0, 0, 4))
+    ];
+    bondOf(f).rulesFrom = 'federal-tax-credits-2022-r2';
+    const text = roundsReport(f, compile(f), live, none).join('\n');
+    for (const line of [
+      'applications: build 77, design 77: matches',
+      'awarded: build 38, design 38: matches',
+      'not awarded: build 35, design 35: matches',
+      'undecided: build 4, design 4: matches',
+      'build 2 of 21, design 2 of 21: matches',
+      'build 36 of 52, design 36 of 52: matches',
+      'crunch multiple: build 0.137566, design 0.137566: matches'
+    ]) {
+      expect(text).toContain(line);
+    }
+  });
+
+  it("prints the State's total of 68 beside 2022 round 1's 53 awards", () => {
+    expect(STATE_TOTALS['federal-tax-credits-2022-r1'].projects).toBe(68);
+    const f = bondFile(11, 0);
+    const bond = bondOf(f);
+    bond.rounds[0] = {
+      ...bond.rounds[0],
+      id: 'federal-tax-credits-2022-r1',
+      statewide: { applications: 96, awards: 53 }
+    };
     const text = roundsReport(f, compile(f), ctx, none).join('\n');
-    expect(DESIGN_BOND_FIGURES.applications).toBe(77);
-    expect(text).toMatch(/applications: 78 \(design 77\) differs/);
-    expect(text).toMatch(/awarded: 33 \(design 33\) matches/);
-    expect(text).toMatch(/not awarded: 32 \(design 31\) differs/);
-    expect(text).toMatch(/undecided: 13 \(design 13\) matches/);
-    expect(text).toMatch(/1 of 21 \(design 1 of 21\) matches/);
-    expect(text).toMatch(/32 of 44 \(design 32 of 43\) differs/);
-    expect(text).toMatch(/crunch multiple: 0\.06/);
+    const { source } = STATE_TOTALS['federal-tax-credits-2022-r1'];
+    expect(source.page).toBe('p.2');
+    expect(text).toContain(
+      `federal-tax-credits-2022-r1: statewide 53 (the State's total: 68 projects, ${source.label}, p.2) awards of 96 applications`
+    );
+  });
+
+  it("prints AHSC round 8's 24 awards with the staff report's 21 beside them", () => {
+    expect(STATE_TOTALS['state-ahsc-2024-r8'].projects).toBe(21);
+    const f = miniCompileFile();
+    const ahsc = f.programmes.find((p) => p.id === 'state-ahsc')!;
+    ahsc.rounds[0] = {
+      ...ahsc.rounds[0],
+      id: 'state-ahsc-2024-r8',
+      statewide: { applications: 37, awards: 24 }
+    };
+    ahsc.rulesFrom = 'state-ahsc-2024-r8';
+    const text = roundsReport(f, compile(f), ctx, none).join('\n');
+    const { source } = STATE_TOTALS['state-ahsc-2024-r8'];
+    expect(source.page).toBe('p.1');
+    expect(text).toContain(
+      `state-ahsc-2024-r8: statewide 24 (the State's total: 21 projects, ${source.label}, p.1) awards of 37 applications`
+    );
+  });
+
+  it("prints the State's own total beside a round's statewide awards, with its page", () => {
+    expect(STATE_TOTALS['federal-tax-credits-2021-r3'].projects).toBe(62);
+    const f = bondFile(11, 0);
+    const bond = bondOf(f);
+    bond.rounds[0] = {
+      ...bond.rounds[0],
+      id: 'federal-tax-credits-2021-r3',
+      statewide: { applications: 103, awards: 71 }
+    };
+    const text = roundsReport(f, compile(f), ctx, none).join('\n');
+    const { source } = STATE_TOTALS['federal-tax-credits-2021-r3'];
+    expect(text).toContain(
+      `federal-tax-credits-2021-r3: statewide 71 (the State's total: 62 projects, ${source.label}, ${source.page}) awards of 103 applications`
+    );
+  });
+
+  it('names each bond round read from the held sheet on a live build', () => {
+    const f = miniCompileFile();
+    const m = compile(f);
+    const held = [{ round: 'federal-tax-credits-2023-r1', note: 'no final list on the page' }];
+    const text = roundsReport(f, m, live, none, { stateTotals: {}, noFinalList: held }).join('\n');
+    expect(text).toMatch(
+      /read from the held sheet[^\n]*\n {2}- federal-tax-credits-2023-r1: no final list on the page/
+    );
+    const actual = roundsReport(f, m, live, none).join('\n');
+    expect(NO_FINAL_LIST).toEqual([]);
+    expect(actual).toMatch(/read from the held sheet[^\n]*: none/);
+    expect(
+      roundsReport(f, m, ctx, none, { stateTotals: {}, noFinalList: held }).join('\n')
+    ).not.toMatch(/held sheet/);
   });
 
   it('prints accepted cases and awards on undecided rows', () => {
     const f = miniCompileFile();
     const check: CtcacCheck = {
       mismatches: [],
-      accepted: ['accepted: CA-21-760 ...'],
+      accepted: ['accepted: CA-22-570 ...'],
       undecided: ['CA-24-494 ...']
     };
     const text = roundsReport(f, compile(f), ctx, check).join('\n');
-    expect(text).toMatch(/accepted: CA-21-760/);
+    expect(text).toMatch(/accepted: CA-22-570/);
     expect(text).toMatch(/CA-24-494/);
   });
 
@@ -217,5 +338,12 @@ describe('roundsReport', () => {
     for (const c of CITY_CALLS_LEFT_OUT) expect(liveText).toContain(`${c.call}: ${c.why}`);
     if (CITY_CALLS_LEFT_OUT.length === 0) expect(liveText).toMatch(/City calls left out: none/);
     expect(roundsReport(f, m, ctx, none).join('\n')).not.toMatch(/City calls/);
+  });
+
+  it('prints the design bond figures on a live build only', () => {
+    const f = miniCompileFile();
+    const m = compile(f);
+    expect(roundsReport(f, m, live, none).join('\n')).toMatch(/design/);
+    expect(roundsReport(f, m, ctx, none).join('\n')).not.toMatch(/design/);
   });
 });

@@ -5,7 +5,6 @@
  */
 import {
   fiscalYearWindow,
-  rosterSums,
   type Bound,
   type FundingFile,
   type ScheduleRun,
@@ -22,7 +21,6 @@ import type { Day } from '../../../src/lib/timelapse/time';
 import {
   INCOME_TIERS,
   type Calibration,
-  type FundingRoster,
   type IncomeTier,
   type Inflow,
   type Pool,
@@ -347,96 +345,6 @@ function streamYearly(s: StateStream): number {
     : Math.max(0, ...s.schedule.map((r) => r.dollarsPerYear));
 }
 
-/** One year's take in a pool's record: homes for the federal pool, dollars for a state stream. */
-export interface YearTake {
-  year: number;
-  take: number;
-}
-
-/**
- * How many of a year's arrivals a lapsing pool may hold (ruling closing-37): the largest year's
- * take over the mean year's, half up to four places, never under 1. An empty record, or one whose
- * mean is 0, gives 1.
- */
-export function holdYearsOf(takes: readonly number[]): number {
-  if (takes.length === 0) return 1;
-  const mean = takes.reduce((a, t) => a + t, 0) / takes.length;
-  if (!(mean > 0)) return 1;
-  return Math.max(1, Math.floor((Math.max(...takes) / mean) * 10_000 + 0.5) / 10_000);
-}
-
-/** Rows summed by year over every year from the first to the last; a year with none takes 0. */
-function byYear(rows: readonly { year: number; take: number }[]): YearTake[] {
-  if (rows.length === 0) return [];
-  const years = rows.map((r) => r.year);
-  const out: YearTake[] = [];
-  for (let year = Math.min(...years); year <= Math.max(...years); year++) {
-    out.push({ year, take: rows.filter((r) => r.year === year).reduce((a, r) => a + r.take, 0) });
-  }
-  return out;
-}
-
-/**
- * The federal pool's record: the low-income homes of the new-construction award rows (the
- * transcription's, as `awardRowsOf` writes them) by application year, over the years the level is
- * the mean of, a year with none taking 0.
- */
-export function federalYearTakes(awards: FundingFile['awards']): YearTake[] {
-  const rows = awards.rows.filter((r) => r.newConstruction);
-  return awards.years.map((year) => ({
-    year,
-    take: rows.filter((r) => r.year === year).reduce((a, r) => a + r.homes, 0)
-  }));
-}
-
-/**
- * A state stream's record: its San Francisco dollars by year, over the years its money is the mean
- * or the share of. A stream with parts takes its share rows, the rows of the rounds a part reads
- * with `over` null (a part with a fixed denominator, as No Place Like Home's, is not one); a stream
- * without parts takes all its rows. A year in the span with no award takes 0.
- */
-export function streamYearTakes(st: StateStream): YearTake[] {
-  const shareRounds = new Set(
-    (st.parts ?? []).filter((p) => p.over === null).flatMap((p) => p.rounds)
-  );
-  const rows =
-    st.parts === undefined ? st.awards : st.awards.filter((r) => shareRounds.has(r.round));
-  return byYear(rows.map((r) => ({ year: r.year, take: r.dollars })));
-}
-
-/** The label's words for a lapsing pool's hold: "lapsing yearly" at 1. */
-const holdLabel = (holdYears: number): string =>
-  holdYears > 1 ? `at most ${holdYears.toFixed(1)} years held` : 'lapsing yearly';
-
-/** The method's sentence giving a lapsing pool's holdYears and its two figures. */
-function holdText(takes: readonly YearTake[], holdYears: number, unit: 'homes' | 'dollars') {
-  if (takes.length === 0) {
-    return 'Its record has no year, so it keeps nothing at an arrival (holdYears 1).';
-  }
-  const total = takes.reduce((a, t) => a + t.take, 0);
-  const best = takes.reduce((a, t) => (t.take > a.take ? t : a));
-  const mean = total / takes.length;
-  const span = `${takes[0].year} to ${takes[takes.length - 1].year}`;
-  const fig = (x: number) =>
-    unit === 'dollars'
-      ? money(x)
-      : `${count(Math.trunc(x))}${(x % 1)
-          .toFixed(3)
-          .slice(1)
-          .replace(/\.?0+$/, '')}`;
-  return (
-    `On each arrival date it keeps at most holdYears less 1 times that day's arrival: holdYears ` +
-    `is its record's largest year over its mean year, ${fig(best.take)}` +
-    `${unit === 'homes' ? ' homes' : ''} (${best.year}) over ${fig(mean)} ` +
-    `(${fig(total)} over the ${takes.length} years ${span}, a year with no award counting 0), ` +
-    `${holdYears}, half up to four places and never under 1. The two figures are the record's. ` +
-    "The mechanism is the model's own, tier 4: San Francisco has no pool of federal or state " +
-    'money. Its projects apply to statewide rounds and win or lose them, and what they do not ' +
-    "win goes to other cities' projects. A pool that fills at the mean year and holds at most " +
-    "the best one is the model's stand-in for statewide rounds, which it does not yet model."
-  );
-}
-
 /** Each source's bound as the funding data gives it, by source id. */
 export function fundingBoundsOf(file: FundingFile): Record<string, Bound> {
   const out: Record<string, Bound> = {};
@@ -571,9 +479,6 @@ export function baselineFunding(
     source: {
       dollarsPerYear: number;
       bound: Bound;
-      lapse?: 'yearly';
-      /** written on the pool only when it lapses */
-      holdYears?: number;
       schedule?: readonly ScheduleRun[];
     },
     perHomeOf: number
@@ -591,10 +496,7 @@ export function baselineFunding(
         label: pool.label,
         inflows,
         debt: pool.debt,
-        leverage: pool.leverage,
-        ...(source.lapse === undefined
-          ? {}
-          : { lapse: source.lapse, holdYears: source.holdYears ?? 1 })
+        leverage: pool.leverage
       },
       perHome: perHomeOf,
       bound: source.bound,
@@ -604,7 +506,6 @@ export function baselineFunding(
     };
   };
 
-  const federalTakes = federalYearTakes(file.awards);
   /** The City split's weight: every City source's dollarsPerYear, city.total with no schedule. */
   const cityWeight = city.sources.reduce((a, s) => a + s.dollarsPerYear, 0);
   const specs: PoolSpec[] = [
@@ -627,8 +528,6 @@ export function baselineFunding(
         {
           dollarsPerYear: streamYearly(s),
           bound: s.bound,
-          lapse: state.lapse,
-          holdYears: holdYearsOf(streamYearTakes(s).map((t) => t.take)),
           ...(s.schedule === undefined ? {} : { schedule: s.schedule })
         },
         awards[k].perHome
@@ -636,7 +535,7 @@ export function baselineFunding(
     ),
     spec(
       { id: file.federal.id, kind: 'federal', label: file.federal.label, debt: null, leverage: 1 },
-      { ...file.federal, holdYears: holdYearsOf(federalTakes.map((t) => t.take)) },
+      file.federal,
       perHome.federal
     )
   ];
@@ -775,12 +674,11 @@ export function baselineFunding(
     const rows = st.awards.filter((r) => countedHomes(r) !== null);
     const years = st.awards.map((r) => r.year);
     const paying = (st.schedule ?? []).filter((r) => r.dollarsPerYear > 0);
-    const hold = s.pool.holdYears ?? 1;
     const label =
       st.schedule === undefined
-        ? `${st.label}: ${millions(st.dollarsPerYear ?? 0)} a year, ${holdLabel(hold)} (${end})`
+        ? `${st.label}: ${millions(st.dollarsPerYear ?? 0)} a year (${end})`
         : `${st.label}: dated, ${paying.length} run${paying.length === 1 ? '' : 's'} of ` +
-          `${money(streamYearly(st))}, ${holdLabel(hold)} (${end})`;
+          `${money(streamYearly(st))} (${end})`;
     const perHomeText = award.fromMean
       ? `No award row of this stream gives a home count, so it takes the homes-weighted mean ` +
         `award per home of the streams that do: ${money(Math.round(award.perHome))} a home.`
@@ -812,9 +710,7 @@ export function baselineFunding(
       tier: st.tier === 1 || st.tier === 3 ? st.tier : 2,
       label,
       sources: streamSources(st),
-      method:
-        `${st.method} ${perHomeText} ${shareOf} ${tail} ` +
-        holdText(streamYearTakes(st), hold, 'dollars'),
+      method: `${st.method} ${perHomeText} ${shareOf} ${tail}`,
       n: rows.length,
       window: [`${Math.min(...years)}-01-01`, `${Math.max(...years)}-12-31`]
     };
@@ -883,16 +779,11 @@ export function baselineFunding(
     const fc = file.federal.cite;
     return mark({
       tier: tierOfBound(s.bound),
-      label:
-        `${file.federal.label}: ${millions(file.federal.dollarsPerYear)} a year` +
-        `${s.pool.lapse === undefined ? '' : `, ${holdLabel(s.pool.holdYears ?? 1)}`} (${end})`,
+      label: `${file.federal.label}: ${millions(file.federal.dollarsPerYear)} a year (${end})`,
       sources: withBoundCite([{ label: `${fc.label}, ${fc.page}`, url: fc.url }], s.bound),
       method:
         `${file.federal.method} ${awardText} ${shareText(i, money(perHome.federal))} ` +
-        `${sentence}${inflow} ${fy} dollars, not adjusted.` +
-        (s.pool.lapse === undefined
-          ? ''
-          : ` ${holdText(federalTakes, s.pool.holdYears ?? 1, 'homes')}`),
+        `${sentence}${inflow} ${fy} dollars, not adjusted.`,
       n: newRows.length,
       window: awardWindow
     });
@@ -1013,35 +904,12 @@ export function baselineFunding(
     .map((r) => r.projectId)
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-  const rosterTable = file.roster;
-  let roster: FundingRoster | undefined;
-  if (rosterTable !== undefined) {
-    const sums = rosterSums(rosterTable);
-    const c = rosterTable.cite;
-    roster = {
-      homes: sums.homes,
-      developments: sums.developments,
-      asOf: rosterTable.asOf,
-      provenance: mark({
-        tier: rosterTable.tier,
-        label:
-          `City roster: ${count(sums.homes)} homes in ${count(sums.developments)} developments ` +
-          `(${MONTH_NAMES[Number(rosterTable.asOf.slice(5, 7)) - 1]} ${rosterTable.asOf.slice(0, 4)})`,
-        sources: [{ label: `${c.label}, ${c.page}`, url: c.url }],
-        method: rosterTable.method,
-        n: sums.rows,
-        window: [rosterTable.asOf, rosterTable.asOf]
-      })
-    };
-  }
-
   return {
     baselineFunding: {
       pools: specs.map((s) => s.pool),
       programmes,
       provenance: [...poolProvenance, mixProvenance, groupProvenance],
-      check: { impliedHomesPerYear, observedHomesPerYear, provenance: checkProvenance },
-      ...(roster === undefined ? {} : { roster })
+      check: { impliedHomesPerYear, observedHomesPerYear, provenance: checkProvenance }
     },
     report,
     tally: { fired: mix.undeclared, of: mix.affordable, sample },
@@ -1049,7 +917,7 @@ export function baselineFunding(
   };
 }
 
-/** The report's funding lines: the record, the waiting stocks and the federal pool's lapse. */
+/** The report's funding lines: the record, and the waiting stocks. */
 export function fundingReportExtra(out: CalOutput): string[] {
   const bf = out.calibration?.baselineFunding;
   if (bf === undefined) return [];
@@ -1073,15 +941,6 @@ export function fundingReportExtra(out: CalOutput): string[] {
   const reportDate = WAITING_REPORT?.asOf;
   if (!isFixtureRecord(record) && !record.waitingHomes.some((w) => w.asOf === reportDate)) {
     lines.push('December 2025 count: left out (it could not be read).');
-  }
-  for (const p of bf.pools.filter((x) => x.lapse === 'yearly')) {
-    const keep = Math.round(((p.holdYears ?? 1) - 1) * 10_000) / 10_000;
-    lines.push(
-      keep > 0
-        ? `${p.label} lapses: at a yearly arrival it keeps unspent money up to ${keep} times ` +
-            `that arrival (holdYears ${p.holdYears}); the rest is lost.`
-        : `${p.label} lapses: at a yearly arrival its unspent money is lost (holdYears 1).`
-    );
   }
   const asOf = out.calibration?.asOf;
   if (asOf !== undefined) lines.push(...stateGroupLines(bf, asOf));

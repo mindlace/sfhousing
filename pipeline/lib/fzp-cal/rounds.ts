@@ -19,6 +19,7 @@ import { CTCAC_PROJECTS_LABEL, CTCAC_PROJECTS_URL, type CtcacAward } from '../..
 import { FIXTURE_LABEL } from './ctcac';
 import { num, share } from './num';
 import { round6 } from './round';
+import { ACCEPTED_CASES, type AcceptedCase } from './rounds-accepted';
 import { CalibrationError } from './types';
 
 /** The pool whose award construction waits for: the bond and 4% credit programme. */
@@ -34,6 +35,12 @@ export const ROUNDS_JSON: { live: string; fixture: string } = {
   fixture: path.resolve(import.meta.dirname, '../../test/fixtures/mini/enrichment/rounds.json')
 };
 
+/** The cross-check's accepted cases: the live rulings, and none for the fixture's own rounds. */
+export const ACCEPTED: { live: readonly AcceptedCase[]; fixture: readonly AcceptedCase[] } = {
+  live: ACCEPTED_CASES,
+  fixture: []
+};
+
 export interface RoundCounts {
   applications: number;
   decided: number;
@@ -46,7 +53,7 @@ export interface CompileCtx {
   fixture: boolean;
 }
 
-/** The cross-check's result (Task 3 computes it; Task 4 prints it). */
+/** The cross-check's result (ctcacCheck computes it; roundsReport prints it). */
 export interface CtcacCheck {
   /** One sentence per mismatch, each naming both rows (or "no row" for the missing side). */
   mismatches: string[];
@@ -160,6 +167,88 @@ export function stateCreditOdds(
   return { awarded, decided };
 }
 
+/** True for a State-form application number ('CA-21-760'); an unnumbered row is '<round id>#<n>'. */
+const hasStateNumber = (application: string): boolean => /^[A-Z]+-\d{2}-/.test(application);
+
+const outcomeOf = (awarded: boolean | null): string =>
+  awarded === true ? 'awarded' : awarded === false ? 'not awarded' : 'undecided';
+
+/**
+ * The bond rounds' San Francisco rows (CLOSING_POOL, applications of BOND_ROWS_FROM on) held to the
+ * transcription's 4% rows. A credit award whose bond row is undecided is listed, not a mismatch;
+ * one whose bond row is not awarded, or that has none, and an awarded bond row with no credit
+ * award, are mismatches unless an accepted case names the application and round.
+ */
+export function ctcacCheck(
+  file: RoundsFile,
+  awards: readonly CtcacAward[],
+  accepted: readonly AcceptedCase[]
+): CtcacCheck {
+  const check: CtcacCheck = { mismatches: [], accepted: [], undecided: [] };
+  const credits = bondCtcacAwards(awards);
+  const rows = new Map<string, { round: string; row: RoundRecord['sanFrancisco'][number] }[]>();
+  const bond = file.programmes.find((p) => p.id === CLOSING_POOL);
+  for (const r of bond?.rounds ?? []) {
+    if (dateOf(r.awarded).getUTCFullYear() < BOND_ROWS_FROM) continue;
+    for (const row of r.sanFrancisco) {
+      const key = stateApplicationOf(row.application);
+      rows.set(key, [...(rows.get(key) ?? []), { round: r.id, row }]);
+    }
+  }
+  const bondText = (e: { round: string; row: RoundRecord['sanFrancisco'][number] }): string =>
+    `bond row ${e.round} ${e.row.application} ${e.row.name} ${outcomeOf(e.row.awarded)}` +
+    (hasStateNumber(e.row.application) ? '' : ' (no State application number)');
+  const used = new Set<AcceptedCase>();
+  // rounds: the bond rounds the case may name; empty when there is no bond row.
+  const fail = (application: string, rounds: readonly string[], sentence: string) => {
+    const known = accepted.find(
+      (c) =>
+        stateApplicationOf(c.application) === application &&
+        (rounds.length === 0 || rounds.includes(c.round))
+    );
+    if (!known) {
+      check.mismatches.push(sentence);
+      return;
+    }
+    used.add(known);
+    check.accepted.push(
+      `accepted: ${known.application} in ${known.round}: the list says ${known.list}, the ` +
+        `workbook says ${known.workbook} (${known.reason})`
+    );
+  };
+  for (const [key, a] of credits) {
+    const held = rows.get(key) ?? [];
+    const sentence = `CTCAC row ${a.application} (${a.year}, ${a.project}) against `;
+    if (held.some((e) => e.row.awarded === true)) continue;
+    const open = held.find((e) => e.row.awarded === null);
+    if (open) {
+      check.undecided.push(
+        `${a.application} (${a.year}, ${a.project}) has a 4% award; ${bondText(open)}, its list not held`
+      );
+      continue;
+    }
+    fail(
+      key,
+      held.map((e) => e.round),
+      `${sentence}${held.length === 0 ? 'no bond row' : held.map(bondText).join('; ')}.`
+    );
+  }
+  for (const [key, held] of rows) {
+    if (credits.has(key)) continue;
+    for (const e of held) {
+      if (e.row.awarded !== true) continue;
+      fail(key, [e.round], `${bondText(e)} against no CTCAC row.`);
+    }
+  }
+  for (const c of accepted) {
+    if (used.has(c)) continue;
+    check.mismatches.push(
+      `accepted case ${c.application} in ${c.round} matches no disagreement of the lists and the workbook (stale).`
+    );
+  }
+  return check;
+}
+
 /** One sentence per State or federal pool named by no programme or by two, and per programme naming another pool. */
 export function roundPoolProblems(file: RoundsFile, pools: readonly Pool[]): string[] {
   const roundPools = pools.filter((p) => p.kind === 'state' || p.kind === 'federal');
@@ -226,7 +315,14 @@ function provenanceOf(
 const PARTS =
   'The rounds and the odds counts are tier 0, from the State’s applicant and award lists; ' +
   'yearly is tier 2, the days of the last year whose every award list is held, repeated; ' +
-  'the caps and the deadline are tier 1, from the State’s regulations and notices.';
+  'the caps and the deadline are tier 1, from the State’s regulations and notices';
+
+/** A cap entry whose source label opens "Tier 2" is an inference, not a notice or regulation. */
+const capInferences = (p: ProgrammeRecord): string =>
+  p.caps
+    .filter((c) => /^tier 2\b/i.test(c.source.label))
+    .map((c) => `, except the cap from ${isoOf(c.from)} is tier 2, an inference`)
+    .join('');
 
 const BOND_CAPS =
   ' The caps end with the rules of December 2025, whose cap is 30% of a project’s cost basis; ' +
@@ -286,7 +382,9 @@ function compileHolder(
     medianLead(p.rounds) === null
       ? `leadDays ${lead} is the bond programme’s: no round gives both days`
       : `leadDays ${lead} is the median of award day less applications due`;
-  const method = `${PARTS} ${oddsLine}. ${leadLine}.` + (p.pool === CLOSING_POOL ? BOND_CAPS : '');
+  const method =
+    `${PARTS}${capInferences(p)}. ${oddsLine}. ${leadLine}.` +
+    (p.pool === CLOSING_POOL ? BOND_CAPS : '');
   return {
     pool: p.pool,
     label: p.label,
@@ -360,20 +458,24 @@ function compileRider(
   };
 }
 
-/** ctcac: the transcription's rows (the live one or the fixture's); accepted: Task 3's cases. */
+/**
+ * ctcac: the transcription's rows (the live one or the fixture's); accepted: the cross-check's
+ * ruled cases. Any mismatch between the bond rounds and the transcription fails the build.
+ */
 export function compileRounds(
   file: RoundsFile,
   pools: readonly Pool[],
   ctcac: readonly CtcacAward[],
   ctx: CompileCtx,
-  accepted: readonly unknown[] = []
+  accepted: readonly AcceptedCase[]
 ): RoundsModel {
-  void accepted; // Task 3: the cross-check's accepted cases
   const problems = roundPoolProblems(file, pools);
   if (problems.length > 0) throw new CalibrationError(`rounds: ${problems.join(' ')}`);
   if (ctcac.length === 0) {
     throw new CalibrationError('rounds: the CTCAC transcription has no rows to read');
   }
+  const { mismatches } = ctcacCheck(file, ctcac, accepted);
+  if (mismatches.length > 0) throw new CalibrationError(`rounds: ${mismatches.join(' ')}`);
   const byId = new Map(file.programmes.map((p) => [p.id, p]));
   const bond = byId.get(CLOSING_POOL);
   const bondLead = bond ? medianLead(bond.rounds) : null;
@@ -400,15 +502,98 @@ const CRUNCH_2021 = 'crunch-2021';
 /** The design's figures for bonds with the 4% credit (spec §sec-design-checks). */
 export const DESIGN_BOND_FIGURES = {
   applications: 77,
-  awarded: 33,
-  notAwarded: 31,
-  undecided: 13,
-  before: { awarded: 1, decided: 21 },
-  from: { awarded: 32, decided: 43 }
+  awarded: 38,
+  notAwarded: 35,
+  undecided: 4,
+  before: { awarded: 2, decided: 21 },
+  from: { awarded: 36, decided: 52 },
+  crunch: 0.137566
 } as const;
 
-/** The City calls not transcribed and why; filled in Task 8. */
-export const CITY_CALLS_LEFT_OUT: readonly { call: string; why: string }[] = [];
+/** The State's own stated total of a round, where it differs from the final list's rows; cited. */
+export const STATE_TOTALS: Readonly<
+  Record<string, { projects: number; source: { label: string; url: string; page: string } }>
+> = {
+  // 71 rows; nine allocations were returned before the year's end and eight awarded from the
+  // waiting list, so the TOTALS cell reads 62 PROJECTS.
+  'federal-tax-credits-2021-r3': {
+    projects: 62,
+    source: {
+      label: 'CDLAC 2021 Round 3 Final List of Awards, TOTALS cell',
+      url: 'https://www.treasurer.ca.gov/sites/default/files/cdlac/09_Final_List_of_Awards.pdf',
+      page: 'p.4'
+    }
+  },
+  // 68 awards; fifteen are supplemental allocations ("N/A - Supplemental"), which are no
+  // applications for an award, so the round's awards are the other 53.
+  'federal-tax-credits-2022-r1': {
+    projects: 68,
+    source: {
+      label: 'CDLAC 2022 Round 1 Final List of Awards, TOTAL AWARDS',
+      url:
+        'https://www.treasurer.ca.gov/sites/default/files/2025-12/' +
+        '11_Qualified_Residential_Rental_Projects_Round_1_Final_List_of_Awards.pdf',
+      page: 'p.2'
+    }
+  },
+  // 24 awards: the Council's table ("Revised week of August 19, 2024", "Approved at the August
+  // 22, 2024 Strategic Growth Council meeting") lists 24 projects, three marked "Council Award",
+  // as the score file does; the staff report recommends 21.
+  'state-ahsc-2024-r8': {
+    projects: 21,
+    source: {
+      label:
+        'SGC, AHSC Round 8 Project Awards staff report (Item 6, August 22, 2024), "21 projects"',
+      url: 'https://www.sgc.ca.gov/meetings-events/council/2024/08-22/docs/20240822-Item6_StaffReport.pdf',
+      page: 'p.1'
+    }
+  }
+};
+
+/**
+ * Bond rounds read from the held sheet because no final list was found, and why. Every bond
+ * round's final list was found on its CDLAC program-year page; 2026 round 3 has no list of
+ * awards yet, so its rows are undecided and it is not read from a sheet.
+ */
+export const NO_FINAL_LIST: readonly { round: string; note: string }[] = [];
+
+/**
+ * The City calls not transcribed and why (funding-rounds surveys/evidence-city.md §B): each
+ * document that is no call for building money for new affordable homes. Every call found for such
+ * money is in the rounds file.
+ */
+export const CITY_CALLS_LEFT_OUT: readonly { call: string; why: string }[] = [
+  {
+    call: 'Housing for a Healthy California PSH RFP (2021)',
+    why:
+      'no call for new homes: its "Project Type: Rehabilitation of under-utilized permanent ' +
+      'supportive housing" (MOHCD HHC RFP of April 29, 2021, p.2)'
+  },
+  {
+    call: 'Interim-use RFPs (180 Jones, 600 7th, 967 Mission)',
+    why: 'no call for building money: they lease vacant sites for uses until construction'
+  },
+  {
+    call: '2022 9% tax credit queue RFP',
+    why: "no call for building money: it ranks projects for San Francisco's 9% credit set-aside"
+  },
+  {
+    call: '2024 Prop A bond programmes',
+    why: "no call: the bond's spending programmes, its first issuance lent to pipeline projects"
+  },
+  {
+    call: '2025 Prop A RFI, victims and survivors housing',
+    why: 'no call for new affordable homes: an unscored request for information on transitional housing'
+  },
+  {
+    call: '2026 Affordable Housing Opportunity Fund NOFA (Prop G)',
+    why: 'no call for building money: rent-subsidy grants to existing affordable sites'
+  },
+  {
+    call: '2026 Midtown Park Apartments RFQ',
+    why: 'no call for new homes: the rehabilitation of a 140-unit City-owned property'
+  }
+];
 
 function oddsWords(o: OddsCount): string {
   return o.statewide
@@ -500,10 +685,29 @@ function compileSetting(
 }
 
 function figureLine(name: string, build: string, design: string): string {
-  return `  - ${name}: ${build} (design ${design}) ${build === design ? 'matches' : 'differs'}`;
+  return `  - ${name}: build ${build}, design ${design}: ${build === design ? 'matches' : 'differs'}`;
 }
 
-function programmeLines(p: ProgrammeRecord, model: RoundsModel): string[] {
+/** The notes the report prints beside the rounds: the State's own totals and the held sheets read. */
+export interface RoundListNotes {
+  stateTotals: typeof STATE_TOTALS;
+  noFinalList: typeof NO_FINAL_LIST;
+}
+
+function statewideLine(r: RoundRecord, notes: RoundListNotes): string {
+  if (!r.statewide) return `  - ${r.id}: list not held`;
+  const total = notes.stateTotals[r.id];
+  const stated = total
+    ? ` (the State's total: ${total.projects} projects, ${total.source.label}, ${total.source.page})`
+    : '';
+  return (
+    `  - ${r.id}: statewide ${r.statewide.awards}${stated} awards of ` +
+    `${r.statewide.applications} applications ` +
+    `(${share(r.statewide.awards, r.statewide.applications)})`
+  );
+}
+
+function programmeLines(p: ProgrammeRecord, model: RoundsModel, notes: RoundListNotes): string[] {
   const written = model.programmes.find((x) => x.pool === p.pool);
   const head = `- ${p.label} (${p.pool})`;
   if (p.rides) {
@@ -534,14 +738,7 @@ function programmeLines(p: ProgrammeRecord, model: RoundsModel): string[] {
         `from ${p.rulesFrom}`
     );
   }
-  for (const r of p.rounds) {
-    lines.push(
-      r.statewide
-        ? `  - ${r.id}: statewide ${r.statewide.awards} awards of ${r.statewide.applications} ` +
-            `applications (${share(r.statewide.awards, r.statewide.applications)})`
-        : `  - ${r.id}: list not held`
-    );
-  }
+  for (const r of p.rounds) lines.push(statewideLine(r, notes));
   return lines;
 }
 
@@ -554,7 +751,7 @@ function bondLines(bond: ProgrammeRecord, model: RoundsModel): string[] {
   const today = sfCounts(from);
   const crunch = model.settings.list.find((s) => s.id === CRUNCH_2021)?.multiples[CLOSING_POOL];
   return [
-    `- ${bond.pool}: the build's San Francisco figures beside the design's`,
+    `- ${bond.pool}: the build's San Francisco figures, from the final lists, beside the design's`,
     figureLine('applications', String(all.applications), String(d.applications)),
     figureLine('awarded', String(all.awarded), String(d.awarded)),
     figureLine('not awarded', String(all.decided - all.awarded), String(d.notAwarded)),
@@ -569,23 +766,25 @@ function bondLines(bond: ProgrammeRecord, model: RoundsModel): string[] {
       `${today.awarded} of ${today.decided}`,
       `${d.from.awarded} of ${d.from.decided}`
     ),
-    `  - crunch multiple: ${num(crunch)}`
+    figureLine('crunch multiple', num(crunch), num(d.crunch))
   ];
 }
 
 /**
  * The section's lines; affordable-fit adds the heading and passes
- * check = ctcacCheck(file, rows, ACCEPTED_CASES) (Task 3).
+ * check = ctcacCheck(file, rows, ACCEPTED.live) on a live build, with the live transcription's
+ * rows, or ctcacCheck(file, rows, ACCEPTED.fixture) on a fixture build, with the fixture's rows.
  */
 export function roundsReport(
   file: RoundsFile,
   model: RoundsModel,
   ctx: CompileCtx,
-  check: CtcacCheck
+  check: CtcacCheck,
+  notes: RoundListNotes = { stateTotals: STATE_TOTALS, noFinalList: NO_FINAL_LIST }
 ): string[] {
-  const lines = file.programmes.flatMap((p) => programmeLines(p, model));
+  const lines = file.programmes.flatMap((p) => programmeLines(p, model, notes));
   const bond = file.programmes.find((p) => p.id === CLOSING_POOL);
-  if (bond) lines.push('', ...bondLines(bond, model));
+  if (bond && !ctx.fixture) lines.push('', ...bondLines(bond, model));
   const list = (items: readonly string[]) =>
     items.length === 0 ? ['  - none'] : items.map((s) => `  - ${s}`);
   lines.push(
@@ -596,6 +795,11 @@ export function roundsReport(
     ...list(check.undecided)
   );
   if (!ctx.fixture) {
+    const held = '- Bond rounds read from the held sheet, their final list not found';
+    if (notes.noFinalList.length === 0) lines.push('', `${held}: none`);
+    else {
+      lines.push('', `${held}:`, ...notes.noFinalList.map((r) => `  - ${r.round}: ${r.note}`));
+    }
     if (CITY_CALLS_LEFT_OUT.length === 0) lines.push('', '- City calls left out: none');
     else {
       lines.push(

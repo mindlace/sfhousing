@@ -147,7 +147,6 @@ const credits = (): StateStream => ({
 const group = (): StateGroup => ({
   id: 'state',
   label: 'State',
-  lapse: 'yearly',
   method: 'Fixture.',
   cites: [CITE],
   streams: [ahsc(), prop1(), mhpGf(), credits()],
@@ -386,7 +385,6 @@ describe('the live state group', () => {
   it('the live group: four streams in order, ended 2018 bonds 255,761,707', () => {
     const g = live();
     expect(g.id).toBe('state');
-    expect(g.lapse).toBe('yearly');
     expect(g.streams.map((s) => s.id)).toEqual([
       'state-ahsc',
       'state-prop-1-2026',
@@ -544,11 +542,13 @@ describe('the live state group', () => {
 });
 
 describe('the mini state group', () => {
-  it('the mini group: one yearly stream with a part, one scheduled stream, one ended programme', () => {
+  it('the mini group: two yearly and two scheduled streams, the second paying after the first, one ended programme', () => {
     const g = parseFundingFile(load(FIXTURE), 'funding.json').state;
     expect(g.streams.map((s) => [s.id, s.schedule === undefined])).toEqual([
       ['state-ahsc', true],
-      ['state-prop-1-2026', false]
+      ['state-prop-1-2026', false],
+      ['state-mhp-general-fund-2026', false],
+      ['state-tax-credits', true]
     ]);
     expect(g.streams[0].parts).toHaveLength(1);
     expect(g.streams[0].dollarsPerYear).toBe(3_000_000);
@@ -557,6 +557,14 @@ describe('the mini state group', () => {
       ...yearlyRuns([2030], 0)
     ]);
     expect(g.streams[1].bound).toMatchObject({ kind: 'ends', on: '2029-07-01' });
+    expect(g.streams[2].schedule).toEqual([
+      ...yearlyRuns([2030, 2031], 2_000_000),
+      ...yearlyRuns([2032], 0)
+    ]);
+    expect(g.streams[2].bound).toMatchObject({ kind: 'ends', on: '2031-07-01' });
+    expect(g.streams[3].awards).toHaveLength(1);
+    expect(g.streams[3].dollarsPerYear).toBe(2_000_000);
+    expect(g.streams[3].bound.kind).toBe('none');
     expect(g.ended.map((e) => e.id)).toEqual(['state-2018-bonds']);
     expect(g.acquisitions).toBeUndefined();
     for (const s of g.streams) expect(s.cite.label).toMatch(/^Fixture:/);

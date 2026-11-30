@@ -45,7 +45,7 @@ const FUNDING_JSON = join(REPO, 'pipeline/test/fixtures/mini/enrichment/funding.
 const FIXTURE_MILLIONTHS = 815_092;
 const FIXTURE_STATE_MILLIONTHS = 630_404;
 const FIXTURE_FUNDING =
-  `baselineFunding 11 pools, 9 programmes; federal and City shares ${FIXTURE_MILLIONTHS} ` +
+  `baselineFunding 13 pools, 11 programmes; federal and City shares ${FIXTURE_MILLIONTHS} ` +
   `millionths, federal and largest state ${FIXTURE_STATE_MILLIONTHS}; no programme for ` +
   'city-housing-stability-fund, city-redevelopment';
 
@@ -246,7 +246,7 @@ describe('calibration invariants on fixture-0', () => {
   it('fundingOutcomes fails when the programmes are not one per pool with an inflow, in order', () => {
     const cal = () => parseCalibration(JSON.parse(json));
     const order =
-      /^baselineFunding programmes \[.*\] are not one baseline-<pool id> per pool with an inflow, in pool order \[baseline-city-debt, baseline-city-ocoh, baseline-city-general-fund, baseline-city-impact-fees, baseline-city-housing-trust-fund, baseline-city-housing-trust-fund-2026, baseline-state-ahsc, baseline-state-prop-1-2026, baseline-federal-tax-credits\]$/;
+      /^baselineFunding programmes \[.*\] are not one baseline-<pool id> per pool with an inflow, in pool order \[baseline-city-debt, baseline-city-ocoh, baseline-city-general-fund, baseline-city-impact-fees, baseline-city-housing-trust-fund, baseline-city-housing-trust-fund-2026, baseline-state-ahsc, baseline-state-prop-1-2026, baseline-state-mhp-general-fund-2026, baseline-state-tax-credits, baseline-federal-tax-credits\]$/;
     const dropped = cal();
     dropped.baselineFunding!.programmes.pop();
     expect(fundingOutcomes(dropped, false).problems).toEqual([expect.stringMatching(order)]);
