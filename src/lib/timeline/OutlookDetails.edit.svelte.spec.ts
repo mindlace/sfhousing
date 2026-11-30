@@ -34,7 +34,11 @@ const commit = (loc: { element(): Element }) =>
   loc.element().dispatchEvent(new Event('change', { bubbles: true }));
 const heights = (els: Element[]) => els.map((e) => e.getBoundingClientRect().height);
 
-afterEach(() => {
+afterEach(async () => {
+  await cdp().send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-color-scheme', value: '' }]
+  });
+  await new Promise((resolve) => requestAnimationFrame(resolve));
   document.body.style.background = '';
   document.body.style.color = '';
 });
@@ -281,5 +285,11 @@ describe('OutlookDetails editing', () => {
       const res = await axe.run(document.body, { runOnly: TAGS });
       expect(res.violations.map((v) => v.id)).toEqual([]);
     }
+  });
+
+  it('leaves the colour scheme and the body as it found them', async () => {
+    expect(matchMedia('(prefers-color-scheme: dark)').matches).toBe(false);
+    expect(document.body.style.background).toBe('');
+    expect(document.body.style.color).toBe('');
   });
 });
