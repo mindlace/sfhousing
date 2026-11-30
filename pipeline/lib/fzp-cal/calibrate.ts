@@ -607,7 +607,7 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
     });
     affordable = {
       ...fitted.model,
-      siteDraw: fitSiteDraw(draw.lots, init.model.terms, { asOf, fixture })
+      siteDraw: fitSiteDraw(draw.lots, init.model.terms, { asOf, fixture, records: built.records })
     };
     const fields =
       record === undefined
@@ -727,7 +727,6 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
   warnings.push(...mk.report.warnings);
   const spreadWarning = choiceSpreadWarning(spread, cal);
   if (spreadWarning) warnings.push(spreadWarning);
-  // A fixture build takes the routes fallback by design and does not warn (spec 4.4).
   warnings.push(...bf.warnings);
   const backcast = backcastGate(r);
 

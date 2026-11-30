@@ -793,10 +793,16 @@ export function admittedLots(o: {
 export function fitSiteDraw(
   lots: SiteDrawLot[],
   startTerms: InitiationModel['terms'],
-  ctx: { asOf: Day; fixture: boolean }
+  ctx: { asOf: Day; fixture: boolean; records: AffordableRecord[] }
 ): AffordableModel['siteDraw'] {
   const bought = lots.filter((l) => l.bought).length;
   if (bought < SITE_DRAW_MIN_LOTS) return null;
+  // The window opens on the earliest acquired day among the call records with a lot in the fit.
+  const inFit = new Set(lots.map((l) => l.id));
+  const acquired = ctx.records
+    .filter((r) => r.origin === 'call' && r.lots.some((id) => inFit.has(id)))
+    .flatMap((r) => (r.days.acquired === null ? [] : [r.days.acquired]));
+  const from = acquired.length === 0 ? ctx.asOf : Math.min(...acquired);
   // One cell per combination of the start model's bins: exposure the lots, events the bought ones.
   const cells = new Map<string, FitCell>();
   for (const lot of lots) {
@@ -824,8 +830,11 @@ export function fitSiteDraw(
       `the free lots no project stands on (not bought), each hostable and with its largest option ` +
       `within the limit, after the FZP cap, holding the call's homes; on the start model's ` +
       `${startTerms.length} terms and bins, with today's features of each lot (the features of ` +
-      `the day a site was bought are not in the dataset); the constant not kept; n the bought lots`,
-    n: bought
+      `the day a site was bought are not in the dataset); the constant not kept; n the bought lots; ` +
+      `the window runs from the earliest acquired day of the call records with a lot in the fit ` +
+      `to the dataset date, the features being today's`,
+    n: bought,
+    window: [isoOf(from), isoOf(ctx.asOf)]
   };
   return {
     terms: startTerms.map((t, k) => ({ feature: t.feature, bins: [...t.bins], coef: fit.coef[k] })),

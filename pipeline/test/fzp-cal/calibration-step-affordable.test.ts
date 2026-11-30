@@ -22,6 +22,10 @@ import {
   writeCalibration
 } from '../../steps/calibration';
 import { fixture } from '../../steps/fixture';
+import { buildAffordableRecords } from '../../lib/affordable-records/build';
+import { deriveProjects } from '../../project-records/derive';
+import { miniAffordableRaw } from '../fixtures/mini/affordable-raw';
+import { MINI_ASOF, miniProjectInput } from '../fixtures/mini/projects-raw';
 import { PROJECTS_JSON } from '../../steps/projects';
 
 const REPO = join(import.meta.dirname, '../../..');
@@ -140,6 +144,23 @@ describe('writeCalibration with the affordable sources', () => {
       const cal = JSON.parse(readFileSync(join(outDir, CALIBRATION_JSON), 'utf8'));
       expect(cal).toHaveProperty('affordable');
       expect(cal).toHaveProperty('rounds');
+    });
+
+    it('writes a whole affordable: the day lists not empty, call.minHomes the call site record homes', () => {
+      const cal = JSON.parse(readFileSync(join(outDir, CALIBRATION_JSON), 'utf8'));
+      expect(cal.affordable.closingDays.days.length).toBeGreaterThan(0);
+      expect(cal.affordable.phaseGap.days.length).toBeGreaterThan(0);
+      // The records the fixture build reads, and the record its rounds file's call site names.
+      const derived = deriveProjects(miniProjectInput());
+      const { records } = buildAffordableRecords(miniAffordableRaw(derived.file.projects), {
+        asOf: MINI_ASOF,
+        listDay: MINI_ASOF,
+        fixture: true
+      });
+      const site = readRoundsInput('fixture').file.cityCalls[0].sites[0];
+      const homes = records.find((r) => r.id === site.record)?.homes;
+      expect(homes).toBeGreaterThan(0);
+      expect(cal.affordable.call.minHomes).toBe(homes);
     });
   });
 });

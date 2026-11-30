@@ -25,6 +25,7 @@ import { FIXTURE_CAL } from '../../lib/fzp-cal/config';
 import type { Lock, LockEntry } from '../../lib/lock';
 import { FIXTURE_LABEL } from '../../lib/fzp-cal/ctcac';
 import { ACCEPTED, ROUNDS_JSON } from '../../lib/fzp-cal/rounds';
+import { isoOf } from '../../project-records/parse';
 import { readParcelsBin } from '../../steps/scenario';
 import { miniAffordableRecords } from '../fixtures/affordable-mini';
 import { AS_OF, FIXTURE_BIN, miniCalInput } from './mini-cal-input';
@@ -58,7 +59,14 @@ const provenance: Provenance = {
   method: 'test'
 };
 const call = { minHomes: 20, maxHomes: 200, provenance };
-const live = { asOf: AS_OF, fixture: false };
+const live = { asOf: AS_OF, fixture: false, records: [] as AffordableRecord[] };
+/** call records on lots L1 and L2, acquired at AS_OF - 900 and AS_OF - 500; one on L3 not a call */
+const callRecs = [
+  { id: 'R1', origin: 'call', lots: ['L1'], days: { acquired: AS_OF - 500 } },
+  { id: 'R2', origin: 'call', lots: ['L2', 'L9999'], days: { acquired: AS_OF - 900 } },
+  { id: 'R3', origin: 'site', lots: ['L3'], days: { acquired: AS_OF - 3000 } },
+  { id: 'R4', origin: 'call', lots: ['L9998'], days: { acquired: AS_OF - 4000 } }
+] as unknown as AffordableRecord[];
 
 /**
  * A lot table of one lot per entry, L1, L2, …, each lot's largest in-limit option the given homes:
@@ -263,6 +271,14 @@ describe('fitSiteDraw', () => {
     expect(d.provenance.method).toContain("today's features");
   });
 
+  it("windows from the earliest call record's acquired day in the fit to the dataset date", () => {
+    const d = fitSiteDraw(drawLots(30, 200), START_TERMS, { ...live, records: callRecs })!;
+    expect(d.provenance.window).toEqual([isoOf(AS_OF - 900), isoOf(AS_OF)]);
+    expect(d.provenance.method).toContain('window runs from the earliest acquired day');
+    const none = fitSiteDraw(drawLots(30, 200), START_TERMS, live)!;
+    expect(none.provenance.window).toEqual([isoOf(AS_OF), isoOf(AS_OF)]);
+  });
+
   it('is tier 4 and Fixture on a fixture build', () => {
     const d = fitSiteDraw(drawLots(30, 200), START_TERMS, { ...live, fixture: true })!;
     expect(d.provenance.tier).toBe(4);
@@ -362,7 +378,7 @@ describe('calibrate and the site draw', () => {
     expect(draw).toHaveBeenCalledTimes(1);
     const [lots, terms, ctx] = draw.mock.calls[0];
     expect(terms).toBe(out.calibration.initiation.terms);
-    expect(ctx).toEqual({ asOf: AS_OF, fixture: true });
+    expect(ctx).toEqual({ asOf: AS_OF, fixture: true, records: expect.any(Array) });
     // No mini lot's affordable building holds the call's 60 homes or more: none admitted.
     expect(lots).toEqual([]);
     const set = out.calibration.affordable!.siteDraw!;
