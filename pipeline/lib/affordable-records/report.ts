@@ -10,7 +10,7 @@ export const DESIGN_COUNTS = {
   withLot: 46,
   multiPhaseRows: 40,
   multiPhaseSites: 14,
-  noCityCapital: 9,
+  noCityCapital: 8,
   /** One of the 57 is listed twice: the buildings are 56, with 6,765 homes. */
   buildings: 56,
   buildingHomes: 6765
