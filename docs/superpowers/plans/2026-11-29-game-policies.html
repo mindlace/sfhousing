@@ -1,0 +1,340 @@
+<article>
+  <header>
+    <h1>Game policies: the game's money policies under rounds</h1>
+    <p>Renewals of sources that end, the regional bond, and the catalogue's third round under rounds.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <ul>
+      <li><strong>Goal:</strong> deliver row G1: <code>renewalPresets</code>, the regional bond preset with its <code>EARLIEST</code> entry, and a catalogue whose third round offers <code>regional-bond</code> in place of the retired <code>revolving-fund</code>.</li>
+      <li><strong>Architecture:</strong> <code>src/lib/sim-page/funding-renewals.ts</code> builds presets from the calibration's baseline pools. It imports only types from <code>funding-presets.ts</code>, which imports its values. The game's catalogue (<code>src/lib/game/catalogue/rounds.ts</code>) moves one entry to <code>RETIRED</code> and adds one. The upgrade and limits already treat a retired key as known.</li>
+      <li><strong>Tech stack:</strong> TypeScript, Vitest (server project), SvelteKit 2.</li>
+      <li><strong>Spec:</strong> <code>docs/superpowers/specs/2026-11-29-game-policies-design.html</code>, read from the package worktree <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/funding-rounds</code>.
+        <ul>
+          <li>Sections: §sec-if-g1, §sec-design-regional, §sec-design-renewals, §sec-design-catalogue, §sec-files and §sec-tests.</li>
+          <li>The regional authority's documents are saved in the run's records folder: <code>/Users/mindlace/.supersonic/superconductor/-Users-mindlace-Projects-sfhousing/funding-rounds/evidence/downloads/bahfa-2024/</code>, with findings in <code>surveys/regional-bond.md</code> there.</li>
+        </ul>
+      </li>
+      <li><strong>Precondition:</strong> contracts-12's G1 seam has been merged into this branch with <code>git merge --no-ff --no-edit</code> of the integration branch. That seam is <code>funding-renewals.ts</code> returning <code>[]</code> and <code>null</code>, and the line <code>REGIONAL_BOND ?? unavailable('regional-bond', …)</code> in <code>funding-presets.ts</code>. If <code>src/lib/sim-page/funding-renewals.ts</code> is absent, stop and report BLOCKED.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>The interface row, verbatim (game-policies §sec-if-g1):</p>
+    <pre><code data-lang="ts">// src/lib/sim-page/funding-renewals.ts
+/** One preset per baseline source whose last arrival falls inside the window. */
+export function renewalPresets(cal: Calibration): FundingPreset[];
+/** The regional bond's preset; null until its source is read. */
+export const REGIONAL_BOND: FundingPreset | null;</code></pre>
+    <ul>
+      <li>The catalogue's third round offers <code>regional-bond</code> where it offered <code>revolving-fund</code>, which joins the retired list. A saved game that won it still loads; its policy is dropped as P1 says.</li>
+      <li><code>regional-bond</code> adds a balance pool of kind <code>generalRevenue</code> with no City debt, since the region carries the bond: San Francisco's share of the measure, in the issuances its plan gives.</li>
+      <li>Renewals are offered in the open game's Add money menu. The catalogue offers none but one, as a fallback: while the regional bond is unavailable its third round offers the renewal of the City's housing bond, a policy ruling 8 admits. The catalogue's twelve stay twelve either way.</li>
+      <li>A renewal's pool has the id <code>renew-</code> followed by the ending pool's id.</li>
+      <li><code>src/lib/sim-page/funding-presets.ts</code> lists <code>REGIONAL_BOND</code> when it is not null. The contracts write that line, so this row's owner writes no file the page's owner does.</li>
+      <li>Every catalogue policy at its fixed values reaches the goal inside the window on the new dataset. Where one does not, the game's tuning is re-derived from the model, never the model from the game.</li>
+    </ul>
+    <p>The design's global constraints, verbatim (game-policies §sec-global-constraints):</p>
+    <ul>
+      <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+      <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+      <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+      <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+      <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+      <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+      <li>The policy document published before this package still parses, loads and runs.</li>
+      <li>No unit uploads a dataset but <code>closing</code>. The live fixture changes only as the fixture step's own output: a unit whose change moves that output commits the regenerated mini golden and <code>e2e/fixtures/data/fixture-0</code> together.</li>
+      <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
+      <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+      <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+      <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+    </ul>
+    <p>Unit rules:</p>
+    <ul>
+      <li>Write only these:
+        <ul>
+          <li><code>src/lib/sim-page/funding-renewals.ts</code>.</li>
+          <li>The <code>EARLIEST</code> entries in <code>src/lib/sim-page/funding-sources.ts</code>.</li>
+          <li><code>src/lib/game/catalogue/</code>.</li>
+          <li>The game's upgrade and limits in <code>src/lib/game/</code>.</li>
+          <li>The colocated spec of each.</li>
+        </ul>
+        Outside those, write only the least test edits the rule above allows, each listed in the report.</li>
+      <li>e2e on fixture-0 has 46 known failures, which are <code>closing</code>'s. Do not run e2e and do not fix them.</li>
+      <li>No Claude attribution in commits; Conventional Commits.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li>A source whose last money is a $0 closing run (<code>state-prop-1-2026</code>'s $0 on 2033-07-01). Its end is its last arrival <em>above 0</em>, so the renewal starts one year after 2032-07-01, not after the zero. Pinned in Task 1.</li>
+      <li>A yearly source with <code>to: null</code> never ends and gets no renewal. A source whose last money is on or before <code>asOf</code> gets none either. Pinned in Task 1.</li>
+      <li>A bond whose first arrival is the dataset date, as <code>city-debt</code>'s stocked balance on <code>asOf</code> is. The renewal keeps the gaps between arrivals and starts no earlier than <code>EARLIEST['housing-bond']</code>'s day. Pinned in Task 1.</li>
+      <li>A saved game that holds <code>revolving-fund</code>, editable or merely offered. It loads, keeps its win, and runs without that policy. Pinned in Task 3.</li>
+      <li>Adding <code>regional-bond</code> to <code>PolicyKey</code> breaks every <code>Record&lt;PolicyKey, …&gt;</code>. <code>scripts/reach-check.spec.ts:68</code> is one: it gets the least edit, a <code>'regional-bond': 0</code> row, listed in the report. Pinned in Task 3 by <code>npm run check</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Renewal presets</h2>
+    <p>Delivers row G1 (renewals). Spec: §sec-design-renewals.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim-page/funding-renewals.ts</code> (over the stub's <code>renewalPresets</code>; leave <code>REGIONAL_BOND</code> to Task 2)</li>
+      <li>Test: <code>src/lib/sim-page/funding-renewals.spec.ts</code>. Replace the stub's <code>'offers no renewal yet and no regional bond'</code> with the tests below, keeping its <code>REGIONAL_BOND</code> line until Task 2.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes:
+        <ul>
+          <li><code>FundingPreset</code>, through <code>import type</code> from <code>./funding-presets</code>. No value import from that module, because it imports this one.</li>
+          <li>From <code>./funding-sources</code>: <code>EARLIEST</code>, <code>calendarMonthsOn</code>, <code>earliestStartDay</code>, <code>ELECTION_DAYS</code> and <code>EarliestStart</code>.</li>
+          <li><code>inflowArrivals</code> from <code>$lib/sim/world/rules/funding</code>; <code>FIRST_DAY</code> and <code>LAST_DAY</code> from <code>$lib/sim/levers/finance</code>.</li>
+          <li><code>WINDOW_MONTHS</code> from <code>$lib/sim/timeline-client</code>.</li>
+        </ul>
+      </li>
+      <li>Produces: <code>renewalPresets(cal: Calibration): FundingPreset[]</code>.</li>
+    </ul>
+    <h3>The rule</h3>
+    <p>For each pool of <code>cal.baselineFunding.pools</code>, in their order (none when <code>baselineFunding</code> is absent):</p>
+    <ul>
+      <li><strong>The pool's arrivals</strong> are each <code>inflowArrivals(f, FIRST_DAY, LAST_DAY)</code> day of each inflow whose dollars (<code>dollars</code> or <code>dollarsPerYear</code>) are above 0, with those dollars.</li>
+      <li><strong>Its last arrival is <code>last</code>.</strong> A pool is renewed when four things hold:
+        <ul>
+          <li>no inflow is yearly with <code>to: null</code> and dollars above 0;</li>
+          <li><code>last &gt; cal.asOf</code>;</li>
+          <li><code>last &lt;= windowEnd</code>, where <code>windowEnd = calendarMonthsOn(cal.asOf, WINDOW_MONTHS)</code>;</li>
+          <li>the baseline has at least one programme with <code>pool</code> equal to its id. This is a plan decision: a source that pays no programme has nothing to continue.</li>
+        </ul>
+      </li>
+      <li><strong>A pool of kind <code>goBond</code> or <code>cop</code> is a bond.</strong> Its renewal is one more bond of the same total, the sum of its arrivals:
+        <ul>
+          <li><code>start</code> is the later of <code>last + 1</code> and <code>earliestStartDay(EARLIEST['housing-bond'], cal.asOf, ELECTION_DAYS.value)</code>. Use <code>last + 1</code> when that is null.</li>
+          <li>Its inflows are <code>once</code>, one per arrival, at <code>start + (arrival − firstArrival)</code> with that arrival's dollars.</li>
+          <li><code>debt</code> and <code>leverage</code> are copied from the ending pool.</li>
+          <li><code>earliest</code> is <code>EARLIEST['housing-bond']</code>.</li>
+        </ul>
+      </li>
+      <li><strong>A pool of kind <code>state</code> is a State round pool.</strong>
+        <ul>
+          <li>Its renewal is one yearly inflow <code>{ kind: 'yearly', from: calendarMonthsOn(last, 12), to: windowEnd, dollarsPerYear: recorded }</code>.</li>
+          <li><code>recorded</code> is the mean, over the pool's inflows whose dollars are above 0, of each inflow's dollars. Each inflow counts once, as E6 defines the recorded yearly inflow.</li>
+          <li>Its <code>leverage</code> is copied.</li>
+        </ul>
+      </li>
+      <li><strong>Any other kind is a yearly source.</strong>
+        <ul>
+          <li>Its renewal is one yearly inflow <code>{ kind: 'yearly', from: calendarMonthsOn(last, 12), to: windowEnd, dollarsPerYear: dollarsOfLast }</code>, where <code>dollarsOfLast</code> is the last arrival's dollars.</li>
+          <li><code>debt</code> is null and <code>leverage</code> is copied.</li>
+        </ul>
+      </li>
+      <li><strong>The preset, for every kind:</strong>
+        <ul>
+          <li><code>id</code> is <code>`renew-${pool.id}`</code>, and so is the pool's <code>id</code>. The pool keeps the ending pool's <code>kind</code>; its <code>label</code> is the ending pool's.</li>
+          <li>Its <code>programmes</code> are the ending pool's baseline programmes in order, each <code>structuredClone</code>d. Each gets <code>id: `renew-${pool.id}-${k}`</code> (k from 1), <code>pool</code> set to the new pool's id, <code>from</code> set to the renewal's first inflow day, and <code>to: null</code>.</li>
+          <li><code>label</code> is <code>`Renew: ${pool.label}`</code>.</li>
+          <li><code>description</code> is <code>`${pool.label}, continued after its money ends in ${year of last}.`</code>.</li>
+          <li><code>group</code> is <code>'state'</code> or <code>'federal'</code> for those kinds, <code>'bank'</code> for <code>bank</code>, else <code>'city'</code>.</li>
+          <li><code>dates</code> is <code>'fixed'</code>, <code>baselineScale</code> is <code>[]</code> and <code>available</code> is true.</li>
+          <li><code>provenance</code> is <code>[cal.baselineFunding.provenance[poolIndex]]</code>: the ending source's own entry, its tier unchanged.</li>
+          <li>A yearly source's and a State pool's <code>earliest</code> is <code>{ after: 'now', lagMonths: 0, provenance: that same entry }</code>.</li>
+        </ul>
+      </li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the tests in <code>funding-renewals.spec.ts</code>.
+        <ul>
+          <li><strong>The calibration.</strong> Use the mini calibration the preset spec parses (<code>parseCalibration(miniCalibrationJson)</code> with <code>baselineFunding</code> from <code>withStateBond(baselineFixture().baselineFunding)</code>, as <code>funding-presets.spec.ts</code> builds its calibration). Add four pools, each with one grant programme and one provenance entry. Keep the provenance array one entry per pool, then the programmes' entry.
+            <ul>
+              <li><code>city-debt</code>, <code>goBond</code>, debt <code>{ rate: 0.06, termYears: 20 }</code>. Once inflows: 95,623,147 on <code>asOf</code>; 80,500,000 on 2027-07-01, 2028-07-01 and 2029-07-01; 18,810,000 on 2030-07-01.</li>
+              <li><code>city-trust</code>, <code>generalRevenue</code>, yearly 2026-07-01 to 2043-06-30 at 40,000,000.</li>
+              <li><code>city-old</code>, <code>generalRevenue</code>, once 10,000,000 a year before <code>asOf</code>.</li>
+              <li><code>city-far</code>, <code>generalRevenue</code>, once 5,000,000 on <code>calendarMonthsOn(asOf, WINDOW_MONTHS + 12)</code>.</li>
+            </ul>
+          </li>
+          <li><strong>Test <code>'one renewal per source that ends inside the window'</code>.</strong> The ids are exactly <code>['renew-state-prop-1-2026', 'renew-city-debt', 'renew-city-trust']</code>, in pool order, so write the expectation in the pools' order. None is for <code>city-a</code>, <code>city-b</code>, <code>state</code>, <code>federal</code> (they never end), <code>city-old</code> or <code>city-far</code>.</li>
+          <li><strong>Test <code>'a yearly source continues at its last level from a year after its last arrival'</code>.</strong>
+            <ul>
+              <li><code>renew-city-trust</code>'s pool is <code>{ id: 'renew-city-trust', kind: 'generalRevenue', debt: null }</code>, with inflows <code>[{ kind: 'yearly', from: dayOf(2043, 7, 1), to: windowEnd, dollarsPerYear: 40_000_000 }]</code>.</li>
+              <li>Its label is <code>'Renew: ' + label</code>, its group <code>'city'</code>, its dates <code>'fixed'</code>.</li>
+              <li>Its provenance equals the ending pool's entry.</li>
+              <li>Its programme's <code>pool</code> is <code>'renew-city-trust'</code> and its <code>from</code> is <code>dayOf(2043, 7, 1)</code>.</li>
+            </ul>
+          </li>
+          <li><strong>Test <code>'a bond renews as another bond of the same total'</code>.</strong>
+            <ul>
+              <li>Its inflows' dollars sum to 95,623,147 + 3 × 80,500,000 + 18,810,000.</li>
+              <li>Its first day is the later of <code>dayOf(2030, 7, 2)</code> and the housing bond's earliest day.</li>
+              <li>Its gaps between days equal the ending pool's.</li>
+              <li>Its debt is <code>{ rate: 0.06, termYears: 20 }</code> and its <code>earliest</code> is <code>EARLIEST['housing-bond']</code>.</li>
+            </ul>
+          </li>
+          <li><strong>Test <code>'a State round pool continues its recorded yearly inflow a year after its last money'</code>.</strong> <code>renew-state-prop-1-2026</code>'s pool has kind <code>'state'</code> and the single inflow <code>{ kind: 'yearly', from: dayOf(2033, 7, 1), to: windowEnd, dollarsPerYear: 80_773_858 }</code>. The $0 run on 2033-07-01 is not its last arrival.</li>
+          <li><strong>Test <code>'each renewal builds'</code>.</strong> For every preset:
+            <ul>
+              <li><code>addPreset(fundingOnly(), p)</code>, then <code>parseFinanceLevers</code> round-trips it.</li>
+              <li><code>buildFinance(base, f, FIXTURE_AS_OF)</code> does not throw.</li>
+              <li>Follow <code>funding-presets.spec.ts:1018-1050</code>.</li>
+            </ul>
+          </li>
+          <li><strong>Test <code>'no renewal without baseline funding'</code>.</strong> A calibration with <code>baselineFunding</code> deleted gives <code>[]</code>.</li>
+        </ul>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> In <code>src/lib/sim/world/policy/money.rounds.spec.ts</code>'s harness style, or a new <code>describe</code> in <code>funding-renewals.spec.ts</code> using <code>src/lib/sim/world/policy/test/fixtures</code>, write test <code>'a renewed State round pool holds rounds on the ending programme's calendar'</code>.
+        <ul>
+          <li>Feed the preset's pool, as is with its <code>renew-</code> id, into <code>miniDoc</code> the way <code>money.rounds.spec.ts:589</code> adds <code>renew-state-prop-1-2026</code>.</li>
+          <li>Assert that a frame in a month of <code>state-prop-1-2026</code>'s yearly round days after 2033-07-01 holds a round of that pool whose <code>pays</code> is the renewal's pool index.</li>
+          <li>Assert that the same document without the renewal holds none there.</li>
+        </ul>
+        Do not edit <code>money.rounds.spec.ts</code>.</li>
+      <li id="t1-s3"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim-page/funding-renewals.spec.ts</code></pre>
+      </li>
+      <li id="t1-s4"><input type="checkbox"> Implement <code>renewalPresets</code> by the rule above.</li>
+      <li id="t1-s5"><input type="checkbox"> Run the sim-page suite and the type check.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim-page src/lib/sim/world/policy
+npm run check</code></pre>
+        Expected: PASS; 0 errors.</li>
+      <li id="t1-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim-page/funding-renewals.ts src/lib/sim-page/funding-renewals.spec.ts
+git commit -m "feat(sim-page): renewal presets for sources that end in the window"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The regional bond and its earliest start</h2>
+    <p>Delivers row G1 (the regional bond). Spec: §sec-design-regional.</p>
+    <aside data-kind="warning"><strong>Held</strong> on question game-policies-1, which covers the issuance years, the preset's shape and the lag. The steps below follow the recommended options. Rewrite this task from the spec as it reads after the ruling before dispatching it.</aside>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim-page/funding-renewals.ts</code> (<code>REGIONAL_BOND</code>, or the function the ruling names)</li>
+      <li>Modify: <code>src/lib/sim-page/funding-sources.ts</code> (a sourced constant for the plan's numbers; the <code>EARLIEST['regional-bond']</code> entry; nothing else)</li>
+      <li>Test: <code>src/lib/sim-page/funding-renewals.spec.ts</code>, <code>src/lib/sim-page/funding-sources.spec.ts</code>.
+        <ul>
+          <li>Remove the stub's assertion that <code>REGIONAL_BOND</code> is null.</li>
+          <li>In contracts-12's <code>'the preset list keeps one unavailable regional bond'</code>, the least edit is <code>available</code> true. List it in the report.</li>
+        </ul>
+      </li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces: the regional bond's preset, with id <code>'regional-bond'</code>, label <code>'Regional housing bond'</code>, <code>available: true</code>, and the <code>EARLIEST</code> entry <code>'regional-bond'</code>. Task 3 relies on <code>fundingPresets(cal)</code> listing it as available.</li>
+    </ul>
+    <h3>The numbers</h3>
+    <p>Each was read at its document by the research subagent, and the implementer re-reads each at the saved PDF before writing it.</p>
+    <ul>
+      <li><strong>Share:</strong> $2,351,200,000. Source: "2024 Bay Area Affordable Housing Bond: Regional Funding for Local Solutions", Appendix B p.22.</li>
+      <li><strong>Production:</strong> at least 52%, from the ballot measure text §IV. So <code>REGIONAL_PRODUCTION</code> is 1,222,624,000, tier 2: arithmetic on the plan, a minimum, with the 28% flexible share not taken, and the provenance says so.</li>
+      <li><strong>No City debt service:</strong> the Tax Rate Statement (Res. 34 Att. B).</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> In <code>funding-sources.ts</code>, add <code>REGIONAL_BOND_SF_PRODUCTION: Sourced&lt;number&gt;</code> and <code>REGIONAL_BOND_SERIES: Sourced&lt;number[]&gt;</code>.
+        <ul>
+          <li>The series are the shares of the production total by series in order: <code>[0.15, 0.15, 0.14, 0.14, 0.14, 0.14, 0.14]</code> under option Q1-A.</li>
+          <li>Both quote the saved documents' pages, as the existing <code>Sourced</code> constants do.</li>
+          <li>Add <code>EARLIEST['regional-bond']</code> with <code>earliest('election', &lt;lag&gt;, …)</code>, the lag and its sourcing as the ruling gives (Q3-A: Proposition 1 (2018), 13 months, citing the same records as <code>state-bond-next</code>).</li>
+        </ul>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Write test <code>'regional-bond builds a valid policy'</code>.
+        <ul>
+          <li>The preset in <code>fundingPresets(cal)</code> is available and has one pool of kind <code>'generalRevenue'</code> with <code>debt: null</code>.</li>
+          <li>Its inflows are seven <code>once</code> inflows, each on 1 July, two years apart. Their dollars are the series shares times 1,222,624,000, summing to it within $1.</li>
+          <li>Its one programme is a City grant (<code>reach: 'affordable'</code>, <code>instrument.kind: 'grant'</code>).</li>
+          <li>It goes through <code>addPreset</code>, <code>parseFinanceLevers</code> and <code>buildFinance</code>.</li>
+          <li>Its provenance includes the share's and the series' entries.</li>
+          <li>In <code>funding-sources.spec.ts</code>, <code>EARLIEST['regional-bond'].after</code> is <code>'election'</code>.</li>
+        </ul>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Write test <code>'the City's debt service does not count the regional bond'</code>. The limit statements on City debt read pools whose <code>debt</code> is not null, so assert that the pool's <code>debt</code> is null and that a policy with the preset added leaves the City debt figure the money results compute unchanged. Find the City debt computation with <code>grep -rn "debt" src/lib/sim/world/score</code> and name it in the test.</li>
+      <li id="t2-s4"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim-page/funding-renewals.spec.ts src/lib/sim-page/funding-sources.spec.ts</code></pre>
+      </li>
+      <li id="t2-s5"><input type="checkbox"> Implement the preset in the shape the ruling gives. Under Q2-A that is <code>regionalBond(cal, start?)</code> dated from <code>start ?? nextFiscal(asOf)</code>, with the programme <code>cityGrant(first, base)</code>. Copy <code>cityGrant</code>'s rule locally rather than importing it as a value.</li>
+      <li id="t2-s6"><input type="checkbox"> Run the sim-page suite and the type check.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim-page
+npm run check</code></pre>
+        Expected: PASS; 0 errors.</li>
+      <li id="t2-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim-page/funding-renewals.ts src/lib/sim-page/funding-renewals.spec.ts src/lib/sim-page/funding-sources.ts src/lib/sim-page/funding-sources.spec.ts src/lib/sim-page/funding-presets.spec.ts
+git commit -m "feat(sim-page): the regional housing bond from the 2024 regional plan"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The catalogue under rounds</h2>
+    <p>Delivers row G1 (the catalogue). Spec: §sec-design-catalogue. Needs Task 2.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/game/catalogue/rounds.ts</code>, <code>src/lib/game/catalogue/rounds.spec.ts</code>.</li>
+      <li>Test:
+        <ul>
+          <li><code>src/lib/game/offer.spec.ts</code>, the least edit at its revolving-fund lines 129-140.</li>
+          <li><code>src/lib/game/upgrade.spec.ts</code> and <code>src/lib/game/limits.spec.ts</code>.</li>
+          <li><code>scripts/reach-check.spec.ts:68</code>, the least edit: add <code>'regional-bond': 0</code>.</li>
+        </ul>
+      </li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: the <code>regional-bond</code> preset (Task 2), available in <code>fundingPresets(cal)</code>; its provenance's first entry is the share's.</li>
+      <li>Produces: <code>PolicyKey</code> gains <code>'regional-bond'</code>. <code>CATALOGUE</code>'s round 3 is <code>['transit-bus', 'regional-bond', 'federal-support']</code>, and <code>RETIRED</code> is <code>['state-double', 'revolving-fund']</code>.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Update <code>rounds.spec.ts</code>.
+        <ul>
+          <li><code>"twelve policies, three per round"</code> lists <code>['regional-bond', 3]</code> in <code>revolving-fund</code>'s place.</li>
+          <li>The presets test lists <code>['regional-bond', 'regional-bond']</code>.</li>
+          <li>Add test <code>'revolving-fund is retired: a known key in no offer'</code>, modelled on the <code>state-double</code> test:
+            <ul>
+              <li><code>RETIRED</code> keys are <code>['state-double', 'revolving-fund']</code>;</li>
+              <li><code>entryOf('revolving-fund')</code> has round 3;</li>
+              <li><code>isPolicyKey</code> is true;</li>
+              <li>it is not in <code>POLICY_KEYS</code> or any <code>roundEntries(r)</code>.</li>
+            </ul>
+          </li>
+          <li>Add test <code>'round 3 offers the regional bond'</code>: <code>entryOf('regional-bond')</code> has <code>{ round: 3, kind: 'money', label: 'Regional housing bond', preset: 'regional-bond' }</code> and a source whose <code>href</code> is the bond report's URL.</li>
+          <li>Add test <code>'State and federal money reads as rounds won'</code>: the <code>line</code>s of <code>federal-support</code> and <code>state-bond-next</code> match <code>/wins more rounds/</code>, and no catalogue line matches <code>/pool/</code>.</li>
+        </ul>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> In <code>offer.spec.ts</code>, make the least edit to the running game's test. Its reconcile assertion becomes <code>expect(reconcilePolicy4(ran, cal, cal.asOf).doc).toEqual(ran)</code>, with the comment saying the runnable document reconciles to itself.
+        <ul>
+          <li>Add test <code>'every round offers three policies that run'</code>: for rounds 1 to 4, <code>offerThrough(DEFAULT_POLICY4, r, cal)</code> holds a policy for each of <code>roundEntries(r)</code>'s three keys (<code>keyOf</code>). <code>offer.ts</code>'s private <code>offered</code> is not exported, and <code>offer.ts</code> is not this unit's to edit.</li>
+          <li>Add test <code>'a saved game that won revolving-fund loads, keeps its win and runs without it'</code>. Take a state at round 4 with <code>editable: ['revolving-fund']</code> and a round-3 win, passed through <code>fitState(parseGameState(...))</code>. Its <code>wins</code> are unchanged. Build a document from <code>catalogueDoc(cal, ['revolving-fund'])</code> plus <code>offerThrough</code>. <code>runnable</code> keeps the revolving-fund policy, and <code>reconcilePolicy4(...).doc</code> has none whose <code>keyOf</code> is <code>'revolving-fund'</code>.</li>
+        </ul>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> In <code>upgrade.spec.ts</code>, add test <code>'a version 2 game that bought revolving-fund upgrades with it editable and its wins kept'</code>, through <code>upgradeV2</code>. The list test at <code>upgrade.spec.ts:47</code> must pass with <code>V2_KEYS</code> unchanged.</li>
+      <li id="t3-s4"><input type="checkbox"> Run and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/game</code></pre>
+      </li>
+      <li id="t3-s5"><input type="checkbox"> In <code>rounds.ts</code>:
+        <ul>
+          <li>Add <code>'regional-bond'</code> to <code>PolicyKey</code>.</li>
+          <li>Replace the <code>revolving-fund</code> catalogue entry with <code>money('regional-bond', 3, 'Regional housing bond', 'A Bay Area bond; San Francisco's share builds affordable homes.', 'regional-bond', source(&lt;the share's provenance&gt;))</code>.</li>
+          <li>Append the old <code>revolving-fund</code> entry to <code>RETIRED</code>.</li>
+          <li>Set the <code>line</code>s: <code>federal-support</code> to <code>'Yearly federal money for ten years; wins more rounds of bonds and tax credits.'</code>, and <code>state-bond-next</code> to <code>'A second state bond the size of Proposition 1 (2026); wins more rounds.'</code>.</li>
+          <li>Update the <code>RETIRED</code> doc comment.</li>
+          <li>Drop the <code>REVOLVING_FUND_SIZE</code> import only if nothing uses it.</li>
+        </ul>
+        Change <code>limits.ts</code> and <code>upgrade.ts</code> only if a test above needs it: both already read <code>KNOWN</code> and <code>isPolicyKey</code>.</li>
+      <li id="t3-s6"><input type="checkbox"> Add <code>'regional-bond': 0</code> to <code>scripts/reach-check.spec.ts</code>'s <code>SHIFT</code> (the least edit; list it in the report). Then run the game suite, the scripts suite and the type check.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/game scripts src/lib/timeline/add.spec.ts
+npm run check</code></pre>
+        Expected: PASS; 0 errors.
+        <ul>
+          <li>If <code>add.spec.ts:95</code> fails because <code>revolving-fund</code> is no longer offered, make the least edit to that assertion and list it.</li>
+          <li>Any other failure is a defect in this change.</li>
+        </ul>
+      </li>
+      <li id="t3-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/game scripts/reach-check.spec.ts
+git commit -m "feat(game): the regional bond takes the revolving fund's place in round 3"</code></pre>
+      </li>
+    </ol>
+  </section>
+</article>
