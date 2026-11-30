@@ -257,7 +257,7 @@ export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): n
 //     programmes: string[];
 //     backing: 'city' | 'own';
 //     /** Where the row stands on the card's day. */
-//     standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded';
+//     standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded' | 'building';
 //     /** Bond and credit rounds lost by the card's day, those before the dataset date among them. */
 //     lost: number;
 //     steps: { day: Day; what: 'site' | 'ready' | 'committed' | 'round' | 'award'; pool?: string; won?: boolean }[];
@@ -286,13 +286,14 @@ export interface MoneySteps {
 //   steps: MoneySteps;</code></pre>
       <ul>
         <li><code>'award'</code> is sent once, on the day of the bond and credit award.</li>
-        <li>A card is built from the plan's world as it stands, which may be years past the card's day. So what a card says of its day is read from what the world keeps dated: the row's <code>ready</code>, <code>committedOn</code> and <code>awarded</code> days, and <code>World.steps</code>. A column that holds only the latest state, <code>fin</code>, <code>lost</code> or <code>programmes</code>, is never read for a card.</li>
+        <li>A card is built from the plan's world as it stands, which may be years past the card's day. So what a card says of its day is read from what the world keeps dated: the row's <code>ready</code>, <code>committedOn</code> and <code>awarded</code> days, the day it entered construction, and <code>World.steps</code>. A column that holds only the latest state, <code>fin</code>, <code>lost</code> or <code>programmes</code>, is never read for a card.</li>
         <li><code>World.steps</code> gains one <code>STEP_LOADED</code> entry for each affordable row loaded from the dataset, dated the dataset date and written at the end of <code>createWorld</code>, after the money system's <code>create</code>. It gains one entry for each <code>'round'</code>, <code>'committed'</code> and <code>'award'</code> event a step sends, written just after the event is sent, in the order sent.</li>
         <li>The world writes it where <code>createWorld</code> and the step hand events to their sink. No rule reads it, and it changes no draw. It is part of the world: a copy carries it, and a restored world goes on writing it.</li>
         <li>A row's <code>programmes</code> and <code>lost</code> on a day are those of its last entry on or before that day; with no such entry, no programme and 0. So a recorded row's rounds lost before the dataset date are in its loaded entry and have no step.</li>
-        <li>On the card's day <code>standing</code> is <code>awarded</code> when the row's <code>awarded</code> day is on or before it; else <code>applied</code> when its <code>lost</code> that day is above 0; else <code>committed</code> when its <code>committedOn</code> is on or before it; else <code>ready</code> when its <code>ready</code> is; else <code>site</code>.</li>
+        <li>On the card's day <code>standing</code> is <code>awarded</code> when the row's <code>awarded</code> day is on or before it; else <code>building</code> when the day it entered construction is; else <code>applied</code> when its <code>lost</code> that day is above 0; else <code>committed</code> when its <code>committedOn</code> is on or before it; else <code>ready</code> when its <code>ready</code> is; else <code>site</code>.</li>
         <li>The card's <code>round</code> steps are the row's <code>STEP_ROUND</code> entries and its <code>committed</code> step its <code>STEP_COMMITTED</code> entry, each to the card's day. Its <code>award</code> step is on its <code>awarded</code> day, its <code>ready</code> step on its <code>ready</code> day and its <code>site</code> step on its start.</li>
-        <li><code>standing</code> is <code>awarded</code> from the bond and credit award on; else <code>applied</code> once the row has lost a bond and credit round; else <code>committed</code> while the City's gap is committed; else <code>ready</code> once it is ready; else <code>site</code>. A State housing round changes no standing.</li>
+        <li><code>standing</code> is <code>awarded</code> from the bond and credit award on; else <code>building</code> once it is in or past construction; else <code>applied</code> once the row has lost a bond and credit round; else <code>committed</code> while the City's gap is committed; else <code>ready</code> once it is ready; else <code>site</code>. A State housing round changes no standing.</li>
+        <li><code>building</code> is a recorded row loaded in construction whose record gives no bond and credit award. Its money closed before the dataset date and it waits for nothing, whatever rounds its record lost. No row enters construction in a run without an award, so no other row has it.</li>
         <li>A round pool's <code>received</code> is 0 throughout; its <code>committed</code> and <code>spent</code> are the awards' dollars, booked at the award and at construction as a grant's are today.</li>
         <li><code>fundedHomes</code> counts homes from the bond and credit award, as today. A row loaded in construction is not counted: its public money was spent before the dataset date and is in no ledger event. It is the funded row whose <code>closing</code> is <code>NO_DAY</code> (E1).</li>
         <li><code>perFundedHome</code> is <code>publicSpent</code>, or the City's part of it, over <code>fundedHomes</code>, rounded to whole dollars; null when no funded home is complete. The <code>ByMonth</code> series read it at each month, and entry <code>filledThrough</code> equals <code>perFundedHome</code>.</li>
@@ -391,6 +392,7 @@ export interface MoneySteps {
             <li>"City money committed".</li>
             <li>"Applied, lost 2", with the card's <code>lost</code>.</li>
             <li>"Awarded".</li>
+            <li>"Funded earlier", for <code>building</code>: a project already building at the start, with no award on record.</li>
           </ul>
         </li>
         <li>With no programme yet, the middle part is left out.</li>
@@ -407,7 +409,7 @@ export interface MoneySteps {
         <li><code>addPreset</code> adds a renewal as it adds any preset. The pool's id is then <code>u-renew-</code>, the ending pool's id, a hyphen and a number, which is the id the money frame knows a renewal by (E6).</li>
         <li>A preset that adds State money describes itself as more rounds won, not a balance: the second State bond's description reads "A second state bond the size of Proposition 1 (2026): more State rounds won." Its dollars stay editable, and the hint under an added State source's dollars reads "Sets how much the odds rise."</li>
         <li>The menu's own entry reads "Your own source" and its notice "Added: your own source". Wherever these views name a pool to the reader, in text or in an accessible name, the word is "source".</li>
-        <li>The <code>regional-bond</code> preset's definition and the renewals' are <code>game-policies</code>', in <code>src/lib/sim-page/funding-renewals.ts</code>. This unit does not write that file or <code>funding-sources.ts</code>.</li>
+        <li>The <code>regional-bond</code> preset's definition and the renewals' are <code>game-policies</code>', in <code>src/lib/sim-page/funding-renewals.ts</code>. This unit does not write that file, <code>funding-grant.ts</code> or <code>funding-sources.ts</code>.</li>
       </ul>
     </section>
   </section>
@@ -428,7 +430,7 @@ export interface MoneySteps {
       <li>A choice of setting reaches the worker: the next <code>setPolicy</code> carries <code>rounds</code>, and a document opened with a setting carries it on <code>openTimeline</code>; the default sends no key.</li>
       <li>A programme's row at odds 0.74, 1 and with no round; the next round's month from the calendar.</li>
       <li>Details: the applied and awarded counts at two playhead months; the two waiting rows; the per-home rows at a value and at null.</li>
-      <li>The card's line for each of the five standings and both backings, read from <code>standing</code> and <code>lost</code>.</li>
+      <li>The card's line for each of the six standings and both backings, read from <code>standing</code> and <code>lost</code>.</li>
       <li>A pool's level (<code>src/lib/timeline/pool-level.spec.ts</code>): the cases the cut-over deleted, those of a pool's lifetime and of the level set among them, are written again on a run of the money system, for balance pools, with the level's own finance carrying the calibration's rounds model. The level's text in <code>TimelineMode.svelte.spec.ts</code> comes back with them.</li>
       <li>The next round and its odds: a programme's row before, on and after a round day; a source that begins in a later year shows its first round to come; one that has ended shows "No round"; added State money dated before the next round shows in its "Wins"; the frames are not rebuilt as the playhead moves.</li>
       <li>The Add money menu without <code>revolving-fund</code>, with and without renewals.</li>
