@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ProjectCard } from '$lib/sim/protocol';
 import { chanceTable } from '$lib/timelapse/model';
 import { monthsIn } from '$lib/timelapse/time';
-import type { Pool, Programme, Stage } from '$lib/timelapse/types';
-import { fundingName } from '$lib/sim-page/funding-view';
-import { FUND_ASOF, fundingCalibration, policyWith } from '$lib/sim-page/test/funding';
+import type { Stage } from '$lib/timelapse/types';
 import {
   LOCAL_PROGRAM_SECTION_ID,
   SIMULATED_DISCLAIMER,
@@ -14,6 +12,8 @@ import {
   chanceProvenance,
   cardStatus,
   fundingLine,
+  standingText,
+  BACKING_TEXT,
   dataNotes,
   massingNote,
   phaseLine,
@@ -34,7 +34,6 @@ import {
   EXITED,
   FIX_ASOF,
   FUNDED_AFFORDABLE,
-  FUNDED_PARTLY,
   NO_QUALITY,
   NULL_STORIES,
   PHASE_ESTIMATED,
@@ -603,89 +602,75 @@ describe('sourceLinks', () => {
   });
 });
 
-describe('the "Funded by" line (funding-ui 4.13)', () => {
-  const baseline = fundingCalibration().baselineFunding!;
-  const grantOn = (id: string, pool: string): Programme => ({
-    id,
-    label: `${id} stored label`,
-    pool,
-    reach: 'affordable',
-    instrument: { kind: 'grant', share: 0.1 },
-    from: FUND_ASOF,
-    to: null,
-    minHomes: 20,
-    tiers: { veryLow: 0.52, low: 0.31, moderate: 0.17, aboveModerate: 0 }
+describe("the card's funding line", () => {
+  const funding = (over: Partial<CardFunding> = {}): CardFunding => ({
+    programmes: [],
+    backing: 'city',
+    standing: 'awarded',
+    lost: 0,
+    ...over
   });
-  const addedPool = (id: string, label: string): Pool => ({
-    id,
-    kind: 'goBond',
-    label,
-    inflows: [{ kind: 'once', day: FUND_ASOF, dollars: 100_000_000 }],
-    debt: { rate: 0.06, termYears: 20 },
-    leverage: 1
-  });
-  const levers = policyWith({
-    pools: [
-      addedPool('u-pool-1', 'City bond, 2028'),
-      addedPool('u-pool-2', 'Housing bond B'),
-      addedPool('u-pool-3', 'Housing bond C')
-    ],
-    programmes: [
-      grantOn('u-prog-1', 'city-gf'),
-      grantOn('u-prog-2', 'u-pool-1'),
-      grantOn('u-prog-3', 'u-pool-2'),
-      grantOn('u-prog-4', 'u-pool-3')
-    ]
-  }).funding;
-  const card = (programmes: string[]): CardFunding => ({ kind: 'affordable', programmes });
 
-  it('cardFunding is null on a pipeline card, without funding and before the award', () => {
+  it.each([
+    ['site', 0, 'Site held'],
+    ['ready', 0, 'Ready to apply'],
+    ['committed', 0, 'City money committed'],
+    ['applied', 2, 'Applied, lost 2'],
+    ['awarded', 1, 'Awarded'],
+    ['building', 0, 'Funded earlier']
+  ] as const)('standing %s reads "%s"', (standing, lost, text) => {
+    expect(standingText(standing, lost)).toBe(text);
+  });
+
+  it('both backings: "City-backed · …" and "Sponsor\'s own · …"', () => {
+    expect(fundingLine(funding(), ['A'])).toBe('City-backed · A · Awarded');
+    expect(fundingLine(funding({ backing: 'own' }), ['A'])).toBe("Sponsor's own · A · Awarded");
+    expect(BACKING_TEXT).toEqual({ city: 'City-backed', own: "Sponsor's own" });
+  });
+
+  it('names joined by ", "', () => {
+    const names = ['Bonds with 4% federal tax credits', 'State low-income housing tax credits'];
+    expect(fundingLine(funding(), names)).toBe(
+      'City-backed · Bonds with 4% federal tax credits, ' +
+        'State low-income housing tax credits · Awarded'
+    );
+  });
+
+  it('with no name to give the middle part is left out', () => {
+    expect(fundingLine(funding({ standing: 'committed' }), [])).toBe(
+      'City-backed · City money committed'
+    );
+  });
+
+  it('standing and lost are read from the card, never counted from its steps', () => {
+    const steps = [
+      { day: FIX_ASOF, what: 'round' as const, pool: 'p', won: false },
+      { day: FIX_ASOF + 1, what: 'ready' as const }
+    ];
+    const card: ProjectCard = {
+      ...FUNDED_AFFORDABLE,
+      funding: { ...FUNDED_AFFORDABLE.funding!, standing: 'applied', lost: 3, steps }
+    };
+    const f = cardFunding(card)!;
+    expect(f).toEqual({
+      programmes: FUNDED_AFFORDABLE.funding!.programmes,
+      backing: 'city',
+      standing: 'applied',
+      lost: 3
+    });
+    expect(fundingLine(f, [])).toBe('City-backed · Applied, lost 3');
+  });
+
+  it('a recorded affordable card has funding; a card with no funding has none', () => {
+    const recorded: ProjectCard = {
+      ...REAL_ACTUAL,
+      kind: 'affordable',
+      funding: { ...FUNDED_AFFORDABLE.funding!, standing: 'building' }
+    };
+    expect(cardFunding(recorded)).toMatchObject({ standing: 'building', backing: 'city' });
     expect(cardFunding(REAL_ACTUAL)).toBeNull();
     expect(cardFunding(SIMULATED)).toBeNull();
-    const funding = FUNDED_AFFORDABLE.funding!;
-    for (const standing of ['site', 'ready', 'committed', 'applied'] as const) {
-      expect(cardFunding({ ...FUNDED_AFFORDABLE, funding: { ...funding, standing } })).toBeNull();
-    }
-    expect(cardFunding(FUNDED_AFFORDABLE)).toEqual({
-      kind: 'affordable',
-      programmes: ['city-tax-grant', 'city-gf-grant', 'state-grant', 'federal-grant']
-    });
-    expect(cardFunding(FUNDED_PARTLY)).toEqual({ kind: 'market', programmes: ['u-prog-1'] });
-  });
-
-  it('fundingLine joins names and ends at them', () => {
-    expect(fundingLine(['A'])).toBe('Funded by: A');
-    expect(fundingLine(['A', 'B'])).toBe('Funded by: A and B');
-    expect(fundingLine(['A', 'B', 'C'])).toBe('Funded by: A, B and C');
-    expect(fundingLine(['A', 'B', 'C', 'D', 'E'])).toBe('Funded by: A, B, C and 2 more');
-    expect(fundingLine([])).toBe('Funded by: public money');
-  });
-
-  it('fundingName collapses City pools, names added pools, and more than three', () => {
-    const name = fundingName(levers, baseline);
-    // Two baseline City pools are one "the City"; each baseline group has its own name.
-    expect(name(cardFunding(FUNDED_AFFORDABLE)!)).toBe(
-      'Funded by: the City, the state and federal tax credits'
-    );
-    // A user programme on a baseline City pool is still "the City".
-    expect(name(card(['u-prog-1', 'city-tax-grant']))).toBe('Funded by: the City');
-    // A programme on an added pool is named by the pool, never by its stored label.
-    expect(name(card(['u-prog-2']))).toBe('Funded by: City bond, 2028');
-    expect(
-      name(card(['city-tax-grant', 'u-prog-2', 'u-prog-3', 'u-prog-4', 'federal-grant']))
-    ).toBe('Funded by: the City, City bond, 2028, Housing bond B and 2 more');
-  });
-
-  it('unresolvable ids are skipped', () => {
-    const name = fundingName(levers, baseline);
-    // An id from an older policy is left out; the resolvable one is still named.
-    expect(name(card(['u-old-9', 'u-prog-2']))).toBe('Funded by: City bond, 2028');
-    // With none resolvable the line reads "public money".
-    expect(name(card(['u-old-9', 'u-old-10']))).toBe('Funded by: public money');
-    // Without a baseline, baseline ids do not resolve either.
-    expect(fundingName(levers, undefined)(card(['city-tax-grant']))).toBe(
-      'Funded by: public money'
-    );
+    expect(cardFunding(FUNDED_AFFORDABLE)).toMatchObject({ standing: 'awarded' });
   });
 });
 

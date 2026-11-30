@@ -35,6 +35,9 @@ import {
   phaseMasters,
   projectQuality,
   qualityRulesOf,
+  AffordableMergeError,
+  mergeAffordableProjects,
+  newAffordableProjects,
   shareExisting,
   type PermitOut
 } from './assemble';
@@ -63,7 +66,15 @@ import {
 } from './inflight';
 import type { V2xInputs } from './invariants';
 import { isSplitPart, linkProjects } from './link';
-import { checkMultiphaseFile, netMasters, type Netting } from './multiphase';
+import {
+  affordableBlockHomesOf,
+  checkMultiphaseFile,
+  netMasters,
+  recordPhases,
+  type Netting
+} from './multiphase';
+import { BuildError } from '../lib/build-error';
+import type { AffordableRecord } from '../lib/affordable-records/types';
 import { linkNoDateRows, rowKey } from './nodate';
 import { resolveParcels } from './parcels';
 import {
@@ -115,6 +126,16 @@ import type { ConstructionVerdict } from '../enrichment/construction-schema';
 import type { LinkedProject, Parsed, PipelineRow, ProjectRecordsInput } from './types';
 
 export type { PermitOut } from './assemble';
+
+/**
+ * D1: the affordable records deriveProjects merges into the projects file, with the spent amounts
+ * by record id and the record ids that phases marked separate in multiphase.json cite.
+ */
+export interface AffordableInput {
+  records: readonly AffordableRecord[];
+  spent: ReadonlyMap<string, number | null>;
+  separateRecords: ReadonlySet<string>;
+}
 
 export interface DeriveResult {
   histories: ProjectHistory[];
@@ -1442,7 +1463,12 @@ function applyRefiles(
  */
 export function deriveProjects(
   input: ProjectRecordsInput,
-  opts: { counts?: Record<string, number>; refileReviews?: readonly RefileReview[] } = {}
+  opts: {
+    counts?: Record<string, number>;
+    refileReviews?: readonly RefileReview[];
+    /** D1: merged before DA netting, phasing and shared parcels; absent, none. */
+    affordable?: AffordableInput;
+  } = {}
 ): DeriveResult {
   const { asOf } = input;
   const reviews = opts.refileReviews === undefined ? [] : parseRefiles(opts.refileReviews);
@@ -1778,11 +1804,51 @@ export function deriveProjects(
     const caseNo = a.proj.pipelineRows[0].caseNo as string;
     counts[`multiphase.descendants.${caseNo}`] = da.descendants.length;
   }
+  // D1: the land of each in-flight master with no schedule. A record standing there that no permit
+  // project holds or names is not loaded, and nets nothing: its homes stay in the master's phases.
+  const scheduleOf = new Map(input.multiphase.projects.map((e) => [e.caseNo, e.schedule]));
+  // A parcel that is also a scheduled master's land has a phase to mark, and is not counted here.
+  // `masters` is taken before netting: a master netted to 0 keeps no phases to hold a dropped
+  // record's homes, which cannot happen today, since a dropped record nets nothing.
+  const unscheduled = new Map<ParcelId, string>();
+  const scheduledLand = new Set<ParcelId>();
+  const landOf = (m: (typeof masters)[number]): ParcelId[] => [
+    ...m.a.proj.parcelIds,
+    ...m.da.daParcels,
+    ...m.da.trackingParcels
+  ];
+  const isScheduled = (m: (typeof masters)[number]): boolean =>
+    scheduleOf.get(m.a.proj.pipelineRows[0].caseNo as string) != null;
+  for (const m of masters) if (isScheduled(m)) for (const id of landOf(m)) scheduledLand.add(id);
+  for (const m of masters) {
+    if (isScheduled(m)) continue;
+    for (const id of landOf(m)) {
+      if (!scheduledLand.has(id) && !unscheduled.has(id)) unscheduled.set(id, m.a.proj.id);
+    }
+  }
+  // D1: a record that becomes a new AFF: project is an in-flight non-master with no pipeline row,
+  // so it nets a master whose DA parcels it stands on, after the records' own projects.
+  const newAffordable =
+    opts.affordable === undefined
+      ? []
+      : newAffordableProjects(
+          nonMasters.map((a) => ({
+            id: a.proj.id,
+            multiPhase: false,
+            parcelIds: a.proj.parcelIds
+          })),
+          opts.affordable.records,
+          resolve,
+          unscheduled
+        );
   const netting = netMasters(
     masters.map(({ a, da }) => ({ id: a.proj.id, units: a.units ?? 0, daParcels: da.daParcels })),
-    nonMasters
-      .filter((a) => a.proj.pipelineRows.length === 0)
-      .map((a) => ({ id: a.proj.id, units: a.units ?? 0, parcelIds: a.proj.parcelIds }))
+    [
+      ...nonMasters
+        .filter((a) => a.proj.pipelineRows.length === 0)
+        .map((a) => ({ id: a.proj.id, units: a.units ?? 0, parcelIds: a.proj.parcelIds })),
+      ...newAffordable
+    ]
   );
   // Main's ruling 3 flag, after netting (Ruling B2): descendants held by non-DA projects, skipping
   // the projects that netted the master (they are DA-related by construction).
@@ -1791,6 +1857,23 @@ export function deriveProjects(
     const caseNo = a.proj.pipelineRows[0].caseNo as string;
     warnings.push(...descendantWarnings(caseNo, da, holders, new Set(netting[k].by)));
   });
+  // D1: a phase marked separate for an affordable record is netted by that record's project; one
+  // whose record nets nothing would leave its homes on the master's remaining phases.
+  if (opts.affordable !== undefined) {
+    const byCase = new Map(input.multiphase.projects.map((e) => [e.caseNo, e]));
+    masters.forEach(({ a }, k) => {
+      const entry = byCase.get(a.proj.pipelineRows[0].caseNo as string);
+      const by = new Set(netting[k].by);
+      for (const ph of recordPhases(entry ?? null)) {
+        const id = ph.separateRef!.id;
+        if (by.has(id)) continue;
+        throw new AffordableMergeError(
+          `${a.proj.id} phase '${ph.name}' is separate for ${id}, which nets no project from ` +
+            `${a.proj.id}: the record does not load as an AFF: project on its land`
+        );
+      }
+    });
+  }
   const nettedR = new Map(netting.map((n) => [n.id, n.after]));
   const nettedOut = new Set<string>();
   masters.forEach(({ a }, k) => {
@@ -1833,6 +1916,7 @@ export function deriveProjects(
   const inFlight = assessed.filter((a) => a.status === 'inFlight');
   const excluded = new Set<ParcelId>();
   for (const a of inFlight) if (!a.multiPhase) for (const id of a.proj.parcelIds) excluded.add(id);
+  for (const p of newAffordable) for (const id of p.parcelIds) excluded.add(id);
   // Spec 4.6 ends only: a stale-open completion (T4d only) must not move a master's phases (T3).
   for (const a of withHistory) {
     if (a.end?.kind === 'complete') for (const id of a.proj.parcelIds) excluded.add(id);
@@ -1853,6 +1937,46 @@ export function deriveProjects(
     counts,
     warnings
   });
+
+  // D1: by site, the homes on 100% affordable blocks of remaining phases not marked affordable, those
+  // blocks sharing a lot with market blocks: they load as a market phase's (a stated limit).
+  {
+    const byCase = new Map(input.multiphase.projects.map((e) => [e.caseNo, e]));
+    for (const { a } of inFlightMasters) {
+      const caseNo = a.proj.pipelineRows[0].caseNo as string;
+      const entry = byCase.get(caseNo);
+      const n = entry === undefined ? 0 : affordableBlockHomesOf(entry);
+      if (n === 0) continue;
+      counts[`multiphase.affordableBlockHomes.${caseNo}`] = n;
+      warnings.push(
+        `${caseNo}: ${n} homes on affordable blocks of phases not marked affordable load as a market phase's`
+      );
+    }
+  }
+
+  // D1: each in-flight master's land for the record on a master's phase: its parcels, its tracking
+  // parcels and the lots of its phases not built, separate ones among them (a new AFF: project's
+  // parcels are no longer the master's).
+  const masterParcels = new Map<ParcelId, string>();
+  if (opts.affordable !== undefined) {
+    const byCase = new Map(input.multiphase.projects.map((e) => [e.caseNo, e]));
+    // A parcel two masters hold names the scheduled one, whose phase can be marked separate.
+    const ordered = [...inFlightMasters].sort(
+      (x, y) =>
+        Number(byCase.get(y.a.proj.pipelineRows[0].caseNo as string)?.schedule != null) -
+        Number(byCase.get(x.a.proj.pipelineRows[0].caseNo as string)?.schedule != null)
+    );
+    for (const { a, da } of ordered) {
+      const entry = byCase.get(a.proj.pipelineRows[0].caseNo as string);
+      const lots = (entry?.phases ?? []).filter((ph) => ph.status !== 'built');
+      const ids = [
+        ...(masterOut.byId.get(a.proj.id)?.parcelIds ?? []),
+        ...da.trackingParcels,
+        ...resolve(lots.flatMap((ph) => ph.blklots))
+      ];
+      for (const id of ids) if (!masterParcels.has(id)) masterParcels.set(id, a.proj.id);
+    }
+  }
 
   // T3 projects (assessed is in id order).
   const projects: InFlightProject[] = [];
@@ -1915,19 +2039,51 @@ export function deriveProjects(
   // Spec 4.8 shared parcels, once the set, DA netting and phasing are final: each parcel's
   // assessor units count once, for the project that entered it first. Histories keep their
   // at-filing value and never carry the rule.
+  // D1: the affordable records join their projects or become AFF: projects first, so the shared
+  // parcels below count their existing homes once.
+  if (opts.affordable !== undefined) {
+    const { records, spent, separateRecords } = opts.affordable;
+    const merged = mergeAffordableProjects(projects, records, spent, {
+      asOf,
+      resolve,
+      existingUnits: (ids) => existingUnitsAt([...ids], input.latestRollYear, input.assessorUnits),
+      separateRecords,
+      masterParcels,
+      unscheduled
+    });
+    const before = new Set(projects.map((p) => p.id));
+    const made = merged.projects.filter((p) => !before.has(p.id));
+    const netted = newAffordable.map((p) => p.id);
+    if (made.map((p) => p.id).join() !== netted.join()) {
+      throw new BuildError(
+        `D1: new AFF: projects ${made.map((p) => p.id).join()} are not those netted (${netted.join()})`
+      );
+    }
+    projects.splice(0, projects.length, ...merged.projects);
+    warnings.push(...merged.warnings);
+    Object.assign(counts, merged.counts);
+    // The report's in-flight counts, the new AFF: projects among them.
+    for (const p of made) {
+      counts['projects.inFlight']++;
+      counts['projects.inFlightUnits'] += p.units;
+      counts[`projects.byPathway.${p.pathway}`]++;
+      counts[`projects.byStage.${p.stage}`]++;
+      counts[`projects.stories.${p.storiesTier === null ? 'null' : `tier${p.storiesTier}`}`]++;
+    }
+  }
   const shared = shareExisting(
     projects,
     (id) => input.assessorUnits(id, input.latestRollYear) ?? 0
   );
-  for (let i = 0; i < projects.length; i++) {
-    projects[i] = shared[i];
-    t3[i] = { a: t3[i].a, p: shared[i] };
-  }
+  const sharedById = new Map(shared.map((p) => [p.id, p]));
+  for (let i = 0; i < projects.length; i++) projects[i] = shared[i];
+  for (let i = 0; i < t3.length; i++) t3[i] = { a: t3[i].a, p: sharedById.get(t3[i].p.id)! };
   // Ruling refile-links-16, after re-files are tied and the existing homes shared: an addition in
   // flight beside its in-flight earlier, with more units than it, has at least the earlier's units
   // in flight as existing homes, so the two add the building's homes once. Otherwise it stands as
   // the records give it. Its history is unchanged.
   const inFlightById = new Map(projects.map((p) => [p.id, p]));
+  const t3Index = new Map(t3.map((x, k) => [x.p.id, k]));
   for (let i = 0; i < projects.length; i++) {
     const p = projects[i];
     const earlierId = refile.additions.get(p.id);
@@ -1935,7 +2091,8 @@ export function deriveProjects(
     if (earlier === undefined || p.units <= earlier.units) continue;
     if (p.existingUnits >= earlier.units) continue;
     projects[i] = { ...p, existingUnits: earlier.units };
-    t3[i] = { a: t3[i].a, p: projects[i] };
+    const k = t3Index.get(p.id);
+    if (k !== undefined) t3[k] = { a: t3[k].a, p: projects[i] };
   }
 
   // V21 coverage: pipeline rows of population projects, rows of projects that ended excluded. A

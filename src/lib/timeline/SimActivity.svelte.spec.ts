@@ -1,5 +1,6 @@
 /// <reference types="@vitest/browser-playwright" />
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoMoneyJargon } from './test/jargon';
 import type { ComponentProps } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -372,6 +373,19 @@ describe('SimActivity', () => {
     await r.unmount();
     box.remove();
     await page.viewport(414, 896);
+  });
+
+  it('regression check: the per-home item reads "Per funded home"; no pool, queue, lapse or displaced word', async () => {
+    const r = await renderAtRest(
+      props({
+        atToday: false,
+        totals: { ...TOTALS, effect: 24, cost: { spent: 2.5e6, perFundedHome: 410_000 } }
+      })
+    );
+    const names = pairs().map(([t]) => t);
+    expect(names).toContain('Per funded home');
+    expectNoMoneyJargon(document.querySelector('[data-testid=tl-totals]')!);
+    await r.unmount();
   });
 
   it('after today with no events: No stage changes yet.', async () => {

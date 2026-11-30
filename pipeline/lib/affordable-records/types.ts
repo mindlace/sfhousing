@@ -51,6 +51,8 @@ export interface AffordableRecord {
 export interface BuildCtx {
   /** The dataset date. */
   asOf: Day;
+  /** The City's lists' date: the earlier of the two lists' `listDay`. */
+  listDay: Day;
   /** True for the fixture's synthetic sources. */
   fixture: boolean;
 }
@@ -68,7 +70,7 @@ export interface AffordableRaw {
   staffReports: unknown;
   /** affordable-links.json as read; the build checks it with its schema file. */
   links: unknown;
-  /** The derived project records, for `inFlightId` and a construction start. */
+  /** The derived project records, for `inFlightId` and a construction start: never the `AFF:` projects made from these records. */
   projects: InFlightProject[];
 }
 
@@ -101,4 +103,26 @@ export interface AffordableRecordsReport {
   workbookBefore2018: number;
   /** Workbook applications joining no City project with a blank construction column, by number. */
   workbookNoConstruction: string[];
+  /**
+   * MOHCD report entries that are no new affordable project, left out by kind: a rehabilitation or
+   * preservation, a site's infrastructure, a project on neither City list. Each kind's entries and
+   * the names of their projects.
+   */
+  mohcdLeftOut: {
+    rehabilitation: { entries: number; projects: string[] };
+    infrastructure: { entries: number; projects: string[] };
+    neitherList: { entries: number; projects: string[] };
+  };
+  /** Projects a MOHCD entry joined by name: the homes its reports print beside the City list's. */
+  joinedByName: { id: string; name: string; reportHomes: number[]; listHomes: number | null }[];
+  /** Staff reports joining no record whose application the workbook does not hold: left out. */
+  staffReportsLeftOut: { application: string; project: string }[];
+  /** The City's lists' date, as the build was given it. */
+  listDay: Day;
+  /** Days of the City's lists left out as after that date, though on or before the dataset date. */
+  afterListDay: number;
+  /** Records in construction with no construction start on record. */
+  noStartDay: { records: number; homes: number };
+  /** Applications MOHCD's reports print that no round's list bears out: planned, no application. */
+  plannedApplications: { record: string; report: string; page: number; printed: string }[];
 }

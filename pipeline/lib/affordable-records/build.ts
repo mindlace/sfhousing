@@ -10,8 +10,11 @@ import {
 } from '../../enrichment/affordable-links-schema';
 import {
   parseMohcdReports,
+  type IncludedLoan,
+  type LeftOutKind,
   type MohcdReport,
-  type MohcdReportEntry
+  type MohcdReportEntry,
+  type TranscribedLoan
 } from '../../enrichment/mohcd-reports-schema';
 import {
   isCityCapital,
@@ -41,9 +44,20 @@ import {
   type CityPipelineRow,
   type CityPortfolioRow
 } from './city-lists';
-import { joinTo, type Joinable } from './join';
+import { addressKey } from './address';
+import {
+  cityNames,
+  joinByKey,
+  joinByLink,
+  joinByName,
+  joinTo,
+  linkedTo,
+  type JoinBy,
+  type Joinable
+} from './join';
 import { parcelLots } from './parcel-number';
 import { PROCUREMENT } from './procurement';
+import { reportStatus } from './report-statuses';
 import { awardedBondWithoutDay } from './programmes';
 import { WORKBOOK_STAGES } from './stages';
 import type {
@@ -210,13 +224,6 @@ export function buildAffordableRecords(
       );
     }
   }
-  for (const e of mohcd.entries) {
-    if (e.procurement !== null && !(e.procurement in PROCUREMENT)) {
-      throw new BuildError(
-        `procurement '${e.procurement}' (report ${e.report}, page ${e.page}, ${e.project}) is not in PROCUREMENT`
-      );
-    }
-  }
   checkLinks(links, {
     state: new Set([...workbook.map((a) => a.number), ...staff.entries.map((e) => e.application)]),
     mohcd: new Set(mohcd.entries.map((e) => e.project)),
@@ -277,6 +284,17 @@ export function buildAffordableRecords(
     return d;
   };
 
+  const portfolioJoinables: Joinable[] = portfolio
+    .filter((p) => p.projectId !== '')
+    .map((p) => ({ id: `AFF:${p.projectId}`, lots: [], address: p.address }));
+  /** Whether the City's portfolio list holds a probe's site: a row at its address, or a link. */
+  const onPortfolio = (probe: { key: string; address: string | null }): boolean => {
+    const key = addressKey(probe.address);
+    return portfolioJoinables.some(
+      (c) => (key !== null && addressKey(c.address) === key) || linkedTo(probe.key, c.id, links)
+    );
+  };
+
   // The workbook: join a City project, else a record of its own when R1 makes one.
   let workbookBefore2018 = 0;
   const workbookNoConstruction: string[] = [];
@@ -293,26 +311,103 @@ export function buildAffordableRecords(
     }
     if (a.construction !== NEW_CONSTRUCTION) continue;
     if (a.year < STATE_RECORDS_FROM) {
-      // Counted only when it joins neither City list; one the portfolio holds is left out.
-      const portfolioRows = laterCandidates().filter((c) => !drafts.has(c.id));
-      if (!joinTo(portfolioRows, probe, links)) workbookBefore2018++;
+      // It only decides a count, so it joins nothing and asks no link: counted only where the
+      // City's portfolio list holds no row at its site, one row or several.
+      if (!onPortfolio(probe)) workbookBefore2018++;
       continue;
     }
     const later = joinTo(laterCandidates(), probe, links);
     draftFor(later ? later.id : `AFF:${a.printed}`).workbook.push(a);
   }
 
-  // MOHCD's entries: join a record, else a portfolio row, else fail.
+  // MOHCD's entries that are no new affordable project: left out by the report's heading, else by
+  // the transcription's leftOut list, whose rehabilitations' City rows are checked.
+  const leftOutList = mohcd.leftOut ?? [];
+  const leftOutByName = new Map(leftOutList.map((l) => [l.project.trim(), l]));
+  for (const l of leftOutList) {
+    if (!mohcd.entries.some((e) => e.project.trim() === l.project.trim())) {
+      throw new BuildError(
+        `mohcd-reports.json: leftOut names '${l.project}', which no entry prints`
+      );
+    }
+    if (l.kind !== 'rehabilitation') continue;
+    const row = pipeline.find((r) => r.projectId === l.cityProject);
+    if (!row) {
+      throw new BuildError(
+        `mohcd-reports.json: leftOut rehabilitation '${l.project}' names City row ${l.cityProject}, which is not on the City pipeline list`
+      );
+    }
+    if (!row.rehabilitation) {
+      throw new BuildError(
+        `mohcd-reports.json: leftOut rehabilitation '${l.project}' names City row ${l.cityProject}, which is not marked rehabilitation or preservation`
+      );
+    }
+  }
+  const mohcdLeftOut: AffordableRecordsReport['mohcdLeftOut'] = {
+    rehabilitation: { entries: 0, projects: [] },
+    infrastructure: { entries: 0, projects: [] },
+    neitherList: { entries: 0, projects: [] }
+  };
+  const leaveOut = (kind: LeftOutKind, project: string): void => {
+    const k = mohcdLeftOut[kind];
+    k.entries++;
+    if (!k.projects.includes(project)) k.projects.push(project);
+  };
+
+  // The name rule's index: the City's two lists, a project both carry under one id one project.
+  const names = cityNames([
+    ...pipeline.map((r, i) => ({
+      id: r.projectId ? `AFF:${r.projectId}` : `row:${i}`,
+      name: r.name
+    })),
+    ...portfolio.map((p, i) => ({
+      id: p.projectId ? `AFF:${p.projectId}` : `portfolio-row:${i}`,
+      name: p.name
+    }))
+  ]);
+  const byName = new Map<string, MohcdReportEntry[]>();
+
+  // MOHCD's entries: join a record, else a portfolio row, by address; else by name; else by a
+  // link; else fail.
   for (const e of mohcd.entries) {
+    if (reportStatus(e.status, `report ${e.report}, page ${e.page}`).heading) {
+      leaveOut('rehabilitation', e.project.trim());
+      continue;
+    }
+    const listed = leftOutByName.get(e.project.trim());
+    if (listed) {
+      leaveOut(listed.kind, listed.project.trim());
+      continue;
+    }
+    // A left-out entry's procurement is never read.
+    if (e.procurement !== null && !(e.procurement in PROCUREMENT)) {
+      throw new BuildError(
+        `procurement '${e.procurement}' (report ${e.report}, page ${e.page}, ${e.project}) is not in PROCUREMENT`
+      );
+    }
     const probe = { key: `mohcd:${e.project}`, lots: [], address: e.address };
     const all = [...drafts.values()].map(joinableOf);
-    const found =
-      joinTo(all, probe, links) ??
-      joinTo(
-        laterCandidates().filter((c) => !drafts.has(c.id)),
-        probe,
-        links
-      );
+    const rest = laterCandidates().filter((c) => !drafts.has(c.id));
+    const byKey = joinByKey(all, probe, links) ?? joinByKey(rest, probe, links);
+    const named = joinByName(names, e.project);
+    const nameId = named !== null && (drafts.has(named) || portfolioById.has(named)) ? named : null;
+    let found: { id: string; by: JoinBy } | null;
+    if (byKey !== null && nameId !== null && byKey.id !== nameId) {
+      const linked = [byKey.id, nameId].filter((id) => linkedTo(probe.key, id, links));
+      if (linked.length !== 1) {
+        throw new BuildError(
+          `MOHCD entry '${e.project}' (report ${e.report}, page ${e.page}) joins ${byKey.id} by ${byKey.by} and ${nameId} by name; add a link to decide`
+        );
+      }
+      found = { id: linked[0], by: 'link' };
+    } else {
+      found =
+        byKey ??
+        (nameId !== null ? { id: nameId, by: 'name' } : null) ??
+        joinByLink(all, probe.key, links) ??
+        joinByLink(rest, probe.key, links);
+    }
+    if (found?.by === 'name') byName.set(found.id, [...(byName.get(found.id) ?? []), e]);
     if (!found) {
       throw new BuildError(
         `MOHCD entry '${e.project}' (report ${e.report}, page ${e.page}) joins no record; add a link`
@@ -321,7 +416,9 @@ export function buildAffordableRecords(
     draftFor(found.id).mohcd.push(e);
   }
 
-  // Staff reports: the record holding the application, else a join by address or link.
+  // Staff reports: the record holding the application, else a join by address or link. One that
+  // joins nothing is left out and named where the workbook does not hold its application.
+  const staffReportsLeftOut: AffordableRecordsReport['staffReportsLeftOut'] = [];
   for (const s of staff.entries) {
     const n = stateApplicationOf(s.application);
     let d = [...drafts.values()].find((x) => x.workbook.some((a) => a.number === n));
@@ -334,9 +431,13 @@ export function buildAffordableRecords(
       d = found ? drafts.get(found.id) : undefined;
     }
     if (!d) {
-      throw new BuildError(
-        `staff report ${s.application} (page ${s.page}, ${s.project}) joins no record; add a link`
-      );
+      if (workbook.some((a) => a.number === n)) {
+        throw new BuildError(
+          `staff report ${s.application} (page ${s.page}, ${s.project}) joins no record; add a link`
+        );
+      }
+      staffReportsLeftOut.push({ application: s.application, project: s.project });
+      continue;
     }
     d.staff.push(s);
   }
@@ -354,11 +455,13 @@ export function buildAffordableRecords(
 
   let loansKept = 0;
   let phaseRecords = 0;
+  let afterListDay = 0;
   const records: AffordableRecord[] = [];
   for (const d of drafts.values()) {
-    const filled = fillRecord(d, { ctx, links, projects: raw.projects, byReport });
+    const filled = fillRecord(d, { ctx, links, projects: raw.projects, byReport, reportOrder });
     loansKept += filled.loansKept;
     if (filled.onPhase) phaseRecords++;
+    afterListDay += filled.afterListDay;
     records.push(filled.record);
   }
 
@@ -398,6 +501,9 @@ export function buildAffordableRecords(
     }
   }
 
+  const noStart = records.filter(
+    (r) => r.status === 'construction' && r.days.constructionStart === null
+  );
   return {
     records,
     report: {
@@ -429,7 +535,38 @@ export function buildAffordableRecords(
       lostBeforeAward: lostBeforeAward(records),
       phaseRecords,
       workbookBefore2018,
-      workbookNoConstruction
+      workbookNoConstruction,
+      mohcdLeftOut,
+      joinedByName: [...byName].map(([id, es]) => {
+        const d = drafts.get(id)!;
+        const homes = [...es]
+          .sort(byReport)
+          .map((e) => e.homes)
+          .filter((h): h is number => h !== null);
+        return {
+          id,
+          name: d.city?.name ?? d.portfolio?.name ?? es[0].project.trim(),
+          reportHomes: [...new Set(homes)],
+          listHomes: d.city?.homes ?? d.portfolio?.homes ?? null
+        };
+      }),
+      staffReportsLeftOut,
+      listDay: ctx.listDay,
+      afterListDay,
+      noStartDay: {
+        records: noStart.length,
+        homes: noStart.reduce((n, r) => n + r.homes, 0)
+      },
+      plannedApplications: [...drafts.values()].flatMap((d) =>
+        [...d.mohcd].sort(byReport).flatMap((e) =>
+          (e.planned ?? []).map((printed) => ({
+            record: d.id,
+            report: e.report,
+            page: e.page,
+            printed
+          }))
+        )
+      )
     }
   };
 }
@@ -462,6 +599,9 @@ function lostBeforeAward(records: readonly AffordableRecord[]): number[] {
   return out;
 }
 
+/** The list that prints a City row's days, as a record's quality names it. */
+const CITY_LIST = 'City pipeline list';
+
 function fillRecord(
   d: Draft,
   o: {
@@ -469,13 +609,31 @@ function fillRecord(
     links: readonly AffordableLink[];
     projects: readonly InFlightProject[];
     byReport: (a: MohcdReportEntry, b: MohcdReportEntry) => number;
+    reportOrder: ReadonlyMap<string, MohcdReport>;
   }
-): { record: AffordableRecord; loansKept: number; onPhase: boolean } {
+): { record: AffordableRecord; loansKept: number; onPhase: boolean; afterListDay: number } {
   const quality: string[] = [];
   const actual = (day: Day | null, what: string): Day | null => {
     if (day === null || day <= o.ctx.asOf) return day;
     quality.push(`${what} ${isoOf(day)} is after the dataset date: an estimate, left out`);
     return null;
+  };
+  // A day of either City list is kept on or before both the list's date and the dataset date;
+  // one after the list's date alone is counted.
+  let afterListDay = 0;
+  const listed = (day: Day | null, what: string): Day | null => {
+    if (day === null || day > o.ctx.asOf) return actual(day, what);
+    if (day <= o.ctx.listDay) return day;
+    afterListDay++;
+    quality.push(
+      `${what} ${isoOf(day)} is after the City list's date ${isoOf(o.ctx.listDay)}: an estimate, left out`
+    );
+    return null;
+  };
+  const notStarted = (what: string, day: Day): void => {
+    quality.push(
+      `${what} ${isoOf(day)} is printed for a project not yet in construction: an estimate, left out`
+    );
   };
   const entries = [...d.mohcd].sort(o.byReport);
   const latest = entries.at(-1) ?? null;
@@ -526,14 +684,28 @@ function fillRecord(
     .filter((x): x is Day => x !== null);
   const placedInService = serviceDays.length
     ? Math.max(...serviceDays)
-    : actual(d.portfolio?.completed ?? null, 'portfolio completion date');
-  let constructionStart = actual(city?.days.constructionStart ?? null, 'construction start');
+    : listed(d.portfolio?.completed ?? null, 'portfolio completion date');
+  // The City's start column is an actual day only on a row in construction; a MOHCD report's only
+  // where that report gives the project in construction or complete.
+  let constructionStart: Day | null = null;
+  const printedStart = city?.days.constructionStart ?? null;
+  if (printedStart !== null && city!.status !== 'construction') {
+    notStarted(`${CITY_LIST} construction start`, printedStart);
+  } else {
+    constructionStart = listed(printedStart, `${CITY_LIST} construction start`);
+  }
+  let reportStart: string | null = null;
   for (const e of [...entries].reverse()) {
     if (constructionStart !== null) break;
-    constructionStart = actual(
-      dayOf(e.constructionStart),
-      `construction start (report ${e.report}, page ${e.page})`
-    );
+    const start = dayOf(e.constructionStart);
+    if (start === null) continue;
+    const what = `construction start (report ${e.report}, page ${e.page})`;
+    if (e.stage === 'preConstruction') {
+      notStarted(what, start);
+      continue;
+    }
+    constructionStart = actual(start, what);
+    if (constructionStart !== null) reportStart = what;
   }
   if (constructionStart === null && inFlight?.history.construction !== undefined) {
     constructionStart = actual(
@@ -542,9 +714,9 @@ function fillRecord(
     );
   }
   const days = {
-    acquired: actual(city?.days.acquired ?? null, 'acquisition date'),
-    entitled: actual(city?.days.entitled ?? null, 'entitlement date'),
-    permitIssued: actual(city?.days.permitIssued ?? null, 'permit date'),
+    acquired: listed(city?.days.acquired ?? null, `${CITY_LIST} acquisition date`),
+    entitled: listed(city?.days.entitled ?? null, `${CITY_LIST} entitlement date`),
+    permitIssued: listed(city?.days.permitIssued ?? null, `${CITY_LIST} permit date`),
     constructionStart,
     placedInService
   };
@@ -556,6 +728,13 @@ function fillRecord(
       : constructionStart !== null
         ? 'construction'
         : 'preConstruction';
+  if (city?.status === 'preConstruction' && reportStart !== null) {
+    quality.push(`${reportStart} kept; the City's list gives the project as before construction`);
+  }
+  // D1 enters such a record at construction on the dataset date.
+  if (status === 'construction' && constructionStart === null) {
+    quality.push('in construction with no construction start on record');
+  }
 
   let homes =
     city?.homes ??
@@ -568,14 +747,25 @@ function fillRecord(
     homes = 0;
   }
 
-  // Loans: the latest report's loans of a kind replace the earlier; a kind absent later is kept.
+  // Loans: an untyped table amount is typed first (R1); then the latest report's loans of a kind
+  // replace the earlier, and a kind absent later is kept.
+  const typedLoans = dateLoans(entries, typeUntyped(entries, quality), o.reportOrder, quality);
+  checkMarks(d.id, entries, typedLoans);
+  typedLoans.forEach((ls, i) => {
+    for (const l of ls) {
+      if (l.printedKind === undefined) continue;
+      quality.push(
+        `the ${l.dollars} approval (report ${entries[i].report}, page ${entries[i].page}) is printed as ${l.printedKind}; taken as ${l.kind}, which another page bears out`
+      );
+    }
+  });
   const byKind = new Map<
     LoanKind,
-    { at: number; loans: { kind: LoanKind; day: Day; dollars: number; includes: LoanKind[] }[] }
+    { at: number; loans: { kind: LoanKind; day: Day; dollars: number; includes: IncludedLoan[] }[] }
   >();
   entries.forEach((e, i) => {
-    const kinds = new Map<LoanKind, typeof e.loans>();
-    for (const l of e.loans) kinds.set(l.kind, [...(kinds.get(l.kind) ?? []), l]);
+    const kinds = new Map<LoanKind, TranscribedLoan[]>();
+    for (const l of typedLoans[i]) kinds.set(l.kind, [...(kinds.get(l.kind) ?? []), l]);
     for (const [kind, ls] of kinds) {
       byKind.set(kind, {
         at: i,
@@ -597,19 +787,47 @@ function fillRecord(
     if (at < entries.length - 1) loansKept += loans.length;
   }
   const kept = [...byKind.values()].flatMap((k) => k.loans);
-  for (const l of kept) {
-    for (const k of l.includes) {
-      if (k === l.kind) continue;
-      const earlier = kept.filter((x) => x.kind === k).reduce((n, x) => n + x.dollars, 0);
-      if (earlier === 0) continue;
-      if (earlier > l.dollars) {
-        throw new BuildError(`${d.id}: the ${l.kind} loan includes more ${k} than its amount`);
-      }
-      l.dollars -= earlier;
-      quality.push(`the ${l.kind} loan includes the ${k} loan; ${earlier} counted once`);
+  /** Each kept loan's entry index, in kept's order. */
+  const keptFrom = [...byKind.values()].flatMap((k) => k.loans.map(() => k.at));
+  // R1: no rule marks a preliminary gap; where one stands beside a predevelopment line, nothing
+  // shows which way it is, and the gap commitment rests on it, quality says so.
+  const preliminary = byKind.get('preliminaryGap');
+  if (
+    preliminary !== undefined &&
+    typedLoans[preliminary.at].some((l) => l.kind === 'predevelopment') &&
+    !preliminary.loans.some((l) => l.includes.some((m) => m.kind === 'predevelopment'))
+  ) {
+    const e = entries[preliminary.at];
+    quality.push(
+      `the preliminaryGap loan (report ${e.report}, page ${e.page}) is printed beside a predevelopment loan and nothing shows whether it contains it; the gap commitment rests on it as printed`
+    );
+  }
+  const loans = netLoans(d.id, kept, quality);
+  // Where the latest report prints its lines with no total, the build lowers one of them and the
+  // record's loans sum to another figure, the loans are an inference from the sums, tier 2: quality
+  // says so and gives the lines' own sum (R1, 78 Haight).
+  const last = entries.length - 1;
+  if (last >= 0 && entries[last].cityTotal == null) {
+    const fromLast = kept.map((k, i) => ({ k, net: loans[i], at: keptFrom[i] }));
+    const latestLines = fromLast.filter((x) => x.at === last);
+    const lines = latestLines.reduce((n, x) => n + x.k.dollars, 0);
+    const net = loans.reduce((n, l) => n + l.dollars, 0);
+    if (latestLines.some((x) => x.net.dollars !== x.k.dollars) && lines !== net) {
+      quality.push(
+        `report ${entries[last].report}, page ${entries[last].page} prints no total; its lines sum to ${lines} as printed; the record's loans, ${net}, are an inference from the two sums, tier 2`
+      );
     }
   }
-  const loans = kept.map(({ kind, day, dollars }) => ({ kind, day, dollars }));
+  const totalAt = [...entries].reverse().find((e) => e.cityTotal != null);
+  if (totalAt !== undefined) {
+    const sum = loans.reduce((n, l) => n + l.dollars, 0);
+    if (sum !== totalAt.cityTotal) {
+      quality.push(
+        `the loans sum to ${sum}; report ${totalAt.report}, page ${totalAt.page} prints the City's total as ${totalAt.cityTotal}`
+      );
+    }
+  }
+
   loans.sort((a, b) => a.day - b.day || a.kind.localeCompare(b.kind));
 
   // Applications. The staff reports' and MOHCD's are read first; a workbook application is
@@ -693,18 +911,35 @@ function fillRecord(
       if (s.cityLease) {
         lease = true;
         quality.push(
-          `staff report ${s.application} p. ${s.cityLease.page}: City lease '${s.cityLease.printed}'`
+          `staff report ${s.application}: City lease at ${s.cityLease.file} p. ${s.cityLease.page}: ${s.cityLease.printed}`
         );
       }
     }
   }
 
+  // A value the table gives no origin is the City's money printed in that column: no procurement
+  // source (R1).
+  for (const e of entries) {
+    if (e.procurement !== null && PROCUREMENT[e.procurement].origin === null) {
+      quality.push(
+        `procurement '${e.procurement}' (report ${e.report}, page ${e.page}) is no procurement source`
+      );
+    }
+  }
   const procurement =
-    [...entries].reverse().find((e) => e.procurement !== null)?.procurement ?? null;
+    [...entries]
+      .reverse()
+      .find((e) => e.procurement !== null && PROCUREMENT[e.procurement].origin !== null)
+      ?.procurement ?? null;
+  // A City loan in MOHCD's reports is a document of the City paying the debt: never own (R1).
+  const cityLoan = typedLoans.some((ls) => ls.length > 0);
+  if (procurement === null && cityCapital === false && !lease && cityLoan) {
+    quality.push("a City loan in MOHCD's reports: never own, whatever its staff report lists");
+  }
   const origin: AffordableRecord['origin'] =
     procurement !== null
       ? PROCUREMENT[procurement].origin
-      : cityCapital === false && !lease
+      : cityCapital === false && !lease && !cityLoan
         ? 'own'
         : null;
 
@@ -743,6 +978,261 @@ function fillRecord(
       quality
     },
     loansKept,
-    onPhase
+    onPhase,
+    afterListDay
   };
+}
+
+/**
+ * R1: an undated committed line keeps its kind and takes a day: the latest day any report of the
+ * record gives a loan of its kind, on or before the end of the line's report's period, the
+ * approval of the same dollars first (the same approval); where the approval taken prints another
+ * amount, quality says so. Else the last day of the period of the first report that prints the
+ * kind for the record: an estimate, tier 2, said in quality.
+ */
+function dateLoans(
+  entries: MohcdReportEntry[],
+  typed: TranscribedLoan[][],
+  reports: ReadonlyMap<string, MohcdReport>,
+  quality: string[]
+): TranscribedLoan[][] {
+  const dated = typed.flatMap((ls, i) =>
+    ls
+      .filter((l) => l.approved !== null)
+      .map((l) => ({ l, at: `report ${entries[i].report}, page ${entries[i].page}` }))
+  );
+  const latest = (xs: typeof dated) =>
+    [...xs].sort((a, b) => b.l.approved!.localeCompare(a.l.approved!))[0];
+  return typed.map((ls, i) =>
+    ls.map((l) => {
+      if (l.approved !== null) return l;
+      const e = entries[i];
+      const what = `the undated ${l.kind} loan of ${l.dollars} (report ${e.report}, page ${e.page})`;
+      const end = reports.get(e.report)!.period.to;
+      const kindByEnd = dated.filter((x) => x.l.kind === l.kind && x.l.approved! <= end);
+      const same = latest(kindByEnd.filter((x) => x.l.dollars === l.dollars));
+      if (same !== undefined) {
+        quality.push(
+          `${what} is the ${l.kind} approval of ${same.l.approved} of the same dollars (${same.at})`
+        );
+        return { ...l, approved: same.l.approved };
+      }
+      const ofKind = latest(kindByEnd);
+      if (ofKind !== undefined) {
+        const other = ofKind.l.dollars === l.dollars ? '' : `, which prints ${ofKind.l.dollars}`;
+        quality.push(
+          `${what} takes the day ${ofKind.l.approved} of the latest ${l.kind} approval (${ofKind.at})${other}`
+        );
+        return { ...l, approved: ofKind.l.approved };
+      }
+      const first = entries[typed.findIndex((xs) => xs.some((x) => x.kind === l.kind))];
+      const day = reports.get(first.report)!.period.to;
+      const datedLater = dated.some((x) => x.l.kind === l.kind);
+      quality.push(
+        `${what}: no report dates a ${l.kind} loan${datedLater ? ` on or before ${end}` : ''}; dated ${day}, the end of the period of report ${first.report}, the first that prints it: an estimate, tier 2`
+      );
+      return { ...l, approved: day };
+    })
+  );
+}
+
+/** The kind the gap stage before the table's latest amount takes, by the table's order. */
+const STAGE_BEFORE: Partial<Record<LoanKind, LoanKind>> = {
+  finalGap: 'preliminaryGap',
+  additionalGap: 'finalGap'
+};
+
+/**
+ * R1: an amount the table prints with no kind is typed by another report's typing of the same
+ * approval (its day and dollars); else by the table's order, an inference (tier 2): the amount
+ * with no dollars per home is the predevelopment loan, and the amount just before the latest is
+ * the gap stage before it. An amount neither types is left out. Each is said in quality. Returns
+ * each entry's loans with its typed amounts added.
+ */
+function typeUntyped(entries: MohcdReportEntry[], quality: string[]): TranscribedLoan[][] {
+  return entries.map((e) => {
+    const loans = [...e.loans];
+    for (const u of e.untyped ?? []) {
+      const what = `the untyped amount of ${u.dollars} (report ${e.report}, page ${e.page})`;
+      const other = entries
+        .filter((x) => x !== e)
+        .flatMap((x) => x.loans.map((l) => ({ x, l })))
+        .find(
+          ({ l }) => (l.approved === u.approved || l.approved === null) && l.dollars === u.dollars
+        );
+      let kind: LoanKind | undefined;
+      if (other !== undefined) {
+        kind = other.l.kind;
+        quality.push(`${what} is typed ${kind} by report ${other.x.report}, page ${other.x.page}`);
+      } else {
+        kind =
+          u.perHome === null
+            ? 'predevelopment'
+            : u.column === 1
+              ? STAGE_BEFORE[u.latest]
+              : undefined;
+        quality.push(
+          kind === undefined
+            ? `${what} is left out: no report and not the table's order types it`
+            : `${what} is typed ${kind} by the table's order, inferred (tier 2)`
+        );
+      }
+      if (kind === undefined) continue;
+      loans.push({
+        kind,
+        approved: u.approved,
+        dollars: u.dollars,
+        printed: u.printed,
+        includes: u.includes
+      });
+    }
+    return loans;
+  });
+}
+
+/**
+ * The marks' data checks: a mark names a loan the record held (in any report), and a rolled-in
+ * mark sits only on a loan whose own report prints no line of the kind it marks.
+ */
+/** The table rule's one mark per kind: what a final and an additional gap there contain. */
+const TABLE_RULE: Partial<Record<LoanKind, LoanKind>> = {
+  finalGap: 'predevelopment',
+  additionalGap: 'finalGap'
+};
+
+function checkMarks(id: string, entries: MohcdReportEntry[], typed: TranscribedLoan[][]): void {
+  const held = new Set(typed.flat().map((l) => l.kind));
+  typed.forEach((loans, i) => {
+    const e = entries[i];
+    for (const l of loans) {
+      for (const m of l.includes) {
+        if (!held.has(m.kind)) {
+          throw new BuildError(
+            `${id}: the ${l.kind} loan (report ${e.report}, page ${e.page}) includes ${m.kind}, a loan the record never held`
+          );
+        }
+        const where = `${id}: the ${l.kind} loan (report ${e.report}, page ${e.page})`;
+        if (m.known === 'tableTotalRule') {
+          // The table rule: a final gap contains the predevelopment amount beside it, an additional
+          // gap the final gap beside it; it marks nothing else.
+          const target = TABLE_RULE[l.kind];
+          if (target !== m.kind) {
+            throw new BuildError(
+              `${where} is marked tableTotalRule as containing ${m.kind}; the table rule marks a final gap's predevelopment amount and an additional gap's final gap only`
+            );
+          }
+          if (!loans.some((x) => x.kind === m.kind)) {
+            throw new BuildError(
+              `${where} is marked tableTotalRule, with no ${m.kind} line beside it in its report`
+            );
+          }
+        }
+        if (m.known === 'rolledInRule' && (l.kind !== 'finalGap' || m.kind !== 'predevelopment')) {
+          throw new BuildError(
+            `${where} is marked rolledInRule as containing ${m.kind}; the rule marks a final gap's predevelopment loan only`
+          );
+        }
+        if (m.known === 'rolledInRule' && loans.some((x) => x.kind === m.kind)) {
+          throw new BuildError(
+            `${id}: report ${e.report}, page ${e.page}: the ${l.kind} loan is marked rolledInRule with a ${m.kind} line beside it`
+          );
+        }
+      }
+    }
+  });
+}
+
+/**
+ * R1's netting: each contained loan's printed amount comes off the loan that contains it, never an
+ * amount already lowered, so the order the loans are held in changes nothing and a record's loans
+ * sum to the City's latest total. A listed loan that another listed loan already contains is not
+ * taken off twice. A loan of the record not kept (a preliminary gap the final replaced) is not
+ * taken off.
+ */
+function netLoans(
+  id: string,
+  kept: { kind: LoanKind; day: Day; dollars: number; includes: IncludedLoan[] }[],
+  quality: string[]
+): AffordableRecord['loans'] {
+  /**
+   * The kept lines a mark of line `i` means: the one it names by amount, else every kept line of
+   * its kind. A line its mark names that is not kept, a line naming its own amount, and a mark
+   * naming no line among two of its kind fail.
+   */
+  const targets = (i: number, m: IncludedLoan): number[] => {
+    const l = kept[i];
+    const ofKind = kept.map((x, j) => ({ x, j })).filter(({ x }) => x.kind === m.kind);
+    if (m.dollars === undefined) {
+      if (ofKind.length > 1) {
+        throw new BuildError(
+          `${id}: the ${l.kind} loan's ${m.kind} mark names no line, and the record keeps ${ofKind.length} ${m.kind} lines; name the line by its amount`
+        );
+      }
+      return ofKind.map(({ j }) => j);
+    }
+    const hit = ofKind.find(({ x }) => x.dollars === m.dollars);
+    if (hit === undefined) {
+      throw new BuildError(
+        `${id}: the ${l.kind} loan names a ${m.kind} line of ${m.dollars}, which the record does not keep`
+      );
+    }
+    if (hit.j === i) {
+      throw new BuildError(`${id}: the ${l.kind} line of ${l.dollars} names its own amount`);
+    }
+    return [hit.j];
+  };
+  const marks = kept.map((l, i) => l.includes.map((m) => ({ m, to: targets(i, m) })));
+  /** Every line line `i` holds, directly or through what it holds. */
+  const within = (i: number, seen = new Set<number>()): Set<number> => {
+    for (const { to } of marks[i]) {
+      for (const j of to) {
+        if (seen.has(j)) continue;
+        seen.add(j);
+        within(j, seen);
+      }
+    }
+    return seen;
+  };
+  return kept.map((l, i) => {
+    if (within(i).has(i)) {
+      throw new BuildError(
+        `${id}: the ${l.kind} loan and the loans it includes contain each other`
+      );
+    }
+    // A mark meaning no kept line (a loan not kept, as a preliminary gap the final replaced) takes
+    // nothing off.
+    const listed = marks[i].filter(({ to }) => to.length > 0);
+    /** Lines a mark's lines hold, beyond the lines themselves. */
+    const deep = (to: number[]): Set<number> => {
+      const out = new Set<number>();
+      for (const j of to) for (const k of within(j)) out.add(k);
+      return out;
+    };
+    const direct = listed.filter(
+      (a) => !listed.some((b) => b !== a && a.to.every((j) => deep(b.to).has(j)))
+    );
+    let dollars = l.dollars;
+    for (const a of listed) {
+      const { m } = a;
+      if (!direct.includes(a)) {
+        quality.push(
+          `the ${l.kind} loan lists the ${m.kind} loan, which a loan it contains holds; counted once`
+        );
+        continue;
+      }
+      const earlier = a.to.reduce((n, j) => n + kept[j].dollars, 0);
+      if (earlier > dollars) {
+        throw new BuildError(`${id}: the ${l.kind} loan includes more ${m.kind} than its amount`);
+      }
+      dollars -= earlier;
+      quality.push(
+        m.known === 'rolledInRule'
+          ? `the ${l.kind} loan includes the ${m.kind} loan, inferred (tier 2): rolled in at closing, its report prints no ${m.kind} line; ${earlier} counted once`
+          : m.known === 'tableTotalRule'
+            ? `the ${l.kind} loan includes the ${m.kind} loan, inferred (tier 2) by the table rule: the amount beside it is an earlier approval; ${earlier} counted once`
+            : `the ${l.kind} loan includes the ${m.kind} loan (${m.known}); ${earlier} counted once`
+      );
+    }
+    return { kind: l.kind, day: l.day, dollars };
+  });
 }

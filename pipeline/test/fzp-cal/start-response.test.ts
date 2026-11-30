@@ -78,16 +78,16 @@ const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiat
  * the market diagnostics and own-basis residuals; re-taken when the report gained section 19,
  * Building over the limit (the report digest only: this input has no bonus law, so the section
  * says no bonus model was written); re-taken when state money became a group of streams, each
- * its own pool, programme and provenance entry, with the group's entry last; re-taken when the City's roster record was compiled to baselineFunding.roster; re-taken when the pools gained holdYears (their lapse keeps up to holdYears less 1 arrivals); re-taken when the funding compile stopped writing lapse, holdYears and roster; re-taken when the mini funding gained the two riding State streams.
+ * its own pool, programme and provenance entry, with the group's entry last; re-taken when the City's roster record was compiled to baselineFunding.roster; re-taken when the pools gained holdYears (their lapse keeps up to holdYears less 1 arrivals); re-taken when the funding compile stopped writing lapse, holdYears and roster; re-taken when the mini funding gained the two riding State streams; re-taken when the calibration stopped writing affordableRoutes.
  */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
-    json: 'f364a52482d72841b75a0cf3500f99cec2a0286ee4def0f5c75ffe2e5a22425b',
-    report: '56737527e584981b32d221b3cd60ebe5499bdebb7c242b5dfa6dcf790855eae8'
+    json: 'a0b1bc391b59e9e67e0ecb9dbc399c1b85f4f253fd5adcb738c05349f0fae79e',
+    report: 'c81ce5e8aa4aedcaf6d080f7004be03499d647c5a2306d84b0fa0e1adae817c1'
   },
   LIVE_DIGEST: {
-    json: 'c794517698da6d4748c7a2dbf112c250ee878c9d6b808243918ddfe190eeebca',
-    report: '066731d963a4fe8b451566a0072332f29e527f13c895b70d0907b6ea186598d0'
+    json: 'ea9bad1fbc3e3d956230a0be4aad1835fab05d8e0d55f6c4a953a9229458a1f9',
+    report: '0324d3c967b6798b94af53783fce3e3fdc5e3f00a8b717c5c83626349cb1b339'
   }
 };
 
@@ -223,6 +223,8 @@ function inputFor(cal: CalProfile): CalInput {
     market: { file: marketFile, path: 'market.json' },
     funding: fundingFile,
     mohcd: MOHCD_RAW,
+    // the day the pinned hashes below were taken on; the fit does not read it
+    mohcdDay: '2023-09-30',
     costIndex: annualCostIndex(CCCI_CSV)
   };
 }

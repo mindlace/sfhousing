@@ -12,9 +12,9 @@ import type { Calibration } from '$lib/timelapse/types';
 import { parsePolicy4 } from '$lib/timeline/parse4';
 import { DEFAULT_POLICY4 } from '$lib/timeline/policy4';
 import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
-import { CATALOGUE, keyOf, roundEntries } from './catalogue/rounds';
+import { CATALOGUE, keyOf, roundEntries, type RoundEntry } from './catalogue/rounds';
 import { limitsOf, runnable } from './limits';
-import { catalogueDoc, offerThrough, onKeys } from './offer';
+import { addEntry, catalogueDoc, offerThrough, onKeys } from './offer';
 import { fitState } from './rounds';
 import { parseGameState } from './save-shape';
 import { NEW_GAME } from './state';
@@ -287,5 +287,30 @@ describe('earliest starts', () => {
     for (const e of MONEY)
       for (const p of doc.kinds.money.filter((x) => keyOf(x) === e.key))
         expect(p.spans[0].from).toBe(startDay(e.preset));
+  });
+});
+
+describe("a renewal resolves by its preset id: the game's offer (money-page)", () => {
+  it('an entry naming a renewal adds it, dated from its earliest month', () => {
+    // cal's Proposition 1 money ends inside the window: renewalPresets lists its renewal.
+    const entry: RoundEntry = {
+      key: 'state-bond-next',
+      round: 4,
+      label: 'Renew Proposition 1',
+      line: 'Proposition 1, continued.',
+      source: null,
+      kind: 'money',
+      preset: 'renew-state-prop-1-2026'
+    };
+    const doc = addEntry(DEFAULT_POLICY4, entry, cal, true);
+    expect(doc).not.toBe(DEFAULT_POLICY4);
+    const added = doc.kinds.money.at(-1)!;
+    expect(added).toMatchObject({
+      preset: 'renew-state-prop-1-2026',
+      label: entry.label,
+      on: true
+    });
+    expect(added.where).toEqual({ tag: 'fund', pool: 'u-renew-state-prop-1-2026-1' });
+    expect(added.spans[0].from).toBe(monthFirstDay(cal.asOf, 1));
   });
 });

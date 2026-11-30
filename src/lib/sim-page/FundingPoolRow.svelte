@@ -29,6 +29,7 @@
     KIND_NAME,
     LEVERAGE_ERROR,
     PAST_LINE,
+    STATE_AMOUNT_HINT,
     UNTIL_ERROR,
     addProgrammeName,
     customLine,
@@ -634,10 +635,15 @@
                   amount === undefined ? '' : fieldText(amount, 'millions')
                 )}
                 aria-invalid={amountErr ? 'true' : undefined}
-                aria-describedby="{uid}-amount-{k}-err"
+                aria-describedby={kind === 'state'
+                  ? `${uid}-amount-${k}-err ${uid}-amount-${k}-hint`
+                  : `${uid}-amount-${k}-err`}
                 {...typed((t) => commitAmount(k, t))}
               />
             </label>
+            {#if kind === 'state'}
+              <p id="{uid}-amount-{k}-hint" class={muted}>{STATE_AMOUNT_HINT}</p>
+            {/if}
             {@render alertLine(`amount-${k}`, amountErr)}
             {#if !isEmpty(x)}
               {@render sourceLine(choiceLine(amountPath(x, k)))}

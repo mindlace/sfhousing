@@ -4,7 +4,8 @@
   the policy's) and its bands in the span part; its Remove layer removes the policy. Painted: the
   page's `paint` snippet. Category: `ProtectionsSection only`. Routes: `PermittingSection` with no
   saved set, its preset fixed while the policy has more than one span. Baseline, fund and terms:
-  `FundingTab only`, priced on the playhead's day; an existing fund's debt terms are read-only,
+  `FundingTab only`, priced on the playhead's day, its State and federal rows read from
+  `schedule`; an existing fund's debt terms are read-only,
   with `TERMS_HINT` behind a tap. Read-only: `PolicySummary` of the span's projection.
 -->
 <script module lang="ts">
@@ -29,6 +30,7 @@
   import PermittingSection from '$lib/sim-page/PermittingSection.svelte';
   import type { ZoningRule } from '$lib/sim-page/policy';
   import PolicySummary from '$lib/sim-page/PolicySummary.svelte';
+  import type { RoundSchedule } from '$lib/sim-page/round-view';
   import ProtectionsSection from '$lib/sim-page/ProtectionsSection.svelte';
   import TransitLayerRow from '$lib/sim-page/TransitLayerRow.svelte';
   import type { Calibration, Day } from '$lib/timelapse/types';
@@ -59,6 +61,8 @@
     paint: Snippet;
     /** What is bought: caps the transit rows and narrows the permitting presets. */
     limits?: Limits;
+    /** The document's rounds, for the Funding tab's State and federal rows; null: none. */
+    schedule?: RoundSchedule | null;
   }
 
   let {
@@ -75,7 +79,8 @@
     announce,
     onremove,
     paint,
-    limits = OPEN_LIMITS
+    limits = OPEN_LIMITS,
+    schedule = null
   }: Props = $props();
 
   const cap = $derived(capOf(limits));
@@ -183,6 +188,7 @@
     termsReadOnly={where.tag === 'fund'}
     priceDay={playheadDay}
     {calibration}
+    {schedule}
     {drafts}
     {announce}
   />

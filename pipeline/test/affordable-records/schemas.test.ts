@@ -74,11 +74,161 @@ describe('mohcd-reports schema', () => {
     const { page: _p, ...e } = mEntry();
     fails(() => parseMohcdReports(mFile([e]), P), /mohcd-reports\.json/, /entries\[0\]\.page/);
   });
+  it('reads a committed loan line with no approval date', () => {
+    const loan = {
+      kind: 'finalGap',
+      approved: null,
+      dollars: 26746467,
+      printed: 'Final Gap 26,746,467',
+      includes: []
+    };
+    const f = parseMohcdReports(mFile([mEntry({ loans: [loan as never] })]), P);
+    expect(f.entries[0].loans[0].approved).toBeNull();
+  });
+  it('reads the kind a page prints where another page bears out the kind entered', () => {
+    const loan = {
+      kind: 'finalGap',
+      printedKind: 'preliminaryGap',
+      approved: '2022-04-01',
+      dollars: 26746467,
+      printed: 'Preliminary Gap 26,746,467 Apr. 2022',
+      includes: []
+    };
+    const f = parseMohcdReports(mFile([mEntry({ loans: [loan as never] })]), P);
+    expect(f.entries[0].loans[0].printedKind).toBe('preliminaryGap');
+    fails(
+      () =>
+        parseMohcdReports(
+          mFile([mEntry({ loans: [{ ...loan, printedKind: 'finalGap' } as never] })]),
+          P
+        ),
+      /loans\[0\]\.printedKind/
+    );
+  });
+  it("reads an application's round from the State's list, with the list's outcome", () => {
+    const listed = app({
+      programme: 'state-prop-1-2026',
+      year: 2023,
+      stateRound: 1,
+      roundPrinted: 'MHP (2022 SuperNOFA)',
+      outcome: 'unknown',
+      day: null,
+      roundSource: {
+        file: 'state/mhp-2023-awards.pdf',
+        page: 2,
+        day: '2023-06-15',
+        outcome: 'awarded'
+      }
+    } as never);
+    const f = parseMohcdReports(mFile([mEntry({ applications: [listed] })]), P);
+    expect(f.entries[0].applications[0].roundSource).toEqual({
+      file: 'state/mhp-2023-awards.pdf',
+      page: 2,
+      day: '2023-06-15',
+      outcome: 'awarded'
+    });
+    const wrongYear = { ...listed, year: 2022 };
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ applications: [wrongYear] })]), P),
+      /applications\[0\]\.year/
+    );
+  });
+  it('keeps a planned application apart, by its printed text', () => {
+    const f = parseMohcdReports(
+      mFile([mEntry({ planned: ['MHP application planned (2022 SuperNOFA)'] } as never)]),
+      P
+    );
+    expect(f.entries[0].planned).toEqual(['MHP application planned (2022 SuperNOFA)']);
+  });
+  it('reads a mark that names its line by amount and an exact sum that names its pages', () => {
+    const mark = {
+      kind: 'finalGap',
+      known: 'exactSum',
+      dollars: 4780239,
+      pages: [
+        { report: report.id, page: 4 },
+        { report: report.id, page: 5 }
+      ]
+    };
+    const loan = {
+      kind: 'additionalGap',
+      approved: null,
+      dollars: 8559766,
+      printed: 'x',
+      includes: [mark]
+    };
+    const f = parseMohcdReports(mFile([mEntry({ loans: [loan as never] })]), P);
+    expect(f.entries[0].loans[0].includes[0]).toEqual(mark);
+    const bad = { ...loan, includes: [{ ...mark, pages: [{ report: 'nope', page: 1 }] }] };
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ loans: [bad as never] })]), P),
+      /includes\[0\]\.pages\[0\]\.report/,
+      /nope/
+    );
+  });
   it('refuses an unknown loan kind', () => {
     const loan = { kind: 'bridge', approved: '2022-01-01', dollars: 5, printed: 'x' };
     fails(
       () => parseMohcdReports(mFile([mEntry({ loans: [loan as never] })]), P),
       /loans\[0\]\.kind/
+    );
+  });
+  it('reads each includes mark with how it is known, and refuses a mark without it', () => {
+    const final = {
+      kind: 'finalGap' as const,
+      approved: '2022-01-01',
+      dollars: 26_746_467,
+      printed: 'Final Gap $26,746,467',
+      includes: [{ kind: 'predevelopment' as const, known: 'exactSum' as const }]
+    };
+    const f = parseMohcdReports(mFile([mEntry({ loans: [final] })]), P);
+    expect(f.entries[0].loans[0].includes).toEqual([{ kind: 'predevelopment', known: 'exactSum' }]);
+    for (const known of ['statement', 'evaluation', 'rolledInRule', 'tableTotalRule'] as const) {
+      const l = { ...final, includes: [{ kind: 'predevelopment' as const, known }] };
+      expect(parseMohcdReports(mFile([mEntry({ loans: [l] })]), P).entries).toHaveLength(1);
+    }
+    const bare = { ...final, includes: ['predevelopment'] };
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ loans: [bare as never] })]), P),
+      /loans\[0\]\.includes\[0\]/
+    );
+    const guessed = { ...final, includes: [{ kind: 'predevelopment', known: 'guess' }] };
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ loans: [guessed as never] })]), P),
+      /includes\[0\]\.known/
+    );
+  });
+  it("reads the City's printed total, absent where the report prints none", () => {
+    const e = parseMohcdReports(mFile([mEntry({ cityTotal: 30_525_994 })]), P).entries[0];
+    expect(e.cityTotal).toBe(30_525_994);
+    expect(parseMohcdReports(mFile([mEntry()]), P).entries[0].cityTotal ?? null).toBeNull();
+    fails(() => parseMohcdReports(mFile([mEntry({ cityTotal: 5.5 })]), P), /cityTotal/);
+  });
+  it('reads an amount the table prints with no kind, and refuses one out of the table', () => {
+    const u = {
+      approved: '2021-05-01',
+      dollars: 26_746_467,
+      perHome: 230_573,
+      column: 1,
+      latest: 'additionalGap',
+      printed: '$26,746,467 5/1/21',
+      includes: [{ kind: 'predevelopment', known: 'exactSum' }]
+    };
+    const e = parseMohcdReports(mFile([mEntry({ untyped: [u as never] })]), P).entries[0];
+    expect(e.untyped).toEqual([u]);
+    expect(parseMohcdReports(mFile([mEntry()]), P).entries[0].untyped ?? []).toEqual([]);
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ untyped: [{ ...u, column: 3 } as never] })]), P),
+      /untyped\[0\]\.column/
+    );
+    fails(
+      () => parseMohcdReports(mFile([mEntry({ untyped: [{ ...u, dollars: 5.5 } as never] })]), P),
+      /untyped\[0\]\.dollars/
+    );
+    fails(
+      () =>
+        parseMohcdReports(mFile([mEntry({ untyped: [{ ...u, kind: 'finalGap' } as never] })]), P),
+      /untyped\[0\]/
     );
   });
   it('refuses a loan whose dollars are not whole, naming the report and page', () => {
@@ -151,6 +301,71 @@ describe('mohcd-reports schema', () => {
     const f = { ...mFile(), notFound: [{ name: 'Q2 2024', searched: [] }] };
     fails(() => parseMohcdReports(f, P), /notFound\[0\]\.searched/);
   });
+  it('reads the leftOut list: a rehabilitation naming its City row, the others their report and page', () => {
+    const leftOut = [
+      { project: 'The Dudley Apartments', kind: 'rehabilitation', cityProject: '2014-001' },
+      {
+        project: 'Sunnydale Phase 3 Infrastructure',
+        kind: 'infrastructure',
+        report: report.id,
+        page: 7
+      },
+      {
+        project: '725 Harrison',
+        kind: 'neitherList',
+        report: report.id,
+        page: 9,
+        addressSearched: '725 Harrison St'
+      }
+    ];
+    expect(parseMohcdReports({ ...mFile(), leftOut }, P).leftOut).toEqual(leftOut);
+    expect(parseMohcdReports(mFile(), P).leftOut).toBeUndefined();
+  });
+  it('refuses a leftOut entry with no evidence', () => {
+    const left = (o: object) => ({ ...mFile(), leftOut: [o] });
+    fails(
+      () => parseMohcdReports(left({ project: 'Knox SRO', kind: 'rehabilitation' }), P),
+      /leftOut\[0\]\.cityProject/
+    );
+    fails(
+      () =>
+        parseMohcdReports(
+          left({ project: 'Sunnydale Phase 3', kind: 'infrastructure', report: report.id }),
+          P
+        ),
+      /leftOut\[0\]\.page/
+    );
+    fails(
+      () =>
+        parseMohcdReports(
+          left({ project: '725 Harrison', kind: 'neitherList', report: report.id, page: 9 }),
+          P
+        ),
+      /leftOut\[0\]\.addressSearched/
+    );
+    fails(
+      () =>
+        parseMohcdReports(
+          left({ project: 'Sunnydale Phase 3', kind: 'infrastructure', report: 'nope', page: 2 }),
+          P
+        ),
+      /leftOut\[0\]\.report/,
+      /nope/
+    );
+  });
+  it('refuses a leftOut entry of an unknown kind', () => {
+    const f = {
+      ...mFile(),
+      leftOut: [{ project: 'X', kind: 'demolition', report: report.id, page: 2 }]
+    };
+    fails(() => parseMohcdReports(f, P), /leftOut\[0\]/);
+  });
+  it('refuses a name listed twice in leftOut', () => {
+    const one = { project: 'Knox SRO', kind: 'rehabilitation', cityProject: 'P9' };
+    fails(() => parseMohcdReports({ ...mFile(), leftOut: [one, one] }, P), /Knox SRO/);
+    const spaced = { ...one, project: ' Knox SRO ', cityProject: 'P8' };
+    fails(() => parseMohcdReports({ ...mFile(), leftOut: [one, spaced] }, P), /Knox SRO/);
+  });
 });
 
 const src = { name: 'SF MOHCD Housing Loan', dollars: 10, note: null };
@@ -169,6 +384,7 @@ const sEntry = (o: Partial<StaffReportEntry> = {}): StaffReportEntry => ({
   page: 3,
   construction: [src],
   permanent: [src],
+  roundSource: null,
   cityLease: null,
   ...o
 });
@@ -241,6 +457,31 @@ describe('staff-reports schema', () => {
   it('refuses a negative source dollars', () => {
     const e = sEntry({ construction: [{ ...src, dollars: -1 }] });
     fails(() => parseStaffReports(sFile([e]), SP), /construction\[0\]\.dollars/);
+  });
+  it('refuses a 4% entry with a round and no round source', () => {
+    const roundSource = { file: 'list.pdf', page: 4, day: '2021-12-08' };
+    const e = sEntry({ credit: '4%', round: 3, meeting: '2022-01-19' });
+    fails(() => parseStaffReports(sFile([e]), SP), /entries\[0\]\.roundSource/, /CA-24-653/);
+    expect(parseStaffReports(sFile([{ ...e, roundSource }]), SP).entries[0].roundSource).toEqual(
+      roundSource
+    );
+  });
+  it('takes a City lease mark that cites its own document and page', () => {
+    const cityLease = { file: 'city/memo.pdf', page: 1, printed: 'master leased by HSH' };
+    expect(parseStaffReports(sFile([sEntry({ cityLease })]), SP).entries[0].cityLease).toEqual(
+      cityLease
+    );
+    const { file: _f, ...noFile } = cityLease;
+    fails(() => parseStaffReports(sFile([sEntry({ cityLease: noFile as never })]), SP), /file/);
+  });
+  it('counts No Place Like Home money printed under San Francisco as City capital', () => {
+    expect(isCityCapital({ name: 'San Francisco-NPLH', dollars: 1, note: null })).toBe(true);
+    expect(isCityCapital({ name: 'HCD - NPLH', dollars: 1, note: null })).toBe(false);
+  });
+  it('lists City of SF as first seen in CA-19-555 and San Francisco-NPLH in CA-22-574', () => {
+    const first = Object.fromEntries(CITY_CAPITAL_NAMES.map((n) => [n.name, n.firstSeen]));
+    expect(first['City of SF']).toBe('CA-19-555');
+    expect(first['San Francisco-NPLH']).toBe('CA-22-574');
   });
   it('refuses a 4% entry from 2021 on whose round is null', () => {
     const e = sEntry({ credit: '4%', round: null, meeting: '2021-03-10' });

@@ -6,17 +6,24 @@
 import type { SimPolicy4 } from '$lib/timeline/policy4';
 import type { WorldSetting } from '$lib/timeline/world-setting';
 
-/** One history entry: the policy and world before a change (or after an undone one). */
-type Entry<P> = { policy: P; world: WorldSetting | undefined; label: string };
+/** One history entry: the policy, world and round setting before a change (or after an undone one). */
+type Entry<P> = {
+  policy: P;
+  world: WorldSetting | undefined;
+  rounds: string | undefined;
+  label: string;
+};
 
 /**
  * The document in memory with undo and redo. Generic: schema 3 (`SimPolicy`, the old page) and
  * schema 4 (`SimPolicy4`, the timeline) share it. The world setting is part of each entry, so
- * one undo reverses a policy change, a world change, or both (`undoTo`).
+ * one undo reverses a policy change, a world change, a round setting change, or any together
+ * (`undoTo`).
  */
 export class PolicyStore<P = SimPolicy4> {
   #policy: P;
   #world = $state.raw<WorldSetting | undefined>(undefined);
+  #rounds = $state.raw<string | undefined>(undefined);
   /** Each entry is the state before a change, with that change's label. */
   #past = $state.raw<Entry<P>[]>([]);
   /** Each entry is the state after an undone change, with that change's label. */
@@ -27,11 +34,17 @@ export class PolicyStore<P = SimPolicy4> {
 
   /**
    * `normalize` settles a changed document before it is recorded (`apply`, `undoTo`). `world` is
-   * the document's world setting at the start (absent by default).
+   * the document's world setting and round setting at the start (absent by default).
    */
-  constructor(initial: P, normalize?: (next: P, prev: P) => P, world?: WorldSetting) {
+  constructor(
+    initial: P,
+    normalize?: (next: P, prev: P) => P,
+    world?: WorldSetting,
+    rounds?: string
+  ) {
     this.#policy = $state.raw(initial);
     this.#world = world;
+    this.#rounds = rounds;
     this.#normalize = normalize;
   }
 
@@ -43,6 +56,11 @@ export class PolicyStore<P = SimPolicy4> {
   /** The document's world setting; absent when none is set. */
   get world(): WorldSetting | undefined {
     return this.#world;
+  }
+
+  /** The document's round setting (an id); absent when the dataset's default is in force. */
+  get rounds(): string | undefined {
+    return this.#rounds;
   }
 
   get canUndo(): boolean {
@@ -75,7 +93,7 @@ export class PolicyStore<P = SimPolicy4> {
     if (next === prev) return;
     if (this.#normalize) next = this.#normalize(next, prev);
     if (next === prev) return;
-    this.#push(next, this.#world, label, coalesce);
+    this.#push(next, this.#world, this.#rounds, label, coalesce);
   }
 
   /**
@@ -84,19 +102,30 @@ export class PolicyStore<P = SimPolicy4> {
    */
   setWorld(world: WorldSetting | undefined, label: string, coalesce?: string): void {
     if (world === this.#world) return;
-    this.#push(this.#policy, world, label, coalesce);
+    this.#push(this.#policy, world, this.#rounds, label, coalesce);
   }
 
   /**
-   * Replaces the policy and the world, and clears undo and redo: a load (the autosave restore),
-   * not a change the user can undo (Call 12). An absent `world` is the absent setting.
+   * Records a change of the round setting named `label`; the policy and world are kept. The same
+   * id (`===`) is no change. Coalesces as `apply` does.
    */
-  reset(p: P, world?: WorldSetting): void {
+  setRounds(rounds: string | undefined, label: string, coalesce?: string): void {
+    if (rounds === this.#rounds) return;
+    this.#push(this.#policy, this.#world, rounds, label, coalesce);
+  }
+
+  /**
+   * Replaces the policy, the world and the round setting, and clears undo and redo: a load (the
+   * autosave restore), not a change the user can undo (Call 12). An absent `world` or `rounds` is
+   * the absent setting.
+   */
+  reset(p: P, world?: WorldSetting, rounds?: string): void {
     this.#past = [];
     this.#future = [];
     this.#coalesceKey = undefined;
     this.#policy = p;
     this.#world = world;
+    this.#rounds = rounds;
   }
 
   /** Restores the state before the latest change; returns its label, or null if none. */
@@ -107,10 +136,11 @@ export class PolicyStore<P = SimPolicy4> {
     this.#past = this.#past.slice(0, -1);
     this.#future = [
       ...this.#future,
-      { policy: this.#policy, world: this.#world, label: last.label }
+      { policy: this.#policy, world: this.#world, rounds: this.#rounds, label: last.label }
     ];
     this.#policy = last.policy;
     this.#world = last.world;
+    this.#rounds = last.rounds;
     return last.label;
   }
 
@@ -120,44 +150,67 @@ export class PolicyStore<P = SimPolicy4> {
     if (!next) return null;
     this.#coalesceKey = undefined;
     this.#future = this.#future.slice(0, -1);
-    this.#past = [...this.#past, { policy: this.#policy, world: this.#world, label: next.label }];
+    this.#past = [
+      ...this.#past,
+      { policy: this.#policy, world: this.#world, rounds: this.#rounds, label: next.label }
+    ];
     this.#policy = next.policy;
     this.#world = next.world;
+    this.#rounds = next.rounds;
     return next.label;
   }
 
   /**
-   * Undoes until `policy === p` and, with `target`, `world === target.world` (redo keeps what was
-   * undone). If no such state is in the past, records one change to the pair labelled `label`.
-   * Without `target` the world is ignored, and a pair change keeps the current world.
+   * Undoes until `policy === p` and, with `target`, `world === target.world` and `rounds ===
+   * target.rounds` (redo keeps what was undone). If no such state is in the past, records one
+   * change to the triple labelled `label`. Without `target` the settings are ignored, and a
+   * change keeps the current world and rounds.
    */
-  undoTo(p: P, label: string, target?: { world: WorldSetting | undefined }): void {
-    const matches = (policy: P, world: WorldSetting | undefined) =>
-      policy === p && (!target || world === target.world);
-    if (matches(this.#policy, this.#world)) return;
-    if (this.#past.some((e) => matches(e.policy, e.world))) {
-      while (!matches(this.#policy, this.#world) && this.undo() !== null);
+  undoTo(
+    p: P,
+    label: string,
+    target?: { world: WorldSetting | undefined; rounds: string | undefined }
+  ): void {
+    const matches = (policy: P, world: WorldSetting | undefined, rounds: string | undefined) =>
+      policy === p && (!target || (world === target.world && rounds === target.rounds));
+    if (matches(this.#policy, this.#world, this.#rounds)) return;
+    if (this.#past.some((e) => matches(e.policy, e.world, e.rounds))) {
+      while (!matches(this.#policy, this.#world, this.#rounds) && this.undo() !== null);
       return;
     }
     const world = target ? target.world : this.#world;
+    const rounds = target ? target.rounds : this.#rounds;
     const prev = this.#policy;
     let next = p;
     if (next !== prev && this.#normalize) next = this.#normalize(next, prev);
-    if (next === prev && world === this.#world) return;
-    this.#push(next, world, label);
+    if (next === prev && world === this.#world && rounds === this.#rounds) return;
+    this.#push(next, world, rounds, label);
   }
 
-  /** Records the state before a change as one entry, then moves to `policy` and `world`. */
-  #push(policy: P, world: WorldSetting | undefined, label: string, coalesce?: string): void {
+  /** Records the state before a change as one entry, then moves to the given state. */
+  #push(
+    policy: P,
+    world: WorldSetting | undefined,
+    rounds: string | undefined,
+    label: string,
+    coalesce?: string
+  ): void {
     if (coalesce !== undefined && coalesce === this.#coalesceKey && this.#past.length > 0) {
       const last = this.#past.at(-1)!;
-      this.#past = [...this.#past.slice(0, -1), { policy: last.policy, world: last.world, label }];
+      this.#past = [
+        ...this.#past.slice(0, -1),
+        { policy: last.policy, world: last.world, rounds: last.rounds, label }
+      ];
     } else {
-      this.#past = [...this.#past, { policy: this.#policy, world: this.#world, label }];
+      this.#past = [
+        ...this.#past,
+        { policy: this.#policy, world: this.#world, rounds: this.#rounds, label }
+      ];
     }
     this.#coalesceKey = coalesce;
     this.#future = [];
     this.#policy = policy;
     this.#world = world;
+    this.#rounds = rounds;
   }
 }

@@ -112,7 +112,7 @@ type RowProjectCard = {
   funding: {
     programmes: string[];
     backing: 'city' | 'own';
-    standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded';
+    standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded' | 'building';
     lost: number;
     steps: {
       day: Day;
