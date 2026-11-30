@@ -803,17 +803,18 @@ function fillRecord(
     );
   }
   const loans = netLoans(d.id, kept, quality);
-  // Where the latest report prints its lines with no total and the build lowers one of them, quality
-  // gives the lines' own sum beside the record's: the marks that lower it rest on sums (R1).
+  // Where the latest report prints its lines with no total, the build lowers one of them and the
+  // record's loans sum to another figure, the loans are an inference from the sums, tier 2: quality
+  // says so and gives the lines' own sum (R1, 78 Haight).
   const last = entries.length - 1;
   if (last >= 0 && entries[last].cityTotal == null) {
     const fromLast = kept.map((k, i) => ({ k, net: loans[i], at: keptFrom[i] }));
     const latestLines = fromLast.filter((x) => x.at === last);
-    if (latestLines.some((x) => x.net.dollars !== x.k.dollars)) {
-      const lines = latestLines.reduce((n, x) => n + x.k.dollars, 0);
-      const net = loans.reduce((n, l) => n + l.dollars, 0);
+    const lines = latestLines.reduce((n, x) => n + x.k.dollars, 0);
+    const net = loans.reduce((n, l) => n + l.dollars, 0);
+    if (latestLines.some((x) => x.net.dollars !== x.k.dollars) && lines !== net) {
       quality.push(
-        `report ${entries[last].report}, page ${entries[last].page} prints no total; its lines sum to ${lines} as printed, the record's loans to ${net}`
+        `report ${entries[last].report}, page ${entries[last].page} prints no total; its lines sum to ${lines} as printed; the record's loans, ${net}, are an inference from the two sums, tier 2`
       );
     }
   }
@@ -1153,50 +1154,73 @@ function netLoans(
   kept: { kind: LoanKind; day: Day; dollars: number; includes: IncludedLoan[] }[],
   quality: string[]
 ): AffordableRecord['loans'] {
-  const printed = (k: LoanKind) =>
-    kept.filter((x) => x.kind === k).reduce((n, x) => n + x.dollars, 0);
-  /** What a mark takes off: the one line it names by amount, else every kept line of its kind. */
-  const markAmount = (l: { kind: LoanKind }, m: IncludedLoan): number => {
-    if (m.dollars === undefined) return printed(m.kind);
-    if (!kept.some((x) => x.kind === m.kind && x.dollars === m.dollars)) {
+  /**
+   * The kept lines a mark of line `i` means: the one it names by amount, else every kept line of
+   * its kind. A line its mark names that is not kept, a line naming its own amount, and a mark
+   * naming no line among two of its kind fail.
+   */
+  const targets = (i: number, m: IncludedLoan): number[] => {
+    const l = kept[i];
+    const ofKind = kept.map((x, j) => ({ x, j })).filter(({ x }) => x.kind === m.kind);
+    if (m.dollars === undefined) {
+      if (ofKind.length > 1) {
+        throw new BuildError(
+          `${id}: the ${l.kind} loan's ${m.kind} mark names no line, and the record keeps ${ofKind.length} ${m.kind} lines; name the line by its amount`
+        );
+      }
+      return ofKind.map(({ j }) => j);
+    }
+    const hit = ofKind.find(({ x }) => x.dollars === m.dollars);
+    if (hit === undefined) {
       throw new BuildError(
         `${id}: the ${l.kind} loan names a ${m.kind} line of ${m.dollars}, which the record does not keep`
       );
     }
-    return m.dollars;
+    if (hit.j === i) {
+      throw new BuildError(`${id}: the ${l.kind} line of ${l.dollars} names its own amount`);
+    }
+    return [hit.j];
   };
-  /** Every kind a loan of kind `k` holds, directly or through what it holds. */
-  const within = (k: LoanKind, seen = new Set<LoanKind>()): Set<LoanKind> => {
-    for (const x of kept.filter((l) => l.kind === k)) {
-      for (const { kind, dollars } of x.includes) {
-        // A line naming another line of its own kind by amount holds no loop of kinds.
-        if (kind === k && dollars !== undefined) continue;
-        if (seen.has(kind)) continue;
-        seen.add(kind);
-        within(kind, seen);
+  const marks = kept.map((l, i) => l.includes.map((m) => ({ m, to: targets(i, m) })));
+  /** Every line line `i` holds, directly or through what it holds. */
+  const within = (i: number, seen = new Set<number>()): Set<number> => {
+    for (const { to } of marks[i]) {
+      for (const j of to) {
+        if (seen.has(j)) continue;
+        seen.add(j);
+        within(j, seen);
       }
     }
     return seen;
   };
-  return kept.map((l) => {
-    if (within(l.kind).has(l.kind)) {
+  return kept.map((l, i) => {
+    if (within(i).has(i)) {
       throw new BuildError(
         `${id}: the ${l.kind} loan and the loans it includes contain each other`
       );
     }
-    const listed = l.includes.filter((m) => markAmount(l, m) > 0);
+    // A mark meaning no kept line (a loan not kept, as a preliminary gap the final replaced) takes
+    // nothing off.
+    const listed = marks[i].filter(({ to }) => to.length > 0);
+    /** Lines a mark's lines hold, beyond the lines themselves. */
+    const deep = (to: number[]): Set<number> => {
+      const out = new Set<number>();
+      for (const j of to) for (const k of within(j)) out.add(k);
+      return out;
+    };
     const direct = listed.filter(
-      (m) => !listed.some((o) => o.kind !== m.kind && within(o.kind).has(m.kind))
+      (a) => !listed.some((b) => b !== a && a.to.every((j) => deep(b.to).has(j)))
     );
     let dollars = l.dollars;
-    for (const m of listed) {
-      if (!direct.includes(m)) {
+    for (const a of listed) {
+      const { m } = a;
+      if (!direct.includes(a)) {
         quality.push(
           `the ${l.kind} loan lists the ${m.kind} loan, which a loan it contains holds; counted once`
         );
         continue;
       }
-      const earlier = markAmount(l, m);
+      const earlier = a.to.reduce((n, j) => n + kept[j].dollars, 0);
       if (earlier > dollars) {
         throw new BuildError(`${id}: the ${l.kind} loan includes more ${m.kind} than its amount`);
       }

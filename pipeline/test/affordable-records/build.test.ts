@@ -1820,6 +1820,8 @@ describe('buildAffordableRecords', () => {
         additionalGap: 12_947_619
       });
       expect(r.loans.reduce((n, l) => n + l.dollars, 0)).toBe(41_697_619);
+      // Its lines and its loans sum alike: no lines'-own-sum note.
+      expect(r.quality.some((q) => q.includes('prints no total'))).toBe(false);
     });
     it('lowers a loan by the one line of a kind its mark names by amount', () => {
       const { records } = build({
@@ -1859,6 +1861,56 @@ describe('buildAffordableRecords', () => {
         /AFF:P1: the additionalGap loan names a finalGap line of 4, which the record does not keep/
       );
     });
+    const lines = (ls: TranscribedLoan[]) => () =>
+      build({ cityPipeline: [cityRow({})], mohcdReports: mohcdFile([entry({ loans: ls })]) });
+    const named = (kind: TranscribedLoan['kind'], dollars?: number) => ({
+      kind,
+      known: 'exactSum' as const,
+      ...(dollars === undefined ? {} : { dollars })
+    });
+    it('keeps a direct mark beside a mark naming one line, though another line of that kind holds it', () => {
+      const r = byId(
+        lines([
+          loan('predevelopment', 2),
+          loan('finalGap', 10, { includes: [named('predevelopment')] }),
+          loan('finalGap', 4),
+          loan('additionalGap', 9, {
+            includes: [named('finalGap', 4), named('predevelopment')]
+          })
+        ])().records,
+        'AFF:P1'
+      );
+      expect(r.loans.map((l) => [l.kind, l.dollars])).toEqual([
+        ['additionalGap', 3],
+        ['finalGap', 8],
+        ['finalGap', 4],
+        ['predevelopment', 2]
+      ]);
+    });
+    it('fails on two lines of one kind that name each other', () => {
+      expect(
+        lines([
+          loan('finalGap', 10, { includes: [named('finalGap', 4)] }),
+          loan('finalGap', 4, { includes: [named('finalGap', 10)] })
+        ])
+      ).toThrow(/AFF:P1: the finalGap loan and the loans it includes contain each other/);
+    });
+    it('fails on a line that names its own amount', () => {
+      expect(lines([loan('finalGap', 10, { includes: [named('finalGap', 10)] })])).toThrow(
+        /AFF:P1: the finalGap line of 10 names its own amount/
+      );
+    });
+    it('fails on a mark naming no line where the record keeps two lines of its kind', () => {
+      expect(
+        lines([
+          loan('finalGap', 10),
+          loan('finalGap', 4),
+          loan('additionalGap', 13, { includes: [named('finalGap')] })
+        ])
+      ).toThrow(
+        /AFF:P1: the additionalGap loan's finalGap mark names no line, and the record keeps 2 finalGap lines/
+      );
+    });
     it("nets 78 Haight's 2025 lines to the 2024 table's loans, giving the lines' own sum", () => {
       const { records } = build({
         cityPipeline: [cityRow({ project_status: 'Construction' })],
@@ -1890,7 +1942,9 @@ describe('buildAffordableRecords', () => {
         additionalGap: 3_779_527
       });
       expect(r.loans.reduce((n, l) => n + l.dollars, 0)).toBe(30_525_994);
-      expect(r.quality.some((q) => q.includes('35306233') && q.includes('30525994'))).toBe(true);
+      expect(r.quality).toContain(
+        "report B, page 1 prints no total; its lines sum to 35306233 as printed; the record's loans, 30525994, are an inference from the two sums, tier 2"
+      );
     });
   });
 });
