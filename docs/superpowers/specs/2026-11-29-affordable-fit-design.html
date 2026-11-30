@@ -38,7 +38,7 @@ export type LoanKind =
 export interface RecordedApplication {
   /** A programme id of R2. */
   programme: string;
-  /** A round id of R2. */
+  /** A round id in R2's form, '&lt;programme&gt;-&lt;year&gt;-r&lt;n&gt;', whether or not the rounds file holds that round. */
   round: string;
   outcome: 'awarded' | 'notAwarded' | 'unknown';
   dollars: number | null;
@@ -143,7 +143,11 @@ export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
         <li>Records are joined by block and lot, then by address. A join neither makes is decided in <code>pipeline/enrichment/affordable-links.json</code>, each entry with its two ids and a reason. No name is matched by rule.</li>
         <li>A loan approved in an earlier report and absent from a later one is kept, and counted in the report.</li>
         <li>An application to a State or federal programme that R2 does not list is kept with <code>programme</code> <code>other:</code> followed by the programme's name as printed, and <code>round</code> the round as printed. It counts as State money held and in no odds.</li>
-        <li>The build does not read <code>rounds.json</code>. <code>fitAffordable</code>, which takes both, throws on an application whose programme is not <code>other:</code> and whose programme or round the rounds file lacks.</li>
+        <li>An application to a programme R2 lists is written with that programme's id whatever its year. Its <code>round</code> is formed as R2 forms a round's id: the programme's id, the year of the award or decision, and the round's number as the State numbers it, <code>r0</code> where the source prints none.</li>
+        <li>An application to a programme that rides carries the round id of the programme it rides on: a State credit application names the bond round it was made in.</li>
+        <li>The build does not read <code>rounds.json</code>. <code>fitAffordable</code>, which takes both, throws on an application whose programme is neither <code>other:</code> nor a programme of the rounds file. It throws on one whose round the file lacks, when the round's year is the year of the first round the file holds for that programme, or a later one.</li>
+        <li>An application in a year before that first round is kept as written: the bond allocations before the first round of 2021, the Sustainable Communities rounds before the sixth. The file holds no list to check it against.</li>
+        <li>Such an application counts wherever a record's own applications are counted: homes awarded a year, the closing days, the first-try share, the rounds lost before an award, the State money share. It is in no odds: a programme's odds are counted from the rounds file's own lists.</li>
         <li>The build fails when a pre-construction new 100% affordable row of the City's list has no record, or two records share a lot and a status.</li>
         <li>The build fails on an awarded bond and credit application with no <code>day</code> on a record not yet in construction: D1's <code>bondAward</code> is that day.</li>
         <li>Every count this document quotes from these sources is a field of <code>AffordableRecordsReport</code>, printed in the calibration report.</li>
@@ -200,16 +204,31 @@ export interface RoundsFile {
 }</code></pre>
       <dl>
         <dt><code>awarded: null</code></dt><dd>The round's award list is not held. The application is undecided and counts in no odds.</dd>
-        <dt><code>rulesFrom</code></dt><dd>For bonds, the second round of 2022: the first held under the rules San Francisco's odds changed with.</dd>
+        <dt><code>rulesFrom</code></dt><dd>For bonds, the second round of 2022: the first held under the rules San Francisco's odds changed with. For every other programme, its first round in the file: no change of its rules is on record.</dd>
       </dl>
       <ul>
         <li>The file is <code>pipeline/enrichment/rounds.json</code>, transcribed from the State's applicant and award lists and the City's call documents.</li>
         <li>One programme per baseline State stream and one for the federal credits.</li>
         <li>A stream applied for in another's rounds names it in <code>rides</code> and has no rounds of its own in the file.</li>
         <li>The missing award lists (bonds 2023 round 2, 2024 round 1, 2026 round 3) are fetched; a round still without one stays undecided.</li>
-        <li>An application and its award are tied by the State's application number, never by name.</li>
-        <li>A programme's <code>id</code> is the id of the baseline pool it awards, so <code>id</code> equals <code>pool</code>. A round's id is its programme's id, the award year and the round's number in that year as the State numbers it.</li>
-        <li>Where the held lists and <code>ctcac-sf-awards.csv</code> disagree on an award, the build fails with both rows. Three such cases are known.</li>
+        <li>An application and its award are tied by the State's application number, never by name. Where a list prints no number, a row's <code>application</code> is the round's id, <code>#</code>, and the row's place among the list's San Francisco rows as printed.</li>
+        <li>A row is awarded when the State's list awards it, an award the sponsor declined or an allocation it later returned among them: the odds count the round's decision. A round's statewide awards are the final list's rows; where the State's own total leaves out returned allocations, the report prints that total beside the count. Every other status on a held list is not awarded.</li>
+        <li>An application of a round is one the State had before it and decided: awarded, or turned down at any step, whether at threshold, for eligibility, on its score, or by ranking below the funding line and so going unreviewed. An application that failed threshold counts, not awarded: a real application of a real project lost that way. A submission with nothing to review, and an application withdrawn before a decision, are not applications of the round and are in no count.</li>
+        <li>A row that asked for no amount, or came with an empty workbook, is a submission with nothing to review, whatever status the list gives it. Where a list gives one status to ineligible and withdrawn applications together, its rows that asked for an amount count, and the report says the two could not be told apart.</li>
+        <li>Where a round's score file leaves out applications the State turned down before scoring, they are read from the round's staff document: the statewide count gains them, and a San Francisco one is entered as a row, not awarded.</li>
+        <li><code>statewide</code> is null exactly when the round's award list is not held. Every San Francisco row of such a round is undecided, and no row of a held round is.</li>
+        <li>A City call site's <code>record</code> is the R1 id of its project. <code>round-records</code> writes it null; <code>project-records</code>, which builds those ids, fills it and changes nothing else in the file.</li>
+        <li>A site's <code>acquisitionDollars</code> is the City's money for the site: the price the City paid where it bought the site itself, before the call or through it, else the City's acquisition loan for it. An acquisition cost printed in a proposal's evaluation is neither and gives null. It is what C1's <code>acquisitionPerHome</code> counts for a site with no acquisition loan in the records.</li>
+        <li>A call's <code>dollars</code> is the City money it puts on offer, as its document sums it, whatever the money is for: acquisition, predevelopment or a project's gap. Its source says which, in the document's words. A call that prints no sum has null. <code>perHomeCap</code> is the cap for a home in general where a call prints more than one, the others named in its source. <code>minHomes</code> and <code>maxHomes</code> are limits the call sets; a size it only prefers gives null.</li>
+        <li>A programme's <code>id</code> is the id of the baseline pool it awards, so <code>id</code> equals <code>pool</code>. A round's id is its programme's id, the award year and the round's number as the State prints it: its number in the year for a bond round, the programme's own running number for the others. No round of the file is numbered 0.</li>
+        <li>Where the held lists and <code>ctcac-sf-awards.csv</code> disagree on an award of the 4% credit, the build fails with both rows. The 9% credit's rows are outside the check: it has no programme.</li>
+        <li>A round's own award list is the State's final list of awards for the round, its waiting-list section included. A sheet of the award meeting is not the round's list where a final list exists: awards made from the waiting list before the year's end are the round's.</li>
+        <li>A supplemental allocation, more bond authority for a project the State awarded in an earlier round, is no application for an award. It is left out of a round's applications, its awards and its San Francisco rows; the report prints the State's own total of awards beside the count where the two differ by them.</li>
+        <li>A round's <code>awarded</code> day is the day of the State's meeting that decided its awards, not the date printed on a list issued or updated later.</li>
+        <li>Where the State decides a round's awards with no meeting, as its housing department does for the Multifamily Housing Program, the combined notices and the gap notice, the day is that of the first State document that announces the awards: the award list or the announcement, whichever is earlier. A later update or reissue is not used. Where the list prints no date and no dated announcement is found, the day is the list file's own saved date, and the round's source says so and gives what else dates it.</li>
+        <li>A limit a notice sets for its own round alone, as the gap notice of 2026 does, bounds that round only. The programme's <code>caps</code> then carry a further entry, dated the day after that round's award day, that restores the limit of its latest regular round: later rounds are taken to keep the last regular limit. An inference, tier 2.</li>
+        <li>A row's <code>awarded</code> is what its round's own award list says. A credit award in a round whose list is not held leaves the row undecided and is no disagreement; the report lists it.</li>
+        <li>Where the State's two documents themselves disagree, the row follows the round's list and the case is entered, with both rows and what each document says, in the accepted cases beside the compile. An accepted case does not fail the build and is printed as accepted. A case enters that list only by a ruling.</li>
       </ul>
     </section>
 
@@ -255,11 +274,12 @@ export function fitAffordable(
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
       </dl>
       <ul>
-        <li>A stage's table is fitted when at least 30 affordable spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
+        <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent and the provenance says so. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
         <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
         <li>A draw from <code>closingDays.days</code> or from <code>phaseGap.days</code> throws, naming the field, when the list is empty. No day is made up.</li>
         <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, tier 4, and the label says "an even draw".</li>
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
+        <li><code>phaseGap.days</code> is measured between the permits of successive affordable phases of one site where both records give a permit day, and between their construction starts where either does not. The gap dates a phase's filing (E1), which its permit follows by a stage's time; construction starts add each phase's wait for money.</li>
         <li><code>yearsToConstruction</code> is the median from <code>acquired</code> to <code>constructionStart</code> where at least 10 records have both; else 6, the middle of the City's "five to seven", tier 1.</li>
         <li>Each value's provenance gives its count and window. The calibration report prints each beside the published figure it can be checked against.</li>
         <li>The compile stops writing <code>affordableRoutes</code>: every simulated affordable project is on the ministerial route, and a recorded one keeps its record's. The key leaves the types in <code>closing</code>.</li>
@@ -304,7 +324,7 @@ export interface FundingRecord {
     <section id="sec-design-values">
       <h3>Each value</h3>
       <ul>
-        <li><code>transitions</code>: the stage tables of the spells of the pipeline's affordable cohort, complete projects included, fitted as the pipeline's other tables are. The cohort and its spells are selected as <code>pipeline/lib/fzp-cal/affordable.ts</code> selects them today, by project id. No table is written for <code>permitIssued</code>. The report prints the affordable spells' months from permit to construction start beside <code>closingDays</code>, as a check on the closing lag.</li>
+        <li><code>transitions</code>: the stage tables of the spells of the pipeline's affordable cohort on the <code>streamlined</code> pathway, complete projects included, fitted as the pipeline's other tables are. The report prints, by stage, the cohort's spells on each pathway. The cohort and its spells are selected as <code>pipeline/lib/fzp-cal/affordable.ts</code> selects them today, by project id. No table is written for <code>permitIssued</code>. The report prints the affordable spells' months from permit to construction start beside <code>closingDays</code>, as a check on the closing lag.</li>
         <li>The report prints, beside each fitted stage, the median months between the matching recorded days of MOHCD's reports (R1's <code>days</code>). They are a check and are not fitted.</li>
         <li><code>closingDays</code>: for each record with an awarded <code>federal-tax-credits</code> application that has a <code>day</code>, and a <code>constructionStart</code>, the days between them. A negative value is left out and counted.</li>
         <li><code>predevelopmentPerHome</code>: the predevelopment loans' dollars over the homes of the records that have one.</li>
@@ -313,7 +333,7 @@ export interface FundingRecord {
         <li>Each of the three is total dollars over total homes, in the dollars of the year approved. Its provenance gives the records counted and the window.</li>
         <li><code>yearsToConstruction</code>, <code>call</code>, <code>own</code> and <code>siteDraw</code> follow C1.</li>
         <li><code>own.homes</code> is the homes of each new building awarded since 2018 whose record's <code>origin</code> is <code>own</code>; <code>own.perYear</code> and <code>ownShare</code> count the same records.</li>
-        <li><code>phaseGap.days</code>: for records sharing a <code>site</code>, ordered by <code>constructionStart</code>, the days from one start to the next. Records with no start are left out.</li>
+        <li><code>phaseGap.days</code>: for records sharing a <code>site</code>, the days from one phase to the next, as C1 measures them. Records with a <code>permitIssued</code> day are ordered by it and each gap is from one permit to the next; a site where a record lacks one is measured by <code>constructionStart</code> throughout, records with no start left out. The provenance counts the gaps of each kind.</li>
       </ul>
     </section>
 
@@ -342,8 +362,10 @@ export interface FundingRecord {
     <section id="sec-design-crosscheck">
       <h3>Checks and the report</h3>
       <ul>
-        <li><code>fitAffordable</code> throws on an application whose programme or round the rounds file lacks, as R1 says, naming the record.</li>
+        <li><code>fitAffordable</code> throws, naming the record, on an application whose programme is neither <code>other:</code> nor in the rounds file, and on one whose round the file lacks in a year from the programme's first round in the file on (R1). A programme that rides is checked against the rounds of the one it rides on.</li>
+        <li>An application in an earlier year is kept and counted in every count this unit makes from a record's applications: <code>closingDays</code>, <code>awardedHomesPerYear</code> and its range, the three shares and the lost counts. The report prints, by programme, how many there are.</li>
         <li>This unit wires the calibration's assembly: it calls <code>buildAffordableRecords</code>, the rounds' compile and <code>fitAffordable</code>, and writes <code>affordable</code> and <code>rounds</code>. It stops writing <code>affordableRoutes</code>, and removes the pipeline's code that computed and checked it. The key stays in the calibration's type, optional, until <code>closing</code>.</li>
+        <li>It passes the rounds' compile the credit transcription's rows: the live <code>ctcac-sf-awards.csv</code>, and on a fixture build the fixture's own (<code>pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv</code>), with the rounds file of the same kind. The funding compile's own reading of the transcription is not changed.</li>
         <li>It adds to the calibration report the records' section, the rounds' section and its own.</li>
         <li>With <code>ctx.fixture</code> true every provenance is tier 4 and its label starts "Fixture".</li>
         <li>The report prints each value beside a published figure it can be checked against, among them: years to construction beside the City's "five to seven"; the own share beside 815 of 5,835 homes; the State money share beside 18 of 31; the first-try count beside 33 of 55; the largest City-backed building beside 256 homes; the median award beside 94 homes.</li>
@@ -368,6 +390,8 @@ export interface FundingRecord {
       <li>A stage with 29 spells is absent and says so; with 30 it has a table.</li>
       <li><code>yearsToConstruction</code>: the median with 10 records; 6 at tier 1 with 9.</li>
       <li><code>siteDraw</code> null under 30 bought lots.</li>
+      <li>The stage tables take spells on the <code>streamlined</code> pathway only: a cohort spell on another pathway changes no table. The phase gap takes permit days where every record of the site has one, and construction starts otherwise.</li>
+      <li>The cross-check: an unknown programme throws; a round the file lacks in a year the file covers throws; a bond award of 2019, before the file's first round, does not, and its homes are in <code>awardedHomesPerYear</code> and its days in <code>closingDays</code>; a State credit application is checked against the bond rounds.</li>
       <li>The throw on an unknown programme and on an unknown round; an <code>other:</code> application passes.</li>
       <li>K1's fields on the mini records; the three-year range on a window of four years.</li>
       <li>The fixture flag sets every tier to 4.</li>
@@ -386,7 +410,7 @@ export interface FundingRecord {
       <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
       <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
       <li>The policy document published before this package still parses, loads and runs.</li>
-      <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>No unit uploads a dataset but <code>closing</code>. The live fixture changes only as the fixture step's own output: a unit whose change moves that output commits the regenerated mini golden and <code>e2e/fixtures/data/fixture-0</code> together.</li>
       <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
       <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
       <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>

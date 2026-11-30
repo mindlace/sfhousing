@@ -9,7 +9,7 @@ import { addedStoriesOf, affordableBuilding, bonusArgOf, ruleOf, sizeIn } from '
 import { lotRow, revisionsOf } from './columns';
 import { DueList, planCtx, planDue } from './due';
 import golden from './fixtures/world-events-mini-seed1.json';
-import { bonusModel, withBonus } from './funding/bonus-fixture';
+import { bonusModel, withBonus } from './fixtures/bonus-fixture';
 import { precomputeOf } from './input/build';
 import type { SimInput } from './input/types';
 import type { PolicyTimeline } from './policy/frame';
@@ -299,6 +299,71 @@ describe('startAffordable', () => {
       withinStories: p.withinStories[row]
     }).toEqual(want);
     expect(want.bonusBase).toBeGreaterThan(0);
+  });
+
+  // Moved from world.choice.spec.ts 'a funded affordable start near transit' (the line's runner
+  // gave way to `startAffordable`): every buildable lot started at month 1.
+  it('an affordable size above the ordinary envelope starts with the near-transit row', () => {
+    // every lot limited to 5 stories and in the near-transit set: the ordinary envelope reaches
+    // round(5 × 4/3) = 7 stories, the near-transit one max(7, 5 + 3) = 8
+    const LIMIT = 5;
+    const base = input;
+    const envelopeStories = base.parcels.envelopeStories.map((s) => Math.min(s, LIMIT));
+    const limited = { ...base, parcels: { ...base.parcels, envelopeStories } };
+    const lots = limited.parcels.count;
+    const m = bonusModel({
+      takeUp: 1,
+      localProgramStacks: true,
+      storyRoom: 1 / 3,
+      nearTransit: { addedStories: 3, rows: Array.from({ length: lots }, (_, i) => i), count: lots }
+    });
+    const inp = withBonus(limited, m);
+    const st = staticsOf(inp);
+    const tl = oneFrame(frameOf(inp, { finance: EMPTY_FINANCE }));
+    let near = 0;
+    let taller = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      const fake = new FakeMoney();
+      fake.onMonth = (ctx) => {
+        if (ctx.month !== 1) return;
+        for (let lot = buildableLot(ctx); lot >= 0; lot = buildableLot(ctx, lot + 1))
+          ctx.startAffordable(lot, ctx.firstDay, startOf(ctx, lot));
+      };
+      const world = runMoney(fake, 1, new Recorder(), { tl, st, seed });
+      const view = tl.frameAt(1).view;
+      const parcels = view.parcels;
+      const choice = view.pre.choice;
+      const t = choice.t;
+      const prices = priceStepOf(choice, view.pre.choiceStep);
+      const p = world.projects;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] !== ORIGIN_SIM || p.backing[r] !== BACKING_CITY || p.bonusBase[r] === 0)
+          continue;
+        if (p.kind[r] !== 1) continue;
+        const lot = p.src[r];
+        const envelopeOf = (added: number | null) =>
+          bonusEnvelope(
+            t,
+            lot,
+            parcels.envelopeStories[lot],
+            capFrom(parcels.fzpCap[lot]),
+            p.existing[r],
+            m.room.affordable,
+            m.storyRoom,
+            prices,
+            added
+          );
+        const env = envelopeOf(3)!;
+        expect(p.optCap[r]).toBe(env.cap);
+        expect(p.env[r]).toBe(env.stories);
+        const ordinary = envelopeOf(null);
+        if (ordinary === null || t.stories[t.offset[lot] + p.level[r]] > ordinary.stories) taller++;
+        near++;
+      }
+    }
+    expect(near).toBeGreaterThan(0);
+    // not vacuous: some affordable size is above the ordinary envelope's stories (or has none)
+    expect(taller).toBeGreaterThan(0);
   });
 
   it('throws on a lot not free, on a day outside the month, and from any hook but month', () => {

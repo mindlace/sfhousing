@@ -5,7 +5,7 @@ import type { PolicyFrame, PolicyTimeline } from './policy/frame';
 import * as ratesModule from './rates';
 import type { Statics } from './statics';
 import * as typesModule from './types';
-import type { Due, FundingSystem, StepCtx, StepSink, World } from './types';
+import type { Due, StepCtx, StepSink, World } from './types';
 
 // Imports are bound once, here: under Vite's module runner (the tests and the cost bench) every
 // use of an imported name is a getter call (docs/dev/world-core.md, Cost).
@@ -142,20 +142,14 @@ export function planDue(
   return planDueWith(world, statics, timeline, seed, through, { skip: true });
 }
 
-/**
- * `planDue`, with the skip shortcut on or off (a test seam: the two give the same list) and with a
- * funding system. With `funding` set and `frameAt(world.month + 1).finance` non-null, every free lot
- * is planned at `plannedMonth(ordinary month, funding.planLot(ctx, lot), world.month + 1)` (S12),
- * `ctx` being `planCtx`'s: the skip shortcut and the zero-rate filter then only spare the ordinary
- * clock, and `planLot` is asked for every free lot.
- */
+/** `planDue`, with the skip shortcut on or off (a test seam: the two give the same list). */
 export function planDueWith(
   world: World,
   statics: Statics,
   timeline: PolicyTimeline,
   seed: number,
   through: number,
-  opts: { skip: boolean; funding?: FundingSystem | null }
+  opts: { skip: boolean }
 ): DueList {
   const due = new DueList(through, statics.parcelId.length);
   const p = world.projects;
@@ -166,30 +160,15 @@ export function planDueWith(
       throw new Error(`planDue: row ${row} is due in month ${m}, already stepped`);
     due.put(-1 - row, m);
   }
-  planLots(world, statics, timeline, seed, due, opts.skip, opts.funding ?? null);
+  planLots(world, statics, timeline, seed, due, opts.skip);
   return due;
-}
-
-/**
- * The month a free lot is put at: its ordinary month `ord` (0 = none), or the month `apply` that
- * `FundingSystem.planLot` gave when that is earlier and not before `from`, the first month in which
- * the lot can still apply (S12: "a free lot is planned at min(ordinary month, planLot || Infinity)").
- * An `apply` before `from` is a month whose system 4 has already run, and is not counted. 0 when
- * neither counts.
- */
-export function plannedMonth(ord: number, apply: number, from: number): number {
-  const a = apply >= from ? apply : 0;
-  if (ord === 0) return a;
-  if (a === 0) return ord;
-  return Math.min(ord, a);
 }
 
 const DROP: StepSink = { event() {} };
 
 /**
- * The context `planDue` gives `planLot` (S12): month `world.month + 1`, its frame and days, the due
- * list being built, a sink that drops events, and `startProject`, `displace`, `startAffordable`
- * and `release` that throw.
+ * A context for month `world.month + 1` while the due list is planned: its frame and days, the due
+ * list being built, a sink that drops events, and `startAffordable` and `release` that throw.
  */
 export function planCtx(
   world: World,
@@ -210,12 +189,6 @@ export function planCtx(
     out: DROP,
     firstDay: monthFirstDay(statics.asOf, month),
     lastDay: monthLastDay(statics.asOf, month),
-    startProject() {
-      throw new Error('planLot: no project starts while the due list is planned');
-    },
-    displace() {
-      throw new Error('planLot: nothing is displaced while the due list is planned');
-    },
     startAffordable() {
       throw new Error('planLot: no affordable project starts while the due list is planned');
     },
@@ -226,20 +199,18 @@ export function planCtx(
 }
 
 /**
- * Calls `visit(lot, r, k, rowless, never)` for every free lot in ascending lot order: a lot with no
- * row (`rowless`: free since the dataset date on attempt 0) and a row in `LOT_FREE` (its own `r`
- * and `k`). A lot with no row to which every frame from month 1 through `month` gives a zero start
- * rate has lived through all of them and never starts on its ordinary clock: it is left out, or,
- * with `all` (a funded month, where it may still apply), visited with `never` true. Reads frames up
- * to `month` only.
+ * Calls `visit(lot, r, k, rowless)` for every free lot in ascending lot order: a lot with no row
+ * (`rowless`: free since the dataset date on attempt 0) and a row in `LOT_FREE` (its own `r` and
+ * `k`). A lot with no row to which every frame from month 1 through `month` gives a zero start rate
+ * has lived through all of them and never starts on its ordinary clock: it is left out. Reads
+ * frames up to `month` only.
  */
 export function eachFreeLot(
   world: World,
   statics: Statics,
   timeline: PolicyTimeline,
   month: number,
-  visit: (lot: number, r: number, k: number, rowless: boolean, never: boolean) => void,
-  all = false
+  visit: (lot: number, r: number, k: number, rowless: boolean) => void
 ): void {
   const frames = [timeline.frameAt(1)];
   for (const c of timeline.changes()) if (c > 1 && c <= month) frames.push(timeline.frameAt(c));
@@ -252,9 +223,8 @@ export function eachFreeLot(
   for (let lot = 0; lot < statics.parcelId.length; lot++) {
     const i = lot < rowOf.length ? rowOf[lot] - 1 : -1;
     if (i >= 0) {
-      if (l.state[i] === LOT_FREE) visit(lot, l.r[i], l.k[i], false, false);
-    } else if (anyBelowZero(frames, rateRows, lot)) visit(lot, statics.asOf, 0, true, false);
-    else if (all) visit(lot, statics.asOf, 0, true, true);
+      if (l.state[i] === LOT_FREE) visit(lot, l.r[i], l.k[i], false);
+    } else if (anyBelowZero(frames, rateRows, lot)) visit(lot, statics.asOf, 0, true);
   }
 }
 
@@ -272,8 +242,7 @@ function anyBelowZero(frames: PolicyFrame[], rows: (Float64Array | null)[], lot:
 /**
  * Puts every free lot at the month of its ordinary start (rules 5 and 6); with `skip`, a lot with
  * no row whose `INIT` draw is above its `skipBound` is passed over (it starts after `through`,
- * where `put` would record nothing). With a funding system in force in month `world.month + 1`,
- * each free lot is put at `plannedMonth` of its ordinary month and `planLot`'s answer.
+ * where `put` would record nothing).
  */
 function planLots(
   world: World,
@@ -281,33 +250,18 @@ function planLots(
   timeline: PolicyTimeline,
   seed: number,
   due: DueList,
-  skip: boolean,
-  funding: FundingSystem | null
+  skip: boolean
 ): void {
   const month = world.month + 1;
   const sh = seedHash(seed);
   const bound = skip ? skipBound(statics, timeline, month, due.through) : null;
-  const fund = funding !== null && timeline.frameAt(month).finance !== null ? funding : null;
-  const ctx = fund === null ? null : planCtx(world, due, statics, timeline, seed);
-  eachFreeLot(
-    world,
-    statics,
-    timeline,
-    month,
-    (lot, r, k, rowless, never) => {
-      let ord = 0;
-      if (!never && !(bound !== null && rowless && initDraw(statics, sh, lot, 0) > bound[lot])) {
-        const s = ordinaryStart(statics, timeline, month, sh, lot, r, k);
-        if (s !== null) {
-          if (s.month <= world.month) {
-            throw new Error(`planDue: lot ${lot} starts in month ${s.month}, already stepped`);
-          }
-          ord = s.month;
-        }
-      }
-      const m = plannedMonth(ord, fund === null ? 0 : fund.planLot(ctx!, lot), month);
-      if (m > 0) due.put(lot, m);
-    },
-    fund !== null
-  );
+  eachFreeLot(world, statics, timeline, month, (lot, r, k, rowless) => {
+    if (bound !== null && rowless && initDraw(statics, sh, lot, 0) > bound[lot]) return;
+    const s = ordinaryStart(statics, timeline, month, sh, lot, r, k);
+    if (s === null) return;
+    if (s.month <= world.month) {
+      throw new Error(`planDue: lot ${lot} starts in month ${s.month}, already stepped`);
+    }
+    due.put(lot, s.month);
+  });
 }

@@ -64,7 +64,7 @@ import {
 import { createLru } from '../src/lib/sim/lru';
 import { datasetUrl, simInputUrls } from '../src/lib/sim/world/input/load';
 import { applyOutlook } from '../src/lib/sim/world/input/outlook';
-import { addedStoriesOf, bonusArgOf } from '../src/lib/sim/world/funding/clocks';
+import { addedStoriesOf, bonusArgOf } from '../src/lib/sim/world/affordable';
 import { monthFirstDay, monthLastDay, monthOfDay } from '../src/lib/sim/world/months';
 import { compileTimeline } from '../src/lib/sim/world/policy/compile';
 import type { PolicyFrame, PolicyTimeline } from '../src/lib/sim/world/policy/frame';

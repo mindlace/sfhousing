@@ -1,4 +1,4 @@
-import type { Dollars, Pathway, ProjectKind, Stage } from '$lib/timelapse/types';
+import type { Dollars, Stage } from '$lib/timelapse/types';
 import type { Day } from '$lib/timelapse/time';
 import type { CarColumns } from './cars/columns';
 import type { PolicyFrame, PolicyTimeline, ZoningView } from './policy/frame';
@@ -49,12 +49,6 @@ export const FIN_BUILDING = 4; // it has entered construction
 
 export type Column =
   Int32Array | Uint32Array | Uint16Array | Uint8Array | Float64Array | number[] | string[];
-
-/** Columns the funding side fills (`world-funding` narrows these); empty until then. */
-export interface LineColumns {
-  n: number;
-  [column: string]: Column | number;
-}
 
 export interface PoolColumns {
   n: number;
@@ -181,11 +175,6 @@ export interface ProjectColumns {
   /** A simulated row's option at the revision (`level` then); 0 on any other row. */
   revLevel: Uint16Array;
   revPrev: Int32Array;
-  /** Rows used in the displacement side table (like `n`). */
-  dispN: number;
-  dispRow: Int32Array;
-  dispDay: Int32Array;
-  dispUnits: Int32Array;
 }
 
 /** The whole state of one run between steps; `structuredClone(world)` is a full copy (S1). */
@@ -194,7 +183,6 @@ export interface World {
   frame: number;
   lots: LotColumns;
   projects: ProjectColumns;
-  line: LineColumns;
   pools: PoolColumns;
   /** The car population (`world/cars`), present when a car system is plugged in. */
   cars?: CarColumns;
@@ -225,23 +213,6 @@ export interface Due {
   drop(entity: number): void;
 }
 
-/** A start the funding side decides (S12); `pathway` null means the route is drawn as usual. */
-export interface FundedStart {
-  kind: ProjectKind;
-  view: ZoningView;
-  /** The option started: its index in the lot's row of the option table. */
-  f: number;
-  units: number;
-  stories: number;
-  applied: Day;
-  programmes: string[];
-  granted: number;
-  lent: number;
-  guaranteed: number;
-  certain: boolean;
-  pathway: Pathway | null;
-}
-
 /** A start the money side decides. */
 export interface AffordableStart {
   backing: typeof BACKING_CITY | typeof BACKING_OWN;
@@ -270,76 +241,10 @@ export interface StepCtx {
   out: StepSink;
   firstDay: Day;
   lastDay: Day;
-  /**
-   * Begins a project on `lot` (rule 17) and returns its row. Throws unless the lot has no row or
-   * is `LOT_FREE`. With `funded` null, `day` must be the lot's ordinary start; returns -1 when no
-   * size level gains a home (the lot becomes `LOT_DONE` and no row is made). With `funded`, `day`
-   * must fall in this month and no programme id may be empty or hold ',' (ids are stored joined
-   * with ','); a funded start always makes a row.
-   *
-   * The row returned is `world.projects.n` as read just before the call. Its identity, size and
-   * funding columns are set before its `'start'` and first `'enter'` are sent; its stage columns
-   * (`stage`, `outcome`, `length`, `used`, `anchor`, `speed`, `leave`) are set just after those
-   * two and before any later event of its chain. The chain may append further rows (a lot freed
-   * and started again), so `n` can end above row + 1. With -1, no row is made.
-   *
-   * Called from `serve`, or from `onProjectEvent` during systems 5 and 6, the chain's stage events
-   * reach `onProjectEvent` synchronously (re-entrantly in the second case) before the call
-   * returns. Called from `policyChanged`, `moneyIn`, `apply` or `shadow`, they reach only `out`
-   * (rule 16 as amended).
-   */
-  startProject(lot: number, day: Day, funded: FundedStart | null): number;
-  /**
-   * Adds `units` displaced homes on `day` to funded row `row`, a start on `lot`, and sends
-   * `'displaced'`. Throws unless `row` is a funded start on `lot` and `day` falls in this month.
-   */
-  displace(row: number, lot: number, day: Day, units: number): void;
   /** Begins an affordable project on `lot` on `day` and returns its row. */
   startAffordable(lot: number, day: Day, start: AffordableStart): number;
   /** Lets a waiting affordable row enter construction on `day`. */
   release(row: number, day: Day): void;
-}
-
-/**
- * The hook `world-funding` plugs into `world-core` (S12); see `withFunding` in `world.ts` for when
- * each is called. None is called in a month whose frame has `finance` null.
- */
-export interface FundingSystem {
-  /** At the end of `createWorld`, with `frameAt(1)`. */
-  create(world: World, statics: Statics, frame: PolicyFrame): void;
-  /** System 1, after the core's own replanning, when the frame id differs from last month's. */
-  policyChanged(ctx: StepCtx): void;
-  /** System 2. */
-  moneyIn(ctx: StepCtx): void;
-  /**
-   * Just after it is sent: each event of system 3, and each event of systems 5 and 6 (a start and
-   * its chain to the month's end; not `'displaced'`, which goes to `out` only), except the `'start'` of a project this funding system started
-   * itself through `ctx.startProject`, with a `FundedStart` or with null; a start the core makes
-   * in that start's chain (a lot freed and started again) is passed. It must not call
-   * `startProject` during system 3 (it throws there).
-   */
-  onProjectEvent(ctx: StepCtx, e: WorldEvent): void;
-  /** System 4, every month, with the due free lots whose `planLot` is this month, in rank order. */
-  apply(ctx: StepCtx, lots: Int32Array): void;
-  /** System 5. */
-  serve(ctx: StepCtx): void;
-  /** System 7. */
-  shadow(ctx: StepCtx): void;
-  /**
-   * The first model month in which the lot will apply, or 0. Asked whenever the core plans a free
-   * lot in a funded month (and in system 4 for each due lot); the lot is put at the earlier of
-   * this and its ordinary start. An answer before the first month in which the lot can still apply
-   * (`ctx.month` before system 4 has run, `ctx.month + 1` after) counts as 0.
-   */
-  planLot(ctx: StepCtx, lot: number): number;
-  /**
-   * Before model month `world.month + 1` is stepped: opens again each closed pool that the
-   * month's frame of `timeline` gives an arrival above 0, then returns the timeline the
-   * world steps under. Absent: `timeline`.
-   */
-  beforeStep?(world: World, statics: Statics, timeline: PolicyTimeline): PolicyTimeline;
-  /** The timeline the world plans under; changes nothing. Absent: `timeline`. */
-  timelineOf?(world: World, statics: Statics, timeline: PolicyTimeline): PolicyTimeline;
 }
 
 /** The money system's hook; see `withMoney` in `world.ts`. */
@@ -355,27 +260,19 @@ export interface MoneySystem {
 }
 
 /**
- * The hook the car system plugs into `world-core` beside funding (`withFunding(f, cars)`). It
+ * The hook the car system plugs into `world-core` beside money (`withMoney(money, cars)`). It
  * observes housing: nothing it does changes a start, an event or the due list.
  */
 export interface CarSystem {
-  /** At the end of `createWorld`, after funding's `create`: sets `world.cars`. */
+  /** At the end of `createWorld`, after money's `create`: sets `world.cars`. */
   create(world: World, statics: Statics): void;
   /**
-   * Every event a step sends, from every system (hook-started chains and `'displaced'`
-   * included), just after it is sent; it only buffers. Events of `createWorld` are not passed.
+   * Every event a step sends, from every system (hook-started chains included), just after it
+   * is sent; it only buffers. Events of `createWorld` are not passed.
    */
   onEvent(world: World, statics: Statics, e: WorldEvent): void;
   /** Between systems 3 and 4, every month, whether or not the frame has `finance`. */
   step(ctx: StepCtx): void;
-  /**
-   * The timeline the world steps and plans under, before funding's view is laid over it; changes
-   * nothing.
-   */
+  /** The timeline the world steps and plans under; changes nothing. */
   timelineOf(world: World, statics: Statics, timeline: PolicyTimeline): PolicyTimeline;
-}
-
-export interface WorldOptions {
-  /** Default true. Tests that compare against a fixed expectation without the closing run with false. */
-  poolClosing?: boolean;
 }

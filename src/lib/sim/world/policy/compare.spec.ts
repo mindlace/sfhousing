@@ -192,7 +192,6 @@ describe('comparisonOf (rule 22)', () => {
     expect(f.market).toBe(twin.market?.[0].logOdds ?? 0);
     const want = buildFinance(c.input.finance, DEFAULT_LEVERS.finance, c.input.asOf)!;
     expect(f.finance!.terms).toEqual(want.terms);
-    expect(f.finance!.slope).toBe(want.slope);
     expect(f.finance!.pools).toEqual(want.pools);
     expect(f.finance!.programmes).toEqual(want.programmes);
   });

@@ -96,6 +96,8 @@ export class TimelineClient {
   #lots: Record<string, ParcelId[]> = {};
   /** The world setting the last `open` or `setPolicy` was given; undefined when it had none. */
   #world: WorldSetting | undefined = undefined;
+  /** The round setting the last `open` or `setPolicy` was given; undefined when it had none. */
+  #rounds: string | undefined = undefined;
   #disposed = false;
   #crashed = false;
 
@@ -126,6 +128,7 @@ export class TimelineClient {
       manifest: this.#manifest!,
       policy: this.#policy!,
       ...this.#worldKey(),
+      ...this.#roundsKey(),
       lots: this.#lots,
       months: WINDOW_MONTHS
     });
@@ -137,32 +140,46 @@ export class TimelineClient {
     return this.#world === undefined ? {} : { world: this.#world };
   }
 
+  /** The message's `rounds` key: the last setting given, or no key when that call had none. */
+  #roundsKey(): { rounds?: string } {
+    return this.#rounds === undefined ? {} : { rounds: this.#rounds };
+  }
+
   /**
    * `policy` must be reconciled (`openSimDoc4`), as must `world`; see `OpenTimelineRequest`. An
-   * absent `world` sends no key (the dataset's default outlook).
+   * absent `world` sends no key (the dataset's default outlook); so does an absent `rounds` (the
+   * dataset's default round setting).
    */
   open(
     manifest: Manifest,
     policy: SimPolicy4,
     lots: Record<string, ParcelId[]>,
-    world?: WorldSetting
+    world?: WorldSetting,
+    rounds?: string
   ): Rev {
     this.#manifest = manifest;
     this.#policy = policy;
     this.#lots = lots;
     this.#world = world;
+    this.#rounds = rounds;
     return this.#sendOpen();
   }
 
   /** A policy edit: `compiling` for older edits is dropped from here on, nothing else. */
-  setPolicy(policy: SimPolicy4, lots: Record<string, ParcelId[]>, world?: WorldSetting): Rev {
+  setPolicy(
+    policy: SimPolicy4,
+    lots: Record<string, ParcelId[]>,
+    world?: WorldSetting,
+    rounds?: string
+  ): Rev {
     if (this.#manifest === null) throw new Error('open first');
     this.#policy = policy;
     this.#lots = lots;
     this.#world = world;
+    this.#rounds = rounds;
     const rev = ++this.#rev;
     this.#policyRev = rev;
-    this.#post({ type: 'setPolicy', rev, policy, ...this.#worldKey(), lots });
+    this.#post({ type: 'setPolicy', rev, policy, ...this.#worldKey(), ...this.#roundsKey(), lots });
     return rev;
   }
 
@@ -214,7 +231,7 @@ export class TimelineClient {
 
   /**
    * Replaces a crashed (or any) worker with a fresh one and, when a timeline was open, re-opens it
-   * with the last policy, lots and world at a new rev, so older answers stay stale.
+   * with the last policy, lots, world and round setting at a new rev, so older answers stay stale.
    */
   restart(worker: WorkerInput): void {
     if (this.#disposed) return;

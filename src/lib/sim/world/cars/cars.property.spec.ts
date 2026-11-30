@@ -2,11 +2,11 @@
 // one seed gives one population whatever the event order, a copy steps like its original, and a
 // rebuilt plan gives what a carried one does (rule 20). Mini and bench cities, seeds 1 to 5.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { miniFinance } from '$lib/sim/world/fixtures/mini-finance';
 import type { LedgerEvent } from '$lib/sim/world/types';
 import type { SimInput } from '$lib/sim/world/input/types';
-import { createFundingSystem } from '../funding/system';
-import { fundedMini, oneMoneyTimeline } from '../funding/test/fixtures';
+import { createMoneySystem } from '../money/system';
+import { moneyCtx, moneyTimeline } from '../money/test/system';
+import { miniDoc } from '../policy/test/fixtures';
 import type { PolicyTimeline } from '../policy/frame';
 import { staticsOf, type Statics } from '../statics';
 import { benchInput } from '../test/cities.node';
@@ -15,7 +15,7 @@ import { Recorder, runWorld } from '../test/run';
 import { expectEqual } from '../test/same.node';
 import { changingAt, frameOf, marketAt, oneFrame } from '../test/timeline';
 import type { CarSystem, StepSink, World, WorldEvent } from '../types';
-import { withFunding } from '../world';
+import { withMoney } from '../world';
 import { createCarSystem } from './system';
 import { carCity, type CarCityOpts } from './test/city';
 
@@ -44,7 +44,7 @@ function cityOf(name: string, input: SimInput, opts: CarCityOpts): City {
 }
 
 function runWith(c: City, seed: number, sys: CarSystem | null, through = MONTHS) {
-  const api = withFunding(null, sys);
+  const api = withMoney(null, sys);
   const rec = new Recorder();
   const w = runWorld(c.statics, c.timeline, seed, through, rec, {
     plan: api.planDue,
@@ -136,7 +136,7 @@ describe.each([
 
   it('a structuredClone at month 60 stepped to 120 equals the original stepped to 120', () => {
     const sys = sysOf();
-    const api = withFunding(null, sys);
+    const api = withMoney(null, sys);
     const nowhere: StepSink = { event() {} };
     const seed = 2;
     const w = api.createWorld(c.statics, c.timeline, seed, nowhere);
@@ -154,7 +154,7 @@ describe.each([
   });
 
   it('a due list rebuilt every 12 months gives the carried run’s events and cars (rule 20)', () => {
-    const api = withFunding(null, sysOf());
+    const api = withMoney(null, sysOf());
     for (const seed of [1, 4]) {
       const recA = new Recorder();
       const a = runWorld(c.statics, c.timeline, seed, MONTHS, recA, {
@@ -177,10 +177,11 @@ describe.each([
 });
 
 describe('the car system beside funding (mini city with money)', () => {
-  const input = fundedMini();
-  const statics = staticsOf(input);
-  const timeline = oneMoneyTimeline(input, miniFinance(input.asOf));
   const THROUGH = 240;
+  const ctx = moneyCtx({ months: THROUGH });
+  const input = ctx.input;
+  const statics = staticsOf(input);
+  const timeline = moneyTimeline(miniDoc(), ctx);
 
   function run(cars: CarSystem | null, seed: number) {
     const events: (WorldEvent & { month: number })[] = [];
@@ -190,7 +191,7 @@ describe('the car system beside funding (mini city with money)', () => {
       event: (e) => events.push({ ...e, month }),
       ledger: (e) => ledger.push(e)
     };
-    const api = withFunding(createFundingSystem(), cars);
+    const api = withMoney(createMoneySystem(), cars);
     const w = api.createWorld(statics, timeline, seed, out);
     const due = api.planDue(w, statics, timeline, seed, THROUGH);
     for (let m = 1; m <= THROUGH; m++) {
@@ -238,7 +239,7 @@ describe('without a car system', () => {
     const rec = new Recorder();
     const w = runWorld(statics, t, 1, 60, rec);
     expect(w.cars).toBeUndefined();
-    const api = withFunding(null, null);
+    const api = withMoney(null, null);
     const rec2 = new Recorder();
     runWorld(statics, t, 1, 60, rec2, {
       plan: api.planDue,

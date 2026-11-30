@@ -153,7 +153,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
 //   };</code></pre>
       <ul>
         <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
-        <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool, or that of the baseline round pool its id names after <code>renew-</code>.</li>
+        <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool or, when it is a renewal, that of the baseline round pool it renews.</li>
+        <li>An added pool is a renewal of a baseline round pool when its id is <code>u-renew-</code>, that pool's id, a hyphen and a whole number: the id <code>addPreset</code> gives the pool of the preset <code>renew-</code> and that pool's id (G1). Every added id starts <code>u-</code>, as the document's parser requires, so the id carries the renewal and a pool gains no field.</li>
         <li>A pool riding behind another shares that pool's programme; a pool riding with another has its own. <code>programmePool</code> holds each pool's.</li>
         <li>An added State pool holds no round of its own. Its programme's rounds keep their pool, calendar, lead, caps and deadline.</li>
         <li>A baseline round pool's recorded yearly inflow is the mean of the yearly dollars of its inflows in the dataset that are above 0, before any scale. A yearly inflow counts once with its dollars a year, however many years it runs; a single dated inflow counts once with its dollars.</li>
@@ -174,7 +175,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
         <li>A pool riding with a round is listed in its <code>riders</code> only while it pays. Added State money of a rider's programme raises the rider's odds while it is listed and funds nothing in its place.</li>
         <li>A round's <code>leadDays</code> are its pool's programme's.</li>
-        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held, and on the month's first day in a month with none.</li>
+        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held. In a month with no round day of the programme it is read on the month's first day. In a month whose round days hold no round, the programme is left out: no pool pays a round of that month.</li>
+        <li>So a commitment made at the end of such a month does not count on a programme whose rounds have just stopped.</li>
         <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
         <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
         <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
@@ -182,7 +184,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A rider's odds are its own programme's, by the same rule: the rider's scale, plus the money of each added State pool of the rider's programme over the rider's recorded yearly inflow.</li>
         <li>One application wins at most one award from a programme, whichever of its pools pays.</li>
         <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days, an added pool's money at a round and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
-        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes.</li>
+        <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes. From the cut-over it builds no frame for such an input, and the run has no public money (E2).</li>
+        <li>That is every run on a dataset built before this package. The live fixture is one until the fixture step writes it with rounds.</li>
         <li><code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> are removed from the frame and the input.</li>
       </ul>
     </section>
@@ -254,7 +257,7 @@ export function reconcileRoundSetting(
         <li>A round whose own pool pays nothing is still held while a pool riding behind it pays or an added State pool funds it.</li>
         <li>A round's <code>riders</code> lists each pool riding with the round's pool that pays, with its odds: its programme's, times the setting's multiple for the rider's pool, times the rider's money by the same rule.</li>
         <li>An added federal pool's boost is 1 plus its inflows dated in the twelve months ending on the round's day over the bond and credit pool's recorded yearly inflow. It multiplies that round's odds. The boost is 1 in a month when the pool has no programme on offer or is switched off. Several such pools give one boost: 1 plus the sum of their shares, never a product of boosts.</li>
-        <li>An added State pool named <code>renew-</code> and a baseline round pool's id funds the rounds of that pool's programme; every other added State pool funds those of <code>addedState</code>'s.</li>
+        <li>An added State pool whose id is <code>u-renew-</code>, a baseline round pool's id, a hyphen and a whole number funds the rounds of that pool's programme; every other added State pool funds those of <code>addedState</code>'s. The match is exact: the id less <code>u-renew-</code> at its head and the hyphen and digits at its end is a baseline round pool's id.</li>
         <li>The frame's id is computed as E6 says. Two months that differ only in arrivals, round days or a balance pool's scale share an id.</li>
       </ul>
     </section>
@@ -307,7 +310,7 @@ export function reconcileRoundSetting(
       <li>An added State pool has no round entry. One with a yearly inflow the size of <code>state-prop-1-2026</code>'s recorded yearly inflow doubles the odds of that pool's rounds, never above 1; one a tenth the size raises them by a tenth.</li>
       <li>A round before an added State pool's first inflow, or more than twelve months after its last, is not moved by it.</li>
       <li>With every baseline pool of the programme switched off, the round is still held, <code>pays</code> is the added pool, and the odds are the programme's times the added pool's share of the recorded yearly inflow.</li>
-      <li>An added State pool named <code>renew-state-ahsc</code> moves <code>state-ahsc</code>'s rounds and no other's; <code>programmePool</code> names each pool's programme, and -1 for a balance pool and an added federal pool.</li>
+      <li>An added State pool named <code>u-renew-state-ahsc-1</code> moves <code>state-ahsc</code>'s rounds and no other's, and one named <code>u-renew-state-ahsc-12</code> does the same; one named <code>u-renew-state-ahsc</code> or <code>u-renew-no-such-pool-1</code> funds <code>addedState</code>'s programme; <code>programmePool</code> names each pool's programme, and -1 for a balance pool and an added federal pool.</li>
       <li>Riders: a pool riding with is listed while it pays; a round is held for a pool switched off while one rides behind it, with <code>pays</code> the pool behind; a scale on the pool behind moves that round's odds and not the odds of a round its lead pays; no rider has a round of its own.</li>
       <li>The recorded yearly inflow: a source without end has its yearly dollars; five yearly runs their mean; a run of 0 is left out; a single dated inflow counts with its dollars; a pool with no inflow above 0 has 0, and an added pool then moves its odds by nothing.</li>
       <li>An added federal pool that is switched off, or has no programme on offer in the round's month, leaves that round's odds alone.</li>
@@ -316,6 +319,7 @@ export function reconcileRoundSetting(
       <li>The id: equal for months differing in arrivals, round days or a balance pool's scale; different when a round pool's multiple or scale differs.</li>
       <li>The <code>state</code> scale entry reaches every State round pool.</li>
       <li>A City source scaled by 2 from a day: the frame's pool has its inflows doubled from that day, its arrivals are doubled once, and its <code>scale</code> is 2 from that month.</li>
+      <li><code>closing</code> leaves out a programme in a month whose round days hold no round, though its pool had money on the month's first day.</li>
       <li><code>closing</code>: the bond pool in a month with no round; empty when it is switched off or scaled to 0; equal to the <code>pays</code> of a closing round in a month that holds one.</li>
       <li>A round entry's <code>leadDays</code> equals its programme's.</li>
       <li>With no <code>rounds</code> in the input, the track's frames equal today's on the golden policies.</li>
@@ -338,7 +342,7 @@ export function reconcileRoundSetting(
       <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
       <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
       <li>The policy document published before this package still parses, loads and runs.</li>
-      <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>No unit uploads a dataset but <code>closing</code>. The live fixture changes only as the fixture step's own output: a unit whose change moves that output commits the regenerated mini golden and <code>e2e/fixtures/data/fixture-0</code> together.</li>
       <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
       <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
       <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
