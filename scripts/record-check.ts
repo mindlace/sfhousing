@@ -128,6 +128,8 @@ export interface RunMoney {
   affordable: number[];
   /** Homes waiting for money. */
   waiting: number[];
+  /** S1's `pipeline`: the City's pipeline at each row's month end. */
+  pipeline: number[];
 }
 
 export interface WorldRun {
@@ -142,6 +144,10 @@ export interface WorldRun {
   timeline?: PolicyTimeline;
   /** The step's ledger events in the order emitted; present only when `run` was asked `ledger`. */
   ledger?: readonly LedgerEvent[];
+  /** Every world event of the run in the order sent, createWorld's first; only when asked `events`. */
+  events?: readonly WorldEvent[];
+  /** The statics the run stepped with (always set by `Worlds.run`). */
+  statics?: Statics;
 }
 
 export interface Worlds {
@@ -329,13 +335,15 @@ function runMoney(
 ): RunMoney {
   if (score.tierBaseline === null) {
     const zeros = () => new Array<number>(through + 1).fill(0);
-    return { funded: zeros(), affordable: zeros(), waiting: zeros() };
+    return { funded: zeros(), affordable: zeros(), waiting: zeros(), pipeline: zeros() };
   }
   const e = extrasOf(series);
   return {
     funded: e.homes(0, through).map((h) => h.funded),
     affordable: e.tiers(0, through).map((t) => t.veryLow + t.low + t.moderate),
-    waiting: e.waiting(world, 0, through)
+    waiting: e.waiting(world, 0, through),
+    // Zeros until the record check reads S1's `pipeline` series.
+    pipeline: new Array<number>(through + 1).fill(0)
   };
 }
 
@@ -827,6 +835,8 @@ export interface CheckLine {
   n: number | null;
   /** The sides of a stage line whose Kaplan-Meier estimate never reaches 0.5 ("no median"). */
   noMedian?: ('sim' | 'records')[];
+  /** The dataset has no record for this line: it prints "no record" and is a report. */
+  noRecord?: true;
 }
 
 /**
@@ -1160,8 +1170,13 @@ const num = (x: number): string =>
 /** One printed line: status, check, the simulated figure and the records'. */
 export function formatLine(l: CheckLine): string {
   const sim = l.sim !== null ? num(l.sim) : l.noMedian?.includes('sim') ? 'no median' : 'none';
-  const target =
-    l.target !== null ? num(l.target) : l.noMedian?.includes('records') ? 'no median' : '—';
+  const target = l.noRecord
+    ? 'no record'
+    : l.target !== null
+      ? num(l.target)
+      : l.noMedian?.includes('records')
+        ? 'no median'
+        : '—';
   const tol = l.tol === null ? '' : ` ± ${num(l.tol)}`;
   const n = l.n === null ? '' : ` (n ${num(l.n)})`;
   return `${l.status.padEnd(8)} ${l.check}: sim ${sim} (n ${num(l.simN)}), records ${target}${tol}${n}`;

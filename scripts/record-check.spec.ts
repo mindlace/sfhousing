@@ -1515,7 +1515,12 @@ describe("the world builders' money without finance", () => {
       moneySeam.noFinance = true;
       const r = w.run(DEFAULT_POLICY4, { series: true, money: true });
       const zeros = r.rows.map(() => 0);
-      expect(r.money).toEqual({ funded: zeros, affordable: zeros, waiting: zeros });
+      expect(r.money).toEqual({
+        funded: zeros,
+        affordable: zeros,
+        waiting: zeros,
+        pipeline: zeros
+      });
     },
     FILL_HOOK_MS
   );
