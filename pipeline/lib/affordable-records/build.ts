@@ -473,6 +473,9 @@ function lostBeforeAward(records: readonly AffordableRecord[]): number[] {
   return out;
 }
 
+/** The list that prints a City row's days, as a record's quality names it. */
+const CITY_LIST = 'City pipeline list';
+
 function fillRecord(
   d: Draft,
   o: {
@@ -560,9 +563,9 @@ function fillRecord(
   let constructionStart: Day | null = null;
   const printedStart = city?.days.constructionStart ?? null;
   if (printedStart !== null && city!.status !== 'construction') {
-    notStarted('construction start', printedStart);
+    notStarted(`${CITY_LIST} construction start`, printedStart);
   } else {
-    constructionStart = listed(printedStart, 'construction start');
+    constructionStart = listed(printedStart, `${CITY_LIST} construction start`);
   }
   let reportStart: string | null = null;
   for (const e of [...entries].reverse()) {
@@ -584,9 +587,9 @@ function fillRecord(
     );
   }
   const days = {
-    acquired: listed(city?.days.acquired ?? null, 'acquisition date'),
-    entitled: listed(city?.days.entitled ?? null, 'entitlement date'),
-    permitIssued: listed(city?.days.permitIssued ?? null, 'permit date'),
+    acquired: listed(city?.days.acquired ?? null, `${CITY_LIST} acquisition date`),
+    entitled: listed(city?.days.entitled ?? null, `${CITY_LIST} entitlement date`),
+    permitIssued: listed(city?.days.permitIssued ?? null, `${CITY_LIST} permit date`),
     constructionStart,
     placedInService
   };

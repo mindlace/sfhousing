@@ -243,6 +243,44 @@ describe('buildAffordableRecords', () => {
     expect(byId(records, 'AFF:P2').days.constructionStart).toBe(day('2024-01-15'));
   });
 
+  it('names the City pipeline list in the notes on its days', () => {
+    const listed = { ...ctx, listDay: day('2026-05-21') };
+    const { records } = buildAffordableRecords(
+      rawWith({
+        cityPipeline: [
+          cityRow({
+            estimated_actual_construction_start_date: '2024-01-15T00:00:00.000',
+            ssp_rad_acquisition_date: '2026-06-02T00:00:00.000',
+            entitlement_approval: '2026-06-03T00:00:00.000',
+            issuance_of_first_construction_document: '2026-06-04T00:00:00.000'
+          }),
+          cityRow({
+            project_id: 'P2',
+            project_status: 'Construction',
+            lot: '19',
+            plannning_approval_address: '2 Main St',
+            estimated_actual_construction_start_date: '2026-06-05T00:00:00.000'
+          })
+        ]
+      }),
+      listed
+    );
+    expect(byId(records, 'AFF:P1').quality).toEqual([
+      'City pipeline list construction start 2024-01-15 is printed for a project not yet in ' +
+        'construction: an estimate, left out',
+      "City pipeline list acquisition date 2026-06-02 is after the City list's date 2026-05-21: " +
+        'an estimate, left out',
+      "City pipeline list entitlement date 2026-06-03 is after the City list's date 2026-05-21: " +
+        'an estimate, left out',
+      "City pipeline list permit date 2026-06-04 is after the City list's date 2026-05-21: an " +
+        'estimate, left out'
+    ]);
+    expect(byId(records, 'AFF:P2').quality).toContain(
+      "City pipeline list construction start 2026-06-05 is after the City list's date " +
+        '2026-05-21: an estimate, left out'
+    );
+  });
+
   it("reads a MOHCD report's start only where it gives the project in construction or complete", () => {
     const raw = (stage: MohcdReportEntry['stage']) => ({
       cityPipeline: [cityRow({})],
