@@ -321,10 +321,10 @@ export interface MoneySteps {
         <li>Details' money rows drop "Added homes", the line "Private homes these projects took the place of" and its sources (ruling 9). The per-home figures read "per funded home" in Details and in Activity, and the note under them says only that the figure is high early and falls as projects finish.</li>
         <li>No page text says "displaced" of homes a project did not demolish.</li>
         <li>The card's funding line reads: who backs it, the programmes that fund it, and where it stands: site held, ready, City money committed, applied and lost with the count, awarded.</li>
-        <li>The coverage disclosure's two sentences about a source running short and closing are replaced by one on rounds.</li>
+        <li>The coverage disclosure no longer says that a source closes or that odds fall: City money that runs short makes projects wait, and State and federal money is won in rounds.</li>
         <li>A money policy's bar on the timeline shows a level only for a balance pool.</li>
         <li>The presets: <code>revolving-fund</code> is retired; <code>regional-bond</code> becomes available; one renewal is offered for each baseline source whose money ends inside the window (G1).</li>
-        <li>Copy stays short, and says "round", "applied", "awarded"; never "pool", "line" or "queue".</li>
+        <li>Copy stays short, and says "round", "applied", "awarded" and, for a pool, "source"; never "pool" or "queue", and it speaks of no line of applications.</li>
         <li>Every changed view meets the accessibility checklist of <code>docs/dev/accessibility.md</code>.</li>
       </ul>
     </section>
@@ -359,7 +359,8 @@ export interface MoneySteps {
         <li>A programme with no round to come in the window, because its source has ended or never pays, shows "No round" in place of both. A programme whose rounds a pool riding behind it now pays still shows them.</li>
         <li>A dated change to a programme reads as it does today for a City source.</li>
         <li>No balance, level or "ran out" is shown for a round programme.</li>
-        <li>The coverage disclosure's two sentences on a source running short and closing become one: "State and federal money is won in rounds; a project that loses applies to the next."</li>
+        <li>A round programme's row loses its yearly amount, "$X a year" or "No ceiling": the programme has no sum on offer, and its recorded dollars are a check on the run. "Pays $Y per home", the row's button and its editor stay.</li>
+        <li>In the coverage disclosure <code>COVERAGE_OFF_SHORT_SENTENCE4</code> reads: "Switching a source off takes it out of every offer. City money that runs short makes projects wait for more. State and federal money is won in rounds; a project that loses applies to the next." Nothing closes and no odds fall with a source switched off, so those words go. <code>COVERAGE_RUN_SENTENCE4</code>, on what the forecast shows, stays as it is.</li>
         <li>On the timeline, a money policy's bar shows a level only for a balance pool.</li>
       </ul>
     </section>
@@ -404,7 +405,8 @@ export interface MoneySteps {
         <li>The menu gains a group "Renew a source that ends", listing <code>renewalPresets(cal)</code>; the group is absent when the list is empty.</li>
         <li>A renewal resolves by its preset id wherever the page resolves a listed preset: the menu's add, the policy summary and a stored value's source.</li>
         <li><code>addPreset</code> adds a renewal as it adds any preset. The pool's id is then <code>u-renew-</code>, the ending pool's id, a hyphen and a number, which is the id the money frame knows a renewal by (E6).</li>
-        <li>A preset that adds State money describes itself as more rounds won, not a balance. Its dollars stay editable: they set by how much the odds rise.</li>
+        <li>A preset that adds State money describes itself as more rounds won, not a balance: the second State bond's description reads "A second state bond the size of Proposition 1 (2026): more State rounds won." Its dollars stay editable, and the hint under an added State source's dollars reads "Sets how much the odds rise."</li>
+        <li>The menu's own entry reads "Your own source" and its notice "Added: your own source". Wherever these views name a pool to the reader, in text or in an accessible name, the word is "source".</li>
         <li>The <code>regional-bond</code> preset's definition and the renewals' are <code>game-policies</code>', in <code>src/lib/sim-page/funding-renewals.ts</code>. This unit does not write that file or <code>funding-sources.ts</code>.</li>
       </ul>
     </section>
@@ -430,7 +432,7 @@ export interface MoneySteps {
       <li>A pool's level (<code>src/lib/timeline/pool-level.spec.ts</code>): the cases the cut-over deleted, those of a pool's lifetime and of the level set among them, are written again on a run of the money system, for balance pools, with the level's own finance carrying the calibration's rounds model. The level's text in <code>TimelineMode.svelte.spec.ts</code> comes back with them.</li>
       <li>The next round and its odds: a programme's row before, on and after a round day; a source that begins in a later year shows its first round to come; one that has ended shows "No round"; added State money dated before the next round shows in its "Wins"; the frames are not rebuilt as the playhead moves.</li>
       <li>The Add money menu without <code>revolving-fund</code>, with and without renewals.</li>
-      <li>No rendered text in these views holds "pool", "line", "queue", "lapse" or "displaced".</li>
+      <li>No rendered text or accessible name of the Funding tab and its editors, the Add money menu, the round setting, Details' money rows, Activity's money figures or the card's funding line holds the word "pool", "queue", "lapse" or "displaced", in any form of the word. "Line" is not checked by word, since "timeline" and "pipeline" hold it: the review reads these views for any mention of a line of applications.</li>
       <li><code>expectNoA11yViolations</code> on each changed view (<code>docs/dev/accessibility.md</code>); the setting is reachable and operable by keyboard; touch targets are at least 24 px.</li>
     </ul>
   </section>
