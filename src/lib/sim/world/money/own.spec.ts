@@ -222,7 +222,7 @@ describe('startOwn', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const { month, arrivals } = monthWithArrival(seed, own.own);
       const a = cityWorld(handFinance(), { model: own, month, seed });
-      const b = cityWorld(handFinance({ slope: 0.5 }), {
+      const b = cityWorld(handFinance(), {
         model: own,
         month,
         seed,

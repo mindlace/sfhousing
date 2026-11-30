@@ -304,7 +304,7 @@ function moneyCase(
   lossOnExit = 1
 ): MoneyCase {
   const terms = { ...TEST_TERMS, lossOnExit };
-  return { finance: { pools, programmes, off, slope: 1, terms }, ledger };
+  return { finance: { pools, programmes, off, terms }, ledger };
 }
 
 const d = (m: number, day: number) => dayOf(2027, m, day);

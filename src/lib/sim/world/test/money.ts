@@ -20,7 +20,6 @@ export const EMPTY_FINANCE: FinanceFrame = {
   pools: [],
   programmes: [],
   offered: new Uint8Array(0),
-  slope: 0,
   terms: resolveTerms(MARKET_TERMS),
   arrivals: []
 };

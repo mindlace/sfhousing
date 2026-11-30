@@ -132,7 +132,6 @@ function build(asOf: Day, cityAFrom: Day): ReturnType<typeof baselineFixture> {
       pools,
       programmes,
       off: [],
-      slope: 1.75,
       terms: resolveTerms(),
       rounds: baselineRounds(),
       roundSetting: 'today-holds'

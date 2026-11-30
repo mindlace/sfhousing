@@ -104,7 +104,6 @@ function benchMoney(base: SimInput): SimInput {
       pools: baseline.pools,
       programmes: baseline.programmes,
       off: [],
-      slope: 3,
       terms: resolveTerms(MARKET_TERMS)
     }
   };

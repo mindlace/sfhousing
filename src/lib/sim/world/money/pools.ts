@@ -392,7 +392,7 @@ function freeIn(money: MoneyPools, leverage: number, q: number): Dollars {
   );
 }
 
-/** Splits whole `dollars` over `weights` in proportion, the remainder to the largest fractions (`rules/funding.ts` splitWhole). */
+/** Splits whole `dollars` over `weights` in proportion, the remainder to the largest fractions. */
 function splitWhole(dollars: number, weights: readonly number[]): number[] {
   let sum = 0;
   for (const w of weights) sum += w;

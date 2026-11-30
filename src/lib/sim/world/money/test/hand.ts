@@ -84,7 +84,6 @@ export function handFinance(over: Partial<FinanceFrame> = {}): FinanceFrame {
     pools: POOLS,
     programmes: PROGRAMMES,
     offered: new Uint8Array(PROGRAMMES.length).fill(1),
-    slope: 0,
     terms: resolveTerms(MARKET_TERMS, { guaranteeRateCut: 0.01 }),
     round: Uint8Array.from([0, 1, 0, 0, 1, 0, 1]),
     programmePool: Int32Array.from([-1, 1, -1, -1, 4, -1, 4]),

@@ -30,7 +30,9 @@ import { createMoneySystem } from './system';
 import { CALL, JULY, WIDE, cityModel, cityTimeline, cityWorld } from './test/city';
 import { handFinance } from './test/hand';
 import { CITY_BOND, CITY_GR, roundFinance } from './test/rounds';
-import { recordingCtx, waitingRow } from './test/system';
+import { MONEY_MONTHS, moneyCtx, moneyTimeline, recordingCtx, waitingRow } from './test/system';
+import { miniDoc } from '../policy/test/fixtures';
+import type { FinanceIndex } from '../rules/funding';
 
 const MONTH = 4;
 
@@ -206,5 +208,62 @@ describe('the funding line is gone', () => {
     expect(Object.keys(world.projects)).not.toContain('dispN');
     expectTypeOf<World>().not.toHaveProperty('line');
     expectTypeOf<StepCtx>().not.toHaveProperty('displace');
+  });
+});
+
+describe("the line's rules and fields are gone", () => {
+  const ROOT = process.cwd();
+  const FUNDING = join(ROOT, 'src', 'lib', 'sim', 'world', 'rules', 'funding');
+  const SKIP = new Set(['node_modules', 'out', '.cache']);
+  const sources = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      if (SKIP.has(name)) return [];
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) return sources(path);
+      return /\.(ts|svelte)$/.test(name) ? [path] : [];
+    });
+
+  it('every import of rules/funding resolves', async () => {
+    const values = new Set(Object.keys(await import('../rules/funding')));
+    const types = new Set(['FinanceIndex']);
+    const missing: string[] = [];
+    let imports = 0;
+    const files = ['src', 'scripts', 'pipeline'].flatMap((d) => sources(join(ROOT, d)));
+    for (const file of files) {
+      const text = readFileSync(file, 'utf8');
+      for (const [, only, names, spec] of text.matchAll(
+        /import\s+(type\s+)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g
+      )) {
+        const aliased = /world\/rules\/funding$/.test(spec);
+        const landed = spec.startsWith('.') && resolve(dirname(file), spec) === FUNDING;
+        if (!aliased && !landed) continue;
+        for (const raw of names.split(',')) {
+          const part = raw.trim();
+          if (part === '') continue;
+          const isType = only !== undefined || part.startsWith('type ');
+          const name = part.replace(/^type\s+/, '').split(/\s+as\s+/)[0];
+          imports++;
+          if (!(isType ? types.has(name) || values.has(name) : values.has(name)))
+            missing.push(`${relative(ROOT, file)}: ${name}`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
+    expect(imports).toBeGreaterThan(10);
+    expectTypeOf<FinanceIndex>().toHaveProperty('price');
+    expectTypeOf<FinanceIndex>().toHaveProperty('offSpans');
+  });
+
+  it('no frame has slope, lapses or rosterHomes', () => {
+    const timeline = moneyTimeline(miniDoc(), moneyCtx());
+    let seen = 0;
+    for (let month = 1; month <= MONEY_MONTHS; month++) {
+      const finance = timeline.frameAt(month).finance;
+      if (finance === null) continue;
+      seen++;
+      for (const key of ['slope', 'lapses', 'rosterHomes'])
+        expect(Object.keys(finance), `month ${month}`).not.toContain(key);
+    }
+    expect(seen).toBe(MONEY_MONTHS);
   });
 });

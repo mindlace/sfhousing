@@ -24,7 +24,7 @@ const TIER_KEYS = TIER_FIELDS;
 /** Homes waiting for money at the end of model month `m`: 0, the world has no line. */
 const waitingOf = (world: World, m: number): number => {
   if (!Number.isInteger(m) || m < 0 || m > world.month)
-    throw new RangeError(`waitingAt: month ${m} is not a whole month from 0 to ${world.month}`);
+    throw new RangeError(`waiting: model month ${m} is not a whole month from 0 to ${world.month}`);
   return 0;
 };
 
@@ -181,7 +181,7 @@ export interface Extras {
   tiers(from: number, through: number): TierUnits[];
   /**
    * Homes waiting for money at the end of final calendar months `from..through`: entry k is
-   * `waitingAt(world, finalTable[from + k])`.
+   * `waitingOf(world, finalTable[from + k])`.
    */
   waiting(world: World, from: number, through: number): number[];
   /**

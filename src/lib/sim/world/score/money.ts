@@ -29,7 +29,7 @@ export function moneyRowsOf(
   const f = feed.finance;
   const pools = poolSeries(
     feed.ledger,
-    { pools: f.pools, programmes: f.programmes, off: [], slope: f.slope, terms: f.terms },
+    { pools: f.pools, programmes: f.programmes, off: [], terms: f.terms },
     monthsOf(asOf, horizon),
     horizon
   );

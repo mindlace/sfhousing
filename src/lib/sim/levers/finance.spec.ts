@@ -507,7 +507,6 @@ describe('buildFinance: identity and no baseline', () => {
     base.pools.forEach((p, i) => expect(out.pools[i]).toBe(p));
     base.programmes.forEach((g, i) => expect(out.programmes[i]).toBe(g));
     expect(out.off).toEqual([]);
-    expect(out.slope).toBe(base.slope);
   });
 });
 

@@ -146,7 +146,6 @@ export function miniFinance(asOf: Day = MINI_AS_OF): Finance {
       }
     ],
     off: [{ pool: 'm-bank', from: asOf + 2000, to: asOf + 2400 }],
-    slope: 3,
     terms: resolveTerms(MARKET_TERMS, { guaranteeRateCut: 0.01 }),
     rounds: miniFinanceRounds(),
     roundSetting: 'today-holds'

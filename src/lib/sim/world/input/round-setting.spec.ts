@@ -15,7 +15,6 @@ function withRounds(): SimInput {
       pools: [],
       programmes: [],
       off: [],
-      slope: 0,
       terms: {},
       rounds,
       roundSetting: rounds.settings.default
@@ -27,7 +26,7 @@ function withRounds(): SimInput {
 function withoutRounds(): SimInput {
   return {
     asOf: 0,
-    finance: { pools: [], programmes: [], off: [], slope: 0, terms: {} }
+    finance: { pools: [], programmes: [], off: [], terms: {} }
   } as unknown as SimInput;
 }
 

@@ -447,7 +447,6 @@ describe('round trip: dated policies reproduce today’s levers', () => {
         expect(ff.programmes.map((g) => g.id)).toEqual(progIds);
         expect(ff.programmes).toEqual(fin.programmes);
         expect(ff.terms).toEqual(fin.terms);
-        expect(ff.slope).toBe(fin.slope);
         const first = monthFirstDay(ASOF, m);
         const offered = progIds.map((_, g) => (isOffered(idx, g, first) ? 1 : 0));
         expect(Array.from(ff.offered), `offered, month ${m}`).toEqual(offered);

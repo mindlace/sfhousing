@@ -62,7 +62,6 @@ export function roundFinance(
     pools,
     programmes,
     offered: new Uint8Array(programmes.length).fill(1),
-    slope: 0,
     terms: resolveTerms(MARKET_TERMS),
     round: Uint8Array.from([1, 1, 1, 1, 1, 0, 0, 1]),
     programmePool: Int32Array.from([0, 1, 2, 3, 2, -1, -1, 1]),
