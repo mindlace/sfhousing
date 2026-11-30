@@ -130,7 +130,7 @@ export function addChoices(
       if (!limits.open && !limits.whole) return given;
       return [
         ...given,
-        { choice: { kind, what: 'ownPool' }, label: 'Your own pool' },
+        { choice: { kind, what: 'ownPool' }, label: 'Your own source' },
         { choice: { kind, what: 'baseline' }, label: 'City funding scale' },
         { choice: { kind, what: 'terms' }, label: 'Market terms' }
       ];

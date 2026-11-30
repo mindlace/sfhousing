@@ -505,7 +505,7 @@ describe('FundingTab: the federal group', () => {
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const addMoney = () => page.getByRole('button', { name: 'Add money', exact: true });
-const ownPool = () => page.getByRole('button', { name: 'Your own pool', exact: true });
+const ownPool = () => page.getByRole('button', { name: 'Your own source', exact: true });
 const kindSelect = () => page.getByRole('combobox', { name: /^Kind of money/ });
 const amountInput = () => page.getByRole('spinbutton', { name: /^Amount, \$ million/ });
 /** The pool editor's always-present alert for a field (the one referenced by its input). */
@@ -572,7 +572,7 @@ describe('FundingTab: adding money (4.6, 4.7)', () => {
       expect(page.getByRole('button', { name: p.label, exact: true }).elements()).toHaveLength(0);
     // "Your own pool" comes last.
     const buttons = [...chooser.querySelectorAll('button')];
-    expect(buttons.at(-1)?.textContent?.trim()).toBe('Your own pool');
+    expect(buttons.at(-1)?.textContent?.trim()).toBe('Your own source');
   });
 
   it('a preset adds one undo step with its label and focuses the first field', async () => {
@@ -653,7 +653,7 @@ describe('FundingTab: adding money (4.6, 4.7)', () => {
     await ownPool().click();
     await amountInput().fill('60');
     await userEvent.keyboard('{Enter}');
-    expect(store.undoLabel).toBe('Added: your own pool');
+    expect(store.undoLabel).toBe('Added: your own source');
     expect(drafts.isOpen).toBe(false);
     const pool = store.policy.funding.pools[0];
     expect(pool.id).toBe('u-pool-1');

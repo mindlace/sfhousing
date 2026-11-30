@@ -110,6 +110,12 @@ export const perYearText = (dollars: number): string => `${formatDollars(dollars
 /** The yearly amount of an older dataset's federal pool (`isNoCeiling`). */
 export const NO_CEILING = 'No ceiling';
 export const SWITCHED_OFF = 'switched off';
+/** A State or federal programme's next round (money-page spec, "The Funding tab"). */
+export const nextRoundText = (day: Day): string => `Next round: ${formatMonthYear(day)}`;
+/** That round's odds, as a whole percent. */
+export const winsText = (odds: number): string => `Wins ${Math.round(odds * 100)}%`;
+/** In place of both when the programme has no round to come in the window. */
+export const NO_ROUND = 'No round';
 export const NOTHING_ADDED = 'Nothing added yet.';
 export const SCALE_AMOUNT_DESC = '0% switches the source off: its programmes leave every offer.';
 export const scaleLimitDesc = (n: number): string =>
@@ -209,8 +215,8 @@ const millions = (dollars: number): string => `$${upTo6.format(dollars / 1e6)} m
 /** Preset added. */
 export const labelPresetAdded = (presetLabel: string): string => `Added: ${presetLabel}`;
 
-/** Your own pool. */
-export const labelOwnPoolAdded = (): string => 'Added: your own pool';
+/** Your own source. */
+export const labelOwnPoolAdded = (): string => 'Added: your own source';
 
 /** Pool removed, with the count of programmes removed with it. */
 export const labelPoolRemoved = (name: string, programmes: number): string =>

@@ -2,10 +2,12 @@
   The Funding tab (funding-ui spec 4.4, 4.5, 4.9, 4.10). One column, the same at every width:
   - the coverage line and the "Coverage over time" disclosure (status: above every control);
   - "Today's funding": the baseline groups as select buttons (aria-pressed), each expanding its
-    FundingGroupEditor in place under it;
+    FundingGroupEditor in place under it. With a round `schedule`, a State or federal group shows
+    no yearly amount: after its button, a list of its programmes that hold rounds, each with its
+    next round and odds (or "No round") and the sources listed under it (money-page spec);
   - "Money you add": the added pools (FundingPoolRow, each expanding its editor in place), the
     open draft pool after them, or "Nothing added yet.", then "+ Add money" (AddMoney: the
-    presets and "Your own pool");
+    presets and "Your own source");
   - the closed "Sources and tiers" details.
   Every edit is one labelled store change, its coalesce key suffixed with the run number (a run
   ends when the selection changes or the tab remounts), announced with the new coverage summary
@@ -42,6 +44,7 @@
     MONTH_OFFER_CAVEAT,
     NOTHING_ADDED,
     NO_CEILING,
+    NO_ROUND,
     POOL_LIMIT_DESC,
     addProgrammeName,
     PROGRAMME_LIMIT_DESC,
@@ -55,11 +58,13 @@
     groupChangesText,
     groupLendsText,
     groupPaysText,
+    nextRoundText,
     noSourcedValueText,
     notOfferedText,
     perYearText,
     smallProjectsCaveat,
-    typedTermText
+    typedTermText,
+    winsText
   } from './funding-copy';
   import type { FundingDrafts } from './funding-drafts.svelte';
   import {
@@ -83,11 +88,14 @@
     customValues,
     groupOf,
     poolsOf,
+    roundRows,
     termRows,
     windowEnd,
     type BaselineGroup,
-    type FundingRowId
+    type FundingRowId,
+    type RoundRow
   } from './funding-view';
+  import type { RoundSchedule } from './round-view';
   import AddMoney from './AddMoney.svelte';
   import FundingGroupEditor from './FundingGroupEditor.svelte';
   import FundingPoolRow from './FundingPoolRow.svelte';
@@ -111,6 +119,8 @@
     drafts: FundingDrafts;
     /** Speaks an edit's label, then the new coverage summary when it changed (WCAG 4.1.3). */
     announce: (m: string) => void;
+    /** The document's rounds (Inspector); absent or null: no round rows. */
+    schedule?: RoundSchedule | null;
   }
 
   let {
@@ -120,7 +130,8 @@
     priceDay = undefined,
     calibration,
     drafts,
-    announce
+    announce,
+    schedule = null
   }: Props = $props();
 
   const uid = $props.id();
@@ -220,6 +231,30 @@
     if (g.off) return SWITCHED_OFF;
     return g.noCeiling ? NO_CEILING : perYearText(g.perYear);
   }
+
+  /** A State or federal group's programmes that hold rounds; none without a schedule. */
+  function roundsOf(g: BaselineGroup): RoundRow[] {
+    const model = calibration.rounds;
+    if (schedule === null || model === undefined || !baseline || g.group === 'city') return [];
+    return roundRows(baseline, model, f, schedule, g.group, priced);
+  }
+
+  const roundText = (r: RoundRow): string[] =>
+    r.next === null ? [NO_ROUND] : [nextRoundText(r.next.day), winsText(r.next.odds)];
+
+  /** A round group shows no amount: only whether it is switched off. */
+  const groupHead = (g: BaselineGroup, rounds: RoundRow[]): string =>
+    rounds.length === 0
+      ? `${g.name} · ${groupAmount(g)}`
+      : g.off
+        ? `${g.name} · ${SWITCHED_OFF}`
+        : g.name;
+
+  /** What the sibling status speaks: the amount, or a round group's first programme. */
+  const groupStatus = (g: BaselineGroup, rounds: RoundRow[]): string =>
+    rounds.length === 0
+      ? `${g.name}: ${groupAmount(g)}; ${groupPays(g)}`
+      : `${g.name}: ${rounds[0].label}, ${roundText(rounds[0]).join(', ')}; ${groupPays(g)}`;
 
   function groupPays(g: BaselineGroup): string {
     return (
@@ -526,6 +561,7 @@
           <ul class="flex flex-col gap-2">
             {#each groups as g (g.group)}
               {@const on = selected?.kind === 'baselineGroup' && selected.group === g.group}
+              {@const rounds = roundsOf(g)}
               <li data-funding-row="group:{g.group}" class={rowClass(on)}>
                 <button
                   type="button"
@@ -533,7 +569,7 @@
                   class={rowButton}
                   onclick={() => select(on ? null : { kind: 'baselineGroup', group: g.group })}
                 >
-                  <span class="font-semibold">{g.name} · {groupAmount(g)}</span>
+                  <span class="font-semibold">{groupHead(g, rounds)}</span>
                   <span class={muted}>{groupPays(g)}</span>
                   {#if g.changesFrom !== null}
                     <span class={muted}>{groupChangesText(g.changesFrom)}</span>
@@ -541,8 +577,24 @@
                 </button>
                 <!-- A button's children are presentational: a changed amount is also a sibling
                    status, so it is spoken (WCAG 4.1.3). -->
-                <span role="status" class="sr-only">{g.name}: {groupAmount(g)}; {groupPays(g)}</span
-                >
+                <span role="status" class="sr-only">{groupStatus(g, rounds)}</span>
+                {#if rounds.length > 0}
+                  <ul class="flex flex-col gap-1 px-1 pb-1" data-round-rows>
+                    {#each rounds as r (r.pool)}
+                      <li class="flex flex-col">
+                        <span class="font-semibold">{r.label}</span>
+                        <span class="flex flex-wrap gap-x-2">
+                          {#each roundText(r) as t (t)}<span>{t}</span>{/each}
+                        </span>
+                        {#if r.under.length > 0}
+                          <ul class="flex flex-col pl-2 {muted}">
+                            {#each r.under as u, i (i)}<li>{u}</li>{/each}
+                          </ul>
+                        {/if}
+                      </li>
+                    {/each}
+                  </ul>
+                {/if}
                 {#if on}
                   <FundingGroupEditor
                     group={g}

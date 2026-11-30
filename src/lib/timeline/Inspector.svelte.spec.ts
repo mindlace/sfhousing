@@ -239,7 +239,7 @@ describe('Inspector', () => {
 
     // A fund being added sets its terms.
     await page.getByRole('button', { name: 'Add money', exact: true }).click();
-    await page.getByRole('button', { name: 'Your own pool' }).click();
+    await page.getByRole('button', { name: 'Your own source' }).click();
     expect(drafts.isOpen).toBe(true);
     await userEvent.selectOptions(kind, 'goBond');
     const rate = editor()!.querySelector<HTMLInputElement>('input[data-field="rate"]')!;
@@ -313,7 +313,7 @@ describe('Inspector', () => {
   it('discards an unfinished funding draft when another policy is selected, and says so', async () => {
     const { drafts } = setup();
     await page.getByRole('button', { name: 'Add money', exact: true }).click();
-    await page.getByRole('button', { name: 'Your own pool' }).click();
+    await page.getByRole('button', { name: 'Your own source' }).click();
     expect(drafts.isOpen).toBe(true);
     await bar('zoning/z1/0').click();
     await expect.poll(() => drafts.isOpen).toBe(false);
@@ -441,7 +441,7 @@ describe('Inspector', () => {
     const { store } = setup({ doc: { schema: 4, kinds: { zoning: [], permitting: [], money } } });
     const before = store.policy;
     await page.getByRole('button', { name: 'Add money', exact: true }).click();
-    await page.getByRole('button', { name: 'Your own pool' }).click();
+    await page.getByRole('button', { name: 'Your own source' }).click();
     await expect.element(page.getByText(limitAlert('pools'))).toBeVisible();
     expect(store.policy).toBe(before);
   });
@@ -449,7 +449,7 @@ describe('Inspector', () => {
   it('discards a draft when the editor closes or "+" opens', async () => {
     const { drafts } = setup();
     await page.getByRole('button', { name: 'Add money', exact: true }).click();
-    await page.getByRole('button', { name: 'Your own pool' }).click();
+    await page.getByRole('button', { name: 'Your own source' }).click();
     expect(drafts.isOpen).toBe(true);
     await page.getByRole('button', { name: 'Close editor' }).click();
     expect(drafts.isOpen).toBe(false);
@@ -460,7 +460,7 @@ describe('Inspector', () => {
     await expect
       .poll(() => document.activeElement?.textContent)
       .toBe(document.querySelector('[data-testid="inspector"] ul button')!.textContent);
-    await page.getByRole('button', { name: 'Your own pool' }).click();
+    await page.getByRole('button', { name: 'Your own source' }).click();
     expect(drafts.isOpen).toBe(true);
     await page.getByRole('button', { name: 'Add zoning' }).click();
     await expect.poll(() => drafts.isOpen).toBe(false);
@@ -691,7 +691,7 @@ describe('Inspector with given measures', () => {
     expect(free.length).toBeGreaterThan(0);
     const names = menuNames();
     expect(names).toEqual(free);
-    expect(names).not.toContain('Your own pool');
+    expect(names).not.toContain('Your own source');
     expect(names).not.toContain('City funding scale');
     expect(names).not.toContain('Market terms');
   });
@@ -743,6 +743,6 @@ describe('Inspector with given measures', () => {
       })
       .toBeGreaterThan(0);
     await page.getByRole('button', { name: 'Add money', exact: true }).click();
-    await expect.element(page.getByRole('button', { name: 'Your own pool' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Your own source' })).toBeVisible();
   });
 });

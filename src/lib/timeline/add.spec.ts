@@ -297,7 +297,7 @@ describe('addChoices under limits', () => {
         addChoices(kind, cal, DEFAULT_POLICY4).map((c) => c.label)
       );
     expect(labels('zoning')).toContain('Painted area');
-    expect(labels('money')).toContain('Your own pool');
+    expect(labels('money')).toContain('Your own source');
   });
 
   it('zoning: the protections before the end; the transit rule once whole; never a painted area', () => {
@@ -322,7 +322,7 @@ describe('addChoices under limits', () => {
 
   it('money: the free measures before the end; everything once whole', () => {
     expect(labels('money', round1)).toEqual(freeLabels());
-    for (const no of ['Your own pool', 'City funding scale', 'Market terms'])
+    for (const no of ['Your own source', 'City funding scale', 'Market terms'])
       expect(labels('money', round1)).not.toContain(no);
     expect(labels('money', whole)).toEqual(labels('money', OPEN_LIMITS));
   });

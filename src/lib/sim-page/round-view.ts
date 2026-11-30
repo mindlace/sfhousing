@@ -35,6 +35,11 @@ export interface RoundSchedule {
    * from the frames' programmePool (E6); a pool that is a source of none is absent.
    */
   programmeOf: ReadonlyMap<string, string>;
+  /**
+   * By the id of a pool in `programmeOf`: its label in the frames, the document's, so the Funding
+   * tab can name a source the span it edits does not hold.
+   */
+  labels: ReadonlyMap<string, string>;
 }
 
 /**
@@ -101,13 +106,16 @@ function build(doc: SimPolicy4, cal: Calibration, rounds: string | undefined) {
   const held = new Map<string, RoundAt[]>();
   const ridden = new Map<string, RoundAt[]>();
   const programmeOf = new Map<string, string>();
+  const labels = new Map<string, string>();
   for (let m = 1; m <= WINDOW_MONTHS; m++) {
     const got = track.month(m, moneyLeversOf(inForceAt(doc, monthFirstDay(asOf, m))));
     if (got === null) break;
     const { pools, rounds: frameRounds, programmePool } = got.frame;
     if (m === 1 && programmePool) {
       programmePool.forEach((to, q) => {
-        if (to >= 0 && !baseline.has(pools[q].id)) programmeOf.set(pools[q].id, pools[to].id);
+        if (to < 0 || baseline.has(pools[q].id)) return;
+        programmeOf.set(pools[q].id, pools[to].id);
+        labels.set(pools[q].id, pools[q].label);
       });
     }
     // A frame's rounds are ascending by day, and months follow each other: each list stays sorted.
@@ -117,7 +125,7 @@ function build(doc: SimPolicy4, cal: Calibration, rounds: string | undefined) {
         file(ridden, pools[rider.pool].id, { day: r.day, odds: rider.odds });
     }
   }
-  return { held, ridden, programmeOf };
+  return { held, ridden, programmeOf, labels };
 }
 
 /** The first round at or after `day` in an ascending list; null when none is left. */

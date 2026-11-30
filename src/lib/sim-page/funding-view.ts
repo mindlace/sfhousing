@@ -53,6 +53,7 @@ import {
   type Programme,
   type ProjectKind,
   type Provenance,
+  type RoundsModel,
   type TermKey
 } from '$lib/timelapse/types';
 import {
@@ -79,6 +80,7 @@ import {
   yearsAfter
 } from './funding-presets';
 import { POOL_KIND_DEFAULTS } from './funding-sources';
+import { nextRound, type RoundAt, type RoundSchedule } from './round-view';
 import { DEFAULT_POLICY, canonicalJson, type SimPolicy } from './policy';
 
 export type Baseline = NonNullable<Calibration['baselineFunding']>;
@@ -353,6 +355,57 @@ export function baselineGroups(f: FinanceLevers, baseline: Baseline, asOf: Day):
       lentPerHome: Math.round(sums.lent),
       changesFrom: dates.length === 0 ? null : Math.min(...dates),
       programmes: baseline.programmes.filter((g) => ids.has(g.pool))
+    });
+  }
+  return out;
+}
+
+export interface RoundRow {
+  /** The pool that holds the programme's rounds. */
+  pool: string;
+  label: string;
+  /** The first round on or after the day; null: no round to come in the window. */
+  next: RoundAt | null;
+  /**
+   * Labels listed under it: the pools riding on it, then the added State sources of its
+   * programme.
+   */
+  under: string[];
+}
+
+/**
+ * A State or federal group's programmes that hold rounds, in the rounds model's order (money-page
+ * spec, "The Funding tab"). A rider has no row: its label is listed under the programme it rides
+ * on; so is an added State source, under the programme `schedule.programmeOf` names, lifted to
+ * that programme's holder when it is itself a rider. With no schedule every `next` is null.
+ */
+export function roundRows(
+  baseline: Baseline,
+  rounds: RoundsModel,
+  f: FinanceLevers,
+  schedule: RoundSchedule | null,
+  group: 'state' | 'federal',
+  day: Day
+): RoundRow[] {
+  const kindOf = new Map(baseline.pools.map((p) => [p.id, p.kind]));
+  const byPool = new Map(rounds.programmes.map((g) => [g.pool, g]));
+  const holderOf = (pool: string): string => byPool.get(pool)?.rides?.on ?? pool;
+  const added = [...(schedule?.programmeOf ?? [])];
+  const labelOf = (id: string): string =>
+    f.pools.find((p) => p.id === id)?.label ?? schedule?.labels.get(id) ?? id;
+  const out: RoundRow[] = [];
+  for (const g of rounds.programmes) {
+    if (g.rides !== null) continue;
+    const kind = kindOf.get(g.pool);
+    if (kind === undefined || groupOf(kind) !== group) continue;
+    out.push({
+      pool: g.pool,
+      label: g.label,
+      next: schedule === null ? null : nextRound(schedule, g.pool, day),
+      under: [
+        ...rounds.programmes.filter((r) => r.rides?.on === g.pool).map((r) => r.label),
+        ...added.filter(([, to]) => holderOf(to) === g.pool).map(([id]) => labelOf(id))
+      ]
     });
   }
   return out;

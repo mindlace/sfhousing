@@ -187,6 +187,11 @@ describe('roundSchedule and nextRound', () => {
       ['u-renew-state-ahsc-1', 'state-ahsc'],
       ['u-state-1', 'state-prop-1-2026']
     ]);
+    // Each one's label as the document has it (addingState labels a pool by its id).
+    expect([...s.labels]).toEqual([
+      ['u-renew-state-ahsc-1', 'u-renew-state-ahsc-1'],
+      ['u-state-1', 'u-state-1']
+    ]);
     expect(schedule().programmeOf.size).toBe(0);
   });
 

@@ -309,7 +309,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       label,
       description,
       group,
-      () => needsModel() ?? (target === undefined ? `This data has no ${kind} pool.` : null),
+      () => needsModel() ?? (target === undefined ? `This data has no ${kind} source.` : null),
       () => ({
         baselineScale: [
           { pool: entryPool, from, scale },
@@ -553,7 +553,7 @@ export function fundingPresets(cal: Calibration, start?: Day): FundingPreset[] {
       () =>
         needsGrantBase() ??
         (statePool === undefined
-          ? 'This data has no state pool.'
+          ? 'This data has no state source.'
           : stateContinuing === 0
             ? 'This data has no state money without an end.'
             : null),

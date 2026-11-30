@@ -553,7 +553,7 @@ describe('unavailable presets', () => {
     for (const id of ['state-off', 'state-double', 'federal-support']) {
       expect(get(id, c)).toMatchObject({
         available: false,
-        reason: 'This data has no state pool.'
+        reason: 'This data has no state source.'
       });
     }
     expect(get('federal-credits-off', c).available).toBe(true);
@@ -631,7 +631,7 @@ describe('unavailable presets', () => {
     it('says there is no state pool without one', () => {
       expect(get('federal-support', stateWith())).toMatchObject({
         available: false,
-        reason: 'This data has no state pool.'
+        reason: 'This data has no state source.'
       });
     });
 
@@ -668,7 +668,7 @@ describe('unavailable presets', () => {
     };
     expect(get('federal-credits-off', c)).toMatchObject({
       available: false,
-      reason: 'This data has no federal pool.'
+      reason: 'This data has no federal source.'
     });
   });
 
