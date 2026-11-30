@@ -173,6 +173,17 @@ export interface Worlds {
       ledger?: boolean;
       /** Collect every world event of the run, `createWorld`'s first, into the run's `events`. */
       events?: boolean;
+      /** The run's seed (default the host's, `SEED`). */
+      seed?: number;
+      /**
+       * Watches the run without changing it: `event` gets each world event as it is sent, with the
+       * model month of the call that sent it (0 for `createWorld`'s); `stepped` gets the world just
+       * after `createWorld` (month 0) and after each month's step, with the run's timeline.
+       */
+      observe?: {
+        event?(e: WorldEvent, month: number): void;
+        stepped?(world: World, month: number, timeline: PolicyTimeline): void;
+      };
     }
   ): WorldRun;
 }
@@ -411,22 +422,29 @@ export async function openWorlds(
       let world: World | null = null;
       const ledger: LedgerEvent[] | null = o.ledger ? [] : null;
       const events: WorldEvent[] | null = o.events ? [] : null;
+      const seed = o.seed ?? SEED;
+      const observe = o.observe;
+      let current = 0;
       const sink: StepSink = {
         event: (e) => {
           events?.push(e);
+          observe?.event?.(e, current);
           if (series === null) return;
           if (world === null) early.push(e);
           else series.add(e, world, statics);
         }
       };
       if (ledger !== null) sink.ledger = (e) => ledger.push(e);
-      const w = ds.core.createWorld(statics, timeline, SEED, sink);
+      const w = ds.core.createWorld(statics, timeline, seed, sink);
       world = w;
       for (const e of early) series?.add(e, w, statics);
-      const due = ds.core.planDue(w, statics, timeline, SEED, months);
+      observe?.stepped?.(w, 0, timeline);
+      const due = ds.core.planDue(w, statics, timeline, seed, months);
       for (let m = 1; m <= months; m++) {
-        ds.core.step(w, due, statics, timeline, SEED, sink);
+        current = m;
+        ds.core.step(w, due, statics, timeline, seed, sink);
         series?.stepped(m);
+        observe?.stepped?.(w, m, timeline);
       }
       if (series === null || score === null) {
         const bare: WorldRun = { world: w, rows: [], months: [], timeline, statics };
