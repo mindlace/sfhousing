@@ -6,8 +6,8 @@
  * CLI: npx tsx pipeline/lib/affordable-records/live.ts [--projects <projects.json>]
  *        [--out <records.json>]
  * Prints the report section with the design column, the joins each record took and the M3
- * recount; writes the records when --out is given. Exit 1 on a build failure (its message), 2 when
- * it cannot run.
+ * recount; writes the records when --out is given. Exit 1 on a failure of the check (a BuildError's
+ * message, else the stack), 2 when it cannot run.
  */
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -65,13 +65,13 @@ function linked(a: string, b: string, links: readonly AffordableLink[]): boolean
  * link pairs with the record joined by link; a MOHCD source whose page prints the record's own
  * name, where the report lists the record as joined by name, by name; any other by lot or address
  * (the builder does not say which). A MOHCD source names its entry (`mohcdSourceId`), and
- * `pageProjects` gives that entry's printed name by source id.
+ * `entryNames` gives that entry's printed name by source id.
  */
 export function joinLines(
   records: readonly AffordableRecord[],
   report: AffordableRecordsReport,
   links: readonly AffordableLink[],
-  pageProjects: ReadonlyMap<string, readonly string[]>
+  entryNames: ReadonlyMap<string, string>
 ): string[] {
   const byName = new Set(report.joinedByName.map((j) => j.id));
   const out: string[] = [];
@@ -84,12 +84,13 @@ export function joinLines(
         return linked(`AFF:${s.id}`, r.id, links) ? `${label} (link)` : `${label} (lot or address)`;
       }
       if (s.dataset === MOHCD_DATASET) {
-        const names = pageProjects.get(s.id) ?? [];
-        const viaLink = names.find((n) => linked(`mohcd:${n}`, r.id, links));
-        if (viaLink !== undefined) return `MOHCD ${s.id} '${viaLink}' (link)`;
-        const viaName = names.find((n) => n.trim() === r.name.trim());
-        if (viaName !== undefined && byName.has(r.id)) return `MOHCD ${s.id} '${viaName}' (name)`;
-        return `MOHCD ${s.id} (lot or address)`;
+        const name = entryNames.get(s.id);
+        if (name === undefined) return `MOHCD ${s.id} (lot or address)`;
+        if (linked(`mohcd:${name}`, r.id, links)) return `MOHCD ${s.id} '${name}' (link)`;
+        if (name.trim() === r.name.trim() && byName.has(r.id)) {
+          return `MOHCD ${s.id} '${name}' (name)`;
+        }
+        return `MOHCD ${s.id} '${name}' (lot or address)`;
       }
       const label = `${s.dataset} ${s.id}`;
       return linked(stateKey(s.id), r.id, links) ? `${label} (link)` : `${label} (lot or address)`;
@@ -123,30 +124,70 @@ export function m3Recount(
   return { backed: backed.length, withState: withState.length };
 }
 
-function argOf(args: string[], flag: string): string | undefined | null {
-  const i = args.indexOf(flag);
-  if (i === -1) return undefined;
-  return args[i + 1] ?? null;
+/** The arguments: each flag known and given once with a value; no positional argument. */
+export function parseArgs(args: readonly string[]): { projects?: string; out?: string } | null {
+  const known = new Set(['--projects', '--out']);
+  const o: { projects?: string; out?: string } = {};
+  for (let i = 0; i < args.length; i += 2) {
+    const flag = args[i];
+    const value = args[i + 1];
+    if (!known.has(flag) || value === undefined || value.startsWith('--')) return null;
+    const key = flag === '--projects' ? 'projects' : 'out';
+    if (o[key] !== undefined) return null;
+    o[key] = value;
+  }
+  return o;
 }
 
-function main(args: string[]): number {
-  const projectsArg = argOf(args, '--projects');
-  const outArg = argOf(args, '--out');
-  const known = new Set(['--projects', '--out']);
-  if (
-    projectsArg === null ||
-    outArg === null ||
-    args.some((a) => a.startsWith('--') && !known.has(a)) ||
-    args.length % 2 !== 0
-  ) {
+/** The live check over the given projects: the printed lines; `--out` writes the records. */
+function runLive(projects: InFlightProject[], projectsPath: string, out?: string): string[] {
+  const lock = readLock(LOCK);
+  const raw = readAffordableRaw({
+    lock,
+    rawDir: sharedCache().raw,
+    byName: false,
+    enrichmentDir: AFFORDABLE_ENRICHMENT.live,
+    projects
+  });
+  const ctx: BuildCtx = { asOf: asOfFromLock(lock), listDay: cityListDay(lock), fixture: false };
+  const { records, report } = buildAffordableRecords(raw, ctx);
+  const links = parseAffordableLinks(raw.links, 'affordable-links.json').links;
+  const mohcd = parseMohcdReports(raw.mohcdReports, 'mohcd-reports.json');
+  const staff = parseStaffReports(raw.staffReports, 'staff-reports.json');
+  const entryNames = new Map(mohcd.entries.map((e) => [mohcdSourceId(e), e.project]));
+  const staffSources = new Map(
+    staff.entries.map((e) => [e.application, [...e.construction, ...e.permanent]])
+  );
+  const m3 = m3Recount(records, staffSources);
+  if (out !== undefined) writeFileSync(out, JSON.stringify(records, null, 2) + '\n');
+  return [
+    `Projects: ${projectsPath} (${projects.length} projects, AFF: left out)`,
+    '',
+    ...affordableRecordsReport(report, ctx),
+    '',
+    `M3 recount: ${m3.withState} of ${m3.backed} City-backed records with a staff report carry State housing money (HCD, AHSC or MHP) (design ${M3_DESIGN})`,
+    '',
+    `Joins (${records.length} records)`,
+    ...joinLines(records, report, links, entryNames)
+  ];
+}
+
+/**
+ * The CLI: 2 when it cannot run (bad arguments, no live build, an unreadable projects file); 1 on
+ * any failure of the check itself, a BuildError with its message, anything else with its stack;
+ * else 0. `run` and `outDir` are for tests.
+ */
+export function main(args: string[], run: typeof runLive = runLive, outDir: string = OUT): number {
+  const parsed = parseArgs(args);
+  if (parsed === null) {
     console.error('usage: live.ts [--projects <projects.json>] [--out <records.json>]');
     return 2;
   }
-  const projectsPath = projectsArg ?? newestLiveProjects();
+  const projectsPath = parsed.projects ?? newestLiveProjects(outDir);
   if (projectsPath === null || !existsSync(projectsPath)) {
     console.error(
       projectsPath === null
-        ? `no live build under ${OUT}: run npm run pipeline -- build, or pass --projects`
+        ? `no live build under ${outDir}: run npm run pipeline -- build, or pass --projects`
         : `${projectsPath}: no such file`
     );
     return 2;
@@ -160,50 +201,12 @@ function main(args: string[]): number {
     console.error(`${projectsPath}: ${(e as Error).message}`);
     return 2;
   }
-
   try {
-    const lock = readLock(LOCK);
-    const raw = readAffordableRaw({
-      lock,
-      rawDir: sharedCache().raw,
-      byName: false,
-      enrichmentDir: AFFORDABLE_ENRICHMENT.live,
-      projects
-    });
-    const ctx: BuildCtx = { asOf: asOfFromLock(lock), listDay: cityListDay(lock), fixture: false };
-    const { records, report } = buildAffordableRecords(raw, ctx);
-    const links = parseAffordableLinks(raw.links, 'affordable-links.json').links;
-    const mohcd = parseMohcdReports(raw.mohcdReports, 'mohcd-reports.json');
-    const staff = parseStaffReports(raw.staffReports, 'staff-reports.json');
-    const pageProjects = new Map<string, string[]>();
-    for (const e of mohcd.entries) {
-      const id = mohcdSourceId(e);
-      pageProjects.set(id, [...(pageProjects.get(id) ?? []), e.project]);
-    }
-    const staffSources = new Map(
-      staff.entries.map((e) => [e.application, [...e.construction, ...e.permanent]])
-    );
-    const m3 = m3Recount(records, staffSources);
-    const lines = [
-      `Projects: ${projectsPath} (${projects.length} projects, AFF: left out)`,
-      '',
-      ...affordableRecordsReport(report, ctx),
-      '',
-      `M3 recount: ${m3.withState} of ${m3.backed} City-backed records with a staff report carry State housing money (HCD, AHSC or MHP) (design ${M3_DESIGN})`,
-      '',
-      `Joins (${records.length} records)`,
-      ...joinLines(records, report, links, pageProjects)
-    ];
-    console.log(lines.join('\n'));
-    if (outArg !== undefined) writeFileSync(outArg, JSON.stringify(records, null, 2) + '\n');
+    console.log(run(projects, projectsPath, parsed.out).join('\n'));
     return 0;
   } catch (e) {
-    if (e instanceof BuildError) {
-      console.error(e.message);
-      return 1;
-    }
-    console.error((e as Error).message);
-    return 2;
+    console.error(e instanceof BuildError ? e.message : ((e as Error).stack ?? String(e)));
+    return 1;
   }
 }
 

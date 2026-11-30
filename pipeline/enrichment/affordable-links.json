@@ -354,7 +354,7 @@
     {
       "a": "mohcd:750 Golden Gate",
       "b": "AFF:2023-025",
-      "reason": "Same address: the reports print 750 Golden Gate; City list row 2023-025 is 750 Golden Gate Phase I at 750 Golden Gate Ave; staff report CA-24-490 (Golden Gate Avenue Phase 1 LIHTC) is at 750 Golden Gate Avenue. The reports print 171 homes for the site, the City row 75 for its first phase."
+      "reason": "Same address: the reports print 750 Golden Gate; City list row 2023-025 is 750 Golden Gate Phase I at 750 Golden Gate Ave with 75 homes; staff report CA-24-490 (Golden Gate Avenue Phase 1 LIHTC) is at 750 Golden Gate Avenue. The reports print 171 homes, the site's figure; the record has the City list's 75. The loan evaluations concern Phase I's 75 units alone, at $266,667 a unit: the predevelopment evaluation of 2024-02-02 (lc-memo-750-golden-gate/750-golden-gate-ph1-predev-2024-02-02.pdf, pp. 2-3) and the gap evaluation of 2024-09-20 (loaneval-750-golden-gate/final-gap-2024.pdf, pp. 1-3). The City's total for the record is that evaluation's up to $20,000,000: $17,000,000 new, beside $3,000,000 committed before (p. 1), so it contains the predevelopment loan."
     },
     {
       "a": "mohcd:Sunnydale - Block 3A",
@@ -409,12 +409,12 @@
     {
       "a": "mohcd:Laguna Honda",
       "b": "AFF:2019-014",
-      "reason": "Same address: the reports print 375 Laguna Honda; City list row 2019-014 is Laguna Honda Hospital Senior Housing at 375 Laguna Honda Blvd. The reports print 263 homes, the City row 159."
+      "reason": "Same address: the reports print 375 Laguna Honda; City list row 2019-014 is Laguna Honda Hospital Senior Housing at 375 Laguna Honda Blvd with 159 homes. The reports print 263, the plan's figure; the record has the City list's 159. The predevelopment loan evaluation of 2020-12-18 (loaneval-laguna-honda-campus/predev-2020-12-18.pdf, p. 2) is for this one project, Laguna Honda Hospital Senior Housing at 375 Laguna Honda Blvd, planned then at 200 units plus assisted living units; its planned size has changed since."
     },
     {
       "a": "mohcd:375 Laguna Honda",
       "b": "AFF:2019-014",
-      "reason": "Same address: the reports print 375 Laguna Honda; City list row 2019-014 is Laguna Honda Hospital Senior Housing at 375 Laguna Honda Blvd. The reports print 263 homes, the City row 159."
+      "reason": "Same address: the reports print 375 Laguna Honda; City list row 2019-014 is Laguna Honda Hospital Senior Housing at 375 Laguna Honda Blvd with 159 homes. The reports print 263, the plan's figure; the record has the City list's 159. The predevelopment loan evaluation of 2020-12-18 (loaneval-laguna-honda-campus/predev-2020-12-18.pdf, p. 2) is for this one project, Laguna Honda Hospital Senior Housing at 375 Laguna Honda Blvd, planned then at 200 units plus assisted living units; its planned size has changed since."
     },
     {
       "a": "mohcd:MTA Potrero Yards",
@@ -504,7 +504,7 @@
     {
       "a": "state:CA-24-670",
       "b": "AFF:2020-018",
-      "reason": "Balboa Reservoir Building E: workbook CA-24-670 (Balboa Reservoir - Building E) has 128 homes; City list row 2020-018 is Balboa Reservoir Building E with 128 and no lot."
+      "reason": "Balboa Reservoir Building E: workbook CA-24-670 (Balboa Reservoir - Building E) is on parcel 3180-202 at 11 Frida Kahlo Way with 128 homes; the loan committee memo of 2021-04-16 (lc-memo-balboa-res-e, p. 2) names Reservoir - Building E at Lee Avenue; City list row 2020-018 is Balboa Reservoir Building E at TBD Lee Ave with 128 homes and no lot."
     },
     {
       "a": "AFF:2020-019",
