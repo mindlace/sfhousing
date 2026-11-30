@@ -10,8 +10,10 @@ import type { ScenarioParcels } from '../../../src/lib/data/scenario-codec';
 import type { TransitNetwork } from '../../../src/lib/data/transit';
 import {
   allowedCount,
+  capFrom,
   choiceCtxOf,
   choiceFeatures,
+  topHomes,
   type ChoiceCtx
 } from '../../../src/lib/sim/choice/choose';
 import {
@@ -272,13 +274,19 @@ export function fzpApplication(
   };
 }
 
-/** The homes of a lot's largest option within its limit (`allowedCount`'s prefix); 0 with none. */
-export function largestHomes(t: OptionTable, lot: number, stories: number): number {
-  const from = t.offset[lot];
-  const n = allowedCount(t, lot, stories);
-  let most = 0;
-  for (let j = from; j < from + n; j++) most = Math.max(most, t.homes[j]);
-  return most;
+/**
+ * The homes of a lot's affordable building under current law, as the engine admits a call's lot
+ * (world/affordable.ts): the most homes after the FZP cap among the options within its stories
+ * limit (`topHomes`); 0 with none.
+ */
+export function largestHomes(
+  t: OptionTable,
+  lot: number,
+  stories: number,
+  cap: number | null,
+  existing: number
+): number {
+  return topHomes(t, lot, allowedCount(t, lot, stories), cap, existing);
 }
 
 /**
@@ -573,17 +581,26 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
       input.inFlight,
       choiceCtxOf(input.options, choice, heightTime)
     );
-    const lots = admittedLots({
+    const draw = admittedLots({
       ids: parcels.id,
-      hostable: fzp.hostable,
+      index: (id) => parcels.index.get(id),
+      hostable: (i) => parcels.hostable[i] === 1,
+      free: fzp.hostable,
       features: (i) => fzp.features(i),
-      largestHomes: (i) => largestHomes(input.options, i, parcels.envelopeStories[i]),
+      largestHomes: (i) =>
+        largestHomes(
+          input.options,
+          i,
+          parcels.envelopeStories[i],
+          capFrom(parcels.fzpCap[i]),
+          parcels.existingUnits[i]
+        ),
       records: built.records,
       call: fitted.model.call
     });
     affordable = {
       ...fitted.model,
-      siteDraw: fitSiteDraw(lots, init.model.terms, { asOf, fixture })
+      siteDraw: fitSiteDraw(draw.lots, init.model.terms, { asOf, fixture })
     };
     const fields =
       record === undefined
@@ -611,7 +628,7 @@ export async function calibrate(input: CalInput, cal: CalProfile): Promise<CalOu
       construction: constructionWeightCheck(cohort, unobserved, asOf, cal),
       record: fields,
       ctx: { asOf, fixture },
-      siteDrawLots: { bought: lots.filter((l) => l.bought).length, admitted: lots.length }
+      siteDrawLots: draw.counts
     };
   }
 

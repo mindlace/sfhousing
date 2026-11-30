@@ -711,31 +711,91 @@ export const SITE_DRAW_MIN_LOTS = 30;
 
 export interface SiteDrawLot {
   id: ParcelId;
-  /** homes of the lot's largest option within its limit */
+  /** homes of the lot's affordable building under current law: its largest option within its limit */
   homes: number;
   features: Record<FeatureId, number>;
-  /** a lot of a record whose origin is 'call' */
+  /** a lot of a record whose origin is 'call' and that is not complete */
   bought: boolean;
 }
 
-/** The hostable lots whose largest in-limit option holds call.minHomes to call.maxHomes homes. */
+/** What the site draw read: the call records, their lots, the lots in the fit and the left out. */
+export interface SiteDrawCounts {
+  /** records whose origin is 'call' */
+  callRecords: number;
+  /** the distinct lots of those records */
+  callLots: number;
+  /** the lots in the fit, bought or not */
+  inFit: number;
+  /** the bought lots in the fit */
+  bought: number;
+  /** the call records' lots left out, by reason (each lot counted once, under its first reason) */
+  leftOut: { complete: number; notHostable: number; outsideSizes: number };
+}
+
+/**
+ * The site draw's lots, each held to the call's sizes: the free lots no call record names (not
+ * bought), and the lots of the call records not complete, whatever project stands on them
+ * (bought), each a lot the dataset marks as able to host a project. A complete record's lot is
+ * left out, as is a lot the dataset does not hold. Ordered by lot index.
+ */
 export function admittedLots(o: {
   ids: readonly ParcelId[];
-  hostable: readonly number[];
+  /** the lot's index by id, undefined when the dataset does not hold it */
+  index: (id: ParcelId) => number | undefined;
+  /** the dataset's mark of a lot that can host a project */
+  hostable: (i: number) => boolean;
+  /** the lots no project stands on today: the lots the start model is applied to */
+  free: readonly number[];
   features: (i: number) => Record<FeatureId, number>;
   largestHomes: (i: number) => number;
   records: AffordableRecord[];
   call: AffordableModel['call'];
-}): SiteDrawLot[] {
-  const bought = new Set(o.records.filter((r) => r.origin === 'call').flatMap((r) => r.lots));
-  const lots: SiteDrawLot[] = [];
-  for (const i of o.hostable) {
+}): { lots: SiteDrawLot[]; counts: SiteDrawCounts } {
+  const callRecords = o.records.filter((r) => r.origin === 'call');
+  const open = new Set(callRecords.filter((r) => r.status !== 'complete').flatMap((r) => r.lots));
+  const named = new Set(callRecords.flatMap((r) => r.lots));
+  const fits = (i: number) => {
     const homes = o.largestHomes(i);
-    if (homes < o.call.minHomes || homes > o.call.maxHomes) continue;
-    const id = o.ids[i];
-    lots.push({ id, homes, features: o.features(i), bought: bought.has(id) });
+    return homes >= o.call.minHomes && homes <= o.call.maxHomes ? homes : null;
+  };
+  const leftOut = { complete: 0, notHostable: 0, outsideSizes: 0 };
+  const picked: { i: number; homes: number; bought: boolean }[] = [];
+  for (const id of named) {
+    if (!open.has(id)) {
+      leftOut.complete++;
+      continue;
+    }
+    const i = o.index(id);
+    if (i === undefined || !o.hostable(i)) {
+      leftOut.notHostable++;
+      continue;
+    }
+    const homes = fits(i);
+    if (homes === null) leftOut.outsideSizes++;
+    else picked.push({ i, homes, bought: true });
   }
-  return lots;
+  for (const i of o.free) {
+    if (named.has(o.ids[i]) || !o.hostable(i)) continue;
+    const homes = fits(i);
+    if (homes !== null) picked.push({ i, homes, bought: false });
+  }
+  picked.sort((x, y) => x.i - y.i);
+  const lots = picked.map(({ i, homes, bought }) => ({
+    id: o.ids[i],
+    homes,
+    features: o.features(i),
+    bought
+  }));
+  return {
+    lots,
+    counts: {
+      callRecords: callRecords.length,
+      callLots: named.size,
+      inFit: lots.length,
+      bought: picked.filter((p) => p.bought).length,
+      leftOut
+    }
+  };
 }
 
 /** Null under 30 bought lots; else the logit's terms over the start model's bins, the constant not kept. */
@@ -765,12 +825,15 @@ export function fitSiteDraw(
   const provenance: Provenance = {
     tier: 0,
     label:
-      "City calls: the lots they bought among the lots a call admits, on the start model's terms",
+      "City calls: the lots they bought beside the free lots a call admits, on the start model's terms",
     sources: MOHCD_SOURCES,
     method:
-      `ridge logit (lambda ${lambda}) of a bought lot over the ${lots.length} admitted lots ` +
-      `(hostable lots whose largest option within the limit holds the call's homes), on the start ` +
-      `model's ${startTerms.length} terms and bins; the constant not kept; n the bought lots`,
+      `ridge logit (lambda ${lambda}) of a bought lot over the ${lots.length} lots in the fit: ` +
+      `the lots of the call records not complete, whatever project stands on them (bought), and ` +
+      `the free lots no project stands on (not bought), each hostable and with its largest option ` +
+      `within the limit, after the FZP cap, holding the call's homes; on the start model's ` +
+      `${startTerms.length} terms and bins, with today's features of each lot (the features of ` +
+      `the day a site was bought are not in the dataset); the constant not kept; n the bought lots`,
     n: bought
   };
   return {
@@ -809,8 +872,8 @@ export interface AffordableFitReportInput {
   construction: ConstructionWeightCheck | undefined;
   record: FundingRecordFields | undefined;
   ctx: { asOf: Day; fixture: boolean };
-  /** the lots the site draw read (`admittedLots`): its bought and admitted counts; absent, not printed */
-  siteDrawLots?: { bought: number; admitted: number };
+  /** what the site draw read (`admittedLots`' counts); absent, not printed */
+  siteDrawLots?: SiteDrawCounts;
 }
 
 /** The recorded days of MOHCD's reports that match a stage, where a pair does. */
@@ -931,22 +994,28 @@ function perHomeLine(
   return `- ${name}: $${num(Math.round(v.dollars))} per home, ${tierText(v.provenance, fixture)}, ${num(v.provenance.n)} records, ${windowText(v.provenance)}`;
 }
 
-/** The site draw's line: with a draw, its tier, count and terms; with none, an even draw at tier 4. */
+/** The site draw's lines: with a draw, its tier, counts and terms; with none, an even draw at tier 4. */
 function siteDrawLines(x: AffordableFitReportInput): string[] {
   const c = x.siteDrawLots;
   if (c === undefined) return [];
   const f = x.ctx.fixture;
   const d = x.model.siteDraw;
+  const counts =
+    `  - ${c.callRecords} call records on ${c.callLots} lots; ${c.inFit} lots in the fit; bought ` +
+    `lots left out: ${c.leftOut.complete} complete, ${c.leftOut.notHostable} not hostable, ` +
+    `${c.leftOut.outsideSizes} outside the call's sizes`;
   if (d === null) {
     return [
-      `- site draw: an even draw, ${tierText({ tier: 4 }, f)}, ${c.bought} bought lots of ${c.admitted} admitted, ` +
-        `under ${SITE_DRAW_MIN_LOTS}`
+      `- site draw: an even draw, ${tierText({ tier: 4 }, f)}, ${c.bought} bought lots in the fit, ` +
+        `under ${SITE_DRAW_MIN_LOTS}`,
+      counts
     ];
   }
   const terms = d.terms.map((t) => `${t.feature} ${t.coef.map((k) => num(k)).join(', ')}`);
   return [
-    `- site draw: ${tierText(d.provenance, f)}, ${c.bought} bought lots of ${c.admitted} admitted; ` +
-      `terms by bin: ${terms.join('; ')}`
+    `- site draw: ${tierText(d.provenance, f)}, ${c.bought} bought lots in the fit; terms by bin: ` +
+      terms.join('; '),
+    counts
   ];
 }
 

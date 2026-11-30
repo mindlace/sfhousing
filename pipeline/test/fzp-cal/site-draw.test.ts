@@ -42,22 +42,38 @@ const provenance: Provenance = {
 const call = { minHomes: 20, maxHomes: 200, provenance };
 const live = { asOf: AS_OF, fixture: false };
 
-/** A lot table of one hostable lot per entry, L1, L2, …, each lot's largest in-limit option the given homes. */
-function lotTable(homes: number[]) {
+/**
+ * A lot table of one lot per entry, L1, L2, …, each lot's largest in-limit option the given homes:
+ * every lot hostable and free unless `notHostable` or `inFlight` names its index.
+ */
+function lotTable(homes: number[], o: { notHostable?: number[]; inFlight?: number[] } = {}) {
+  const ids = homes.map((_, i) => `L${i + 1}`);
   return {
-    ids: homes.map((_, i) => `L${i + 1}`),
-    hostable: homes.map((_, i) => i),
+    ids,
+    index: (id: string) => {
+      const i = ids.indexOf(id);
+      return i < 0 ? undefined : i;
+    },
+    hostable: (i: number) => !(o.notHostable ?? []).includes(i),
+    free: homes
+      .map((_, i) => i)
+      .filter((i) => !(o.notHostable ?? []).includes(i) && !(o.inFlight ?? []).includes(i)),
     features: (i: number) =>
       ({ potentialRatio: i, lotAreaM2: 100 * i }) as Record<FeatureId, number>,
     largestHomes: (i: number) => homes[i]
   };
 }
 
-/** One record of origin call on the given lots, and one of origin site on L2. */
+/** A record of origin call on the given lots, at the given status. */
+function callRecord(lots: string[], status: AffordableRecord['status']): AffordableRecord {
+  return { ...miniAffordableRecords()[0], origin: 'call', status, lots };
+}
+
+/** One record of origin call, not complete, on the given lots, and one of origin site on L2. */
 function callRecords(lots: string[]): AffordableRecord[] {
   const [a, b] = miniAffordableRecords();
   return [
-    { ...a, origin: 'call', lots },
+    { ...a, origin: 'call', status: 'construction', lots },
     { ...b, origin: 'site', lots: ['L2'] }
   ];
 }
@@ -81,35 +97,131 @@ function drawLots(bought: number, admitted: number): SiteDrawLot[] {
 }
 
 describe('admittedLots', () => {
-  it("admits a lot by its largest in-limit option, within the call's homes", () => {
-    const lots = admittedLots({ ...lotTable([10, 60, 120, 300]), records: [], call });
-    expect(lots.map((l) => l.homes)).toEqual([60, 120]);
-    expect(lots.map((l) => l.id)).toEqual(['L2', 'L3']);
+  it("admits a free lot by its largest in-limit option, within the call's homes, as not bought", () => {
+    const { lots, counts } = admittedLots({ ...lotTable([10, 60, 120, 300]), records: [], call });
+    expect(lots.map((l) => [l.id, l.homes, l.bought])).toEqual([
+      ['L2', 60, false],
+      ['L3', 120, false]
+    ]);
+    expect(counts).toEqual({
+      callRecords: 0,
+      callLots: 0,
+      inFit: 2,
+      bought: 0,
+      leftOut: { complete: 0, notHostable: 0, outsideSizes: 0 }
+    });
   });
 
-  it('marks the lots of call records as bought', () => {
-    const lots = admittedLots({ ...lotTable([60, 60]), records: callRecords(['L1']), call });
-    expect(lots.filter((l) => l.bought).map((l) => l.id)).toEqual(['L1']);
+  it("marks the lots of call records not complete as bought, and a site record's lot not", () => {
+    const { lots } = admittedLots({ ...lotTable([60, 60]), records: callRecords(['L1']), call });
+    expect(lots.map((l) => [l.id, l.bought])).toEqual([
+      ['L1', true],
+      ['L2', false]
+    ]);
   });
 
-  it('reads only the hostable lots', () => {
-    const t = { ...lotTable([60, 60, 60]), hostable: [0, 2] };
-    expect(admittedLots({ ...t, records: [], call }).map((l) => l.id)).toEqual(['L1', 'L3']);
+  it('takes a call lot an in-flight project stands on into the fit as bought', () => {
+    const t = lotTable([60, 60], { inFlight: [0] });
+    const { lots, counts } = admittedLots({
+      ...t,
+      records: [callRecord(['L1'], 'preConstruction')],
+      call
+    });
+    expect(lots.map((l) => [l.id, l.bought])).toEqual([
+      ['L1', true],
+      ['L2', false]
+    ]);
+    expect(counts.bought).toBe(1);
+  });
+
+  it("leaves out a complete record's lot, under complete, even when it is free", () => {
+    const { lots, counts } = admittedLots({
+      ...lotTable([60, 60]),
+      records: [callRecord(['L1'], 'complete')],
+      call
+    });
+    expect(lots.map((l) => l.id)).toEqual(['L2']);
+    expect(counts.leftOut).toEqual({ complete: 1, notHostable: 0, outsideSizes: 0 });
+    expect(counts.bought).toBe(0);
+  });
+
+  it('leaves out a call lot that cannot host a project, or that the dataset lacks, under not hostable', () => {
+    const t = lotTable([60, 60], { notHostable: [0] });
+    const { lots, counts } = admittedLots({
+      ...t,
+      records: [callRecord(['L1', 'NOPE'], 'construction')],
+      call
+    });
+    expect(lots.map((l) => l.id)).toEqual(['L2']);
+    expect(counts.leftOut).toEqual({ complete: 0, notHostable: 2, outsideSizes: 0 });
+  });
+
+  it("leaves out a call lot whose largest option is outside the call's sizes", () => {
+    const { lots, counts } = admittedLots({
+      ...lotTable([300, 60, 10]),
+      records: [callRecord(['L1', 'L3'], 'construction')],
+      call
+    });
+    expect(lots.map((l) => [l.id, l.bought])).toEqual([['L2', false]]);
+    expect(counts.leftOut).toEqual({ complete: 0, notHostable: 0, outsideSizes: 2 });
+  });
+
+  it('counts the call records, their lots and the lots in the fit', () => {
+    const { counts } = admittedLots({
+      ...lotTable([60, 60, 60, 60]),
+      records: [callRecord(['L1', 'L2'], 'construction'), callRecord(['L2', 'L3'], 'complete')],
+      call
+    });
+    // L2 is on a record not complete, so it is bought; L3 only on a complete one.
+    expect(counts).toEqual({
+      callRecords: 2,
+      callLots: 3,
+      inFit: 3,
+      bought: 2,
+      leftOut: { complete: 1, notHostable: 0, outsideSizes: 0 }
+    });
   });
 });
 
 describe('largestHomes', () => {
+  // Lot 0: options of 2, 4 and 8 stories with 30, 25 and 90 homes; lot 1: none.
+  const t = {
+    offset: Uint32Array.from([0, 3, 3]),
+    stories: Uint8Array.from([2, 4, 8]),
+    homes: Uint16Array.from([30, 25, 90])
+  } as unknown as OptionTable;
+
   it("takes the most homes among the lot's options within its stories", () => {
-    // Lot 0: options of 2, 4 and 8 stories with 30, 25 and 90 homes; lot 1: none.
-    const t = {
-      offset: Uint32Array.from([0, 3, 3]),
-      stories: Uint8Array.from([2, 4, 8]),
-      homes: Uint16Array.from([30, 25, 90])
-    } as unknown as OptionTable;
-    expect(largestHomes(t, 0, 4)).toBe(30);
-    expect(largestHomes(t, 0, 8)).toBe(90);
-    expect(largestHomes(t, 0, 1)).toBe(0);
-    expect(largestHomes(t, 1, 8)).toBe(0);
+    expect(largestHomes(t, 0, 4, null, 0)).toBe(30);
+    expect(largestHomes(t, 0, 8, null, 0)).toBe(90);
+    expect(largestHomes(t, 0, 1, null, 0)).toBe(0);
+    expect(largestHomes(t, 1, 8, null, 0)).toBe(0);
+  });
+
+  it('applies the FZP cap and the existing homes, as the engine admits a lot', () => {
+    expect(largestHomes(t, 0, 8, 40, 0)).toBe(40);
+    // A cap at or under the existing homes allows no building.
+    expect(largestHomes(t, 0, 8, 40, 40)).toBe(0);
+  });
+
+  it('the cap changes which lots a call admits', () => {
+    // Three copies of lot 0, at 8 stories: uncapped, capped at 40, capped under its existing homes.
+    const caps: [number | null, number][] = [
+      [null, 0],
+      [40, 0],
+      [40, 45]
+    ];
+    const { lots: admitted } = admittedLots({
+      ids: ['A', 'B', 'C'],
+      index: () => undefined,
+      hostable: () => true,
+      free: [0, 1, 2],
+      features: () => ({}) as Record<FeatureId, number>,
+      largestHomes: (i) => largestHomes(t, 0, 8, caps[i][0], caps[i][1]),
+      records: [],
+      call: { minHomes: 20, maxHomes: 60, provenance }
+    });
+    expect(admitted.map((l) => [l.id, l.homes])).toEqual([['B', 40]]);
   });
 });
 
@@ -129,7 +241,8 @@ describe('fitSiteDraw', () => {
     expect(d.terms.flatMap((x) => x.coef).every(Number.isFinite)).toBe(true);
     expect(d.provenance.n).toBe(30);
     expect(d.provenance.tier).toBe(0);
-    expect(d.provenance.method).toContain('200 admitted');
+    expect(d.provenance.method).toContain('200 lots in the fit');
+    expect(d.provenance.method).toContain("today's features");
   });
 
   it('is tier 4 and Fixture on a fixture build', () => {
@@ -201,6 +314,13 @@ beforeAll(() => {
   };
 });
 
+/** The wiring records with record 1 at 10 homes on lot 3512011, so a call admits mini lots. */
+function admittingRecords(): AffordableRecord[] {
+  return wiringRecords().map((r) =>
+    r.id === 'AFF:F-1' ? { ...r, homes: 10, lots: ['3512011'] } : r
+  );
+}
+
 describe('calibrate and the site draw', () => {
   it('calibrate sets the draw on the model, and the report says "an even draw", tier 4, with the count', async () => {
     const out = await calibrate(withAffordable, FIXTURE_CAL);
@@ -221,11 +341,37 @@ describe('calibrate and the site draw', () => {
     const [lots, terms, ctx] = draw.mock.calls[0];
     expect(terms).toBe(out.calibration.initiation.terms);
     expect(ctx).toEqual({ asOf: AS_OF, fixture: true });
-    // The mini table's largest in-limit option holds 52 homes, under the call's 60: none admitted.
+    // No mini lot's affordable building holds the call's 60 homes or more: none admitted.
     expect(lots).toEqual([]);
     const set = out.calibration.affordable!.siteDraw!;
     expect(set.terms.map((t) => t.feature)).toEqual(terms.map((t) => t.feature));
     expect(set.terms.every((t) => t.coef.every((c) => c === 0.5))).toBe(true);
-    expect(out.reportMd).toMatch(/site draw: tier 4 \(Fixture\), \d+ bought lots of \d+ admitted/);
+    expect(out.reportMd).toMatch(
+      /site draw: tier 4 \(Fixture\), \d+ bought lots in the fit; terms/
+    );
+  });
+
+  it('admits the mini lots whose capped building holds the call, and marks the called lot bought', async () => {
+    const draw = vi.mocked(fitSiteDraw);
+    draw.mockClear();
+    vi.mocked(buildAffordableRecords).mockImplementationOnce(() => ({
+      records: admittingRecords(),
+      report: EMPTY_REPORT
+    }));
+    const out = await calibrate(withAffordable, FIXTURE_CAL);
+    const [lots] = draw.mock.calls[0];
+    const call = out.calibration.affordable!.call;
+    expect(call.minHomes).toBe(10);
+    expect(lots.length).toBeGreaterThan(1);
+    expect(lots.every((l) => l.homes >= call.minHomes && l.homes <= call.maxHomes)).toBe(true);
+    expect(lots.filter((l) => l.bought).map((l) => l.id)).toEqual(['3512011']);
+    expect(out.calibration.affordable!.siteDraw).toBeNull();
+    const callRecs = admittingRecords().filter((r) => r.origin === 'call');
+    const callLots = new Set(callRecs.flatMap((r) => r.lots)).size;
+    expect(out.reportMd).toContain(
+      'site draw: an even draw, tier 4 (Fixture), 1 bought lots in the fit, under 30\n' +
+        `  - ${callRecs.length} call records on ${callLots} lots; ${lots.length} lots in the fit; ` +
+        `bought lots left out: `
+    );
   });
 });
