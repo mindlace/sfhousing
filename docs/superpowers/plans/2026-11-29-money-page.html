@@ -577,9 +577,9 @@ npx vitest --run --project client src/lib/fzp/MoneyResults.svelte.spec.ts src/li
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li>Consumes: S1's <code>ProjectCard.funding: { programmes; backing: 'city' | 'own'; standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded'; lost: number; steps } | null</code>.</li>
+      <li>Consumes: S1's <code>ProjectCard.funding: { programmes; backing: 'city' | 'own'; standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded' | 'building'; lost: number; steps } | null</code>.</li>
       <li>Produces:
-        <pre><code data-lang="ts">export type CardStanding = 'site' | 'ready' | 'committed' | 'applied' | 'awarded';
+        <pre><code data-lang="ts">export type CardStanding = 'site' | 'ready' | 'committed' | 'applied' | 'awarded' | 'building';
 export type CardFunding = {
   kind: 'market' | 'affordable'; programmes: string[];
   backing: 'city' | 'own'; standing: CardStanding; lost: number;
@@ -587,7 +587,7 @@ export type CardFunding = {
 export function cardFunding(card: ProjectCard): CardFunding | null;
 export const BACKING_TEXT: Record&lt;'city' | 'own', string&gt; = { city: 'City-backed', own: "Sponsor's own" };
 export function standingText(standing: CardStanding, lost: number): string;
-//  'Site held' | 'Ready to apply' | 'City money committed' | `Applied, lost ${lost}` | 'Awarded'
+//  'Site held' | 'Ready to apply' | 'City money committed' | `Applied, lost ${lost}` | 'Awarded' | 'Funded earlier'
 /** Backing, the names (left out when none), the standing, joined by ' · '. */
 export function fundingLine(c: CardFunding, names: string[]): string;
 // funding-view.ts fundingName: names are the programmes' labels, distinct, in order</code></pre>
@@ -599,7 +599,7 @@ export function fundingLine(c: CardFunding, names: string[]): string;
         <pre><code data-lang="ts">// card.spec.ts
 it.each([
   ['site', 0, 'Site held'], ['ready', 0, 'Ready to apply'],
-  ['committed', 0, 'City money committed'], ['applied', 2, 'Applied, lost 2'], ['awarded', 1, 'Awarded']
+  ['committed', 0, 'City money committed'], ['applied', 2, 'Applied, lost 2'], ['awarded', 1, 'Awarded'], ['building', 0, 'Funded earlier']
 ])('standing %s reads "%s"', ...);
 it('both backings: "City-backed · Federal tax credits · Awarded" and "Sponsor\'s own · Federal tax credits · Ready to apply"', ...);
 it('with no programme the middle part is left out: "City-backed · Site held"', ...);
