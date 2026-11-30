@@ -442,6 +442,66 @@ describe('buildAffordableRecords', () => {
     ]);
   });
 
+  it('merges a workbook award with the awarded round, never the lost one of that year', () => {
+    const { records } = build({
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2022-810', parcel: '1234-001', address: '9 Elm St' })
+      ),
+      mohcdReports: mohcdFile([
+        entry({
+          project: 'Elm',
+          address: '9 Elm Street',
+          procurement: '2018 RFQ',
+          applications: [
+            bond({ year: 2022, stateRound: 1, outcome: 'notAwarded', day: '2022-03-01' }),
+            bond({ year: 2022, stateRound: 2, day: '2022-08-10' })
+          ]
+        })
+      ])
+    });
+    const apps = byId(records, 'AFF:CA-2022-810').applications;
+    expect(apps).toHaveLength(2);
+    expect(apps).toContainEqual({
+      programme: 'federal-tax-credits',
+      round: 'federal-tax-credits-2022-r1',
+      outcome: 'notAwarded',
+      dollars: null,
+      day: day('2022-03-01')
+    });
+    expect(apps).toContainEqual({
+      programme: 'federal-tax-credits',
+      round: 'federal-tax-credits-2022-r2',
+      outcome: 'awarded',
+      dollars: null,
+      day: day('2022-08-10')
+    });
+  });
+
+  it('matches two workbook awards of one record and year each to its own entry', () => {
+    const { records } = build({
+      stateWorkbook: workbook(
+        wb({ application: 'CA-2022-811', parcel: '1234-001', address: '9 Elm St' }),
+        wb({ application: 'CA-2022-812', parcel: '1234-001' })
+      ),
+      mohcdReports: mohcdFile([
+        entry({
+          project: 'Elm',
+          address: '9 Elm Street',
+          procurement: '2018 RFQ',
+          applications: [
+            bond({ year: 2022, stateRound: 1, day: '2022-03-01' }),
+            bond({ year: 2022, stateRound: 2, day: '2022-08-10' })
+          ]
+        })
+      ])
+    });
+    const apps = byId(records, 'AFF:CA-2022-811').applications;
+    expect(apps.map((a) => [a.round, a.outcome, a.day]).sort()).toEqual([
+      ['federal-tax-credits-2022-r1', 'awarded', day('2022-03-01')],
+      ['federal-tax-credits-2022-r2', 'awarded', day('2022-08-10')]
+    ]);
+  });
+
   it('keeps the staff round over a MOHCD r0 for one State number', () => {
     const { records } = build({
       stateWorkbook: workbook(

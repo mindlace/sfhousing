@@ -89,34 +89,48 @@ interface Draft {
   staff: StaffReportEntry[];
 }
 
-type Sourced = SourcedApplication & { year: number; rank: number };
+type Sourced = SourcedApplication & { year: number; rank: number; claimed?: boolean };
 
 const roundNumbered = (round: string): boolean => round !== '' && !/-r0$/.test(round);
 
 /**
- * The record's staff and MOHCD applications of `programme` that are workbook application `w`: the
- * same State number, else no number and the same year. They take w's number and one round, the
- * round a source numbers (staff first), else the first. Two numbered rounds that differ fail.
+ * The record's staff and MOHCD applications of `programme` that are workbook application `w`:
+ * those carrying its State number, and of the unclaimed, unnumbered ones of its year whose outcome
+ * is awarded or unknown (a lost round is never the award), one round's worth. That round is the
+ * numbered round its State number already names, else the first numbered round of the year; the
+ * entries with no round number of that year join it when the year holds at most one numbered round.
+ * Each entry is claimed once; claimed entries take w's number and the one round. Two numbered
+ * rounds under one State number fail.
  */
 function claim(others: Sourced[], programme: string, w: WorkbookApp, record: string): Sourced[] {
-  const matches = others
-    .filter(
-      (o) =>
-        o.programme === programme &&
-        (o.application === w.number || (!o.application && o.year === w.year))
-    )
-    .sort((a, b) => a.rank - b.rank);
-  if (matches.length === 0) return [];
-  const rounds = new Set(matches.map((m) => m.round).filter(roundNumbered));
-  if (rounds.size > 1) {
+  const byNumber = others.filter((o) => o.programme === programme && o.application === w.number);
+  const numbered = new Set(byNumber.map((m) => m.round).filter(roundNumbered));
+  if (numbered.size > 1) {
     throw new BuildError(
-      `${record}: ${w.printed} (${programme}) is printed in rounds ${[...rounds].join(' and ')}`
+      `${record}: ${w.printed} (${programme}) is printed in rounds ${[...numbered].join(' and ')}`
     );
   }
-  const round = [...rounds][0] ?? matches[0].round;
+  const ofYear = others.filter(
+    (o) =>
+      o.programme === programme &&
+      !o.claimed &&
+      !o.application &&
+      o.year === w.year &&
+      o.outcome !== 'notAwarded'
+  );
+  const yearRounds = [...new Set(ofYear.map((o) => o.round).filter(roundNumbered))].sort();
+  const round = [...numbered][0] ?? yearRounds[0] ?? null;
+  const taken = ofYear.filter(
+    (o) =>
+      (round !== null && o.round === round) || (!roundNumbered(o.round) && yearRounds.length <= 1)
+  );
+  const matches = [...byNumber, ...taken].sort((a, b) => a.rank - b.rank);
+  if (matches.length === 0) return [];
+  const merged = round ?? matches[0].round;
   for (const m of matches) {
-    m.round = round;
+    m.round = merged;
     m.application = w.number;
+    m.claimed = true;
   }
   return matches;
 }
@@ -665,7 +679,7 @@ function fillRecord(
   }
   // The workbook's State credit award decides its dollars; elsewhere staff, then MOHCD, lead.
   const sourced: SourcedApplication[] = [...credits, ...others, ...fromWorkbook].map(
-    ({ year: _year, rank: _rank, ...a }) => a
+    ({ year: _year, rank: _rank, claimed: _claimed, ...a }) => a
   );
   const merged = mergeRecordApplications(sourced);
   quality.push(...merged.notes);
