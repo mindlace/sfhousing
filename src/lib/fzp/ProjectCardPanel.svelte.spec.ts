@@ -572,7 +572,7 @@ describe('funded by (funding-ui 4.13)', () => {
     });
     await expect
       .element(line())
-      .toHaveTextContent('Funded by: the City, the state and federal tax credits · fully funded');
+      .toHaveTextContent('Funded by: the City, the state and federal tax credits');
     // After the "Allowed by" line.
     const allowed = page.getByTestId('card-allowed-by').element();
     expect(allowed.compareDocumentPosition(line().element())).toBe(
@@ -584,7 +584,7 @@ describe('funded by (funding-ui 4.13)', () => {
     await page.viewport(1280, 800);
     const f = policyWith({ programmes: [grant('u-prog-1', 'city-gf')] }).funding;
     await setup(project(FUNDED_PARTLY), { ...during, fundedBy: fundedBy(FUNDED_PARTLY, f) });
-    await expect.element(line()).toHaveTextContent('Funded by: the City · partly funded');
+    await expect.element(line()).toHaveTextContent('Funded by: the City');
   });
 
   it('and 2 more', async () => {
@@ -600,30 +600,30 @@ describe('funded by (funding-ui 4.13)', () => {
     const card: ProjectCard = {
       ...FUNDED_AFFORDABLE,
       funding: {
-        programmes: ['u-prog-1', 'u-prog-2', 'city-tax-grant', 'u-prog-3', 'state-grant'],
-        certain: true
+        ...FUNDED_AFFORDABLE.funding!,
+        programmes: ['u-prog-1', 'u-prog-2', 'city-tax-grant', 'u-prog-3', 'state-grant']
       }
     };
     await setup(project(card), { ...during, fundedBy: fundedBy(card, f) });
     await expect
       .element(line())
-      .toHaveTextContent('Funded by: Bond A, Bond B, the City and 2 more · fully funded');
+      .toHaveTextContent('Funded by: Bond A, Bond B, the City and 2 more');
   });
 
-  it('fully funded and partly funded', async () => {
+  it('the line ends at the names', async () => {
     await page.viewport(1280, 800);
     const partly: ProjectCard = {
       ...FUNDED_AFFORDABLE,
-      funding: { programmes: ['state-grant'], certain: false }
+      funding: { ...FUNDED_AFFORDABLE.funding!, programmes: ['state-grant'] }
     };
     const first = await setup(project(partly), { ...during, fundedBy: fundedBy(partly) });
-    await expect.element(line()).toHaveTextContent('Funded by: the state · partly funded');
+    await expect.element(line()).toHaveTextContent(/^Funded by: the state$/);
     first.view.unmount();
     await setup(project(FUNDED_AFFORDABLE), {
       ...during,
       fundedBy: fundedBy(FUNDED_AFFORDABLE)
     });
-    await expect.element(line()).toHaveTextContent(/· fully funded$/);
+    await expect.element(line()).toHaveTextContent(/federal tax credits$/);
   });
 
   it('100% affordable homes.', async () => {
@@ -649,7 +649,7 @@ describe('funded by (funding-ui 4.13)', () => {
     await page.viewport(1280, 800);
     // A pipeline card is taken as funded already, whatever the caller passes.
     const first = await setup(project(REAL_ACTUAL), {
-      fundedBy: 'Funded by: the City · fully funded'
+      fundedBy: 'Funded by: the City'
     });
     await expect.element(page.getByTestId('card-badge')).toBeVisible();
     expect(document.querySelector('[data-testid="card-funded-by"]')).toBeNull();

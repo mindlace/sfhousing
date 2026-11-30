@@ -1205,6 +1205,6 @@ export function fundingName(
       const name = base !== undefined ? GROUP_OWNER[groupOf(base.kind)] : added.get(g.pool)?.label;
       if (name !== undefined && !names.includes(name)) names.push(name);
     }
-    return fundingLine(names, c.certain);
+    return fundingLine(names);
   };
 }

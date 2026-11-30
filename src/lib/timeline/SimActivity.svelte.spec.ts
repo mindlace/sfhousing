@@ -119,7 +119,7 @@ describe('SimActivity', () => {
           ...TOTALS,
           affordable: null,
           effect: 24,
-          cost: { spent: 2.5e6, perAddedHome: null }
+          cost: { spent: 2.5e6, perFundedHome: null }
         }
       })
     );
@@ -129,18 +129,18 @@ describe('SimActivity', () => {
       ['Stopped', '12'],
       ['From your policy', '+24'],
       ['All public money spent', formatDollars(2.5e6)],
-      ['Per added home', 'no homes added yet']
+      ['Per funded home', 'no funded homes finished yet']
     ]);
     await r.rerender(
       props({
         atToday: false,
-        totals: { ...TOTALS, effect: -4, cost: { spent: 1e6, perAddedHome: 410_000 } }
+        totals: { ...TOTALS, effect: -4, cost: { spent: 1e6, perFundedHome: 410_000 } }
       })
     );
     expect(pairs().slice(4)).toEqual([
       ['From your policy', '−4'],
       ['All public money spent', formatDollars(1e6)],
-      ['Per added home', formatDollars(410_000)]
+      ['Per funded home', formatDollars(410_000)]
     ]);
     // Not filled yet: calculating, no list.
     await r.rerender(props({ atToday: false, totals: null }));
@@ -296,7 +296,7 @@ describe('SimActivity', () => {
     // The phone's sheet at 375, padded 12 px a side.
     const box = document.body.appendChild(document.createElement('div'));
     box.style.width = '351px';
-    const totals = { ...TOTALS, effect: 24, cost: { spent: 2.5e6, perAddedHome: 410_000 } };
+    const totals = { ...TOTALS, effect: 24, cost: { spent: 2.5e6, perFundedHome: 410_000 } };
     const r = await render(SimActivity, {
       target: box,
       props: props({ atToday: false, totals, events: EVENTS })
@@ -329,7 +329,7 @@ describe('SimActivity', () => {
     // The column at 1280 is 512 px wide, padded 12 px a side.
     const box = document.body.appendChild(document.createElement('div'));
     box.style.width = '488px';
-    const totals = { ...TOTALS, effect: 24, cost: { spent: 2.5e6, perAddedHome: 410_000 } };
+    const totals = { ...TOTALS, effect: 24, cost: { spent: 2.5e6, perFundedHome: 410_000 } };
     const r = await render(SimActivity, {
       target: box,
       props: props({ atToday: false, totals, events: EVENTS })
@@ -367,7 +367,7 @@ describe('SimActivity', () => {
       'Affordable',
       'From your policy',
       'All public money spent',
-      'Per added home'
+      'Per funded home'
     ]);
     await r.unmount();
     box.remove();

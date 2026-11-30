@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
   import { formatCount, formatPercent } from '$lib/scoreboard/format';
-  import { DISPLACEMENT_RANGE, MARKET_TERMS } from '$lib/sim/finance';
+  import { MARKET_TERMS } from '$lib/sim/finance';
   import { MONEY_SOURCES, TIER_SOURCES, tierBaselineLabel } from '$lib/sim/world/score/finance';
   import type { TimelineScore } from '$lib/sim/protocol';
   import SourceList from '$lib/sim-page/SourceList.svelte';
@@ -21,10 +21,7 @@
     allLine,
     bySourceColumns,
     cityLine,
-    closedPools,
-    displacementLine,
     fundedLine,
-    lapsedLine,
     limitLines,
     lostGrantsLine,
     moneyAt,
@@ -62,8 +59,6 @@
   const owed = $derived(money ? owedLines(money, i) : []);
   const limits = $derived(money ? limitLines(money.limits) : []);
   const city = $derived(m ? cityLine(m) : null);
-  const lapsed = $derived(m ? lapsedLine(m) : null);
-  const closed = $derived(money ? closedPools(money, at) : []);
 
   const tiers = $derived(score.tiers ?? null);
   const t = $derived(tiers ? tiersAt(tiers, i) : null);
@@ -86,9 +81,6 @@
       <p class="mt-1 tabular-nums" data-testid="fzp-money-city">{city}</p>
     {/if}
     <p class="tabular-nums" data-testid="fzp-money-all">{allLine(m, money.publicSpent[i])}</p>
-    {#each closed as c (c.id)}
-      <p class="tabular-nums" data-testid="fzp-money-closed">{c.line}</p>
-    {/each}
     <button
       type="button"
       class="mt-1 {button}"
@@ -123,9 +115,6 @@
           {/each}
         </tbody>
       </table>
-      {#if lapsed}
-        <p class="tabular-nums" data-testid="fzp-money-lapsed">{lapsed}</p>
-      {/if}
       {#if lostLine}
         <div data-testid="fzp-money-lost">
           <p>{lostLine}</p>
@@ -138,16 +127,10 @@
       {/if}
       <p data-testid="fzp-money-funded">{fundedLine(m)}</p>
       <p class={muted}>
-        Per added home counts the money spent so far, including on homes still being built, against
-        the homes funded projects have finished, less the private homes they took the place of. It
-        is high early in the forecast and falls as projects finish.
+        Per funded home counts the money spent so far, including on homes still being built, against
+        the homes funded projects have finished. It is high early in the forecast and falls as
+        projects finish.
       </p>
-      <div data-testid="fzp-money-displaced">
-        <p>{displacementLine(money, i)}</p>
-        <div class={muted}>
-          <SourceList items={plainSources([DISPLACEMENT_RANGE.provenance])} />
-        </div>
-      </div>
       {#each owed as line, k (k)}
         <p data-testid="fzp-money-owed">{line}</p>
       {/each}
