@@ -61,6 +61,11 @@ export interface ListSource {
    * withdrawn or with nothing to review is in no count. The report names each.
    */
   turnedDown?: { page: string; rows: TurnedDown[] };
+  /**
+   * A status under which the list prints applications it cannot divide, counted: each row whose
+   * cell in `column` matches asked for an amount and is counted, and the report says why.
+   */
+  undivided?: { column: string; match: RegExp; why: string }[];
   /** ISO days, read at the State's page. */
   applicationsDue: string | null;
   awarded: string;
@@ -103,6 +108,8 @@ export interface ByHandRound {
   page: string;
   /** The printed rows its counts leave out, each with its reason and page. */
   leftOut?: { name: string; reason: NoApplication; page: string }[];
+  /** The rows the list prints; with `leftOut`, the count entered must be this less those. */
+  printed?: number;
 }
 
 type Read = (path: string) => Uint8Array | string;
@@ -302,7 +309,7 @@ function readRound(src: ListSource, read: Read): { round: RoundRecord; notes: st
   const end = src.rowsUntil
     ? t.rows.findIndex((r) => src.rowsUntil!.test(clean(r[endCol] ?? null)))
     : -1;
-  const applicants = (end < 0 ? t.rows : t.rows.slice(0, end))
+  let applicants = (end < 0 ? t.rows : t.rows.slice(0, end))
     .map((r, i) => ({
       number: at.application === null ? null : numberOf(r[at.application] ?? null, form, t, i),
       name: clean(r[at.name] ?? null),
@@ -313,17 +320,20 @@ function readRound(src: ListSource, read: Read): { round: RoundRecord; notes: st
       at: i
     }))
     .filter((a) => (at.application === null ? a.name !== '' : a.number !== null))
-    .filter((a) => a.number === null || !supplemental.has(a.number))
-    .filter((a) => {
-      for (const l of leftAt) {
-        const cell = clean(a.row[l.at] ?? null);
-        if (!l.match.test(cell)) continue;
-        notes.push(`left out: ${src.round} ${a.name}, ${l.reason} (${l.column} "${cell}")`);
-        return false;
-      }
-      return true;
-    });
-  const numbers = new Set(applicants.map((a) => a.number));
+    .filter((a) => a.number === null || !supplemental.has(a.number));
+  const listed = applicants;
+  const leftRows: { a: (typeof listed)[number]; reason: NoApplication }[] = [];
+  applicants = listed.filter((a) => {
+    for (const l of leftAt) {
+      const cell = clean(a.row[l.at] ?? null);
+      if (!l.match.test(cell)) continue;
+      notes.push(`left out: ${src.round} ${a.name}, ${l.reason} (${l.column} "${cell}")`);
+      leftRows.push({ a, reason: l.reason });
+      return false;
+    }
+    return true;
+  });
+  const numbers = new Set(listed.map((a) => a.number));
 
   let awarded: ((a: (typeof applicants)[number]) => boolean) | null = null;
   let awards = 0;
@@ -334,7 +344,9 @@ function readRound(src: ListSource, read: Read): { round: RoundRecord; notes: st
     awards = applicants.filter(awarded).length;
   } else if (award && award.kind === 'amount') {
     const none = award.none ?? [];
-    const amounts = new Map(applicants.map((a) => [a, amountOf(a.mark, none, t, a.at)]));
+    const amounts = new Map(
+      [...applicants, ...leftRows.map((x) => x.a)].map((a) => [a, amountOf(a.mark, none, t, a.at)])
+    );
     awarded = (a) => amounts.get(a)! > 0;
     awards = applicants.filter(awarded).length;
   } else if (award) {
@@ -368,6 +380,21 @@ function readRound(src: ListSource, read: Read): { round: RoundRecord; notes: st
     awarded = (a) => listed.has(a.number!);
     awards = listed.size;
   }
+  // A row left out is no application, so it cannot carry one of the round's awards.
+  for (const { a, reason } of leftRows) {
+    if (awarded !== null && awarded(a)) {
+      throw new Error(`${src.round}: left-out row "${a.name}" (${reason}) is awarded on the list`);
+    }
+  }
+  const undividedAt = (src.undivided ?? []).map((u) => ({ ...u, at: column(t, u.column) }));
+  for (const u of undividedAt) {
+    const hits = applicants.map((a) => clean(a.row[u.at] ?? null)).filter((c) => u.match.test(c));
+    if (hits.length === 0) continue;
+    notes.push(
+      `counted: ${src.round} ${hits.length} rows ${u.column} "${hits[0]}" that asked for an ` +
+        `amount: ${u.why}`
+    );
+  }
 
   // Where the list prints no county, each by-hand row names exactly one of its rows.
   const handOf = new Map<(typeof applicants)[number], SanFranciscoByHand>();
@@ -391,8 +418,15 @@ function readRound(src: ListSource, read: Read): { round: RoundRecord; notes: st
       awarded: awarded === null ? null : awarded(a)
     }));
   const down = src.turnedDown;
+  const names = new Set(listed.map((a) => key(a.name)));
   let added = 0;
   for (const d of down?.rows ?? []) {
+    if (names.has(key(d.name))) {
+      throw new Error(
+        `${src.round}: the staff document's "${d.name}" (${down!.page}) is already a row of the ` +
+          'list; it would count twice'
+      );
+    }
     if (!counts(d)) {
       notes.push(`left out: ${src.round} ${d.name}, ${d.status} (${down!.page})`);
       continue;
@@ -479,6 +513,21 @@ export function extractProgramme(
     const hand = byHand.find((h) => h.round.id === src.round);
     if (hand) {
       rounds.push(structuredClone(hand.round));
+      const left = hand.leftOut ?? [];
+      if (left.length > 0) {
+        const apps = hand.round.statewide?.applications;
+        if (hand.printed === undefined) {
+          throw new Error(
+            `${src.round}: the by-hand round leaves rows out but gives no count of the rows printed`
+          );
+        }
+        if (hand.printed - left.length !== apps) {
+          throw new Error(
+            `${src.round}: ${hand.printed} rows printed less ${left.length} left out is ` +
+              `${hand.printed - left.length}, not the ${apps} entered`
+          );
+        }
+      }
       report.push(
         `by hand: ${src.round}, entered as printed (${hand.page})`,
         ...(hand.leftOut ?? []).map(
@@ -902,7 +951,19 @@ const AHSC_STAFF: Record<string, Pick<ListSource, 'turnedDown' | 'leftOut'>> = {
   }
 };
 
-const AHSC_ROUNDS: ListSource[] = AHSC_SCORED.map((s) => ({ ...s, ...AHSC_STAFF[s.round] }));
+/** Each source with its round's staff entry; throws on an entry that names no source's round. */
+export function withStaff(
+  sources: readonly ListSource[],
+  staff: Readonly<Record<string, Partial<ListSource>>>
+): ListSource[] {
+  const ids = new Set(sources.map((s) => s.round));
+  for (const k of Object.keys(staff)) {
+    if (!ids.has(k)) throw new Error(`staff entry ${k} names no round of the lists`);
+  }
+  return sources.map((s) => ({ ...s, ...staff[s.round] }));
+}
+
+const AHSC_ROUNDS: ListSource[] = withStaff(AHSC_SCORED, AHSC_STAFF);
 
 // --- The Multifamily Housing Program and the Super NOFA (state-prop-1-2026) ---
 
@@ -1039,6 +1100,15 @@ const PROP1_ROUNDS: ListSource[] = [
     round: `${PROP1}-2024-r2`,
     applicants: { file: `${SR}/hcd-mfsn-r2/file.xlsx`, sheet: '2023 MFSN Awards & Applications' },
     award: { kind: 'status', column: 'Award or Application Status', awarded: HCD_AWARDED },
+    // 39 rows "INELIGIBLE OR WITHDREW", each with an amount requested: counted, as the list cannot
+    // tell an ineligible application, which counts, from a withdrawn one, which does not.
+    undivided: [
+      {
+        column: 'Award or Application Status',
+        match: /^INELIGIBLE OR WITHDREW$/,
+        why: 'the list cannot tell an ineligible application from a withdrawn one'
+      }
+    ],
     county: 'Project County',
     application: 'APP NUM',
     numberForm: /^\d+$/,
@@ -1049,6 +1119,8 @@ const PROP1_ROUNDS: ListSource[] = [
     source: {
       label:
         'HCD, Multifamily Finance Super NOFA (Round 2) Award and Applicant List, April 15, 2024; ' +
+        'its rows "INELIGIBLE OR WITHDREW" that asked for an amount are counted, as the list ' +
+        'cannot tell an ineligible application from a withdrawn one; ' +
         "award day the list's date, earlier than HCD's release of 2024-04-17; applications due " +
         '2023-07-12 (NOFA of 2023-05-18, p.7)',
       url: `${HCD}/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx`,
@@ -1153,6 +1225,7 @@ export const BY_HAND: readonly ByHandRound[] = [
       "awarded, their sum the Total row's $205,676,118, less the 13 rows of p.3 whose county, " +
       'area and amount requested read "Unable to Verify"; San Francisco p.1 (180 Jones Street ' +
       '$15,395,000, 78 Haight Street $5,618,262) and p.2 (Hunters View Phase III $0); no units',
+    printed: 92,
     leftOut: [
       'Bakersfield At Home Project',
       'El Centro Senior Housing',
@@ -1189,6 +1262,7 @@ export const BY_HAND: readonly ByHandRound[] = [
       'MHP Round 4 Final Point Score and Awardee List, pp.1-4: 91 rows, 20 with an amount ' +
       "awarded, their sum the Total row's $223,743,262, less one withdrawn and two with $0 " +
       'requested; San Francisco p.1 (4200 Geary Boulevard, 98 total units, $20,000,000)',
+    printed: 91,
     leftOut: [
       { name: 'Ulric II Apartments', reason: 'withdrawn', page: 'p.2, "Withdrew"' },
       {

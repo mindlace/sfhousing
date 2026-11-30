@@ -334,6 +334,10 @@ describe('the live rounds file', () => {
       ['state-prop-1-2026-2025-r3', { applications: 165, awards: 30 }],
       ['state-prop-1-2026-2026-r4', { applications: 23, awards: 20 }]
     ]);
+    const r2 = prop1.rounds.find((r) => r.id === 'state-prop-1-2026-2024-r2')!;
+    expect(r2.source.label).toMatch(
+      /"INELIGIBLE OR WITHDREW" that asked for an amount are counted, as the list cannot tell an ineligible application from a withdrawn one/
+    );
     const gap = prop1.rounds.find((r) => r.id === 'state-prop-1-2026-2026-r4')!;
     expect(gap.sanFrancisco).toEqual([]);
     expect(gap.source.label).toMatch(/release of 2026-08-11/);

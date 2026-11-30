@@ -1171,7 +1171,7 @@
             }
           ],
           "source": {
-            "label": "HCD, Multifamily Finance Super NOFA (Round 2) Award and Applicant List, April 15, 2024; award day the list's date, earlier than HCD's release of 2024-04-17; applications due 2023-07-12 (NOFA of 2023-05-18, p.7)",
+            "label": "HCD, Multifamily Finance Super NOFA (Round 2) Award and Applicant List, April 15, 2024; its rows \"INELIGIBLE OR WITHDREW\" that asked for an amount are counted, as the list cannot tell an ineligible application from a withdrawn one; award day the list's date, earlier than HCD's release of 2024-04-17; applications due 2023-07-12 (NOFA of 2023-05-18, p.7)",
             "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
             "retrieved": "2026-11-28"
           }

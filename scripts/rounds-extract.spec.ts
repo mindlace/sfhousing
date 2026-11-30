@@ -7,6 +7,7 @@ import {
   roundOf,
   stateNumberOf,
   supplementalsOf,
+  withStaff,
   type ByHandRound,
   type ListCorrection,
   type ListSource
@@ -419,6 +420,61 @@ describe('roundOf', () => {
     ]);
   });
 
+  it('throws on a staff-document entry the list already holds: it would count twice', () => {
+    const src: ListSource = {
+      ...scoreSource([]),
+      turnedDown: {
+        page: 'Table 3, p.2',
+        rows: [{ name: '160 FREELON', status: 'failed threshold' }]
+      }
+    };
+    expect(() => roundOf(src, scores)).toThrow(
+      /state-ahsc-2023-r7: the staff document's "160 FREELON" \(Table 3, p.2\) is already a row of the list/
+    );
+  });
+
+  it('throws on a left-out row the list awards', () => {
+    const src: ListSource = {
+      ...scoreSource([]),
+      leftOut: [{ column: 'Project Name', match: /^Balboa/, reason: 'withdrawn' }]
+    };
+    expect(() => roundOf(src, scores)).toThrow(
+      /state-ahsc-2023-r7: left-out row "Balboa Building A" \(withdrawn\) is awarded on the list/
+    );
+  });
+
+  it('names the rows a list counts under a status it cannot divide, with the reason', () => {
+    const sheet: XlsxCell[][] = [
+      ['Project Name', 'Project County', 'Total Units', 'Status'],
+      ['Casa Uno', 'San Francisco', 168, 'AWARDED'],
+      ['Mixed One', 'Fresno', 40, 'INELIGIBLE OR WITHDREW'],
+      ['Mixed Two', 'Kern', 50, 'INELIGIBLE OR WITHDREW']
+    ];
+    const src: ListSource = {
+      ...base({ kind: 'status', column: 'Status', awarded: ['AWARDED'] }),
+      round: 'state-prop-1-2026-2024-r2',
+      applicants: { file: 'r2.xlsx', sheet: 'Sheet1' },
+      application: null,
+      name: 'Project Name',
+      county: 'Project County',
+      homes: 'Total Units',
+      awarded: '2024-04-15',
+      undivided: [
+        {
+          column: 'Status',
+          match: /^INELIGIBLE OR WITHDREW$/,
+          why: 'the list cannot tell an ineligible application from a withdrawn one'
+        }
+      ]
+    };
+    const out = extractProgramme([src], reader({ 'r2.xlsx': makeXlsx({ Sheet1: sheet }) }), [], []);
+    expect(out.rounds[0].statewide).toEqual({ applications: 3, awards: 1 });
+    expect(out.report).toContain(
+      'counted: state-prop-1-2026-2024-r2 2 rows Status "INELIGIBLE OR WITHDREW" that asked ' +
+        'for an amount: the list cannot tell an ineligible application from a withdrawn one'
+    );
+  });
+
   it('rows of the list that are no application, withdrawn or with nothing to review, count nowhere', () => {
     const sheet: XlsxCell[][] = [
       ['Project Name', 'Project County', 'Total Units', 'Requested', 'Status'],
@@ -637,11 +693,27 @@ describe('extractProgramme', () => {
     const hand: ByHandRound = {
       round: { ...byHand[0].round },
       page: 'list p.2',
+      printed: 10,
       leftOut: [{ name: 'Joe B', reason: 'nothing to review', page: 'p.3' }]
     };
     const out = extractProgramme(sources, reader(files), [], [hand]);
     expect(out.report).toContain(
       'left out: federal-tax-credits-2022-r2 Joe B, nothing to review (p.3)'
+    );
+  });
+
+  it("checks a by-hand round's count: rows printed less those left out", () => {
+    const hand = (printed: number | undefined): ByHandRound => ({
+      round: { ...byHand[0].round }, // 9 applications
+      page: 'list p.2',
+      printed,
+      leftOut: [{ name: 'Joe B', reason: 'nothing to review', page: 'p.3' }]
+    });
+    expect(() => extractProgramme(sources, reader(files), [], [hand(11)])).toThrow(
+      /federal-tax-credits-2022-r2: 11 rows printed less 1 left out is 10, not the 9 entered/
+    );
+    expect(() => extractProgramme(sources, reader(files), [], [hand(undefined)])).toThrow(
+      /federal-tax-credits-2022-r2: .*leaves rows out but gives no count of the rows printed/
     );
   });
 
@@ -691,6 +763,16 @@ describe('extractProgramme', () => {
     };
     expect(() => extractProgramme(sources, reader(files), [fix], byHand)).toThrow(
       /federal-tax-credits-2030-r1/
+    );
+  });
+});
+
+describe('withStaff', () => {
+  it('throws on a staff entry whose key names no source round', () => {
+    const src = { ...base(null), round: 'state-ahsc-2023-r7' };
+    expect(withStaff([src], { 'state-ahsc-2023-r7': { leftOut: [] } })[0].leftOut).toEqual([]);
+    expect(() => withStaff([src], { 'state-ahsc-2023-r8': { leftOut: [] } })).toThrow(
+      /staff entry state-ahsc-2023-r8 names no round of the lists/
     );
   });
 });
