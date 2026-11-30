@@ -136,6 +136,25 @@ const MOVED: Record<string, boolean> = {
   'CA-24-535': true
 };
 
+/**
+ * The census's AHSC rows (funding-rounds surveys/evidence-state.md §C, "San Francisco projects in
+ * the downloaded lists"): awarded and not awarded per round. 1051 Mission is South San Francisco's.
+ */
+const AHSC_CENSUS: [string, string[], string[]][] = [
+  [
+    'state-ahsc-2022-r6',
+    ['Balboa Reservoir', 'Sunnydale HOPE SF Block 3A', 'The Kelsey Civic Center'],
+    ['Sunnydale HOPE SF Block 3B']
+  ],
+  [
+    'state-ahsc-2023-r7',
+    ['Balboa Building A (Balboa Gateway)', 'Transbay 2', '850 Turk Street'],
+    ['160 Freelon']
+  ],
+  ['state-ahsc-2024-r8', ['160 Freelon', 'Sunnydale Block 7'], ['1939 Market Street']],
+  ['state-ahsc-2025-r9', ['1939 Market', 'Treasure Island IC 4.3'], []]
+];
+
 describe('the live rounds file', () => {
   it("the transcription's header names the stateAward column and its sha256", () => {
     const csv = readFileSync(CTCAC_AWARDS_CSV, 'utf8');
@@ -143,7 +162,7 @@ describe('the live rounds file', () => {
     expect(readCtcacHeader(csv)?.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('parses whole: the bond programme, the State credits riding with it, no City calls yet', () => {
+  it('parses whole: the bond programme and its rider, AHSC, the housing programme and its rider', () => {
     const f = live();
     expect(f.programmes.map((p) => [p.id, p.rides, p.rulesFrom])).toEqual([
       ['federal-tax-credits', null, 'federal-tax-credits-2022-r2'],
@@ -151,8 +170,17 @@ describe('the live rounds file', () => {
         'state-tax-credits',
         { on: 'federal-tax-credits', how: 'with' },
         'federal-tax-credits-2022-r2'
+      ],
+      ['state-ahsc', null, 'state-ahsc-2022-r6'],
+      ['state-prop-1-2026', null, 'state-prop-1-2026-2019-r1'],
+      [
+        'state-mhp-general-fund-2026',
+        { on: 'state-prop-1-2026', how: 'behind' },
+        'state-prop-1-2026-2019-r1'
       ]
     ]);
+    const rider = f.programmes.find((p) => p.id === 'state-mhp-general-fund-2026')!;
+    expect([rider.rounds, rider.caps, rider.startWithin]).toEqual([[], [], null]);
     expect(f.cityCalls).toEqual([]);
     // A setting's words carry no count: the counts are the compile's. Years only.
     for (const s of f.settings) {
@@ -236,5 +264,43 @@ describe('the live rounds file', () => {
     expect(check.mismatches).toEqual([]);
     expect(check.accepted).toHaveLength(1);
     expect(check.accepted[0]).toMatch(/^accepted: CA-22-570 in federal-tax-credits-2022-r2/);
+  });
+  it("AHSC's San Francisco rows are the census's, from the score files' outcomes", () => {
+    const ahsc = live().programmes.find((p) => p.id === 'state-ahsc')!;
+    expect(
+      ahsc.rounds.map((r) => [
+        r.id,
+        r.sanFrancisco.filter((x) => x.awarded).map((x) => x.name),
+        r.sanFrancisco.filter((x) => x.awarded === false).map((x) => x.name)
+      ])
+    ).toEqual(AHSC_CENSUS);
+    expect(ahsc.rounds.map((r) => [r.id, r.statewide])).toEqual([
+      ['state-ahsc-2022-r6', { applications: 53, awards: 37 }],
+      ['state-ahsc-2023-r7', { applications: 36, awards: 21 }],
+      // The staff report and map say 21; the score file and the Awards and Applications list 24.
+      ['state-ahsc-2024-r8', { applications: 37, awards: 24 }],
+      ['state-ahsc-2025-r9', { applications: 47, awards: 21 }]
+    ]);
+    expect(ahsc.rounds.flatMap((r) => r.sanFrancisco.map((x) => x.name))).not.toContain(
+      '1051 Mission Affordable'
+    );
+  });
+
+  it("the housing programme's rounds, the 2026 gap round among them, every list held", () => {
+    const prop1 = live().programmes.find((p) => p.id === 'state-prop-1-2026')!;
+    expect(prop1.rounds.map((r) => [r.id, r.statewide])).toEqual([
+      ['state-prop-1-2026-2019-r1', { applications: 97, awards: 24 }],
+      ['state-prop-1-2026-2020-r2', { applications: 63, awards: 24 }],
+      ['state-prop-1-2026-2021-r3', { applications: 92, awards: 17 }],
+      ['state-prop-1-2026-2022-r4', { applications: 91, awards: 20 }],
+      ['state-prop-1-2026-2023-r1', { applications: 248, awards: 72 }],
+      ['state-prop-1-2026-2024-r2', { applications: 241, awards: 52 }],
+      ['state-prop-1-2026-2025-r3', { applications: 166, awards: 30 }],
+      ['state-prop-1-2026-2026-r4', { applications: 27, awards: 20 }]
+    ]);
+    const gap = prop1.rounds.find((r) => r.id === 'state-prop-1-2026-2026-r4')!;
+    expect(gap.sanFrancisco).toEqual([]);
+    expect(gap.source.label).toMatch(/release of 2026-08-11/);
+    expect(sfCounts(prop1.rounds)).toEqual({ applications: 24, decided: 24, awarded: 10 });
   });
 });

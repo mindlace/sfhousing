@@ -778,6 +778,504 @@
         "on": "federal-tax-credits",
         "how": "with"
       }
+    },
+    {
+      "id": "state-ahsc",
+      "label": "Affordable Housing and Sustainable Communities",
+      "pool": "state-ahsc",
+      "rounds": [
+        {
+          "id": "state-ahsc-2022-r6",
+          "applicationsDue": 18786,
+          "awarded": 19018,
+          "statewide": {
+            "applications": 53,
+            "awards": 37
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-ahsc-2022-r6#1",
+              "name": "Balboa Reservoir",
+              "homes": 124,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2022-r6#2",
+              "name": "Sunnydale HOPE SF Block 3A",
+              "homes": 80,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2022-r6#3",
+              "name": "Sunnydale HOPE SF Block 3B",
+              "homes": 90,
+              "awarded": false
+            },
+            {
+              "application": "state-ahsc-2022-r6#4",
+              "name": "The Kelsey Civic Center",
+              "homes": 112,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "SGC, AHSC Round 6 Final Score Data (2022-02-08); San Francisco rows by PIN at the Round 6 Application Log (AHD-HRI AHD County San Francisco), homes at the staff recommendations (Item 6 Attachment A, Total Units); award day the Council meeting of 2022-01-26 (Item 6 staff report, p.1; applications due 2021-06-08, p.4)",
+            "url": "https://sgc.ca.gov/wp-content/uploads/20220208-AHSC_Round_6_Final_Score_Data.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-ahsc-2023-r7",
+          "applicationsDue": 19451,
+          "awarded": 19599,
+          "statewide": {
+            "applications": 36,
+            "awards": 21
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-ahsc-2023-r7#1",
+              "name": "Balboa Building A (Balboa Gateway)",
+              "homes": 159,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2023-r7#2",
+              "name": "Transbay 2",
+              "homes": 184,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2023-r7#3",
+              "name": "850 Turk Street",
+              "homes": 92,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2023-r7#4",
+              "name": "160 Freelon",
+              "homes": 85,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "SGC, AHSC Round 7 Final Score Data (2023-09-27); San Francisco rows and homes at the staff recommendations (Appendix A, Project Location, Total Units); award day the Council meeting of 2023-08-30 (Item 6 staff report, p.1; applications due 2023-04-04, p.2)",
+            "url": "https://sgc.ca.gov/wp-content/uploads/20230929-AHSC_Round_7_Final_Score_Data.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-ahsc-2024-r8",
+          "applicationsDue": 19801,
+          "awarded": 19957,
+          "statewide": {
+            "applications": 37,
+            "awards": 24
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-ahsc-2024-r8#1",
+              "name": "160 Freelon",
+              "homes": 85,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2024-r8#2",
+              "name": "Sunnydale Block 7",
+              "homes": 89,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2024-r8#3",
+              "name": "1939 Market Street",
+              "homes": 187,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "SGC, AHSC Round 8 Final Score Data (updated 2024-09-12); San Francisco rows and homes at the Round 8 Awards and Applications (Project Jurisdiction, Total Units); award day the Council meeting of 2024-08-22 (Item 6 staff report, p.1; applications due 2024-03-19, p.2)",
+            "url": "https://sgc.ca.gov/wp-content/uploads/20240912-AHSC_Round_8_Final_Score_Data.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-ahsc-2025-r9",
+          "applicationsDue": 20236,
+          "awarded": 20432,
+          "statewide": {
+            "applications": 47,
+            "awards": 21
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-ahsc-2025-r9#1",
+              "name": "1939 Market",
+              "homes": 187,
+              "awarded": true
+            },
+            {
+              "application": "state-ahsc-2025-r9#2",
+              "name": "Treasure Island IC 4.3",
+              "homes": 150,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "SGC, AHSC Round 9 Final Score Data (updated 2026-01-07); San Francisco rows and homes at the staff recommendations (Item 9 Attachment A, Project Jurisdiction, Total Units); award day the Council meeting of 2025-12-10 (Item 9 staff report, p.1; applications due 2025-05-28, p.2)",
+            "url": "https://sgc.ca.gov/wp-content/uploads/AHSC_Round_9_Final_Score_Data_.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        }
+      ],
+      "caps": [
+        {
+          "from": 19018,
+          "dollars": 30000000,
+          "source": {
+            "label": "AHSC Round 6 NOFA (2021-02-26), §C.1, p.5: \"The maximum AHSC program loan or grant award, or combination thereof, is $30 million\"; Round 6 Guidelines (2021-02-24) §104(a), p.18, the same, with no separate limit on the housing loan and housing-related infrastructure grant, so one application's housing capital is at most this (from the award day of Round 6)",
+            "url": "https://www.hcd.ca.gov/grants-funding/active-funding/ahsc/docs/final_ahsc_nofa_round_6.pdf"
+          }
+        },
+        {
+          "from": 19599,
+          "dollars": 35000000,
+          "source": {
+            "label": "AHSC Round 7 Guidelines (2022-12-15), p.7: \"Maximum: $50 million ($35 million for AHD/HRI, $15 million for STI/TRA/PGM)\"; Round 7 NOFA (amended 2023-03-15) §C.1, p.6, the Affordable Housing Development loan at most $35 million; the same $35 million in Round 8 (Guidelines 2023-12-14 §103(a)(5), p.13) and Round 9 (NOFA 2025-03-25 §4.b, p.10) (from the award day of Round 7)",
+            "url": "https://sgc.ca.gov/wp-content/uploads/20250108-Round_7_Final_Guidelines_with_Amendments_All.pdf"
+          }
+        }
+      ],
+      "startWithin": null,
+      "rulesFrom": "state-ahsc-2022-r6",
+      "rides": null
+    },
+    {
+      "id": "state-prop-1-2026",
+      "label": "Multifamily Housing Program and Super NOFA",
+      "pool": "state-prop-1-2026",
+      "rounds": [
+        {
+          "id": "state-prop-1-2026-2019-r1",
+          "applicationsDue": 18128,
+          "awarded": 18250,
+          "statewide": {
+            "applications": 97,
+            "awards": 24
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-prop-1-2026-2019-r1#1",
+              "name": "Mission Bay South Block 9",
+              "homes": null,
+              "awarded": true
+            },
+            {
+              "application": "state-prop-1-2026-2019-r1#2",
+              "name": "681 Florida Street",
+              "homes": null,
+              "awarded": true
+            },
+            {
+              "application": "state-prop-1-2026-2019-r1#3",
+              "name": "53 Colton",
+              "homes": null,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Housing Program 2019 (Round 1) Final Point Score and Awardee List, sheet \"Awardee List\" (Internet Archive copy of 2020-03-02); award day HCD's release of 2019-12-20, \"Announces $262 Million in Awards\"; applications due 2019-08-20 (amended NOFA of 2019-08-01, p.1)",
+            "url": "https://www.hcd.ca.gov/grants-funding/active-funding/docs/MHP-2019-Final-Point-Score-and-Awardee.xlsx",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2020-r2",
+          "applicationsDue": 18323,
+          "awarded": 18439,
+          "statewide": {
+            "applications": 63,
+            "awards": 24
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-prop-1-2026-2020-r2#1",
+              "name": "78 Haight Street",
+              "homes": null,
+              "awarded": false
+            },
+            {
+              "application": "state-prop-1-2026-2020-r2#2",
+              "name": "Hunters View Phase III",
+              "homes": null,
+              "awarded": false
+            },
+            {
+              "application": "state-prop-1-2026-2020-r2#3",
+              "name": "53 Colton",
+              "homes": null,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Housing Program January 2020 (Round 2) Final Point Score and Awardee List, sheet \"Awardee List\" (Internet Archive copy of 2020-08-29); award day the list's own saved date, 2020-06-26: it prints no date, no HCD release was found, and HCD's MHP page lists it on 2020-08-28, not on 2020-07-02; applications due 2020-03-02 (NOFA of 2020-01-02, p.1)",
+            "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/Final_Point_Score_and_Awardee_List.xlsx",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2021-r3",
+          "applicationsDue": 18520,
+          "awarded": 18634,
+          "statewide": {
+            "applications": 92,
+            "awards": 17
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-prop-1-2026-2021-r3#1",
+              "name": "180 Jones Street",
+              "homes": null,
+              "awarded": true
+            },
+            {
+              "application": "state-prop-1-2026-2021-r3#2",
+              "name": "78 Haight Street",
+              "homes": null,
+              "awarded": true
+            },
+            {
+              "application": "state-prop-1-2026-2021-r3#3",
+              "name": "Hunters View Phase III",
+              "homes": null,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Housing Program Round 3 Final Point Score and Awardee List (FINAL 1.7.2021); award day the list's date in its file name, 2021-01-07: HCD's MHP page lists it on 2021-01-28, not on 2020-12-23; applications due 2020-09-15 (amended NOFA of 2020-08-21, p.1)",
+            "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/MHP_Rd_3_Final_Point_Score_and_Awardee_List_(FINAL%201.7.2021).pdf",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2022-r4",
+          "applicationsDue": 18899,
+          "awarded": 19041,
+          "statewide": {
+            "applications": 91,
+            "awards": 20
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-prop-1-2026-2022-r4#1",
+              "name": "4200 Geary Boulevard",
+              "homes": 98,
+              "awarded": true
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Housing Program Round 4 Final Point Score and Awardee List, as of February 18, 2022; award day the list's date, earlier than HCD's release of 2022-03-10; applications due 2021-09-29 (NOFA of 2021-07-23, p.1)",
+            "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/july-2021-round-4-final-point-score-and-awardee-list.pdf",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2023-r1",
+          "applicationsDue": 19185,
+          "awarded": 19389,
+          "statewide": {
+            "applications": 248,
+            "awards": 72
+          },
+          "sanFrancisco": [
+            {
+              "application": "009",
+              "name": "2550 Irving",
+              "homes": 90,
+              "awarded": true
+            },
+            {
+              "application": "113",
+              "name": "Hunters Point Shipyard Blocks 52 and 54",
+              "homes": 112,
+              "awarded": true
+            },
+            {
+              "application": "026",
+              "name": "730 Stanyan",
+              "homes": 160,
+              "awarded": false
+            },
+            {
+              "application": "111",
+              "name": "Homeless Prenatal Family Housing",
+              "homes": 73,
+              "awarded": false
+            },
+            {
+              "application": "030",
+              "name": "850 Turk Street",
+              "homes": 91,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Finance Super NOFA Round 1 Final Point Score and Awardee List, sheet \"Awardee List\"; award day the list's date, \"As of February 1, 2023\" (the PDF of the same list); applications due 2022-07-12 (NOFA amended 2022-06-10, p.1)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/SuperNOFA/msfn-rd-1-final-point-score-and-awardee-listing.xlsx",
+            "retrieved": "2026-11-29"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2024-r2",
+          "applicationsDue": 19550,
+          "awarded": 19828,
+          "statewide": {
+            "applications": 241,
+            "awards": 52
+          },
+          "sanFrancisco": [
+            {
+              "application": "61",
+              "name": "Casa Adelante 1515 South Van Ness",
+              "homes": 168,
+              "awarded": true
+            },
+            {
+              "application": "9",
+              "name": "1939 Market Street",
+              "homes": 187,
+              "awarded": false
+            },
+            {
+              "application": "4",
+              "name": "160 Freelon",
+              "homes": 85,
+              "awarded": false
+            },
+            {
+              "application": "222",
+              "name": "Transbay 2 Family",
+              "homes": 184,
+              "awarded": false
+            },
+            {
+              "application": "11",
+              "name": "2530 18th Street",
+              "homes": 74,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Finance Super NOFA (Round 2) Award and Applicant List, April 15, 2024; award day the list's date, earlier than HCD's release of 2024-04-17; applications due 2023-07-12 (NOFA of 2023-05-18, p.7)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2025-r3",
+          "applicationsDue": 20193,
+          "awarded": 20349,
+          "statewide": {
+            "applications": 166,
+            "awards": 30
+          },
+          "sanFrancisco": [
+            {
+              "application": "state-prop-1-2026-2025-r3#1",
+              "name": "772+758 Pacific",
+              "homes": 175,
+              "awarded": true
+            },
+            {
+              "application": "state-prop-1-2026-2025-r3#2",
+              "name": "1939 Market",
+              "homes": 187,
+              "awarded": false
+            },
+            {
+              "application": "state-prop-1-2026-2025-r3#3",
+              "name": "650 Divisadero",
+              "homes": 107,
+              "awarded": false
+            },
+            {
+              "application": "state-prop-1-2026-2025-r3#4",
+              "name": "1234 Great Highway",
+              "homes": 199,
+              "awarded": false
+            }
+          ],
+          "source": {
+            "label": "HCD, Multifamily Finance Super NOFA (Round 3) Award and Applicant List, September 18, 2025; award day the list's date, earlier than HCD's release of 2025-09-22; applications due 2025-04-15 (NOFA of 2025-02-13, p.1)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r-3-award-list.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        },
+        {
+          "id": "state-prop-1-2026-2026-r4",
+          "applicationsDue": 20609,
+          "awarded": 20676,
+          "statewide": {
+            "applications": 27,
+            "awards": 20
+          },
+          "sanFrancisco": [],
+          "source": {
+            "label": "HCD, Multifamily Finance Super NOFA, MHP Gap NOFA (Round 4) Award and Applicant List, August 21, 2026; award day HCD's release of 2026-08-11, \"Governor Newsom fast-tracks 1,700 new affordable housing units\", earlier than the list; applications due 2026-06-05 (NOFA of 2026-04-20, p.2)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-2026-mhp-gap-nofa-award-and-applicant-list.xlsx",
+            "retrieved": "2026-11-28"
+          }
+        }
+      ],
+      "caps": [
+        {
+          "from": 18250,
+          "dollars": 20000000,
+          "source": {
+            "label": "MHP NOFA 2019 (amended 2019-08-01) §4, p.7: \"The maximum loan per MHP project under this NOFA shall be $20 million\"; the same in Round 2 (NOFA 2020-01-02, p.7), Round 3 (amended NOFA 2020-08-21, p.9) and Round 4 (NOFA 2021-07-23, p.11) (from the award day of Round 1)",
+            "url": "https://www.hcd.ca.gov/grants-funding/active-funding/mhp/docs/2019-AMENDED-MHP-NOFA.pdf"
+          }
+        },
+        {
+          "from": 19389,
+          "dollars": 35000000,
+          "source": {
+            "label": "2022 Super NOFA (2022-03-30, amended 2022-06-10) §G.1, p.21: \"No more than $35,000,000 in total Rental Housing Development loans may be used per Project\" (from the award day of Super NOFA Round 1)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/Super-NOFA-Amendment.pdf"
+          }
+        },
+        {
+          "from": 19828,
+          "dollars": 50000000,
+          "source": {
+            "label": "2023 Super NOFA (2023-05-18), p.15: \"No more than $50,000,000 in total Rental Housing Development loans may be used per Project\"; Round 3 (NOFA 2025-02-13, p.19) the same $50,000,000, counting the MHP capitalized operating subsidy reserve and supportive services reserve grants with the loans (from the award day of Super NOFA Round 2)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2023-mfsn-nofa.pdf"
+          }
+        },
+        {
+          "from": 20676,
+          "dollars": 15000000,
+          "source": {
+            "label": "2026 MHP Gap NOFA (2026-04-20, amended 2026-05-04 and 2026-06-01), p.7: \"The maximum award of MHP funds pursuant to this NOFA is $15,000,000\"; the Department may approve more before the filing deadline (from the award day of the Gap round)",
+            "url": "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2026-mhp-gap-nofa.pdf"
+          }
+        }
+      ],
+      "startWithin": null,
+      "rulesFrom": "state-prop-1-2026-2019-r1",
+      "rides": null
+    },
+    {
+      "id": "state-mhp-general-fund-2026",
+      "label": "Multifamily Housing Program, 2026-27 General Fund",
+      "pool": "state-mhp-general-fund-2026",
+      "rounds": [],
+      "caps": [],
+      "startWithin": null,
+      "rulesFrom": "state-prop-1-2026-2019-r1",
+      "rides": {
+        "on": "state-prop-1-2026",
+        "how": "behind"
+      }
     }
   ],
   "cityCalls": [],

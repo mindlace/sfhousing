@@ -213,6 +213,157 @@ describe('roundOf', () => {
     ]);
   });
 
+  it('an HCD list: its county column named "Project County" under a title, its own numbers', () => {
+    const sheet: XlsxCell[][] = [
+      ['DEPARTMENT OF HOUSING & COMMUNITY DEVELOPMENT\r\nAward and Applicant List', null, null],
+      ['APP NUM', 'Project Name', 'Project County', 'Total Units', 'Award or Application Status'],
+      [61, 'Casa Uno', 'San Francisco', 168, 'AWARDED'],
+      [2, 'Main Street', 'San Joaquin', 100, 'AWARDED'],
+      [9, 'Market Place', 'San Francisco', 187, 'PASSED THRESHOLD BUT NOT AWARDED'],
+      [12, 'Hill Court', 'Fresno', 40, 'DECLINED AWARD'],
+      [4, 'Freelon', 'San Francisco', 85, 'NOT REVIEWED'],
+      [null, '*Black font indicates a final score, red font a self-score.', null, null, null]
+    ];
+    const r = roundOf(
+      {
+        ...base({
+          kind: 'status',
+          column: 'Award or Application Status',
+          awarded: ['AWARDED', 'AWARD DECLINED', 'DECLINED AWARD']
+        }),
+        round: 'state-prop-1-2026-2024-r2',
+        applicants: { file: 'mfsn.xlsx', sheet: 'List' },
+        application: 'APP NUM',
+        numberForm: /^\d+$/,
+        name: 'Project Name',
+        county: 'Project County',
+        homes: 'Total Units',
+        awarded: '2024-04-15'
+      },
+      reader({ 'mfsn.xlsx': makeXlsx({ List: sheet }) })
+    );
+    expect(r.statewide).toEqual({ applications: 5, awards: 3 });
+    expect(r.sanFrancisco).toEqual([
+      { application: '61', name: 'Casa Uno', homes: 168, awarded: true },
+      { application: '9', name: 'Market Place', homes: 187, awarded: false },
+      { application: '4', name: 'Freelon', homes: 85, awarded: false }
+    ]);
+  });
+
+  it('an amount list: a positive amount awarded is an award; 0 and N/A are not', () => {
+    const sheet: XlsxCell[][] = [
+      [null, null, null, null, null],
+      [null, 'Project Name ', 'County', 'Amount Requested', 'Amount Awarded'],
+      [8, 'Block Nine', 'San Francisco', 17000000, 17000000],
+      [21, 'Sun King', 'Los Angeles', 3642727, 3317727],
+      [38, 'New Clark', 'Los Angeles', 2500000, 0],
+      [50, 'Colton', 'San Francisco', 8469503, 'N/A'],
+      [null, null, null, 'Total', 20317727]
+    ];
+    const r = roundOf(
+      {
+        ...base({ kind: 'amount', column: 'Amount Awarded' }),
+        round: 'state-prop-1-2026-2019-r1',
+        applicants: { file: 'mhp.xlsx', sheet: 'Awardee List' },
+        application: null,
+        name: 'Project Name',
+        county: 'County',
+        homes: null,
+        awarded: '2019-12-20'
+      },
+      reader({ 'mhp.xlsx': makeXlsx({ 'Awardee List': sheet }) })
+    );
+    expect(r.statewide).toEqual({ applications: 4, awards: 2 });
+    expect(r.sanFrancisco).toEqual([
+      {
+        application: 'state-prop-1-2026-2019-r1#1',
+        name: 'Block Nine',
+        homes: null,
+        awarded: true
+      },
+      { application: 'state-prop-1-2026-2019-r1#2', name: 'Colton', homes: null, awarded: false }
+    ]);
+  });
+
+  it("a sheet's rows end at the source's closing row; a starred number is kept as printed", () => {
+    const sheet: XlsxCell[][] = [
+      ['App #', 'Project Name', 'County', 'Total Units', 'Total Award'],
+      ['009', 'Irving', 'San Francisco', 90, 36363022],
+      [210, 'Elsewhere', 'Fresno', 50, 'N/A'],
+      ['234*', 'Late Row', 'San Francisco', 0, 'N/A'],
+      ['Total: ', null, null, null, 36363022]
+    ];
+    const src: ListSource = {
+      ...base({ kind: 'amount', column: 'Total Award' }),
+      round: 'state-prop-1-2026-2023-r1',
+      applicants: { file: 'r1.xlsx', sheet: 'Awardee List' },
+      application: 'App #',
+      numberForm: /^\d+\*?$/,
+      name: 'Project Name',
+      county: 'County',
+      homes: 'Total Units',
+      awarded: '2023-02-01'
+    };
+    const read = reader({ 'r1.xlsx': makeXlsx({ 'Awardee List': sheet }) });
+    expect(() => roundOf(src, read)).toThrow(/row 5: "Total:" is no application number/);
+    const r = roundOf({ ...src, rowsUntil: /^Total:/ }, read);
+    expect(r.statewide).toEqual({ applications: 3, awards: 1 });
+    expect(r.sanFrancisco).toEqual([
+      { application: '009', name: 'Irving', homes: 90, awarded: true },
+      { application: '234*', name: 'Late Row', homes: null, awarded: false }
+    ]);
+  });
+
+  /** A score sheet with no county column: San Francisco's rows are named by hand. */
+  const SCORES: XlsxCell[][] = [
+    ['AHSC Round 7 Score Data'],
+    ['SNAP PIN', 'Project Name', 'Awarded', 'Region'],
+    ['AHSC0001030', 'Balboa Building A', 'Awarded', 'San Francisco Bay Area'],
+    ['AHSC0001046', 'El Cerrito Plaza', 'Not Awarded', 'San Francisco Bay Area'],
+    ['AHSC0001059', '160 Freelon', 'Not Awarded', 'San Francisco Bay Area'],
+    ['AHSC0001111', '1051 Mission Affordable', 'Not Awarded', 'San Francisco Bay Area'],
+    ['*Funding request reduced by applicant after application submission']
+  ];
+  const scoreSource = (byHand: ListSource['sanFranciscoByHand']): ListSource => ({
+    ...base({ kind: 'status', column: 'Awarded', awarded: ['Awarded'] }),
+    round: 'state-ahsc-2023-r7',
+    applicants: { file: 'scores.xlsx', sheet: 'Final Scores' },
+    application: null,
+    name: 'Project Name',
+    county: null,
+    homes: null,
+    sanFranciscoByHand: byHand,
+    awarded: '2023-08-30'
+  });
+  const scores = reader({ 'scores.xlsx': makeXlsx({ 'Final Scores': SCORES }) });
+
+  it("a list with no county: San Francisco's rows named by hand, in the list's order", () => {
+    const r = roundOf(
+      scoreSource([
+        { column: 'Project Name', value: '160 Freelon', homes: 85, page: 'Appendix A p.1' },
+        { column: 'SNAP PIN', value: 'AHSC0001030', homes: 159, page: 'Appendix A p.1' }
+      ]),
+      scores
+    );
+    expect(r.statewide).toEqual({ applications: 4, awards: 1 });
+    expect(r.sanFrancisco).toEqual([
+      { application: 'state-ahsc-2023-r7#1', name: 'Balboa Building A', homes: 159, awarded: true },
+      { application: 'state-ahsc-2023-r7#2', name: '160 Freelon', homes: 85, awarded: false }
+    ]);
+  });
+
+  it('throws on a by-hand row that names no row of the list, or a list with neither', () => {
+    expect(() =>
+      roundOf(
+        scoreSource([{ column: 'Project Name', value: 'India Basin', homes: null, page: 'p.2' }]),
+        scores
+      )
+    ).toThrow(/state-ahsc-2023-r7: the by-hand San Francisco row "India Basin" .*no row/);
+    expect(() => roundOf(scoreSource(undefined), scores)).toThrow(
+      /state-ahsc-2023-r7: .*no county column and no San Francisco rows by hand/
+    );
+  });
+
   it('an applicant list printed as text is read by its header columns', () => {
     const text = [
       'Applicant list',
@@ -357,6 +508,36 @@ describe('extractProgramme', () => {
     expect(out.unread).toEqual(['federal-tax-credits-2022-r2']);
     expect(out.report.join('\n')).toMatch(
       /could not read federal-tax-credits-2022-r2: .*missing\.xlsx/
+    );
+  });
+
+  it('names each San Francisco row entered by hand, with its page', () => {
+    const ahsc: ListSource = {
+      ...base({ kind: 'status', column: 'Awarded', awarded: ['Awarded'] }),
+      round: 'state-ahsc-2023-r7',
+      applicants: { file: 'scores.xlsx', sheet: 'Final Scores' },
+      application: null,
+      name: 'Project Name',
+      county: null,
+      homes: null,
+      sanFranciscoByHand: [
+        { column: 'Project Name', value: '160 Freelon', homes: 85, page: 'Appendix A p.1' }
+      ],
+      awarded: '2023-08-30'
+    };
+    const read = reader({
+      'scores.xlsx': makeXlsx({
+        'Final Scores': [
+          ['Project Name', 'Awarded'],
+          ['160 Freelon', 'Not Awarded'],
+          ['Elsewhere', 'Awarded']
+        ]
+      })
+    });
+    const out = extractProgramme([ahsc], read, [], []);
+    expect(out.report).toContain(
+      'by hand: state-ahsc-2023-r7 San Francisco row Project Name "160 Freelon", homes 85 ' +
+        '(Appendix A p.1)'
     );
   });
 

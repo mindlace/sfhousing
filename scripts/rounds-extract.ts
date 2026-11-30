@@ -20,22 +20,46 @@ export interface ListSource {
     | { kind: 'sheet'; file: string; sheet: string } // 2022 to 2025: every row
     // A PDF's pdftotext -layout output: the numbers that lead a line, within the section.
     | { kind: 'text'; text: string; section?: { from?: RegExp; until?: RegExp } }
-    | { kind: 'status'; column: string; awarded: string[] } // HCD lists: status words
+    | { kind: 'status'; column: string; awarded: string[] } // HCD and SGC lists: status words
+    // HCD's point-score lists: a positive amount in the column is an award; 0 or text is not
+    | { kind: 'amount'; column: string }
     | null; // not held
   /**
    * A form of application number the list uses besides the State's, kept as printed. Without it a
    * non-blank number cell that is not the State's number throws.
    */
   numberForm?: RegExp;
-  /** Column names, matched with white space collapsed and case ignored. */
-  county: string;
+  /**
+   * The list's rows end before the first row whose number cell (its name cell, where it prints no
+   * number) matches: a total row under the applications, whose text is no application number.
+   */
+  rowsUntil?: RegExp;
+  /**
+   * Column names, matched with white space collapsed and case ignored. county null: the list
+   * prints no county, and `sanFranciscoByHand` names San Francisco's rows. homes null: the list
+   * prints no homes.
+   */
+  county: string | null;
   application: string | null;
   name: string;
-  homes: string;
+  homes: string | null;
+  /**
+   * Where the list prints no county: San Francisco's rows, each the one list row whose cell in
+   * `column` is `value`, read in another of the State's documents (`page`), with its homes there.
+   */
+  sanFranciscoByHand?: SanFranciscoByHand[];
   /** ISO days, read at the State's page. */
   applicationsDue: string | null;
   awarded: string;
   source: { label: string; url: string; retrieved: string };
+}
+
+/** A San Francisco row of a list that prints no county, named by hand with its page. */
+export interface SanFranciscoByHand {
+  column: string;
+  value: string;
+  homes: number | null;
+  page: string;
 }
 
 /** A named fix to the reading of a held list, with the page that shows it. */
@@ -86,6 +110,13 @@ function numberOf(cell: Cell, form: RegExp | undefined, t: Table, i: number): st
   if (n === null)
     throw new Error(`${t.where}, row ${t.rowNumbers[i]}: "${text}" is no application number`);
   return n;
+}
+
+/** A cell's amount: its number, or a numeric text with commas or a $; anything else is 0. */
+function amountOf(cell: Cell): number {
+  if (typeof cell === 'number') return cell;
+  const n = Number(clean(cell).replace(/[$,]/g, ''));
+  return clean(cell) !== '' && Number.isFinite(n) ? n : 0;
 }
 
 function homesOf(cell: Cell): number | null {
@@ -193,28 +224,48 @@ export function supplementalsOf(src: ListSource, read: Read): string[] {
  */
 export function roundOf(src: ListSource, read: Read): RoundRecord {
   const where = `${src.round}: applicant list`;
-  const needed = [src.county, src.name, src.homes, ...(src.application ? [src.application] : [])];
-  const status = src.award?.kind === 'status' ? src.award : null;
+  const byHand = src.sanFranciscoByHand ?? null;
+  if ((src.county === null) === (byHand === null)) {
+    throw new Error(
+      src.county === null
+        ? `${where} has no county column and no San Francisco rows by hand`
+        : `${where} has a county column; San Francisco rows by hand are for a list with none`
+    );
+  }
+  const optional = (c: string | null): string[] => (c === null ? [] : [c]);
+  const needed = [...optional(src.county), src.name, ...optional(src.homes)];
+  const marked = src.award?.kind === 'status' || src.award?.kind === 'amount' ? src.award : null;
   const t =
     'text' in src.applicants
-      ? textTable(text(read, src.applicants.text), needed, where)
-      : sheetTable(bytes(read, src.applicants.file), src.applicants.sheet, src.county, where);
+      ? textTable(text(read, src.applicants.text), [...needed, ...optional(src.application)], where)
+      : sheetTable(
+          bytes(read, src.applicants.file),
+          src.applicants.sheet,
+          src.county ?? src.name,
+          where
+        );
   const at = {
-    county: column(t, src.county),
+    county: src.county === null ? null : column(t, src.county),
     name: column(t, src.name),
-    homes: column(t, src.homes),
+    homes: src.homes === null ? null : column(t, src.homes),
     application: src.application ? column(t, src.application) : null,
-    status: status ? column(t, status.column) : null
+    mark: marked ? column(t, marked.column) : null
   };
+  const byHandAt = (byHand ?? []).map((h) => ({ ...h, at: column(t, h.column) }));
   const form = src.numberForm;
   const supplemental = new Set(supplementalsOf(src, read));
-  const applicants = t.rows
+  const endCol = at.application ?? at.name;
+  const end = src.rowsUntil
+    ? t.rows.findIndex((r) => src.rowsUntil!.test(clean(r[endCol] ?? null)))
+    : -1;
+  const applicants = (end < 0 ? t.rows : t.rows.slice(0, end))
     .map((r, i) => ({
       number: at.application === null ? null : numberOf(r[at.application] ?? null, form, t, i),
       name: clean(r[at.name] ?? null),
-      county: key(clean(r[at.county] ?? null)),
-      homes: homesOf(r[at.homes] ?? null),
-      status: at.status === null ? '' : clean(r[at.status] ?? null)
+      county: at.county === null ? '' : key(clean(r[at.county] ?? null)),
+      homes: at.homes === null ? null : homesOf(r[at.homes] ?? null),
+      mark: at.mark === null ? null : (r[at.mark] ?? null),
+      row: r
     }))
     .filter((a) => (at.application === null ? a.name !== '' : a.number !== null))
     .filter((a) => a.number === null || !supplemental.has(a.number));
@@ -225,7 +276,10 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
   const award = src.award;
   if (award && award.kind === 'status') {
     const words = new Set(award.awarded.map(key));
-    awarded = (a) => words.has(key(a.status));
+    awarded = (a) => words.has(key(clean(a.mark)));
+    awards = applicants.filter(awarded).length;
+  } else if (award && award.kind === 'amount') {
+    awarded = (a) => amountOf(a.mark) > 0;
     awards = applicants.filter(awarded).length;
   } else if (award) {
     if (src.application === null) {
@@ -259,12 +313,25 @@ export function roundOf(src: ListSource, read: Read): RoundRecord {
     awards = listed.size;
   }
 
+  // Where the list prints no county, each by-hand row names exactly one of its rows.
+  const handOf = new Map<(typeof applicants)[number], SanFranciscoByHand>();
+  for (const h of byHandAt) {
+    const hits = applicants.filter((a) => clean(a.row[h.at] ?? null) === clean(h.value));
+    if (hits.length !== 1) {
+      throw new Error(
+        `${src.round}: the by-hand San Francisco row "${h.value}" (${h.column}) names ` +
+          (hits.length === 0 ? 'no row of the list' : `${hits.length} rows of the list`)
+      );
+    }
+    if (handOf.has(hits[0])) throw new Error(`${src.round}: "${h.value}" is named twice by hand`);
+    handOf.set(hits[0], h);
+  }
   const sanFrancisco: Row[] = applicants
-    .filter((a) => a.county === 'SAN FRANCISCO')
+    .filter((a) => (byHand === null ? a.county === 'SAN FRANCISCO' : handOf.has(a)))
     .map((a, i) => ({
       application: a.number ?? `${src.round}#${i + 1}`,
       name: a.name,
-      homes: a.homes,
+      homes: byHand === null ? a.homes : handOf.get(a)!.homes,
       awarded: awarded === null ? null : awarded(a)
     }));
   return {
@@ -348,11 +415,17 @@ export function extractProgramme(
     const { round, lines } = correctRound(parsed, corrections);
     const s = round.statewide;
     const supplemental = supplementalsOf(src, read);
+    const handLines = (src.sanFranciscoByHand ?? []).map(
+      (h) =>
+        `by hand: ${src.round} San Francisco row ${h.column} "${h.value}", homes ` +
+        `${h.homes ?? 'not printed'} (${h.page})`
+    );
     report.push(
       `read ${src.round}: ` +
         (s ? `${s.awards} awards of ${s.applications} applications` : 'award list not held') +
         `; San Francisco ${round.sanFrancisco.length} rows; supplemental allocations left out: ` +
         (supplemental.length === 0 ? '0' : `${supplemental.length} (${supplemental.join(', ')})`),
+      ...handLines,
       ...lines
     );
     rounds.push(round);
@@ -543,8 +616,327 @@ const bondSource = (r: BondRound): ListSource => ({
   }
 });
 
+// --- Affordable Housing and Sustainable Communities (state-ahsc) ---
+
+const AHSC = 'state-ahsc';
+const SGC_UPLOADS = 'https://sgc.ca.gov/wp-content/uploads';
+/** The survey's downloads (funding-rounds surveys/evidence-state.md §C) were fetched on this day. */
+const SURVEYED = '2026-11-28';
+
+/**
+ * An AHSC round from its Final Score Data workbook: every scored application with the State's
+ * "Awarded" outcome, the round's list. The workbook prints no county, so San Francisco's rows are
+ * named by hand: the rows whose project the round's staff recommendations place in the City of San
+ * Francisco (South San Francisco's 1051 Mission is not one), with the homes printed there. The
+ * award day is the Strategic Growth Council meeting that approved the awards; the day applications
+ * were due is the staff report's.
+ */
+function ahscSource(
+  n: number,
+  file: string,
+  sheet: string,
+  awardedWords: string[],
+  due: string,
+  awarded: string,
+  sanFranciscoByHand: SanFranciscoByHand[],
+  label: string
+): ListSource {
+  return {
+    round: `${AHSC}-${awarded.slice(0, 4)}-r${n}`,
+    applicants: { file: `${RF}/c-ahsc-r${n}-scoredata/${file}`, sheet },
+    award: { kind: 'status', column: 'Awarded', awarded: awardedWords },
+    county: null,
+    application: null,
+    name: 'Project Name',
+    homes: null,
+    sanFranciscoByHand,
+    applicationsDue: due,
+    awarded,
+    source: { label, url: `${SGC_UPLOADS}/${file}`, retrieved: SURVEYED }
+  };
+}
+
+const AHSC_ROUNDS: ListSource[] = [
+  ahscSource(
+    6,
+    '20220208-AHSC_Round_6_Final_Score_Data.xlsx',
+    'Final Scores',
+    ['Y'],
+    '2021-06-08',
+    '2022-01-26',
+    [
+      { column: 'FAAST PIN', value: '47683', homes: 124, page: 'Attachment A p.1; log row 13' },
+      { column: 'FAAST PIN', value: '47838', homes: 80, page: 'Attachment A p.1; log row 51' },
+      { column: 'FAAST PIN', value: '47837', homes: 90, page: 'Attachment A p.2; log row 43' },
+      { column: 'FAAST PIN', value: '47688', homes: 112, page: 'Attachment A p.1; log row 23' }
+    ],
+    'SGC, AHSC Round 6 Final Score Data (2022-02-08); San Francisco rows by PIN at the Round 6 ' +
+      'Application Log (AHD-HRI AHD County San Francisco), homes at the staff recommendations ' +
+      '(Item 6 Attachment A, Total Units); award day the Council meeting of 2022-01-26 (Item 6 ' +
+      'staff report, p.1; applications due 2021-06-08, p.4)'
+  ),
+  ahscSource(
+    7,
+    '20230929-AHSC_Round_7_Final_Score_Data.xlsx',
+    'Final Scores',
+    ['Awarded'],
+    '2023-04-04',
+    '2023-08-30',
+    [
+      ['Balboa Building A (Balboa Gateway)', 159, 'Table 1'],
+      ['Transbay 2', 184, 'Table 1'],
+      ['850 Turk Street', 92, 'Table 1'],
+      ['160 Freelon', 85, 'Table 2']
+    ].map(([value, homes, table]) => ({
+      column: 'Project Name',
+      value: value as string,
+      homes: homes as number,
+      page: `Appendix A (updated 9/26/23) p.1, ${table}, Project Location San Francisco`
+    })),
+    'SGC, AHSC Round 7 Final Score Data (2023-09-27); San Francisco rows and homes at the staff ' +
+      'recommendations (Appendix A, Project Location, Total Units); award day the Council meeting ' +
+      'of 2023-08-30 (Item 6 staff report, p.1; applications due 2023-04-04, p.2)'
+  ),
+  ahscSource(
+    8,
+    '20240912-AHSC_Round_8_Final_Score_Data.xlsx',
+    'Final Scores',
+    ['Awarded'],
+    '2024-03-19',
+    '2024-08-22',
+    [
+      ['160 Freelon', 85, 'p.1, Table 1'],
+      ['Sunnydale Block 7', 89, 'p.1, Table 1'],
+      ['1939 Market Street', 187, 'p.2, Table 2']
+    ].map(([value, homes, at]) => ({
+      column: 'Project Name',
+      value: value as string,
+      homes: homes as number,
+      page: `Round 8 Awards and Applications ${at}, Project Jurisdiction San Francisco`
+    })),
+    'SGC, AHSC Round 8 Final Score Data (updated 2024-09-12); San Francisco rows and homes at the ' +
+      'Round 8 Awards and Applications (Project Jurisdiction, Total Units); award day the Council ' +
+      'meeting of 2024-08-22 (Item 6 staff report, p.1; applications due 2024-03-19, p.2)'
+  ),
+  ahscSource(
+    9,
+    'AHSC_Round_9_Final_Score_Data_.xlsx',
+    'Final Scores R9',
+    ['Awarded'],
+    '2025-05-28',
+    '2025-12-10',
+    [
+      {
+        column: 'Project Name',
+        value: '1939 Market',
+        homes: 187,
+        page: 'Attachment A p.1, Table 1'
+      },
+      {
+        column: 'Project Name',
+        value: 'Treasure Island IC 4.3',
+        homes: 150,
+        page: 'Attachment A p.1, Table 1'
+      }
+    ],
+    'SGC, AHSC Round 9 Final Score Data (updated 2026-01-07); San Francisco rows and homes at the ' +
+      'staff recommendations (Item 9 Attachment A, Project Jurisdiction, Total Units); award day ' +
+      'the Council meeting of 2025-12-10 (Item 9 staff report, p.1; applications due 2025-05-28, p.2)'
+  )
+];
+
+// --- The Multifamily Housing Program and the Super NOFA (state-prop-1-2026) ---
+
+const PROP1 = 'state-prop-1-2026';
+const SR_X = 'sim-realism/state-awards/composer-dl/x';
+const HCD = 'https://www.hcd.ca.gov';
+const HCD_AWARDED = ['AWARDED', 'AWARD DECLINED', 'DECLINED AWARD'];
+
+/**
+ * The programme's rounds, each numbered as the State prints it. The award day is the date of the
+ * first State document that announces the round's awards, the list or HCD's release, whichever is
+ * earlier; each source names it. The 2025 round open only to Los Angeles fire-disaster projects is
+ * not one: the stream leaves it out. No Place Like Home is not one: it awarded counties.
+ */
+const PROP1_ROUNDS: ListSource[] = [
+  {
+    round: `${PROP1}-2019-r1`,
+    applicants: { file: `${RF}/r2-mhp-r1-list/file.xlsx`, sheet: 'Awardee List' },
+    award: { kind: 'amount', column: 'Amount Awarded' },
+    county: 'County',
+    application: null,
+    name: 'Project Name',
+    homes: null,
+    applicationsDue: '2019-08-20',
+    awarded: '2019-12-20',
+    source: {
+      label:
+        'HCD, Multifamily Housing Program 2019 (Round 1) Final Point Score and Awardee List, ' +
+        'sheet "Awardee List" (Internet Archive copy of 2020-03-02); award day HCD\'s release of ' +
+        '2019-12-20, "Announces $262 Million in Awards"; applications due 2019-08-20 (amended ' +
+        'NOFA of 2019-08-01, p.1)',
+      url: `${HCD}/grants-funding/active-funding/docs/MHP-2019-Final-Point-Score-and-Awardee.xlsx`,
+      retrieved: RETRIEVED
+    }
+  },
+  {
+    round: `${PROP1}-2020-r2`,
+    applicants: { file: `${RF}/r2-mhp-r2-list/file.xlsx`, sheet: 'Awardee List' },
+    award: { kind: 'amount', column: 'Amount Awarded' },
+    county: 'County',
+    application: null,
+    name: 'Project Name',
+    homes: null,
+    applicationsDue: '2020-03-02',
+    awarded: '2020-06-26',
+    source: {
+      label:
+        'HCD, Multifamily Housing Program January 2020 (Round 2) Final Point Score and Awardee ' +
+        'List, sheet "Awardee List" (Internet Archive copy of 2020-08-29); award day the list\'s ' +
+        "own saved date, 2020-06-26: it prints no date, no HCD release was found, and HCD's MHP " +
+        'page lists it on 2020-08-28, not on 2020-07-02; applications due 2020-03-02 (NOFA of ' +
+        '2020-01-02, p.1)',
+      url: `${HCD}/grants-funding/active-funding/mhp/docs/Final_Point_Score_and_Awardee_List.xlsx`,
+      retrieved: RETRIEVED
+    }
+  },
+  {
+    round: `${PROP1}-2021-r3`,
+    applicants: { text: `${SR_X}/mhp3.pdf` },
+    award: null,
+    county: 'County',
+    application: null,
+    name: 'Project Name',
+    homes: null,
+    applicationsDue: '2020-09-15',
+    awarded: '2021-01-07',
+    source: {
+      label:
+        'HCD, Multifamily Housing Program Round 3 Final Point Score and Awardee List (FINAL ' +
+        "1.7.2021); award day the list's date in its file name, 2021-01-07: HCD's MHP page lists " +
+        'it on 2021-01-28, not on 2020-12-23; applications due 2020-09-15 (amended NOFA of ' +
+        '2020-08-21, p.1)',
+      url:
+        `${HCD}/grants-funding/active-funding/mhp/docs/` +
+        'MHP_Rd_3_Final_Point_Score_and_Awardee_List_(FINAL%201.7.2021).pdf',
+      retrieved: SURVEYED
+    }
+  },
+  {
+    round: `${PROP1}-2022-r4`,
+    applicants: { text: `${SR_X}/mhp4.pdf` },
+    award: null,
+    county: 'County',
+    application: null,
+    name: 'Project Name',
+    homes: 'Total Units',
+    applicationsDue: '2021-09-29',
+    awarded: '2022-02-18',
+    source: {
+      label:
+        'HCD, Multifamily Housing Program Round 4 Final Point Score and Awardee List, as of ' +
+        "February 18, 2022; award day the list's date, earlier than HCD's release of 2022-03-10; " +
+        'applications due 2021-09-29 (NOFA of 2021-07-23, p.1)',
+      url:
+        `${HCD}/grants-funding/active-funding/mhp/docs/` +
+        'july-2021-round-4-final-point-score-and-awardee-list.pdf',
+      retrieved: SURVEYED
+    }
+  },
+  {
+    round: `${PROP1}-2023-r1`,
+    applicants: { file: `${RF}/r2-mfsn-r1-list/file.xlsx`, sheet: 'Awardee List' },
+    award: { kind: 'amount', column: 'Total Award' },
+    county: 'County',
+    application: 'App #',
+    // Its last nine rows, none scored, print the number with a star ("234*").
+    numberForm: /^\d+\*?$/,
+    rowsUntil: /^Total:/,
+    name: 'Project Name',
+    homes: 'Total Units',
+    applicationsDue: '2022-07-12',
+    awarded: '2023-02-01',
+    source: {
+      label:
+        'HCD, Multifamily Finance Super NOFA Round 1 Final Point Score and Awardee List, sheet ' +
+        '"Awardee List"; award day the list\'s date, "As of February 1, 2023" (the PDF of the same ' +
+        'list); applications due 2022-07-12 (NOFA amended 2022-06-10, p.1)',
+      url:
+        `${HCD}/sites/default/files/docs/grants-and-funding/SuperNOFA/` +
+        'msfn-rd-1-final-point-score-and-awardee-listing.xlsx',
+      retrieved: RETRIEVED
+    }
+  },
+  {
+    round: `${PROP1}-2024-r2`,
+    applicants: { file: `${SR}/hcd-mfsn-r2/file.xlsx`, sheet: '2023 MFSN Awards & Applications' },
+    award: { kind: 'status', column: 'Award or Application Status', awarded: HCD_AWARDED },
+    county: 'Project County',
+    application: 'APP NUM',
+    numberForm: /^\d+$/,
+    name: 'Project Name',
+    homes: 'Total Units',
+    applicationsDue: '2023-07-12',
+    awarded: '2024-04-15',
+    source: {
+      label:
+        'HCD, Multifamily Finance Super NOFA (Round 2) Award and Applicant List, April 15, 2024; ' +
+        "award day the list's date, earlier than HCD's release of 2024-04-17; applications due " +
+        '2023-07-12 (NOFA of 2023-05-18, p.7)',
+      url: `${HCD}/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r2-award-and-applicant-list.xlsx`,
+      retrieved: SURVEYED
+    }
+  },
+  {
+    round: `${PROP1}-2025-r3`,
+    applicants: { file: `${SR}/hcd-mfsn-r3/file.xlsx`, sheet: 'Sheet1' },
+    award: { kind: 'status', column: 'Award and Application Status', awarded: HCD_AWARDED },
+    county: 'Project County',
+    application: null,
+    name: 'Project Name',
+    homes: 'Total Units',
+    applicationsDue: '2025-04-15',
+    awarded: '2025-09-18',
+    source: {
+      label:
+        'HCD, Multifamily Finance Super NOFA (Round 3) Award and Applicant List, September 18, ' +
+        "2025; award day the list's date, earlier than HCD's release of 2025-09-22; " +
+        'applications due 2025-04-15 (NOFA of 2025-02-13, p.1)',
+      url: `${HCD}/sites/default/files/docs/grants-and-funding/supernofa/mfsn-r-3-award-list.xlsx`,
+      retrieved: SURVEYED
+    }
+  },
+  {
+    round: `${PROP1}-2026-r4`,
+    applicants: {
+      file: `${RF}/c-mhp-gap-2026-awards/mfsn-2026-mhp-gap-nofa-award-and-applicant-list.xlsx`,
+      sheet: 'Sheet1'
+    },
+    award: { kind: 'status', column: 'Award and Application Status', awarded: HCD_AWARDED },
+    county: 'Project County',
+    application: null,
+    name: 'Project Name',
+    homes: 'Total Units',
+    applicationsDue: '2026-06-05',
+    awarded: '2026-08-11',
+    source: {
+      label:
+        'HCD, Multifamily Finance Super NOFA, MHP Gap NOFA (Round 4) Award and Applicant List, ' +
+        'August 21, 2026; award day HCD\'s release of 2026-08-11, "Governor Newsom fast-tracks ' +
+        '1,700 new affordable housing units", earlier than the list; applications due 2026-06-05 ' +
+        '(NOFA of 2026-04-20, p.2)',
+      url:
+        `${HCD}/sites/default/files/docs/grants-and-funding/supernofa/` +
+        'mfsn-2026-mhp-gap-nofa-award-and-applicant-list.xlsx',
+      retrieved: SURVEYED
+    }
+  }
+];
+
 export const LISTS: Readonly<Record<string, readonly ListSource[]>> = {
-  [BOND]: BOND_ROUNDS.map(bondSource)
+  [BOND]: BOND_ROUNDS.map(bondSource),
+  [AHSC]: AHSC_ROUNDS,
+  [PROP1]: PROP1_ROUNDS
 };
 
 /**
@@ -554,8 +946,61 @@ export const LISTS: Readonly<Record<string, readonly ListSource[]>> = {
  */
 export const CORRECTIONS: readonly ListCorrection[] = [];
 
-/** Lists the script cannot read, entered by hand as printed. */
-export const BY_HAND: readonly ByHandRound[] = [];
+const byHandRound = (
+  src: ListSource,
+  round: Omit<RoundRecord, 'id' | 'source' | 'awarded' | 'applicationsDue'>
+): RoundRecord => ({
+  id: src.round,
+  applicationsDue: src.applicationsDue === null ? null : dayOf(src.applicationsDue),
+  awarded: dayOf(src.awarded),
+  ...round,
+  source: { ...src.source }
+});
+const prop1 = (id: string): ListSource => PROP1_ROUNDS.find((s) => s.round === id)!;
+
+/**
+ * Lists the script cannot read, entered by hand as printed: the Multifamily Housing Program's
+ * Round 3 and Round 4 lists, PDFs whose rows wrap over several lines. A row is an application; it
+ * is awarded when its Amount Awarded is more than $0.
+ */
+export const BY_HAND: readonly ByHandRound[] = [
+  {
+    round: byHandRound(prop1(`${PROP1}-2021-r3`), {
+      statewide: { applications: 92, awards: 17 },
+      sanFrancisco: [
+        { application: `${PROP1}-2021-r3#1`, name: '180 Jones Street', homes: null, awarded: true },
+        { application: `${PROP1}-2021-r3#2`, name: '78 Haight Street', homes: null, awarded: true },
+        {
+          application: `${PROP1}-2021-r3#3`,
+          name: 'Hunters View Phase III',
+          homes: null,
+          awarded: false
+        }
+      ]
+    }),
+    page:
+      'MHP Round 3 Final Point Score and Awardee List, pp.1-3: 92 rows, 17 with an amount ' +
+      "awarded, their sum the Total row's $205,676,118; San Francisco p.1 (180 Jones Street " +
+      '$15,395,000, 78 Haight Street $5,618,262) and p.2 (Hunters View Phase III $0); no units'
+  },
+  {
+    round: byHandRound(prop1(`${PROP1}-2022-r4`), {
+      statewide: { applications: 91, awards: 20 },
+      sanFrancisco: [
+        {
+          application: `${PROP1}-2022-r4#1`,
+          name: '4200 Geary Boulevard',
+          homes: 98,
+          awarded: true
+        }
+      ]
+    }),
+    page:
+      'MHP Round 4 Final Point Score and Awardee List, pp.1-4: 91 rows, 20 with an amount ' +
+      "awarded, their sum the Total row's $223,743,262; San Francisco p.1 (4200 Geary Boulevard, " +
+      '98 total units, $20,000,000)'
+  }
+];
 
 /** pdftotext -layout for a PDF, the text of a .txt, else the file's bytes. */
 function readUnder(root: string): Read {
