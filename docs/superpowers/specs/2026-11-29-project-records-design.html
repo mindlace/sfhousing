@@ -362,6 +362,7 @@ export interface InFlightProject {
       <li><code>pipeline/lib/affordable-records/</code>: <code>build.ts</code>, the readers and the procurement table.</li>
       <li><code>pipeline/enrichment/</code>: the three transcriptions and their schema files; <code>multiphase.json</code>.</li>
       <li>The pipeline's source list and lock for the two City lists; the removal of the pinned 2023 date.</li>
+      <li>The date that takes its place is the retrieval day of the City's pipeline list in the lock. This unit reads it in <code>pipeline/steps/calibration.ts</code> and passes it through <code>pipeline/lib/fzp-cal/calibrate.ts</code> to <code>funding.ts</code> and <code>ctcac.ts</code>: the least edit in those two files of the calibration's assembly, with the argument added to the tests that call the functions it reaches. Each edit is listed in the report. <code>affordable-fit</code>, which writes those files next, builds on it.</li>
       <li><code>pipeline/project-records/</code>: the in-flight assembly, for D1.</li>
       <li>The fixture's synthetic sources.</li>
       <li><code>pipeline/enrichment/rounds.json</code>, for the <code>record</code> of each City call's site and nothing else: the R1 id of the site's project, null where no record is its project.</li>
@@ -375,6 +376,7 @@ export interface InFlightProject {
       <li>Each build failure of R1, with its message naming the rows.</li>
       <li>Applications: a bond award of 2019 is written as <code>federal-tax-credits</code> with round <code>federal-tax-credits-2019-r0</code>; a State credit application carries its bond round's id; an application to an unlisted programme is <code>other:</code> with its printed round.</li>
       <li>A day after the dataset date is left out; a loan absent from a later report is kept and counted.</li>
+      <li>The homes waiting and the income mix's provenance carry the lock's retrieval day of the City's list; no source file holds 2023-09-30.</li>
       <li><code>cityCapital</code>: true, false and null, from staff reports with and without a City source, and with a City lease only.</li>
       <li>D1: a record with an in-flight project adds <code>affordable</code>; one without becomes an <code>AFF:</code> project at the stage its days give; one with no lot is not loaded and is in the report; a rehabilitation row and a complete row are not loaded; a record in construction with no in-flight project loads at <code>construction</code>; a record with a null origin and <code>cityCapital</code> false loads City-backed.</li>
       <li><code>cityCommitted</code>: gap loans less spent; 0 in construction.</li>
