@@ -188,6 +188,7 @@ export function miniAffordableRaw(projects: InFlightProject[]): AffordableRaw {
     mohcdReports: json('mohcd-reports.json'),
     staffReports: json('staff-reports.json'),
     links: json('affordable-links.json'),
+    stateRounds: json('rounds.json'),
     projects
   };
 }
