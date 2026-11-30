@@ -241,8 +241,16 @@
           }
         },
         "schedule": [
-          { "from": "2028-07-01", "to": "2028-07-01", "dollarsPerYear": 300000 },
-          { "from": "2029-07-01", "to": "2043-06-30", "dollarsPerYear": 600000 }
+          {
+            "from": "2028-07-01",
+            "to": "2028-07-01",
+            "dollarsPerYear": 300000
+          },
+          {
+            "from": "2029-07-01",
+            "to": "2043-06-30",
+            "dollarsPerYear": 600000
+          }
         ]
       }
     ]
@@ -250,7 +258,7 @@
   "state": {
     "id": "state",
     "label": "State of California: housing programmes",
-    "method": "Fixture: invented state group (tier 4), not a transcription. The streams are tried in the order state-ahsc, state-prop-1-2026 (tier 4); each pool's money arrives yearly (tier 2).",
+    "method": "Fixture: invented state group (tier 4), not a transcription. The streams are tried in the order state-ahsc, state-prop-1-2026, state-mhp-general-fund-2026, state-tax-credits (tier 4); each pool's money arrives yearly (tier 2).",
     "cites": [
       {
         "label": "Fixture: invented state group (tier 4)",
@@ -399,6 +407,119 @@
             "url": "https://fixture.invalid/funding",
             "page": "bound",
             "retrieved": "2026-11-28"
+          }
+        }
+      },
+      {
+        "id": "state-mhp-general-fund-2026",
+        "label": "Fixture: state housing general fund",
+        "schedule": [
+          {
+            "from": "2030-07-01",
+            "to": "2030-07-01",
+            "dollarsPerYear": 2000000
+          },
+          {
+            "from": "2031-07-01",
+            "to": "2031-07-01",
+            "dollarsPerYear": 2000000
+          },
+          {
+            "from": "2032-07-01",
+            "to": "2032-07-01",
+            "dollarsPerYear": 0
+          }
+        ],
+        "parts": [
+          {
+            "label": "Fixture: the appropriation",
+            "lawDollars": 400000000,
+            "rounds": ["Fixture MHP general fund round"],
+            "over": null,
+            "cite": {
+              "label": "Fixture: invented appropriation (tier 4)",
+              "url": "https://fixture.invalid/funding",
+              "page": "appropriation",
+              "retrieved": "2026-11-29"
+            }
+          }
+        ],
+        "awards": [
+          {
+            "round": "Fixture MHP general fund round",
+            "year": 2025,
+            "projects": ["Fixture project E"],
+            "dollars": 1000000,
+            "statewideDollars": 100000000,
+            "homes": 10,
+            "homesFrom": "list",
+            "cite": {
+              "label": "Fixture: invented award list (tier 4)",
+              "url": "https://fixture.invalid/funding",
+              "page": "MHP general fund round",
+              "retrieved": "2026-11-29"
+            }
+          }
+        ],
+        "tier": 2,
+        "method": "Fixture: invented, $400,000,000 times 1,000,000 of 100,000,000 in two runs of $2,000,000, the two years after state-prop-1-2026 last pays, and a closing run of 0 (tier 4), not a transcription.",
+        "cite": {
+          "label": "Fixture: invented stream (tier 4)",
+          "url": "https://fixture.invalid/funding",
+          "page": "state-mhp-general-fund-2026",
+          "retrieved": "2026-11-29"
+        },
+        "bound": {
+          "kind": "ends",
+          "on": "2031-07-01",
+          "method": "Fixture: invented, ends on its last paying run (tier 4), not a transcription.",
+          "tier": 2,
+          "cite": {
+            "label": "Fixture: invented bound (tier 4)",
+            "url": "https://fixture.invalid/funding",
+            "page": "bound",
+            "retrieved": "2026-11-29"
+          }
+        }
+      },
+      {
+        "id": "state-tax-credits",
+        "label": "Fixture: state low-income housing tax credits",
+        "dollarsPerYear": 2000000,
+        "awards": [
+          {
+            "round": "Fixture state credit awards",
+            "year": 2025,
+            "projects": ["Fixture project CA-25-601"],
+            "dollars": 2000000,
+            "statewideDollars": null,
+            "homes": 139,
+            "homesFrom": "list",
+            "cite": {
+              "label": "Fixture: invented award list (tier 4)",
+              "url": "https://fixture.invalid/funding",
+              "page": "state credit awards",
+              "retrieved": "2026-11-29"
+            }
+          }
+        ],
+        "tier": 2,
+        "method": "Fixture: invented, the one award row of $2,000,000, $2,000,000 a year (tier 4), not a transcription.",
+        "cite": {
+          "label": "Fixture: invented stream (tier 4)",
+          "url": "https://fixture.invalid/funding",
+          "page": "state-tax-credits",
+          "retrieved": "2026-11-29"
+        },
+        "bound": {
+          "kind": "none",
+          "reason": "Fixture: invented, no end (tier 4), not a transcription.",
+          "tier": 2,
+          "cite": {
+            "label": "Fixture: invented bound (tier 4)",
+            "url": "https://fixture.invalid/funding",
+            "page": "bound",
+            "retrieved": "2026-11-29"
           }
         }
       }

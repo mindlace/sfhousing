@@ -78,16 +78,16 @@ const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiat
  * the market diagnostics and own-basis residuals; re-taken when the report gained section 19,
  * Building over the limit (the report digest only: this input has no bonus law, so the section
  * says no bonus model was written); re-taken when state money became a group of streams, each
- * its own pool, programme and provenance entry, with the group's entry last; re-taken when the City's roster record was compiled to baselineFunding.roster; re-taken when the pools gained holdYears (their lapse keeps up to holdYears less 1 arrivals); re-taken when the funding compile stopped writing lapse, holdYears and roster.
+ * its own pool, programme and provenance entry, with the group's entry last; re-taken when the City's roster record was compiled to baselineFunding.roster; re-taken when the pools gained holdYears (their lapse keeps up to holdYears less 1 arrivals); re-taken when the funding compile stopped writing lapse, holdYears and roster; re-taken when the mini funding gained the two riding State streams.
  */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
-    json: '5b876138628d3bded7727ee1375223c11b7f6a9eb19f7862e64d49ef4b47e949',
-    report: 'e06419ba220726a31fd856038881d3f8281c7d331d7ba765a838c2f6427c287c'
+    json: 'f364a52482d72841b75a0cf3500f99cec2a0286ee4def0f5c75ffe2e5a22425b',
+    report: '56737527e584981b32d221b3cd60ebe5499bdebb7c242b5dfa6dcf790855eae8'
   },
   LIVE_DIGEST: {
-    json: 'd99e264b86eedabbeecdc2ae5a15b46754f6125a43014fb12238b85b4189349e',
-    report: '185b50bd561d0fcfb7f4cc937fb8a3123a1efd4da6f4f96db99c46331a46a4de'
+    json: 'c794517698da6d4748c7a2dbf112c250ee878c9d6b808243918ddfe190eeebca',
+    report: '066731d963a4fe8b451566a0072332f29e527f13c895b70d0907b6ea186598d0'
   }
 };
 

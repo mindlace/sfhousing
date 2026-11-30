@@ -73,10 +73,8 @@ const POOLS: [string, string][] = [
   ['state-tax-credits', 'state'],
   ['federal-tax-credits', 'federal']
 ];
-/** The mini fixture's pools: one yearly and one scheduled state stream. */
-const FIXTURE_POOLS: [string, string][] = POOLS.filter(
-  ([id]) => id !== 'state-mhp-general-fund-2026' && id !== 'state-tax-credits'
-);
+/** The mini fixture's pools: the live ids and kinds (round-records Task 10). */
+const FIXTURE_POOLS: [string, string][] = POOLS;
 
 const BAND_TIERS: [AmiBand, IncomeTier][] = [
   ['_20_ami', 'veryLow'],
@@ -664,7 +662,7 @@ describe('baselineFunding in a fixture build', () => {
   });
 
   it("takes the federal entry's n and window from the award rows", () => {
-    const federal = bf.provenance[10];
+    const federal = bf.provenance[12];
     expect(federal.n).toBe(2);
     expect(federal.window).toEqual(['2024-01-01', '2025-12-31']);
     expect(federal.sources).toEqual([
@@ -689,7 +687,7 @@ describe('baselineFunding in a fixture build', () => {
     expect(poolOf(bf.pools, 'federal-tax-credits').inflows).toEqual([
       { kind: 'yearly', from: AS_OF, to: null, dollarsPerYear: 11_077_700 }
     ]);
-    expect(bf.programmes).toHaveLength(9);
+    expect(bf.programmes).toHaveLength(11);
     for (const p of bf.programmes) {
       expect(p.instrument.kind).toBe('grant');
       expect(p.reach).toBe('affordable');
