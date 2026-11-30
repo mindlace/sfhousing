@@ -70,7 +70,10 @@ export function poolRow(id: string, k: number, base = 0): MoneyRow['pools'][numb
     repaid: 0,
     lost: 0,
     lostCredit: 0,
-    lapsed: 0
+    lapsed: 0,
+    round: false,
+    applications: 0,
+    awards: 0
   };
 }
 
@@ -97,7 +100,9 @@ export function chunk(
           fundedHomes: 2 * (k + 1),
           displacedHomes: 0,
           displacedHomesCompleted: k > 2 ? 1 : 0,
-          publicSpent: base + 100 * (k + 1)
+          publicSpent: base + 100 * (k + 1),
+          waiting: 0,
+          pipeline: 0
         }))
       : null,
     tiers: null,

@@ -29,12 +29,17 @@ const money: MoneyView = {
       repaid: zeros(),
       lost: zeros(),
       lostCredit: zeros(),
-      lapsed: zeros()
+      lapsed: zeros(),
+      round: false,
+      applications: zeros(),
+      awards: zeros()
     }
   ],
   fundedHomes: zeros(),
   displacedHomes: zeros(),
   publicSpent: zeros(),
+  waiting: zeros(),
+  pipeline: zeros(),
   owed: [],
   limits: [],
   displacedHomesCompleted: zeros(),

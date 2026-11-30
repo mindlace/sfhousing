@@ -189,7 +189,10 @@ function makeMoney(): NonNullable<TimelineScore['money']> {
         repaid: zeros(),
         lost: zeros(),
         lostCredit: zeros(),
-        lapsed: zeros()
+        lapsed: zeros(),
+        round: false,
+        applications: zeros(),
+        awards: zeros()
       },
       {
         id: 'federal',
@@ -202,12 +205,17 @@ function makeMoney(): NonNullable<TimelineScore['money']> {
         repaid: zeros(),
         lost: zeros(),
         lostCredit: zeros(),
-        lapsed: zeros()
+        lapsed: zeros(),
+        round: false,
+        applications: zeros(),
+        awards: zeros()
       }
     ],
     fundedHomes: idx.map((i) => 4 * i),
     displacedHomes: idx,
     publicSpent: idx.map((i) => 2_500_000 * i),
+    waiting: zeros(),
+    pipeline: zeros(),
     owed: [
       {
         pool: 'u-bond',

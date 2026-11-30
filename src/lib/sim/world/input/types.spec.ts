@@ -175,15 +175,15 @@ interface RowTimelineScore {
       lost: number[];
       lostCredit: number[];
       lapsed: number[];
-      round?: boolean;
-      applications?: number[];
-      awards?: number[];
+      round: boolean;
+      applications: number[];
+      awards: number[];
     }[];
     fundedHomes: number[];
     displacedHomes: number[];
     publicSpent: number[];
-    waiting?: number[];
-    pipeline?: number[];
+    waiting: number[];
+    pipeline: number[];
     owed: { pool: string; principal: Dollars; repayment: number; nominal: true }[];
     limits: LimitStatement[];
   };
@@ -305,11 +305,11 @@ describe('funding-rounds rows', () => {
             > extends true
             ? Equals<
                 Pick<Money['pools'][number], 'round' | 'applications' | 'awards'>,
-                { round?: boolean; applications?: number[]; awards?: number[] }
+                { round: boolean; applications: number[]; awards: number[] }
               > extends true
               ? Equals<
                   Pick<Money, 'waiting' | 'pipeline'>,
-                  { waiting?: number[]; pipeline?: number[] }
+                  { waiting: number[]; pipeline: number[] }
                 > extends true
                 ? Equals<
                     Pick<MoneyView, 'perFundedHome' | 'perFundedHomeByMonth'>,

@@ -217,19 +217,20 @@ export interface TimelineScore {
       lostCredit: number[]; // the part of `lost` that is loan principal and guarantee reserves
       /** Dollars lapsed in each month (not cumulative). */
       lapsed: number[];
-      round?: boolean;
-      /** Per month, for a round pool. */
-      applications?: number[];
-      /** Per month, for a round pool. */
-      awards?: number[];
+      /** The run's input names it a round pool (E6); false for a balance pool. */
+      round: boolean;
+      /** Per month, for a round pool: its applications dated in the month; 0 on a balance pool. */
+      applications: number[];
+      /** Per month, for a round pool: its applications won in the month; 0 on a balance pool. */
+      awards: number[];
     }[];
     fundedHomes: number[];
     displacedHomes: number[];
     publicSpent: number[];
     /** Homes ready and not yet awarded, at the month's end. */
-    waiting?: number[];
+    waiting: number[];
     /** The City's pipeline: homes of City-backed rows not yet in construction, at the month's end. */
-    pipeline?: number[];
+    pipeline: number[];
     owed: { pool: string; principal: Dollars; repayment: number; nominal: true }[];
     limits: LimitStatement[];
   };

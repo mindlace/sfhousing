@@ -24,7 +24,8 @@ import type {
  * completed funded projects (`displacedHomesCompleted`), paired with `fundedHomes`; the `ByMonth`
  * series give the same figures read at each month, the last entry the scalar. `closed` is each
  * pool's value in the last row and `shut` its value in every row (a row without them reads as null
- * and false).
+ * and false). Each pool's `round` is the last row's (a zero row a log filled in reads false); its `applications` and `awards`, and the
+ * `waiting` and `pipeline` series, are the rows' values month by month.
  */
 function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
   const limits = statics.limits;
@@ -32,7 +33,8 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
   if (limits === null || debts === null) {
     throw new Error('world-score: money in the chunks but no finance in the statics');
   }
-  const pools: MoneyView['pools'] = rows[0].pools.map((p) => ({
+  const newest = rows[rows.length - 1].pools;
+  const pools: MoneyView['pools'] = rows[0].pools.map((p, q) => ({
     id: p.id,
     label: p.label,
     kind: p.kind,
@@ -43,7 +45,10 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
     repaid: [],
     lost: [],
     lostCredit: [],
-    lapsed: []
+    lapsed: [],
+    round: newest[q].round,
+    applications: [],
+    awards: []
   }));
   for (const r of rows) {
     r.pools.forEach((p, q) => {
@@ -56,6 +61,8 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
       s.lost.push(p.lost);
       s.lostCredit.push(p.lostCredit);
       s.lapsed.push(p.lapsed);
+      s.applications.push(p.applications);
+      s.awards.push(p.awards);
     });
   }
   const last = rows.length - 1;
@@ -83,6 +90,8 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
     fundedHomes: rows.map((r) => r.fundedHomes),
     displacedHomes: rows.map((r) => r.displacedHomes),
     publicSpent: rows.map((r) => r.publicSpent),
+    waiting: rows.map((r) => r.waiting),
+    pipeline: rows.map((r) => r.pipeline),
     owed,
     limits
   };
@@ -132,12 +141,14 @@ export function viewOf(chunks: SeriesChunk[], statics: ScoreStatics): TimelineVi
   const tiers: NonNullable<TimelineView['tiers']> = [];
   const money: MoneyRow[] = [];
   const waiting: number[] = [];
+  const pipeline: number[] = [];
   const carRows: CarRow[] = [];
   let hasCars = chunks.length > 0;
   let anyCars = false;
   let hasTiers = chunks.length > 0;
   let hasMoney = chunks.length > 0;
   let hasWaiting = chunks.length > 0;
+  let hasPipeline = chunks.length > 0;
   for (const c of chunks) {
     if (c.from !== rows.length) {
       throw new Error(`chunk from ${c.from} does not follow ${rows.length - 1}`);
@@ -152,6 +163,8 @@ export function viewOf(chunks: SeriesChunk[], statics: ScoreStatics): TimelineVi
     else hasMoney = false;
     if (c.waiting) waiting.push(...c.waiting);
     else hasWaiting = false;
+    if (c.pipeline) pipeline.push(...c.pipeline);
+    else hasPipeline = false;
     if (c.cars) {
       carRows.push(...c.cars);
       anyCars = true;
@@ -173,6 +186,7 @@ export function viewOf(chunks: SeriesChunk[], statics: ScoreStatics): TimelineVi
     tiers: tierSeries,
     cars: hasCars ? carsViewOf(carRows) : null,
     waitingMoney: hasMoney && money.length > 0 && hasWaiting ? waiting : null,
+    pipelineMoney: hasMoney && money.length > 0 && hasPipeline ? pipeline : null,
     baseline: { completedNet: units, since, provenance },
     phasing: statics.phasing,
     references: statics.references,
@@ -197,7 +211,8 @@ export function chunksBefore(chunks: SeriesChunk[], k: number): SeriesChunk[] {
       money: c.money && c.money.slice(0, n),
       tiers: c.tiers && c.tiers.slice(0, n),
       cars: c.cars && c.cars.slice(0, n),
-      waiting: c.waiting ? c.waiting.slice(0, n) : null
+      waiting: c.waiting ? c.waiting.slice(0, n) : null,
+      pipeline: c.pipeline ? c.pipeline.slice(0, n) : null
     });
   }
   return out;

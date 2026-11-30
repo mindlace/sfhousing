@@ -27,7 +27,10 @@ function series(id: string, rows: [number, number, number, number, number][]): S
     repaid: rows.map(() => 0),
     lost: col(4),
     lostCredit: col(4),
-    lapsed: rows.map(() => 0)
+    lapsed: rows.map(() => 0),
+    round: false,
+    applications: rows.map(() => 0),
+    awards: rows.map(() => 0)
   };
 }
 
@@ -40,6 +43,8 @@ function money(pools: Series[], shut?: MoneyView['shut']): MoneyView {
     fundedHomes: zeros,
     displacedHomes: zeros,
     publicSpent: zeros,
+    waiting: zeros,
+    pipeline: zeros,
     owed: [],
     limits: [],
     displacedHomesCompleted: zeros,

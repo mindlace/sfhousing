@@ -75,7 +75,10 @@ function zeroPool(p: PoolRow): PoolRow {
     repaid: 0,
     lost: 0,
     lostCredit: 0,
-    lapsed: 0
+    lapsed: 0,
+    round: false,
+    applications: 0,
+    awards: 0
   };
 }
 
@@ -85,7 +88,9 @@ function zeroRow(ref: readonly PoolRow[]): MoneyRow {
     fundedHomes: 0,
     displacedHomes: 0,
     displacedHomesCompleted: 0,
-    publicSpent: 0
+    publicSpent: 0,
+    waiting: 0,
+    pipeline: 0
   };
 }
 

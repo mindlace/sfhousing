@@ -22,7 +22,7 @@ import { miniDoc, span } from '../policy/test/fixtures';
 import { staticsOf, type Statics } from '../statics';
 import { readAll } from '../test/run';
 import { frameOf, oneFrame } from '../test/timeline';
-import type { World } from '../types';
+import type { World, WorldEvent } from '../types';
 import { chunkOf } from './chunk';
 import { createWorldSeries } from './series';
 import { horizonOf, planFinanceOf, scoreStaticsOf } from './statics';
@@ -160,6 +160,8 @@ interface Run {
   series: WorldSeries;
   world: World;
   feed: MoneyFeed;
+  /** Every event the world sent, in order: the money oracle's rounds, waiting and pipeline. */
+  events: WorldEvent[];
 }
 
 let statics: Statics;
@@ -172,14 +174,15 @@ function run(seed: number): Run {
   let r = runs.get(seed);
   if (r === undefined) {
     const series = createWorldSeries(score);
-    const got = feedFunded(statics, timeline, seed, W, series);
+    const events: WorldEvent[] = [];
+    const got = feedFunded(statics, timeline, seed, W, series, (e) => events.push(e));
     const feed: MoneyFeed = {
       ledger: got.ledger,
       finance: timeline.frameAt(1).finance!,
       world: got.world,
       statics
     };
-    r = { series, world: got.world, feed };
+    r = { series, world: got.world, feed, events };
     runs.set(seed, r);
   }
   return r;
@@ -338,7 +341,8 @@ describe('the money view at filledThrough (rule 12)', () => {
       baseline: INPUT.finance!.pools,
       asOf: INPUT.asOf,
       horizon,
-      months: monthsOf(INPUT.asOf, horizon)
+      months: monthsOf(INPUT.asOf, horizon),
+      run: { world: r.world, events: r.events, round: r.feed.finance.round }
     });
     const extra = [
       'displacedHomesCompleted',

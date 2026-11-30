@@ -45,6 +45,12 @@ export interface MoneyRow {
     closed?: Day | null;
     /** The pool is closed at the end of this calendar month. A row without it reads as false. */
     shut?: boolean;
+    /** The run's input names it a round pool (the frame's `finance.round`). */
+    round: boolean;
+    /** Its 'round' events dated in this month; 0 on a balance pool. */
+    applications: number;
+    /** Its 'round' events won in this month; 0 on a balance pool. */
+    awards: number;
   }[];
   fundedHomes: number;
   /** Homes in 'displaced' events by each event's own day (rule 2). */
@@ -56,6 +62,10 @@ export interface MoneyRow {
    */
   displacedHomesCompleted: number;
   publicSpent: number;
+  /** Homes ready and not yet awarded at the end of this month. */
+  waiting: number;
+  /** The City's pipeline at the end of this month: homes of City-backed rows not yet building. */
+  pipeline: number;
 }
 
 /**
@@ -97,8 +107,10 @@ export interface SeriesChunk {
   tiers: TierUnits[] | null;
   /** The plan world's cars; null for a world without a car system. */
   cars: CarRow[] | null;
-  /** E2: homes waiting in the plan's funding line. Optional for good; absent reads as null. */
+  /** Homes ready and not yet awarded, from the money rows. Optional for good; absent reads as null. */
   waiting?: number[] | null;
+  /** The City's pipeline homes, from the money rows. Optional for good; absent reads as null. */
+  pipeline?: number[] | null;
 }
 
 /** One calendar month's cars: the last model month ending in it, or the one before it. */
@@ -253,8 +265,10 @@ export interface TimelineView {
   phasing: TimelineScore['phasing'];
   references: TimelineScore['references'];
   compare: 'plan' | 'preFzp';
-  /** E2: homes waiting for money by month. Optional for good; absent reads as null. */
+  /** `money.waiting`: homes waiting for money by month. Optional for good; absent reads as null. */
   waitingMoney?: number[] | null;
+  /** `money.pipeline`: the City's pipeline homes by month. Optional for good; absent reads as null. */
+  pipelineMoney?: number[] | null;
 }
 
 /** What `cardAt` needs beyond the world. */

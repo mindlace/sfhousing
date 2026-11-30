@@ -44,6 +44,9 @@ export type { LedgerEvent } from '$lib/sim/world/types';
 /** `TimelineScore.money` (F14). */
 export type Money = NonNullable<TimelineScore['money']>;
 
+/** One pool's ledger series: a `Money` pool without the round flag and counts the ledger lacks. */
+export type PoolSeries = Omit<Money['pools'][number], 'round' | 'applications' | 'awards'>;
+
 /** Exact (unrounded) shares of a funded affordable project's homes, summing to 1 within 1e-9. */
 export type TierShares = Record<IncomeTier | 'unrecorded', number>;
 
@@ -351,7 +354,7 @@ export function poolSeries(
   finance: NonNullable<SimInput['finance']>,
   months: Day[],
   horizon: Day
-): Money['pools'] {
+): PoolSeries[] {
   const n = months.length;
   const m0 = months[0];
   const idx = monthIndexer(months, horizon);

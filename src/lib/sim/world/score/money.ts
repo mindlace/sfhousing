@@ -15,7 +15,10 @@ import type { MoneyFeed, MoneyRow } from './types';
  * from the world's shut rows at the last day of the month: `closed` is the first shut row's
  * `shutFrom` once its spent day (`shutFrom - 1`) is within the month, `shut` holds while some such
  * row is not yet open again; a world without funding columns gives null and false. `publicSpent`
- * is `spent + lostCredit` over every pool, summed as `moneyOf` sums it.
+ * is `spent + lostCredit` over every pool, summed as `moneyOf` sums it. A pool is a round pool when
+ * `feed.finance.round` marks it (absent: none is); its `applications` and `awards` are the series'
+ * counts of its 'round' events by month, 0 for a pool with none. `waiting` and `pipeline` are the
+ * series' homes waiting for money and in the City's pipeline at the month's end.
  */
 export function moneyRowsOf(
   feed: MoneyFeed,
@@ -24,6 +27,9 @@ export function moneyRowsOf(
   through: number
 ): MoneyRow[] {
   const homes = extras.homes(from, through);
+  const waiting = extras.waiting(feed.world, from, through);
+  const pipeline = extras.pipeline(from, through);
+  const rounds = extras.rounds(from, through);
   const asOf = feed.statics.asOf;
   const horizon = addMonths(firstOfMonth(asOf), through + 1) - 1;
   const f = feed.finance;
@@ -42,7 +48,7 @@ export function moneyRowsOf(
     const h = homes[i - from];
     const last = addMonths(firstOfMonth(asOf), i + 1) - 1;
     out.push({
-      pools: pools.map((q) => {
+      pools: pools.map((q, k) => {
         let closed: number | null = null;
         let shut = false;
         for (const s of shuts.get(q.id) ?? []) {
@@ -50,6 +56,7 @@ export function moneyRowsOf(
           closed ??= s.from;
           if (s.to === NO_DAY || s.to > last) shut = true;
         }
+        const counts = rounds[q.id];
         return {
           id: q.id,
           label: q.label,
@@ -63,14 +70,19 @@ export function moneyRowsOf(
           lostCredit: q.lostCredit[i],
           lapsed: q.lapsed[i],
           closed,
-          shut
+          shut,
+          round: f.round?.[k] === 1,
+          applications: counts ? counts.applications[i - from] : 0,
+          awards: counts ? counts.awards[i - from] : 0
         };
       }),
       fundedHomes: h.funded,
       // Nothing sends 'displaced' under rounds: true until money-results removes the fields.
       displacedHomes: 0,
       displacedHomesCompleted: 0,
-      publicSpent
+      publicSpent,
+      waiting: waiting[i - from],
+      pipeline: pipeline[i - from]
     });
   }
   return out;

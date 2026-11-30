@@ -41,6 +41,7 @@ import {
   perFundedHome,
   poolSeries,
   type Money,
+  type PoolSeries,
   splitByShares,
   tierBaselineLabel,
   tierContext,
@@ -321,7 +322,7 @@ describe('tierBaselineOf, tierBaselineLabel, TIER_SOURCES (spec 6 test 13)', () 
   });
 });
 
-type Series = Omit<Money['pools'][number], 'id' | 'label' | 'kind'>;
+type Series = Omit<PoolSeries, 'id' | 'label' | 'kind'>;
 
 /** 12 months, piecewise constant: each `[month, value]` holds from that month on (0 before). */
 function steps(...from: [number, number][]): number[] {
@@ -333,7 +334,7 @@ function steps(...from: [number, number][]): number[] {
 const ZERO = steps();
 
 /** The whole pool entry: `id`, `label`, `kind` from the case's first pool; unnamed series 0. */
-function entry(c: MoneyCase, s: Partial<Series>): Money['pools'][number] {
+function entry(c: MoneyCase, s: Partial<Series>): PoolSeries {
   const p = c.finance.pools[0];
   return {
     id: p.id,
@@ -820,6 +821,9 @@ describe('page helpers (spec 6 tests 19, 20, 13 money half)', () => {
     lost: zeros,
     lostCredit: zeros,
     lapsed: zeros,
+    round: false,
+    applications: zeros,
+    awards: zeros,
     ...over
   });
   const hand = (funded = [0, 0, 4], displaced = [0, 0, 1]): Money => ({
@@ -831,6 +835,8 @@ describe('page helpers (spec 6 tests 19, 20, 13 money half)', () => {
     fundedHomes: funded,
     displacedHomes: displaced,
     publicSpent: [0, 900, 1800],
+    waiting: zeros,
+    pipeline: zeros,
     owed: [],
     limits: []
   });

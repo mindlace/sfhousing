@@ -1,8 +1,9 @@
 /**
  * Test harness: finance-score's identities I1 to I5 (spec 4.4; I6 is retired) on the per-pool
  * money series, every pool, every month. I2 and I3 need the ledger: they are checked against the
- * ledger's own monthly sums, computed here apart from `poolSeries`. Every failure is collected,
- * then asserted at once.
+ * ledger's own monthly sums, computed here apart from `poolSeries`. I4 holds on balance pools: a
+ * round pool (`round` true) receives nothing and is not checked against a balance. Every failure
+ * is collected, then asserted at once.
  */
 import { expect } from 'vitest';
 import type { Day } from '$lib/timelapse/time';
@@ -12,7 +13,7 @@ import type { LedgerEvent } from '$lib/sim/world/types';
 import { monthIndexer } from '../targets';
 import type { SimInput } from '../../input/types';
 
-type Finance = NonNullable<SimInput['finance']>;
+type Finance = Pick<NonNullable<SimInput['finance']>, 'pools' | 'programmes'>;
 
 /** Floating-point tolerance of I4 (a `bank` pool's leverage is not whole). */
 const TOL = 1e-6;
@@ -59,13 +60,18 @@ function lapsedThrough(lapsed: readonly number[], i: number): number {
   return sum;
 }
 
+/** A pool's series as `checkMoneyIdentities` reads them; `round` absent reads as a balance pool. */
+type PoolIn = Omit<Money['pools'][number], 'round' | 'applications' | 'awards'> & {
+  round?: boolean;
+};
+
 /**
- * Asserts I1, I4 and I5 on `money.pools` (matched to `pools` by position, ids equal) every
- * month and, when `ledger` is given, I2 (`C = R + S + committed`) and I3
- * (`S_loan = out + repaid + L_loan`) from the ledger's own monthly sums.
+ * Asserts I1 and I5 on `money.pools` (matched to `pools` by position, ids equal) every month, I4
+ * on its balance pools and, when `ledger` is given, I2 (`C = R + S + committed`, with no release
+ * on a round pool) and I3 (`S_loan = out + repaid + L_loan`) from the ledger's own monthly sums.
  */
 export function checkMoneyIdentities(
-  money: Pick<Money, 'pools'>,
+  money: { pools: readonly PoolIn[] },
   pools: readonly Pool[],
   ledger?: {
     events: readonly LedgerEvent[];
@@ -95,15 +101,17 @@ export function checkMoneyIdentities(
       }
       if (s.committed[i] < 0) bad.push(`${at}: I1 committed ${s.committed[i]}`);
       if (s.out[i] < 0) bad.push(`${at}: I1 out ${s.out[i]}`);
-      // I4, on every pool
-      const avail =
-        pool.leverage * s.received[i] -
-        s.committed[i] -
-        s.spent[i] -
-        s.out[i] -
-        s.lostCredit[i] -
-        lapsedThrough(s.lapsed, i);
-      if (avail < -TOL) bad.push(`${at}: I4 available ${avail}`);
+      // I4, on balance pools
+      if (s.round !== true) {
+        const avail =
+          pool.leverage * s.received[i] -
+          s.committed[i] -
+          s.spent[i] -
+          s.out[i] -
+          s.lostCredit[i] -
+          lapsedThrough(s.lapsed, i);
+        if (avail < -TOL) bad.push(`${at}: I4 available ${avail}`);
+      }
       // I5: lost = lostCredit + L_grant, L_grant <= spent
       if (s.lost[i] < s.lostCredit[i]) {
         bad.push(`${at}: I5 lost ${s.lost[i]} < lostCredit ${s.lostCredit[i]}`);
@@ -113,6 +121,7 @@ export function checkMoneyIdentities(
       }
       if (sums) {
         const t = sums[q][i];
+        if (s.round === true && t.R !== 0) bad.push(`${at}: I2 a round pool releases ${t.R}`);
         if (t.C !== t.R + t.S + s.committed[i]) {
           bad.push(`${at}: I2 C ${t.C} != R ${t.R} + S ${t.S} + committed ${s.committed[i]}`);
         }
