@@ -960,7 +960,7 @@ Records with no lot: 13, 923 homes
 MOHCD reports not found: none
 Staff reports not found: none
 Records by bond rounds lost before an award: 0 lost 9
-Records on a master's phase: 0
+Records on a master's phase: 1
 Workbook applications before 2018 left out: 0
 Workbook applications with no construction kind: none
 MOHCD entries left out, rehabilitation or preservation: 0
