@@ -138,8 +138,10 @@ export type LeftOutProject =
       project: string;
       /** A rehabilitation or preservation of a standing building. */
       kind: 'rehabilitation';
-      /** The City pipeline list's project id of the row that gives it as one; the build checks it. */
+      /** The project id of the City list row that gives it as one; the build checks it. */
       cityProject: string;
+      /** The list that row is on: the pipeline list (absent) or the portfolio list. */
+      cityList?: 'pipeline' | 'portfolio';
     }
   | {
       project: string;
@@ -257,7 +259,12 @@ const entry = z.strictObject({
   planned: z.array(text).optional()
 });
 const leftOutProject = z.discriminatedUnion('kind', [
-  z.strictObject({ project: text, kind: z.literal('rehabilitation'), cityProject: text }),
+  z.strictObject({
+    project: text,
+    kind: z.literal('rehabilitation'),
+    cityProject: text,
+    cityList: z.enum(['pipeline', 'portfolio']).optional()
+  }),
   z.strictObject({
     project: text,
     kind: z.literal('infrastructure'),

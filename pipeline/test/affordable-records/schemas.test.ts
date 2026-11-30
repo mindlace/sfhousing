@@ -321,6 +321,15 @@ describe('mohcd-reports schema', () => {
     expect(parseMohcdReports({ ...mFile(), leftOut }, P).leftOut).toEqual(leftOut);
     expect(parseMohcdReports(mFile(), P).leftOut).toBeUndefined();
   });
+  it("reads a listed rehabilitation's row on the portfolio list, and refuses an unknown list", () => {
+    const one = { project: 'Positive Match', kind: 'rehabilitation', cityProject: '1997-015' };
+    const f = parseMohcdReports({ ...mFile(), leftOut: [{ ...one, cityList: 'portfolio' }] }, P);
+    expect(f.leftOut).toEqual([{ ...one, cityList: 'portfolio' }]);
+    fails(
+      () => parseMohcdReports({ ...mFile(), leftOut: [{ ...one, cityList: 'inclusionary' }] }, P),
+      /leftOut\[0\]/
+    );
+  });
   it('refuses a leftOut entry with no evidence', () => {
     const left = (o: object) => ({ ...mFile(), leftOut: [o] });
     fails(

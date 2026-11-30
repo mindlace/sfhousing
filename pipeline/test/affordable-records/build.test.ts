@@ -455,8 +455,9 @@ describe('buildAffordableRecords', () => {
     ).toThrow(/'Lost Row'.*no record/);
   });
 
-  it('fails on two records with one lot and one status, naming both; not with two statuses', () => {
-    const second = { project_id: 'P2', plannning_approval_address: '9 Other St' };
+  it('fails on two records with one lot, one status and one address, naming both; not with two statuses', () => {
+    // One address: one building listed twice (ruling project-records-15).
+    const second = { project_id: 'P2', plannning_approval_address: '1 Main Street' };
     expect(() => build({ cityPipeline: [cityRow({}), cityRow(second)] })).toThrow(
       /AFF:P1 and AFF:P2 share a lot/
     );
@@ -1945,6 +1946,149 @@ describe('buildAffordableRecords', () => {
       expect(r.quality).toContain(
         "report B, page 1 prints no total; its lines sum to 35306233 as printed; the record's loans, 30525994, are an inference from the two sums, tier 2"
       );
+    });
+  });
+
+  describe('ruling project-records-15', () => {
+    const portfolioRow = (o: Record<string, string>) => ({
+      mohcd_development_id: 'D1',
+      development_name: 'Portfolio Row',
+      marketing_address: '9 Far St',
+      general_housing_program: 'MOHCD 100% Affordable (New Development)',
+      development_type: 'Rehabilitation',
+      total_project_units: '20',
+      ...o
+    });
+    const rehabOn = (cityProject: string, project: string): LeftOutProject => ({
+      project,
+      kind: 'rehabilitation',
+      cityProject,
+      cityList: 'portfolio'
+    });
+    it('leaves out a listed rehabilitation by its portfolio row: Positive Match and 4042 Fulton', () => {
+      const { records, report } = build({
+        cityPortfolio: [
+          portfolioRow({
+            mohcd_development_id: '1997-015',
+            development_name: 'Bernal Bundle Scattered Sites - Positive Match'
+          }),
+          portfolioRow({
+            mohcd_development_id: '2015-006d',
+            development_name: 'SFCLT Scattered Sites - 4042 Fulton',
+            general_housing_program: 'MOHCD 100% Affordable (Preservation)'
+          })
+        ],
+        mohcdReports: mohcdFile(
+          [
+            entry({ project: 'Positive Match', address: '8 Far St' }),
+            entry({ project: '4042 Fulton', address: '4042 Fulton St' })
+          ],
+          [],
+          [rehabOn('1997-015', 'Positive Match'), rehabOn('2015-006d', '4042 Fulton')]
+        )
+      });
+      expect(records).toEqual([]);
+      expect(report.mohcdLeftOut.rehabilitation).toEqual({
+        entries: 2,
+        projects: ['Positive Match', '4042 Fulton']
+      });
+    });
+    it('fails on a listed portfolio row that is new construction, or not on the portfolio list', () => {
+      const raw = (cityProject: string) => ({
+        cityPortfolio: [
+          portfolioRow({ mohcd_development_id: 'D7', development_type: 'New Construction' })
+        ],
+        mohcdReports: mohcdFile(
+          [entry({ project: 'Knox SRO', address: '8 Far St' })],
+          [],
+          [rehabOn(cityProject, 'Knox SRO')]
+        )
+      });
+      expect(() => build(raw('D7'))).toThrow(
+        /Knox SRO.*portfolio row D7.*not marked rehabilitation or preservation/
+      );
+      expect(() => build(raw('D404'))).toThrow(
+        /Knox SRO.*portfolio row D404.*not on the portfolio list/
+      );
+    });
+
+    // Mission Bay South Block 4 East: Phase I at 506 China Basin St, Phase II at 505 Mission Rock St.
+    const phaseRow = (id: string, address: string) =>
+      cityRow({ project_id: id, block: '8711', lot: '029B', plannning_approval_address: address });
+    it('keeps two records on one lot and status with different addresses', () => {
+      const { records } = build({
+        cityPipeline: [
+          phaseRow('PI', '506 China Basin Street'),
+          phaseRow('PII', '505 Mission Rock Street')
+        ]
+      });
+      expect(records.map((r) => r.id)).toEqual(['AFF:PI', 'AFF:PII']);
+    });
+    it('fails on two records on one lot and status at one address, or where either has none', () => {
+      expect(() =>
+        build({
+          cityPipeline: [
+            phaseRow('PI', '506 China Basin Street'),
+            phaseRow('PII', '506 China Basin St')
+          ]
+        })
+      ).toThrow(/AFF:PI and AFF:PII share a lot, the status preConstruction and the address/);
+      expect(() =>
+        build({
+          cityPipeline: [phaseRow('PI', '506 China Basin Street'), phaseRow('PII', '')]
+        })
+      ).toThrow(
+        /AFF:PI and AFF:PII share a lot and the status preConstruction, and one has no address/
+      );
+    });
+
+    it('needs no award day on a rehabilitation record not yet in construction (1998-013)', () => {
+      const { records } = build({
+        cityPipeline: [
+          cityRow({
+            project_id: '1998-013',
+            project_name: 'Golden Gate Apartments',
+            project_type: 'Rehabilitation'
+          })
+        ],
+        mohcdReports: mohcdFile([
+          entry({
+            project: 'Golden Gate Apartments',
+            stage: 'construction',
+            applications: [bond()]
+          })
+        ])
+      });
+      expect(byId(records, 'AFF:1998-013').newConstruction).toBe(false);
+    });
+
+    const twoHolders = [
+      project({ id: 'BP:202207289451', parcelIds: ['3580018'], units: 128 }),
+      project({ id: 'BP:202207289452', parcelIds: ['3580018'], units: 60 })
+    ];
+    it('stops on a lot several projects hold with no link, naming them', () => {
+      expect(() => build({ cityPipeline: [cityRow({})], projects: twoHolders })).toThrow(
+        /AFF:P1: its lots are held by BP:202207289451 and BP:202207289452; add a link to decide/
+      );
+    });
+    it("takes the link's project among several holders (Balboa Building E)", () => {
+      const { records } = build({
+        cityPipeline: [cityRow({})],
+        projects: twoHolders,
+        links: {
+          schema: 1,
+          links: [{ a: 'AFF:P1', b: 'project:BP:202207289451', reason: '128 homes' }]
+        }
+      });
+      expect(byId(records, 'AFF:P1').inFlightId).toBe('BP:202207289451');
+    });
+    it('keeps the one holder of a lot over a link naming another project', () => {
+      const { records } = build({
+        cityPipeline: [cityRow({})],
+        projects: [twoHolders[0], project({ id: 'PRJ:9', parcelIds: ['9999001'] })],
+        links: { schema: 1, links: [{ a: 'AFF:P1', b: 'project:PRJ:9', reason: 'r' }] }
+      });
+      expect(byId(records, 'AFF:P1').inFlightId).toBe('BP:202207289451');
     });
   });
 });
