@@ -441,7 +441,7 @@ const CITY_CALLS: [
     'city-2016-upper-yard-rfq',
     'Balboa Park Upper Yard RFQ (2016)',
     '2016-04-11',
-    null,
+    2_000_000,
     250_000,
     null,
     null,
@@ -451,7 +451,7 @@ const CITY_CALLS: [
     'city-2016-490-south-van-ness-rfq',
     '490 South Van Ness Avenue RFQ (2016)',
     '2016-05-20',
-    null,
+    2_000_000,
     250_000,
     null,
     null,
@@ -461,7 +461,7 @@ const CITY_CALLS: [
     'city-2017-octavia-rsu-rfp',
     'Octavia Boulevard Parcels R, S and U RFP (2017)',
     '2017-06-19',
-    null,
+    2_000_000,
     null,
     null,
     null,
@@ -471,7 +471,7 @@ const CITY_CALLS: [
     'city-2017-4th-and-folsom-rfp',
     '266 4th Street (4th and Folsom) RFP (2017)',
     '2017-08-25',
-    null,
+    2_000_000,
     250_000,
     null,
     90,
@@ -481,7 +481,7 @@ const CITY_CALLS: [
     'city-2017-francis-scott-key-annex-rfp',
     'Francis Scott Key Annex educator RFP (2017)',
     '2017-10-03',
-    null,
+    3_000_000,
     null,
     100,
     null,
@@ -491,7 +491,7 @@ const CITY_CALLS: [
     'city-2017-1064-mission-rfq',
     '1064-1068 Mission Street RFQ (2017)',
     '2017-10-10',
-    null,
+    3_000_000,
     null,
     null,
     250,
@@ -738,10 +738,50 @@ describe("the live file's City calls", () => {
     expect(held.has(nameKey('1064-1068 Mission Street RFQ'))).toBe(true);
   });
 
-  it('4th and Folsom offers no gap sum: dollars null, its predevelopment offer in the source', () => {
+  it("4th and Folsom's dollars are its predevelopment offer, named so in its source", () => {
     const c = callOf('city-2017-4th-and-folsom-rfp');
-    expect(c.dollars).toBeNull();
+    expect(c.dollars).toBe(2_000_000);
+    expect(c.source.label).toMatch(/predevelopment/i);
     expect(c.source.label).toContain('up to $2,000,000 in predevelopment funding');
+  });
+
+  it('every call names what its money is for, or says its document prints no sum', () => {
+    const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
+    for (const c of live().cityCalls) {
+      if (c.dollars === null) expect(c.source.label).toContain('Dollars: no sum printed');
+      else expect(c.source.label).toContain(`Dollars: ${usd(c.dollars)} for `);
+    }
+  });
+
+  it("the acquisition calls keep their sums, each with its use in the document's words", () => {
+    const prop = callOf('city-2019-prop-a-nofa');
+    expect(prop.dollars).toBe(30_000_000);
+    expect(prop.source.label).toContain('"Acquisition and Predevelopment Financing"');
+    const home = callOf('city-2020-homeownership-nofa');
+    expect(home.dollars).toBe(1_500_000);
+    expect(home.source.label).toContain('"acquisition and predevelopment funding" (PDF p.2)');
+    const site = callOf('city-2023-site-acquisition-nofa');
+    expect(site.dollars).toBe(66_500_000);
+    expect(site.source.label).toContain('"for site acquisition and predevelopment"');
+  });
+
+  it('the five site calls offer their predevelopment sums', () => {
+    const ids = [
+      'city-2016-upper-yard-rfq',
+      'city-2016-490-south-van-ness-rfq',
+      'city-2017-octavia-rsu-rfp',
+      'city-2017-francis-scott-key-annex-rfp',
+      'city-2017-1064-mission-rfq'
+    ];
+    expect(
+      ids.map((id) => [id, callOf(id).dollars, /predevelopment/i.test(callOf(id).source.label)])
+    ).toEqual([
+      ['city-2016-upper-yard-rfq', 2_000_000, true],
+      ['city-2016-490-south-van-ness-rfq', 2_000_000, true],
+      ['city-2017-octavia-rsu-rfp', 2_000_000, true],
+      ['city-2017-francis-scott-key-annex-rfp', 3_000_000, true],
+      ['city-2017-1064-mission-rfq', 3_000_000, true]
+    ]);
   });
 
   it("1979 Mission's cap is the multi-bedroom one, the studio cap in its source", () => {
