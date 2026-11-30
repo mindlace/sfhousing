@@ -372,7 +372,7 @@ export function nextRound(s: RoundSchedule, pool: string, day: Day): RoundAt | n
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li>Consumes: Task 4's <code>RoundSchedule</code>, <code>roundSchedule</code>, <code>nextRound</code>; <code>RoundsModel.programmes[].rides</code> and <code>addedState</code> (C2); the rule that an added State pool named <code>renew-&lt;id&gt;</code> belongs to <code>&lt;id&gt;</code>'s programme, else to <code>addedState</code>'s (E6, <code>money.ts:185-240</code>).</li>
+      <li>Consumes: Task 4's <code>RoundSchedule</code>, <code>roundSchedule</code>, <code>nextRound</code>; <code>RoundsModel.programmes[].rides</code> and <code>addedState</code> (C2); the rule that an added State pool whose id is <code>u-renew-&lt;pool id&gt;-&lt;n&gt;</code> belongs to that baseline pool's programme, else to <code>addedState</code>'s (E6).</li>
       <li>Produces:
         <pre><code data-lang="ts">// funding-view.ts
 export interface RoundRow {
@@ -604,7 +604,7 @@ npx vitest --run --project client src/lib/fzp/ProjectCardPanel.svelte.spec.ts</c
 
   <section id="sec-task-9">
     <h2>Task 9: Presets and the Add money menu</h2>
-    <p><strong>Needs G1's seam merged</strong>: <code>renewalPresets(cal: Calibration): FundingPreset[]</code> in <code>src/lib/sim-page/funding-renewals.ts</code> (contracts §sec-if-g1; not on this branch). The live menu is the timeline's "+" (<code>addChoices</code>, <code>add.ts:87-135</code>; <code>AddMenu.svelte</code>); <code>AddMoney.svelte</code> renders only when <code>FundingTab</code> has no <code>only</code>, which no page passes. Listing <code>REGIONAL_BOND</code> is the contracts' line in <code>funding-presets.ts</code>, not this task's.</p>
+    <p><strong>Needs G1's seam merged</strong>: <code>renewalPresets(cal: Calibration): FundingPreset[]</code> in <code>src/lib/sim-page/funding-renewals.ts</code> (contracts §sec-if-g1; on this branch as the contracts' stub returning no preset since c8990551, real when <code>game-policies</code> merges). The live menu is the timeline's "+" (<code>addChoices</code>, <code>add.ts:87-135</code>; <code>AddMenu.svelte</code>); <code>AddMoney.svelte</code> renders only when <code>FundingTab</code> has no <code>only</code>, which no page passes. Listing <code>REGIONAL_BOND</code> is the contracts' line in <code>funding-presets.ts</code>, not this task's.</p>
     <p>Delivers row U1: with this task the page's rounds, setting, Details, card and presets are complete.</p>
     <ul>
       <li>Modify: <code>src/lib/sim-page/funding-presets.ts</code> (<code>revolving-fund</code> at :436-460 gains <code>retired: true</code>; the State presets' descriptions), <code>src/lib/timeline/add.ts</code>, <code>src/lib/timeline/AddMenu.svelte</code></li>
@@ -612,7 +612,7 @@ npx vitest --run --project client src/lib/fzp/ProjectCardPanel.svelte.spec.ts</c
     </ul>
     <h3>Interfaces</h3>
     <ul>
-      <li>Consumes: <code>renewalPresets(cal)</code> (G1), each a <code>FundingPreset</code> whose pool id is <code>renew-&lt;ending pool id&gt;</code>; <code>offeredPresets</code> (<code>funding-presets.ts:82</code>).</li>
+      <li>Consumes: <code>renewalPresets(cal)</code> (G1), each a <code>FundingPreset</code> whose id is <code>renew-&lt;ending pool id&gt;</code>; <code>addPreset</code> stays as it is, so the added pool's id is <code>u-renew-&lt;ending pool id&gt;-&lt;n&gt;</code>, the form E6 reads; <code>offeredPresets</code> (<code>funding-presets.ts:82</code>).</li>
       <li>Produces:
         <pre><code data-lang="ts">// add.ts
 export const RENEW_GROUP = 'Renew a source that ends';
@@ -634,18 +634,19 @@ it('in a game before the end no renewal is offered', ...);
 // restate ~:91-102: no offer carries a market programme now, so
 //   expect(market).toEqual([]) replaces the revolving-fund branch (the least edit; listed in the report)
 it('a renewal picked from the menu raises its own source\'s odds', ...);
-//  addPolicy(renew-state-ahsc preset) then roundSchedule: state-ahsc's next odds rise; state-prop-1-2026's do not (pending open question 6)
+//  addPolicy(renew-state-ahsc preset) then roundSchedule: state-ahsc's next odds rise; state-prop-1-2026's do not (E6 reads the pool id <code>u-renew-state-ahsc-&lt;n&gt;</code> that <code>addPreset</code> gives)
 // AddMenu.svelte.spec.ts
 it('"Renew a source that ends" heads the renewals; absent with none; no money jargon; passes axe', ...);
 // funding-presets.spec.ts
 it('revolving-fund is retired: it still resolves by id, offeredPresets leaves it out', ...);
-it('a State preset describes more rounds won and its dollars stay editable', ...);</code></pre>
+it('a State preset describes more rounds won and its dollars stay editable', ...);
+it('a renewal resolves by its preset id in the policy summary and a stored value\'s source', ...);</code></pre>
       </li>
       <li id="t9-s2"><input type="checkbox"> Run them and see them fail.
         <pre><code data-lang="sh">npx vitest --run --project server src/lib/timeline/add.spec.ts src/lib/sim-page/funding-presets.spec.ts
 npx vitest --run --project client src/lib/timeline/AddMenu.svelte.spec.ts</code></pre>
       </li>
-      <li id="t9-s3"><input type="checkbox"> Implement: retire <code>revolving-fund</code>; <code>menuPresets</code>; the money case of <code>addChoices</code> and of <code>addPolicy</code> (<code>add.ts:221</code>) resolve through <code>menuPresets</code>; <code>AddMenu</code>'s heading and its <code>earliestLine</code> lookup through <code>menuPresets</code>; the State descriptions; the renewal's pool id as open question 6 rules.</li>
+      <li id="t9-s3"><input type="checkbox"> Implement: retire <code>revolving-fund</code>; <code>menuPresets</code>; the money case of <code>addChoices</code> and of <code>addPolicy</code> (<code>add.ts:221</code>) resolve through <code>menuPresets</code>; <code>AddMenu</code>'s heading and its <code>earliestLine</code> lookup through <code>menuPresets</code>; the State descriptions; a renewal resolves by its preset id wherever the page resolves a listed preset: the menu's add, the policy summary and a stored value's source (each through <code>menuPresets</code>). <code>addPreset</code> is not changed.</li>
       <li id="t9-s4"><input type="checkbox"> Run the three files, <code>FundingTab.svelte.spec.ts</code> (its <code>presetById('revolving-fund')</code> at :1094 still resolves), <code>funding-view.spec.ts</code>, <code>Inspector.svelte.spec.ts</code> and <code>src/lib/game/catalogue/rounds.spec.ts</code>; all pass. Then <code>npm run check</code> and <code>npm run lint</code>, clean.</li>
       <li id="t9-s5"><input type="checkbox"> Commit.
         <pre><code data-lang="sh">git commit -m "feat(money-page): retire revolving-fund and offer renewals of sources that end"</code></pre>
@@ -660,6 +661,6 @@ npx vitest --run --project client src/lib/timeline/AddMenu.svelte.spec.ts</code>
     <aside data-kind="question"><strong>3. Which coverage sentences go.</strong> The runs-short-and-closes clause is one sentence with a semicolon inside <code>COVERAGE_OFF_SHORT_SENTENCE4</code>, after a switching-off sentence; <code>COVERAGE_RUN_SENTENCE4</code> ("Whether the money lasts…") is balance talk too. Recommendation: replace the clause, keep the switching-off sentence and <code>COVERAGE_RUN_SENTENCE4</code> (true of City money).</aside>
     <aside data-kind="question"><strong>4. A State preset's words.</strong> No string is given. Recommendation for <code>state-bond-next</code>: "A second state bond the size of Proposition 1 (2026): more State rounds won." and, on its amount, "Sets how much the odds rise."</aside>
     <aside data-kind="question"><strong>5. The jargon check's reach.</strong> The menu's "Your own pool" (<code>add.ts</code>) and the pool editor's words hold "pool". Options: scope the check to the views this unit changes, leaving the menu's own-pool entry; or rename it ("Your own source"). Recommendation: scope it, and ask the owner about the rename.</aside>
-    <aside data-kind="question"><strong>6. A renewal's pool id.</strong> <code>addPreset</code> renames a preset's pool <code>u-&lt;presetId&gt;-&lt;n&gt;</code> (<code>funding-presets.ts:651-668</code>), but E6 reads a renewal's programme from an id that starts <code>renew-</code> (<code>money.ts:237</code>) and G1 says the pool's id is <code>renew-&lt;id&gt;</code>. A renewal added from the menu would join <code>addedState</code>'s programme instead. Options: (a) <code>addPreset</code> keeps a <code>renew-</code> id, one renewal per source per document, a second refused; (b) E6 also reads <code>u-renew-&lt;id&gt;-&lt;n&gt;</code> (<code>money-frame</code>'s file). Recommendation: (a), in this unit's file.</aside>
+    <aside data-kind="decision"><strong>6. A renewal's pool id (ruled, money-page-3).</strong> A renewal's pool keeps the id <code>addPreset</code> gives it, <code>u-renew-&lt;pool&gt;-&lt;n&gt;</code>, and E6 reads exactly that form; <code>addPreset</code> stays as it is (money-page §sec-design-presets; design §sec-if-e6, §sec-if-g1).</aside>
   </section>
 </article>
