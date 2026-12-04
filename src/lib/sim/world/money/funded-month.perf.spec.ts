@@ -10,13 +10,12 @@
 //   seed and takes 48 a year for it, at which nearly every later month holds one too. The second
 //   set is stepped untimed through the heaviest month, its July site call included; every world
 //   and every month then counts. The untimed `guard:` case asserts what those months are.
-// The heavy month is the
-// one holding the first bond and credit round: every recorded row applies to a round of it (a
-// committed or sponsor's own row to the bond round, an uncommitted City-backed row to the AHSC
-// round), the City's site call (1 July) is held in it, a sponsor's own project arrives in it and
-// the City commits a gap in it, so the site call and the arrival look over the bench city's free
-// lots (M9). The untimed
-// `guard:` cases prove the month holds what it claims, on every seed; the timed cases run only on
+// The heavy month is the one holding the first bond and credit round: every recorded row applies
+// to a round of it (a committed or sponsor's own row to the bond round, an uncommitted City-backed
+// row to the AHSC round), the City's site call (1 July) is held in it, a sponsor's own project
+// arrives in it and the City commits a gap in it, so the site call and the arrival look over the
+// bench city's free lots (M9). The untimed `guard:` cases prove the month holds what it claims, on
+// every seed; the timed cases run only on
 // a quiet machine (`npm run test:perf`), never as evidence elsewhere. p50, p90 and max are printed
 // beside the mean, with each money hook's share, unasserted.
 //
@@ -63,6 +62,7 @@ import {
   BACKING_CITY,
   BACKING_OWN,
   FIN_SEEKING,
+  NO_DAY,
   ORIGIN_PIPELINE,
   ORIGIN_SIM,
   type Due,
@@ -434,16 +434,23 @@ describe('funded month cost, bench city (benchInput, 400 recorded affordable row
           samples++;
           newSites[i] += sitesBought(w) - before;
           let n = 0;
-          for (let row = 0; row < w.projects.n; row++)
-            if (w.projects.kind[row] === 1 && w.projects.fin[row] === FIN_SEEKING) n++;
+          // The rows the City's monthly pass (city.ts `seekingRows`) visits.
+          const p = w.projects;
+          for (let row = 0; row < p.n; row++)
+            if (
+              p.backing[row] === BACKING_CITY &&
+              p.fin[row] === FIN_SEEKING &&
+              p.ready[row] !== NO_DAY
+            )
+              n++;
           seeking[i].push(n);
         }
       }
       console.log(
         `guard quiet months ${MONTH + 1}..${MONTH + AFTER}: samples ${samples}; recorded rows ` +
           `${rows.join(', ')}; sites bought in ${MONTH} ${sitesAtMonth.join(', ')}; new sites ` +
-          `${newSites.join(', ')}; affordable starts ${affordableStarts.join(', ')}; rows seeking ` +
-          `money (fewest over the months) by seed ${seeking.map((s) => Math.min(...s)).join(', ')}`
+          `${newSites.join(', ')}; affordable starts ${affordableStarts.join(', ')}; rows the City's ` +
+          `pass visits (fewest over the months) by seed ${seeking.map((s) => Math.min(...s)).join(', ')}`
       );
       expect(samples).toBe(SEEDS.length * AFTER);
       expect(worlds.every((w) => w.month === MONTH + AFTER)).toBe(true);
