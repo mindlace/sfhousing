@@ -120,6 +120,21 @@ interface Draft {
   maxStories: number | null;
   /** The site's plan names the phase a 100% affordable parcel. */
   affordable: boolean;
+  /** The existing homes the site's plan has the phase demolish, else null (ruling closing-18). */
+  demolishes: number | null;
+}
+
+/** A phase row's `demolishes`, read beside the schema's fields (ruling closing-18). */
+const demolishesOf = (ph: MultiphasePhase): number | undefined =>
+  (ph as MultiphasePhase & { demolishes?: number }).demolishes;
+
+/** Merged phases add their counts; a count merged with none keeps the count. */
+const addDemolishes = (a: number | null, b: number | null): number | null =>
+  a === null ? b : b === null ? a : a + b;
+
+/** A phase's `demolishes`: written only where it has a count. */
+function demolishesField(n: number | null): Pick<Phase, 'demolishes'> {
+  return n === null ? {} : { demolishes: n };
 }
 
 /** A phase's `affordable`: written only when true, so a phase that is not carries no key. */
@@ -166,6 +181,7 @@ function mergeInto(
     if (t.stories !== d.stories) t.stories = null;
     if (t.maxStories !== d.maxStories) t.maxStories = null;
     t.affordable = t.affordable && d.affordable;
+    t.demolishes = addDemolishes(t.demolishes, d.demolishes);
     merged++;
   });
   return { kept: out.filter((d): d is Draft => d !== null), merged };
@@ -202,6 +218,13 @@ function enriched(
       .sort();
     for (const id of parcelIds) taken.add(id);
     const planned = ph.plannedPermitFiled === null ? null : isoToDay(ph.plannedPermitFiled);
+    // Ruling closing-18: a count the plan stages, not scaled with the phase's homes.
+    const demolishes = demolishesOf(ph) ?? null;
+    if (demolishes !== null && !(Number.isInteger(demolishes) && demolishes >= 0)) {
+      problems.push(
+        `${caseNo}: phase '${ph.name}' demolishes ${demolishes}, which is not a whole number of at least 0`
+      );
+    }
     if (planned !== null && ctx.masterEntitled !== null && planned <= ctx.masterEntitled) {
       const msg =
         `${caseNo}: phase '${ph.name}' plannedPermitFiled ${ph.plannedPermitFiled} is not after ` +
@@ -220,7 +243,8 @@ function enriched(
       },
       stories: ph.stories ?? null,
       maxStories: ph.maxStories ?? null,
-      affordable: ph.affordable === true
+      affordable: ph.affordable === true,
+      demolishes
     };
   });
 
@@ -248,7 +272,10 @@ function enriched(
           plannedPermitFiled: planned,
           source: drafts[0].source,
           ...heightsOf(agreed(drafts, 'stories'), agreed(drafts, 'maxStories')),
-          ...affordableOf(drafts.every((d) => d.affordable))
+          ...affordableOf(drafts.every((d) => d.affordable)),
+          ...demolishesField(
+            drafts.reduce<number | null>((n, d) => addDemolishes(n, d.demolishes), null)
+          )
         }
       ],
       scale,
@@ -270,7 +297,8 @@ function enriched(
     plannedPermitFiled: d.planned,
     source: d.source,
     ...heightsOf(d.stories, d.maxStories),
-    ...affordableOf(d.affordable)
+    ...affordableOf(d.affordable),
+    ...demolishesField(d.demolishes)
   }));
   return { phases, scale, merged: first.merged + second.merged };
 }

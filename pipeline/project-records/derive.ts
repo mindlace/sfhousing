@@ -2056,6 +2056,15 @@ export function deriveProjects(
     });
     projects.push(p);
     t3.push({ a, p });
+    // Ruling closing-18: a site's remaining phases' demolitions beside the existing homes on its lots.
+    const demolished = (p.phases ?? []).filter((ph) => ph.demolishes !== undefined);
+    if (caseNo !== null && demolished.length > 0) {
+      const n = demolished.reduce((x, ph) => x + (ph.demolishes ?? 0), 0);
+      counts[`multiphase.demolishes.${caseNo}`] = n;
+      warnings.push(
+        `${caseNo}: its remaining phases demolish ${n} homes; its lots hold ${p.existingUnits} existing homes`
+      );
+    }
     counts['projects.inFlight']++;
     counts['projects.inFlightUnits'] += p.units;
     counts[`projects.byPathway.${p.pathway}`]++;
