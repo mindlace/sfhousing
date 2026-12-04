@@ -8,7 +8,7 @@ import { ensureLot, lotRow } from '../columns';
 import { monthFirstDay } from '../months';
 import type { FinanceFrame, PolicyFrame } from '../policy/frame';
 import { lotEntity } from '../rates';
-import { CITY_ENTITY, P, drawOn, seedHash, streamOf } from '../rules/rng';
+import { P, drawOn, seedHash, streamOf } from '../rules/rng';
 import { staticsOf } from '../statics';
 import { affordableInput } from '../test/money';
 import { Recorder, runWorld } from '../test/run';
@@ -44,6 +44,8 @@ import {
   cityRow,
   cityTimeline,
   cityWorld,
+  siteSequence,
+  siteSize,
   withModel,
   withPayer,
   type CityRecord
@@ -553,12 +555,6 @@ describe('holdSiteCall', () => {
       .map((k) => k.lot);
   }
 
-  /** The homes of the k-th draw of the 2027 call at `seed` from `homes`. */
-  function drawnHomes(seed: number, homes: number[], k: number): number {
-    const stream = streamOf(seedHash(seed), CITY_ENTITY, 2027);
-    return homes[Math.floor(drawOn(stream, P.SITE, k) * homes.length)];
-  }
-
   /** `cityModel()` with a call of 15 to 300 homes drawing its sizes from `homes`. */
   const sized = (homes: number[], dollars = 15_000) =>
     cityModel({
@@ -666,88 +662,111 @@ describe('holdSiteCall', () => {
     expect(homes - bought.at(-1)!.start.units).toBeLessThan(30);
   });
 
-  /** A City row committed on `day` and building: one of the run's commitments when after asOf. */
-  function committedRow(world: World, day: number): number {
-    const row = cityRow(world, 6, { fin: FIN_BUILDING });
-    world.projects.committedOn[row] = day;
-    return row;
-  }
+  /** The hand money with 40,000,000 a year on c-gr from 1 July: a call's target. */
+  const callFinance = (arrivals: FinanceFrame['arrivals']) =>
+    handFinance({
+      pools: HAND_POOLS.map((d, q) =>
+        q === 2
+          ? { ...d, inflows: [{ kind: 'yearly', from: JULY, to: null, dollarsPerYear: 40e6 }] }
+          : d
+      ),
+      arrivals
+    });
+  /** `dollars` on c-gr, the hand money's general revenue. */
+  const onCityGr = (dollars: number) => callFinance([{ pool: 2, day: DAY, dollars }]);
+  /** A 10-home row's City gap on the hand money. */
+  const GAP = 4_232_177;
+  /** The share at the record's gap per home in `cityModel()`: 70,000 over 150,000. */
+  const SHARE = PER_HOME / 150_000;
+  /** What the call's sites cost: acquisition and predevelopment loan of each. */
+  const costOf = (bought: CityRecord['bought']) => homesBought(bought) * PER_HOME;
+  /** The homes the call needs on `fin` at the gap per home `perHome`, less `pipeline`. */
+  const needOf = (fin: FinanceFrame, perHome: number, pipeline = 0) =>
+    callHomes(pipeline, fundedPerYear(fin, JULY, perHome, 6), 6);
+  /** The call's order of the admitted lots of `WIDE`, each with its building's homes. */
+  const orderOf = (ctx: StepCtx) =>
+    keyOrder(ctx, WIDE).map((lot) => ({ lot, homes: affordableBuilding(ctx, lot)!.units }));
 
-  it("The gap per home: before any commitment the record's; the run's figure pooled with it once the run commits", () => {
-    // 9,600,000 over 6 homes: 1,600,000 a home. With one commitment of the run and no n, the
-    // record (150,000) counts as one project: (150,000 + 1,600,000) / 2 = 875,000 a home, target
-    // 240,000,000 / 875,000 = 274 (rounded), pipeline 0
-    const { world, ctx, bought } = cityWorld(AMPLE, { month: CALL, model: WIDE });
-    const all = homesOf(ctx, admitted(ctx, WIDE));
-    const money = moneyOf(world);
-    money.gapDollars = 9_600_000;
-    money.gapHomes = 6;
-    committedRow(world, JULY - 30);
-    holdSiteCall(ctx);
-    const homes = homesBought(bought);
-    expect(homes).toBeGreaterThanOrEqual(274);
-    expect(homes - bought.at(-1)!.start.units).toBeLessThan(274);
-    expect(homes).toBeLessThan(all); // the record's 150,000 would buy every site
-  });
+  describe('The gap per home', () => {
+    /**
+     * `count` City rows committed after the dataset date, building, of 6 homes each, as phases (a
+     * phase's row takes no site number), and the gap counters at `perHome` dollars a home over
+     * them: the run's figure, which the call does not read.
+     */
+    function commitMany(world: World, count: number, perHome: number): void {
+      for (let k = 0; k < count; k++) {
+        const row = cityRow(world, 6, { origin: ORIGIN_PHASE, fin: FIN_BUILDING });
+        world.projects.committedOn[row] = JULY - 30;
+      }
+      const money = moneyOf(world);
+      money.gapDollars = count * 6 * perHome;
+      money.gapHomes = count * 6;
+    }
 
-  it("The gap per home: a row loaded committed is not counted among the run's", () => {
-    // committedOn asOf: in the record's figure already. The call divides by the record's alone.
-    const fresh = cityWorld(FIN, { month: CALL, model: WIDE });
-    holdSiteCall(fresh.ctx);
-    const loaded = cityWorld(FIN, { month: CALL, model: WIDE });
-    const money = moneyOf(loaded.world);
-    money.gapDollars = 9_600_000;
-    money.gapHomes = 6;
-    committedRow(loaded.world, asOf);
-    holdSiteCall(loaded.ctx);
-    expect(fresh.bought.length).toBeGreaterThan(0); // guard
-    expect(loaded.bought.map((b) => b.lot)).toEqual(fresh.bought.map((b) => b.lot));
-  });
+    /** The lots a call buys on `fin` under `model` with `count` commitments at `perHome`. */
+    function lotsWith(
+      fin: FinanceFrame,
+      model: AffordableModel,
+      count: number,
+      perHome: number
+    ): number[] {
+      const { world, ctx, bought } = cityWorld(fin, { month: CALL, model });
+      commitMany(world, count, perHome);
+      holdSiteCall(ctx);
+      return bought.map((b) => b.lot);
+    }
 
-  it('counts commitments that were all 0 dollars to rows with nothing paid at 0 dollars a home', () => {
-    // gapHomes 18 with gapDollars 0 over three commitments of the run; no n: the record counts as
-    // one. 1,600,000 / 4 = 400,000 a home, target 600, never infinite.
-    const model = wideAt(1_600_000);
-    const fresh = cityWorld(AMPLE, { month: CALL, model });
-    holdSiteCall(fresh.ctx);
-    const zero = cityWorld(AMPLE, { month: CALL, model });
-    const money = moneyOf(zero.world);
-    money.gapHomes = 18;
-    for (let k = 0; k < 3; k++) committedRow(zero.world, JULY - 30);
-    expect(homesOf(zero.ctx, admitted(zero.ctx, model))).toBeGreaterThan(600); // guard
-    holdSiteCall(zero.ctx);
-    const homes = homesBought(zero.bought);
-    expect(homesBought(fresh.bought) - fresh.bought.at(-1)!.start.units).toBeLessThan(150);
-    expect(homes).toBeGreaterThanOrEqual(600);
-    expect(homes - zero.bought.at(-1)!.start.units).toBeLessThan(600);
+    it("is the record's at every call, before any commitment and after many at half the record's figure or at twice it", () => {
+      // 1,600,000 a home: target 150 on AMPLE, short of every admitted lot's homes; the call ends
+      // at its need, and a gap per home of 800,000 or 3,200,000 would move the need.
+      const record = 1_600_000;
+      const model = wideAt(record);
+      const { ctx, bought } = cityWorld(AMPLE, { month: CALL, model });
+      const need = callHomes(0, fundedPerYear(AMPLE, JULY, record, 6), 6);
+      expect(need).toBe(150); // guard
+      expect(callHomes(0, fundedPerYear(AMPLE, JULY, record / 2, 6), 6)).toBe(300); // guard
+      expect(homesOf(ctx, admitted(ctx, model))).toBeGreaterThan(300); // guard
+      holdSiteCall(ctx);
+      const homes = homesBought(bought);
+      expect(homes).toBeGreaterThanOrEqual(need);
+      expect(homes - bought.at(-1)!.start.units).toBeLessThan(need);
+      const fresh = bought.map((b) => b.lot);
+      for (const perHome of [record / 2, record * 2]) {
+        for (const count of [1, 44, 400]) {
+          expect(lotsWith(AMPLE, model, count, perHome), `${count} at ${perHome}`).toEqual(fresh);
+        }
+      }
+    });
+
+    it("a call's target and budget are the same whatever the gap counters hold", () => {
+      // The budget ends the WIDE call on 30,000,000 (its need is beyond the budget): a share
+      // over a gap per home of half the record's would double the budget.
+      const fin = onCityGr(30_000_000);
+      const { ctx, bought } = cityWorld(fin, { month: CALL, model: WIDE });
+      const pot = cityPot(ctx);
+      const budget = Math.floor(pot * SHARE);
+      const order = orderOf(ctx);
+      expect(needOf(fin, 150_000)).toBeGreaterThan(pot / PER_HOME); // guard
+      holdSiteCall(ctx);
+      const fresh = bought.map((b) => b.lot);
+      expect(fresh.length).toBeGreaterThan(0); // guard
+      const next = order[fresh.length];
+      expect(costOf(bought) + next.homes * PER_HOME).toBeGreaterThan(budget); // guard: the budget
+      for (const perHome of [0, 75_000, 300_000]) {
+        for (const count of [0, 1, 44]) {
+          // the counters alone, with no commitment row, and with rows
+          expect(lotsWith(fin, WIDE, count, perHome), `${count} at ${perHome}`).toEqual(fresh);
+        }
+      }
+      // and counters with homes and no dollars
+      const { world, ctx: c2, bought: b2 } = cityWorld(fin, { month: CALL, model: WIDE });
+      moneyOf(world).gapHomes = 600;
+      holdSiteCall(c2);
+      expect(b2.map((b) => b.lot)).toEqual(fresh);
+    });
   });
 
   describe("The sites' share", () => {
-    /** The hand money with 40,000,000 a year on c-gr from 1 July: a call's target. */
-    const callFinance = (arrivals: FinanceFrame['arrivals']) =>
-      handFinance({
-        pools: HAND_POOLS.map((d, q) =>
-          q === 2
-            ? { ...d, inflows: [{ kind: 'yearly', from: JULY, to: null, dollarsPerYear: 40e6 }] }
-            : d
-        ),
-        arrivals
-      });
-    /** `dollars` on c-gr, the hand money's general revenue. */
-    const onCityGr = (dollars: number) => callFinance([{ pool: 2, day: DAY, dollars }]);
-    /** A 10-home row's City gap on the hand money. */
-    const GAP = 4_232_177;
-    /** The share at the record's gap per home in `cityModel()`: 70,000 over 150,000. */
-    const SHARE = PER_HOME / 150_000;
-    /** What the call's sites cost: acquisition and predevelopment loan of each. */
-    const costOf = (bought: CityRecord['bought']) => homesBought(bought) * PER_HOME;
-    /** The homes the call needs on `fin` at the gap per home `perHome`, less `pipeline`. */
-    const needOf = (fin: FinanceFrame, perHome: number, pipeline = 0) =>
-      callHomes(pipeline, fundedPerYear(fin, JULY, perHome, 6), 6);
-    /** The call's order of the admitted lots of `WIDE`, each with its building's homes. */
-    const orderOf = (ctx: StepCtx) =>
-      keyOrder(ctx, WIDE).map((lot) => ({ lot, homes: affordableBuilding(ctx, lot)!.units }));
-
     it('a call whose need is beyond its budget spends on its sites at most the share of the pot it opened with, and a ready, covered row whose gap is within the rest is committed that month', () => {
       const fin = callFinance(ARRIVALS);
       const { world, ctx, events, bought } = cityWorld(fin, { month: CALL, model: WIDE });
@@ -796,14 +815,11 @@ describe('holdSiteCall', () => {
       expect(costOf(bought)).toBeLessThanOrEqual(budget);
     });
 
-    it("with a run's figure that halves the gap per home the share is twice as large", () => {
-      // One commitment of the run at 0 dollars a home and no n: the record (150,000) counts as one
-      // project, so the gap per home is 75,000 and the share 70,000 over 75,000.
+    it('with a calibration whose gapPerHome is half as large the share is twice as large', () => {
+      // The record's 150,000 a home against 75,000: the share 70,000 over 75,000, still below 1.
       const fin = onCityGr(30_000_000);
       const fresh = cityWorld(fin, { month: CALL, model: WIDE });
-      const halved = cityWorld(fin, { month: CALL, model: WIDE });
-      moneyOf(halved.world).gapHomes = 6;
-      committedRow(halved.world, JULY - 30);
+      const halved = cityWorld(fin, { month: CALL, model: wideAt(75_000) });
       const pot = cityPot(fresh.ctx);
       expect(cityPot(halved.ctx)).toBe(pot); // guard
       expect(needOf(fin, 150_000)).toBeGreaterThan(pot / PER_HOME); // guard: beyond either budget
@@ -1125,20 +1141,25 @@ describe('holdSiteCall', () => {
   it('with call.homes takes the first lot in order of the size drawn, with its own building', () => {
     const homes = [20, 40, 60];
     const model = sized(homes);
+    let missed = 0;
     for (const seed of [1, 2, 3]) {
       const before = buildingBefore(AMPLE, { model, seed });
       const { ctx, bought } = cityWorld(AMPLE, { month: CALL, model, seed });
       const order = keyOrder(ctx, model);
-      // The draws as the spec reads them: the first lot in order not yet taken whose own building
-      // is of the size drawn; a size with no such lot buys nothing and the call draws again.
+      // The draws as the spec reads them: site n's j-th draw on its own stream (`siteSize`), the
+      // first lot in order not yet taken whose own building is of the size drawn; a size with no
+      // such lot is drawn again for the same site.
       const want: { lot: number; building: AffordableBuilding; drawn: number }[] = [];
       const taken = new Set<number>();
-      for (let k = 0; k < 255 && taken.size < order.length; k++) {
-        const drawn = drawnHomes(seed, homes, k);
-        const lot = order.find(
-          (l) => !taken.has(l) && sizeOf(homes, before.get(l)!.units) === drawn
-        );
-        if (lot === undefined) continue;
+      for (let n = 0; taken.size < order.length; n++) {
+        let lot: number | undefined;
+        let drawn = 0;
+        for (let j = 0; j < 255 && lot === undefined; j++) {
+          drawn = siteSize(seed, homes, n, j);
+          lot = order.find((l) => !taken.has(l) && sizeOf(homes, before.get(l)!.units) === drawn);
+          if (lot === undefined) missed++;
+        }
+        if (lot === undefined) break;
         want.push({ lot, building: before.get(lot)!, drawn });
         taken.add(lot);
       }
@@ -1147,7 +1168,9 @@ describe('holdSiteCall', () => {
       // guard: some site's homes are not the size drawn
       expect(bought.some((b, i) => b.start.units !== want[i].drawn)).toBe(true);
       expect(bought.map((b) => [b.lot, b.start])).toEqual(
-        want.map((w) => [w.lot, { backing: BACKING_CITY, view: ctx.frame.view, ...w.building }])
+        want
+          .slice(0, bought.length)
+          .map((w) => [w.lot, { backing: BACKING_CITY, view: ctx.frame.view, ...w.building }])
       );
       // each site's homes are nearer the size drawn than any other size of the list
       for (const [i, b] of bought.entries()) {
@@ -1159,6 +1182,8 @@ describe('holdSiteCall', () => {
         }
       }
     }
+    // guard: some draw found no lot, and the same site drew again
+    expect(missed).toBeGreaterThan(0);
   });
 
   it('a lot midway between two sizes is of the smaller', () => {
@@ -1173,7 +1198,7 @@ describe('holdSiteCall', () => {
       const bigger = units.findIndex((v) => v > u);
       if (u - 2 < 1 || bigger < 0) continue;
       const homes = [u - 2, u + 2];
-      const index = drawnHomes(seed, homes, 0) === homes[0] ? 0 : 1;
+      const index = siteSize(seed, homes, 0, 0) === homes[0] ? 0 : 1;
       if (checked[index]) continue;
       const model = sized(homes, 240_000_000);
       const { ctx, bought } = cityWorld(VAST, { month: CALL, model, seed });
@@ -1188,35 +1213,112 @@ describe('holdSiteCall', () => {
     expect(checked).toEqual([true, true]); // guard: both draws were seen
   });
 
-  it('buys nothing for a size no admitted lot is of, and draws again', () => {
+  it('Sizes: a size no admitted lot is of is drawn again for the same site', () => {
     // every admitted lot (15 to 300 homes) is nearer 20 than 1,000
     const homes = [20, 1_000];
     const model = sized(homes);
-    const seed = [...Array(20).keys()]
+    // a seed whose site 0 first draws 1,000 and whose site 1 first draws 20
+    const seed = [...Array(40).keys()]
       .map((s) => s + 1)
-      .find((s) => drawnHomes(s, homes, 0) === 1_000)!;
+      .find((s) => siteSize(s, homes, 0, 0) === 1_000 && siteSize(s, homes, 1, 0) === 20)!;
     expect(seed).toBeDefined(); // guard
     const { ctx, bought } = cityWorld(AMPLE, { month: CALL, model, seed });
     const order = keyOrder(ctx, model);
     holdSiteCall(ctx);
-    expect(bought.length).toBeGreaterThan(0);
-    expect(bought[0].lot).toBe(order[0]);
+    expect(bought.length).toBeGreaterThan(1);
+    // site 0 takes the first lot at a later draw; site 1 the next lot
+    expect(bought.slice(0, 2).map((b) => b.lot)).toEqual(order.slice(0, 2));
     expect(bought.every((b) => sizeOf(homes, b.start.units) === 20)).toBe(true);
-    // a call whose every lot is kept out by the caps makes its 255 draws and throws nothing
+  });
+
+  it('a site whose 255 draws find no lot ends the call and throws nothing', () => {
+    // every lot kept out by the caps: site 0 makes its 255 draws and finds none
+    const homes = [20, 1_000];
+    const model = sized(homes);
     const zero = capOf(0);
     const none = cityWorld(AMPLE, {
       month: CALL,
       model,
-      seed,
       edit: withRounds({ 'state-ahsc': zero, 'state-prop-1-2026': zero })
     });
+    expect(admitted(none.ctx, model).length).toBeGreaterThan(0); // guard
     expect(() => holdSiteCall(none.ctx)).not.toThrow();
     expect([none.bought, none.ledger]).toEqual([[], []]);
   });
 
+  it("Site numbers: with City-backed rows of origin ORIGIN_SIM already in the world, a call's first site takes the draws of that count; a phase's row, a recorded row and a sponsor's row do not count", () => {
+    const homes = [20, 40, 60];
+    const model = sized(homes);
+    const seed = 1;
+    const before = buildingBefore(AMPLE, { model, seed });
+    const of = (lot: number) => sizeOf(homes, before.get(lot)!.units);
+    const order = keyOrder(cityWorld(AMPLE, { month: CALL, model, seed }).ctx, model);
+    const from = (first: number) => siteSequence(seed, homes, order, of, { first }).lots;
+    const COUNT = 3;
+    // building rows, out of the pipeline, so the need is the same
+    const counted = cityWorld(AMPLE, { month: CALL, model, seed });
+    for (let k = 0; k < COUNT; k++) cityRow(counted.world, 6, { fin: FIN_BUILDING });
+    holdSiteCall(counted.ctx);
+    const got = counted.bought.map((b) => b.lot);
+    expect(got.length).toBeGreaterThan(COUNT); // guard
+    expect(got).toEqual(from(COUNT).slice(0, got.length));
+    // guard: site 0's sequence differs
+    expect(from(0).slice(0, got.length)).not.toEqual(got);
+
+    const others = cityWorld(AMPLE, { month: CALL, model, seed });
+    cityRow(others.world, 6, { origin: ORIGIN_PHASE, fin: FIN_BUILDING });
+    cityRow(others.world, 6, { origin: ORIGIN_PIPELINE, fin: FIN_BUILDING });
+    cityRow(others.world, 6, { backing: BACKING_OWN, fin: FIN_BUILDING });
+    holdSiteCall(others.ctx);
+    const plain = others.bought.map((b) => b.lot);
+    expect(plain.length).toBeGreaterThan(0); // guard
+    expect(plain).toEqual(from(0).slice(0, plain.length));
+  });
+
+  it('One queue: a site a call stopped before for its budget is the first the next call buys, and a site added to one July changes the lot of no site after it', () => {
+    // At 150,000 a home the share is 70,000 over 150,000. A rich call's sites are the queue; a
+    // poorer July 2027 buys its first m, and July 2028, with ample money, the rest in order.
+    const homes = [50, 100, 200, 280];
+    const model = sized(homes, 150_000);
+    const share = PER_HOME / 150_000;
+    const rich = cityWorld(AMPLE, { month: CALL, model });
+    holdSiteCall(rich.ctx);
+    const queue = rich.bought.map((b) => b.lot);
+    expect(queue.length).toBeGreaterThan(8); // guard
+    // guard: the queue's sites are of every size, so the draws choose among them
+    expect(new Set(rich.bought.map((b) => sizeOf(homes, b.start.units))).size).toBe(4);
+    const seen: number[][] = [];
+    for (const m of [3, 4, 6]) {
+      const cost = (k: number) => homesBought(rich.bought.slice(0, k)) * PER_HOME;
+      const dollars = Math.ceil((cost(m) + (cost(m + 1) - cost(m)) / 2) / share);
+      const { world, frame, ctx, bought } = cityWorld(arrivalOnPool5(dollars), {
+        month: CALL,
+        model
+      });
+      const pot = cityPot(ctx);
+      holdSiteCall(ctx);
+      expect(bought.map((b) => b.lot)).toEqual(queue.slice(0, m));
+      // guard: the budget stopped it, and the pot alone would have paid the next site
+      expect(cost(m + 1)).toBeGreaterThan(Math.floor(pot * share));
+      expect(cost(m + 1)).toBeLessThanOrEqual(pot);
+      const next = cityCtx(world, withModel({ ...frame, finance: AMPLE }, model), {
+        month: CALL + 12
+      });
+      arrive(next.ctx);
+      holdSiteCall(next.ctx);
+      const later = next.bought.map((b) => b.lot);
+      expect(later.length).toBeGreaterThan(0); // guard
+      expect(later[0]).toBe(queue[m]);
+      expect([...bought.map((b) => b.lot), ...later]).toEqual(queue.slice(0, m + later.length));
+      seen.push(later);
+    }
+    // a site added to July 2027 changes the lot of no site after it
+    expect(seen[1]).toEqual(seen[0].slice(1, 1 + seen[1].length));
+  });
+
   it("over many draws the median of the sites' homes is within the list's gaps of its median", () => {
-    // 240,000,000 a home: need 1, so each call buys one site, at its first draw of a size some
-    // admitted lot is of
+    // 240,000,000 a home: need 1, so each call buys one site, site 0, at its first draw of a size
+    // some admitted lot is of
     const homes = [20, 40, 60];
     const model = sized(homes, 240_000_000);
     const counts = [0, 0, 0];
@@ -1237,11 +1339,11 @@ describe('holdSiteCall', () => {
         variance[homes.indexOf(size)] += (1 / of.size) * (1 - 1 / of.size);
       }
       let k = 0;
-      while (!of.has(drawnHomes(seed, homes, k))) k++;
+      while (!of.has(siteSize(seed, homes, 0, k))) k++;
       holdSiteCall(ctx);
       expect(bought.length).toBe(1);
       const size = sizeOf(homes, bought[0].start.units);
-      expect(size).toBe(drawnHomes(seed, homes, k));
+      expect(size).toBe(siteSize(seed, homes, 0, k));
       counts[homes.indexOf(size)]++;
       units.push(bought[0].start.units);
     }

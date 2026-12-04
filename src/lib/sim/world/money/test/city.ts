@@ -30,6 +30,7 @@ import {
   type World,
   type WorldEvent
 } from '../../types';
+import { CITY_ENTITY, P, drawOn, seedHash, streamOf } from '../../rules/rng';
 import { commitGaps, holdSiteCall, lendPredevelopment, settleGaps } from '../city';
 import { arrive, initPools, moneyOnEvent } from '../pools';
 import { holdRounds } from '../rounds';
@@ -342,4 +343,44 @@ export function citySites(world: World, rec: Recorder): { lot: number; day: Day;
     out.push({ lot: p.src[e.row], day: e.day, month: e.month });
   }
   return out;
+}
+
+/**
+ * The size site `n`'s `j`-th draw takes from `homes` at `seed`, as the spec reads it: `P.SITE` at
+ * index `j` on `streamOf(seedHash(seed), CITY_ENTITY, n)`, evenly over `homes`.
+ */
+export function siteSize(seed: number, homes: readonly number[], n: number, j: number): number {
+  const stream = streamOf(seedHash(seed), CITY_ENTITY, n);
+  return homes[Math.floor(drawOn(stream, P.SITE, j) * homes.length)];
+}
+
+/**
+ * The lots of one sequence of sites as the spec reads it, from site `first`: site n makes draws j
+ * from 0 to 254 (`siteSize`), and takes the first lot of `order` not yet taken, not `out`, whose
+ * size (`sizeOfLot`) is the size drawn; a draw that finds none is no site, and a site whose 255
+ * draws find none ends the sequence, as does `count` sites or no lot left. `misses` counts the
+ * draws that found no lot.
+ */
+export function siteSequence(
+  seed: number,
+  homes: readonly number[],
+  order: readonly number[],
+  sizeOfLot: (lot: number) => number,
+  o: { first?: number; count?: number; out?: (lot: number) => boolean } = {}
+): { lots: number[]; misses: number } {
+  const lots: number[] = [];
+  const taken = new Set<number>();
+  let misses = 0;
+  for (let n = o.first ?? 0; lots.length < (o.count ?? Infinity); n++) {
+    let pick: number | undefined;
+    for (let j = 0; j < 255 && pick === undefined; j++) {
+      const want = siteSize(seed, homes, n, j);
+      pick = order.find((l) => !taken.has(l) && !o.out?.(l) && sizeOfLot(l) === want);
+      if (pick === undefined) misses++;
+    }
+    if (pick === undefined) break;
+    lots.push(pick);
+    taken.add(pick);
+  }
+  return { lots, misses };
 }

@@ -12,7 +12,7 @@ import { dayOf } from '../dates';
 import type { FinanceFrame } from '../policy/frame';
 import { capOn } from '../policy/round-days';
 import { lotEntity, oddsStepOf } from '../rates';
-import { callHomes, fundedPerYear, pooledGapPerHome, siteShare } from '../rules/city';
+import { callHomes, fundedPerYear, siteShare } from '../rules/city';
 import { CITY_ENTITY, P, drawOn, seedHash, streamOf } from '../rules/rng';
 import {
   BACKING_CITY,
@@ -30,7 +30,6 @@ import {
   bookPart,
   cityPot,
   commitCity,
-  moneyOf,
   payCity,
   releaseCity,
   type Part
@@ -265,11 +264,11 @@ const CALL_MONTH = 7;
 const CALL_DAY = 1;
 
 /**
- * The most draws one call makes. Tier 4, the model's own (city-money spec, "The site call"): the
- * k-th draw takes its size from the City's stream at index k, and `drawOn`'s index holds 0 to
- * 255. What a call cannot buy a later year's call buys, the pipeline being still below target.
+ * The most draws one site makes. Tier 4, the model's own (city-money spec, "The site call"): site
+ * n's j-th draw takes its size from site n's stream at index j, and `drawOn`'s index holds 0 to
+ * 255. A site whose draws find no lot ends the call.
  */
-const MAX_DRAWS_PER_CALL = 255;
+const MAX_DRAWS_PER_SITE = 255;
 
 /** The calendar year of `day`. */
 function yearOf(day: Day): number {
@@ -452,54 +451,52 @@ function holdsHome(ctx: StepCtx, lot: number): boolean {
 }
 
 /**
- * The City's gap per home a site call divides by: `pooledGapPerHome` of C1's `gapPerHome` at its
- * provenance's `n` and the run's `gapDollars / gapHomes` (E7) at the count of the run's
- * commitments, the `BACKING_CITY` rows whose `committedOn` is after `statics.asOf`. A row loaded
- * committed (`committedOn` the dataset date) is in the record's figure already; a row never
- * committed (`NO_DAY`) is no commitment.
+ * The number of the call's first site: the rows with `BACKING_CITY` and origin `ORIGIN_SIM` in the
+ * world when the call opens, the sites the run's calls have bought before it. A phase's row, a
+ * recorded row and a sponsor's own row are not counted; no row is ever removed, so the count needs
+ * no state of its own.
  *
- * Tier 4, the model's own pooling (city-money spec, "The site call" and `fundedPerYear`).
+ * Tier 4, the model's own (city-money spec, "The site call" and the `holdSiteCall` rules).
  */
-function cityGapPerHome(ctx: StepCtx, model: AffordableModel): Dollars {
-  const p = ctx.world.projects;
-  const asOf = ctx.statics.asOf;
-  let commitments = 0;
+function firstSite(world: World): number {
+  const p = world.projects;
+  let n = 0;
   for (let row = 0; row < p.n; row++) {
-    if (p.backing[row] === BACKING_CITY && p.committedOn[row] > asOf) commitments++;
+    if (p.backing[row] === BACKING_CITY && p.origin[row] === ORIGIN_SIM) n++;
   }
-  const money = moneyOf(ctx.world);
-  return pooledGapPerHome(
-    model.gapPerHome.dollars,
-    model.gapPerHome.provenance.n,
-    commitments,
-    money.gapDollars,
-    money.gapHomes
-  );
+  return n;
 }
 
 /**
  * System: the City's yearly site call, in the month holding 1 July and in no other.
  *
- * The target is `fundedPerYear` seen from 1 July, over the City's gap per home (`cityGapPerHome`),
- * times `yearsToConstruction`. The City's pipeline is the homes of rows with `BACKING_CITY` and `fin`
- * below `FIN_BUILDING`. The call buys sites until their homes reach `callHomes`, no admitted lot
- * is left, the pot cannot pay the site drawn, or it has made `MAX_DRAWS_PER_CALL` draws.
+ * The target is `fundedPerYear` seen from 1 July, over the City's gap per home, times
+ * `yearsToConstruction`. The gap per home is C1's `gapPerHome`, the record's figure, at every call;
+ * the call reads neither of the run's gap counters (`gapDollars`, `gapHomes`). The City's pipeline
+ * is the homes of rows with `BACKING_CITY` and `fin` below `FIN_BUILDING`. The call buys sites
+ * until their homes reach `callHomes`, no admitted lot is left, the pot or the budget cannot pay
+ * the next site, or the next site's draws find it no lot.
  *
  * A lot is admitted, once per call in lot order, when it holds no home (`holdsHome` false), its
  * `affordableBuilding` has from `call.minHomes` to `call.maxHomes` homes and its weight
  * (`siteWeight`, 1 with no `siteDraw`) is a finite number above 0. The admitted lots are ordered
  * once by their keys (`keyOrder`).
  *
+ * The sites are one sequence over the run. They are numbered from 0 in the order the run's calls
+ * buy them: the call's first site is `firstSite`, and each site it buys raises the number by one.
  * With `call.homes`, each admitted lot's size is found once per call (`sizeOf`): the value of
- * `call.homes` nearest the homes of its `affordableBuilding`, the smaller of two equally near. The
- * k-th draw takes its size from `call.homes`, evenly, by `P.SITE` at index k on the City's stream
- * (`streamOf(seedHash(seed), CITY_ENTITY, year)`), and its lot is the first in the order not yet
- * taken that is of that size. With no `call.homes` the call reads nothing from the City's stream
- * and a draw takes the first lot not yet taken. Either way the site's building is its lot's own
- * `affordableBuilding`, its homes and stories as they are (above the lot's limit where the lot's
- * bonus takes it), and a lot whose building is over every one of the State caps (`stateCaps`,
- * `overEveryCap`, checked only for the lots a draw reaches) is passed over. A size no lot left is
- * of buys nothing and the call draws again; with no `call.homes` no lot left ends the call.
+ * `call.homes` nearest the homes of its `affordableBuilding`, the smaller of two equally near. Site
+ * n has its own stream, `streamOf(seedHash(seed), CITY_ENTITY, n)`; its j-th draw, j from 0 to
+ * `MAX_DRAWS_PER_SITE` less 1, takes a size from `call.homes`, evenly, by `P.SITE` at index j on
+ * that stream. The site takes the first of its draws whose size an admitted lot is of that is not
+ * yet taken and not kept out by the caps, and the first such lot in the order. A draw that finds no
+ * lot raises no site number, and a site whose draws find none ends the call. So the site a call
+ * stops before is the next call's first: the same draws, and the same lot while that lot is still
+ * admitted and not kept out. With no `call.homes` the call reads nothing from the City's streams
+ * and a site takes the first lot not yet taken; no lot left ends the call. Either way the site's
+ * building is its lot's own `affordableBuilding`, its homes and stories as they are (above the
+ * lot's limit where the lot's bonus takes it), and a lot whose building is over every one of the
+ * State caps (`stateCaps`, `overEveryCap`, checked only for the lots a draw reaches) is passed over.
  *
  * The call spends at most the sites' share of the pot: its budget, found once when the call opens,
  * is `cityPot` then times `siteShare` (`acquisitionPerHome` plus `predevelopmentPerHome` over the
@@ -507,22 +504,25 @@ function cityGapPerHome(ctx: StepCtx, model: AffordableModel): Dollars {
  * than its budget buys takes its share and stops; the month's commitments, in their place after
  * the rounds (`commitGaps`), find the rest of the pot. The call commits nothing itself.
  *
- * A site drawn costs its acquisition and its predevelopment loan (`projectDollars` of each per
- * home). The call keeps the loans due this month: at its start those of `loanRows`, then each
- * site's. When `cityPot` less those loans holds less than the site's cost, or the cost of the
- * call's sites with this one would be over the budget, the call ends. A site bought starts its row
- * on 1 July (`startAffordable`, `BACKING_CITY`, the building given) and pays its acquisition
- * (`payCity`); its loan is `lendPredevelopment`'s, later in the month. Nothing with no affordable
- * model or no finance.
+ * A site costs its acquisition and its predevelopment loan (`projectDollars` of each per home).
+ * The call keeps the loans due this month: at its start those of `loanRows`, then each site's.
+ * When `cityPot` less those loans holds less than the site's cost, or the cost of the call's sites
+ * with this one would be over the budget, the call ends. A site bought starts its row on 1 July
+ * (`startAffordable`, `BACKING_CITY`, the building given) and pays its acquisition (`payCity`); its
+ * loan is `lendPredevelopment`'s, later in the month. Nothing with no affordable model or no
+ * finance.
  *
- * Tiers: the sites' share and the budget tier 4, the model's own (city-money spec, E4 "The site
- * call" and the `holdSiteCall` rules); the pipeline rule tier 1 (sites report pp. 41-42, design
- * M5); the admission by size tier 0 (the calls' printed terms); the admission of lots that hold no
- * home the design's (M5); the predevelopment paid when a site is bought tier 0 (M5); the sizes
- * drawn from `call.homes` the record's (C1, with its provenance), the drawing of them and their
- * join to a lot (`sizeOf`) tier 4; the order of keys, the weight's form and the caps rule tier 4,
- * the model's own (city-money spec, "The site call"), the fitted terms' provenance C1's and the
- * caps' the round model's; the cap of 255 draws tier 4 (`MAX_DRAWS_PER_CALL`).
+ * Tiers: the gap per home the record's (C1, with its provenance); the sites' share and the budget
+ * tier 4, the model's own (city-money spec, E4 "The site call" and the `holdSiteCall` rules); the
+ * pipeline rule tier 1 (sites report pp. 41-42, design M5); the admission by size tier 0 (the
+ * calls' printed terms); the admission of lots that hold no home the design's (M5); the
+ * predevelopment paid when a site is bought tier 0 (M5); the sizes drawn from `call.homes` the
+ * record's (C1, with its provenance), the drawing of them and their join to a lot (`sizeOf`) tier
+ * 4; the numbering of the sites, one sequence over the run, and the cap of 255 draws a site
+ * (`MAX_DRAWS_PER_SITE`) tier 4, the model's own (city-money spec, "The site call" and the
+ * `holdSiteCall` rules); the order of keys, the weight's form and the caps rule tier 4, the model's
+ * own (city-money spec, "The site call"), the fitted terms' provenance C1's and the caps' the round
+ * model's.
  */
 export function holdSiteCall(ctx: StepCtx): void {
   const model = modelOf(ctx);
@@ -536,7 +536,7 @@ export function holdSiteCall(ctx: StepCtx): void {
   for (let row = 0; row < p.n; row++) {
     if (p.backing[row] === BACKING_CITY && p.fin[row] < FIN_BUILDING) pipeline += p.units[row];
   }
-  const perHome = cityGapPerHome(ctx, model);
+  const perHome = model.gapPerHome.dollars;
   const years = model.yearsToConstruction.years;
   const need = callHomes(pipeline, fundedPerYear(fin, july, perHome, years), years);
   if (need === 0) return;
@@ -573,8 +573,16 @@ export function holdSiteCall(ctx: StepCtx): void {
 
   const sizes = model.call.homes && model.call.homes.length > 0 ? model.call.homes : null;
   const sizeOfLot = sizes ? buildings.map((b) => sizeOf(sizes, b.units)) : null;
-  const stream = streamOf(seedHash(ctx.seed), CITY_ENTITY, yearOf(july));
+  const seed = seedHash(ctx.seed);
+  // The number of the next site: the sites bought before the call, then the call's own.
+  let n = firstSite(ctx.world);
   const taken = new Uint8Array(lots.length);
+  // Each lot's caps check, found once per call: 0 not yet, 1 kept out, 2 not.
+  const kept = new Uint8Array(lots.length);
+  const keptOut = (i: number): boolean => {
+    if (kept[i] === 0) kept[i] = overEveryCap(ctx, fin, caps, lots[i], buildings[i]) ? 1 : 2;
+    return kept[i] === 1;
+  };
   let left = lots.length;
   // With no `call.homes` a lot passed over stays so for the call: the first lot it may take.
   let cursor = 0;
@@ -582,22 +590,24 @@ export function holdSiteCall(ctx: StepCtx): void {
   let homes = 0;
   // The acquisition and predevelopment loan of the call's sites so far.
   let spent = 0;
-  for (let k = 0; k < MAX_DRAWS_PER_CALL && homes < need && left > 0; k++) {
+  while (homes < need && left > 0) {
     let pick = -1;
     if (sizes && sizeOfLot) {
-      const want = sizes[Math.floor(drawOn(stream, P.SITE, k) * sizes.length)];
-      for (const i of order) {
-        if (taken[i] === 1 || sizeOfLot[i] !== want) continue;
-        if (overEveryCap(ctx, fin, caps, lots[i], buildings[i])) continue;
-        pick = i;
-        break;
+      const stream = streamOf(seed, CITY_ENTITY, n);
+      for (let j = 0; j < MAX_DRAWS_PER_SITE && pick < 0; j++) {
+        const want = sizes[Math.floor(drawOn(stream, P.SITE, j) * sizes.length)];
+        for (const i of order) {
+          if (taken[i] === 1 || sizeOfLot[i] !== want || keptOut(i)) continue;
+          pick = i;
+          break;
+        }
       }
-      // A size no lot left is of buys nothing; the call draws again.
-      if (pick < 0) continue;
+      // A site whose draws find no lot ends the call.
+      if (pick < 0) return;
     } else {
       for (; cursor < order.length; cursor++) {
         const i = order[cursor];
-        if (taken[i] === 1 || overEveryCap(ctx, fin, caps, lots[i], buildings[i])) continue;
+        if (taken[i] === 1 || keptOut(i)) continue;
         pick = i;
         break;
       }
@@ -622,6 +632,7 @@ export function holdSiteCall(ctx: StepCtx): void {
     }
     taken[pick] = 1;
     left--;
+    n++;
     due += loan;
     spent += acquire + loan;
     homes += site.units;

@@ -248,8 +248,10 @@ describe('the City over whole runs', () => {
 
   it('over a whole run with a backlog of ready rows the call still buys a site in each of its first three Julys', () => {
     // Four recorded City projects ready and seeking on the dataset date, the federal credits at
-    // half the cost so a ready row's bundle covers it, and 10,000,000 on each City pool on each
+    // half the cost so a ready row's bundle covers it, and 6,000,000 on each City pool on each
     // 1 July from 2027, none before. Each call takes its share; the rows' commitments follow it.
+    // (At the record's gap per home the share is 70,000 over 150,000: 10,000,000 a pool would buy
+    // the mini city's few admitted lots within two Julys.)
     const seeking = { affordable: { ...miniAffordable()[0], cityCommitted: 0, cityPaid: 0 } };
     const ids = [M.entitledStreamlined, M.crossCell, M.permitFiled, M.permitIssued];
     const backlogInput = affordableInput({
@@ -262,7 +264,7 @@ describe('the City over whole runs', () => {
     expect(months).toEqual([CALL, CALL + 12, CALL + 24]); // guard
     const plain = frameOf(backlogInput, { finance: fin });
     const paid = julys.map((day) => {
-      const arrivals = CITY_POOLS.map((pool) => ({ pool, day, dollars: 10_000_000 }));
+      const arrivals = CITY_POOLS.map((pool) => ({ pool, day, dollars: 6_000_000 }));
       return frameOf(backlogInput, { finance: { ...fin, arrivals } });
     });
     const timeline: PolicyTimeline = {
@@ -274,12 +276,23 @@ describe('the City over whole runs', () => {
     // At each call, just before the City's month: the pot, and the gaps of the ready, covered,
     // uncommitted rows, those `commitGaps` commits on a copy of the world whose City pools hold
     // 1e12 more.
-    const at = new Map<number, { pot: Dollars; gaps: Dollars }>();
+    // And the admitted lots: those that hold no home whose building is of the call's sizes.
+    const at = new Map<number, { pot: Dollars; gaps: Dollars; lots: number }>();
     const base = cityMoney();
     const money: MoneySystem = {
       ...base,
       month(ctx) {
-        if (months.includes(ctx.month)) at.set(ctx.month, { pot: cityPot(ctx), gaps: gapsOf(ctx) });
+        if (months.includes(ctx.month)) {
+          let lots = 0;
+          for (let lot = 0; lot < ctx.statics.parcelId.length; lot++) {
+            const row = lotRow(ctx.world.lots, lot);
+            const demolished = row >= 0 && ctx.world.lots.demolished[row] === 1;
+            if (!demolished && ctx.frame.view.parcels.existingUnits[lot] > 0) continue;
+            const b = affordableBuilding(ctx, lot);
+            if (b && b.units >= WIDE.call.minHomes && b.units <= WIDE.call.maxHomes) lots++;
+          }
+          at.set(ctx.month, { pot: cityPot(ctx), gaps: gapsOf(ctx), lots });
+        }
         base.month!(ctx);
       }
     };
@@ -296,6 +309,8 @@ describe('the City over whole runs', () => {
       expect(seen.pot, `month ${month}`).toBeGreaterThan(0);
       // guard: the backlog's gaps together take the pot
       expect(seen.gaps, `month ${month}`).toBeGreaterThanOrEqual(seen.pot);
+      // guard: an admitted lot is left to buy
+      expect(seen.lots, `month ${month}`).toBeGreaterThan(0);
       expect(
         sites.some((s) => s.month === month),
         `month ${month}`
@@ -433,6 +448,41 @@ describe('the City over whole runs', () => {
       // 'enter' of construction counts -existing), whenever it gets there.
       expect(p.existing[e.row], `row ${e.row}`).toBe(0);
     }
+  });
+
+  it("One queue: of two runs of one seed with call.homes whose calls differ only in the money they hold, over several Julys, the poorer run's sites are the first of the richer's, in the same order", () => {
+    const sizedInput = affordableInput({
+      model: cityModel({ call: { ...WIDE.call, homes: SIZES } })
+    });
+    const sizedStatics = staticsOf(sizedInput);
+    const through = CALL + 36;
+    const sitesOf = (seed: number, fin: FinanceFrame) => {
+      const { createWorld, step, planDue } = withMoney(cityMoney());
+      const rec = new Recorder();
+      const timeline = cityTimeline(sizedInput, fin);
+      const world = runWorld(sizedStatics, timeline, seed, through, rec, {
+        create: createWorld,
+        step,
+        plan: planDue
+      });
+      return citySites(world, rec);
+    };
+    let checked = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const poor = sitesOf(seed, LOW);
+      const rich = sitesOf(seed, cityFinance(4_000_000));
+      expect(rich.length, `seed ${seed}`).toBeGreaterThanOrEqual(poor.length);
+      expect(
+        poor.map((s) => s.lot),
+        `seed ${seed}`
+      ).toEqual(rich.slice(0, poor.length).map((s) => s.lot));
+      // guard: the poorer run's sites span Julys, and the richer run buys further down the queue
+      // or sooner
+      const julys = new Set(poor.map((s) => s.month));
+      const sooner = poor.some((s, i) => rich[i].month < s.month);
+      if (julys.size > 1 && (rich.length > poor.length || sooner)) checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 
   it("with call.homes every site a call bought is its lot's own building in the call's month", () => {
