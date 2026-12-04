@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { isCityTier } from '$lib/sim/finance/instruments';
 import type { AffordableModel, Dollars, RoundProgramme } from '$lib/timelapse/types';
 import { miniRoundsModel } from '../fixtures/money-mini';
-import { affordableBuilding, affordableUpTo, type AffordableBuilding } from '../affordable';
+import { affordableBuilding, type AffordableBuilding } from '../affordable';
+import { bonusModel, withBonus } from '../fixtures/bonus-fixture';
+import { monthFirstDay } from '../months';
 import type { FinanceFrame, PolicyFrame } from '../policy/frame';
 import { lotEntity } from '../rates';
 import { CITY_ENTITY, P, drawOn, seedHash, streamOf } from '../rules/rng';
+import { staticsOf } from '../statics';
+import { affordableInput } from '../test/money';
+import { Recorder, runWorld } from '../test/run';
 import {
   BACKING_CITY,
   BACKING_OWN,
@@ -20,6 +25,7 @@ import {
   type LedgerEvent,
   type StepCtx
 } from '../types';
+import { withMoney } from '../world';
 import { commitGaps, holdSiteCall, lendPredevelopment, settleGaps } from './city';
 import { arrive, bookRound, cityPot, moneyOf, payCity } from './pools';
 import { closingOf, heldOf, offeredOf, priceBuilding, priceRow } from './price';
@@ -30,7 +36,9 @@ import {
   busyWorld,
   cityCtx,
   cityModel,
+  cityMoney,
   cityRow,
+  cityTimeline,
   cityWorld,
   withModel,
   withPayer,
@@ -886,7 +894,11 @@ describe('holdSiteCall', () => {
     expect(next.bought.map((b) => b.lot)).toEqual(order.slice(3));
   });
 
-  it('with call.homes takes the first lot in order that can hold the homes drawn', () => {
+  /** The size of `homes` (ascending) a lot of `units` is of: the nearest, the smaller on a tie. */
+  const sizeOf = (homes: number[], units: number) =>
+    homes.reduce((best, h) => (Math.abs(h - units) < Math.abs(best - units) ? h : best));
+
+  it('with call.homes takes the first lot in order of the size drawn, with its own building', () => {
     const homes = [20, 40, 60];
     const model = sized(homes);
     for (const seed of [1, 2, 3]) {
@@ -894,72 +906,181 @@ describe('holdSiteCall', () => {
       const { ctx, bought } = cityWorld(AMPLE, { month: CALL, model, seed });
       const order = keyOrder(ctx, model);
       // The draws as the spec reads them: the first lot in order not yet taken whose own building
-      // has at least the homes drawn and whose building of at most them has at least 15.
+      // is of the size drawn; a size with no such lot buys nothing and the call draws again.
       const want: { lot: number; building: AffordableBuilding; drawn: number }[] = [];
       const taken = new Set<number>();
       for (let k = 0; k < 255 && taken.size < order.length; k++) {
         const drawn = drawnHomes(seed, homes, k);
-        for (const lot of order) {
-          if (taken.has(lot) || before.get(lot)!.units < drawn) continue;
-          const building = affordableUpTo(ctx, lot, drawn);
-          if (building === null || building.units < 15) continue;
-          want.push({ lot, building, drawn });
-          taken.add(lot);
-          break;
-        }
+        const lot = order.find(
+          (l) => !taken.has(l) && sizeOf(homes, before.get(l)!.units) === drawn
+        );
+        if (lot === undefined) continue;
+        want.push({ lot, building: before.get(lot)!, drawn });
+        taken.add(lot);
       }
       holdSiteCall(ctx);
       expect(bought.length).toBeGreaterThan(3); // guard
-      expect(bought.length).toBeLessThan(order.length); // guard: some lot holds no size drawn
+      // guard: some site's homes are not the size drawn
+      expect(bought.some((b, i) => b.start.units !== want[i].drawn)).toBe(true);
       expect(bought.map((b) => [b.lot, b.start])).toEqual(
         want.map((w) => [w.lot, { backing: BACKING_CITY, view: ctx.frame.view, ...w.building }])
       );
+      // each site's homes are nearer the size drawn than any other size of the list
       for (const [i, b] of bought.entries()) {
-        expect(b.start.units).toBeLessThanOrEqual(want[i].drawn);
-        expect(b.start.units).toBeGreaterThanOrEqual(15);
-        expect(before.get(b.lot)!.units).toBeGreaterThanOrEqual(want[i].drawn);
+        const near = Math.abs(b.start.units - want[i].drawn);
+        for (const h of homes) {
+          if (h === want[i].drawn) continue;
+          const other = Math.abs(b.start.units - h);
+          expect(near < other || (near === other && want[i].drawn < h)).toBe(true);
+        }
       }
     }
   });
 
-  it('buys nothing for homes no admitted lot can hold, and draws again', () => {
-    // no admitted lot's own building holds 400 homes
-    const homes = [20, 400];
+  it('a lot midway between two sizes is of the smaller', () => {
+    // the first lot in order, of u homes, under the list [u - 2, u + 2]; need 1, so the call buys
+    // its first draw's site
+    const checked = [false, false];
+    for (let seed = 1; seed <= 40 && !(checked[0] && checked[1]); seed++) {
+      const probe = cityWorld(FIN, { month: CALL, model: sized([20]), seed });
+      const order = keyOrder(probe.ctx, sized([20]));
+      const units = order.map((lot) => affordableBuilding(probe.ctx, lot)!.units);
+      const u = units[0];
+      const bigger = units.findIndex((v) => v > u);
+      if (u - 2 < 1 || bigger < 0) continue;
+      const homes = [u - 2, u + 2];
+      const index = drawnHomes(seed, homes, 0) === homes[0] ? 0 : 1;
+      if (checked[index]) continue;
+      const model = sized(homes, 240_000_000);
+      const { ctx, bought } = cityWorld(FIN, { month: CALL, model, seed });
+      expect(keyOrder(ctx, model)).toEqual(order); // guard: the order is the lots' alone
+      holdSiteCall(ctx);
+      expect(bought.length).toBe(1);
+      // a draw of u - 2 takes the midway lot; a draw of u + 2 the first lot above it
+      expect(bought[0].lot).toBe(order[index === 0 ? 0 : bigger]);
+      expect(bought[0].start.units).toBe(units[index === 0 ? 0 : bigger]);
+      checked[index] = true;
+    }
+    expect(checked).toEqual([true, true]); // guard: both draws were seen
+  });
+
+  it('buys nothing for a size no admitted lot is of, and draws again', () => {
+    // every admitted lot (15 to 300 homes) is nearer 20 than 1,000
+    const homes = [20, 1_000];
     const model = sized(homes);
-    const seed = [...Array(20).keys()].map((s) => s + 1).find((s) => drawnHomes(s, homes, 0) > 20)!;
+    const seed = [...Array(20).keys()]
+      .map((s) => s + 1)
+      .find((s) => drawnHomes(s, homes, 0) === 1_000)!;
     expect(seed).toBeDefined(); // guard
     const { ctx, bought } = cityWorld(AMPLE, { month: CALL, model, seed });
     const order = keyOrder(ctx, model);
-    expect(order.every((lot) => affordableBuilding(ctx, lot)!.units < 400)).toBe(true); // guard
-    const first = order.find((lot) => (affordableUpTo(ctx, lot, 20)?.units ?? 0) >= 15)!;
     holdSiteCall(ctx);
     expect(bought.length).toBeGreaterThan(0);
-    expect(bought[0].lot).toBe(first);
-    expect(bought.every((b) => b.start.units <= 20)).toBe(true);
-    // a call whose every draw buys nothing makes its 255 draws and throws nothing
-    const none = cityWorld(AMPLE, { month: CALL, model: sized([400]), seed });
+    expect(bought[0].lot).toBe(order[0]);
+    expect(bought.every((b) => sizeOf(homes, b.start.units) === 20)).toBe(true);
+    // a call whose every lot is kept out by the caps makes its 255 draws and throws nothing
+    const zero = capOf(0);
+    const none = cityWorld(AMPLE, {
+      month: CALL,
+      model,
+      seed,
+      edit: withRounds({ 'state-ahsc': zero, 'state-prop-1-2026': zero })
+    });
     expect(() => holdSiteCall(none.ctx)).not.toThrow();
     expect([none.bought, none.ledger]).toEqual([[], []]);
   });
 
-  it("over many draws the sites' homes follow the list", () => {
-    // 240,000,000 a home: need 1, so each call buys its first draw's site. On the mini city the
-    // sites of a draw of 20 hold at most 20, of 40 from 21 to 40, of 60 above 40.
+  it("over many draws the median of the sites' homes is within the list's gaps of its median", () => {
+    // 240,000,000 a home: need 1, so each call buys one site, at its first draw of a size some
+    // admitted lot is of
     const homes = [20, 40, 60];
     const model = sized(homes, 240_000_000);
     const counts = [0, 0, 0];
+    const units: number[] = [];
     const n = 900;
     for (let seed = 1; seed <= n; seed++) {
       const { ctx, bought } = cityWorld(FIN, { month: CALL, model, seed });
+      // the sizes the admitted lots are of; the call buys at its first draw of one of them
+      const of = new Set(
+        admitted(ctx, model).map((l) => sizeOf(homes, affordableBuilding(ctx, l)!.units))
+      );
+      let k = 0;
+      while (!of.has(drawnHomes(seed, homes, k))) k++;
       holdSiteCall(ctx);
       expect(bought.length).toBe(1);
-      const units = bought[0].start.units;
-      const bucket = units <= 20 ? 0 : units <= 40 ? 1 : 2;
-      expect(homes[bucket]).toBe(drawnHomes(seed, homes, 0));
-      counts[bucket]++;
+      const size = sizeOf(homes, bought[0].start.units);
+      expect(size).toBe(drawnHomes(seed, homes, k));
+      counts[homes.indexOf(size)]++;
+      units.push(bought[0].start.units);
     }
     const sd = Math.sqrt((n * 2) / 9);
     for (const c of counts) expect(Math.abs(c - n / 3)).toBeLessThan(4 * sd);
+    units.sort((a, b) => a - b);
+    const median = units[Math.floor(n / 2)];
+    // the list's median is 40; the list's values beside it are 20 and 60
+    expect(median).toBeGreaterThanOrEqual(20);
+    expect(median).toBeLessThanOrEqual(60);
+  });
+
+  it("a site whose lot's own building is above the lot's limit is bought with that building", () => {
+    // A whole run under a bonus every affordable start takes where it can, the call buying every
+    // admitted lot: each City site's row is its lot's own building at the call, and a building
+    // above the lot's limit keeps its stories above it, with the row's bonus columns set.
+    const model = sized([20, 40, 60]);
+    const bonusInput = withBonus(
+      affordableInput({ model }),
+      bonusModel({ affordableTakeUp: 1, localProgramStacks: true })
+    );
+    const st = staticsOf(bonusInput);
+    const fin = withPayer(
+      roundFinance({
+        arrivals: [CITY_GR, CITY_BOND].map((pool) => ({
+          pool,
+          day: monthFirstDay(asOf, 1),
+          dollars: 500_000_000
+        }))
+      })
+    );
+    const at = new Map<number, AffordableBuilding>();
+    const money = cityMoney();
+    const { createWorld, step, planDue } = withMoney({
+      ...money,
+      month(ctx) {
+        if (ctx.month === CALL) {
+          for (let lot = 0; lot < ctx.statics.parcelId.length; lot++) {
+            const b = affordableBuilding(ctx, lot);
+            if (b) at.set(lot, b);
+          }
+        }
+        money.month(ctx);
+      }
+    });
+    const rec = new Recorder();
+    const world = runWorld(st, cityTimeline(bonusInput, fin), 1, CALL, rec, {
+      create: createWorld,
+      step,
+      plan: planDue
+    });
+    const limit = bonusInput.parcels.envelopeStories;
+    const p = world.projects;
+    const rows = rec.events.filter(
+      (e) => e.kind === 'start' && e.day === JULY && p.backing[e.row] === BACKING_CITY
+    );
+    let above = 0;
+    for (const { row } of rows) {
+      const lot = p.src[row];
+      const b = at.get(lot)!;
+      expect([p.level[row], p.units[row], p.stories[row]]).toEqual([b.f, b.units, b.stories]);
+      if (b.stories <= limit[lot]) continue;
+      above++;
+      expect(p.stories[row]).toBeGreaterThan(limit[lot]);
+      expect(p.limitStories[row]).toBe(limit[lot]);
+      expect(p.bonusBase[row]).toBeGreaterThan(0);
+      expect(p.withinUnits[row]).toBeGreaterThan(0);
+      expect(p.withinStories[row]).toBeLessThanOrEqual(limit[lot]);
+    }
+    expect(rows.length).toBeGreaterThan(3); // guard
+    expect(above).toBeGreaterThan(0); // guard: some site's own building is above its limit
   });
 
   describe('caps', () => {
