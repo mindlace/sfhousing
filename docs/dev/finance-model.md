@@ -225,7 +225,7 @@ or federal money is present. Within the City tier the sources share what is left
 (pro rata), so money added to any City source relieves all of them: each City pool's draw per
 project falls, and added City money buys homes wherever a City pool binds. A fixed order among
 City kinds would not: an added `generalRevenue` grant would pay before the baseline's `goBond`
-programme and only displace bond money that is then never spent, while the earlier City pools
+programme and only take the place of bond money that is then never spent, while the earlier City pools
 still bind. Loans and guarantees count inside their own pool's tier for the same reason: if every
 loan counted before every grant, an added City loan on a project the baseline already covers would
 shrink the federal grant, which relieves nothing while the City pool commits the whole principal; counted in the City tier, it relieves the City's own
@@ -300,7 +300,7 @@ homes switches band, total 5 (4.5 rounds up): low 4, moderate 1; 9 homes is zero
 reads `INCLUSIONARY` only through this function.
 
 `DISPLACEMENT_RANGE` = `{ low: 0.115, high: 0.8 }` (tier 3): the share of subsidised homes that
-displace private housing that would have been built. National studies; neither measured San
+take the place of private housing that would have been built. National studies; neither measured San
 Francisco, and no San Francisco estimate exists.
 
 ## Debt service and legal limits (`debt.ts`)

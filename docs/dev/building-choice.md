@@ -417,7 +417,7 @@ lots open to the bonus; starts on Local Program lots print apart (0.663, 0.678, 
 share of starts over the limit on bonus-open lots is 0.185, 0.396, 0.280, 0.500 and 0.471. The code
 limits pass (no V above 6, no III above 8 among 596 starts), as do every checked stage line, the
 share at 0.9 or more at ≤ 8, the over-limit shares at ≤ 4, ≤ 6 and ≤ 8, homes per project at ≤ 4
-(16, n 58, against 24 ± 10.0) and ≤ 7 (41, n 57, against 57 ± 24.4), and the checked funding line
+(16, n 58, against 24 ± 10.0) and ≤ 7 (41, n 57, against 57 ± 24.4), and the checked money line
 (homes awarded a year, 584.3 against 671.2 ± 226.5). Every median line (homes per project, the
 median stories over limit, the stage months) is judged on two standard errors of the difference, 2 ×
 √(se_t² + se_s²), the simulated side's from 1.25 × IQR ÷ (1.35 × √n) (conductor-12).

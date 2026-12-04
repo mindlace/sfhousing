@@ -571,8 +571,10 @@ To judge:
   Federal support alone: 86 fewer homes
   Federal support in its round: 119 fewer homes
   Second state housing bond in its round: 248 fewer homes
-Filled in 10.0 s (cars on)
+Filled in <s> s (cars on)
 ```
+
+<!-- pending: Task 12 timing -->
 
 The rounds' money policies are Housing bond (round 1), General revenue (round 2), the Regional housing bond
 and Federal support (round 3), and Public bank and the Second state housing bond (round 4); each

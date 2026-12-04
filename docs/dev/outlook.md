@@ -126,9 +126,9 @@ type WorldSetting =
 - **`costMultiple`**: `optionPrototype` (`src/lib/sim/choice/pricing.ts`) sets it on a prototype
   priced at a later step: the option's cost per home there over its cost at the dataset date's
   step; absent means 1. An affordable home priced as `p` costs its dataset-date cost times
-  `p.costMultiple`; the bundle-price memo and the funding line's waiting groups key an affordable
-  application by it. The funded-size cache is keyed by the choice context, so two outlooks never
-  share an entry.
+  `p.costMultiple` (`src/lib/sim/finance/prototypes.ts`). A money row is priced on its option's
+  prototype, or, with no option, on the binned prototype with the same ratio (`binnedPrototype`,
+  `src/lib/sim/world/money/price.ts`).
 - **The worker's messages**: `openTimeline` and `setPolicy` (`src/lib/sim/timeline-protocol.ts`)
   carry the whole `world`; the client (`TimelineClient.open` / `setPolicy`) leaves the key out when
   its argument is absent, which means the default. The page reconciles before sending. The runner

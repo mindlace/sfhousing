@@ -136,4 +136,4 @@ On `2026-12-04-fd00b53d`:
   - SB 9: near-zero uptake against 700k "feasible" (Terner, "SB 9 Turns One").
 - Each money subject's funded and net homes at November 2066: housing bond +410 funded, +317 net;
   general revenue +3,292, +3,199; regional bond +2,333, +2,240; federal support -86, -86; public bank
-  +85, +85; second state housing bond +87, +87. The longest run: current law, 4.3 s.
+  +85, +85; second state housing bond +87, +87. The longest run: <!-- pending: Task 12 timing -->.

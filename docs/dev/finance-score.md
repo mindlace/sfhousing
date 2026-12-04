@@ -220,12 +220,22 @@ On `2026-12-04-fd00b53d`, month 120 ending 2036-12-31:
 | Inclusionary on market rows             | 0        | 448   | 106      | none         |
 | Total                                   | 3,254    | 3,366 | 619      | 4,093        |
 
-Funded homes take in no project already in construction on the dataset date; of the 36 recorded
-rows, 18 close in the window.
+Funded homes take in no project already in construction on the dataset date.
 
 `main` at `bfa1440b` (`2026-11-28-ecffeb9a`, month 120 ending 2036-11-30): 1,879, 2,059 and 381;
-3,633 funded homes. Its count takes in the awards of the funding line, and its recorded rows file
-no tiers.
+3,633 funded homes. Its count takes in the awards of the funding line (3,885 homes less 252
+existing), and its recorded rows file no tiers.
+
+Like with like is the simulated affordable projects:
+
+| Run                   | Projects | Homes | Sizes (median, mean)  | Very low | Low   | Moderate |
+| --------------------- | -------- | ----- | --------------------- | -------- | ----- | -------- |
+| `main`                | 15       | 3,885 | 108 to 505 (220, 259) | 1,879    | 1,683 | 296      |
+| `2026-12-04-fd00b53d` | 15       | 1,786 | 36 to 238 (135, 119)  | 863      | 775   | 136      |
+
+`main`'s inclusionary homes are 376 low and 85 moderate. Month 120 ends a month later here (dataset
+dates 2026-12-04 against 2026-11-27): three market rows of 516 homes complete in December 2036,
+inside this run's ten years and after `main`'s, and add 72 low and 21 moderate inclusionary homes.
 
 ## The limit statements
 

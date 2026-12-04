@@ -260,7 +260,8 @@ round of 2022 (`rulesFrom`), the first under today's rules. Every programme is t
 - `addedState` is the programme a State pool a policy adds is a further source of:
   `state-prop-1-2026`.
 - **The settings.** `today-holds` (every multiple 1, the default) and `crunch-2021`, whose bond
-  multiple is the record of 2021 to the first round of 2022 over today's odds: 0.137566, 2 of 21 against 36 of 52. A document picks one ([sim-funding.md](sim-funding.md)).
+  multiple is the record of 2021 to the first round of 2022 over today's odds: 0.137566, 2 of 21
+  against 36 of 52. A document picks one ([sim-funding.md](sim-funding.md)).
 - The 9% credit has no programme: it funded 175 of 5,835 homes from 2018 to 2025.
 
 ## The funding record

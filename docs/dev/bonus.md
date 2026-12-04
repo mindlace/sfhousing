@@ -226,9 +226,9 @@ Low-confidence reviews (listed in the build report as `refiles: low confidence �
 - unrelated PRJ:2018-014766PRJ → PRJ:2025-004954PRJ (1045 and 1027 Clayton St)
 - unrelated PRJ:2025-011323PRJ → PRJ:2025-011852PRJ (no address, 94105; 329 Bryant St)
 
-**Known limit: pairs with no current review** (ruling closing-35). A candidate no current review
-covers is treated as unrelated: both records stand as the records give them. On
-`2026-12-04-fd00b53d` four pairs are unreviewed (`npm run pipeline -- refiles`):
+**Known limit: pairs with no current review** (tier 4, the model's own; ruling closing-35). A
+candidate no current review covers is treated as unrelated: both records stand as the records give
+them. On `2026-12-04-fd00b53d` four pairs are unreviewed (`npm run pipeline -- refiles`):
 
 | Pair             | Earlier                                    | Later                                       | In flight     |
 | ---------------- | ------------------------------------------ | ------------------------------------------- | ------------- |
@@ -237,7 +237,7 @@ covers is treated as unrelated: both records stand as the records give them. On
 | 2513 Irving St   | PRJ:2021-010891PRJ, 2021, withdrawn, 8     | PRJ:2026-007180PRJ                          | the later     |
 | 1528 Newcomb Ave | PRJ:2026-007978PRJ, 2026, submitted, 1     | PRJ:2026-010312PRJ, 2026, intake pending, 6 | both: 1 and 6 |
 
-The reviews `refiles.json` holds for the first three no longer apply: their records changed, so the
+The reviews `refiles.json` holds for the first three do not apply: their records changed, so the
 hashes differ. A review could take at most 1 home off the homes in flight, at 1528 Newcomb Ave (the
 earlier filing, if the later replaces it); the other earlier filings are not in flight. A review
 changes the dataset, so the pairs are labelled in the next build that changes the dataset. A
@@ -254,8 +254,9 @@ its permit's status; one in the same refile chain is the same project.
 
 **Known limit: weak fires.** The test can fire where the other project may not be a second building
 of the site (1275 Fell and 2608 Post are such cases); each such fire loses a `resized` entry it may
-deserve. On `2026-12-04-fd00b53d` the test fires 209 times of 4,295. The rule is not narrowed now; if refile-links has another round, the
-condition to add is that the other project's permit proposes at least one home.
+deserve. On `2026-12-04-fd00b53d` the test fires 209 times of 4,295. The rule is not narrowed now;
+if refile-links has another round, the condition to add is that the other project's permit proposes
+at least one home.
 
 `recordedSizes` gives a project in flight its `sizes` (`RecordedSize`,
 `src/lib/timelapse/projects.ts`), oldest first: one `refiled` entry per filing it replaced (that

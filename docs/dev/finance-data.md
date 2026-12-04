@@ -579,7 +579,8 @@ Two caveats on what a City source's dollars pay for:
 - `city-general-fund` includes $14.5 million work-ordered from the Department of Homelessness and
   Supportive Housing for homeless housing (p. 44).
 
-The implied 729 homes a year sits on the observed 729 (`2026-12-04-fd00b53d`), which supports the total even if its parts shift.
+The implied 729 homes a year sits on the observed 729 (`2026-12-04-fd00b53d`), which supports the
+total even if its parts shift.
 
 ## Report sections 12 and 13
 
@@ -618,7 +619,7 @@ Under it: histories flagged 100% affordable but under 10 homes (in neither group
 means, 100% affordable ÷ private ("none" with no event in a group). Read the ratio by the section's
 fixed sentence: near 1, funded projects started on lots like private ones; well above 1, they took
 the likeliest lots; well below 1, lots private projects pass over. No San Francisco estimate of
-displacement exists. Watch the off-panel count: City-owned sites can be non-hostable under the base
+crowd-out exists. Watch the off-panel count: City-owned sites can be non-hostable under the base
 zoning. The section is report-only.
 
 ## The MOHCD source
