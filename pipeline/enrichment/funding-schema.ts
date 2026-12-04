@@ -1,13 +1,13 @@
 /**
- * Schema 2 of the hand-transcribed baseline funding `pipeline/enrichment/funding.json`
- * (finance-data spec 4.5; finite-funding spec, the funding file): the Budget and Legislative
- * Analyst's per-home and City-source figures, the state group (dated streams whose money is
- * recomputed from the State's award rows and the law amounts each states, money-limited
- * §sec-design-state), the federal pool's text and yearly level (the mean of the award rows'
- * homes a year), a bound on every
- * source (when its money ends, what is left, or why nothing bounds it), and the CDLAC/CTCAC
- * award rows, and the City's roster: its pre-construction 100% affordable developments by type
- * (ruling conductor-17), whose sums the schema computes from the rows. Fixture builds read `pipeline/test/fixtures/mini/enrichment/funding.json`.
+ * Schema 2 of the hand-transcribed source table `pipeline/enrichment/funding.json`: the
+ * Budget and Legislative Analyst's per-home and City-source figures, the State's award rows and
+ * the dated streams and law amounts they give, the federal source's text and yearly level, a
+ * bound on every source (when its money ends, what is left, or why nothing bounds it), the
+ * CDLAC/CTCAC award rows, and the City's roster of pre-construction 100% affordable developments
+ * by type, whose sums the schema computes from the rows. The roster is a source for the funding
+ * record's `pipelineHomes`, the City's pipeline count the record check sets beside the run's. The
+ * file is not the calibration's key: the calibration carries the affordable model and the rounds.
+ * Fixture builds read `pipeline/test/fixtures/mini/enrichment/funding.json`.
  * Pipeline only (zod).
  */
 import { z } from 'zod';
