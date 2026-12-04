@@ -464,7 +464,7 @@ export function fitAffordable(
         <li>A table is fitted from the spells as they are given, without the market tables' weighting for completions that have no recorded construction start. An affordable row never exits (E1), so the engine reads a table's times and no share of exits. The <code>construction</code> table's provenance says it is unweighted.</li>
         <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
         <li>A draw from <code>closingDays.days</code> or from <code>phaseGap.days</code> throws, naming the field, when the list is empty. No day is made up.</li>
-        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. A bought lot is among them whatever stands on it today: a call's site now carries the call's project, and is no free lot.</li>
+        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the free lots a call's sizes admit, whatever homes stand on them: what stood on a bought lot when it was bought is not in the lot table. A bought lot is among them whatever stands on it today: a call's site now carries the call's project, and is no free lot.</li>
         <li>Under 30 bought lots in the fit it is null, and the calibration report's line for it reads "an even draw", tier 4, with the count of bought lots: a null carries no provenance of its own.</li>
         <li><code>fitAffordable</code> fits everything but the site draw and returns <code>siteDraw</code> null. The site draw needs the lot table, the start model's features and each lot's options, which <code>fitAffordable</code> does not take. <code>fitSiteDraw</code>, a second export of the same file, fits it, and the calibration's assembly, the same unit's, sets it on the model.</li>
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
@@ -767,7 +767,7 @@ export function holdSiteCall(ctx: StepCtx): void;</code></pre>
         <li>The window is <code>years</code> rounded to a whole number of years, at least 1. It runs from <code>day</code> to the day before the same month and day that many years later. So a source that arrives once a year counts once for each year of the window, whatever <code>years</code> is: the City's sources arrive on 1 July, the day of the call.</li>
         <li>Seen from a 29 February, the window ends before 28 February of a later year that has no 29 February, as <code>inflowArrivals</code> dates a yearly arrival. So a yearly source that arrives on <code>day</code> still counts once a year.</li>
         <li><code>callHomes</code> is the target less the City's pipeline, rounded to the nearest whole home (<code>Math.round</code>), never below 0. The call buys sites until their homes reach it, no admitted lot is left, the pot cannot pay the site drawn, or it has made 255 draws.</li>
-        <li>A call admits a free lot whose affordable building in the month's view has from <code>call.minHomes</code> to <code>call.maxHomes</code> homes.</li>
+        <li>A call admits a free lot whose affordable building in the month's view has from <code>call.minHomes</code> to <code>call.maxHomes</code> homes, and that holds no home: its existing homes in the month's view are 0, or its homes are already demolished. So no site a call buys demolishes a home (M5).</li>
         <li>Each site takes its homes from the record: a call draws them from <code>call.homes</code>, evenly, on the City's own seeded stream. With no <code>call.homes</code> a call takes its lots in the order of their keys.</li>
         <li>The site's lot is the one of the greatest key among the admitted lots of that size. A lot's key is one draw on the lot's own seeded stream, raised to the power of one over its <code>siteDraw</code> weight; the draw itself when <code>siteDraw</code> is null. Taking lots by such keys is a weighted draw without replacement.</li>
         <li>A lot's draw is fixed by the seed and the lot alone. So a lot keeps its place in the City's order whatever the City's money, the sites bought before it or a policy that does not touch it: more money buys further down the same order, and less stops sooner.</li>
@@ -1331,6 +1331,7 @@ export interface FundingRecord {
         <li>No affordable project drops out: one cancellation in about sixty on record, and no rate.</li>
         <li>Sponsors' own projects arise at the recorded rate whatever the policy; their lots are drawn by market odds. Tier 2.</li>
         <li>The site draw, where it is even for want of records. Tier 4.</li>
+        <li>A City call buys no lot that holds homes, where the calls' own words allow it "in some cases". The dataset's count of a lot's homes takes in some rooms that are not homes, a motel's among them, so a few such lots are left out too. Tier 1 for the rule, from the calls' terms.</li>
         <li>The regional bond's seven payments fall two years apart: the measure names seven series and gives no year for any. Tier 4.</li>
         <li>A recorded project with no building option is priced by the binning. Tier 4.</li>
         <li>A commitment is priced once, on its day.</li>
@@ -1353,6 +1354,7 @@ export interface FundingRecord {
         <li>No project drops out: the affordable rows of the window, none of which ended unbuilt.</li>
         <li>Sponsors' own projects: arrivals, and those dropped for want of a lot.</li>
         <li>The site draw: sites bought in the run, and from the calibration report the bought lots on record it could not be fitted from.</li>
+        <li>No lot with homes: the recorded call sites in the dataset, how many of their lots the dataset gives existing homes, and those counts, printed from <code>projects.json</code> by the live run's script.</li>
         <li>The binning: the rows it prices, as the measurements define them.</li>
         <li>A commitment priced once: commitments made, and those settled lower at the award.</li>
         <li>No late top-up: the State's supplemental allocations to San Francisco projects, as the entry already says.</li>
