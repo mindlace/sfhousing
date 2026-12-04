@@ -66,7 +66,8 @@ of 58,700: the bonus gate open and an envelope, in current law's first month): t
 the place, sets the rule's reach.
 
 The engine reads the set with `nearTransitOn` (`src/lib/sim/world/pipeline.ts`). It applies only to
-an affordable-cohort bonus: a funded affordable start (`sizeIn`, `funding/clocks.ts`) and an
+an affordable-cohort bonus: an affordable start (`affordableBuilding` and `affordableUpTo`,
+`src/lib/sim/world/affordable.ts`) and an
 affordable recorded project in flight (`bonusCapsOf`). Given `addedStories`, `bonusEnvelope`
 (`src/lib/sim/choice/bonus.ts`) takes as its stories the larger of the story room's and the limit
 plus 3, and as its cap the larger of the ordinary cap and the most homes any option above the limit
@@ -136,12 +137,12 @@ the Local Program lots where the bonus would allow more homes than the envelope.
   `env`), the base (`bonusBase`), the in-limit option the same draw picked (`withinUnits`,
   `withinStories`) and the lot's limit (`limitStories`); every other row holds 0 there. `bonusOf`
   (`columns.ts`) reads them into the schedule's `bonus`.
-- **Funded sizes**: `sizeIn` (`src/lib/sim/world/funding/clocks.ts`) draws the bonus with the
-  attempt's `P.BONUS` draw for the start's cohort, with that cohort's room. `largestFundedSize`, the
-  bound eligibility tests against, ignores the gate and uses the larger of the C and D rooms for
-  both, since a cost step moves the base between C and D; eligibility (`canFund`) reads draw 0,
-  which takes the bonus wherever a band's share is above 0. A funded start above the limit
-  recomputes its envelope at the start.
+- **Affordable sizes** (`src/lib/sim/world/affordable.ts`): a City site's building is
+  `affordableBuilding`, `sizeIn` on the lot's own `P.SIZE` and `P.BONUS` draws with the affordable
+  cohort's room; a sponsor's own project builds `affordableUpTo`, the option of the most homes at
+  most its drawn homes among the in-limit options and, with the gate open, those up to the
+  affordable envelope's stories. An affordable start above the limit recomputes its envelope at the
+  start.
 - **Recorded projects in flight**: `bonusCapsOf` raises a recorded row's resize ceilings to the
   envelope's cap and stories when it is on one lot, short of construction at the dataset date,
   within its lot's capacity and limit, the gate is open, the envelope opens, and its `P.BONUS` draw
@@ -273,16 +274,14 @@ above 0 gives none; with none the key is absent.
 - `Re-filed: 62 → 89 homes, Aug 2026`: a `refiled` entry, linked to its record.
 - `Resized: 24 → 30 homes, Mar 2025, recorded`: a `resized` entry, linked to its record.
 
-**Known limit: the in-limit size at the start's cost step.** A funded project that waited across
-cost steps compares its bonus size with the in-limit size at the step it starts in, so its
-"Upsized with the density bonus" line can stand on a building a few homes smaller than that later
-in-limit size. It follows from two rules that both stand: the pick's floor holds at the size draw
-(closing-33; `pickBonus`, `src/lib/sim/choice/bonus.ts`), and a waiting application keeps its
-building and cost step (closing-38), while the world recomputes the in-limit option at the start
-(`src/lib/sim/world/world.ts:379-405`). On `2026-12-04-fd00b53d`, current law to November 2066, one
-of 340 bonus starts stands below its in-limit size: lot 148123, a sponsor's own project started
-December 2050, 202 homes against 211, at the cost step it filed at. In months 1 to 120 none of 35
-does.
+**Known limit: a bonus start below its in-limit size.** The "Upsized with the density bonus" line
+can stand on a building smaller than the in-limit size the row stores. On `2026-12-04-fd00b53d`,
+current law to November 2066, 1 of 340 bonus starts does: lot 148123, a sponsor's own project, 202
+homes against 211; none of the 35 in months 1 to 120. A sponsor's own project builds the option of
+the most homes at most its drawn homes (`affordableUpTo`, `src/lib/sim/world/affordable.ts:240`;
+`src/lib/sim/world/money/own.ts:95`), while the start recomputes `within` as the option the lot's
+`P.SIZE` draw picks among the in-limit ones by the affordable rule, with no bound at the drawn homes
+(`src/lib/sim/world/world.ts:402-405`).
 
 The card copies `sizes` from a recorded project in flight; a phase shows none (the sizes are its
 master's). A simulated resize after the start is a `revisionLines` line ending "simulated".
