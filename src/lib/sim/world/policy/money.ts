@@ -277,8 +277,8 @@ function roundTables(
 
 /**
  * The rounds parts of month `m`'s frame and its id's `rounds` member (E6): the scale on each
- * pool, the rounds held for each baseline pool that holds its own, `closing`, and per round pool
- * `[id, multiple, scale]`. An added pool's money at a round is outside the id.
+ * pool, the rounds held for each baseline pool that holds its own, `closing` and `payer`, and per
+ * round pool `[id, multiple, scale]`. An added pool's money at a round is outside the id.
  */
 function roundParts(
   t: RoundTables,
@@ -288,7 +288,9 @@ function roundParts(
   offered: Uint8Array,
   levers: FinanceLevers
 ): {
-  frame: Required<Pick<FinanceFrame, 'round' | 'rounds' | 'scale' | 'programmePool' | 'closing'>>;
+  frame: Required<
+    Pick<FinanceFrame, 'round' | 'rounds' | 'scale' | 'programmePool' | 'closing' | 'payer'>
+  >;
   key: [string, number, number][];
 } {
   const n = pools.length;
@@ -382,20 +384,25 @@ function roundParts(
     }
   }
   rounds.sort((a, b) => a.day - b.day || a.pool - b.pool);
-  // A closing programme's payer at its first round this month that has one, read on the round's
-  // day; on the month's first day when the programme has no round day this month. A programme
-  // with round days this month of which none is held is left out.
-  const closing = t.closers
-    .map((q) => {
-      const days = daysOf.get(q) ?? [];
-      if (days.length === 0) return payerOf(q, when.first).payer;
+  // Each holder's payer at its first round this month that has one, read on the round's day; on
+  // the month's first day when the programme has no round day this month; -1 when its round days
+  // this month hold no round, and for every pool that holds no rounds of its own.
+  const payer = new Int32Array(n).fill(-1);
+  for (const h of t.holders) {
+    const days = daysOf.get(h.pool)!;
+    if (days.length === 0) payer[h.pool] = payerOf(h.pool, when.first).payer;
+    else
       for (const day of days) {
-        const { payer } = payerOf(q, day);
-        if (payer >= 0) return payer;
+        const p = payerOf(h.pool, day).payer;
+        if (p >= 0) {
+          payer[h.pool] = p;
+          break;
+        }
       }
-      return -1;
-    })
-    .filter((q) => q >= 0);
+  }
+  // A rider never closes (C2; the parser's check in src/lib/timelapse/model.ts), so every closer
+  // holds its own rounds and closing is built from the holders' payers.
+  const closing = t.closers.map((q) => payer[q]).filter((q) => q >= 0);
 
   const key: [string, number, number][] = [];
   for (let q = 0; q < n; q++)
@@ -406,7 +413,8 @@ function roundParts(
       rounds,
       scale,
       programmePool: t.programmePool.slice(),
-      closing
+      closing,
+      payer
     },
     key
   };
