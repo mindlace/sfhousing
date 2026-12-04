@@ -66,13 +66,15 @@ const GROUPS: readonly VerdictGroup[] = [
     dataset: '2026-12-04-fd00b53d',
     keys: ['no-discretionary:below-comparison:2030-12']
   },
-  // Rulings closing-30 and closing-33, the yearly call: 306 flags on 2026-12-04-fd00b53d, worst
-  // -777 homes (money:public-bank+regional-bond>federal-support:money-drop:funded-2060). A site is
-  // its number in the queue, on any lot of its size, bought in the same July or another; the drop is
-  // carried by such sites bought later or not yet, or on another lot of their size that completes
-  // later. Of the 72 flags closing-33 adds, 68 are here and 4 under the order, which carries most
-  // of their drop. 68 of the keys also have a part in the order of commitments; each key is listed
-  // under the class carrying most of its drop.
+  // Rulings closing-30 and closing-33, the yearly call: 301 flags on 2026-12-04-fd00b53d (after
+  // closing-34's tier rule), worst -777 homes
+  // (money:public-bank+regional-bond>federal-support:money-drop:funded-2060; of the affordable
+  // keys -771, money:public-bank+regional-bond>federal-support:money-drop:affordable-2060). A site
+  // is its number in the queue, on any lot of its size, bought in the same July or another; the
+  // drop is carried by such sites bought later or not yet, or on another lot of their size that
+  // completes later. Of the 72 flags closing-33 adds, 68 are here and 4 under the order, which
+  // carries most of their drop. 66 of the keys also have a part in the order of commitments; each
+  // key is listed under the class carrying most of its drop.
   {
     mechanism:
       "The City's site call, once a year, stops at the first site over its budget, a share of " +
@@ -81,7 +83,7 @@ const GROUPS: readonly VerdictGroup[] = [
       'lot whose project takes longer, completes after the December read.',
     evidence:
       "the owner's ruling closing-30 (2026-12-04), the rule 'accept lumpy-year and line-order " +
-      "effects' extended to this class, and ruling closing-33, a site on any lot of its size: 306 " +
+      "effects' extended to this class, and ruling closing-33, a site on any lot of its size: 301 " +
       'flags, worst -777 homes; e.g. the public bank alone at December 2045 (-173): site n61, ' +
       'lot 0659066, 173 homes, bought July 2042 against July 2041; with the second State bond, ' +
       'the public bank buys site n50 in July 2039 on lot 3513207, which completes in 2048, ' +
@@ -92,13 +94,10 @@ const GROUPS: readonly VerdictGroup[] = [
     dataset: '2026-12-04-fd00b53d',
     keys: [
       'federal-support:below-comparison:2066-11',
-      'money:>federal-support:money-drop:affordable-2040',
       'money:>federal-support:money-drop:affordable-2045',
-      'money:>federal-support:money-drop:affordable-2055',
       'money:>federal-support:money-drop:funded-2045',
       'money:>federal-support:money-drop:net-2045',
       'money:>public-bank:money-drop:affordable-2045',
-      'money:>public-bank:money-drop:affordable-2055',
       'money:>public-bank:money-drop:funded-2045',
       'money:>public-bank:money-drop:net-2045',
       'money:federal-support+regional-bond>public-bank:money-drop:affordable-2055',
@@ -347,8 +346,6 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:public-bank+state-bond-next>federal-support:money-drop:affordable-2040',
       'money:public-bank+state-bond-next>federal-support:money-drop:funded-2040',
       'money:public-bank+state-bond-next>federal-support:money-drop:net-2040',
-      'money:public-bank>federal-support:money-drop:affordable-2040',
-      'money:public-bank>federal-support:money-drop:affordable-2045',
       'money:regional-bond>federal-support:money-drop:affordable-2040',
       'money:regional-bond>federal-support:money-drop:affordable-2060',
       'money:regional-bond>federal-support:money-drop:funded-2040',
@@ -399,12 +396,16 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:state-bond-next>public-bank:money-drop:net-2060'
     ]
   },
-  // Ruling closing-30, the order of the City's commitments: 95 flags on 2026-12-04-fd00b53d, worst
-  // -421 homes (money:general-revenue+public-bank>federal-support:money-drop:funded-2035). Its
-  // parts: a City-backed row committed later with more money. 29 keys also have a part in the
-  // yearly call. With the three flags at 2030-12 where Potrero's phase 4 (CASE:2010.0515PRX:phase:3)
-  // waits: general revenue's money commits PRJ:2025-005115PRJ first; under the SB 423 clock and
-  // round 1, AFF:2020-015 is ready first.
+  // Ruling closing-30, the order of the City's commitments: 99 flags on 2026-12-04-fd00b53d (after
+  // closing-34's tier rule), worst -421 homes
+  // (money:general-revenue+public-bank>federal-support:money-drop:funded-2035; of the affordable
+  // keys -418, the same edge's affordable-2035). Its parts: a City-backed row committed later with
+  // more money; since closing-34 files a recorded project's tiers by its programmes, a recorded
+  // row committed later carries affordable drops too (AFF:2016-094, 316 homes, in
+  // money:state-bond-next>housing-bond:money-drop:affordable-2035, -140). 29 keys also have a part
+  // in the yearly call. With the three flags at 2030-12 where Potrero's phase 4
+  // (CASE:2010.0515PRX:phase:3) waits: general revenue's money commits PRJ:2025-005115PRJ first;
+  // under the SB 423 clock and round 1, AFF:2020-015 is ready first.
   {
     mechanism:
       'The City commits a ready row when its pot holds the whole gap, earliest ready first, and ' +
@@ -412,7 +413,7 @@ const GROUPS: readonly VerdictGroup[] = [
       'first leaves a row waiting for a later July.',
     evidence:
       "the owner's ruling closing-30 (2026-12-04), the rule 'accept lumpy-year and line-order " +
-      "effects' extended to this class: 95 flags, worst -421 homes; e.g. federal support alone at " +
+      "effects' extended to this class: 99 flags, worst -421 homes; e.g. federal support alone at " +
       'December 2035 (-37): site n12, lot 4991707, 37 homes, committed July 2032 against October ' +
       '2031, completes January 2036 against May 2035.',
     tier: 4,
@@ -475,6 +476,7 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:housing-bond+public-bank>federal-support:money-drop:affordable-2040',
       'money:housing-bond+public-bank>federal-support:money-drop:funded-2040',
       'money:housing-bond+public-bank>federal-support:money-drop:net-2040',
+      'money:housing-bond+public-bank>state-bond-next:money-drop:affordable-2035',
       'money:housing-bond+public-bank>state-bond-next:money-drop:funded-2035',
       'money:housing-bond+public-bank>state-bond-next:money-drop:net-2035',
       'money:housing-bond+state-bond-next>federal-support:money-drop:affordable-2055',
@@ -486,10 +488,12 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:housing-bond>public-bank:money-drop:funded-2060',
       'money:housing-bond>public-bank:money-drop:net-2055',
       'money:housing-bond>public-bank:money-drop:net-2060',
+      'money:housing-bond>state-bond-next:money-drop:affordable-2035',
       'money:housing-bond>state-bond-next:money-drop:funded-2035',
       'money:housing-bond>state-bond-next:money-drop:net-2035',
       'money:public-bank+state-bond-next>federal-support:money-drop:affordable-2055',
       'money:public-bank+state-bond-next>federal-support:money-drop:funded-2055',
+      'money:public-bank+state-bond-next>housing-bond:money-drop:affordable-2035',
       'money:public-bank+state-bond-next>housing-bond:money-drop:funded-2035',
       'money:public-bank+state-bond-next>housing-bond:money-drop:net-2035',
       'money:public-bank>federal-support:money-drop:funded-2055',
@@ -505,6 +509,7 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:state-bond-next>federal-support:money-drop:affordable-2060',
       'money:state-bond-next>federal-support:money-drop:funded-2060',
       'money:state-bond-next>federal-support:money-drop:net-2060',
+      'money:state-bond-next>housing-bond:money-drop:affordable-2035',
       'money:state-bond-next>housing-bond:money-drop:affordable-2055',
       'money:state-bond-next>housing-bond:money-drop:affordable-2060',
       'money:state-bond-next>housing-bond:money-drop:funded-2035',
@@ -517,11 +522,13 @@ const GROUPS: readonly VerdictGroup[] = [
       'sb423-clock:below-comparison:2030-12'
     ]
   },
-  // Ruling closing-30, the State caps: 261 flags on 2026-12-04-fd00b53d, worst -1,033 homes
+  // Ruling closing-30, the State caps: 257 flags on 2026-12-04-fd00b53d (after closing-34's tier
+  // rule), worst -1,033 homes
   // (money:housing-bond+general-revenue+public-bank+state-bond-next+regional-bond>federal-support:
-  // money-drop:funded-2060). Each first parting of the queues is read at its call: the lot one run
-  // took there, the other run's caps kept out (state-ahsc's ask over its $35.0M cap). Added by the
-  // second State bond 198, federal support 57, the public bank 6.
+  // money-drop:funded-2060; of the affordable keys -1,026, the same edge's affordable-2060). Each
+  // first parting of the queues is read at its call: the lot one run took there, the other run's
+  // caps kept out (state-ahsc's ask over its $35.0M cap). Added by the second State bond 194,
+  // federal support 57, the public bank 6.
   {
     mechanism:
       "A lot whose building every State programme's cap shuts out is passed over by the call; " +
@@ -529,7 +536,7 @@ const GROUPS: readonly VerdictGroup[] = [
       "which can be over that July's budget and wait a July, and the queues then hold other lots.",
     evidence:
       "the owner's ruling closing-30 (2026-12-04), the rule 'accept lumpy-year and line-order " +
-      "effects' extended to this class: 261 flags, worst -1,033 homes; e.g. the second State " +
+      "effects' extended to this class: 257 flags, worst -1,033 homes; e.g. the second State " +
       'bond alone at December 2045 (-93): site n1 takes lot 3780007A (195 homes), kept out ' +
       "without the bond (state-ahsc ask $38.5M, cap $35.0M), over July 2027's budget, bought " +
       'July 2028.',
@@ -538,11 +545,9 @@ const GROUPS: readonly VerdictGroup[] = [
     ruled: '2026-12-04',
     dataset: '2026-12-04-fd00b53d',
     keys: [
-      'money:>state-bond-next:money-drop:affordable-2035',
       'money:>state-bond-next:money-drop:affordable-2045',
       'money:>state-bond-next:money-drop:funded-2045',
       'money:>state-bond-next:money-drop:net-2045',
-      'money:federal-support>state-bond-next:money-drop:affordable-2035',
       'money:general-revenue+federal-support+regional-bond>state-bond-next:money-drop:affordable-2035',
       'money:general-revenue+federal-support+regional-bond>state-bond-next:money-drop:affordable-2045',
       'money:general-revenue+federal-support+regional-bond>state-bond-next:money-drop:funded-2035',
@@ -785,14 +790,12 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:housing-bond>state-bond-next:money-drop:net-2045',
       'money:housing-bond>state-bond-next:money-drop:net-2055',
       'money:housing-bond>state-bond-next:money-drop:net-2060',
-      'money:public-bank+federal-support>state-bond-next:money-drop:affordable-2035',
       'money:public-bank+federal-support>state-bond-next:money-drop:affordable-2045',
       'money:public-bank+federal-support>state-bond-next:money-drop:affordable-2060',
       'money:public-bank+federal-support>state-bond-next:money-drop:funded-2045',
       'money:public-bank+federal-support>state-bond-next:money-drop:funded-2060',
       'money:public-bank+federal-support>state-bond-next:money-drop:net-2045',
       'money:public-bank+federal-support>state-bond-next:money-drop:net-2060',
-      'money:public-bank>state-bond-next:money-drop:affordable-2035',
       'money:public-bank>state-bond-next:money-drop:affordable-2045',
       'money:public-bank>state-bond-next:money-drop:affordable-2060',
       'money:public-bank>state-bond-next:money-drop:funded-2045',
