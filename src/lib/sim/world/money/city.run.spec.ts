@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import type { Day } from '$lib/timelapse/time';
 import type { Dollars } from '$lib/timelapse/types';
 import { dayOf, isoOf } from '../dates';
-import { miniRoundsModel } from '../fixtures/money-mini';
+import { isCityTier } from '$lib/sim/finance/instruments';
+import { miniAffordable, miniRoundsModel } from '../fixtures/money-mini';
+import { MINI_PROJECTS as M } from '../fixtures/mini-projects';
 import { monthFirstDay, monthOfDay } from '../months';
 import type { FinanceFrame, FrameRound, PolicyTimeline } from '../policy/frame';
 import { lotEntity } from '../rates';
@@ -22,10 +24,15 @@ import {
   NO_DAY,
   ORIGIN_SIM,
   type MoneySystem,
-  type World
+  type StepCtx,
+  type World,
+  type WorldEvent
 } from '../types';
+import { frameOf } from '../test/timeline';
 import { withMoney } from '../world';
 import { lotRow } from '../columns';
+import { commitGaps } from './city';
+import { cityPot, moneyOf, rowOfPool } from './pools';
 import {
   CALL,
   JULY,
@@ -39,7 +46,7 @@ import {
   withPayer
 } from './test/city';
 import { asOf } from './test/hand';
-import { AHSC, CITY_BOND, CITY_GR, PROP1, roundFinance } from './test/rounds';
+import { AHSC, CITY_BOND, CITY_GR, FED, PROP1, roundFinance } from './test/rounds';
 
 const input = affordableInput({ model: WIDE });
 const statics = staticsOf(input);
@@ -158,6 +165,30 @@ function eventsFrom(r: { rec: Recorder }, from: number): Recorder['events'] {
   return r.rec.events.filter((e) => e.month >= from);
 }
 
+/**
+ * The gaps of the ready, covered, uncommitted City rows at `ctx`: the dollars `commitGaps`
+ * commits on a copy of the world whose City-tier balance pools each hold 1e12 more, so the pot
+ * stops none of them.
+ */
+function gapsOf(ctx: StepCtx): Dollars {
+  const world = structuredClone(ctx.world);
+  const money = moneyOf(world);
+  const fin = ctx.frame.finance!;
+  for (let q = 0; q < fin.pools.length; q++) {
+    if (fin.round?.[q] === 1 || !isCityTier(fin.pools[q].kind)) continue;
+    money.received[rowOfPool(money, fin.pools[q].id)] += 1e12;
+  }
+  let gaps = 0;
+  const out = {
+    event: (e: WorldEvent) => {
+      if (e.kind === 'committed') gaps += e.dollars;
+    },
+    ledger() {}
+  };
+  commitGaps({ ...ctx, world, out });
+  return gaps;
+}
+
 describe('the City over whole runs', () => {
   it('the same seed buys the same sites; another seed buys others', () => {
     const first = citySites(...run(1, AMPLE, CALL));
@@ -213,6 +244,63 @@ describe('the City over whole runs', () => {
     expect(eventsFrom(a, CALL).length).toBeGreaterThan(0);
     expect(eventsFrom(b, CALL)).toEqual(eventsFrom(a, CALL));
     expect(b.world).toEqual(a.world);
+  });
+
+  it('over a whole run with a backlog of ready rows the call still buys a site in each of its first three Julys', () => {
+    // Four recorded City projects ready and seeking on the dataset date, the federal credits at
+    // half the cost so a ready row's bundle covers it, and 10,000,000 on each City pool on each
+    // 1 July from 2027, none before. Each call takes its share; the rows' commitments follow it.
+    const seeking = { affordable: { ...miniAffordable()[0], cityCommitted: 0, cityPaid: 0 } };
+    const ids = [M.entitledStreamlined, M.crossCell, M.permitFiled, M.permitIssued];
+    const backlogInput = affordableInput({
+      model: WIDE,
+      projects: Object.fromEntries(ids.map((id) => [id, seeking]))
+    });
+    const fin = withPayer(roundFinance({ arrivals: [] }, { [FED]: 0.5 }));
+    const julys = [2027, 2028, 2029].map((year) => dayOf(year, 7, 1));
+    const months = julys.map((day) => monthOfDay(asOf, day));
+    expect(months).toEqual([CALL, CALL + 12, CALL + 24]); // guard
+    const plain = frameOf(backlogInput, { finance: fin });
+    const paid = julys.map((day) => {
+      const arrivals = CITY_POOLS.map((pool) => ({ pool, day, dollars: 10_000_000 }));
+      return frameOf(backlogInput, { finance: { ...fin, arrivals } });
+    });
+    const timeline: PolicyTimeline = {
+      frameAt: (m) => (months.includes(m) ? paid[months.indexOf(m)] : plain),
+      changes: () => [],
+      touched: () => new Int32Array(0),
+      readyThrough: () => Number.MAX_SAFE_INTEGER
+    };
+    // At each call, just before the City's month: the pot, and the gaps of the ready, covered,
+    // uncommitted rows, those `commitGaps` commits on a copy of the world whose City pools hold
+    // 1e12 more.
+    const at = new Map<number, { pot: Dollars; gaps: Dollars }>();
+    const base = cityMoney();
+    const money: MoneySystem = {
+      ...base,
+      month(ctx) {
+        if (months.includes(ctx.month)) at.set(ctx.month, { pot: cityPot(ctx), gaps: gapsOf(ctx) });
+        base.month!(ctx);
+      }
+    };
+    const { createWorld, step, planDue } = withMoney(money);
+    const rec = new Recorder();
+    const world = runWorld(staticsOf(backlogInput), timeline, 1, CALL + 24, rec, {
+      create: createWorld,
+      step,
+      plan: planDue
+    });
+    const sites = citySites(world, rec);
+    for (const month of months) {
+      const seen = at.get(month)!;
+      expect(seen.pot, `month ${month}`).toBeGreaterThan(0);
+      // guard: the backlog's gaps together take the pot
+      expect(seen.gaps, `month ${month}`).toBeGreaterThanOrEqual(seen.pot);
+      expect(
+        sites.some((s) => s.month === month),
+        `month ${month}`
+      ).toBe(true);
+    }
   });
 
   it('a lot bought in one July is not bought the next, and the lots after it keep their order', () => {
