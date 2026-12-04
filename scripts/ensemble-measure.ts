@@ -77,6 +77,9 @@ import {
   benchMarket
 } from '../src/lib/sim/world/fixtures/bench-finance';
 import type { Day } from '../src/lib/timelapse/time';
+import type { RoundsModel } from '../src/lib/timelapse/types';
+import { miniFinanceRounds } from '../src/lib/sim/world/fixtures/mini-finance';
+import { miniAffordableModel } from '../src/lib/sim/world/fixtures/money-mini';
 import { createMoneySystem } from '../src/lib/sim/world/money/system';
 import { withMoney } from '../src/lib/sim/world/world';
 import { createTimelineHost } from '../src/lib/sim/world/host';
@@ -84,17 +87,39 @@ import { datasetFetch } from '../src/lib/sim/world/runner/test/harness';
 import type { TimelineHostRequest, TimelineHostResponse } from '../src/lib/sim/timeline-protocol';
 
 /**
+ * The bench baseline's rounds model: the mini finance's federal programme (closes) and the same
+ * shape for `state`, each of the bench baseline's State and federal pools named exactly once
+ * (C2), the default setting `today-holds`.
+ */
+function benchRounds(): RoundsModel {
+  const rounds = miniFinanceRounds();
+  const federal = rounds.programmes[0];
+  return {
+    ...rounds,
+    programmes: [
+      federal,
+      { ...structuredClone(federal), pool: 'state', label: 'State', closes: false }
+    ],
+    addedState: 'state'
+  };
+}
+
+/**
  * The bench city with the bench baseline as money (as `compile.perf.spec.ts` builds the bench
- * calibration): `benchBaselineFunding(asOf)` as `baselineFunding` and the
- * `finance`, `benchMarket` and no market steps. `base` is `benchInput()`.
+ * calibration): `benchBaselineFunding(asOf)` as `baselineFunding`, the rounds model and the
+ * affordable model (the mini's), and the `finance` with the rounds' default setting,
+ * `benchMarket` and no market steps. `base` is `benchInput()`.
  */
 function benchMoney(base: SimInput): SimInput {
   const baseline = benchBaselineFunding(base.asOf);
+  const rounds = benchRounds();
   return {
     ...base,
     calibration: {
       ...base.calibration,
       baselineFunding: baseline,
+      affordable: miniAffordableModel(),
+      rounds,
       market: benchMarket()
     },
     market: [],
@@ -102,7 +127,9 @@ function benchMoney(base: SimInput): SimInput {
       pools: baseline.pools,
       programmes: baseline.programmes,
       off: [],
-      terms: resolveTerms(MARKET_TERMS)
+      terms: resolveTerms(MARKET_TERMS),
+      rounds,
+      roundSetting: rounds.settings.default
     }
   };
 }
@@ -413,6 +440,9 @@ interface Copy {
   ledgerLength: number;
 }
 
+/** Round events world 1 of the plan sent (the speed check reads that rounds are held). */
+const roundEvents = { count: 0 };
+
 interface Session {
   input: SimInput;
   statics: Statics;
@@ -474,7 +504,13 @@ function createSession(
       const buf: WorldEvent[] = [];
       const sink: StepSink =
         name === 'plan' && seed === 1
-          ? { event: (e) => buf.push(e), ledger: (e) => ledger.push(e) }
+          ? {
+              event: (e) => {
+                if (e.kind === 'round') roundEvents.count++;
+                buf.push(e);
+              },
+              ledger: (e) => ledger.push(e)
+            }
           : { event: (e) => buf.push(e) };
       const t = now();
       const world = core.createWorld(statics, timeline, seed, sink);
@@ -704,6 +740,7 @@ function caseEnsemble(c: Common) {
       },
       copiesKept: copies.map((x) => x.month),
       ledgerEvents: s.ledger.length,
+      roundEvents: roundEvents.count,
       gate300: heapFull.total - heapBase.total > 300 ? 'TRIPPED' : 'ok'
     },
     fill: {
