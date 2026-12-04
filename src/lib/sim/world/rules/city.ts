@@ -53,6 +53,29 @@ export function fundedPerYear(
 }
 
 /**
+ * The City's gap per home, one mean over its recent projects: the record's `gapPerHome` at the
+ * weight of the records it is over (`recordN`, its provenance's `n`; 1 where absent or under 1)
+ * and the run's own figure, `gapDollars / gapHomes`, at the weight of the run's `commitments`.
+ * With no commitment of the run, the record's. A run whose commitments were all of 0 dollars
+ * counts them at 0 dollars a home, so the mean is above 0 while the record's is.
+ *
+ * Tier 4, the model's own pooling (city-money spec, "The site call" and `fundedPerYear`'s divisor);
+ * the two figures are the record's (C1) and the run's (E7).
+ */
+export function pooledGapPerHome(
+  record: Dollars,
+  recordN: number | undefined,
+  commitments: number,
+  gapDollars: Dollars,
+  gapHomes: number
+): Dollars {
+  if (commitments === 0) return record;
+  const n = recordN === undefined || recordN < 1 ? 1 : recordN;
+  const run = gapHomes > 0 ? gapDollars / gapHomes : 0;
+  return (n * record + commitments * run) / (n + commitments);
+}
+
+/**
  * The homes a site call buys: the target (`perYear` times `years`) less the pipeline, 0 when the
  * pipeline is at or above its target. Tier 4, the model's own (city-money spec, "The site call").
  */

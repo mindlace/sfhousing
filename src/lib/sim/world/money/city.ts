@@ -12,7 +12,7 @@ import { dayOf } from '../dates';
 import type { FinanceFrame } from '../policy/frame';
 import { capOn } from '../policy/round-days';
 import { lotEntity, oddsStepOf } from '../rates';
-import { callHomes, fundedPerYear } from '../rules/city';
+import { callHomes, fundedPerYear, pooledGapPerHome } from '../rules/city';
 import { CITY_ENTITY, P, drawOn, seedHash, streamOf } from '../rules/rng';
 import {
   BACKING_CITY,
@@ -452,11 +452,41 @@ function holdsHome(ctx: StepCtx, lot: number): boolean {
 }
 
 /**
+ * The City's gap per home a site call divides by: `pooledGapPerHome` of C1's `gapPerHome` at its
+ * provenance's `n` and the run's `gapDollars / gapHomes` (E7) at the count of the run's
+ * commitments, the `BACKING_CITY` rows whose `committedOn` is after `statics.asOf`. A row loaded
+ * committed (`committedOn` the dataset date) is in the record's figure already; a row never
+ * committed (`NO_DAY`) is no commitment.
+ *
+ * Tier 4, the model's own pooling (city-money spec, "The site call" and `fundedPerYear`).
+ */
+function cityGapPerHome(ctx: StepCtx, model: AffordableModel): Dollars {
+  const p = ctx.world.projects;
+  const asOf = ctx.statics.asOf;
+  let commitments = 0;
+  for (let row = 0; row < p.n; row++) {
+    if (p.backing[row] === BACKING_CITY && p.committedOn[row] > asOf) commitments++;
+  }
+  const money = moneyOf(ctx.world);
+  return pooledGapPerHome(
+    model.gapPerHome.dollars,
+    model.gapPerHome.provenance.n,
+    commitments,
+    money.gapDollars,
+    money.gapHomes
+  );
+}
+
+/**
  * System: the City's yearly site call, in the month holding 1 July and in no other.
  *
- * The target is `fundedPerYear` seen from 1 July, over the City's part per home in its commitments
- * so far (`gapDollars / gapHomes` while `gapDollars` is above 0, else C1's `gapPerHome`), times
- * `yearsToConstruction`. The City's pipeline is the homes of rows with `BACKING_CITY` and `fin`
+ * The call's first act is `commitGaps`: every ready row the pot covers is committed, in the City's
+ * order, before the call reads its pipeline, its gap per home or its pot, whether or not it then
+ * buys. So a call spends only what the ready rows leave. `commitGaps` runs again in its own place
+ * after the month's rounds.
+ *
+ * The target is `fundedPerYear` seen from 1 July, over the City's gap per home (`cityGapPerHome`),
+ * times `yearsToConstruction`. The City's pipeline is the homes of rows with `BACKING_CITY` and `fin`
  * below `FIN_BUILDING`. The call buys sites until their homes reach `callHomes`, no admitted lot
  * is left, the pot cannot pay the site drawn, or it has made `MAX_DRAWS_PER_CALL` draws.
  *
@@ -483,7 +513,8 @@ function holdsHome(ctx: StepCtx, lot: number): boolean {
  * pays its acquisition (`payCity`); its loan is `lendPredevelopment`'s, later in the month.
  * Nothing with no affordable model or no finance.
  *
- * Tiers: the pipeline rule tier 1 (sites report pp. 41-42, design M5); the admission by size tier
+ * Tiers: committing the ready rows first tier 4, the model's own (city-money spec, "The site
+ * call"); the pipeline rule tier 1 (sites report pp. 41-42, design M5); the admission by size tier
  * 0 (the calls' printed terms); the admission of lots that hold no home the design's (M5); the
  * predevelopment paid when a site is bought tier 0 (M5); the sizes drawn from `call.homes` the
  * record's (C1, with its provenance), the drawing of them and their join to a lot (`sizeOf`) tier
@@ -497,6 +528,7 @@ export function holdSiteCall(ctx: StepCtx): void {
   if (!model) return;
   const july = julyFirstIn(ctx.firstDay, ctx.lastDay);
   if (july === null) return;
+  commitGaps(ctx);
   const fin = ctx.frame.finance!;
   const p = ctx.world.projects;
 
@@ -504,9 +536,7 @@ export function holdSiteCall(ctx: StepCtx): void {
   for (let row = 0; row < p.n; row++) {
     if (p.backing[row] === BACKING_CITY && p.fin[row] < FIN_BUILDING) pipeline += p.units[row];
   }
-  const money = moneyOf(ctx.world);
-  const perHome =
-    money.gapDollars > 0 ? money.gapDollars / money.gapHomes : model.gapPerHome.dollars;
+  const perHome = cityGapPerHome(ctx, model);
   const years = model.yearsToConstruction.years;
   const need = callHomes(pipeline, fundedPerYear(fin, july, perHome, years), years);
   if (need === 0) return;
