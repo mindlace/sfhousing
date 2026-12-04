@@ -203,6 +203,14 @@ export default defineConfig({
         rule: 'retries-raise',
         pattern: /\bretry: '(open|restart|chunks)'/,
         reason: "the session notice's `retry` field and `session.retry(...)`, not test retries"
+      },
+      // The same session, in the spec for its rounds setting: `session.retry(...)` recovering a
+      // crashed worker is the API under test, not a test retry.
+      {
+        path: 'src/lib/timeline/session.rounds.svelte.spec.ts',
+        rule: 'retries-raise',
+        pattern: /\bretry: '(open|restart|chunks)'/,
+        reason: "the session notice's `retry` field and `session.retry(...)`, not test retries"
       }
     ]
   },
