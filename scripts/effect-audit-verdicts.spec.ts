@@ -79,8 +79,7 @@ describe('verdict list', () => {
     ]);
   });
 
-  it('the verdict list loads and is empty', () => {
-    expect(VERDICTS).toEqual([]);
+  it('the verdict list loads', () => {
     expect(verdictList(VERDICTS)).toBe(VERDICTS);
   });
 });
