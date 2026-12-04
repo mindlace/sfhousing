@@ -61,8 +61,7 @@ export function isSkipped(p: InFlightProject): boolean {
 
 /**
  * A pathway drawn on `drawOn(stream, P.PATHWAY, 0)` from the normalised shares `w`, in `PATHWAYS`
- * order (`pathwayForNew`, or `affordableRoutes` for a certain affordable project, finance-engine
- * spec 4.9).
+ * order (`pathwayForNew`).
  */
 export function pathwayFrom(w: Record<Pathway, number>, stream: number): Pathway {
   let total = 0;

@@ -70,8 +70,6 @@ interface RowSchedule {
     granted: Dollars;
     lent: Dollars;
     guaranteed: Dollars;
-    displaced: number;
-    certain: boolean;
   };
   bonus?: { base: number; within: { units: number; stories: number } };
 }
@@ -91,11 +89,9 @@ type RowSimInput = {
     pools: Pool[];
     programmes: Programme[];
     off: { pool: string; from: Day; to: Day | null }[];
-    slope: number;
     terms: ResolvedTerms;
     rounds?: RoundsModel;
     roundSetting?: string;
-    rosterHomes?: number;
   };
 };
 
@@ -113,7 +109,18 @@ type RowProjectCard = {
   multiPhase: boolean;
   phase: RowSchedule['phase'];
   kind?: 'affordable';
-  funding?: { programmes: string[]; certain: boolean };
+  funding: {
+    programmes: string[];
+    backing: 'city' | 'own';
+    standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded' | 'building';
+    lost: number;
+    steps: {
+      day: Day;
+      what: 'site' | 'ready' | 'committed' | 'round' | 'award';
+      pool?: string;
+      won?: boolean;
+    }[];
+  } | null;
   bonus?: { within: { units: number; stories: number } };
   sizes?: RecordedSize[];
   localProgram: boolean;
@@ -176,16 +183,14 @@ interface RowTimelineScore {
       repaid: number[];
       lost: number[];
       lostCredit: number[];
-      lapsed: number[];
-      round?: boolean;
-      applications?: number[];
-      awards?: number[];
+      round: boolean;
+      applications: number[];
+      awards: number[];
     }[];
     fundedHomes: number[];
-    displacedHomes: number[];
     publicSpent: number[];
-    waiting?: number[];
-    pipeline?: number[];
+    waiting: number[];
+    pipeline: number[];
     owed: { pool: string; principal: Dollars; repayment: number; nominal: true }[];
     limits: LimitStatement[];
   };
@@ -307,17 +312,17 @@ describe('funding-rounds rows', () => {
             > extends true
             ? Equals<
                 Pick<Money['pools'][number], 'round' | 'applications' | 'awards'>,
-                { round?: boolean; applications?: number[]; awards?: number[] }
+                { round: boolean; applications: number[]; awards: number[] }
               > extends true
               ? Equals<
                   Pick<Money, 'waiting' | 'pipeline'>,
-                  { waiting?: number[]; pipeline?: number[] }
+                  { waiting: number[]; pipeline: number[] }
                 > extends true
                 ? Equals<
                     Pick<MoneyView, 'perFundedHome' | 'perFundedHomeByMonth'>,
                     {
-                      perFundedHome?: { all: number | null; city: number | null };
-                      perFundedHomeByMonth?: {
+                      perFundedHome: { all: number | null; city: number | null };
+                      perFundedHomeByMonth: {
                         all: (number | null)[];
                         city: (number | null)[];
                       };

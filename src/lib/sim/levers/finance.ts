@@ -449,7 +449,6 @@ export function buildFinance(
       pools: [...pools, ...f.pools],
       programmes: [...base.programmes, ...f.programmes],
       off,
-      slope: base.slope,
       terms
     };
   // Under rounds (money-frame E6) a market programme is not in the input, nor an added pool it
@@ -459,7 +458,6 @@ export function buildFinance(
     pools: [...pools, ...kept.pools],
     programmes: [...base.programmes, ...kept.programmes],
     off,
-    slope: base.slope,
     terms,
     rounds,
     roundSetting: roundSetting ?? base.roundSetting

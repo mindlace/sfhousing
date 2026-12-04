@@ -37,7 +37,6 @@ function financeOf(pools: Pool[], o: FrameOptions = {}): FinanceFrame {
     pools,
     programmes,
     offered: Uint8Array.from(pools.map((_, g) => (o.off?.includes(g) ? 0 : 1))),
-    slope: 0,
     terms: resolveTerms(MARKET_TERMS),
     round: Uint8Array.from(round),
     arrivals: [],

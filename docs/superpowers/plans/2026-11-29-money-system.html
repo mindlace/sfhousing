@@ -1,0 +1,499 @@
+<article>
+  <header>
+    <h1>Money system implementation plan</h1>
+    <p>The month's order of the money pieces, the money system in every runner, the round setting's path to the run, and the funding line removed: row E2 of the funding-rounds package, the cut-over.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Replace the throwing stub <code>createMoneySystem</code> with the hook that runs E5, E4 and E3 in the month's order and releases awarded rows; plug it into every runner through <code>withMoney</code>; carry the document's round setting from the client to the runner's input; then remove <code>src/lib/sim/world/funding/</code>, <code>withFunding</code>, the line's rules and the frame and input fields only the line read.</dd>
+      <dt>Architecture</dt>
+      <dd><code>createMoneySystem()</code> returns a stateless <code>MoneySystem</code>: <code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, <code>onProjectEvent</code> is <code>moneyOnEvent</code>, and <code>month</code> calls the seven pieces then a release visit over the world's columns. The core already calls the hook (<code>withMoney</code>, <code>world.ts:130-148</code>); this unit swaps every <code>withFunding</code> caller to it, makes the money track build no frame for an input without <code>rounds</code>, adds <code>rounds</code> beside <code>world</code> on the two timeline requests, and deletes the line with everything that only it read. The cut-over is the switch: before Task 4 the forecast is the line's, after it the new model's.</dd>
+      <dt>Tech Stack</dt>
+      <dd>TypeScript, Vitest projects <code>server</code> and <code>client</code>, typed-array world columns that survive <code>structuredClone</code>, the timeline worker protocol.</dd>
+      <dt>Spec</dt>
+      <dd><code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/funding-rounds/docs/superpowers/specs/2026-11-29-money-system-design.html</code> (the package worktree's copy is the authority). Build graph row: <code>docs/superpowers/design/2026-11-28-2254-funding-rounds-build-graph.md</code> line 13.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Every task's requirements include this section. The E2 row and its section are copied verbatim from the contracts spec (<code>2026-11-29-contracts-design.html</code>, table line 32 and <code>#sec-if-e2</code>, lines 499-542); the list after them is the design doc's global constraints, verbatim.</p>
+    <table id="tbl-e2-row">
+      <caption>Interface table: the row this unit owns</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">E2</th><td><code>money-system</code></td><td>Decomposition choice</td><td>The hook the world calls each month.</td><td><a href="#sec-if-e2">E2</a></td></tr>
+      </tbody>
+    </table>
+
+    <section id="sec-if-e2">
+      <h3>E2 The money system's hook</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/types.ts
+export interface MoneySystem {
+  /** At the end of createWorld, with frameAt(1) and createWorld's sink: sets the pools and the recorded commitments. */
+  create(world: World, statics: Statics, frame: PolicyFrame, out: StepSink): void;
+  /** System 2: the month's arrivals to balance pools. */
+  moneyIn(ctx: StepCtx): void;
+  /** Just after it is sent, each event of an affordable row. */
+  onProjectEvent(ctx: StepCtx, e: WorldEvent): void;
+  /** System 5, every month. */
+  month(ctx: StepCtx): void;
+}
+
+// src/lib/sim/world/money/system.ts
+export function createMoneySystem(): MoneySystem;
+
+// src/lib/sim/timeline-protocol.ts, in OpenTimelineRequest and in SetPolicyRequest:
+//   /** The round setting's id, reconciled by the page; absent means the dataset's default. */
+//   rounds?: string;
+
+// src/lib/sim/timeline-client.ts, on TimelineClient:
+//   open(manifest: Manifest, policy: SimPolicy4, lots: Record&lt;string, ParcelId[]&gt;, world?: WorldSetting, rounds?: string): Rev;
+//   setPolicy(policy: SimPolicy4, lots: Record&lt;string, ParcelId[]&gt;, world?: WorldSetting, rounds?: string): Rev;</code></pre>
+      <ul>
+        <li><code>month</code> runs, in this order: sponsors' own projects arising (E5); the City's site call when one is due (E4); predevelopment loans to rows started this month (E4); the month's State housing rounds (E3); the month's bond and credit rounds (E3); the City's gaps settled for rows awarded this month (E4); the City's commitments (E4); releases to construction.</li>
+        <li>The City commits after the month's rounds, so a State award won this month lowers this month's gap. A City-backed row applies to a bond and credit round only when it was committed at least the round's <code>leadDays</code> before the round's day (E3), so it never applies to a round whose applications were due before its commitment.</li>
+        <li>A row is released on the later of its closing day and the day its permit was issued, in the month that day falls in.</li>
+        <li><code>create</code> is <code>initPools</code>, <code>moneyIn</code> is <code>arrive</code>, and <code>onProjectEvent</code> is <code>moneyOnEvent</code> (E7).</li>
+        <li><code>createWorld</code> passes <code>create</code> the sink it was given, so the ledger of a run opens with the recorded commitments and awards.</li>
+        <li>The document's round setting (P1) reaches the run beside the world setting. The page sends it as <code>rounds</code> on <code>openTimeline</code> and on every <code>setPolicy</code>, and sends no key for the dataset's default.</li>
+        <li><code>openTimelineProblem</code> and <code>setPolicyProblem</code> refuse a <code>rounds</code> that is not a string.</li>
+        <li>The worker's runner puts the setting into the input it has in force, after the world setting: the input's <code>finance.roundSetting</code> is the message's <code>rounds</code>, else the dataset's default (E6). The money track reads it from there and from nowhere else.</li>
+        <li>A changed setting is a changed input, answered as a changed world setting is. A setting equal to the one in force changes nothing.</li>
+        <li>A <code>rounds</code> the input's rounds model does not list, or any <code>rounds</code> where the input has no rounds model, is refused as a world setting that does not resolve is, with the error rooted at <code>rounds</code>.</li>
+        <li>The scripts' engine runner runs the dataset's default setting.</li>
+        <li>A timeline's frames have <code>finance</code> null in every month or in none: the money track gives null for a run whose input has no finance and, from the cut-over, for one whose finance has no <code>rounds</code>. With it null no hook is ever called, no pool exists, and no row is an affordable row (E1): a recorded affordable project runs as it does today.</li>
+        <li>So a run with public money calls <code>onProjectEvent</code> for every event of an affordable row, in every month, and the ledger misses none.</li>
+        <li><code>policyChanged</code>, <code>apply</code>, <code>serve</code>, <code>shadow</code>, <code>planLot</code>, <code>beforeStep</code> and <code>timelineOf</code> are removed. The world steps and plans under the timeline it is given.</li>
+        <li><code>World.line</code> is removed. <code>World.pools</code> keeps balance pools only, with a column of dollars held by commitments.</li>
+        <li><code>structuredClone(world)</code> is a full copy, and a restored world steps identically.</li>
+        <li>The directory <code>src/lib/sim/world/funding/</code> and <code>src/lib/sim/world/rules/funding.ts</code>'s line and stream rules are removed with the cut-over; the pricing in <code>src/lib/sim/finance/</code> stays.</li>
+      </ul>
+    </section>
+
+    <section id="sec-design-constraints">
+      <h3>The design's global constraints</h3>
+      <ul>
+        <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+        <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+        <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+        <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+        <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+        <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+        <li>The policy document published before this package still parses, loads and runs.</li>
+        <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+        <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
+        <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+        <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+        <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+      </ul>
+    </section>
+
+    <section id="sec-project-notes">
+      <h3>Project notes every task follows</h3>
+      <ul>
+        <li>Vitest runs with <code>expect.requireAssertions</code>: every test calls <code>expect</code>. Tests are colocated.</li>
+        <li>Unit runs: <code>npx vitest run --project server &lt;path&gt;</code>. Tree checks: <code>npm run check</code> (covers <code>src</code>, <code>scripts</code>, <code>e2e</code> and <code>pipeline</code>, <code>tsconfig.json</code>) and <code>npm run test:unit</code>. No test may write to stderr.</li>
+        <li>Port 4173 (the preview server) is shared: never kill a process on it; if busy, wait.</li>
+        <li>A failure traced to a file another money unit owns (<code>money/{pools,price,rounds,city,own}.ts</code>, <code>rules/{rounds,city}.ts</code>, <code>policy/money.ts</code>'s rounds parts, <code>affordable.ts</code>, <code>pipeline.ts</code>) is reported to the operator with the failing test, not fixed here.</li>
+        <li>The write set is closed by the spec's rule (§sec-design-removal): beyond the named files, the unit edits any file that stops compiling, linting or passing because a removed name is gone, with the least edit of the kinds the spec lists, and the report names each such file and what was done. A surviving test's assertions never change; where neither a least edit nor deleting a line test fits, file a question.</li>
+        <li>Commits are Conventional Commits with no attribution lines.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review focus</h2>
+    <ul>
+      <li>A <code>setPolicy</code> carrying <code>rounds</code> that arrives before the dataset has loaded: the latest edit's setting is the one opened, and an edit with no <code>rounds</code> after one that named a setting runs the dataset's default (Task 6, <code>host.rounds.spec.ts</code>).</li>
+      <li>A row awarded on a recorded <code>bondAward</code> whose <code>closing</code> is <code>NO_DAY</code>, and a row whose closing day is the month's last day: the first is released on the later of its permit's day and the month's first day, the second on that last day and not a month later (Task 1).</li>
+      <li>A world cloned mid-run while rows wait at their permits and City dollars are held: it steps identically to the end (Task 2).</li>
+      <li>Today's datasets, fixture-0 among them, carry <code>finance</code> with no <code>rounds</code>: after the cut-over they run with no public money, no throw, and a recorded affordable project runs as in the world with no money (Task 4).</li>
+      <li>A policy document published before this package, with fund and baseline-scale money policies, on a dataset with no rounds model: it compiles and runs, every frame's <code>finance</code> null, nothing throws (Task 4).</li>
+    </ul>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File structure</h2>
+    <table id="tbl-files">
+      <caption>Files this plan creates, changes or deletes</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Responsibility</th><th scope="col">Tasks</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>src/lib/sim/world/money/system.ts</code></th><td><code>createMoneySystem</code> and the month's order, over the stub (<code>system.ts:1-5</code>).</td><td>1</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/money/system.spec.ts</code>, <code>system.order.spec.ts</code>, <code>system.run.spec.ts</code></th><td>Releases and the hook's parts; the order with recorders (its own file for <code>vi.mock</code>); whole runs on the mini fixture.</td><td>1, 2</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/money/test/system.ts</code></th><td>This unit's test-only helper: a waiting row by hand, the mini money input, its compiled timeline, a recorded run. Imports the other units' helpers and edits none.</td><td>1, 2</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/sized-price.ts</code>, <code>src/lib/sim/world/fixtures/bonus-fixture.ts</code></th><td>The sized pricing and the bonus fixture, moved out of <code>funding/</code> unchanged.</td><td>3</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/runner/{dataset,ensemble}.ts</code>, <code>scripts/ensemble-measure.ts</code>, <code>policy/money.ts</code></th><td>The money system in every runner; no frame without <code>rounds</code>.</td><td>4</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/{world,types,columns,due,read}.ts</code></th><td>The core without the funding hook, the funded start, the displacement table and <code>World.line</code>.</td><td>5</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/timeline-protocol.ts</code>, <code>timeline-client.ts</code>, <code>world/host.ts</code>, <code>world/runner/runner.ts</code>, <code>world/input/round-setting.ts</code></th><td>The round setting's path to the run's input.</td><td>6</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/rules/{funding,rng}.ts</code>, <code>policy/frame.ts</code>, <code>input/{types,build}.ts</code></th><td>The line's rules, the retired draw purposes, <code>slope</code>, <code>lapses</code>, <code>rosterHomes</code> and the retired calibration reads removed.</td><td>7</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/fixtures/world-events-mini-seed1.json</code></th><td>The world golden, regenerated on the merged tree.</td><td>8</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/funding/</code></th><td>Deleted with its tests and goldens.</td><td>5</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: createMoneySystem and the month's order</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/money/system.ts</code> (over the stub, <code>system.ts:1-5</code>)</li>
+      <li>Create: <code>src/lib/sim/world/money/system.spec.ts</code>, <code>src/lib/sim/world/money/system.order.spec.ts</code></li>
+      <li>Create: <code>src/lib/sim/world/money/test/system.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/money/stubs.spec.ts</code> (remove the <code>it.each([['createMoneySystem', …]])</code> test at <code>stubs.spec.ts:33-38</code> only; the type assertions stay)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>startOwn(ctx)</code> (<code>money/own.ts:70</code>); <code>holdSiteCall</code>, <code>lendPredevelopment</code>, <code>commitGaps</code>, <code>settleGaps</code> (<code>money/city.ts:366</code>, <code>:93</code>, <code>:193</code>, <code>:229</code>); <code>holdRounds(ctx, closes)</code> (<code>money/rounds.ts:170</code>); <code>initPools</code>, <code>arrive</code>, <code>moneyOnEvent</code> (<code>money/pools.ts:70</code>, <code>:295</code>, <code>:724</code>); <code>waitsForMoney(w, row)</code> (<code>pipeline.ts:636</code>); <code>FIN_AWARDED</code>, <code>NO_DAY</code> (<code>types.ts</code>); <code>STAGE_ORDER</code> for the <code>permitIssued</code> index into <code>entered</code> (7 per row). Test helpers: <code>handFinance</code>, <code>frameWith</code>, <code>ctxOf</code>, <code>sink</code>, <code>affordableRow</code>, <code>asOf</code> (<code>money/test/hand.ts</code>); <code>cityWorld</code>, <code>cityRow</code>, <code>cityCtx</code> (<code>money/test/city.ts:134</code>, <code>:165</code>, <code>:77</code>).</li>
+      <li>Produces: <code>createMoneySystem(): MoneySystem</code> (E2). In <code>money/test/system.ts</code>: <code>waitingRow(world: World, o: { issued: Day; closing: Day; fin?: number; homes?: number }): number</code>, a City-backed row by hand at <code>permitIssued</code>, alive, <code>entered[permitIssued] = issued</code>, <code>closing</code> as given, <code>fin</code> default <code>FIN_AWARDED</code>; and <code>recordingCtx(ctx: StepCtx): { ctx: StepCtx; released: { row: number; day: Day }[] }</code>, <code>ctx</code> with <code>release</code> recording instead of moving the row.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> <strong>Write the failing order test</strong> in <code>system.order.spec.ts</code>: <code>vi.mock('./own')</code>, <code>vi.mock('./city')</code>, <code>vi.mock('./rounds')</code> and <code>vi.mock('./pools')</code> with recorders pushing their name (and <code>closes</code> for <code>holdRounds</code>) to one array; a hand context from <code>recordingCtx</code> over a world holding one <code>waitingRow</code> released this month.
+        <ul>
+          <li><code>'month runs the eight steps in order'</code>: <code>expect(calls).toEqual(['startOwn', 'holdSiteCall', 'lendPredevelopment', 'holdRounds:false', 'holdRounds:true', 'settleGaps', 'commitGaps', 'release'])</code>.</li>
+          <li><code>'create, moneyIn and onProjectEvent are initPools, arrive and moneyOnEvent'</code>: each called once with exactly the arguments given (<code>create</code> receives the <code>out</code> passed, not another sink).</li>
+          <li><code>'two systems share nothing'</code>: two <code>createMoneySystem()</code> calls give objects whose <code>month</code> on two clones of one world leaves the clones equal.</li>
+        </ul>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> <strong>Write the failing release tests</strong> in <code>system.spec.ts</code>, real pieces, on <code>cityWorld(handFinance(), { model: null, month: 4 })</code> (no affordable model: the seven pieces act on nothing) with <code>recordingCtx</code>:
+        <ul>
+          <li><code>'releases on the closing day when the permit was issued earlier'</code>: <code>issued = firstDay - 40</code>, <code>closing = firstDay + 9</code> gives <code>[{ row, day: firstDay + 9 }]</code>.</li>
+          <li><code>'releases on the permit day when it is later than the closing day'</code>: <code>closing = firstDay - 20</code>, <code>issued = firstDay + 5</code> gives day <code>firstDay + 5</code>.</li>
+          <li><code>'never releases before the month first day'</code>: <code>issued</code> and <code>closing</code> both before <code>firstDay</code> gives <code>firstDay</code>.</li>
+          <li><code>'a closing day on the month last day releases that day'</code>: <code>closing = lastDay</code> gives <code>lastDay</code>; <code>closing = lastDay + 1</code> gives nothing.</li>
+          <li><code>'a recorded award with no closing day releases on its permit or the first day'</code>: <code>closing = NO_DAY</code>, <code>issued = firstDay - 3</code> gives <code>firstDay</code>.</li>
+          <li><code>'only awarded rows at permitIssued are visited, in row order'</code>: rows with <code>fin</code> <code>FIN_SEEKING</code>, <code>FIN_COMMITTED</code>, <code>FIN_BUILDING</code>, and an awarded row not yet at <code>permitIssued</code>, give nothing; two awarded waiting rows give their rows ascending.</li>
+          <li><code>'month keeps no state of its own'</code>: <code>structuredClone(world)</code> before, the same <code>month</code> on world and clone, then <code>expect(clone).toEqual(world)</code>.</li>
+        </ul>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> <strong>Run</strong> <code>npx vitest run --project server src/lib/sim/world/money/system.spec.ts src/lib/sim/world/money/system.order.spec.ts</code>. Expected: FAIL with <code>not implemented: createMoneySystem</code>.</li>
+      <li id="t1-s4"><input type="checkbox"> <strong>Implement</strong> <code>createMoneySystem(): MoneySystem</code> in <code>money/system.ts</code>: <code>create</code>, <code>moneyIn</code>, <code>onProjectEvent</code> delegate to <code>initPools</code>, <code>arrive</code>, <code>moneyOnEvent</code>; <code>month(ctx)</code> calls <code>startOwn</code>, <code>holdSiteCall</code>, <code>lendPredevelopment</code>, <code>holdRounds(ctx, false)</code>, <code>holdRounds(ctx, true)</code>, <code>settleGaps</code>, <code>commitGaps</code>, then a module-private <code>releaseAwarded(ctx: StepCtx): void</code> that visits rows <code>0..n-1</code> with <code>fin === FIN_AWARDED</code> and <code>waitsForMoney</code>, takes <code>day = max(closing, entered[permitIssued], firstDay)</code> and calls <code>ctx.release(row, day)</code> when <code>day &lt;= lastDay</code>. Read <code>n</code> before the loop is fine: a release never appends a row it would visit (the chain it follows only frees lots). No module state. Doc comment: the order is E2's; the release day rule is E2's.</li>
+      <li id="t1-s5"><input type="checkbox"> <strong>Remove</strong> the stub-throw test at <code>stubs.spec.ts:33-38</code>; nothing else in that file.</li>
+      <li id="t1-s6"><input type="checkbox"> <strong>Run</strong> <code>npx vitest run --project server src/lib/sim/world/money/</code>, <code>npm run check</code>, <code>npx eslint src/lib/sim/world/money/</code>. Expected: all PASS, 0 errors.</li>
+      <li id="t1-s7"><input type="checkbox"> <strong>Commit</strong>: <code>git add src/lib/sim/world/money/ &amp;&amp; git commit -m "feat(money-system): createMoneySystem runs the month's eight steps"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: whole runs on the mini fixture</h2>
+    <p>The behaviour of the pieces together, on a timeline the money track compiles from an input with <code>rounds</code>. This task adds tests and helpers only; a failing test that points at another unit's file is reported, not fixed (see Project notes).</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/sim/world/money/system.run.spec.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/money/test/system.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>createMoneySystem</code>; <code>withMoney(money, cars?)</code> (<code>world.ts:130</code>); <code>miniCompileCtx({ finance: true, windowMonths })</code> (<code>policy/test/compile-fixtures.ts:49</code>), whose input carries <code>miniFinance</code> with <code>miniRoundsModel</code> and setting <code>'today-holds'</code> (<code>fixtures/money-mini.ts:100</code>, <code>:225-242</code>); <code>compileTimeline(doc, lots, ctx, 'plan')</code> (<code>policy/compile.ts</code>); <code>WIDE</code>, <code>cityModel</code>, <code>JULY</code>, <code>CALL</code> (<code>money/test/city.ts:44-54</code>); <code>affordableInput</code> (<code>test/money.ts:66</code>); <code>Recorder</code>, <code>runWorld</code> (<code>test/run.ts:24</code>, <code>:38</code>); <code>miniDoc</code>, <code>baselinePolicy</code>, <code>fundPolicy</code>, <code>off</code> (<code>policy/test/fixtures.ts</code>); <code>fundedPerYear</code> (<code>rules/city.ts:29</code>).</li>
+      <li>Produces, in <code>money/test/system.ts</code>: <code>moneyCtx(o?: { model?: AffordableModel; projects?: Record&lt;string, Partial&lt;InFlightProject&gt;&gt;; months?: number; finance?: NonNullable&lt;SimInput['finance']&gt; }): CompileCtx</code> (<code>miniCompileCtx({ finance: true })</code> with <code>calibration.affordable = o.model ?? WIDE</code> and the named projects' fields laid on as <code>affordableInput</code> does); <code>moneyTimeline(doc: SimPolicy4, ctx: CompileCtx): PolicyTimeline</code> (compiled to the end: <code>step</code> until done, then <code>result()</code>); <code>moneyRun(ctx: CompileCtx, timeline: PolicyTimeline, seed: number, through: number): { world: World; rec: Recorder; ledger: LedgerEvent[] }</code> under <code>withMoney(createMoneySystem())</code>.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> <strong>Write the tests</strong> in <code>system.run.spec.ts</code> (window 120 months unless a test says otherwise):
+        <ul>
+          <li><code>'a City-backed project end to end'</code>: over seeds 1 to 200, the first seed with a City-backed simulated row whose events hold, in this order, <code>'start'</code> on a 1 July, <code>'ready'</code>, a <code>'round'</code> of a State pool with <code>won: true</code>, <code>'committed'</code>, a <code>'round'</code> of the closing pool with <code>won: false</code>, a later one with <code>won: true</code>, <code>'award'</code>, <code>'enter'</code> <code>constructionStarted</code> on a day <code>&gt;= closing</code> and <code>closing - awarded</code> in <code>closingDays.days</code>, <code>'end'</code> <code>complete</code>. Expect a seed is found; for that row the ledger holds, on the start day, a <code>commit</code> and a <code>spend</code> of <code>predevelopmentPerHome.dollars * units</code> split over City pools, then the State award's <code>commit</code> on its round day, the City's <code>commit</code>s on the committed day, and <code>spend</code>s on the construction day; dates ascending. Use a round setting or multiple that gives lost-then-won rounds on some seed; state in a comment which.</li>
+          <li><code>'a round programme that lends'</code> and <code>'a round programme that guarantees'</code>: <code>moneyCtx({ finance })</code> with the closing pool's programme instrument changed to a loan, and to a guarantee; for an awarded row, the <code>'round'</code> application's ask equals the loan's dollars and the guarantee's reserve (<code>priceRow</code>'s part), the award's booking holds them, the loan is lent (<code>spend</code>) on the construction day and repaid (<code>repay</code>) on the completion day, and the reserve released (<code>release</code>) on the completion day.</li>
+          <li><code>'a sponsor own project end to end takes no City money'</code>: the first seed with a <code>BACKING_OWN</code> row that is <code>'ready'</code>, wins a closing <code>'round'</code>, enters construction and completes; it has no <code>'committed'</code>, its <code>held</code> and <code>paid</code> are 0, and no ledger event of a City-tier pool names its row's programme bookings.</li>
+          <li><code>'a recorded row loaded committed applies at the first bond round past its lead'</code>: <code>moneyCtx({ projects })</code> giving a mini project <code>affordable</code> with <code>cityCommitted</code> above 0 and no <code>bondAward</code>; its first closing <code>'round'</code> is the first closing round whose day is <code>&gt;= asOf + leadDays</code>, and the run sends no <code>'committed'</code> for it.</li>
+          <li><code>'a row the City commits applies to no bond round less than its lead after the commitment'</code>: for every City-backed row with a <code>'committed'</code> on day c, each closing <code>'round'</code> of that row has <code>day - c &gt;= leadDays</code>.</li>
+          <li><code>'no time is drawn at permitIssued'</code>: for every released row, <code>entered[constructionStarted]</code> equals <code>max(closing, entered[permitIssued])</code> exactly.</li>
+          <li><code>'a policy that switches every source off'</code>: <code>miniDoc</code> with every baseline pool scaled to 0 from the dataset date (<code>baselinePolicy</code>, entries of type <code>FinanceLevers['baselineScale']</code>); no <code>'committed'</code>, no <code>'award'</code>, at least one affordable row alive at <code>permitIssued</code> at the end, and the run does not throw.</li>
+          <li><code>'a world cloned at any month steps identically'</code>: window 60; for every month m from 1 to 59, <code>structuredClone</code> the world after m, step the clone with a fresh <code>createMoneySystem()</code> to 60; its events from m + 1 and its final world equal the straight run's.</li>
+          <li><code>'the same seed, document and dataset give the same events twice'</code>: two runs, <code>expect(b.rec.events).toEqual(a.rec.events)</code> and the ledgers equal.</li>
+          <li><code>'a change in money replans no free lot'</code>: a document whose only change, in month k, is a <code>fundPolicy</code> adding a City source; wrap the due list to log every <code>put</code> and <code>drop</code> of a lot entity (entity &gt;= 0) during month k's step; the log equals the same month's log under the document without that policy.</li>
+          <li><code>'doubling a City source doubles fundedPerYear, not four times'</code>: <code>fundedPerYear(frame.finance!, JULY, 150_000, 6)</code> on the timeline's frame for <code>CALL</code> with a <code>baselinePolicy</code> scaling <code>city-general</code> and <code>city-bond</code> by 2, over the same with no policy: <code>toBeCloseTo(2, 9)</code>.</li>
+          <li><code>'no finance calls no hook and releases nothing'</code>: the same input with <code>finance</code> removed; every frame's <code>finance</code> is null, a <code>FakeMoney</code> (<code>test/money.ts:33</code>) under <code>withMoney</code> records no call, and the events equal the plain <code>createWorld</code>/<code>step</code> run's.</li>
+        </ul>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> <strong>Run</strong> <code>npx vitest run --project server src/lib/sim/world/money/system.run.spec.ts</code>. Expected: PASS. A failure is a finding: if it lies in this unit's <code>system.ts</code>, fix it here (Task 1's tests still pass); if in another unit's file, stop and report it with the test.</li>
+      <li id="t2-s3"><input type="checkbox"> <strong>Run</strong> <code>npm run check</code> and <code>npx eslint src/lib/sim/world/money/</code>. Expected: 0 errors.</li>
+      <li id="t2-s4"><input type="checkbox"> <strong>Commit</strong>: <code>git add src/lib/sim/world/money/system.run.spec.ts src/lib/sim/world/money/test/system.ts &amp;&amp; git commit -m "test(money-system): whole runs on the mini fixture"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: move the sized pricing and the bonus fixture out of funding/</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/sim/world/sized-price.ts</code> with <code>PricedPrototype</code>, <code>priceStepOf</code>, <code>sizedPrototype</code> and <code>priceTag</code>, moved verbatim from <code>funding/line-price.ts:13-48</code> with the imports they need</li>
+      <li>Modify: <code>src/lib/sim/world/funding/line-price.ts</code> (those four removed; it imports what <code>rowPriceTag</code> and <code>linePrototype</code> use from <code>'../sized-price'</code>). No re-export: every importer is repointed instead, as the spec says (builder's call: a re-export would leave a second path to the moved code for Task 5 to clean up)</li>
+      <li>Move: <code>src/lib/sim/world/funding/bonus-fixture.ts</code> to <code>src/lib/sim/world/fixtures/bonus-fixture.ts</code> (<code>git mv</code>; fix its relative <code>../input/types</code> import only)</li>
+      <li>Repoint the import line of every importer of a moved name, wherever it is, and change nothing else in it. Sized pricing: <code>affordable.ts:19</code>, <code>money/price.ts:10</code>, <code>input/outlook.spec.ts:22</code> (<code>sizedPrototype</code> to <code>sized-price</code>, the line's names stay on <code>line-price</code>), and inside <code>funding/</code>: <code>apply.ts:38</code>, <code>roster.ts:21</code>, <code>clocks.ts:20</code>, <code>serve.ts:25</code>, <code>remake.spec.ts:21</code>, <code>serve.spec.ts:35</code>, <code>city-last.spec.ts:28</code> (an import naming both moved and staying names is split into two lines). Bonus fixture: <code>affordable.spec.ts:14</code>, <code>pipeline.spec.ts:16</code>, <code>world.choice.spec.ts:29</code>, <code>world.money.spec.ts:12</code>, <code>scripts/record-check.spec.ts:47</code>, <code>funding/funded-size.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces: <code>src/lib/sim/world/sized-price.ts</code> exporting <code>type PricedPrototype</code>, <code>priceStepOf(choice: ChoiceCtx, cstep: number): number</code>, <code>sizedPrototype(…)</code> and <code>priceTag(choice: ChoiceCtx, proto: PricedPrototype, cstep: number): string</code> with today's signatures; <code>src/lib/sim/world/fixtures/bonus-fixture.ts</code> exporting <code>lotSetOf</code>, <code>bonusModel</code>, <code>withBonus</code>, <code>limitedTo</code> unchanged.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> <strong>Move</strong> the code and repoint the imports. No body changes.</li>
+      <li id="t3-s2"><input type="checkbox"> <strong>Check</strong> no file imports a moved name from its old place:
+        <pre><code data-lang="sh">grep -rnE "bonus-fixture'" src scripts pipeline | grep -v "fixtures/bonus-fixture'"
+grep -rnE "line-price'.*\b(sizedPrototype|priceTag|priceStepOf|PricedPrototype)\b|\b(sizedPrototype|priceTag|priceStepOf|PricedPrototype)\b.*line-price'" src scripts</code></pre>
+        Expected: no output from either (a multi-line import is checked by eye in the files listed).</li>
+      <li id="t3-s3"><input type="checkbox"> <strong>Run</strong> <code>npm run check</code> and <code>npm run test:unit</code>. Expected: 0 errors; all PASS (nothing behaves differently).</li>
+      <li id="t3-s4"><input type="checkbox"> <strong>Commit</strong>: <code>git commit -am "refactor(money-system): move the sized pricing and the bonus fixture out of funding"</code> (after <code>git add</code> of the two new files).</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: the money system in every runner; no public money without rounds</h2>
+    <p>The cut-over. From here the forecast is the new model's.</p>
+    <aside data-kind="warning"><strong>Expected red until Task 5</strong> The specs under <code>src/lib/sim/world/funding/</code>, and the specs Task 5's table deletes or trims, may fail after this task: they drive the line through compiled timelines or runners that now carry no money for an input without <code>rounds</code>. Task 5 deletes them with the line, and Task 9 turns the specs on inputs that lacked a rounds model green. Record the red list from step 6; any red spec not in <code>funding/</code>, Task 5's table or Task 9's table is a defect of this task.</aside>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/runner/dataset.ts:36,40,104,204</code> (<code>core: withMoney(createMoneySystem(), cars)</code>, its doc comment)</li>
+      <li>Modify: <code>src/lib/sim/world/runner/ensemble.ts:22,29</code> (<code>WorldCore = ReturnType&lt;typeof withMoney&gt;</code>)</li>
+      <li>Modify: <code>scripts/ensemble-measure.ts:51,75,357,399,920</code> (<code>withMoney(money ? createMoneySystem() : null)</code>); keep its <code>benchDoc</code>/<code>benchMoney</code> import until Task 5</li>
+      <li>Modify: <code>src/lib/sim/world/policy/money.ts:425-431</code> (<code>createMoneyTrack</code> returns <code>{ month: () =&gt; null }</code> when <code>input.finance</code> or <code>input.finance.rounds</code> is undefined; <code>MoneyTrack</code>'s doc at <code>:414-417</code> says so)</li>
+      <li>Delete: <code>src/lib/sim/world/policy/money.today.spec.ts</code> and <code>policy/__snapshots__/money.today.spec.ts.snap</code> (they pin today's frames for an input with no rounds, which the cut-over removes)</li>
+      <li>Modify: <code>src/lib/sim/world/policy/money.spec.ts</code>, <code>input/build.spec.ts</code>: delete the tests that assert a frame for an input with no <code>rounds</code> (the least edit; list each test name in the report)</li>
+      <li>Modify: <code>src/lib/sim/world/money/system.run.spec.ts</code> (two tests below)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>createMoneySystem</code> (Task 1), <code>withMoney</code> (<code>world.ts:130</code>), <code>moneyCtx</code>, <code>moneyTimeline</code> (Task 2).</li>
+      <li>Produces: <code>Dataset.core</code> and <code>WorldCore</code> as <code>withMoney</code>'s; <code>createMoneyTrack</code> null for no <code>rounds</code>.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> <strong>Write the failing tests</strong> in <code>system.run.spec.ts</code>:
+        <ul>
+          <li><code>'finance with no rounds runs with no public money'</code>: <code>moneyCtx()</code> with <code>finance.rounds</code> and <code>roundSetting</code> deleted; every frame of <code>moneyTimeline(miniDoc(), ctx)</code> has <code>finance === null</code>; a run under <code>withMoney(createMoneySystem())</code> sends events equal to the plain world's, and a recorded project with <code>affordable</code> (<code>moneyCtx({ projects })</code>) has <code>fin === FIN_NONE</code> and completes as in the plain world.</li>
+          <li><code>'a published money document on a dataset without rounds still runs'</code>: <code>miniDoc(fundPolicy(…), baselinePolicy(…), off(fundPolicy(…)))</code> on that input compiles, every frame's <code>finance</code> is null, and 60 months step without a throw.</li>
+        </ul>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> <strong>Run</strong> <code>npx vitest run --project server src/lib/sim/world/money/system.run.spec.ts -t "no rounds|published money"</code>. Expected: FAIL (the track still builds today's frame).</li>
+      <li id="t4-s3"><input type="checkbox"> <strong>Implement</strong> the track change, then the runner swaps listed under Files. Search for any code in the runners that only served the line's memos:
+        <pre><code data-lang="sh">grep -rnwE "line|lineKey|frameMoney|clocks|closing|poolClosing" src/lib/sim/world/runner src/lib/sim/world/host.ts src/lib/sim/worker.ts scripts/lib/engine-runner.ts scripts/ensemble-measure.ts | grep -v spec</code></pre>
+        Expected (planning-time read): only <code>scripts/ensemble-measure.ts:1093</code> (<code>'line'</code> in the world-bytes list), removed in Task 5. Anything else found is removed here and listed in the report.</li>
+      <li id="t4-s4"><input type="checkbox"> <strong>Delete</strong> <code>money.today.spec.ts</code> with its snapshot, and the no-rounds frame tests of <code>policy/money.spec.ts</code> and <code>input/build.spec.ts</code>.</li>
+      <li id="t4-s5"><input type="checkbox"> <strong>Run</strong> <code>npx vitest run --project server src/lib/sim/world/money/ src/lib/sim/world/policy/ src/lib/sim/world/input/ src/lib/sim/world/runner/</code> and <code>npm run check</code>. Expected: money/, policy/, input/ PASS; <code>runner/</code> red only where Task 5's table lists it; check 0 errors.</li>
+      <li id="t4-s6"><input type="checkbox"> <strong>Run</strong> <code>npm run test:unit 2&gt;&amp;1 | tee /tmp/money-system-t4.log</code> and list the failing spec files. Expected: every failing file is under <code>world/funding/</code> or in Task 5's table.</li>
+      <li id="t4-s7"><input type="checkbox"> <strong>Commit</strong>: <code>git commit -m "feat(money-system): every runner steps with the money system; no public money without rounds"</code> (after <code>git add</code> of the files above).</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: the funding line out of the core; funding/ deleted</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Delete: <code>src/lib/sim/world/funding/</code> (code, tests, goldens, <code>fixtures/</code>, <code>test/</code>)</li>
+      <li>Modify: <code>src/lib/sim/world/world.ts</code>: remove <code>withFunding</code> (<code>:150-221</code>), the <code>f</code>/<code>hook</code>/<code>fund</code> parameters of <code>createWorldWith</code>, <code>stepWith</code>, <code>stepCtx</code> and the <code>Step</code> fields (<code>:296-305</code>), the funded branch of <code>startRow</code> (<code>FundedStart</code>, <code>byHook</code>), <code>displace</code> (<code>:650-660</code>, <code>:708</code>), <code>tee</code> (<code>:808-816</code>), the money replan of <code>policyChanged</code> (<code>:762-772</code>: the replan of every lot when money is in force), <code>apply</code>, <code>serve</code>, <code>shadow</code> and <code>planLot</code>'s call into the hook (<code>:375-380</code>, <code>:927-946</code>, <code>:975</code>); the header comment (<code>:1-6</code>) and <code>withMoney</code>'s doc no longer name <code>withFunding</code></li>
+      <li>Modify: <code>src/lib/sim/world/types.ts</code>: remove <code>LineColumns</code> (<code>:53-57</code>), <code>World.line</code> (<code>:197</code>), the displacement table (<code>:184-188</code>), <code>FundedStart</code> (<code>:228-243</code>), <code>StepCtx.displace</code> (<code>:292-296</code>), <code>FundingSystem</code> (<code>:303-343</code>), <code>WorldOptions</code> (<code>:378-381</code>); <code>StepCtx.startProject</code> (<code>:273-291</code>) removed whole, with its implementation in <code>world.ts</code> (<code>:639-649</code>, <code>:707</code>): the core starts market rows through <code>startOrdinary</code> (<code>world.ts:638</code>), which stays; <code>CarSystem</code>'s doc names <code>withMoney</code></li>
+      <li>Modify: <code>src/lib/sim/world/columns.ts:21-22,129-132,143,228-243</code> (displacement columns, <code>pushDisplacement</code>, <code>displacedOf</code>, <code>line</code>)</li>
+      <li>Modify: <code>src/lib/sim/world/due.ts:8,147-169,191-217,285-311</code> (<code>opts.funding</code>, <code>planLots</code>'s funding argument, <code>planCtx</code>'s <code>startProject</code> and <code>displace</code>); builder's call: <code>eachFreeLot</code>'s <code>all</code> parameter goes once no caller passes true (one less branch to keep)</li>
+      <li>Modify: <code>src/lib/sim/world/read.ts:13,103</code>: <code>displaced: 0</code> (builder's call: <code>Schedule.funding.displaced</code> stays in the type for <code>money-results</code>, and with no displacement table the homes displaced are 0)</li>
+      <li>Modify: <code>src/lib/sim/world/money/pools.ts:129-130</code>, <code>money/test/hand.ts:123-124</code>, and any other hand-made context (<code>odds-step.spec.ts:323</code> goes with its block, below) (the <code>startProject</code> and <code>displace</code> members only)</li>
+      <li>Modify: <code>src/lib/sim/world/score/money.ts:6,41-48</code> (drop the <code>fundOf</code> import and the shut-rows block: with no line the pools have no <code>shutN</code>, so <code>shuts</code> stays empty, as it already is on a world without funding columns); <code>score/series.ts:8,25</code> (<code>waitingOf</code> returns 0, as <code>waitingAt</code> did for a world without line columns); <code>scripts/lib/funding-checks.ts:5,56,156</code> (a local <code>KIND_AFFORDABLE = 1</code>, the waiting homes 0); <code>scripts/record-check.ts:67</code> (import <code>addedStoriesOf</code>, <code>bonusArgOf</code> from <code>world/affordable</code>, where <code>funding/clocks.ts:30</code> re-exported them from); <code>policy/test/derived.ts:9-10,16-28</code> (<code>closedOver</code> removed with the closing it made a timeline of; its two callers, <code>pipeline.spec.ts:23,277</code> and <code>policy/limits.spec.ts:32,375</code>, keep the <code>parkedOver</code> case and lose the <code>closedOver</code> one, nothing else changing); <code>score/test/feed.ts</code> (the helper takes a <code>MoneySystem</code>, default <code>createMoneySystem()</code>, under <code>withMoney</code>). Each the least change that compiles.</li>
+      <li>Modify: <code>scripts/ensemble-measure.ts:74,1093</code>: <code>benchDoc</code> and <code>benchMoney</code> copied into the script from <code>funding/test/fixtures.ts:53-95</code> with their <code>slope</code> member kept until Task 7 (builder's call: keeps <code>--money-set bench</code> working with no new shared fixture); <code>'line'</code> dropped from the bytes list</li>
+      <li>Modify: <code>src/lib/sim/world/index.ts:2,7,13-17,26-30</code> (export <code>withMoney</code> in place of <code>withFunding</code>; drop <code>FundedStart</code>, <code>FundingSystem</code>, <code>LineColumns</code>; <code>const core = withMoney(null)</code>)</li>
+      <li>Tests, per <a href="#tbl-test-edits">the table below</a>, and any further file the greps of step 4 find broken, by the same kinds of edit</li>
+    </ul>
+    <table id="tbl-test-edits">
+      <caption>Tests outside funding/ that drive or name the line, and what this task does to each</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Action</th><th scope="col">Kind of edit (§sec-design-removal)</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>world/funding-hook.spec.ts</code></th><td>Delete the file: it tests <code>withFunding</code>'s hook.</td><td>a test of the hook, deleted</td></tr>
+        <tr><th scope="row"><code>world/world.wait.spec.ts</code></th><td>Delete the test under the comment at <code>:238</code> (a funded affordable start under <code>withFunding</code>) and the <code>FundingSystem</code> stub calling <code>ctx.startProject</code> (<code>:500</code>); drop <code>withFunding</code> from the import.</td><td>a case that needs the line's funded starts, deleted and listed</td></tr>
+        <tr><th scope="row"><code>world/pipeline.affordable.spec.ts</code></th><td><code>fundingNull: withFunding(null)</code> (<code>:654</code>) becomes <code>withMoney(null)</code>; the <code>fundingNothing</code> case (<code>:655</code>, a do-nothing <code>FundingSystem</code>) and the <code>withFunding(NOTHING)</code> assertion (<code>:726</code>) are deleted; the import (<code>:45</code>) drops <code>withFunding</code>. Assertions otherwise unchanged; the test name at <code>:672</code> stays.</td><td>rename; cases that need a <code>FundingSystem</code>, deleted and listed</td></tr>
+        <tr><th scope="row"><code>world/odds-step.spec.ts</code></th><td>Delete <code>describe('the odds step in the clocks')</code> (<code>:141</code> on) and the imports it alone used.</td><td>a test of the line, deleted</td></tr>
+        <tr><th scope="row"><code>world/world.choice.spec.ts</code></th><td>Delete <code>describe('a funded affordable start near transit')</code> (<code>:382</code>).</td><td>a test of the line, deleted</td></tr>
+        <tr><th scope="row"><code>world/input/outlook.spec.ts</code></th><td>Delete <code>describe('an affordable home at a later cost step')</code> (<code>:342</code>) and its line imports (<code>:19-25</code>).</td><td>a test of the line, deleted</td></tr>
+        <tr><th scope="row"><code>world/runner/ensemble.spec.ts</code></th><td>Delete the pool-closing tests (<code>CLOSE_POOL</code>, <code>closingPolicy</code>); the rest use <code>withMoney(createMoneySystem())</code>, assertions unchanged. The file's <code>beforeAll</code> on fixture-0 (it asserts <code>frameAt(1).finance</code> not null) is Task 9's, not this task's.</td><td>line tests deleted; the rest run on the money system</td></tr>
+        <tr><th scope="row"><code>world/host.spec.ts:51</code>, <code>host.perf.spec.ts:142</code></th><td>The world-module wrapper wraps <code>withMoney</code> in place of <code>withFunding</code>. The two fixture-0 fill tests of <code>host.spec.ts</code> (money and tiers with baseline funding; the money bit of an added pool's slots) are Task 9's.</td><td>rename</td></tr>
+        <tr><th scope="row"><code>world/cars/{system,parking,parking.property,cars.property,cars.perf}.spec.ts</code></th><td><code>withFunding(null, x)</code> becomes <code>withMoney(null, x)</code>. The blocks that run <code>createFundingSystem()</code> (<code>cars.property.spec.ts:179</code>, <code>parking.property.spec.ts:284,362</code>, <code>system.spec.ts:298</code>) run on <code>withMoney(createMoneySystem(), cars)</code> on <code>moneyCtx</code>'s input, their assertions unchanged; a case that cannot hold without the line's funded starts is deleted and listed.</td><td>beside funding for another system's sake: on <code>withMoney</code>, assertions unchanged</td></tr>
+        <tr><th scope="row"><code>world/score/lapse.spec.ts</code></th><td>Delete the file.</td><td>a test of the line, deleted</td></tr>
+        <tr><th scope="row"><code>world/score/{money,tiers,card,award-order,chunk.perf,view.perf}.spec.ts</code>, <code>timeline/pool-level.spec.ts</code></th><td>Delete the blocks whose world is the line's (<code>fundedMini</code>, <code>benchFunded</code>, <code>lapsingMini</code>, <code>runFunded</code>, <code>createFundingSystem</code>; e.g. <code>tiers.spec.ts:112,266,320</code>, <code>card.spec.ts:339</code>, <code>award-order.spec.ts:73,245</code>, <code>chunk.perf.spec.ts:154</code>, <code>view.perf.spec.ts:33</code>, <code>money.spec.ts:272,461,506,604,656</code>, <code>pool-level.spec.ts:405</code>) and the imports only they used (the <code>lifetimes</code> and <code>levelSet with lifetimes</code> cases of <code>pool-level.spec.ts</code> are Task 9's); list each block with its file for its owner (<code>money-results</code> for the score's, <code>money-page</code> for the level's).</td><td>blocks on a world only the line makes, deleted and listed</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fixture-funding.test.ts</code></th><td>Delete the file (it asserts the line funds a start on fixture-0; <code>closing</code> writes its successor on the rebuilt fixture). The only change under <code>pipeline/</code>.</td><td>a test of the line, deleted</td></tr>
+      </tbody>
+    </table>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 4's wiring.</li>
+      <li>Produces: <code>StepCtx</code> with <code>world, due, statics, timeline, frame, month, seed, out, firstDay, lastDay, startAffordable, release</code>; <code>World</code> with <code>month, frame, lots, projects, pools, cars?</code>; <code>planDueWith(world, statics, timeline, seed, through, opts: { skip: boolean })</code>; <code>withMoney</code> the only plug.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> <strong>Write the failing tests</strong> in <code>src/lib/sim/world/money/system.spec.ts</code>:
+        <ul>
+          <li><code>'no source file imports world/funding'</code>: read every <code>.ts</code> and <code>.svelte</code> under <code>src</code> and <code>scripts</code> (node <code>fs</code>, recursive); none matches <code>/from ['"][^'"]*world\/funding\//</code> or <code>/from ['"]\.\.?\/funding['"\/]/</code> in a file under <code>src/lib/sim/world</code>; <code>expect(hits).toEqual([])</code>.</li>
+          <li><code>'the world has no line and no displacement table'</code>: <code>emptyWorld(0)</code> has no key <code>line</code>; <code>projects</code> has no <code>dispN</code>; <code>expectTypeOf&lt;World&gt;().not.toHaveProperty('line')</code>; <code>expectTypeOf&lt;StepCtx&gt;().not.toHaveProperty('displace')</code>.</li>
+        </ul>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> <strong>Run</strong> <code>npx vitest run --project server src/lib/sim/world/money/system.spec.ts</code>. Expected: FAIL (imports and columns still there).</li>
+      <li id="t5-s3"><input type="checkbox"> <strong>Delete</strong> the directory, make the core, type and helper changes under Files, and the test edits of the table.</li>
+      <li id="t5-s4"><input type="checkbox"> <strong>Grep</strong> for each removed name and fix every remaining reader that is in the write set; list the files changed:
+        <pre><code data-lang="sh">grep -rnwE "withFunding|createFundingSystem|FundingSystem|FundedStart|LineColumns|WorldOptions|poolClosing|pushDisplacement|displacedOf|dispN|dispRow|dispDay|dispUnits|displace|startProject|closedOver|fundOf|waitingAt" src scripts pipeline | grep -v "^src/lib/sim-page/funding-edit.ts" | grep -v "^src/routes/api/policies/server.spec.ts"</code></pre>
+        Expected: no line outside comments in <code>world/cars/index.ts:1</code> and <code>world/cars/dataset.ts:3</code> (comments, left as they are) and comments in <code>score/series.ts:64</code>, <code>score/money.spec.ts:310</code>, <code>score/award-order.spec.ts:2</code> that name <code>startProject</code> in prose (left as they are: <code>money-results</code> rewrites them). Every file changed outside the named ones goes in the report with what was done.</li>
+      <li id="t5-s5"><input type="checkbox"> <strong>Run</strong> <code>npm run check</code>, then <code>npm run test:unit</code>. Expected: 0 errors; the only failing files are the ones Task 9 owns (its table); everything under <code>world/funding/</code> is gone.</li>
+      <li id="t5-s6"><input type="checkbox"> <strong>Commit</strong>: <code>git add -A src scripts &amp;&amp; git commit -m "refactor(money-system)!: remove the funding line and withFunding from the core"</code> with a body listing the tests deleted or moved.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: the round setting's path to the run</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/timeline-protocol.ts:98-107,151-158,247-264</code> (<code>rounds?: string</code> on both requests, after <code>world</code>; both guards return <code>'rounds must be a string'</code> for a present non-string)</li>
+      <li>Modify: <code>src/lib/sim/timeline-client.ts:97-98,118-166</code> (<code>#rounds</code> beside <code>#world</code>; <code>open</code> and <code>setPolicy</code> take <code>rounds?: string</code>; a <code>#roundsKey()</code> sends no key when undefined; <code>#sendOpen</code>, so <code>restart</code> (<code>:221-229</code>) sends it too)</li>
+      <li>Modify: <code>src/lib/sim/world/host.ts:93-103,213-220,298,311-328</code> (<code>Opening.rounds</code>; <code>openTimeline</code> keeps <code>req.rounds</code>; a <code>setPolicy</code> before the load replaces it with its own, absent included; <code>runner.open(…, o.world, o.rounds)</code>, <code>runner.setPolicy(rev, req.policy, req.lots, req.world, req.rounds)</code>)</li>
+      <li>Modify: <code>src/lib/sim/world/runner/runner.ts:127-148,268-279,536-542,1278-1300,1318,1339-1351</code> (<code>open</code> and <code>setPolicy</code> take <code>rounds?: string</code>; <code>worldOf(world, rounds)</code>; <code>WorldInForce.key</code> is <code>canonicalJson({ outlook: resolveOutlook(…), rounds: &lt;setting id in force or null&gt; })</code>; its <code>input</code> is <code>applyRoundSetting(applyOutlook(base, world), rounds)</code>)</li>
+      <li>Create: <code>src/lib/sim/world/input/round-setting.ts</code> and <code>round-setting.spec.ts</code> (builder's call: <code>input/</code> holds the other input transforms, <code>applyOutlook</code> among them)</li>
+      <li>Create: <code>src/lib/sim/world/host.rounds.spec.ts</code>; Modify: <code>src/lib/sim/timeline-protocol.spec.ts</code>, <code>src/lib/sim/timeline-client.spec.ts</code>, <code>scripts/lib/engine-runner.spec.ts</code> (colocated specs; additions only)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>applyOutlook(base, world)</code>, <code>resolveOutlook</code> (<code>input/outlook.ts:216</code>, <code>:120</code>); <code>LeverFormatError(path, message)</code> (<code>levers/types.ts:101</code>); <code>RoundsModel.settings</code> (<code>default</code>, <code>list[].id</code>); the fixture's load seam (<code>host.world.spec.ts</code>'s <code>loadWithOutlooks</code> pattern, <code>deps.load</code>); <code>miniRoundsModel</code> (settings <code>'today-holds'</code>, default, and <code>'crunch-2021'</code>, multiple 0.1 on <code>federal-tax-credits</code>), <code>miniFinance</code>, <code>miniAffordableModel</code> (<code>fixtures/money-mini.ts</code>); <code>runner.internals().timelines</code> (<code>runner.ts:173-177</code>).</li>
+      <li>Produces: <code>applyRoundSetting(input: SimInput, rounds: string | undefined): SimInput</code>: <code>rounds</code> undefined returns <code>input</code> (its <code>finance.roundSetting</code> is the dataset's default, <code>input/build.ts:104</code>); a string with no <code>input.finance?.rounds</code>, or one not in <code>rounds.settings.list</code>, throws <code>LeverFormatError('rounds', …)</code>; else a shallow copy with <code>finance.roundSetting = rounds</code>. <code>TimelineClient.open(manifest, policy, lots, world?, rounds?)</code> and <code>setPolicy(policy, lots, world?, rounds?)</code>; <code>Runner.open(rev, policy, lots, months, edited?, world?, rounds?)</code>, <code>Runner.setPolicy(rev, policy, lots, world?, rounds?)</code>.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> <strong>Write the failing tests</strong>:
+        <ul>
+          <li><code>round-setting.spec.ts</code>: <code>'no rounds keeps the dataset default'</code> (same object, <code>roundSetting === 'today-holds'</code>); <code>'a listed setting is put in force'</code> (<code>'crunch-2021'</code>); <code>'an unlisted setting is refused at rounds'</code> (<code>LeverFormatError</code>, <code>path === 'rounds'</code>); <code>'any setting on an input with no rounds model is refused at rounds'</code>; the input is not mutated (<code>structuredClone</code> before equals after).</li>
+          <li><code>timeline-protocol.spec.ts</code>: <code>'openTimeline and setPolicy refuse a rounds that is not a string'</code> (<code>1</code>, <code>null</code>, <code>{}</code> each give <code>'rounds must be a string'</code>; a string and absent give <code>null</code>).</li>
+          <li><code>timeline-client.spec.ts</code>: <code>'sends rounds on open and setPolicy, no key when absent'</code>; <code>'restart reopens with the last rounds'</code>; <code>'setPolicy with no rounds after a named one sends no key'</code>.</li>
+          <li><code>host.rounds.spec.ts</code>, on fixture-0 read through Task 9's <code>datasetFetch</code> overlay (rounds over the fixture's own pools from <code>miniRoundsModel()</code>, settings <code>'today-holds'</code> and <code>'crunch-2021'</code>): <code>'a setPolicy naming another setting gives other frame ids and that setting odds'</code> (after <code>refill</code>, a month holding a <code>federal-tax-credits</code> round has a frame id different from the default run's, and that round's <code>odds</code> is <code>toBeCloseTo(0.1 *</code> the default's<code>, 12)</code>); <code>'the setting in force changes nothing'</code> (an edit naming <code>'today-holds'</code> after none is an ordinary edit: one <code>refill</code>, no restore, frame ids equal); <code>'no key runs the default'</code>; <code>'an unlisted setting is bad-request and the timelines keep filling'</code> (message mentions <code>rounds</code>); <code>'a setting on an input with no rounds model is bad-request'</code> (<code>datasetFetch(FIXTURE, { rounds: false })</code>); <code>'a rounds that is not a string is bad-request'</code>; <code>'a setPolicy before the load replaces the opening rounds, absent included'</code>.</li>
+          <li><code>engine-runner.spec.ts</code>: <code>'the engine runner opens with no rounds key'</code> (the <code>createHost</code> seam records the <code>openTimeline</code> request; <code>'rounds' in req</code> is false).</li>
+        </ul>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> <strong>Run</strong> <code>npx vitest run --project server src/lib/sim/world/input/round-setting.spec.ts src/lib/sim/timeline-protocol.spec.ts src/lib/sim/timeline-client.spec.ts src/lib/sim/world/host.rounds.spec.ts scripts/lib/engine-runner.spec.ts</code>. Expected: FAIL (no <code>rounds</code> anywhere yet).</li>
+      <li id="t6-s3"><input type="checkbox"> <strong>Implement</strong> the protocol field and guards, the client, the host, <code>applyRoundSetting</code>, and the runner. The world setting resolves first, then the round setting, so a bad world is refused at <code>world</code> before <code>rounds</code> is read. The track's own throws on a setting its model lacks stay as they are (<code>policy/money.ts</code>): the runner refuses first. The page's callers of <code>open</code> and <code>setPolicy</code> are not changed.</li>
+      <li id="t6-s4"><input type="checkbox"> <strong>Run</strong> the step 2 command, then <code>npm run check</code> and <code>npm run test:unit</code>. Expected: all PASS; 0 errors.</li>
+      <li id="t6-s5"><input type="checkbox"> <strong>Commit</strong>: <code>git commit -m "feat(money-system): carry the round setting from the client to the run's input"</code> (after <code>git add</code> of the files above).</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: the line's rules, the retired draws and the line-only fields removed</h2>
+    <p>Delivers row E2</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/rules/funding.ts</code>, <code>rules/funding.spec.ts</code>: remove every export no file outside <code>src/lib/sim/world/funding/</code> imports (found by search, below); keep a removed export's function un-exported only while a kept export calls it (builder's call: the file's own helpers are not "imported"); delete the spec's tests of removed exports</li>
+      <li>Modify: <code>src/lib/sim/world/rules/rng.ts:17-18,30,33</code>, <code>rules/rng.spec.ts:46-47</code>: <code>INIT_AFFORDABLE</code> and <code>INIT_DAY_AFFORDABLE</code> leave <code>P</code>; the comment says 7 and 10 are retired and never reused; the spec asserts <code>'INIT_AFFORDABLE' in P</code> and <code>'INIT_DAY_AFFORDABLE' in P</code> are false and that no value of <code>P</code> is 7 or 10</li>
+      <li>Modify: <code>src/lib/sim/world/policy/frame.ts:92,111-118</code> (<code>slope</code>, <code>lapses</code>, <code>rosterHomes</code> off <code>FinanceFrame</code>); <code>policy/money.ts:437-448,495-499,516,525-533</code> (the lapsing pools and <code>lapse</code> reads, <code>slope</code> in the frame and its key, <code>rosterHomes</code>, the no-rounds branch of the frame); <code>policy/money.spec.ts</code>, <code>policy/money.rounds.spec.ts</code> (lapses and roster tests, least edit)</li>
+      <li>Modify: <code>src/lib/sim/world/input/types.ts:124,129-131</code> (<code>slope</code>, <code>rosterHomes</code> off <code>SimInput['finance']</code>); <code>input/build.ts:101,103</code>; <code>input/types.spec.ts:94,98</code>, <code>input/build.spec.ts:338-349,494</code></li>
+      <li>Modify (the <code>slope</code> member only): <code>money/test/hand.ts:87</code>, <code>money/test/rounds.ts:65</code>, <code>money/own.spec.ts:225</code> (<code>handFinance()</code>), <code>score/money.ts:33</code>, <code>scripts/ensemble-measure.ts</code> (the copied <code>benchMoney</code>), <code>src/lib/sim/levers/finance.ts:452,462</code>, <code>world/score/statics.ts:66,168</code>, <code>world/test/money.ts:23</code>, <code>world/rules/city.spec.ts:40</code> (a hand-made frame in a money unit's spec), <code>world/fixtures/{money-mini.ts:239, mini-finance.ts:107, bench-finance.ts:96, ledger-model.ts:182, tiny-queue.ts:160, finance-score-cases.ts:307}</code>, and any further reader <code>npm run check</code> or the step 4 grep names</li>
+      <li>Not changed: <code>FinanceFrame</code>'s five rounds fields and the input's <code>rounds</code> and <code>roundSetting</code> stay optional (the input's for good; <code>closing</code> makes the frame's required)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 5's tree (no <code>funding/</code>).</li>
+      <li>Produces: <code>FinanceFrame</code> without <code>slope</code>, <code>lapses</code>, <code>rosterHomes</code>; <code>SimInput['finance']</code> without <code>slope</code>, <code>rosterHomes</code>; <code>P</code> without the two latent purposes. Kept in <code>rules/funding.ts</code> (planning-time search, to be confirmed in step 3): <code>inflowArrivals</code>, <code>PIPELINE_FUNDED</code>, <code>splitPot</code>, <code>financeIndexOf</code>, <code>type FinanceIndex</code>, <code>isOff</code>, <code>isOffered</code>, <code>firstStreamOnly</code>, <code>requiredAbsentShare</code>, <code>streamPoolsOf</code>. The calibration's types and parser keep <code>lapse</code>, <code>holdYears</code>, <code>baselineFunding.roster</code> and <code>affordableRoutes</code>, optional, read by no engine.</li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> <strong>Write the failing tests</strong>:
+        <ul>
+          <li><code>input/build.spec.ts</code>: <code>'a calibration with the retired keys parses and the engine reads none'</code>: <code>parseCalibration</code> of the mini calibration with a pool's <code>lapse: 'yearly'</code> and <code>holdYears: 2</code>, <code>baselineFunding.roster</code> and <code>affordableRoutes</code> set does not throw; <code>buildSimInput</code> of it and of the same without those keys give inputs whose <code>finance</code> is equal; with <code>rounds</code> present, <code>moneyRun</code>'s events and ledger are equal for the two.</li>
+          <li><code>money/system.spec.ts</code>: <code>'every import of rules/funding resolves'</code>: for each file in <code>src</code>, <code>scripts</code>, <code>pipeline</code> importing <code>rules/funding</code>, each named import is an export of the module (<code>Object.keys(await import('../rules/funding'))</code>, types by a <code>expectTypeOf</code> of <code>FinanceIndex</code>); and <code>'no frame has slope, lapses or rosterHomes'</code> on <code>moneyTimeline</code>'s frames over 120 months.</li>
+          <li><code>rules/rng.spec.ts</code> as under Files.</li>
+        </ul>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> <strong>Run</strong> <code>npx vitest run --project server src/lib/sim/world/input/build.spec.ts src/lib/sim/world/money/system.spec.ts src/lib/sim/world/rules/rng.spec.ts</code>. Expected: FAIL on the frame fields and <code>P</code>.</li>
+      <li id="t7-s3"><input type="checkbox"> <strong>Search</strong> the importers of <code>rules/funding.ts</code> and record each export kept with its importers and each removed:
+        <pre><code data-lang="sh">grep -rnE "from ['\"][^'\"]*rules/funding['\"]|from '\./funding'" src scripts pipeline | grep -v "fzp-cal/funding'" | grep -v "^pipeline/lib/fzp-cal/.*from './funding'"</code></pre>
+        Expected kept, with importers (planning-time read): <code>inflowArrivals</code> (<code>rules/city.ts:6</code>, <code>policy/money.ts:13</code>, <code>score/statics.ts:9</code>, <code>score/finance.ts:37</code>, <code>levers/finance.ts:9</code>, <code>sim-page/funding-presets.ts:15</code>, <code>sim-page/funding-view.ts:32</code>, <code>fixtures/ledger-model.ts:14</code>, <code>pipeline/lib/fzp-cal/funding.ts:19</code>, <code>pipeline/lib/fzp-cal/funding-dates.ts:7</code>, and specs); <code>PIPELINE_FUNDED</code> (<code>fzp/provenance.ts:22</code>, <code>score/finance.ts:37</code>, and specs); <code>splitPot</code> (<code>money/pools.ts:17</code>); <code>financeIndexOf</code>, <code>isOff</code>, <code>isOffered</code>, <code>FinanceIndex</code> (<code>policy/money.ts:13-14</code>, <code>policy/roundtrip.spec.ts:14</code>); <code>firstStreamOnly</code>, <code>streamPoolsOf</code> (<code>sim-page/funding-view.ts:28-31</code>); <code>requiredAbsentShare</code> (<code>sim-page/funding-view.ts:30</code>, <code>sim-page/funding-presets.fill.spec.ts:12</code>). <code>lineKey</code>'s only importers were the line tests removed in Task 5.</li>
+      <li id="t7-s4"><input type="checkbox"> <strong>Remove</strong> the rules, fields, reads and purposes under Files. Then grep for each removed name and fix each reader (by the kinds of edit in §sec-design-removal); list the files changed:
+        <pre><code data-lang="sh">grep -rnE "\.slope\b|slope:|\blapses\b|rosterHomes|\.lapse\b|holdYears|\.roster\b|affordableRoutes|INIT_AFFORDABLE|INIT_DAY_AFFORDABLE" src/lib/sim scripts | grep -vE "cars/parking|choice/pricing|finance/(instruments|prototypes)|slope\.perCostShare|calibration-uncapped"</code></pre>
+        Expected: only the calibration's types and parser (<code>timelapse/</code>, not searched here), <code>fzp/provenance.ts</code>'s display of <code>affordableRoutes</code> (not an engine read), the pricing slopes excluded above, and the fixtures that build a calibration (<code>affordableRoutes</code> as data).</li>
+      <li id="t7-s5"><input type="checkbox"> <strong>Run</strong> <code>npm run check</code>, <code>npm run test:unit</code>, and confirm the money units' tests of the one-pot split, the City's look-ahead and the frame's offers ran unchanged:
+        <pre><code data-lang="sh">git diff --stat &lt;task-1 base&gt;.. -- src/lib/sim/world/money/pools.spec.ts src/lib/sim/world/rules/city.spec.ts src/lib/sim/world/policy/money.rounds.spec.ts
+git diff --stat &lt;task-1 base&gt;.. -- pipeline/</code></pre>
+        Expected: 0 errors; all PASS; <code>pools.spec.ts</code> unchanged; <code>rules/city.spec.ts</code> changed only by its <code>slope</code> line; <code>money.rounds.spec.ts</code> changed only in its lapses and roster assertion if at all; under <code>pipeline/</code> only the deletion of <code>test/fixture-funding.test.ts</code> (Task 5), so the pipeline's code type-checks unchanged.</li>
+      <li id="t7-s6"><input type="checkbox"> <strong>Commit</strong>: <code>git commit -m "refactor(money-system)!: remove the line's rules, the retired draw purposes and the line-only money fields"</code> (after <code>git add</code>), body listing kept and removed exports.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: after the cut-over: goldens and the e2e run</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Generated: <code>src/lib/sim/world/fixtures/world-events-mini-seed1.json</code> (never merged by hand)</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> <strong>Merge</strong> the latest package branch into this branch first (the operator does this, or asks for it): the goldens are regenerated on the merged tree.</li>
+      <li id="t8-s2"><input type="checkbox"> <strong>Regenerate</strong> the world golden: <code>npx tsx src/lib/sim/world/fixtures/build-world-golden.ts</code> from the worktree root. Expected: <code>wrote …world-events-mini-seed1.json: N events</code>.</li>
+      <li id="t8-s3"><input type="checkbox"> <strong>Read the diff</strong>: <code>git diff --stat -- src/lib/sim/world/fixtures/world-events-mini-seed1.json</code> and the diff itself. The golden is market-only (<code>miniInput()</code> has no finance, <code>world.golden.cases.ts:10</code>), so the expected diff is empty. Any changed row must be on a lot an affordable project now holds or a lot a removed funded start once took; a changed row on any other lot is a defect: stop and report it.</li>
+      <li id="t8-s4"><input type="checkbox"> <strong>Run</strong> <code>npx vitest run --project server src/lib/sim/world/world.golden.test.ts</code> and <code>npx vitest run --project client src/lib/sim/world/world.golden.svelte.spec.ts</code>. Expected: PASS.</li>
+      <li id="t8-s5"><input type="checkbox"> <strong>Run the e2e suite once</strong>: <code>npm run test:e2e 2&gt;&amp;1 | tee /tmp/money-system-e2e.log</code>. Port 4173 is shared: if another session's preview holds it, wait; never kill it. Skip none and edit none. For each failing spec, read its failure: list it in the report as failing for want of public money on fixture-0 (fixture-0 has no <code>affordable</code> or <code>rounds</code>, so it runs with none until <code>closing</code> rebuilds it) only when the failure is that; any other failure is a defect of this unit.</li>
+      <li id="t8-s6"><input type="checkbox"> <strong>Commit</strong> the golden if it changed: <code>git commit -m "chore(money-system): regenerate the world golden on the cut-over tree" -- src/lib/sim/world/fixtures/world-events-mini-seed1.json</code>.</li>
+      <li id="t8-s7"><input type="checkbox"> <strong>Report</strong> to the operator: every file edited outside the named ones, with what was done (§sec-design-removal); every test block deleted on a line-only world, with its file and owning unit; the kept exports of <code>rules/funding.ts</code> with importers and the removed ones (Task 7); the files changed by each removed-name grep (Tasks 5 and 7); every test outside the unit's files deleted, moved or edited, with the rule that changed it; the Task 4 red list; the golden diff read; the e2e specs failing for want of public money.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: rounds on the test inputs; the specs Task 4 turned red, green again</h2>
+    <p>Runs after Task 5 and before Task 6 (its number follows Task 8 only because it was added later). It follows ruling money-system-2 as the spec now states it (§sec-design-removal, §sec-files): the test inputs that carried public money with no rounds model gain one, the live fixture is read through an overlay, and each red test is left, restated, or deleted and listed. Task 4's report lists the files (<code>.superpowers/sdd/2026-11-29-money-system.html/task-4-report.md</code>, "Unplanned red").</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/fixtures/mini-finance.ts</code>: <code>miniFinance</code> (<code>:30</code>) gains <code>rounds</code> (a <code>RoundsModel</code> with one programme over its own federal pool <code>'federal'</code>, odds 1 of 1, one setting as default) and <code>roundSetting</code>; <code>miniCalibrationWithRoutes</code> (<code>:129</code>) gains <code>rounds</code> and <code>affordable: miniAffordableModel()</code></li>
+      <li>Modify: <code>src/lib/sim/levers/fixtures/finance.ts</code>: <code>baselineFixture</code>'s finance and <code>baselineFunding</code> (<code>:44-72</code>) gain a rounds model over its own <code>'state'</code> and <code>'federal'</code> pools (odds 1 of 1), with <code>miniAffordableModel()</code> where it gives a calibration; <code>withStateBond</code>'s <code>state-prop-1-2026</code> named as <code>addedState</code> where present</li>
+      <li>Modify: <code>src/lib/sim/world/runner/test/harness.ts:81-102</code>: <code>datasetFetch(dir, opts?: { rounds?: boolean })</code> lays the overlay on the fetched <code>scenarios/fzp/calibration.json</code> (default on): <code>rounds</code> = <code>miniRoundsModel()</code> with its <code>programmes</code> kept for the fixture's own pools (<code>state-ahsc</code>, <code>state-prop-1-2026</code>, <code>federal-tax-credits</code>) and <code>addedState</code> one of them, and <code>affordable: miniAffordableModel()</code>. No file under <code>e2e/fixtures/data/</code> changes</li>
+      <li>Modify (each the least edit; listed in the report): <code>policy/{compare,compile,roundtrip,money}.spec.ts</code>, <code>runner/{flags,ensemble}.spec.ts</code>, <code>host.spec.ts</code>, <code>host.edit.spec.ts</code>, <code>src/lib/sim/timeline-client.host.spec.ts</code>, <code>score/limits.spec.ts</code>, <code>scripts/record-check.spec.ts</code>, <code>src/lib/timeline/pool-level.spec.ts</code>, <code>src/lib/timeline/TimelineMode.svelte.spec.ts</code>, and any test the fixture change itself moves</li>
+      <li>Modify: <code>src/lib/timeline/pool-level.ts</code>: only a removed member, if any is left (its finance literal's <code>slope: 0</code> at <code>:109</code> goes in Task 7)</li>
+    </ul>
+    <table id="tbl-task9-tests">
+      <caption>The specs Task 4 turned red, and what Task 9 does to each</caption>
+      <thead>
+        <tr><th scope="col">File (red cases)</th><th scope="col">Action</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>policy/compare.spec.ts</code> (4), <code>policy/compile.spec.ts</code> (2), <code>policy/roundtrip.spec.ts</code> (15)</th><td>Green on the rounds-bearing <code>miniFinance</code> / <code>baselineFixture</code>; an assertion still true stays. A value only the line made (a lapse, a closing, the line's order, a money change the line dated, e.g. <code>compile.spec</code>'s <code>changes()</code> <code>[13, 20]</code>) is restated to this package's value and listed old/new.</td></tr>
+        <tr><th scope="row"><code>runner/flags.spec.ts</code> (2), <code>score/limits.spec.ts</code> (9)</th><td>As above, on the fixtures with rounds.</td></tr>
+        <tr><th scope="row"><code>host.spec.ts</code> (the two fixture-0 fill tests), <code>host.edit.spec.ts</code> (1), <code>timeline-client.host.spec.ts</code> (1), <code>runner/ensemble.spec.ts</code> (<code>beforeAll</code>)</th><td>Read fixture-0 through <code>datasetFetch</code>'s overlay; assertions kept, or restated and listed where the line made the value (e.g. <code>300000000</code> in <code>timeline-client.host.spec.ts</code>).</td></tr>
+        <tr><th scope="row"><code>scripts/record-check.spec.ts</code> (3)</th><td>The two run cases on an input with rounds, restated where the line made the value; <code>'reads zeros for a dataset without finance and lets any other error through'</code>: the throw it expected becomes a run with no public money (the case whose point is gone is deleted and listed, its zeros half kept).</td></tr>
+        <tr><th scope="row"><code>timeline/pool-level.spec.ts</code> (<code>lifetimes</code> × 6, <code>levelSet with lifetimes</code> × 4), <code>TimelineMode.svelte.spec.ts:1659</code> (<code>'levels rebuild with the view, never as the playhead crosses months'</code>, the level text)</th><td>Deleted and listed for <code>money-page</code>: <code>pool-level.ts</code> builds a finance with no rounds, so after the cut-over it gives no level (U1 rebuilds it).</td></tr>
+        <tr><th scope="row"><code>policy/money.spec.ts</code></th><td>Port the tests Task 4 deleted whose rules hold under rounds onto the rounds-bearing <code>miniFinance</code> (below).</td></tr>
+      </tbody>
+    </table>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>miniRoundsModel()</code>, <code>miniAffordableModel()</code> (<code>world/fixtures/money-mini.ts:100</code>, <code>:30</code>); <code>RoundsModel</code> (<code>timelapse/types.ts:185-190</code>); <code>createMoneyTrack</code>, <code>moneyOrder</code> (<code>policy/money.ts</code>); the policy fixtures (<code>policy/test/fixtures.ts</code>: <code>miniDoc</code>, <code>fundPolicy</code>, <code>baselinePolicy</code>, <code>termsPolicy</code>, <code>off</code>, <code>AS_OF</code>).</li>
+      <li>Produces: <code>miniFinance(asOf?)</code> and <code>baselineFixture(asOf?)</code> with <code>rounds</code> and <code>roundSetting</code>; <code>datasetFetch(dir: string, opts?: { rounds?: boolean }): { manifest; fetch; fetchBytes }</code>, overlay on unless <code>rounds: false</code> (builder's call: the opt-out lets Task 6's "a setting on an input with no rounds model is refused" host test read plain fixture-0).</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> <strong>Port the deleted <code>policy/money.spec.ts</code> tests</strong> onto the rounds-bearing <code>miniFinance</code> (task-4 review, Minor 1), each failing first only where it needs the fixture change:
+        <ul>
+          <li><code>'moneyOrder: baseline first, then added in document order, one entry per id, every month'</code>: the frame's pool ids equal <code>moneyOrder(doc, finance).pools</code> in every month of 24.</li>
+          <li><code>'the definition in force, else the last in force, else the first span'</code>: a fund policy with two dated spans gives, in a month inside each, that span's pool definition; after both, the last; before both, the first.</li>
+          <li><code>'a month with the same levers reuses the one buildFinance'</code>.</li>
+          <li><code>'offered on the first day only'</code>: a programme whose <code>from</code> falls on the month's second day has <code>offered[g] === 0</code> that month and 1 the next.</li>
+          <li><code>'identity key: raising an inflow changes arrivals, not keys'</code>; <code>'a fund from month 10 leaves earlier keys and changes month 10'</code>; <code>'a programme setting changed in a span from month 10 changes keys from 10 only'</code>; <code>'a programme not on offer changes no key'</code>; <code>'terms in force from month 5 change keys from 5'</code>.</li>
+        </ul>
+      </li>
+      <li id="t9-s2"><input type="checkbox"> <strong>Give the inputs rounds</strong>: <code>mini-finance.ts</code>, <code>levers/fixtures/finance.ts</code>, the <code>datasetFetch</code> overlay. Odds 1 of 1 unless a test needs a loss.</li>
+      <li id="t9-s3"><input type="checkbox"> <strong>Run</strong> each file of the table: <code>npx vitest run --project server src/lib/sim/world/policy/ src/lib/sim/world/runner/ src/lib/sim/world/host.spec.ts src/lib/sim/world/host.edit.spec.ts src/lib/sim/timeline-client.host.spec.ts src/lib/sim/world/score/limits.spec.ts scripts/record-check.spec.ts src/lib/timeline/pool-level.spec.ts</code> and <code>npx vitest run --project client src/lib/timeline/TimelineMode.svelte.spec.ts</code>. For each red case decide by the table: leave, restate (record old and new value), or delete (record the case). Never skip a test; never change an assertion that still holds.</li>
+      <li id="t9-s4"><input type="checkbox"> <strong>Run</strong> <code>npm run check</code> and <code>npm run test:unit</code>. Expected: 0 errors; no failing file at all (Task 5 has deleted <code>world/funding/</code>); no skipped test added.</li>
+      <li id="t9-s5"><input type="checkbox"> <strong>Commit</strong>: <code>git add -A src scripts &amp;&amp; git commit -m "test(money-system): rounds on the test inputs and the fixture overlay"</code>, the body listing each restated assertion (old, new) and each deleted case with its owner.</li>
+    </ol>
+  </section>
+
+  <section id="sec-coverage">
+    <h2>Spec coverage</h2>
+    <table id="tbl-coverage">
+      <caption>Each spec section and test to the task that implements it</caption>
+      <thead><tr><th scope="col">Spec</th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">§sec-design-month: the eight steps in order; release rule; no state</th><td>1</td></tr>
+        <tr><th scope="row">E2: create, moneyIn, onProjectEvent; create gets createWorld's sink</th><td>1 (order spec), 2 (ledger opens with recorded commitments)</td></tr>
+        <tr><th scope="row">Tests: order with recorders; release cases</th><td>1</td></tr>
+        <tr><th scope="row">Tests: City project end to end; own project; recorded committed row; lead after commitment; sources off; clone; same seed; money change replans nothing; fundedPerYear doubling; no finance</th><td>2</td></tr>
+        <tr><th scope="row">Tests: round programmes that lend and guarantee</th><td>2</td></tr>
+        <tr><th scope="row">§sec-design-removal: line-price and bonus-fixture moved first</th><td>3</td></tr>
+        <tr><th scope="row">§sec-design-wiring: every runner on withMoney(createMoneySystem(), cars); no money without rounds; line memos</th><td>4</td></tr>
+        <tr><th scope="row">§sec-design-removal: funding/, FundingSystem, FundedStart, withFunding, StepCtx.startProject whole, displace, the displacement table, World.line, LineColumns, WorldOptions.poolClosing, the money replan</th><td>5</td></tr>
+        <tr><th scope="row">§sec-design-wiring: rounds on the requests, guards, client, host, runner; refusals at rounds; engine runner default</th><td>6</td></tr>
+        <tr><th scope="row">§sec-design-removal: rules/funding.ts, the draw purposes, slope, lapses, rosterHomes, lapse, holdYears, roster, affordableRoutes reads; the retired keys parse</th><td>7</td></tr>
+        <tr><th scope="row">Tests: imports of rules/funding resolve; the money units' tests unchanged; no file imports world/funding; pipeline unchanged</th><td>5, 7</td></tr>
+        <tr><th scope="row">§sec-design-after: goldens; e2e once; tests of the line deleted, surviving moved</th><td>8, 5</td></tr>
+        <tr><th scope="row">§sec-design-removal (money-system-2): rounds on mini-finance and the levers' baseline fixture; the fixture-0 overlay in <code>datasetFetch</code>; restated and deleted cases listed; pool-level's cases and TimelineMode's level text deleted for money-page; Task 4's deleted money.spec rules ported</th><td>9</td></tr>
+      </tbody>
+    </table>
+  </section>
+</article>

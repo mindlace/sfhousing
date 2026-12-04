@@ -133,8 +133,9 @@ export function withMoney(
         <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> and <code>applied</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. With no <code>bondAward</code>, <code>applied</code> loads <code>NO_DAY</code> and the row's first application in the run sets it. A row loaded <code>FIN_COMMITTED</code> has <code>committedOn</code> the dataset date, as a row loaded ready is ready on that day. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
         <li>A row loaded in construction keeps <code>closing</code> at <code>NO_DAY</code>, whatever its record. Every row the run releases to construction has a <code>closing</code> day, so <code>NO_DAY</code> on a row in or past construction marks one whose construction began before the dataset date. Its <code>funded</code> is still 1 with a <code>bondAward</code>, for its card and its income tiers.</li>
         <li>An affordable phase is filed as today and takes these columns when it files.</li>
+        <li>The existing homes a phase takes off net homes when it enters construction are its <code>demolishes</code> where the dataset gives one (D1), and the existing homes on its lots where it gives none. This holds in every world, with money or without, and for a phase that is not affordable.</li>
         <li>Where a site has no schedule, the days from an affordable phase to the next, when that one is affordable too, are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today: the record measures the gap between two affordable phases. A gap to or from a phase that is not affordable is today's, and so is every gap with no affordable model.</li>
-        <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>startProject</code>'s funded form are removed.</li>
+        <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>StepCtx.startProject</code> are removed whole: only the funding line started a row through it. The core starts a market row itself, and <code>startAffordable</code> starts an affordable one.</li>
         <li><code>withMoney</code> calls the hook as E2 says: <code>create</code> at the end of <code>createWorld</code>, <code>moneyIn</code> as system 2, <code>month</code> as system 5, and <code>onProjectEvent</code> for each event of an affordable row. It lays the car system's view over the timeline as <code>withFunding</code> does.</li>
         <li>Under <code>withMoney</code> a frame change replans what it replans with no money in force: money never replans every free lot.</li>
         <li><code>withFunding</code> stays beside it, unchanged, until the cut-over removes it.</li>
@@ -204,12 +205,12 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A row applies to a programme's round once, whichever of the programme's pools pays it.</li>
         <li>The round pays from the frame's <code>pays</code> pool (E6).</li>
         <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
-        <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
+        <li>A City-backed row applies to a State housing round whether or not the City has committed to it, until its bond and credit award. It applies to a bond and credit round only once the City has committed.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
         <li>The cap is held against the most the row could be booked from the paying pool: its part priced with no pool riding with the round, which is what it is booked when every rider loses its draw. So no booking of a round is ever above its cap.</li>
         <li>A row whose ask of the programme is over the cap in force does not apply to that round. It still applies to every other programme's rounds, and to a later round of this one whose cap its ask is under.</li>
         <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
-        <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
+        <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then: the gap the City commits, or, on a row already committed, the commitment when its bond and credit award settles it (E4).</li>
         <li>A bond and credit award is booked the same way.</li>
         <li>It sets <code>awarded</code>, <code>funded</code> and <code>fin</code>, and sends <code>'award'</code>.</li>
         <li>It sets <code>closing</code> to the award day plus a draw from <code>closingDays</code> on the row's stream.</li>
@@ -217,6 +218,7 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A row's first bond and credit application sets <code>applied</code> to that round's day: the application of a row whose <code>applied</code> is <code>NO_DAY</code>. A later one leaves it.</li>
         <li>A sponsor's own row needs no coverage: the rest of its cost is private money the model does not follow.</li>
         <li>A lost bond and credit round adds one to <code>lost</code>, which stops at 255, the most its column holds. The row applies to the next round.</li>
+        <li>A <code>'round'</code> event is sent after the row's columns hold the application's outcome: a win's bookings made, a lost bond and credit round counted in <code>lost</code>. So whatever takes the event reads the row as the application left it, as it does at <code>'committed'</code> and <code>'award'</code>.</li>
         <li>Rows are taken in order of <code>ready</code>, then row. One row's outcome never depends on another's: a round has no budget in the model, because San Francisco's applications are a few of a statewide round's hundred or more.</li>
         <li>Every application sends a <code>'round'</code> event (S1).</li>
       </ul>
@@ -253,16 +255,25 @@ export function holdSiteCall(ctx: StepCtx): void;</code></pre>
         <li>The City commits only when the bundle covers the row's whole cost. A row the ceiling leaves short waits for a State award.</li>
         <li>A commitment holds the gap (<code>commitCity</code>, E7), books the parts of the other balance pools (<code>bookPart</code>), sets <code>fin</code> to <code>FIN_COMMITTED</code> and <code>committedOn</code> to its day, and sends <code>'committed'</code> with the City's dollars. A gap of 0 is committed with no dollars.</li>
         <li>A committed gap is held in the pools and <code>held</code> on the row. It is spent when the row enters construction.</li>
-        <li>A commitment is priced on its day. <code>settleGaps</code> prices the row once more, dated on the day of its bond and credit award, over everything it then holds: where the City's part less <code>paid</code> is below <code>held</code>, the difference is released to the pools (<code>releaseCity</code>, E7). The commitment is never raised. This is the record's preliminary gap commitment followed by a final gap loan.</li>
+        <li>A commitment is priced on its day. <code>settleGaps</code> prices the row once more, dated on the day of its bond and credit award, over everything it then holds: where the City's part less <code>paid</code> is below <code>held</code>, the difference is released to the pools (<code>releaseCity</code>, E7). The commitment is never raised. This is the record's preliminary gap commitment followed by a final gap loan. A State housing award won after the commitment is among what the row then holds, so it lowers the City's part here.</li>
         <li>A State award is never required. Only a row the City's ceiling leaves short waits for one, as it does today.</li>
         <li><code>holdSiteCall</code> runs in the month of 1 July. It buys sites while the City's pipeline is below target and the pot holds a site's acquisition and predevelopment money over the predevelopment loans due this month.</li>
         <li>The loans due this month are those <code>lendPredevelopment</code> will pay: the City-backed phases filed this month and the sites the call has bought. So every site a call buys gets its loan: a site's predevelopment is paid when it is bought (M5).</li>
         <li>The target is <code>fundedPerYear</code> times <code>yearsToConstruction</code>. <code>fundedPerYear</code> is the inflows to City-tier pools dated in a window of whole years from <code>day</code>, per year of the window, over the gap per home of the City's commitments so far (<code>gapDollars</code> over <code>gapHomes</code>, E7), and C1's <code>gapPerHome</code> while <code>gapDollars</code> is 0: before any commitment, and while every commitment so far was of 0 dollars to a row the City had paid nothing.</li>
         <li>The window is <code>years</code> rounded to a whole number of years, at least 1. It runs from <code>day</code> to the day before the same month and day that many years later. So a source that arrives once a year counts once for each year of the window, whatever <code>years</code> is: the City's sources arrive on 1 July, the day of the call.</li>
         <li>Seen from a 29 February, the window ends before 28 February of a later year that has no 29 February, as <code>inflowArrivals</code> dates a yearly arrival. So a yearly source that arrives on <code>day</code> still counts once a year.</li>
-        <li><code>callHomes</code> is the target less the City's pipeline, rounded to the nearest whole home (<code>Math.round</code>), never below 0. The call buys sites until their homes reach it, no admitted lot is left, the pot cannot pay the site drawn, or it has bought 255 sites.</li>
+        <li><code>callHomes</code> is the target less the City's pipeline, rounded to the nearest whole home (<code>Math.round</code>), never below 0. The call buys sites until their homes reach it, no admitted lot is left, the pot cannot pay the site drawn, or it has made 255 draws.</li>
         <li>A call admits a free lot whose affordable building in the month's view has from <code>call.minHomes</code> to <code>call.maxHomes</code> homes.</li>
-        <li>Sites are drawn one at a time without replacement on the City's own seeded stream, weighted by <code>siteDraw</code>, evenly when it is null.</li>
+        <li>Each site takes its homes from the record: a call draws them from <code>call.homes</code>, evenly, on the City's own seeded stream. With no <code>call.homes</code> a site takes its lot's own building.</li>
+        <li>The site's lot is the one of the greatest key among the admitted lots that can hold those homes. A lot's key is one draw on the lot's own seeded stream, raised to the power of one over its <code>siteDraw</code> weight; the draw itself when <code>siteDraw</code> is null. Taking lots by such keys is a weighted draw without replacement.</li>
+        <li>A lot's draw is fixed by the seed and the lot alone. So a lot keeps its place in the City's order whatever the City's money, the sites bought before it or a policy that does not touch it: more money buys further down the same order, and less stops sooner.</li>
+        <li>The homes of a call's k-th draw are fixed by the seed, the year and k alone.</li>
+        <li>A lot can hold a site's homes when its affordable building has at least as many, and its largest option of at most as many (<code>affordableUpTo</code>) has at least <code>call.minHomes</code>. That option is the site's building.</li>
+        <li>A call buys no building that every State housing cap shuts out. A State housing programme is one of the round model that does not close and rides on no other. It is on offer in a month when a pool that pays it has a programme on offer: its own pool, else the first pool whose <code>programmePool</code> is its pool.</li>
+        <li>A building is shut out when at least one State housing programme is on offer in the call's month and, for each one on offer, the building's ask of it is over the cap in force on the call's day (<code>capOn</code>, E6). A programme with no cap shuts nothing out.</li>
+        <li>The ask is what E3 holds against a cap for a row of that building that holds nothing: the paying pool's part, by instrument, of the building priced (<code>priceBuilding</code>, E7) over the closing programmes and the paying pool's programmes on offer, with no pool riding.</li>
+        <li>A lot whose building for the site is shut out cannot hold the site's homes, and with no <code>call.homes</code> is passed over. So homes whose every building is shut out buy nothing, like homes no lot can hold.</li>
+        <li>Homes that no admitted lot can hold buy nothing, and the call draws again. A call makes at most 255 draws.</li>
         <li>Each site bought starts an affordable row that day (<code>startAffordable</code>, <code>BACKING_CITY</code>) and spends its acquisition money.</li>
         <li>An added pool of kind <code>bank</code> lends as today, at the commitment.</li>
         <li>No balance pool lapses or closes. A pool past its last arrival with nothing left simply has nothing.</li>
@@ -347,7 +358,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
 //   };</code></pre>
       <ul>
         <li>A baseline pool is a round pool when <code>rounds.programmes</code> names it. An added pool of kind <code>state</code> or <code>federal</code> is a round pool. Every other pool is a balance pool.</li>
-        <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool, or that of the baseline round pool its id names after <code>renew-</code>.</li>
+        <li>An added State pool is a further source of a State programme: that of <code>addedState</code>'s pool or, when it is a renewal, that of the baseline round pool it renews.</li>
+        <li>An added pool is a renewal of a baseline round pool when its id is <code>u-renew-</code>, that pool's id, a hyphen and a whole number: the id <code>addPreset</code> gives the pool of the preset <code>renew-</code> and that pool's id (G1). Every added id starts <code>u-</code>, as the document's parser requires, so the id carries the renewal and a pool gains no field.</li>
         <li>A pool riding behind another shares that pool's programme; a pool riding with another has its own. <code>programmePool</code> holds each pool's.</li>
         <li>An added State pool holds no round of its own. Its programme's rounds keep their pool, calendar, lead, caps and deadline.</li>
         <li>A baseline round pool's recorded yearly inflow is the mean of the yearly dollars of its inflows in the dataset that are above 0, before any scale. A yearly inflow counts once with its dollars a year, however many years it runs; a single dated inflow counts once with its dollars.</li>
@@ -368,7 +380,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>Its <code>pays</code> is itself when it pays; else the first pool riding behind it that pays, in the data's order; else the first added State pool that funds the round, in the document's order.</li>
         <li>A pool riding with a round is listed in its <code>riders</code> only while it pays. Added State money of a rider's programme raises the rider's odds while it is listed and funds nothing in its place.</li>
         <li>A round's <code>leadDays</code> are its pool's programme's.</li>
-        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held, and on the month's first day in a month with none.</li>
+        <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held. In a month with no round day of the programme it is read on the month's first day. In a month whose round days hold no round, the programme is left out: no pool pays a round of that month.</li>
+        <li>So a commitment made at the end of such a month does not count on a programme whose rounds have just stopped.</li>
         <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
         <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
         <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
@@ -377,7 +390,7 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>One application wins at most one award from a programme, whichever of its pools pays.</li>
         <li>The frame id covers <code>offered</code>, <code>terms</code>, the pool and programme definitions and each round pool's odds multiple. Arrivals, the rounds' days, an added pool's money at a round and a balance pool's <code>scale</code> are outside it, as arrivals are today.</li>
         <li>With <code>finance.rounds</code> absent from the input the track builds today's frame, unchanged, for the engine the cut-over removes. From the cut-over it builds no frame for such an input, and the run has no public money (E2).</li>
-        <li>That is every run on a dataset built before this package, the live fixture among them, until <code>closing</code> rebuilds it.</li>
+        <li>That is every run on a dataset built before this package. The live fixture is one until the fixture step writes it with rounds.</li>
         <li><code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> are removed from the frame and the input.</li>
       </ul>
     </section>
@@ -459,14 +472,26 @@ export interface RowPrice {
   covered: boolean;
 }
 /** Prices `row` this month over the frame programmes `set`. */
-export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice;</code></pre>
+export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice;
+/** Prices `building` on `lot` this month over `set`, as `priceRow` prices a row started with it. */
+export function priceBuilding(
+  ctx: StepCtx,
+  lot: number,
+  building: AffordableBuilding,
+  set: readonly number[]
+): RowPrice;</code></pre>
       <dl>
         <dt>The City tier</dt><dd>The balance pools of kind <code>goBond</code>, <code>cop</code>, <code>generalRevenue</code> and <code>dedicatedTax</code>, as <code>isCityTier</code> says today.</dd>
         <dt>Free dollars</dt><dd>Leverage times received, less committed, spent grants, loans out and losses: today's rule, with no lapse.</dd>
       </dl>
       <ul>
         <li><code>World.pools</code> has one row per balance pool of the frame. A round pool has no row: its money is its bookings and its ledger events.</li>
+        <li>The rows are made when the world is, from the frame of month 1. A frame lists every pool of its document, one not yet in force among them (E6), so one document's rows are the same in every month. A world therefore runs only under a document whose balance pools are its rows, in its order.</li>
+        <li>So <code>firstDifference</code> (<code>src/lib/sim/world/policy/compare.ts</code>) answers 1 when the two timelines' frames of month 1 list different balance pools, by id and in order: a host that keeps or restores a world across a change of policy then makes the world again. A frame's id does not tell them apart, since it holds only the programmes on offer and their pools.</li>
+        <li>Without it a kept world meets a pool it has no row for: the pool's arrivals are dropped unseen, and the first commitment that counts the City's pot throws.</li>
+        <li>The cost is one run of the whole window when a policy that adds or removes a pool is added or removed. A change to a policy already in the document keeps its months.</li>
         <li><code>priceRow</code> prices with <code>fundBundle</code>, kind <code>affordable</code>, the month's terms, at the cost step in force that month.</li>
+        <li><code>priceBuilding</code> prices the lot's option <code>building.f</code> at the building's stories and homes. It gives what <code>priceRow</code> gives, in the same month, for a row started with that building. A row that has an option is priced by the same code, so the two cannot differ.</li>
         <li>A row with an option is priced as that option (<code>sizedPrototype</code>). A row with none, a recorded project or a phase, is priced as the prototype <code>prototypeFor</code> picks from its homes and stories, B when its stories are unknown. That binning is tier 4, as it is today.</li>
         <li>A binned row is priced at the same cost step as a row with an option: its prototype's cost multiple is that prototype's anchor's cost per home at the month's price step over the anchor's cost per home at the dataset's price step, the ratio <code>optionPrototype</code> gives an option at that anchor. Tier 4, as the binning.</li>
         <li>A part is the bundle's dollars per home times the row's homes, rounded as <code>projectDollars</code> rounds.</li>
@@ -546,12 +571,25 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>In <code>src/lib/sim/world/rules/funding.ts</code>: the line's rules, the award rule, the stream rules, the roster and the closing, each only so far as nothing imports it once <code>funding/</code> is gone.</li>
         <li>An export of that file stays when any file outside <code>src/lib/sim/world/funding/</code> still imports it, whatever rule it belonged to. The money units import the one-pot split (<code>splitPot</code>, in <code>money/pools.ts</code>), the dated arrivals (<code>inflowArrivals</code>, in <code>rules/city.ts</code> and <code>policy/money.ts</code>) and the offer and off-switch index (<code>financeIndexOf</code>, <code>isOff</code>, <code>isOffered</code>, in <code>policy/money.ts</code>); <code>levers/finance.ts</code>, the score, the page and the fixtures import others.</li>
         <li>The unit finds the importers by a search of the tree after the directory is removed, and lists in its report each export it kept with its importers and each it removed.</li>
-        <li><code>FundingSystem</code>, <code>FundedStart</code>, <code>withFunding</code>, <code>startProject</code>'s funded form, <code>StepCtx.displace</code>, the displacement side table, <code>World.line</code>, <code>LineColumns</code>, <code>WorldOptions.poolClosing</code>.</li>
+        <li><code>FundingSystem</code>, <code>FundedStart</code>, <code>withFunding</code>, <code>StepCtx.startProject</code> whole with its implementation, <code>StepCtx.displace</code>, the displacement side table, <code>World.line</code>, <code>LineColumns</code>, <code>WorldOptions.poolClosing</code>.</li>
         <li>The whole-city replan a money change caused, in <code>policyChanged</code>.</li>
         <li>From the frame and the input: <code>slope</code>, <code>lapses</code>, <code>rosterHomes</code>; the track's frame for an input with no <code>rounds</code>.</li>
         <li>The uses of the affordable latent's draw purposes. The purposes' numbers are retired, never reused.</li>
         <li>Every engine read of a pool's <code>lapse</code> and <code>holdYears</code>, <code>baselineFunding.roster</code> and <code>affordableRoutes</code>. The keys themselves stay in the calibration's types and parser, optional, until <code>closing</code>: the pipeline's code and the fixture still carry them.</li>
-        <li>Every reader of a removed field, wherever it is. The unit greps for each removed name and lists the files it changed in its report.</li>
+        <li>Every reader of a removed name, wherever it is. This rule, not the list of files, closes the unit's write set: it edits any file in the tree that stops compiling, linting or passing because a removed name is gone, makes there the least edit of the kinds below, and lists the file and what it did in its report.</li>
+        <li>Source and helpers that read a removed name: the member or the export is taken out, and <code>withFunding(null, x)</code> becomes <code>withMoney(null, x)</code>. Among them <code>src/lib/sim/world/index.ts</code>, <code>src/lib/sim/levers/finance.ts</code>, <code>world/score/statics.ts</code>, <code>world/test/money.ts</code>, the <code>slope</code> members of <code>world/fixtures/</code> and of hand-made frames in the money units' specs, and the <code>startProject</code> member of hand-made contexts.</li>
+        <li>An importer of a helper that moved has its import line repointed, wherever it is, and nothing else changes in it.</li>
+        <li>A test that ran beside the funding system for another system's sake, the cars' specs and the world's own among them, runs on <code>withMoney(createMoneySystem(), cars)</code> or <code>withMoney(null, …)</code> with its assertions unchanged. A case that cannot hold without the line's funded starts is deleted and listed.</li>
+        <li>A test of the hook or the line is deleted with it: <code>funding-hook.spec.ts</code>, <code>world/score/lapse.spec.ts</code>, and <code>pipeline/test/fixture-funding.test.ts</code>, which asserts the line funds a start on the live fixture. <code>closing</code> writes that last one's successor on the rebuilt fixture.</li>
+        <li>A test of code that stays, on a world only the line could make (the score's tiers, card, award order and two speed specs; <code>src/lib/timeline/pool-level.spec.ts</code>): the blocks whose world is the line's are deleted, and each is listed with its file for the unit that owns the tested code. <code>money-results</code> writes the score's again on the money system's worlds, and <code>money-page</code> the level's.</li>
+        <li><code>closedOver</code> in <code>policy/test/derived.ts</code> is removed with the closing it made a timeline of. Its two callers keep their parking case and lose the closed-pool one.</li>
+        <li>A test of code that stays, on an input that had public money only because it had no <code>rounds</code>, keeps running with public money: its input gains rounds, in the test fixtures and never in the live fixture's files.</li>
+        <li>The policy mini finance (<code>src/lib/sim/world/fixtures/mini-finance.ts</code>) and the levers' baseline fixture (<code>src/lib/sim/levers/fixtures/finance.ts</code>) gain a rounds model over their own State and federal pools, and their calibration gains <code>miniAffordableModel()</code>. A programme's odds there are 1 of 1 unless a test needs a loss, so a test's meaning moves as little as it can.</li>
+        <li>A test on the live fixture reads it through <code>datasetFetch</code> (<code>src/lib/sim/world/runner/test/harness.ts</code>), which gains an overlay: the fetched calibration with a rounds model for the fixture's own State and federal pools (<code>miniRoundsModel()</code>'s programmes for the pools the fixture has) and <code>miniAffordableModel()</code>. The host's, the client's and the ensemble's specs take it. No file under <code>e2e/fixtures/data/</code> changes.</li>
+        <li>On those inputs an assertion that still holds is left as it is. One whose value only the line made (a lapse, a closing, the line's order, a money change the line dated) is restated to the value this package's rules give, as the global constraint on tests allows, and listed. A case whose point is gone is deleted and listed: the record check's throw without finance becomes a run with no public money.</li>
+        <li>The level on a policy's bar is the exception. <code>src/lib/timeline/pool-level.ts</code> builds a finance with no rounds of its own, so after the cut-over it gives no level; <code>money-page</code> builds it again on frames with the rounds model (U1). Its cases in <code>pool-level.spec.ts</code> and the level's text in <code>TimelineMode.svelte.spec.ts</code> are deleted and listed for <code>money-page</code>; in <code>pool-level.ts</code> itself only the removed member goes.</li>
+        <li>Beyond those restatements the unit never changes what a surviving test asserts, and never edits more of a file than the removed name's use. Where neither a least edit nor a deletion of a line test fits, it files a question.</li>
+        <li>The new optional fields stay optional through the cut-over: <code>FinanceFrame</code>'s five rounds fields, and <code>rounds</code> and <code>roundSetting</code> in the input's finance. The input's stay optional for good, since a dataset built before this package has none; <code>closing</code> makes the frame's required.</li>
         <li>That includes the money units' own files, their test helpers among them: <code>src/lib/sim/world/money/pools.ts</code>, <code>money/test/hand.ts</code>, <code>money/test/rounds.ts</code> and any helper a later money unit adds there build a context with <code>displace</code> or a frame with <code>slope</code>. The unit removes those members and changes nothing else in them.</li>
         <li>The <code>'displaced'</code> event, <code>Schedule.funding.displaced</code>, the <code>lapse</code> ledger kind and every score field stay for <code>money-results</code>, which follows. Nothing sends or writes them after this unit.</li>
       </ul>
@@ -561,7 +599,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <h3>After the cut-over</h3>
       <ul>
         <li>The world's goldens are regenerated. The unit reads the diff of a market-only golden and confirms that only rows on lots an affordable project now holds, or lots a removed funded start once took, differ.</li>
-        <li>The fixture dataset has no <code>affordable</code>, so e2e runs with no public money until <code>closing</code> rebuilds it. The unit runs the e2e suite once and lists, in its report, each spec that fails for that reason alone. It skips none and edits none.</li>
+        <li>The fixture dataset has no <code>affordable</code>, so e2e runs with no public money until the fixture step writes it with one. The unit runs the e2e suite once and lists, in its report, each spec that fails for that reason alone. It skips none and edits none.</li>
         <li>A unit test that asserted the line's behaviour is deleted with the code it tested. A test of behaviour that survives is moved to the new system.</li>
       </ul>
     </section>
@@ -578,6 +616,8 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <li>The helpers moved out of <code>funding/</code>: <code>src/lib/sim/world/sized-price.ts</code>, <code>src/lib/sim/world/fixtures/</code>, and the import lines of <code>affordable.ts</code>, <code>money/price.ts</code> and their tests.</li>
       <li>The outside importers of <code>world/funding</code>, for the import to go and nothing more: <code>src/lib/sim/world/score/money.ts</code> and <code>score/series.ts</code>, <code>scripts/lib/funding-checks.ts</code>, <code>scripts/record-check.ts</code>, <code>src/lib/sim/world/policy/test/derived.ts</code> and the test helpers. In each the unit makes the least change that compiles; <code>money-results</code> and <code>checks</code>, which follow it, write the rest of those files.</li>
       <li>Every file under <code>src/lib/sim/world/money/</code> that builds a context or a frame with a removed field, for that member only.</li>
+      <li>Any other file a removed name's going breaks, by the rule and the kinds of edit in What is removed. The report lists each.</li>
+      <li>The test inputs that gain rounds: <code>src/lib/sim/world/fixtures/mini-finance.ts</code>, <code>src/lib/sim/levers/fixtures/finance.ts</code>, and the overlay in <code>src/lib/sim/world/runner/test/harness.ts</code>.</li>
       <li>The goldens.</li>
     </ul>
   </section>
@@ -591,6 +631,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <li>The round setting through the host: a <code>setPolicy</code> naming another setting gives frames with other ids and that setting's odds; one naming the setting in force changes nothing; no key runs the dataset's default; an id the model lacks, a setting on an input with no rounds model, and a <code>rounds</code> that is not a string are each refused.</li>
       <li>Under a policy that doubles a City source, <code>fundedPerYear</code> on the track's frame for the call's month is twice its figure with no policy, not four times.</li>
       <li>After the removal every import of <code>rules/funding.ts</code> in the tree resolves, and the money units' tests of the one-pot split, the City's look-ahead and the frame's offers pass unchanged.</li>
+      <li>The suite after the cut-over: no test of code that stays is red or skipped. The report lists each input that gained rounds, each assertion restated with its old and new value, and each case deleted with the unit that writes it again.</li>
       <li>A sponsor's own project end to end: it arises, becomes ready, wins a bond round, builds, and takes no City money.</li>
       <li>A recorded project loaded committed applies, without a new commitment, to the first bond round whose day is at least its <code>leadDays</code> after the dataset date; a row the City commits applies to no bond round whose day is less than its <code>leadDays</code> after the commitment.</li>
       <li>Release: on the closing day when the permit was issued earlier; on the permit's day when it is later; with no time drawn at <code>permitIssued</code>; never before the month's first day; never on a run with no <code>finance</code>.</li>
@@ -614,7 +655,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
       <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
       <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
       <li>The policy document published before this package still parses, loads and runs.</li>
-      <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+      <li>No unit uploads a dataset but <code>closing</code>. The live fixture changes only as the fixture step's own output: a unit whose change moves that output commits the regenerated mini golden and <code>e2e/fixtures/data/fixture-0</code> together.</li>
       <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
       <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
       <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>

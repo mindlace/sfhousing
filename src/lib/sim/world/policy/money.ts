@@ -182,7 +182,8 @@ interface RoundTables {
 /**
  * The per-track tables of E6. A baseline pool the rounds model names is a round pool; an added
  * pool of kind `state` or `federal` is one, by its first definition. An added State pool adds to
- * the programme of the baseline round pool its id names after `renew-`, else to `addedState`'s.
+ * the programme of the baseline round pool its id names as `u-renew-<pool>-<n>`, else to
+ * `addedState`'s.
  */
 function roundTables(
   rounds: RoundsModel,
@@ -234,7 +235,7 @@ function roundTables(
       continue;
     }
     addedState.push(q);
-    const named = id.startsWith('renew-') ? id.slice('renew-'.length) : '';
+    const named = /^u-renew-(.+)-\d+$/.exec(id)?.[1] ?? '';
     const target = at.get(isBaselineRound(named) ? named : rounds.addedState);
     if (target === undefined || target >= baseline || programmePool[target] < 0)
       throw new Error(`no State programme in this data for the added pool ${id}`);
@@ -412,7 +413,10 @@ function roundParts(
 }
 
 export interface MoneyTrack {
-  /** Call for m = 1, 2, … in order; null when `input.finance` is undefined (frames then have `finance: null`). */
+  /**
+   * Call for m = 1, 2, … in order; null when `input.finance` or its `rounds` is undefined (frames
+   * then have `finance: null`: a dataset without rounds runs with no public money).
+   */
   month(m: number, levers: FinanceLevers): { frame: FinanceFrame; key: string } | null;
 }
 
@@ -428,24 +432,14 @@ export function createMoneyTrack(
 ): MoneyTrack {
   const base = input.finance;
   const asOf = input.asOf;
-  if (base === undefined) return { month: () => null };
+  if (base === undefined || base.rounds === undefined) return { month: () => null };
 
   const order = moneyOrder(doc, base);
   const poolAt = new Map(order.pools.map((id, q) => [id, q]));
   const added = addedDefs(doc);
   const built = new Map<string, FinanceIndex>();
   // Under rounds (money-frame E6) the setting is the input's alone.
-  const tables =
-    base.rounds === undefined
-      ? null
-      : roundTables(base.rounds, asOf, base.roundSetting!, order, base.pools, added.pools);
-  // The dataset's own lapsing pools and their yearly inflows, unscaled and whatever is off; none
-  // under rounds.
-  const lapsing = (tables === null ? base.pools : []).flatMap((p) =>
-    p.lapse === 'yearly'
-      ? p.inflows.flatMap((fl) => (fl.kind === 'yearly' ? [{ pool: poolAt.get(p.id)!, fl }] : []))
-      : []
-  );
+  const tables = roundTables(base.rounds, asOf, base.roundSetting!, order, base.pools, added.pools);
 
   const indexOf = (levers: FinanceLevers): FinanceIndex => {
     const k = canonicalJson(levers);
@@ -483,7 +477,7 @@ export function createMoneyTrack(
       const arrivals: FinanceFrame['arrivals'] = [];
       fin.pools.forEach((p, q) => {
         const pool = poolAt.get(p.id)!;
-        if (tables?.round[pool] === 1) return; // a round pool's inflows reach no balance
+        if (tables.round[pool] === 1) return; // a round pool's inflows reach no balance
         for (const fl of p.inflows) {
           const dollars = fl.kind === 'once' ? fl.dollars : fl.dollarsPerYear;
           for (const day of inflowArrivals(fl, lo, last))
@@ -492,12 +486,6 @@ export function createMoneyTrack(
       });
       arrivals.sort((a, b) => a.day - b.day || a.pool - b.pool); // stable: inflow order
 
-      const lapses: NonNullable<FinanceFrame['lapses']> = [];
-      for (const { pool, fl } of lapsing)
-        for (const day of inflowArrivals(fl, lo, last))
-          if (day !== asOf) lapses.push({ pool, day });
-      lapses.sort((a, b) => a.day - b.day || a.pool - b.pool);
-
       const onOffer: [string, Programme][] = [];
       const drawn = new Set<number>();
       programmes.forEach((g, i) => {
@@ -505,16 +493,12 @@ export function createMoneyTrack(
         onOffer.push([g.id, g]);
         drawn.add(poolAt.get(g.pool)!);
       });
-      const parts =
-        tables === null
-          ? null
-          : roundParts(tables, { asOf, m, first }, pools, programmes, offered, levers);
+      const parts = roundParts(tables, { asOf, m, first }, pools, programmes, offered, levers);
       const key = canonicalJson({
         offered: onOffer,
         pools: [...drawn].sort((a, b) => a - b).map((q) => [pools[q].id, poolShape(pools[q])]),
         terms: fin.terms,
-        slope: fin.slope,
-        ...(parts === null ? {} : { rounds: parts.key })
+        rounds: parts.key
       });
 
       return {
@@ -522,15 +506,9 @@ export function createMoneyTrack(
           pools,
           programmes,
           offered,
-          slope: fin.slope,
           terms: fin.terms,
           arrivals,
-          ...(parts !== null
-            ? parts.frame
-            : {
-                ...(lapses.length > 0 ? { lapses } : {}),
-                ...(base.rosterHomes !== undefined ? { rosterHomes: base.rosterHomes } : {})
-              })
+          ...parts.frame
         },
         key
       };

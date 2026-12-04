@@ -601,7 +601,8 @@ describe('fixture-0 project records report (project-records spec §4.9)', () => 
     // M10 and M19 on lot 1; M1 and M35 on lot 10.
     expect(c['quality.pr.parcels.shared-existing.fired']).toBe(4);
     // M20, netted by M11 and score-only.
-    expect(c['quality.pr.multiphase.da-netting.fired']).toBe(1);
+    // And 2007.0001PRX, netted by D1's affordable phase and the sponsor's own project.
+    expect(c['quality.pr.multiphase.da-netting.fired']).toBe(2);
     expect(c['quality.pr.multiphase.score-only.fired']).toBe(1);
     // As computed: M23's two split rows list projects whose records show them complete.
     expect(c['quality.pr.pipeline.records-win.fired']).toBe(2);

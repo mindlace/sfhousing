@@ -8,7 +8,7 @@
 // `created` entry) and each `stepped` mark carries the snapshot after that month (`carSnapshotOf`,
 // null without a car system); otherwise no snapshot is taken.
 //
-// The world core (`withFunding(funding, cars)`) is the dataset's (`Dataset.core`): the car system
+// The world core (`withMoney(money, cars)`) is the dataset's (`Dataset.core`): the car system
 // is built per dataset load, so the core is too.
 import type { LedgerEvent } from '$lib/sim/world/types';
 import * as carsModule from '../cars/columns';
@@ -19,14 +19,14 @@ import * as scoreModule from '../score';
 import type { ScoreStatics, WorldSeries, WorldSeriesData } from '../score';
 import type { Statics } from '../statics';
 import type { Due, StepSink, World, WorldEvent } from '../types';
-import type { withFunding } from '../world';
+import type { withMoney } from '../world';
 
 // Imports are bound once, here, as world-core's hot modules do (docs/dev/world-core.md, Cost).
 const { carSnapshotOf } = carsModule;
 const { createWorldSeries } = scoreModule;
 
-/** A world core: `withFunding(funding, cars)`'s `createWorld`, `step` and `planDue`. */
-export type WorldCore = ReturnType<typeof withFunding>;
+/** A world core: `withMoney(money, cars)`'s `createWorld`, `step` and `planDue`. */
+export type WorldCore = ReturnType<typeof withMoney>;
 
 /** The model months after which the world is copied (S16). The one place the schedule lives. */
 export const COPY_MONTHS: readonly number[] = [0];

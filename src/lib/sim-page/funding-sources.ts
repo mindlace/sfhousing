@@ -236,6 +236,110 @@ export const PLAYER_START_PROVENANCE: Provenance = customStart(
   'the measure starts when its policy starts.'
 );
 
+const READ_BAHFA = 'read 2026-11-29 at the saved copy';
+const BAHFA_BOND_REPORT = {
+  label:
+    'Bay Area Housing Finance Authority, "2024 Bay Area Affordable Housing Bond: Regional ' +
+    'Funding for Local Solutions", June 2024',
+  url: 'https://mtc.ca.gov/sites/default/files/documents/2024-07/BAHFA_Bond_Report.pdf'
+};
+const BAHFA_MEASURE_TEXT = {
+  label:
+    'Bay Area Housing Finance Authority, Resolution No. 34 Attachment A, Ballot Measure, ' +
+    '18 June 2024',
+  url: 'https://mtc.ca.gov/sites/default/files/documents/2024-07/2024_Housing_Bond_Language_6-18-2024.pdf'
+};
+const BAHFA_TECHNICAL_FAQ = {
+  label:
+    'Bay Area Housing Finance Authority, Technical Frequently Asked Questions - for Housing ' +
+    'Professional and Jurisdictions, May 2024',
+  url: 'https://mtc.ca.gov/sites/default/files/documents/2024-05/Technical_FAQ_Update_05-2024.pdf'
+};
+const BAHFA_TAX_RATE_STATEMENT = {
+  label:
+    'Bay Area Housing Finance Authority, Resolution No. 34 Attachment B, Tax Rate Statement, ' +
+    '26 June 2024',
+  url: 'https://mtc.ca.gov/sites/default/files/meetings/attachments/6036/7c_Resolution_0034_Attachment_B_Tax_Rate_Statement.pdf'
+};
+const BAHFA_EXPENDITURE_PLAN = {
+  label:
+    'Bay Area Housing Finance Authority, Resolution No. 0032 adopting the Regional Expenditure ' +
+    'Plan, 26 June 2024',
+  url: 'https://mtc.ca.gov/sites/default/files/documents/2024-07/BAHFA-Resolution-Number-0032.pdf'
+};
+const MTC_BOND_PAGE = {
+  label: 'Metropolitan Transportation Commission, "Bay Area Affordable Housing Bond"',
+  url: 'https://mtc.ca.gov/about-mtc/authorities/bay-area-housing-finance-authority/bay-area-affordable-housing-bond'
+};
+const BAHFA_STRATEGIC_PLANNING = {
+  label: 'Bay Area Housing Finance Authority, "BAHFA Strategic Planning", 12 March 2025',
+  url: 'https://mtc.ca.gov/sites/default/files/meetings/attachments/6250/07a_1_Summary_Sheet_BAHFA_Strategic_Planning_v3.pdf'
+};
+
+/** San Francisco's allotment of the regional authority's 2024 bond. */
+export const REGIONAL_BOND_ALLOTMENT: Sourced<Dollars> = {
+  value: 2_351_200_000,
+  provenance: {
+    tier: 1,
+    label: "San Francisco's allotment of the Bay Area's 2024 regional housing bond",
+    sources: [BAHFA_BOND_REPORT, MTC_BOND_PAGE, BAHFA_STRATEGIC_PLANNING],
+    method:
+      `Bond report, Appendix B, p. 22 (PDF p. 24; ${READ_BAHFA}): "Bond Proceeds Expected in ` +
+      'San Francisco", "Bond Amount $20 billon", "Total Allocation for San Francisco ' +
+      '$2,351,200,000"; p. 3: "$16 billion will return to the nine counties to fund the highest ' +
+      'local affordable housing priorities, in proportion to the amount each county contributes ' +
+      `to the Bond." The measure never went to the voters. MTC's page (${READ_BAHFA}): "On ` +
+      'August 14, 2024, the BAHFA Board voted to remove the bond from the ballot." The ' +
+      'authority\'s strategic planning sheet of 12 March 2025, p. 3: "staff believe that 2028 ' +
+      'is likely the best next opportunity to pursue a regional housing revenue measure." The ' +
+      "policy's premise is that a measure of the 2024 one's size and terms passes, its money " +
+      'shared as the bond report shares it; taken off the ballot on 14 August 2024, it is not law.'
+  }
+};
+
+/** The least part of San Francisco's allotment the measure puts to new homes: 52%. */
+export const REGIONAL_BOND_PRODUCTION: Sourced<Dollars> = {
+  value: 1_222_624_000,
+  provenance: {
+    tier: 2,
+    label: "The least part of San Francisco's allotment for new homes: 52%",
+    sources: [BAHFA_MEASURE_TEXT, BAHFA_TECHNICAL_FAQ],
+    method:
+      `Ballot measure, section IV, its page 2 of 3 (PDF p. 3; ${READ_BAHFA}): "Each county and ` +
+      'any city receiving a direct allocation of bond proceeds shall allocate a minimum of its ' +
+      'bond proceeds as follows: 52% to Production, 15% to Preservation, and 5% to Tenant ' +
+      `Protections, if allowed by state law." Technical FAQ, C.Q1, p. 4 (${READ_BAHFA}): "A ` +
+      'minimum of 52% of the distribution is allocated towards construction of new affordable ' +
+      'housing", and "the remaining 28% of unallocated funds, referred to as Flexible Funds". ' +
+      "52% of $2,351,200,000 is $1,222,624,000 (tier 2, the model's arithmetic on the " +
+      "measure's numbers): the least San Francisco would put to new homes. It is before the " +
+      "bond's costs of issuance and the county's administration, which the documents give no " +
+      'San Francisco figure for; the 28% left to the county could add to it.'
+  }
+};
+
+/** The share of the money in each of the bond's seven series, two years apart. */
+export const REGIONAL_BOND_SERIES: Sourced<number[]> = {
+  value: [0.15, 0.15, 0.14, 0.14, 0.14, 0.14, 0.14],
+  provenance: {
+    tier: 4,
+    label: 'Seven series two years apart: 15% in each of the first two, 14% in each of the rest',
+    sources: [BAHFA_TAX_RATE_STATEMENT, BAHFA_EXPENDITURE_PLAN],
+    method:
+      `The count is tier 1: Tax Rate Statement, p. 2 (${READ_BAHFA}), "BAHFA expects to issue ` +
+      'the bonds in seven series." and "The dates of sale and the amount of bonds sold at any ' +
+      'given time will be determined by BAHFA based on need for construction funds and other ' +
+      'factors." The first two\'s 30% is tier 2: Regional Expenditure Plan, Page 4 of 12 ' +
+      `(Resolution 0032 PDF p. 10; ${READ_BAHFA}), "describes spending for the first two of ` +
+      'the seven issuances, or 30% of total Regional Housing Revenue", the region\'s own part, ' +
+      "read as the county's. The other 70% is shared evenly over the five later series. The two " +
+      "years between series are tier 4, the model's own and a stated limit: the documents give " +
+      'no year and no size for any series. They put the seventh twelve years after the first, ' +
+      'inside the plan\'s (same page) "Full expenditure of all bond funds is anticipated to ' +
+      'occur over, approximately, a 15-year period."'
+  }
+};
+
 /** What `loanRate` says when no source gives a rate for a kind of money. */
 export const NO_LOAN_RATE =
   'No source gives the rate a public loan programme funded from this kind of money charges in ' +
@@ -368,6 +472,19 @@ const SF_BUDGET_TIMELINE = {
   url: 'https://www.sf.gov/step-by-step--budget-process-timeline'
 };
 
+const BAHFA_BUSINESS_PLAN = {
+  label: 'Bay Area Housing Finance Authority, Business Plan, Final Draft, January 2024',
+  url: 'https://www.mtc.ca.gov/sites/default/files/documents/2024-01/BAHFA%20Business%20Plan%20Final%20Draft%20Jan%202024.pdf'
+};
+const MULTCO_METRO_NOTICE = {
+  label: 'Multnomah County Elections, "Notice of Measure Election - Metro - Housing Bonds", 2018',
+  url: 'https://www.multco.us/elections/notice-measure-election-metro-housing-bonds'
+};
+const METRO_PAFR_2022 = {
+  label: 'Oregon Metro, Popular Annual Financial Report, fiscal year ended June 30, 2022',
+  url: 'https://www.oregonmetro.gov/sites/default/files/2025-11/popular-annual-financial-report-fy2021-22.pdf'
+};
+
 const SIX_MONTH_RULE =
   "The six months before a budget or an election can count are invented: the City's budget " +
   `timeline (sf.gov, ${READ}) says "Departments submit their proposed budgets by February 21" ` +
@@ -401,13 +518,17 @@ const CITY_YEAR =
   'shall commence on the first day of July of each year". The appropriation is the budget\'s, ' +
   'so the lag is 0 (tier 0, law).';
 
+const HOUSING_BOND_LAG_MONTHS = 11;
+const HOUSING_BOND_LAG_LABEL =
+  'Eleven months from election day to the first bond sale, the median of the 2015, 2019 ' +
+  "and 2024 housing bonds in the City's General Obligation Bonds Project Summary";
+
 /** By preset id. A preset with no entry starts at once. */
 export const EARLIEST: Record<string, EarliestStart> = {
   'housing-bond': earliest(
     'election',
-    11,
-    'Eleven months from election day to the first bond sale, the median of the 2015, 2019 ' +
-      "and 2024 housing bonds in the City's General Obligation Bonds Project Summary",
+    HOUSING_BOND_LAG_MONTHS,
+    HOUSING_BOND_LAG_LABEL,
     [GOB_SUMMARY],
     `GOB Project Summary, 30 September 2026 (${READ}): row [10] 2015 Affordable Housing Bonds, ` +
       'authorised 11/03/15, first series 2016F issued 11/1/16 (11 whole months); row [13] 2019 ' +
@@ -415,6 +536,31 @@ export const EARLIEST: Record<string, EarliestStart> = {
       'row [16] 2024 Affordable Housing Bonds, authorised 03/05/24, first series 2025D issued ' +
       '1/30/2025 (10). The median of 10, 11 and 16 is 11 (tier 2: arithmetic on tier 1 ' +
       'records, read as the lag of a future bond).'
+  ),
+  'regional-bond': earliest(
+    'election',
+    HOUSING_BOND_LAG_MONTHS,
+    `${HOUSING_BOND_LAG_LABEL}, the housing bond's lag`,
+    [GOB_SUMMARY, MULTCO_METRO_NOTICE, METRO_PAFR_2022, BAHFA_BUSINESS_PLAN],
+    "The housing bond's lag and record: from the vote to the first bonds sold, the day the " +
+      "money can reach the City's accounts, the median of 10, 11 and 16 months for the City's " +
+      '2015, 2019 and 2024 housing bonds in the GOB Project Summary (as the housing-bond ' +
+      "entry). No regional housing bond has been voted or sold in California. The City's are " +
+      'California bonds for the same recipient, three of them, sold in series as projects need ' +
+      'the money, and the authority says it will sell its own "based on need for construction ' +
+      'funds" (Tax Rate Statement, p. 2). The 2018 State bond\'s thirteen months are not this ' +
+      "lag: they run to a State programme's first awards to projects, while here the City's " +
+      "commitments follow the money in the model's own steps. Two checks, quoted and not used. " +
+      `Oregon Metro's 2018 bond: Multnomah County Elections' notice (${READ_BAHFA}) says "the ` +
+      'Metro Council has referred the following measure to voters in the Metro District, at ' +
+      'the Nov. 6, 2018, General Election", "Measure authorizes $652.8 million in general ' +
+      `obligation bonds"; Metro's annual financial report for 2021-22, PDF p. 15 (${READ_BAHFA}), ` +
+      'lists "Affordable Housing 2019 Series 652,800,000 5/15/2019", the whole bond sold at ' +
+      'once under Oregon law: 6 whole calendar months from 2018-11-06 to 2019-05-15. The ' +
+      `authority's Business Plan, January 2024, section 1.3 (PDF p. 7; ${READ_BAHFA}): "Should ` +
+      'a GO bond measure be approved by voters in 2024, funding likely would become available ' +
+      'to BAHFA and local jurisdictions as soon as 2025." (tier 2: the City\'s records read as ' +
+      'the lag of a regional bond.)'
   ),
   'general-revenue': earliest(
     'city-budget',

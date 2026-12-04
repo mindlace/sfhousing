@@ -54,12 +54,15 @@ describe('parseCalibration: affordable and rounds', () => {
     ] as any[];
     for (const input of inputs) {
       const parsed = parseCalibration(structuredClone(input)) as any;
-      expect('affordable' in parsed).toBe(false);
-      expect('rounds' in parsed).toBe(false);
+      expect('affordable' in parsed).toBe('affordable' in input);
+      expect('rounds' in parsed).toBe('rounds' in input);
       const without = structuredClone(input);
       delete without.affordable;
       delete without.rounds;
-      expect(parsed).toEqual(parseCalibration(without));
+      const { affordable, rounds, ...rest } = parsed;
+      void affordable;
+      void rounds;
+      expect(rest).toEqual(parseCalibration(without));
     }
   });
 
@@ -67,6 +70,13 @@ describe('parseCalibration: affordable and rounds', () => {
     const parsed = parseCalibration(withMoney());
     expect(parsed.affordable).toEqual(miniAffordableModel());
     expect(parsed.rounds).toEqual(miniRoundsModel());
+  });
+
+  it('accepts call.homes absent, and a list of whole homes ascending, ties kept', () => {
+    expect(parseCalibration(withMoney()).affordable!.call.homes).toBeUndefined();
+    const c = withMoney();
+    c.affordable.call.homes = [20, 60, 60, 120];
+    expect(parseCalibration(c).affordable!.call.homes).toEqual([20, 60, 60, 120]);
   });
 
   it('parses without affordableRoutes or roster', () => {
@@ -237,6 +247,14 @@ describe('parseCalibration: affordable and rounds', () => {
       'affordable.call.minHomes'
     ],
     ['call.minHomes 0', (c) => (c.affordable.call.minHomes = 0), 'affordable.call.minHomes'],
+    ['call.homes not a list', (c) => (c.affordable.call.homes = 60), 'affordable.call.homes'],
+    ['call.homes[1] 0', (c) => (c.affordable.call.homes = [20, 0]), 'affordable.call.homes[1]'],
+    ['call.homes[0] 2.5', (c) => (c.affordable.call.homes = [2.5, 20]), 'affordable.call.homes[0]'],
+    [
+      'call.homes descending',
+      (c) => (c.affordable.call.homes = [60, 20]),
+      'affordable.call.homes[1]'
+    ],
     ['own.homes[0] 2.5', (c) => (c.affordable.own.homes[0] = 2.5), 'affordable.own.homes[0]'],
     [
       'closingDays.days[0] -1',

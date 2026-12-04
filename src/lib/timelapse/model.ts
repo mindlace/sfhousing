@@ -1624,11 +1624,22 @@ function checkAffordable(v: unknown): void {
   checkValued(a.yearsToConstruction, `${path}.yearsToConstruction`, 'years', positive);
   const cp = `${path}.call`;
   const call = record(a.call, cp);
-  exactKeys(call, cp, ['minHomes', 'maxHomes', 'provenance']);
+  for (const k of ['minHomes', 'maxHomes', 'provenance']) {
+    if (call[k] === undefined) fail(`${cp}.${k}`, 'missing');
+  }
+  checkKeys(call, cp, ['minHomes', 'maxHomes', 'homes', 'provenance']);
   const minHomes = wholeAtLeast(call.minHomes, `${cp}.minHomes`, 1);
   const maxHomes = wholeAtLeast(call.maxHomes, `${cp}.maxHomes`, 1);
   if (minHomes > maxHomes) {
     fail(`${cp}.minHomes`, `expected at most maxHomes ${maxHomes}, got ${minHomes}`);
+  }
+  if (call.homes !== undefined) {
+    let prev = 0;
+    array(call.homes, `${cp}.homes`).forEach((h, i) => {
+      const homes = wholeAtLeast(h, `${cp}.homes[${i}]`, 1);
+      if (homes < prev) fail(`${cp}.homes[${i}]`, `expected ascending, ${homes} < ${prev}`);
+      prev = homes;
+    });
   }
   checkProvenance(call.provenance, `${cp}.provenance`);
   if (a.siteDraw !== null) checkValued(a.siteDraw, `${path}.siteDraw`, 'terms', checkTerms);

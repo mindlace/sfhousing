@@ -99,7 +99,9 @@ class FakeClient implements SessionClient {
 
 let client: FakeClient;
 let events: TimelineClientEvents;
-let undoTo: ReturnType<typeof vi.fn<(p: SimPolicy4, w: WorldSetting | undefined) => void>>;
+let undoTo: ReturnType<
+  typeof vi.fn<(p: SimPolicy4, w: WorldSetting | undefined, r: string | undefined) => void>
+>;
 let s: TimelineSession;
 
 const compile = (rev: number) => events.onCompiled!(compiledMsg(rev, STATICS, 0));
@@ -110,7 +112,7 @@ const crash = () => events.onCrash!(new Event('error'));
 const fillThroughPlayhead = (rev: number) => fill(rev, 0, LAST + 1);
 
 beforeEach(() => {
-  undoTo = vi.fn<(p: SimPolicy4, w: WorldSetting | undefined) => void>();
+  undoTo = vi.fn<(p: SimPolicy4, w: WorldSetting | undefined, r: string | undefined) => void>();
   const deps: SessionDeps = {
     manifest: MANIFEST,
     calibration: cal,
@@ -169,7 +171,7 @@ describe('TimelineSession and the world setting', () => {
   it('a new world goes out at once with the last pair; an edit until its refill', () => {
     opened();
     expect(s.setWorld(w1)).toBe(true);
-    expect(client.sets).toEqual([[doc1, {}, w1]]);
+    expect(client.sets).toEqual([[doc1, {}, w1, undefined]]);
     expect(s.pending).toBe(true);
     expect(s.acceptedWorld).toEqual(w1);
     refill(2, 0);
@@ -180,7 +182,7 @@ describe('TimelineSession and the world setting', () => {
     expect(client.sets).toHaveLength(1);
     // every later send carries it
     s.send(doc2, {});
-    expect(client.sets.at(-1)).toEqual([doc2, {}, w1]);
+    expect(client.sets.at(-1)).toEqual([doc2, {}, w1, undefined]);
   });
 
   it('with lots unresolved the world waits for the next send', () => {
@@ -189,7 +191,7 @@ describe('TimelineSession and the world setting', () => {
     expect(client.sets).toEqual([]);
     expect(s.pending).toBe(true);
     s.send(withPaint, lots);
-    expect(client.sets).toEqual([[withPaint, lots, w1]]);
+    expect(client.sets).toEqual([[withPaint, lots, w1, undefined]]);
   });
 
   it('a rejected world is undone to the last accepted pair', () => {
@@ -197,7 +199,7 @@ describe('TimelineSession and the world setting', () => {
     opened();
     s.setWorld(w1);
     error(2, 'bad-request');
-    expect(undoTo).toHaveBeenCalledWith(doc1, undefined);
+    expect(undoTo).toHaveBeenCalledWith(doc1, undefined, undefined);
     expect(s.acceptedWorld).toBeUndefined();
     expect(s.notices).toContainEqual({ id: 'not-applied' });
     // the page's undo brings the world back: nothing more goes out
@@ -232,7 +234,7 @@ describe('TimelineSession and the world setting', () => {
     refill(2, 0);
     error(2, 'timeline');
     s.retry({ id: 'error', text: 'Part of the simulation stopped.', retry: 'open' });
-    expect(client.opens.at(-1)).toEqual([MANIFEST, doc1, {}, w1]);
+    expect(client.opens.at(-1)).toEqual([MANIFEST, doc1, {}, w1, undefined]);
   });
 });
 
@@ -244,7 +246,7 @@ describe('TimelineSession and the world setting: pairs and re-opens', () => {
     expect(client.sets).toEqual([]);
     expect(s.pending).toBe(true);
     s.send(withPaint, lots);
-    expect(client.sets).toEqual([[withPaint, lots, w1]]);
+    expect(client.sets).toEqual([[withPaint, lots, w1, undefined]]);
   });
 
   it('a crash restart after an outlook change re-opens with the world in force', () => {

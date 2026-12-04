@@ -16,6 +16,7 @@ import type { Effect, Policy } from '$lib/timeline/policy4';
 import type { Day } from '$lib/timelapse/time';
 import { STAGE_ORDER } from '$lib/timelapse/types';
 import { createWorld } from '../index';
+import { moneyCtx, moneyRun, moneyTimeline } from '../money/test/system';
 import { compileTimeline } from '../policy/compile';
 import type { PolicyFrame, PolicyTimeline } from '../policy/frame';
 import { limitsOf } from '../policy/limits';
@@ -24,7 +25,6 @@ import { miniCompileCtx } from '../policy/test/compile-fixtures';
 import { miniDoc, span } from '../policy/test/fixtures';
 import { masterAt, scheduleAt } from '../read';
 import { staticsOf, type Statics } from '../statics';
-import { fundedMini, oneMoneyTimeline, runFunded } from '../funding/test/fixtures';
 import { fixtureInput } from '../test/cities.node';
 import { horizonMonth, runWorld } from '../test/run';
 import { frameOf, oneFrame } from '../test/timeline';
@@ -337,19 +337,17 @@ describe('cardAt: the lot-limits line from the frame', () => {
 });
 
 describe('cardAt: funded fields from a funded world', () => {
-  const input = fundedMini();
-  const statics = staticsOf(input);
-  const timeline = oneMoneyTimeline(input, input.finance!);
+  const ctx = moneyCtx();
+  const statics = staticsOf(ctx.input);
+  const timeline = moneyTimeline(miniDoc(), ctx);
   const frame = timeline.frameAt(1);
   const deps = depsOf(false);
-  const { world, events } = runFunded(statics, timeline, 1, horizonMonth(input.asOf));
+  const { world } = moneyRun(ctx, timeline, 1, ctx.windowMonths);
   const p = world.projects;
   const fundedRows: number[] = [];
   for (let r = 0; r < p.n; r++)
-    if (p.origin[r] !== ORIGIN_MASTER && p.funded[r] === 1) fundedRows.push(r);
+    if (p.origin[r] === ORIGIN_SIM && p.funded[r] === 1) fundedRows.push(r);
   const late = Number.MAX_SAFE_INTEGER;
-  // The funded rows the card shows at `late`: a partial award is not certain and may exit, and
-  // an exited project is no longer shown (rule 16 as amended makes such awards common).
   const shownRows = fundedRows.filter((r) => isVisible(scheduleAt(world, statics, r, late)!, late));
 
   function cardOf(row: number) {
@@ -359,8 +357,15 @@ describe('cardAt: funded fields from a funded world', () => {
 
   it('funding.programmes are programme ids', () => {
     expect(shownRows.length).toBeGreaterThan(0);
+    const ids = new Set(ctx.input.finance!.programmes.map((g) => g.id));
     for (const r of shownRows) {
-      const want = p.programmes[r] === '' ? [] : p.programmes[r].split(',');
+      // The row's last entry in World.steps on or before the card's day.
+      let last = '';
+      for (let i = 0; i < world.steps.n; i++)
+        if (world.steps.row[i] === r) last = world.steps.programmes[i];
+      const want = last === '' ? [] : last.split(',');
+      expect(want.length).toBeGreaterThan(0);
+      for (const id of want) expect(ids.has(id)).toBe(true);
       expect(cardOf(r).funding?.programmes).toEqual(want);
     }
   });
@@ -371,34 +376,5 @@ describe('cardAt: funded fields from a funded world', () => {
     for (const r of rows) expect(cardOf(r).kind).toBe('affordable');
     for (const r of shownRows.filter((x) => p.kind[x] === 0))
       expect(cardOf(r).kind).toBeUndefined();
-  });
-
-  it('funding.displaced is 0 before the displaced event and the shadow’s homes from its day', () => {
-    // Rule 15: the schedule's field on `day`, which the card reads its project from.
-    const shown = (row: number, day: Day) => {
-      const s = scheduleAt(world, statics, row, day);
-      // not shown: the project exited (a partial award is not certain) before `day`
-      if (s === null || !isVisible(s, day)) return null;
-      const card = cardAt(world, statics, frame, deps, s.parcelIds[0], day, s.projectId);
-      expect(card.summary.project?.projectId).toBe(s.projectId);
-      return s.funding!.displaced;
-    };
-    let checked = 0;
-    for (const e of events) {
-      if (e.kind !== 'displaced') continue;
-      expect(e.units).toBeGreaterThan(0);
-      // Each funded row has at most one shadow, so one 'displaced' event.
-      expect(events.filter((x) => x.kind === 'displaced' && x.row === e.row)).toHaveLength(1);
-      const atEvent = shown(e.row, e.day);
-      if (atEvent === null) continue;
-      expect(atEvent).toBe(e.units);
-      const atLate = shown(e.row, late);
-      if (atLate !== null) expect(atLate).toBe(e.units);
-      const before = shown(e.row, e.day - 1);
-      if (before === null) continue; // the row began on the event's day
-      expect(before).toBe(0);
-      checked++;
-    }
-    expect(checked).toBeGreaterThan(0);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { storiesFromFt } from '../../../../pipeline/lib/heights';
+import { REGIONAL_BOND_ALLOTMENT } from '$lib/sim-page/funding-sources';
 import type { Selector, Policy } from '$lib/timeline/policy4';
 import {
   bandsText,
@@ -32,7 +33,7 @@ describe('the round catalogue', () => {
       ['benchmark-permits', 2],
       ['general-revenue', 2],
       ['transit-bus', 3],
-      ['revolving-fund', 3],
+      ['regional-bond', 3],
       ['federal-support', 3],
       ['no-discretionary', 4],
       ['public-bank', 4],
@@ -54,7 +55,7 @@ describe('the round catalogue', () => {
       round: 4,
       kind: 'money',
       label: 'Second state housing bond',
-      line: 'A second state bond the size of Proposition 1 (2026).',
+      line: 'A second state bond the size of Proposition 1 (2026); wins more rounds.',
       preset: 'state-bond-next',
       source: {
         text: 'Proposition 1 (2026), Text of Proposed Laws, Official Voter Information Guide',
@@ -64,7 +65,7 @@ describe('the round catalogue', () => {
   });
 
   it('state-double is retired: a known key with its entry, in no offer', () => {
-    expect(RETIRED.map((e) => e.key)).toEqual(['state-double']);
+    expect(RETIRED.map((e) => e.key)).toEqual(['state-double', 'revolving-fund']);
     expect(KNOWN).toEqual([...CATALOGUE, ...RETIRED]);
     expect(entryOf('state-double')).toMatchObject({
       round: 4,
@@ -78,6 +79,38 @@ describe('the round catalogue', () => {
     for (const r of [1, 2, 3, 4])
       expect(roundEntries(r).map((e) => e.key)).not.toContain('state-double');
     expect(keyOf(pol('x', { tag: 'baseline' }, 'state-double'))).toBe('state-double');
+  });
+
+  it('revolving-fund is retired: a known key in no offer', () => {
+    expect(RETIRED.map((e) => e.key)).toEqual(['state-double', 'revolving-fund']);
+    expect(entryOf('revolving-fund')).toMatchObject({ round: 3, kind: 'money' });
+    expect(isPolicyKey('revolving-fund')).toBe(true);
+    expect(POLICY_KEYS).not.toContain('revolving-fund');
+    for (const r of [1, 2, 3, 4])
+      expect(roundEntries(r).map((e) => e.key)).not.toContain('revolving-fund');
+  });
+
+  it('round 3 offers the regional bond', () => {
+    expect(roundEntries(3).map((e) => e.key)).toEqual([
+      'transit-bus',
+      'regional-bond',
+      'federal-support'
+    ]);
+    expect(entryOf('regional-bond')).toMatchObject({
+      round: 3,
+      kind: 'money',
+      label: 'Regional housing bond',
+      preset: 'regional-bond'
+    });
+    expect(entryOf('regional-bond')!.source!.href).toBe(
+      REGIONAL_BOND_ALLOTMENT.provenance.sources[0].url
+    );
+  });
+
+  it('State and federal money reads as rounds won', () => {
+    expect(entryOf('federal-support')!.line).toMatch(/wins more rounds/);
+    expect(entryOf('state-bond-next')!.line).toMatch(/wins more rounds/);
+    for (const e of CATALOGUE) expect(e.line).not.toMatch(/pool/);
   });
 
   it('fixed transit values: SB 79 Tier 1, Tier 2, and the bus rule', () => {
@@ -116,7 +149,7 @@ describe('the round catalogue', () => {
       ['housing-bond', 'housing-bond'],
       ['benchmark-permits', 'benchmarkPermits'],
       ['general-revenue', 'general-revenue'],
-      ['revolving-fund', 'revolving-fund'],
+      ['regional-bond', 'regional-bond'],
       ['federal-support', 'federal-support'],
       ['no-discretionary', 'noDiscretionary'],
       ['public-bank', 'public-bank'],

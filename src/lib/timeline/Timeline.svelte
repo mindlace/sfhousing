@@ -84,6 +84,8 @@
     paneId?: string;
     /** What the Outlook row shows: the outlook in play. */
     outlook: OutlookView;
+    /** The Outlook row's text, with the round setting; absent: the outlook's label. */
+    outlookText?: string;
   }
 
   let {
@@ -109,7 +111,8 @@
     pinned = true,
     limits = OPEN_LIMITS,
     paneId = undefined,
-    outlook
+    outlook,
+    outlookText = undefined
   }: Props = $props();
 
   const lockedIn = (kind: PolicyKind) => (p: Policy) => !within(kind, p, limits);
@@ -290,7 +293,7 @@
       <div class="contents" data-testid="tl-outlook">
         <FixedRow
           label={OUTLOOK_LABEL}
-          text={outlook.label}
+          text={outlookText ?? outlook.label}
           color="world"
           spanRef={outlookRef()}
           selected={outlookSelected}

@@ -131,9 +131,9 @@ export function lotShift(
   return p === null ? 0 : shiftOf(p, deltaSpaces, cost, slope);
 }
 
-/** The frame's slope: its money's when it has money, else the calibration's; 0 with neither. */
+/** The frame's slope: the calibration's; 0 with none. */
 export function slopeOf(frame: PolicyFrame): number {
-  return frame.finance?.slope ?? frame.calibration.market?.slope.perCostShare ?? 0;
+  return frame.calibration.market?.slope.perCostShare ?? 0;
 }
 
 /** `delta` in whole steps: `round((spaces - base) / SPACES_STEP)`. */
@@ -481,12 +481,6 @@ function buildView(
     frameAt,
     changes,
     touched,
-    parkingOnly(k) {
-      changes();
-      if (baseSet.has(k)) return false;
-      const si = stateAt(k);
-      return si >= 0 && states[si].month === k;
-    },
     readyThrough: () => base.readyThrough()
   };
   retained.set(view, () => {
