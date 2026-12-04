@@ -352,7 +352,7 @@ interface StateCap {
  * programmes and its paying pool's on offer (the bundle its ask is priced over) and
  * `capOn(programme, day)`. A programme whose `payer` is -1 is not on offer and is left out; a frame
  * with no `payer` has none on offer. The unit keeps no rule of its own for who pays (E6 does).
- * Null when no building can be shut out: no such programme is on offer, or one of them has no cap.
+ * Null when no building can be kept out: no such programme is on offer, or one of them has no cap.
  *
  * Tier 4, the model's own (city-money spec, "The site call", the caps; `payer` is E6's).
  */
@@ -368,7 +368,7 @@ function stateCaps(ctx: StepCtx, fin: FinanceFrame, day: Day): StateCap[] | null
     const pays = payer[own];
     if (pays < 0) continue;
     const cap = capOn(prog, day);
-    // A programme with no cap shuts nothing out.
+    // A programme with no cap keeps nothing out.
     if (cap === null) return null;
     const set = [...new Set([...closingOf(fin), ...offeredOf(fin, pays)])].sort((a, b) => a - b);
     out.push({ pays, set, cap });
@@ -377,14 +377,14 @@ function stateCaps(ctx: StepCtx, fin: FinanceFrame, day: Day): StateCap[] | null
 }
 
 /**
- * Whether `building` on `lot` is shut out: for every State housing programme of `caps`, its ask is
+ * Whether `building` on `lot` is over every cap: for every State housing programme of `caps`, its ask is
  * over its cap. The ask is what a row of that building holding nothing would hold against the cap:
  * of the building priced over the programme's bundle (`priceBuilding`), the paying pool's parts,
  * a grant's `granted`, a loan's `lent`, a guarantee's `reserve`, summed. False with `caps` null.
  *
  * Tier 4, the model's own (city-money spec, "The site call", the caps; the ask is E3's).
  */
-function shutOut(
+function overEveryCap(
   ctx: StepCtx,
   fin: FinanceFrame,
   caps: StateCap[] | null,
@@ -440,8 +440,8 @@ function keyOrder(ctx: StepCtx, lots: number[], weights: number[]): number[] {
  * order not yet taken that can hold them: its `affordableBuilding` has at least those homes, and
  * `affordableUpTo` for them gives at least `call.minHomes`, the site's building. With no
  * `call.homes` the call reads nothing from the City's stream and a draw takes the first lot not
- * yet taken, with its own building. Either way a lot whose building is shut out by the State caps
- * (`stateCaps`, `shutOut`) is passed over. Homes no lot can hold buy nothing and the call draws
+ * yet taken, with its own building. Either way a lot whose building is over every one of the State caps
+ * (`stateCaps`, `overEveryCap`) is passed over. Homes no lot can hold buy nothing and the call draws
  * again; with no `call.homes` no lot left ends the call.
  *
  * A site drawn costs its acquisition and its predevelopment loan (`projectDollars` of each per
@@ -517,7 +517,7 @@ export function holdSiteCall(ctx: StepCtx): void {
         if (taken[i] === 1 || buildings[i].units < want) continue;
         const fit = affordableUpTo(ctx, lots[i], want);
         if (fit === null || fit.units < minHomes) continue;
-        if (shutOut(ctx, fin, caps, lots[i], fit)) continue;
+        if (overEveryCap(ctx, fin, caps, lots[i], fit)) continue;
         pick = i;
         building = fit;
         break;
@@ -527,7 +527,7 @@ export function holdSiteCall(ctx: StepCtx): void {
     } else {
       for (; cursor < order.length; cursor++) {
         const i = order[cursor];
-        if (taken[i] === 1 || shutOut(ctx, fin, caps, lots[i], buildings[i])) continue;
+        if (taken[i] === 1 || overEveryCap(ctx, fin, caps, lots[i], buildings[i])) continue;
         pick = i;
         building = buildings[i];
         break;
