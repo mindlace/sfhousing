@@ -3,7 +3,7 @@
 // #sec-files-new): the page rendered through SimRoute under a provided GameStore, the store and
 // the page's autosave on one memory storage. The real SimPage and TimelineMode run over a fake
 // timeline worker; SimMap is a stub.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { tick } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { cdp, page, userEvent } from 'vitest/browser';
@@ -11,7 +11,8 @@ import type { AfterNavigate } from '@sveltejs/kit';
 import axe from 'axe-core';
 import '../../routes/layout.css';
 import { parseManifest } from '$lib/data/manifest';
-import { fixtureCalibration } from '$lib/fzp/fixtures/calibration';
+import { fixtureCalibration, fixtureCalibrationWithoutMarket } from '$lib/fzp/fixtures/calibration';
+import { formatShortMonthYear } from '$lib/fzp/format';
 import { callsOf, stub } from '$lib/fzp/test/sim-map-stub';
 import { dayFromUtc, utcParts } from '$lib/fzp/time';
 import { LIMITS_LAYER_ID } from '$lib/map/height/limits-layer';
@@ -531,7 +532,7 @@ describe('SimRoute in a game: the tool', () => {
   });
 });
 
-// ---- taking a win: the gift, the explainers, the offered policies ----
+// ---- taking a win: the gift, the reward cards landing, the offered policies ----
 
 describe('SimRoute in a game: taking a win', () => {
   /** The goal month's index in LONG, and the amount the fake worker's rows reach there. */
@@ -541,8 +542,32 @@ describe('SimRoute in a game: taking a win', () => {
   const M = LONG.months;
   const slider = () => page.getByRole('slider', { name: 'Date in the simulation' });
   const gift = () => page.getByTestId('goal-gift');
-  const dialog = () => page.getByTestId('gift-dialog');
-  const accept = () => page.getByTestId('gift-accept');
+  const dialog = () => page.getByTestId('reward-dialog');
+  const accept = () => page.getByTestId('reward-accept');
+  const timelineEl = () => page.getByTestId('tl-timeline');
+  const goalHeadline = () => page.getByTestId('goal-headline');
+  const rulerFlag = () => page.getByTestId('tl-goal-flag');
+  const status = () => page.getByRole('status').filter({ hasText: /new polic/ });
+  const LABEL: Record<string, string> = {
+    'transit-rail': 'Taller near BART and Caltrain',
+    'sb423-clock': 'SB 423 clock',
+    'housing-bond': 'Housing bond'
+  };
+  const row = (id: string) =>
+    document.querySelector(`[data-testid=tl-policy][data-policy-id="${id}"]`)!;
+  const newButton = (id: string) =>
+    page.getByTestId('tl-policy').filter({ hasText: LABEL[id] }).getByTestId('tl-policy-new');
+  const media = (value: 'reduce' | 'no-preference') =>
+    cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value }]
+    });
+
+  beforeEach(async () => {
+    await media('reduce');
+  });
+  afterEach(async () => {
+    await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+  });
   const policies = (doc: SimPolicy4): Policy[] => [
     ...doc.kinds.zoning,
     ...doc.kinds.permitting,
@@ -556,8 +581,8 @@ describe('SimRoute in a game: taking a win', () => {
   }
 
   /** Mounted, opened, compiled and filled through the whole window at rev 1. */
-  async function openedLong(game: GameStore, mem: Storage) {
-    const r = mount(game, mem, fcal);
+  async function openedLong(game: GameStore, mem: Storage, siteHeader = false) {
+    const r = mount(game, mem, fcal, siteHeader);
     await expect.poll(() => w()?.lastOf('openTimeline')).toBeTruthy();
     w().emit(compiledMsg(1, LONG));
     w().emit(filledMsg(1, 0, WINDOW_MONTHS + 1, {}));
@@ -596,9 +621,22 @@ describe('SimRoute in a game: taking a win', () => {
     await expect.element(gift()).toBeVisible();
   }
 
-  async function acceptAll(n: number) {
-    for (let i = 0; i < n; i++) await accept().click();
-    await expect.poll(() => document.querySelector('[data-testid=gift-dialog]')).toBeNull();
+  /** Presses the gift and Accept (reduced motion): the reveal settles and the dialog is gone. */
+  async function takeGift() {
+    await gift().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    await accept().click();
+    await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
+    await expect.element(dialog()).not.toBeInTheDocument();
+  }
+
+  /** Opens each closed kind by its toggle (from md). */
+  async function openToggles() {
+    for (const kind of ['zoning', 'permitting', 'money'] as const) {
+      const t = document.querySelector<HTMLElement>(`[data-testid=tl-kind-${kind}] button.toggle`);
+      if (t?.getAttribute('aria-expanded') === 'false') t.click();
+    }
+    await tick();
   }
 
   /** Opens the three kinds so every policy row shows. */
@@ -626,7 +664,7 @@ describe('SimRoute in a game: taking a win', () => {
     expect(game.state.round).toBe(1);
     expect(game.state.target).toBe(M[K]);
     expect(game.state.wins).toHaveLength(1);
-    await expect.element(dialog()).toBeVisible();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
     const doc = debug().policy;
     expect(policies(doc).map((p) => [p.label, p.on])).toEqual([
       ['Taller near BART and Caltrain', false],
@@ -635,32 +673,415 @@ describe('SimRoute in a game: taking a win', () => {
     ]);
     // The autosave was flushed: the policy record holds them too.
     await expect.poll(() => policies(storedPolicy(mem)).length).toBe(3);
+    await accept().click();
     await expect.element(gift()).not.toBeInTheDocument();
   });
 
-  it('the explainers: one per policy, three Accepts close it, focus on the goal, each fixed', async () => {
+  it('the gift takes the win before the dialog; the rows exist but are withheld', async () => {
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedLong(game, mem, true);
+    await openToggles();
+    await seeWin();
+    const flagBefore = rulerFlag().element().textContent;
+    const roundLabel = page.getByTestId('round-label');
+    await expect.element(roundLabel).toHaveTextContent('Current law');
+    await gift().click();
+    await expect.poll(() => game.state.round).toBe(1);
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    for (const id of ['transit-rail', 'sb423-clock', 'housing-bond'])
+      expect(row(id).getAttribute('data-withheld')).not.toBeNull();
+    expect(goalHeadline().element().getAttribute('data-state')).toBe('win');
+    // The target before the win, and the round, unchanged.
+    expect(rulerFlag().element().textContent).toBe(flagBefore);
+    expect(roundLabel.element().textContent).toBe('Current law');
+    // The gift stays drawn, disabled, until the settle.
+    expect((gift().element() as HTMLButtonElement).disabled).toBe(true);
+    await accept().click();
+    await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
+    await expect.element(roundLabel).toHaveTextContent('Round 1');
+    await expect.element(gift()).not.toBeInTheDocument();
+  });
+
+  it('Accept (reduced): every kind with a row opens from md, the last new row shows, focus on it', async () => {
+    // Short, so the rows box scrolls and the first new row and the last cannot both show.
+    await page.viewport(1280, 480);
+    // Focus scrolls what it lands on into view: stop that, so the scroll under test is the reveal's.
+    const focus = HTMLElement.prototype.focus;
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      focus.call(this, { preventScroll: true });
+    });
+    onTestFinished(() => spy.mockRestore());
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedLong(game, mem);
+    await seeWin();
+    await takeGift();
+    await expect.element(newButton('housing-bond')).toHaveFocus();
+    for (const kind of ['zoning', 'permitting', 'money'])
+      expect(
+        document
+          .querySelector(`[data-testid=tl-kind-${kind}] button.toggle`)
+          ?.getAttribute('aria-expanded')
+      ).toBe('true');
+    expect(document.querySelectorAll('[data-withheld]')).toHaveLength(0);
+    // The last landed row is in the rows box's visible rect: focus on its New did not scroll it away.
+    const box = page.getByTestId('tl-rows').element().getBoundingClientRect();
+    const last = newButton('housing-bond').element().getBoundingClientRect();
+    expect(last.top).toBeGreaterThanOrEqual(box.top);
+    expect(last.bottom).toBeLessThanOrEqual(box.bottom);
+    await expect.element(goalHeadline()).toHaveAttribute('data-state', 'pending');
+    await expect.element(rulerFlag()).toHaveTextContent(`Target ${formatShortMonthYear(M[K])}`);
+    await expect
+      .element(status())
+      .toHaveTextContent('3 new policies in the timeline, switched off.');
+  });
+
+  it('from md the cards and Accept sit above the dock', async () => {
+    await page.viewport(1280, 800);
     const mem = new MemoryStorage();
     const game = seed(mem, 0);
     await openedLong(game, mem);
     await seeWin();
     await gift().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    await expect.element(accept()).toHaveFocus();
+    expect(dialog().element().querySelectorAll('article')).toHaveLength(3);
+    const dockTop = page.getByTestId('tl-dock').element().getBoundingClientRect().top;
+    const bottomOf = (el: Element) => el.getBoundingClientRect().bottom;
+    expect(bottomOf(page.getByTestId('reward-cards').element())).toBeLessThanOrEqual(dockTop);
+    expect(bottomOf(accept().element())).toBeLessThanOrEqual(dockTop);
+  });
+
+  it('below md (reduced): the kind lines are scrolled to, each says 1 new, focus on Zoning', async () => {
+    await page.viewport(375, 812);
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedLong(game, mem);
+    await seeWin();
+    const box = page.getByTestId('tl-mode').element() as HTMLElement;
+    box.scrollTop = 0;
+    await takeGift();
     await expect
-      .element(page.getByRole('heading', { name: 'Taller near BART and Caltrain' }))
-      .toBeVisible();
-    await expect.element(page.getByTestId('gift-step')).toHaveTextContent('1 of 3');
-    await expect.element(accept()).toHaveTextContent('Accept');
+      .element(page.getByTestId('tl-kind-zoning').getByRole('button', { name: /^Zoning/ }))
+      .toHaveFocus();
+    const counts = [...document.querySelectorAll('[data-testid=tl-new-count]')];
+    expect(counts.map((c) => c.textContent?.trim())).toEqual(['1 new', '1 new', '1 new']);
+    // The host's mode box is the scroller below md: the rows box goes to its top, or as near as
+    // the box can scroll (its end).
+    const mode = page.getByTestId('tl-mode').element() as HTMLElement;
+    const rowsTop = page.getByTestId('tl-rows').element().getBoundingClientRect().top;
+    const atTop = rowsTop <= mode.getBoundingClientRect().top + 1;
+    const atEnd = mode.scrollTop + mode.clientHeight >= mode.scrollHeight - 1;
+    expect(mode.scrollTop).toBeGreaterThan(0);
+    expect(atTop || atEnd).toBe(true);
+  });
+
+  it('below md (reduced): every kind that gained a row shows it when its sheet opens', async () => {
+    await page.viewport(375, 812);
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedLong(game, mem);
+    await seeWin();
+    await takeGift();
+    await expect
+      .element(page.getByTestId('tl-kind-zoning').getByRole('button', { name: /^Zoning/ }))
+      .toHaveFocus();
+    const scrolled: Element[] = [];
+    const realScroll = Element.prototype.scrollIntoView;
+    const spy = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (
+      this: Element,
+      arg
+    ) {
+      scrolled.push(this);
+      realScroll.call(this, arg);
+    });
+    onTestFinished(() => spy.mockRestore());
+    // Not only the first kind's: the second and third kinds' sheets show their new rows too.
+    for (const [kind, id, name] of [
+      ['permitting', 'sb423-clock', /^Permitting/],
+      ['money', 'housing-bond', /^Public money/]
+    ] as const) {
+      scrolled.length = 0;
+      await page.getByTestId(`tl-kind-${kind}`).getByRole('button', { name }).click();
+      await expect
+        .poll(() =>
+          scrolled.some((el) => el.closest(`[role=dialog] [data-policy-id="${id}"]`) !== null)
+        )
+        .toBe(true);
+      await userEvent.keyboard('{Escape}');
+    }
+  });
+
+  it('the Every policy card has no row: focus goes to the goal, nothing announced', async () => {
+    const mem = new MemoryStorage();
+    const game = seed(mem, 4, { target: M[K + 6] });
+    await openedLong(game, mem);
+    await seeWin();
+    await gift().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    await expect.element(page.getByRole('heading', { name: 'Every policy' })).toBeVisible();
     await accept().click();
-    await expect.element(page.getByRole('heading', { name: 'SB 423 clock' })).toBeVisible();
-    await accept().click();
-    await expect.element(page.getByRole('heading', { name: 'Housing bond' })).toBeVisible();
-    await expect.element(page.getByTestId('gift-step')).toHaveTextContent('3 of 3');
-    await accept().click();
-    await expect.poll(() => document.querySelector('[data-testid=gift-dialog]')).toBeNull();
+    await expect.element(dialog()).not.toBeInTheDocument();
     await expect.element(page.getByTestId('goal-headline-button')).toHaveFocus();
+    expect(game.state.finished).toBe(true);
+    expect(status().elements()).toHaveLength(0);
+  });
+
+  /** Round 0's game open on a calibration with no public money: two cards get a row. */
+  async function openedWithoutMoney(game: GameStore, mem: Storage): Promise<void> {
+    const noMoney = structuredClone(fixtureCalibrationWithoutMarket());
+    delete noMoney.baselineFunding;
+    mount(game, mem, noMoney);
+    await expect.poll(() => w()?.lastOf('openTimeline')).toBeTruthy();
+    w().emit(compiledMsg(1, LONG));
+    w().emit(filledMsg(1, 0, WINDOW_MONTHS + 1, {}));
+    await expect.poll(() => debug().filledThrough).toBe(WINDOW_MONTHS);
+    await inTool();
+  }
+
+  it('no money data: the bond card has no row; focus and the count follow the landed rows', async () => {
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedWithoutMoney(game, mem);
+    await seeWin();
+    await gift().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    expect(dialog().element().querySelectorAll('article')).toHaveLength(3);
+    await accept().click();
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await expect.element(newButton('sb423-clock')).toHaveFocus();
+    await expect
+      .element(status())
+      .toHaveTextContent('2 new policies in the timeline, switched off.');
+    expect(document.querySelector('[data-testid=tl-kind-money]')).toBeNull();
+  });
+
+  it('a kind sheet open below md closes before the dialog opens', async () => {
+    await page.viewport(375, 812);
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedLong(game, mem);
+    await seeWin();
+    await page
+      .getByTestId('tl-kind-zoning')
+      .getByRole('button', { name: /^Zoning/ })
+      .click();
+    await expect.poll(() => document.querySelector('[role=dialog][aria-modal]')).not.toBeNull();
+    (gift().element() as HTMLElement).click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    expect(document.querySelector('[role=dialog][aria-modal]')).toBeNull();
+    expect(page.getByTestId('tl-rows').element().hasAttribute('inert')).toBe(false);
+  });
+
+  it('the detail sheet open below md (a New pane) closes before the dialog opens', async () => {
+    await page.viewport(375, 812);
+    const mem = new MemoryStorage();
+    store(mem, offerThrough(EMPTY, 1, fcal));
+    const game = seed(mem, 1, { target: M[K + 6] });
+    await openedLong(game, mem);
+    await seeWin();
+    await page
+      .getByTestId('tl-kind-zoning')
+      .getByRole('button', { name: /^Zoning/ })
+      .click();
+    await page.getByRole('dialog').getByTestId('tl-policy-new').first().click();
+    await expect.element(page.getByTestId('policy-details')).toBeVisible();
+    (gift().element() as HTMLElement).click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    expect(document.querySelector('[data-testid=tl-inspector]')).toBeNull();
+  });
+
+  it('a remount mid-sequence shows the settled state', async () => {
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    const first = await openedLong(game, mem);
+    await seeWin();
+    await gift().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    first.unmount();
+    workers.length = 0;
+    await openedLong(game, mem);
+    expect(document.querySelector('[data-testid=reward-dialog]')).toBeNull();
+    await openKinds();
+    expect(document.querySelectorAll('[data-withheld]')).toHaveLength(0);
+    expect(countOf('tl-policy-new')).toBe(3);
+    expect(timelineEl().element().hasAttribute('data-phase')).toBe(false);
+  });
+
+  it('full motion: Accept lands each card, then settles with focus on the last New', async () => {
+    await media('no-preference');
+    // Two landings, not three (no public money): the three-card run is RewardDialog's own spec's.
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedWithoutMoney(game, mem);
+    await seeWin();
+    await gift().click();
+    // The opening is the dialog's own spec's; a press skips it to Accept, and the landing runs
+    // in full.
+    await expect.poll(() => (dialog().element() as HTMLDialogElement).open).toBe(true);
+    dialog()
+      .element()
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    await accept().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'land');
+    await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await expect.element(newButton('sb423-clock')).toHaveFocus();
+    for (const id of ['transit-rail', 'sb423-clock'])
+      expect(row(id).hasAttribute('data-withheld')).toBe(false);
+    await expect.element(goalHeadline()).toHaveAttribute('data-state', 'pending');
+  });
+
+  it('a press mid-flash settles at once: the flash is finished, not waited out', async () => {
+    await media('no-preference');
+    await page.viewport(1280, 800);
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedWithoutMoney(game, mem);
+    await seeWin();
+    await gift().click();
+    await expect.poll(() => (dialog().element() as HTMLDialogElement).open).toBe(true);
+    dialog()
+      .element()
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    // Which animations a skip finishes: a flash waited out to its end is never finished.
+    const finished = new Set<Animation>();
+    const realFinish = Animation.prototype.finish;
+    const finish = vi.spyOn(Animation.prototype, 'finish').mockImplementation(function (
+      this: Animation
+    ) {
+      finished.add(this);
+      realFinish.call(this);
+    });
+    onTestFinished(() => finish.mockRestore());
+    await accept().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'land');
+    const flashes = () =>
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.playState === 'running' &&
+            a.effect instanceof KeyframeEffect &&
+            a.effect.target instanceof Element &&
+            a.effect.target.closest('[data-testid=tl-policy]') !== null &&
+            a.effect.getKeyframes().some((k) => 'backgroundColor' in k)
+        );
+    await expect.poll(() => flashes().length).toBeGreaterThan(0);
+    const flashing = flashes();
+    dialog()
+      .element()
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
+    for (const a of flashing) expect(finished.has(a)).toBe(true);
+    await expect.element(dialog()).not.toBeInTheDocument();
+    expect(document.querySelectorAll('[data-withheld]')).toHaveLength(0);
+  });
+
+  it('reduced motion switched on after the gift: the landing flashes no row', async () => {
+    await media('no-preference');
+    await page.viewport(1280, 800);
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedWithoutMoney(game, mem);
+    await seeWin();
+    await gift().click();
+    await expect.poll(() => (dialog().element() as HTMLDialogElement).open).toBe(true);
+    dialog()
+      .element()
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    await media('reduce');
+    const flashed: Element[] = [];
+    const realAnimate = Element.prototype.animate;
+    const animate = vi.spyOn(Element.prototype, 'animate').mockImplementation(function (
+      this: Element,
+      keyframes,
+      options
+    ) {
+      if (Array.isArray(keyframes) && keyframes.some((k) => 'backgroundColor' in k))
+        flashed.push(this);
+      return realAnimate.call(this, keyframes, options);
+    });
+    onTestFinished(() => animate.mockRestore());
+    await accept().click();
+    await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
+    await expect.element(dialog()).not.toBeInTheDocument();
+    expect(flashed).toHaveLength(0);
+    for (const id of ['transit-rail', 'sb423-clock'])
+      expect(row(id).hasAttribute('data-withheld')).toBe(false);
+  });
+
+  it('the width crossing md mid-landing settles for the new width', async () => {
+    await media('no-preference');
+    await page.viewport(1280, 800);
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedWithoutMoney(game, mem);
+    await seeWin();
+    await gift().click();
+    await expect.poll(() => (dialog().element() as HTMLDialogElement).open).toBe(true);
+    dialog()
+      .element()
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    // The first flight is held paused, so the width crosses md during it; only the dialog's
+    // finishAll jumps it to its end, the landing would otherwise wait on it.
+    let held: Animation | null = null;
+    const realAnimate = Element.prototype.animate;
+    const animate = vi.spyOn(Element.prototype, 'animate').mockImplementation(function (
+      this: Element,
+      keyframes,
+      options
+    ) {
+      const a = realAnimate.call(this, keyframes, options);
+      if (held === null && this.classList.contains('slot')) {
+        held = a;
+        a.pause();
+      }
+      return a;
+    });
+    onTestFinished(() => animate.mockRestore());
+    const finish = vi.spyOn(Animation.prototype, 'finish');
+    onTestFinished(() => finish.mockRestore());
+    await accept().click();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'land');
+    await expect.poll(() => held).not.toBeNull();
+    await page.viewport(375, 812);
+    await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
+    expect(finish).toHaveBeenCalled();
+    await expect.element(dialog()).not.toBeInTheDocument();
+    expect(document.querySelectorAll('[data-withheld]')).toHaveLength(0);
+    const flying = document
+      .getAnimations()
+      .filter(
+        (a) =>
+          a.effect instanceof KeyframeEffect &&
+          a.effect.target?.closest('[data-testid=reward-card]')
+      );
+    expect(flying).toHaveLength(0);
+    expect(document.querySelectorAll('[data-testid=reward-card]')).toHaveLength(0);
+    // Below md the new rows read as counts on the kind lines.
+    for (const kind of ['zoning', 'permitting'])
+      await expect
+        .element(page.getByTestId(`tl-kind-${kind}`).getByTestId('tl-new-count'))
+        .toHaveTextContent('1 new');
+  });
+
+  it('after the gift each offered policy is fixed and reads New', async () => {
+    const mem = new MemoryStorage();
+    const game = seed(mem, 0);
+    await openedLong(game, mem);
+    await seeWin();
+    await takeGift();
     const doc = debug().policy;
     expect(policies(doc)).toHaveLength(3);
     for (const p of policies(doc)) expect(isFixed(p, game.limits)).toBe(true);
-    expect(page.getByTestId('goal-headline').element().getAttribute('data-state')).toBe('pending');
     // Each of the three rows reads New: a switch and the details button, no Edit.
     await openKinds();
     expect(countOf('tl-policy-new')).toBe(3);
@@ -674,8 +1095,7 @@ describe('SimRoute in a game: taking a win', () => {
     const game = seed(mem, 0);
     await openedLong(game, mem);
     await seeWin();
-    await gift().click();
-    await acceptAll(3);
+    await takeGift();
     await expect.element(undoButton()).toBeDisabled();
     (document.activeElement as HTMLElement | null)?.blur();
     await userEvent.keyboard('{Control>}z{/Control}');
@@ -684,10 +1104,7 @@ describe('SimRoute in a game: taking a win', () => {
     expect(policies(debug().policy)).toHaveLength(3);
     const before = structuredClone($state.snapshot(game.state));
 
-    await page
-      .getByTestId('tl-kind-zoning')
-      .getByRole('button', { name: /^Zoning/ })
-      .click();
+    await openToggles();
     const on = page
       .getByTestId('tl-kind-zoning')
       .getByRole('switch', { name: 'Taller near BART and Caltrain on' });
@@ -710,8 +1127,7 @@ describe('SimRoute in a game: taking a win', () => {
     const game = seed(mem, 0);
     await openedLong(game, mem);
     await seeWin();
-    await gift().click();
-    await acceptAll(3);
+    await takeGift();
     await openKinds();
     const row = page.getByTestId('tl-policy').filter({ hasText: 'Taller near BART and Caltrain' });
     await row.getByTestId('tl-policy-new').click();
@@ -740,12 +1156,13 @@ describe('SimRoute in a game: taking a win', () => {
     expect(isFixed(railOf(), game.limits)).toBe(true);
     await seeWin();
     await gift().click();
-    await expect.element(dialog()).toBeVisible();
+    await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
     expect(game.state.round).toBe(2);
     expect(game.state.editable).toEqual(['transit-rail']);
     const saved = game.read(game.currentId)!;
     expect(saved.state.editable).toEqual(['transit-rail']);
-    await acceptAll(3);
+    await accept().click();
+    await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
     expect(isFixed(railOf(), game.limits)).toBe(false);
     const rest = policies(debug().policy).filter((p) => p.id !== 'transit-rail');
     // Round 1's other two, and the three of round 2 just offered.
@@ -868,7 +1285,7 @@ describe('SimRoute in a game: taking a win', () => {
     expect($state.snapshot(game.state)).toEqual(before);
     expect(debug().policy).toEqual(doc);
     expect((undoButton().element() as HTMLButtonElement).disabled).toBe(canUndo);
-    expect(document.querySelector('[data-testid=gift-dialog]')).toBeNull();
+    expect(document.querySelector('[data-testid=reward-dialog]')).toBeNull();
     await expect.element(gift()).toBeVisible();
     expect(page.getByTestId('goal-headline').element().getAttribute('data-state')).toBe('win');
     // The win is still takeable once the store accepts it.
@@ -885,7 +1302,7 @@ describe('SimRoute in a game: taking a win', () => {
     await gift().click();
     expect(game.state.finished).toBe(true);
     expect(game.state.target).toBe(M[K]);
-    expect(document.querySelector('[data-testid=gift-dialog]')).toBeNull();
+    expect(document.querySelector('[data-testid=reward-dialog]')).toBeNull();
     await expect.element(page.getByTestId('goal-headline-button')).toHaveFocus();
   });
 
@@ -894,8 +1311,7 @@ describe('SimRoute in a game: taking a win', () => {
     const game = seed(mem, 0);
     await openedLong(game, mem);
     await seeWin();
-    await gift().click();
-    await acceptAll(3);
+    await takeGift();
     // The first run after the win is the offered document's: the worker rejects it.
     let asked = 0;
     await expect

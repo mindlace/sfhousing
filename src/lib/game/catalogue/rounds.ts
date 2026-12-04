@@ -31,6 +31,45 @@ export type PolicyKey =
 
 export const ROUNDS = 4;
 
+export type RewardIcon =
+  | 'rail'
+  | 'metro'
+  | 'bus'
+  | 'deadline-clock'
+  | 'fast-permits'
+  | 'no-hearing'
+  | 'bond'
+  | 'city-money'
+  | 'revolving'
+  | 'regional-bond'
+  | 'federal'
+  | 'bank'
+  | 'state-money'
+  | 'every-policy';
+
+/** Where a reward card's figure comes from (read by `figureOf` in reward-cards.ts). */
+export type FigureRule =
+  | { tag: 'first-band-stories' }
+  | { tag: 'sb423-small-days' }
+  | { tag: 'bond-term-years' }
+  | { tag: 'benchmark-review-days' }
+  | { tag: 'general-revenue-term-years' }
+  | { tag: 'revolving-fund-size' }
+  | { tag: 'regional-bond-production' }
+  | { tag: 'federal-support-term-years' }
+  | { tag: 'discretionary-share' }
+  | { tag: 'public-bank-five-years' }
+  | { tag: 'state-bond-total' };
+
+/** What the reward card shows beside the entry's label. */
+interface CardCopy {
+  icon: RewardIcon;
+  /** Null: no figure (a retired entry, never dealt). */
+  figure: FigureRule | null;
+  /** One short sentence that never repeats the figure. */
+  cardLine: string;
+}
+
 export interface FixedBand {
   maxM: number;
   ft: number;
@@ -43,6 +82,9 @@ interface EntryBase {
   label: string;
   /** One line: what the policy is (the explainer's first paragraph). */
   line: string;
+  icon: RewardIcon;
+  figure: FigureRule | null;
+  cardLine: string;
   source: { text: string; href: string | null } | null;
 }
 
@@ -76,11 +118,12 @@ function zoning(
   round: 1 | 2 | 3 | 4,
   label: string,
   line: string,
+  card: CardCopy,
   stopTypes: StopType[],
   bands: FixedBand[],
   src: EntryBase['source']
 ): RoundEntry {
-  return { key, round, kind: 'zoning', label, line, source: src, stopTypes, bands };
+  return { key, round, kind: 'zoning', label, line, ...card, source: src, stopTypes, bands };
 }
 
 function permitting(
@@ -88,6 +131,7 @@ function permitting(
   round: 1 | 2 | 3 | 4,
   label: string,
   line: string,
+  card: CardCopy,
   preset: PresetId,
   which: 'first' | 'last'
 ): RoundEntry {
@@ -97,6 +141,7 @@ function permitting(
     kind: 'permitting',
     label,
     line,
+    ...card,
     preset,
     source: presetSource(preset, which)
   };
@@ -107,10 +152,11 @@ function money(
   round: 1 | 2 | 3 | 4,
   label: string,
   line: string,
+  card: CardCopy,
   preset: string,
   src: EntryBase['source']
 ): RoundEntry {
-  return { key, round, kind: 'money', label, line, preset, source: src };
+  return { key, round, kind: 'money', label, line, ...card, preset, source: src };
 }
 
 /** The twelve offered, by round, then zoning, permitting, money. */
@@ -120,6 +166,11 @@ export const CATALOGUE: readonly RoundEntry[] = [
     1,
     'Taller near BART and Caltrain',
     "What if SB 79's default tiers applied near BART and Caltrain: Tier 1 heights.",
+    {
+      icon: 'rail',
+      figure: { tag: 'first-band-stories' },
+      cardLine: 'Walking distance to a station.'
+    },
     ['regionalRail'],
     [
       { maxM: 402, ft: 75, stories: 7 },
@@ -132,6 +183,11 @@ export const CATALOGUE: readonly RoundEntry[] = [
     1,
     'SB 423 clock',
     'Streamlined approvals meet the state deadline.',
+    {
+      icon: 'deadline-clock',
+      figure: { tag: 'sb423-small-days' },
+      cardLine: "The state's deadline. 180 for the biggest."
+    },
     'sb423Clock',
     'first'
   ),
@@ -140,6 +196,11 @@ export const CATALOGUE: readonly RoundEntry[] = [
     1,
     'Housing bond',
     'A City bond for affordable homes, repaid over 20 years.',
+    {
+      icon: 'bond',
+      figure: { tag: 'bond-term-years' },
+      cardLine: 'Borrow now, build affordable homes.'
+    },
     'housing-bond',
     source(BOND_PRINCIPAL.provenance)
   ),
@@ -148,6 +209,11 @@ export const CATALOGUE: readonly RoundEntry[] = [
     2,
     'Taller near Muni Metro',
     "What if SB 79's default tiers applied near Muni Metro: Tier 2 heights.",
+    {
+      icon: 'metro',
+      figure: { tag: 'first-band-stories' },
+      cardLine: 'Walking distance to Muni Metro.'
+    },
     ['metro'],
     [
       { maxM: 402, ft: 65, stories: 6 },
@@ -160,6 +226,11 @@ export const CATALOGUE: readonly RoundEntry[] = [
     2,
     'Benchmark permits',
     'Permit review takes 134 days, not 280.',
+    {
+      icon: 'fast-permits',
+      figure: { tag: 'benchmark-review-days' },
+      cardLine: 'Permits in half the time.'
+    },
     'benchmarkPermits',
     'last'
   ),
@@ -168,6 +239,11 @@ export const CATALOGUE: readonly RoundEntry[] = [
     2,
     'General revenue',
     'More City money for affordable homes each year for 30 years.',
+    {
+      icon: 'city-money',
+      figure: { tag: 'general-revenue-term-years' },
+      cardLine: 'City money for affordable homes, every year.'
+    },
     'general-revenue',
     source(GENERAL_FUND_FY25.provenance)
   ),
@@ -176,6 +252,11 @@ export const CATALOGUE: readonly RoundEntry[] = [
     3,
     'Taller near bus',
     "What if SB 79's default tiers applied at rapid and frequent bus stops, one step below Tier 2.",
+    {
+      icon: 'bus',
+      figure: { tag: 'first-band-stories' },
+      cardLine: 'Walking distance to a frequent bus.'
+    },
     ['rapidBus', 'frequentBus'],
     [
       { maxM: 300, ft: 55, stories: 5 },
@@ -188,6 +269,11 @@ export const CATALOGUE: readonly RoundEntry[] = [
     3,
     'Regional housing bond',
     "A Bay Area bond; San Francisco's share builds affordable homes.",
+    {
+      icon: 'regional-bond',
+      figure: { tag: 'regional-bond-production' },
+      cardLine: "The Bay Area's bond, built here."
+    },
     'regional-bond',
     source(REGIONAL_BOND_ALLOTMENT.provenance)
   ),
@@ -196,6 +282,11 @@ export const CATALOGUE: readonly RoundEntry[] = [
     3,
     'Federal support',
     'Yearly federal money for ten years; wins more rounds of bonds and tax credits.',
+    {
+      icon: 'federal',
+      figure: { tag: 'federal-support-term-years' },
+      cardLine: 'A federal grant, every year.'
+    },
     'federal-support',
     source(FEDERAL_SUPPORT_AMOUNT_PROVENANCE)
   ),
@@ -204,6 +295,11 @@ export const CATALOGUE: readonly RoundEntry[] = [
     4,
     'No discretionary review',
     'Projects that meet the code skip hearings.',
+    {
+      icon: 'no-hearing',
+      figure: { tag: 'discretionary-share' },
+      cardLine: 'Meet the code, start building.'
+    },
     'noDiscretionary',
     'first'
   ),
@@ -212,6 +308,11 @@ export const CATALOGUE: readonly RoundEntry[] = [
     4,
     'Public bank',
     'Public bank loans to affordable housing.',
+    {
+      icon: 'bank',
+      figure: { tag: 'public-bank-five-years' },
+      cardLine: 'City money for housing loans, over five years.'
+    },
     'public-bank',
     source(PUBLIC_BANK_HOUSING.provenance)
   ),
@@ -220,6 +321,11 @@ export const CATALOGUE: readonly RoundEntry[] = [
     4,
     'Second state housing bond',
     'A second state bond the size of Proposition 1 (2026); wins more rounds.',
+    {
+      icon: 'state-money',
+      figure: { tag: 'state-bond-total' },
+      cardLine: 'Another state bond for affordable homes.'
+    },
     'state-bond-next',
     PROP_1_2026_TEXT
   )
@@ -237,6 +343,11 @@ export const RETIRED: readonly RoundEntry[] = [
     4,
     'State money doubled',
     "Twice today's state money for ten years.",
+    {
+      icon: 'state-money',
+      figure: null,
+      cardLine: "Twice the state's money, for ten years."
+    },
     'state-double',
     source(STATE_DOUBLE_TERM_YEARS.provenance)
   ),
@@ -245,6 +356,11 @@ export const RETIRED: readonly RoundEntry[] = [
     3,
     'Revolving fund',
     'A $100 million fund that lends to private builders.',
+    {
+      icon: 'revolving',
+      figure: null,
+      cardLine: 'Lend it, get it back, lend it again.'
+    },
     'revolving-fund',
     source(REVOLVING_FUND_SIZE.provenance)
   )

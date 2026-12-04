@@ -21,6 +21,7 @@ describe('installDebug loadSyntheticLimits', () => {
           setTimelineLookups: vi.fn(),
           setHalos: vi.fn(),
           setBarMode: vi.fn(),
+          pulseBuilt: vi.fn(),
           setOverlayLayers
         },
         () => null
@@ -49,6 +50,7 @@ describe('installDebug timeline handle functions', () => {
       setTimelineLookups: vi.fn(),
       setHalos: vi.fn(),
       setBarMode: vi.fn(),
+      pulseBuilt: vi.fn(),
       setOverlayLayers: vi.fn()
     };
     const uninstall = installDebug(
@@ -66,6 +68,8 @@ describe('installDebug timeline handle functions', () => {
       hook.setBarMode('far');
       hook.setBarMode('street');
       expect(fns.setBarMode.mock.calls).toEqual([['far'], ['street']]);
+      hook.pulseBuilt({ centre: [-122.42, 37.77], durationMs: 1000 });
+      expect(fns.pulseBuilt.mock.calls).toEqual([[{ centre: [-122.42, 37.77], durationMs: 1000 }]]);
       expect(hook.timelineSnapshot()).toBeNull();
     } finally {
       uninstall();
@@ -95,6 +99,7 @@ describe('installDebug timelinePartAt', () => {
         setTimelineLookups: vi.fn(),
         setHalos: vi.fn(),
         setBarMode: vi.fn(),
+        pulseBuilt: vi.fn(),
         setOverlayLayers: vi.fn()
       },
       partAt

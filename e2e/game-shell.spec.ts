@@ -36,6 +36,9 @@ import {
   smallText
 } from './helpers/sharing';
 
+// The win's beats and the reward dialog without motion: every wait is a state.
+test.use({ reducedMotion: 'reduce' });
+
 test('a new visitor paints once, presses Start, and the simulation opens at /', async ({
   page,
   isMobile

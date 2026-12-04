@@ -7,7 +7,7 @@ import { SolidPolygonLayer } from '@deck.gl/layers';
 import { TimelapseExtension, type TimelapseExtensionProps } from './extension';
 import { encodeParts, partAttrs, type EncodedParts } from './encode';
 import { evalPart } from './state';
-import { GHOST_ALPHA } from './constants';
+import { GHOST_ALPHA, PULSE_MS } from './constants';
 import type { PartEval, TimelineClock } from './types';
 import { packTimedCell, type TimedPackInput } from '../pack-timed';
 import { appearanceColor } from '../appearance';
@@ -214,7 +214,7 @@ describe('TimelapseExtension on the GPU', () => {
   let deck: Deck<MapView>;
   let gl: WebGL2RenderingContext;
   const errors: Error[] = [];
-  const clock: TimelineClock = { day: B, theme: 'light' };
+  const clock: TimelineClock = { day: B, theme: 'light', pulse: null };
   const ext = new TimelapseExtension({ clock });
   let layers: Layer[];
 
@@ -497,6 +497,92 @@ describe('TimelapseExtension on the GPU', () => {
       deck.setProps({ viewState: VIEW_STATE });
     }
     expect(got).toEqual(want);
+    expect(errors).toEqual([]);
+  });
+
+  /**
+   * The topmost row in part `k`'s column that is not background, on `day`, with `pulse`, seen from
+   * the south at pitch 60 centred on the part: its roof's far edge. The pulse's centre is the
+   * part's own, moved by `offset` (degrees of longitude and latitude).
+   */
+  function roofRow(
+    k: number,
+    day: number,
+    pulse: TimelineClock['pulse'],
+    offset: [number, number] = [0, 0]
+  ): number {
+    const ring = ringOf(k);
+    const mid = (i: 0 | 1) =>
+      (Math.min(...ring.map((v) => v[i])) + Math.max(...ring.map((v) => v[i]))) / 2;
+    const centre: [number, number] = [mid(0), mid(1)];
+    deck.setProps({
+      viewState: { longitude: centre[0], latitude: centre[1], zoom: 16, pitch: 60, bearing: 0 }
+    });
+    clock.day = day;
+    clock.pulse = pulse && { ...pulse, centre: [centre[0] + offset[0], centre[1] + offset[1]] };
+    deck.redraw('test');
+    const [x] = deck.getViewports()[0].project([...centre, 0]);
+    for (let y = 0; y < SIZE; y++) {
+      const px = readAt(x, y);
+      if (BG.some((v, i) => Math.abs(v - px[i]) > TOL)) return y;
+    }
+    return SIZE;
+  }
+  const pulseAt = (nowMs: number) => ({
+    centre: [0, 0] as [number, number],
+    startMs: 0,
+    durationMs: PULSE_MS,
+    nowMs
+  });
+
+  // The win's pulse: somewhere in it a complete part stands taller; a ghost never moves, and once
+  // the pulse has run its course the complete part is back at rest. fx-1 (SW) is complete on
+  // +1250, when nothing stands north of it; fx-3 (NW) is a ready ghost on +320, with nothing north
+  // of it.
+  it('the pulse raises a complete part, not a ghost one, and settles', () => {
+    clock.theme = 'light';
+    try {
+      // The pulse every 25 ms: the front reaches the roof's far edge a little after it starts.
+      const times = Array.from({ length: PULSE_MS / 25 }, (_, i) => 25 * i);
+      const completeRest = roofRow(0, B + 1250, null);
+      const completeMid = Math.min(...times.map((t) => roofRow(0, B + 1250, pulseAt(t))));
+      const completeEnd = roofRow(0, B + 1250, pulseAt(PULSE_MS));
+      const ghostRest = roofRow(3, B + 320, null);
+      const ghostRows = new Set(times.map((t) => roofRow(3, B + 320, pulseAt(t))));
+      expect(completeRest).toBeGreaterThan(0);
+      expect(completeRest).toBeLessThan(SIZE);
+      expect(ghostRest).toBeLessThan(SIZE);
+      // Rows count down from the top: a taller part's roof is a smaller row.
+      expect(completeMid).toBeLessThan(completeRest - 1);
+      expect(completeEnd).toBe(completeRest);
+      expect([...ghostRows]).toEqual([ghostRest]);
+    } finally {
+      clock.pulse = null;
+      deck.setProps({ viewState: VIEW_STATE });
+    }
+    expect(errors).toEqual([]);
+  });
+
+  // The front sweeps out from the pulse's centre (PULSE_FRONT_MS of rise at each point, the sweep
+  // over the rest of PULSE_MS). The roof's far edge sits up the screen from its ground centre, so
+  // even with the pulse centred on the part it rises from about 160 ms, peaks near 325 ms and is
+  // at rest by 500 ms; with the centre moved 0.05 degrees north-east the front reaches it later
+  // (about 450 to 790 ms). A pulse that ignored its centre would raise both at the same time.
+  it('the pulse sweeps out from its centre', () => {
+    clock.theme = 'light';
+    try {
+      const rest = roofRow(0, B + 1250, null);
+      const near = (t: number) => roofRow(0, B + 1250, pulseAt(t));
+      const far = (t: number) => roofRow(0, B + 1250, pulseAt(t), [0.05, 0.05]);
+      // Rows count down from the top: a raised roof is a smaller row.
+      expect(near(300)).toBeLessThan(rest - 1);
+      expect(far(300)).toBe(rest);
+      expect(near(600)).toBe(rest);
+      expect(far(600)).toBeLessThan(rest - 1);
+    } finally {
+      clock.pulse = null;
+      deck.setProps({ viewState: VIEW_STATE });
+    }
     expect(errors).toEqual([]);
   });
 

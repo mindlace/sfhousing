@@ -30,6 +30,7 @@
     actions={slot.current ?? undefined}
     pinned={slot.pinned ?? undefined}
     status={slot.status ?? undefined}
+    heldRound={slot.round}
     routeId="/"
   />
 {:else}
