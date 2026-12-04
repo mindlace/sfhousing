@@ -36,7 +36,7 @@ needs no more than a new system, and a restored world steps identically.
   pool has no row: its money is its bookings and its ledger events.
 - `gapDollars`, `gapHomes`: the City's gap commitments of the run, less what settling released, and
   their rows' homes. `commitCity` adds its dollars plus the row's `paid`; `releaseCity` takes off
-  dollars only. The site call divides by these (C1's `gapPerHome` while `gapDollars` is 0).
+  dollars only. The site call reads neither: it divides by C1's `gapPerHome` at every call.
 - **Bookings** (`mN`, `mRow`, `mProg`, `mPool`, `mInstr`, `mGrant`, `mLent`, `mReserve`,
   `mGuaranteed`): one per programme booked to a row with events still to come, in booking order,
   doubling as they grow.
@@ -80,8 +80,6 @@ Row columns the money side writes (E1, [world-core.md](world-core.md)): `backing
 - `offeredOf(frame, pool)` lists a pool's programmes on offer that reach affordable homes (a market
   programme is on offer to no row); `closingOf(frame)` lists `offeredOf` for each pool of the frame's
   `closing`, in any month; `heldOf` the frame programmes a row holds.
-
-<!-- verify after merge: closing-19 -->
 
 `priceBuilding(ctx, lot, building, set)` prices a lot's option before it is a row, as `priceRow`
 prices a row started with it; both run the same code, so the site call's ask of a building is the

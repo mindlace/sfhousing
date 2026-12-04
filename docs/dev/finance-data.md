@@ -137,7 +137,7 @@ A source with a `schedule` takes `scheduleInflows(schedule, asOf)` instead: one 
 run whose `to` is on or after `asOf`, no opening. A source with no `funding-dates.json` entry, as on
 a build without the file, arrives on `asOf`'s month and day with no opening. A yearly inflow of 0
 dollars (a `none` or `ends` source of 0 a year) stays; it makes no arrival. One example per kind,
-live, `asOf` 2026-11-27:
+live on `2026-12-04-fd00b53d`, `asOf` 2026-12-04:
 
 ```ts
 // none: city-ocoh
@@ -148,7 +148,7 @@ inflows: [
 ];
 // remaining 260,310,000 at 80,500,000 a year, opening 95,623,147: city-debt
 inflows: [
-  { kind: 'once', day: day('2026-11-27'), dollars: 95_623_147 },
+  { kind: 'once', day: day('2026-12-04'), dollars: 95_623_147 },
   { kind: 'once', day: day('2027-07-01'), dollars: 80_500_000 },
   { kind: 'once', day: day('2028-07-01'), dollars: 80_500_000 },
   { kind: 'once', day: day('2029-07-01'), dollars: 80_500_000 },
@@ -164,7 +164,7 @@ inflows: [
 inflows: []; // no programme
 ```
 
-Live on `2026-11-30-178b51f5` <!-- refresh: 178b51f5 -->:
+Live on `2026-12-04-fd00b53d`:
 
 | Pool id                        | Programme id                            | Pool kind        | Fill tier  | Dollars a year        | End                 | Live share |
 | ------------------------------ | --------------------------------------- | ---------------- | ---------- | --------------------- | ------------------- | ---------- |
@@ -254,7 +254,7 @@ A stream's award per home is the dollars of its award rows with a home count ove
 share is that ÷ 861,525. A scheduled stream ends with a run of 0 a year after its last paying run:
 its rounds stop once twelve months pass with no money above 0 ([world-funding.md](world-funding.md),
 the twelve-month money rule). The report prints the streams' order as the State order, tier 4.
-Figures from `2026-11-30-178b51f5`'s calibration report <!-- refresh: 178b51f5 -->.
+Figures from `2026-12-04-fd00b53d`'s calibration report.
 
 - **Rounds.** Each stream is the pool of a programme with rounds: `state-ahsc` and
   `state-prop-1-2026` hold their own, `state-tax-credits` rides with the federal credits and
@@ -296,13 +296,12 @@ fields from the affordable records and the rounds file are in
 
 - `federalHomesPerYear`: the record's new-construction low-income homes over 2018 to 2025
   (`RECORD_YEARS`) from the committed CTCAC transcription
-  (`pipeline/enrichment/ctcac-sf-awards.csv`), ÷ 8, rounded half up (729 on `2026-11-30-178b51f5`,
-  tier 0 <!-- refresh: 178b51f5 -->).
-- `federalHomesThreeYearRange`: the least and greatest mean of three consecutive years (473.3 to 836
-  <!-- refresh: 178b51f5 -->).
+  (`pipeline/enrichment/ctcac-sf-awards.csv`), ÷ 8, rounded half up (729 on `2026-12-04-fd00b53d`,
+  tier 0).
+- `federalHomesThreeYearRange`: the least and greatest mean of three consecutive years (473.3 to 836).
 - `waitingHomes`: the City pipeline list's 100% affordable new developments in pre-construction on
   the list's date (`waitingSnapshot`, on the City list's `listDay`: 3,883 homes in 26 on 2026-05-21,
-  tier 0 <!-- refresh: 178b51f5 -->) and the Planning Department's December 2025 count
+  tier 0) and the Planning Department's December 2025 count
   (`WAITING_REPORT`, _Affordable Housing Sites Analysis and Strategies_, p. 4: 12,600 homes in 59,
   tier 1, rehabilitation in). A count that could not be read is left out, and the report says so.
 
@@ -385,10 +384,10 @@ qualifying row with a band-coded home aborts the build with a `CalibrationError`
 total_project_units above 0`. A lock with no `datasf-mohcd-pipeline` entry is a `BuildError` too (`lock has no
 datasf-mohcd-pipeline entry (run fetch --only datasf-mohcd-pipeline)`).
 
-|                                                         | veryLow  | low      | moderate | aboveModerate | `minHomes` | MOHCD rows | undeclared homes |
-| ------------------------------------------------------- | -------- | -------- | -------- | ------------- | ---------- | ---------- | ---------------- |
-| Fixture (tier 4)                                        | 0.428572 | 0.428571 | 0.142857 | 0             | 2          | 2          | 1 of 8           |
-| Live (`2026-11-30-178b51f5`) <!-- refresh: 178b51f5 --> | 0.483439 | 0.433384 | 0.076402 | 0.006775      | 70         | 45         | 1,023 of 6,304   |
+|                              | veryLow  | low      | moderate | aboveModerate | `minHomes` | MOHCD rows | undeclared homes |
+| ---------------------------- | -------- | -------- | -------- | ------------- | ---------- | ---------- | ---------------- |
+| Fixture (tier 4)             | 0.428572 | 0.428571 | 0.142857 | 0             | 2          | 2          | 1 of 8           |
+| Live (`2026-12-04-fd00b53d`) | 0.483439 | 0.433384 | 0.076402 | 0.006775      | 70         | 45         | 1,023 of 6,304   |
 
 **Small affordable projects.** The private-development level `today.private` (row F2;
 [market.md](market.md)) is measured with every affordable-cohort start left out of the observed
@@ -422,10 +421,10 @@ report. It is never a failure. It means the shares and dollars in `funding.json`
 award records: either a source's dollars or the award list was transcribed wrongly, or the
 programme really changed. Re-read the primary sources before trusting a rebuilt baseline.
 
-|                                                         | implied | observed | warning |
-| ------------------------------------------------------- | ------- | -------- | ------- |
-| Fixture                                                 | 22      | 25       | none    |
-| Live (`2026-11-30-178b51f5`) <!-- refresh: 178b51f5 --> | 729     | 729      | none    |
+|                              | implied | observed | warning |
+| ---------------------------- | ------- | -------- | ------- |
+| Fixture                      | 22      | 25       | none    |
+| Live (`2026-12-04-fd00b53d`) | 729     | 729      | none    |
 
 ### What current law builds against the check
 
@@ -436,8 +435,7 @@ first ten years), and the record check's money lines hold its awards to the reco
 **Money monotonicity, a report.** `npx tsx scripts/money-monotone.ts <datasetDir>` is run and its
 last line recorded; its exit 1 blocks nothing, the effect audit lists each drop as a `money-drop`
 flag ([policy-effects.md](policy-effects.md)), and realism, not monotonicity, is the bar for levers.
-On `2026-11-30-178b51f5`: `Not monotone: 955 drops on 116 edges` (64 sets, cars on)
-<!-- refresh: 178b51f5 -->.
+On `2026-12-04-fd00b53d`: `Not monotone: 656 drops on 93 edges` (64 sets, cars on).
 
 ### Fixture mode
 
@@ -581,8 +579,7 @@ Two caveats on what a City source's dollars pay for:
 - `city-general-fund` includes $14.5 million work-ordered from the Department of Homelessness and
   Supportive Housing for homeless housing (p. 44).
 
-The implied 729 homes a year sits on the observed 729 (`2026-11-30-178b51f5`
-<!-- refresh: 178b51f5 -->), which supports the total even if its parts shift.
+The implied 729 homes a year sits on the observed 729 (`2026-12-04-fd00b53d`), which supports the total even if its parts shift.
 
 ## Report sections 12 and 13
 
@@ -630,8 +627,8 @@ zoning. The section is report-only.
 DataSF source in the lock, with its companion `datasf-mohcd-portfolio` (`pyxv-n29e`). Its lock entry,
 with label, licence and homepage, is its credit in About's Data and licences (`/about#about-data`,
 which reads the manifest). Its rows are a snapshot on the list's date, `listDay`: the day DataSF
-gives for the list's last change, else the day it was retrieved (2026-05-21 on `2026-11-30-178b51f5`,
-190 rows <!-- refresh: 178b51f5 -->; [affordable-records.md](affordable-records.md)). It has **no
+gives for the list's last change, else the day it was retrieved (2026-05-21 on `2026-12-04-fd00b53d`,
+190 rows; [affordable-records.md](affordable-records.md)). It has **no
 above-moderate or market-rate column**. It is not normalised into DuckDB: the calibration step reads
 its locked pages with `readRows`. It is **not an as-of source** (it is not in `PROJECT_SOURCE_IDS`),
 so fetching it does not move `asOf`. The combined fetch command is in [pipeline.md](pipeline.md).

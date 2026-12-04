@@ -529,9 +529,50 @@ check and the effect audit, and must exit 0 ([pipeline.md](pipeline.md)). Its te
 synthetic numbers and the fixture dataset at an amount of 1; no test holds a figure measured on the
 production dataset.
 
-Result on `2026-11-30-178b51f5`: not yet run on this dataset. The result block (every policy's goal
-month, each policy alone and in its round, the rounds all on, "To judge") is written from the check's
-output for the dataset that is uploaded <!-- pending: Task 10 -->.
+Result on `2026-12-04-fd00b53d`, exit 0:
+
+```
+Dataset 2026-12-04-fd00b53d, outlook controller-low
+Goal: 82,069 homes
+Every policy: reached May 2044
+Current law: reached Feb 2051
+Alone, against current law:
+  Taller near BART and Caltrain: May 2050, 9 months earlier, +4,981 homes by Nov 2066
+  SB 423 clock: Nov 2050, 3 months earlier, +145 homes by Nov 2066
+  Housing bond: Jan 2051, 1 month earlier, +317 homes by Nov 2066
+  Taller near Muni Metro: Jan 2050, 13 months earlier, +10,731 homes by Nov 2066
+  Benchmark permits: Aug 2050, 6 months earlier, +5,294 homes by Nov 2066
+  General revenue: Mar 2050, 11 months earlier, +3,199 homes by Nov 2066
+  Taller near bus: Nov 2048, 27 months earlier, +12,099 homes by Nov 2066
+  Regional housing bond: May 2050, 9 months earlier, +2,240 homes by Nov 2066
+  Federal support: Feb 2051, no change, -86 homes by Nov 2066
+  No discretionary review: Sep 2050, 5 months earlier, +2,176 homes by Nov 2066
+  Public bank: Feb 2051, no change, +85 homes by Nov 2066
+  Second state housing bond: Feb 2051, no change, +87 homes by Nov 2066
+In its round, against the rounds before:
+  Taller near BART and Caltrain: May 2050, 9 months earlier, +4,981 homes by Nov 2066
+  SB 423 clock: Nov 2050, 3 months earlier, +145 homes by Nov 2066
+  Housing bond: Jan 2051, 1 month earlier, +317 homes by Nov 2066
+  Taller near Muni Metro: Oct 2048, 10 months earlier, +7,005 homes by Nov 2066
+  Benchmark permits: Jun 2049, 2 months earlier, +4,909 homes by Nov 2066
+  General revenue: Aug 2048, 12 months earlier, +2,968 homes by Nov 2066
+  Taller near bus: May 2046, 7 months earlier, +6,092 homes by Nov 2066
+  Regional housing bond: May 2046, 7 months earlier, +2,149 homes by Nov 2066
+  Federal support: Dec 2046, no change, -119 homes by Nov 2066
+  No discretionary review: May 2044, 16 months earlier, +6,893 homes by Nov 2066
+  Public bank: Sep 2045, no change, +347 homes by Nov 2066
+  Second state housing bond: Sep 2045, no change, -248 homes by Nov 2066
+Rounds, all on:
+  1: Aug 2049, 18 months earlier, 126,367 homes by Nov 2066
+  2: Dec 2046, 32 months earlier, 143,088 homes by Nov 2066
+  3: Sep 2045, 15 months earlier, 150,206 homes by Nov 2066
+  4: May 2044, 16 months earlier, 157,097 homes by Nov 2066
+To judge:
+  Federal support alone: 86 fewer homes
+  Federal support in its round: 119 fewer homes
+  Second state housing bond in its round: 248 fewer homes
+Filled in 10.0 s (cars on)
+```
 
 The rounds' money policies are Housing bond (round 1), General revenue (round 2), the Regional housing bond
 and Federal support (round 3), and Public bank and the Second state housing bond (round 4); each

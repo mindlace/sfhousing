@@ -208,8 +208,6 @@ with `fin` `FIN_NONE`, so no row waits where nothing can release it.
   affordable one are drawn from `affordable.phaseGap.days`, evenly, on the draw a phase gap uses;
   every other gap is the market's.
 
-<!-- verify after merge: closing-18 -->
-
 **Demolition at a phase.** The existing homes a phase takes off net homes when it enters
 construction are its `demolishes` where the dataset gives one (the homes its site's plan stages for
 it), and the existing homes on its lots where it gives none. This holds in every world, with money or

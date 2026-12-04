@@ -35,8 +35,8 @@ homes built) into a `TierUnits` whose five fields (`veryLow`, `low`, `moderate`,
 `unrecorded`) sum exactly to them. It is gross: existing homes are netted in the series, never
 here. The cases, in this order:
 
-1. **A funded affordable project** (`sc.kind === 'affordable'`): the homes go by the `tiers` of the
-   programmes that pay it (`sc.funding.programmes`, those in force in its award month), each weighted
+1. **An affordable project**, simulated or recorded, whatever its origin: the homes go by the
+   `tiers` of the programmes that pay it (`sc.funding.programmes`, those in force in its award month), each weighted
    by the grant-equivalent it pays. One paying programme has weight 1 and `fundBundle` is not called.
    Several are priced by `fundBundle` as an affordable project, whose price reads `AFFORDABLE` and no
    prototype, and the weight of programme `k` is its `grantEquivalent` over the bundle's. When every weight
@@ -51,7 +51,8 @@ here. The cases, in this order:
    homes it could build within the limit; its other homes are above moderate (tier 4, invented, its
    own entry in `TIER_SOURCES`). The rates are held at their November 2026 level for the
    whole run and the tenure is rental (`ASSUMED_TENURE`), so the schedule's dates do not enter.
-3. **A pipeline project** (a phase and an unenriched multi-phase row included):
+3. **A pipeline project** that is not an affordable project (a phase and an unenriched multi-phase
+   row included):
    `unrecorded = min(affordableHomes, units)`, the rest `aboveModerate`. A null or absent
    `affordableHomes` counts as none: the homes are above moderate, because counting them as
    `unrecorded` would claim they are income-restricted and the record does not say that either.
@@ -160,8 +161,8 @@ date and is in no ledger event.
 
 **Money before the dataset date** (tier 4, the model's own). Money a recorded project took before the
 dataset date is on its card and in no total: the ledger starts on the dataset date, and a project
-already in construction is not among the funded homes. On `2026-11-30-178b51f5`, 18 rows with 2,540
-homes load in construction <!-- refresh: 178b51f5 -->.
+already in construction is not among the funded homes. On `2026-12-04-fd00b53d`, 18 rows with 2,540
+homes load in construction.
 
 ## Homes waiting and the City's pipeline
 
@@ -207,18 +208,30 @@ as the forecast fills; debt terms live in `ScoreStatics.debts`.
 
 ## The first ten years
 
-Current law at the end of model month 120 (`scripts/ten-year-homes.ts`, outlook `controller-low`):
+Current law at the end of model month 120 (`scripts/ten-year-homes.ts`, outlook `controller-low`),
+each run on its own dataset and code:
 
-| Run                                         | Very low | Low   | Moderate | Funded homes |
-| ------------------------------------------- | -------- | ----- | -------- | ------------ |
-| `2026-11-30-178b51f5`, this tree            | 857      | 1,147 | 221      | 3,724        |
-| `2026-11-28-ecffeb9a`, `main` at `bfa1440b` | 1,879    | 2,059 | 381      | 3,633        |
+<!-- pending: closing-34 rerun -->
 
-<!-- refresh: 178b51f5 -->
+| Run                                         | Month 120 ends | Very low | Low   | Moderate | Funded homes |
+| ------------------------------------------- | -------------- | -------- | ----- | -------- | ------------ |
+| `2026-12-04-fd00b53d`, this tree            | 2036-12-31     | 863      | 1,223 | 242      | 4,093        |
+| `2026-11-28-ecffeb9a`, `main` at `bfa1440b` | 2036-11-30     | 1,879    | 2,059 | 381      | 3,633        |
 
-The three tiers below market are completed homes by income tier. Beside the funded homes, what each
-count takes in: on this dataset, no project already in construction on the dataset date; on `main`'s,
-the awards of the funding line.
+The three tiers below market are completed homes by income tier, filed by their programmes for an
+affordable project of any origin; this tree's figures are read again under that rule. Like with like
+is the simulated affordable projects: on `main`'s, 15 rows, 3,885 homes (sizes 108 to 505, median
+220), very low 1,879, low 1,683, moderate 296; here, 15 rows, 1,786 homes (36 to 238, median 135),
+863, 775 and 136. `main` filed a recorded affordable project as a market project in the pipeline, so
+none of its homes was in a tier below market.
+
+Month 120 ends a month later here: the dataset dates differ (2026-12-04 against 2026-11-27). Three
+market rows of 516 homes complete in December 2036, inside this run's ten years and after `main`'s,
+and add 72 low and 21 moderate inclusionary homes.
+
+Beside the funded homes, what each count takes in: on this dataset, no project already in
+construction on the dataset date (the simulated rows' 1,786 homes and 2,307 of recorded projects
+that close in the run); on `main`'s, the awards of the funding line (3,885 homes less 252 existing).
 
 ## The limit statements
 

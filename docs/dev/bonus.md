@@ -60,9 +60,8 @@ set over the rows of `parcels.bin`: a lot is in it when it lies within `NEAR_TRA
 half a mile) of a major transit stop (`nearTransitBits`). A major transit stop (`majorStopPoints`,
 Public Resources Code §21064.3 by way of §65915(o)(5) and §21155(b)) is a stop on a pattern of any
 mode but bus, or a bus stop where two or more routes each run at least 60 ÷ 20 = 3 peak trips an
-hour. Ferry terminals and planned stops are out of scope. On `2026-11-28-ecffeb9a` the set holds
-97.45% of the dataset's lots (151,067 of 155,020) and 98.10% of the lots open to the bonus (57,587
-of 58,700): the cohort, more than the place, sets the rule's reach.
+hour. Ferry terminals and planned stops are out of scope. The set holds nearly every lot of the
+dataset and of those open to the bonus: the cohort, more than the place, sets the rule's reach.
 
 The engine reads the set with `nearTransitOn` (`src/lib/sim/world/pipeline.ts`). It applies only to
 an affordable-cohort bonus: a funded affordable start (`sizeIn`, `funding/clocks.ts`) and an
@@ -91,8 +90,8 @@ the records in each band.
   (`bonusProblems`).
 - fixture-0's model has the law's room and `takeUp` `[0]` in one band for both cohorts
   (`fixtureBonus`): no bonus fires on the fixture.
-- Live bands (`2026-11-28-ecffeb9a`): up to 9 homes 0.152985 (41 of 268 records over), 10 to 49
-  0.416667 (35 of 84), 50 and more 0.410959 (30 of 73). The affordable cohort has too few counted
+- Live bands (`2026-12-04-fd00b53d`): up to 9 homes 0.148699 (40 of 269 records over), 10 to 49
+  0.411765 (35 of 85), 50 and more 0.410959 (30 of 73). The affordable cohort has too few counted
   records and takes the market's bands.
 - Known limit (ruling closing-31): a multi-building project's permit can set a record against the
   whole project's primary parcel. On `2026-11-28-8c36a64c`: 11 in-year site-part records, 2 over;
@@ -186,7 +185,7 @@ later, label, confidence: 'high' | 'low', reason, inputHash }`.
   building's homes once. Counted as `refiles.additions`.
 - `unrelated`: two projects. Nothing changes.
 
-`refiles.json` holds 71 reviews labelled `addition`. On `2026-11-28-ecffeb9a`, 6 of them act
+`refiles.json` holds 71 reviews labelled `addition`. On `2026-12-04-fd00b53d`, 6 of them act
 (`refiles.additions`), 11 homes: 81 Ervine +2, three on Twin Peaks +1 each, 65 Fresno +5 and 97
 Leland +1 (the 97 Leland pair in flight at 8 homes, not 15).
 
@@ -201,21 +200,20 @@ added by hand or a labelling run, never by the build.
 the tree's dataset version, each with both records and the hash to record; it changes nothing and
 exits 2 with no report.
 
-The build's counts on dataset `2026-11-28-ecffeb9a`:
+The build's counts on dataset `2026-12-04-fd00b53d`:
 
-- `refiles.candidates`: 85
-- `refiles.tied`: 50
+- `refiles.candidates`: 86
+- `refiles.tied`: 49
 - `refiles.additions`: 6 (of the 71 reviews labelled `addition`)
-- `refiles.unrelated`: 29
-- `refiles.unreviewed`: 0
-- `refiles.lowConfidence`: 11
+- `refiles.unrelated`: 27
+- `refiles.unreviewed`: 4 (3230 24th St, 2513 Irving St twice, 1528 Newcomb Ave)
+- `refiles.lowConfidence`: 10
 
 Low-confidence reviews (listed in the build report as `refiles: low confidence …`):
 
 - refile PRJ:2016-000556PRJ → PRJ:2018-001982PRJ (284 Roosevelt Way)
 - refile PRJ:2017-004921PRJ → PRJ:2024-000223PRJ (650 Harrison St)
 - refile PRJ:2020-001600PRJ → PRJ:2020-002325PRJ (no address, 94131)
-- refile PRJ:2021-010891PRJ → PRJ:2026-007180PRJ (2513 Irving St)
 - refile PRJ:2021-012570PRJ → PRJ:2022-011376PRJ (424 Texas St)
 - refile PRJ:2022-000613PRJ → PRJ:2025-011975PRJ (249 Pennsylvania Ave)
 - unrelated PRJ:2016-011099PRJ → PRJ:2024-008190PRJ (1010 and 1000 Broadway)
@@ -233,10 +231,9 @@ filed on or after its first recorded day, carries `pr.units.site-part`: its perm
 building's, so it gets no `resized` entry. Another project is any other, in flight or not, whatever
 its permit's status; one in the same refile chain is the same project.
 
-**Known limit: weak fires.** On `2026-11-28-ecffeb9a` the test fires nine times where the other
-project may not be a second building of the site: 1275 Fell, 2608 Post, 384 Holladay, 1100 25th St,
-2011 Bayshore, 445-701 Wawona, "0 V", 43-45 Lansing and PRJ:2006.0625. Each loses a `resized`
-entry it may deserve. The rule is not narrowed now; if refile-links has another round, the
+**Known limit: weak fires.** The test can fire where the other project may not be a second building
+of the site (1275 Fell and 2608 Post are such cases); each such fire loses a `resized` entry it may
+deserve. On `2026-12-04-fd00b53d` the test fires 209 times of 4,295. The rule is not narrowed now; if refile-links has another round, the
 condition to add is that the other project's permit proposes at least one home.
 
 `recordedSizes` gives a project in flight its `sizes` (`RecordedSize`,
@@ -259,8 +256,7 @@ above 0 gives none; with none the key is absent.
 **Known limit: the in-limit size at the start's cost step.** A funded project that waited across
 cost steps compares its bonus size with the in-limit size at the step it starts in, so its
 "Upsized with the density bonus" line can stand on a building a few homes smaller than that later
-in-limit size: on `2026-11-28-ecffeb9a`, 206 against 212 on lot 147896 (applied 2045, started
-2065-07). It follows from two rules that both stand: the pick's floor holds at the size draw
+in-limit size. It follows from two rules that both stand: the pick's floor holds at the size draw
 (closing-33; `src/lib/sim/world/funding/clocks.ts:348`), and a waiting application keeps its
 building and cost step (closing-38), while the world recomputes the in-limit option at the start
 (`src/lib/sim/world/world.ts:379`, `:401-404`). In months 1 to 120 no bonus start is below its

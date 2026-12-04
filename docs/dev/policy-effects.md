@@ -53,71 +53,78 @@ the owner's ruling as its citation, tier 4, the day, the dataset and the exact k
 
 ## Stated limits
 
-The owner's ruling closing-30 (2026-12-04) extends the rule "accept lumpy-year and line-order
-effects" to three classes; ruling closing-33 widens the yearly call to a site on any lot of its
-size. Each is tier 4 and a group in the verdicts file. A flag is classed by the
-rows that carry its drop, a City site by its number in the queue on whichever lot of its size; a flag
-with parts in more than one class is covered when each part is in one, and listed under the class
-carrying most. On `2026-12-04-fd00b53d` (flags, worst, an example):
+The owner's ruling closing-30 (2026-12-04) makes three classes stated limits, rules of the model at
+the grain of whole projects and yearly money; ruling closing-33 covers a site of the yearly call on
+any lot of its size. Each is tier 4 and a group in the verdicts file. A flag is classed by the traced
+mechanism that carries its drop. A flag whose drop has parts in more than one class is of each, and
+is covered only when every class that carries a part of it has the owner's ruling; it is listed under
+the class carrying most. A flag in no class is traced further and, where its cause is no artifact,
+put to the owner by a question of its own.
 
-| Class                                                    | Mechanism                                                                                                                                                                                    | Flags | Worst                                                                                                                         | Example                                                                                                                  |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| The yearly call ([finance-engine.md](finance-engine.md)) | Money moves the July pot, so a site (its number in the queue) is bought in another July and on any lot of its size; bought later, or on a lot whose project takes longer, it completes later | 306   | -777, `money:public-bank+regional-bond>federal-support:money-drop:funded-2060`                                                | `money:>public-bank:money-drop:net-2045`, -173: site n61 (173 homes) bought July 2042 against July 2041                  |
-| The order of the City's commitments                      | Earliest ready first, passing over a row the pot cannot cover; a change that lets other rows commit first leaves a row waiting a July                                                        | 95    | -421, `money:general-revenue+public-bank>federal-support:money-drop:funded-2035`                                              | `federal-support:below-comparison:2035-12`, -37: site n12 committed July 2032 against October 2031                       |
-| The State caps                                           | Money that brings a building's State ask under the cap lets a site take a larger lot, over that July's budget; the queues then hold other lots                                               | 261   | -1,033, `money:housing-bond+general-revenue+public-bank+state-bond-next+regional-bond>federal-support:money-drop:funded-2060` | `money:>state-bond-next:money-drop:net-2045`, -93: site n1 takes lot 3780007A (195 homes), bought July 2028 against 2027 |
+| Class                                                    | Mechanism                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The yearly call ([finance-engine.md](finance-engine.md)) | A set with more money can open a July call with a smaller pot, more of the City's money having been committed to gaps; the call stops one site sooner and that site is bought a July later. A site is the same in two runs when it has the same number in the queue. The two runs' queues hold the same size at every number bought by the horizon in either |
+| The order of the City's commitments                      | A row is committed when the pot holds its whole gap, in order of the day it was ready, and a row the pot cannot cover does not stop those behind it; added money that lets other rows commit sooner can leave a large row, or one ready later, waiting for a later July                                                                                      |
+| The State caps                                           | A State housing programme added to a run shuts out fewer buildings, so a site can take a larger size; the larger site can be over a call's budget and wait a July, and the two runs' queues then hold other lots                                                                                                                                             |
+
+On `2026-12-04-fd00b53d` <!-- pending: closing-34 rerun -->:
+
+| Class                               | Flags | Worst                                                                                                                         | Example                                                                                                                  |
+| ----------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| The yearly call                     | 306   | -777, `money:public-bank+regional-bond>federal-support:money-drop:funded-2060`                                                | `money:>public-bank:money-drop:net-2045`, -173: site n61 (173 homes) bought July 2042 against July 2041                  |
+| The order of the City's commitments | 95    | -421, `money:general-revenue+public-bank>federal-support:money-drop:funded-2035`                                              | `federal-support:below-comparison:2035-12`, -37: site n12 committed July 2032 against October 2031                       |
+| The State caps                      | 261   | -1,033, `money:housing-bond+general-revenue+public-bank+state-bond-next+regional-bond>federal-support:money-drop:funded-2060` | `money:>state-bond-next:money-drop:net-2045`, -93: site n1 takes lot 3780007A (195 homes), bought July 2028 against 2027 |
 
 The order's 95 hold Potrero's phase 4 at December 2030 under general revenue, the SB 423 clock and
-round 1. On `2026-12-04-fd00b53d` the audit reads 663 flags: 1 by a verdict, 662 by a stated limit,
-none held. A follow-up package takes up the three classes (closing-30).
+round 1. The audit reads 663 flags: 1 by a verdict, 662 by a stated limit, none held. 222 of them
+are `affordable` keys, read again under the tiers' rule (closing-34). A follow-up package takes up
+the three classes (closing-30).
 
-## Flags on the draft build
+## Flags on the dataset
 
-On `2026-11-30-178b51f5`: 971 flags, 955 `money-drop` and 16 `below-comparison`, no `no-effect`,
-`kept-fall` or `off-differs`; 0 with a verdict, 0 with a stated limit, 971 held
-<!-- refresh: 178b51f5 -->. The 955 are the money-monotone report's drops on 116 edges of the 64
+On `2026-12-04-fd00b53d` <!-- pending: closing-34 rerun -->: 663 flags, 656 `money-drop` and 7 `below-comparison`, no `no-effect`,
+`kept-fall` or `off-differs`. The 656 are the money-monotone report's drops on 93 edges of the 64
+preset sets (`Not monotone: 656 drops on 93 edges`), at the readings `net`, `funded` and
+`affordable` of December 2035, 2040, 2045, 2055 and 2060. The 7 `below-comparison` flags:
 
-preset sets (`Not monotone: 955 drops on 116 edges`) <!-- refresh: 178b51f5 -->, at the readings
-`net`, `funded` and `affordable` of December 2035, 2040, 2045, 2055 and 2060. The 16
-`below-comparison` flags:
+| Flag                                        | Homes | Held by                  |
+| ------------------------------------------- | ----- | ------------------------ |
+| `no-discretionary:below-comparison:2030-12` | -8    | a verdict                |
+| `general-revenue:below-comparison:2030-12`  | -66   | the order of commitments |
+| `sb423-clock:below-comparison:2030-12`      | -42   | the order of commitments |
+| `round-1:below-comparison:2030-12`          | -27   | the order of commitments |
+| `federal-support:below-comparison:2035-12`  | -37   | the order of commitments |
+| `federal-support:below-comparison:2060-12`  | -172  | the order of commitments |
+| `federal-support:below-comparison:2066-11`  | -86   | the yearly call          |
 
-| Subject                                                                                | Horizons                  |
-| -------------------------------------------------------------------------------------- | ------------------------- |
-| the housing bond, general revenue, the regional bond, the second state bond, `round-1` | 2030-12                   |
-| Taller near rail, metro and bus, No discretionary review                               | 2030-12                   |
-| federal support                                                                        | 2040-12, 2060-12, 2066-10 |
-| the public bank                                                                        | 2035-12, 2060-12, 2066-10 |
-| the second state bond                                                                  | 2066-10                   |
-
-All nine flags at December 2030 name `CASE:2010.0515PRX:phase:3` in their detail lines (the third
-phase of Potrero) <!-- refresh: 178b51f5 -->. No flag has a verdict until the artifacts below are
-fixed and the audit is run on the rebuilt dataset; a flag that remains is then traced to its
-mechanism, and is a verdict, a stated limit the owner makes, or an artifact.
+**The verdict** (tier 2, ruled 2026-12-03). No discretionary review is 8 homes below current law at
+December 2030: six rows start construction before December 2030 instead of after it, demolishing 8
+existing homes, and no completion moves across the month. A shorter permitting path brings
+construction, and the demolition of the lot's homes, forward; the replacements complete after
+December 2030. Evidence: SF Planning's 2025 Housing Inventory counts units demolished in the year
+they are demolished, apart from units completed (p. 16, and Table 2, p. 17).
 
 ## Artifacts and their fixes
 
 Each is a rule of the model's own, found by the checks and by tracing the held flags, and fixed
-where the mechanism lives. None takes a verdict. <!-- verify after merge: closing-17, closing-18 -->
+where the mechanism lives. None takes a verdict.
 
 | Artifact                                                                 | Mechanism                                                                                                                                                                                                                                                                     | Fix                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A City commitment ended a row's State applications (closing-17, A)       | A committed row applied to no more State housing rounds, so added City money lowered the State awards of the run. MOHCD's reports print a City gap loan beside a State application still pending (`mohcd-reports.json`); nothing on record shows the City's money ending them | A City-backed row applies to State housing rounds from the day it is ready until its bond and credit award, committed or not; to a bond and credit round only once committed. An award won after the commitment lowers the City's part |
-| The site draw's order depended on every earlier purchase (closing-17, B) | The k-th lot of a year was drawn from one stream over the lots then admitted, so a change in one July's purchases redrew every later site, and hid each money policy's own effect behind the redraw                                                                           | Each lot has one draw of its own, fixed by the seed and the lot; a call takes the admitted lot of the greatest key (the draw to the power of one over its `siteDraw` weight) that can hold the site's homes                            |
+| The site draw's order depended on every earlier purchase (closing-17, B) | The k-th lot of a year was drawn from one stream over the lots then admitted, so a change in one July's purchases redrew every later site, and hid each money policy's own effect behind the redraw                                                                           | Each lot has one draw of its own, fixed by the seed and the lot; a site takes the admitted lot of its size with the greatest key (the draw to the power of one over its `siteDraw` weight)                                             |
 | A phase's demolition counted from its lots (closing-18)                  | Where a HOPE SF phase's lots hold more homes than the site's plan stages for it, or none, its start took the wrong homes off net homes before its replacement: Potrero Phase 3, Block J1 at Phase 4, Sunnydale's remaining phases                                             | A phase demolishes the homes its site's plan gives it (`demolishes`, tier 1) when it enters construction; where the plan gives no count, the existing homes on its lots ([affordable-records.md](affordable-records.md))               |
-| City sites smaller than the record's (closing-16)                        | A call drew evenly among admitted lots, so its sites followed the lots, which are small, and not the sizes of the sites the City's calls selected                                                                                                                             | A call draws each site's homes from `call.homes` and builds the lot's largest option of at most those homes (`affordableUpTo`)                                                                                                         |
+| City sites smaller than the record's (closing-16)                        | A call drew evenly among admitted lots, so its sites followed the lots, which are small, and not the sizes of the sites the City's calls selected                                                                                                                             | A call draws each site's size from `call.homes` and takes a lot of that size, the `call.homes` value nearest its building's homes; the site builds the lot's own affordable building                                                   |
 | A site bought at a size no State programme can fund (closing-19)         | A building's ask grows with its homes: a row over every State housing cap applies to none, and when the City's ceiling also leaves it short, it waits without end                                                                                                             | A call buys no building whose ask is over the cap of every State housing programme on offer in its month (`priceBuilding`)                                                                                                             |
-
-The City's sites, the order of its lots and the phases' demolitions each move the flags above; the
-audit is run again on the rebuilt dataset before any flag is traced
-<!-- verify after merge: closing-16, closing-19 -->.
 
 ## Report lines
 
-On `2026-11-30-178b51f5` <!-- refresh: 178b51f5 -->:
+On `2026-12-04-fd00b53d`:
 
-- The plan's effect at December 2045 (current law less its pre-plan run): 1,399 homes, beside the
+- The plan's effect at December 2045 (current law less its pre-plan run): 1,217 homes, beside the
   Controller's two scenarios, 8,504 to 14,646 units by 2045.
-- Each zoning subject's effect at October 2066 as a share of current law's 113,198 net homes: Taller
-  near rail +4,694 (4.1%), Taller near Muni Metro +9,961 (8.8%), Taller near bus +12,690 (11.2%).
+- Each zoning subject's effect at November 2066 as a share of current law's 112,289 net homes: Taller
+  near rail +4,981 (4.4%), Taller near Muni Metro +10,731 (9.6%), Taller near bus +12,099 (10.8%).
   Beside them, the outside bounds (landscape survey):
   - Auckland: broad upzoning about doubled construction, about 5% of stock (Greenaway-McGrevy);
   - Urban Institute panel: +0.8% supply over 3 to 9 years against 1 to 2.5% a year for by-right
@@ -125,6 +132,6 @@ On `2026-11-30-178b51f5` <!-- refresh: 178b51f5 -->:
   - Houston: 34k townhouses 2007 to 2020, about 0.5% of single-family parcels redeveloped (lot-size
     reform);
   - SB 9: near-zero uptake against 700k "feasible" (Terner, "SB 9 Turns One").
-- Each money subject's funded and net homes at October 2066: housing bond +161 funded, +189 net;
-  general revenue +6,253, +5,986; regional bond +4,087, +3,340; federal support +66, -176; public
-  bank -412, -1,258; second state housing bond -72, -144. The longest run: round 3, 6.4 s.
+- Each money subject's funded and net homes at November 2066: housing bond +410 funded, +317 net;
+  general revenue +3,292, +3,199; regional bond +2,333, +2,240; federal support -86, -86; public bank
+  +85, +85; second state housing bond +87, +87. The longest run: current law, 4.3 s.

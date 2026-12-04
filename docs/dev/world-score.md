@@ -27,8 +27,6 @@ Creation events (the `'start'` of every row, each `'enter'`, and `'ready'` for a
 
 The series keeps its own per-row state (stage, open span start, units, entitled day, a master's pending and filed phases, whether the row is waiting or in the City's pipeline), so it never reads rows back from the world: a restored series needs only its `WorldSeriesData`. `'award'` records the row's award day (for tiers) and takes it out of `waiting`; `'ready'` puts an affordable row in `waiting`; `'round'` counts an application, and a win, for its pool in the calendar month of its day; `'committed'` files nothing.
 
-<!-- verify after merge: closing-14 -->
-
 ## Calendar months
 
 `ScoreStatics.months[i]` is the first day of calendar month i, from the dataset date's month. `lastIndex` is the last calendar month whose last day is at or before the last day of model month `windowMonths`. Every delta files into the calendar month holding its day (days before the first month go to month 0; days after the horizon are dropped). The events of loading file into the dataset date's own month, whatever day of that month the date is.

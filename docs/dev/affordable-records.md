@@ -8,7 +8,7 @@ record the record check holds a run to (`FundingRecord`). The engine that runs o
 [finance-engine.md](finance-engine.md); the pools and their money are
 [finance-data.md](finance-data.md).
 
-Figures are from the draft build `2026-11-30-178b51f5` (dataset date 2026-11-30) and its calibration
+Figures are from the build `2026-12-04-fd00b53d` (dataset date 2026-12-04) and its calibration
 report, sections 21 to 23, unless a line names another dataset. The fixture's are exact.
 
 ## The records and their joins
@@ -65,8 +65,6 @@ evaluation, or one of two rules) has the earlier one's amount taken off. `gapCom
 (`gap-commitment.ts`) is the final gap loan where there is one, else the preliminary gap, plus any
 additional gap; the record's gap commitment and the fitted `gapPerHome` both call it.
 
-<!-- verify after merge: closing-13 -->
-
 **Applications.** An application to a programme the rounds file lists takes that programme's id and
 a round id `<programme>-<year>-r<n>`; one to a programme it does not list is kept as `other:<name>`,
 counts as State money held and is in no odds. Each San Francisco row of a bond and credit round is an
@@ -80,8 +78,7 @@ a link decides; an awarded bond application with no day on a new record not yet 
 
 ### Report fields
 
-`AffordableRecordsReport`, as section 21 prints it on `2026-11-30-178b51f5`
-<!-- refresh: 178b51f5 -->:
+`AffordableRecordsReport`, as section 21 prints it on `2026-12-04-fd00b53d`:
 
 | Field                               | Value                                                                                                       |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -96,7 +93,7 @@ a link decides; an awarded bond application with no day on a new record not yet 
 | `noLot`                             | 39 records, 3,821 homes                                                                                     |
 | `notFound`                          | none                                                                                                        |
 | `lostBeforeAward`                   | 0 lost: 46; 1 lost: 2; 2 lost: 1; 3 lost: 1                                                                 |
-| `listDay`, `afterListDay`           | 2026-05-21 (dataset date 2026-11-30); 5 days left out                                                       |
+| `listDay`, `afterListDay`           | 2026-05-21 (dataset date 2026-12-04); 5 days left out                                                       |
 | `noStartDay`                        | 3 records, 350 homes                                                                                        |
 | bond rows joining no record         | 23, each named with its round and outcome                                                                   |
 | staff reports joining no record     | `CA-22-570` (98 Franklin)                                                                                   |
@@ -105,7 +102,6 @@ The report also prints the records joined by name with each report's homes besid
 records with an `inFlightId` with their homes beside the project's, the planned applications no list
 bears out, the MOHCD entries left out by kind (69 rehabilitations, 5 infrastructure, 77 on neither
 list), the records on a master's phase (1) and the workbook applications before 2018 left out (43).
-<!-- refresh: 178b51f5 -->
 
 ## Loading the records
 
@@ -124,12 +120,12 @@ new 100% affordable project carries `affordable` (`AffordableInFlight`): `origin
   `preApplication` with neither.
 - A null origin loads as `site` on a multi-phase site, else `call`, City-backed either way.
 - **Records with no lot are not loaded**, and are not in the forecast. Tier 0 count: 39 records,
-  3,821 homes, from the build report <!-- refresh: 178b51f5 -->.
+  3,821 homes, from the build report.
 - **The City's list's age** (tier 4). The list is as old as its last change: 2026-05-21, beside the
-  dataset date 2026-11-30, with 5 days left out as after it <!-- refresh: 178b51f5 -->. A project
+  dataset date 2026-12-04, with 5 days left out as after it. A project
   that began construction between the list's date and the dataset date loads as not yet begun, and
   one the list gives as in construction with no start day begins its construction on the dataset
-  date: 3 records, 350 homes <!-- refresh: 178b51f5 -->.
+  date: 3 records, 350 homes.
 - `cityCommitted` and `cityPaid` are whole dollars, at least 0; the world's loader refuses a project
   that breaks that or holds City money it cannot hold, naming it.
 - A rehabilitation or preservation row is not loaded.
@@ -145,10 +141,8 @@ take schedules from their agreements; Treasure Island's phases are marked from i
 **Mixed phases on one lot** (tier 4, the model's own). Where a phase's affordable and market blocks
 share a lot, the phase stays one row and is not affordable: a lot is the assessor's and holds one
 phase. Its affordable blocks' homes load as market homes and need no public money: the later phases
-of Potrero, 575 homes, and of Sunnydale, 427, on the fixture-era schedules
-<!-- refresh: 178b51f5 -->. The build report counts them by site.
-
-<!-- verify after merge: closing-18 -->
+of Potrero, 575 homes, and of Sunnydale, 427, as the build report counts them by site on
+`2026-12-04-fd00b53d`.
 
 **Demolitions by phase.** A phase demolishes the homes its site's plan stages for it, where the plan
 gives a count (`demolishes`): Potrero's agreement has Phase 3 demolish 133 homes, Phase 4 (Block J1)
@@ -197,7 +191,7 @@ round's id is its programme's, the award year and the round's number as the Stat
 - Where the held lists and `ctcac-sf-awards.csv` disagree on a 4% award, the build fails, unless a
   ruling enters the case as accepted (98 Franklin, `CA-22-570`).
 
-Section 22 prints, on `2026-11-30-178b51f5` <!-- refresh: 178b51f5 -->: bonds with 4% credits, 16
+Section 22 prints, on `2026-12-04-fd00b53d`: bonds with 4% credits, 16
 rounds, 77 San Francisco applications, 73 decided, 38 awarded, 4 undecided; Sustainable Communities,
 4 rounds, 14 applications, 10 awarded; the Multifamily Housing Program and Super NOFA, 8 rounds, 24
 applications, 10 awarded. Each round's statewide awards and applications are printed beside it.
@@ -211,8 +205,7 @@ programmes, rent subsidy).
 
 `calibration.affordable` (`AffordableModel`, C1), from `fitAffordable` and `fitSiteDraw`
 (`pipeline/lib/fzp-cal/affordable-fit.ts`), report section 23. `affordable` and `rounds` are present
-together or absent together; without them no public money runs. Values on `2026-11-30-178b51f5`
-<!-- refresh: 178b51f5 -->:
+together or absent together; without them no public money runs. Values on `2026-12-04-fd00b53d`:
 
 | Value                   | Value and provenance                                                                               | Checked against                      |
 | ----------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------ |
@@ -222,7 +215,7 @@ together or absent together; without them no public money runs. Values on `2026-
 | `acquisitionPerHome`    | $75,178, tier 0, 10 records, 2016-04 to 2024-01                                                    |                                      |
 | `gapPerHome`            | $306,377, tier 0, 44 records, 2021-05 to 2026-05                                                   |                                      |
 | `yearsToConstruction`   | 6, tier 1, 2 records                                                                               | the City's "five to seven"           |
-| `call`                  | 35 to 258 homes, tier 0                                                                            | 1064 Mission, 258 homes              |
+| `call`                  | 35 to 258 homes, tier 0; `homes` 22 records, median 127.5                                          | 1064 Mission, 258 homes              |
 | `siteDraw`              | null: an even draw, tier 4, 5 bought lots in the fit                                               |                                      |
 | `own`                   | 0.556 a year, tier 0, 5 buildings of 101, 425, 96, 102 and 202 homes                               |                                      |
 | `phaseGap`              | 6 gaps by construction start, median 406 days, tier 0                                              |                                      |
@@ -231,19 +224,15 @@ together or absent together; without them no public money runs. Values on `2026-
   spells or more, unweighted. No table is fitted for `permitIssued`: an affordable row draws no time
   there.
 
-<!-- verify after merge: closing-12 -->
-
 - `call.maxHomes` is the largest City-backed new building on record that holds a bond and credit
   award; `call.minHomes` the smallest site a call selected.
-
-<!-- verify after merge: closing-16 -->
-
 - `call.homes` lists the homes of each record a City call selected, ascending: the sizes a call's
-  sites take. The sizes are tier 0; that later calls select such sizes is tier 2.
+  sites take: 22 records, median 127.5 homes, beside the design's 22 of 35 to 248 homes with a
+  median of 133.5. The sizes are tier 0; that later calls select such sizes is tier 2.
 - `siteDraw` is fitted from the lots of call records against the lots a call admits, with at least 30
   bought lots; under 30 it is null. On this build 22 call records stand on 19 lots; 8 bought lots are
-  left out as complete, 3 as not hostable and 3 as outside the call's sizes
-  <!-- refresh: 178b51f5 -->.
+  left out as complete, 3 as not hostable and 3 as outside the call's sizes; 4,707 lots are in the
+  fit.
 
 ## The State programmes
 
@@ -260,7 +249,7 @@ a programme with fewer than 10 decided takes the statewide share.
 | `state-prop-1-2026`           | 18 Sep each year                      | 10/24 | $50,000,000          |                                     |
 | `state-mhp-general-fund-2026` | the Proposition 1 rounds              | 0/0   | its programme's      | behind `state-prop-1-2026`          |
 
-Values on `2026-11-30-178b51f5` <!-- refresh: 178b51f5 -->. Leads: 92 days for bonds, 176 for
+Values on `2026-12-04-fd00b53d`. Leads: 92 days for bonds, 176 for
 Sustainable Communities, 132 for the Multifamily Housing Program. The bond odds start from the second
 round of 2022 (`rulesFrom`), the first under today's rules. Every programme is tier 2.
 
@@ -271,8 +260,7 @@ round of 2022 (`rulesFrom`), the first under today's rules. Every programme is t
 - `addedState` is the programme a State pool a policy adds is a further source of:
   `state-prop-1-2026`.
 - **The settings.** `today-holds` (every multiple 1, the default) and `crunch-2021`, whose bond
-  multiple is the record of 2021 to the first round of 2022 over today's odds: 0.137566
-  <!-- refresh: 178b51f5 -->, 2 of 21 against 36 of 52. A document picks one ([sim-funding.md](sim-funding.md)).
+  multiple is the record of 2021 to the first round of 2022 over today's odds: 0.137566, 2 of 21 against 36 of 52. A document picks one ([sim-funding.md](sim-funding.md)).
 - The 9% credit has no programme: it funded 175 of 5,835 homes from 2018 to 2025.
 
 ## The funding record
@@ -280,7 +268,7 @@ round of 2022 (`rulesFrom`), the first under today's rules. Every programme is t
 `baselineFunding.check.record` (`FundingRecord`, K1), computed in
 `pipeline/lib/fzp-cal/funding-record.ts` from the records and the rounds file. The record check holds
 a run to it ([finance-engine.md](finance-engine.md), The record check's money lines). On
-`2026-11-30-178b51f5` <!-- refresh: 178b51f5 -->:
+`2026-12-04-fd00b53d`:
 
 | Field                        | Value                                                                |
 | ---------------------------- | -------------------------------------------------------------------- |
@@ -294,11 +282,12 @@ a run to it ([finance-engine.md](finance-engine.md), The record check's money li
 | `federalHomesPerYear`, range | 729; 473.3 to 836 ([finance-data.md](finance-data.md))               |
 | `waitingHomes`               | 3,883 homes in 26 on 2026-05-21; 12,600 in 59 on 2025-12-01          |
 
-<!-- verify after merge: closing-12, closing-13 -->
-
-The design gives both populations of the first try: a hand census of 33 of 55 decided, and the
-build's 43 of 47 awarded new-construction projects with a bond award from 2018. The median award is
-130 homes over those 47; over every award from 1990 to 2026 it is 94.
+The design gives two populations of the first try. Its hand census, over every San Francisco
+application in the held lists, the 9% credit's and rehabilitations among them: 33 of 55 decided won
+on the first try. The records' own new buildings with a bond and credit award, which
+`firstTryShare` counts: 43 of 47 won on the first application on record, 2 after one lost round, 1
+after two and 1 after three (`lostBeforeAward`). The median award is 130 homes over those 47; over
+every award from 1990 to 2026 it is 94.
 
 ## Tests
 
