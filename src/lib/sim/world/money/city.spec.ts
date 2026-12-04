@@ -24,7 +24,8 @@ import {
   ORIGIN_PHASE,
   ORIGIN_PIPELINE,
   type LedgerEvent,
-  type StepCtx
+  type StepCtx,
+  type World
 } from '../types';
 import { withMoney } from '../world';
 import { commitGaps, holdSiteCall, lendPredevelopment, settleGaps } from './city';
@@ -45,7 +46,15 @@ import {
   withPayer,
   type CityRecord
 } from './test/city';
-import { ARRIVALS, DAY, STEPPED, asOf, frameWith, handFinance } from './test/hand';
+import {
+  ARRIVALS,
+  DAY,
+  POOLS as HAND_POOLS,
+  STEPPED,
+  asOf,
+  frameWith,
+  handFinance
+} from './test/hand';
 import {
   AHSC,
   CITY_BOND,
@@ -643,33 +652,141 @@ describe('holdSiteCall', () => {
     expect(homes - bought.at(-1)!.start.units).toBeLessThan(30);
   });
 
-  it("reads the City's commitments per home once it has made some", () => {
-    // 9,600,000 over 6 homes: 1,600,000 a home, target 150, pipeline 0
+  /** A City row committed on `day` and building: one of the run's commitments when after asOf. */
+  function committedRow(world: World, day: number): number {
+    const row = cityRow(world, 6, { fin: FIN_BUILDING });
+    world.projects.committedOn[row] = day;
+    return row;
+  }
+
+  it("The gap per home: before any commitment the record's; the run's figure pooled with it once the run commits", () => {
+    // 9,600,000 over 6 homes: 1,600,000 a home. With one commitment of the run and no n, the
+    // record (150,000) counts as one project: (150,000 + 1,600,000) / 2 = 875,000 a home, target
+    // 240,000,000 / 875,000 = 274 (rounded), pipeline 0
     const { world, ctx, bought } = cityWorld(FIN, { month: CALL, model: WIDE });
     const all = homesOf(ctx, admitted(ctx, WIDE));
     const money = moneyOf(world);
     money.gapDollars = 9_600_000;
     money.gapHomes = 6;
+    committedRow(world, JULY - 30);
     holdSiteCall(ctx);
     const homes = homesBought(bought);
-    expect(homes).toBeGreaterThanOrEqual(150);
-    expect(homes - bought.at(-1)!.start.units).toBeLessThan(150);
-    expect(homes).toBeLessThan(all); // the model's 150,000 would buy every site
+    expect(homes).toBeGreaterThanOrEqual(274);
+    expect(homes - bought.at(-1)!.start.units).toBeLessThan(274);
+    expect(homes).toBeLessThan(all); // the record's 150,000 would buy every site
   });
 
-  it('reads the model per home while every commitment so far was 0 dollars', () => {
-    // gapHomes 6 with gapDollars 0: commitments of 0 to rows with nothing paid. The target is the
-    // one before any commitment (1,600,000 a home: 150), never infinite.
+  it("The gap per home: a row loaded committed is not counted among the run's", () => {
+    // committedOn asOf: in the record's figure already. The call divides by the record's alone.
+    const fresh = cityWorld(FIN, { month: CALL, model: WIDE });
+    holdSiteCall(fresh.ctx);
+    const loaded = cityWorld(FIN, { month: CALL, model: WIDE });
+    const money = moneyOf(loaded.world);
+    money.gapDollars = 9_600_000;
+    money.gapHomes = 6;
+    committedRow(loaded.world, asOf);
+    holdSiteCall(loaded.ctx);
+    expect(fresh.bought.length).toBeGreaterThan(0); // guard
+    expect(loaded.bought.map((b) => b.lot)).toEqual(fresh.bought.map((b) => b.lot));
+  });
+
+  it('counts commitments that were all 0 dollars to rows with nothing paid at 0 dollars a home', () => {
+    // gapHomes 18 with gapDollars 0 over three commitments of the run; no n: the record counts as
+    // one. 1,600,000 / 4 = 400,000 a home, target 600, never infinite.
     const model = wideAt(1_600_000);
     const fresh = cityWorld(FIN, { month: CALL, model });
     holdSiteCall(fresh.ctx);
     const zero = cityWorld(FIN, { month: CALL, model });
     const money = moneyOf(zero.world);
-    money.gapHomes = 6;
+    money.gapHomes = 18;
+    for (let k = 0; k < 3; k++) committedRow(zero.world, JULY - 30);
+    expect(homesOf(zero.ctx, admitted(zero.ctx, model))).toBeGreaterThan(600); // guard
     holdSiteCall(zero.ctx);
-    expect(homesBought(fresh.bought)).toBeGreaterThanOrEqual(150); // guard
-    expect(zero.bought.map((b) => b.lot)).toEqual(fresh.bought.map((b) => b.lot));
-    expect(homesBought(zero.bought) - zero.bought.at(-1)!.start.units).toBeLessThan(150);
+    const homes = homesBought(zero.bought);
+    expect(homesBought(fresh.bought) - fresh.bought.at(-1)!.start.units).toBeLessThan(150);
+    expect(homes).toBeGreaterThanOrEqual(600);
+    expect(homes - zero.bought.at(-1)!.start.units).toBeLessThan(600);
+  });
+
+  describe('Ready rows before sites', () => {
+    /** The hand money with 40,000,000 a year on c-gr from 1 July: a call's target. */
+    const callFinance = (arrivals: FinanceFrame['arrivals']) =>
+      handFinance({
+        pools: HAND_POOLS.map((d, q) =>
+          q === 2
+            ? { ...d, inflows: [{ kind: 'yearly', from: JULY, to: null, dollarsPerYear: 40e6 }] }
+            : d
+        ),
+        arrivals
+      });
+    /** A 10-home row's City gap on the hand money. */
+    const GAP = 4_232_177;
+
+    it("in July's month a ready, covered row whose gap the pot holds is committed before any site is bought, and the call buys with what is left", () => {
+      const { world, ctx, events, bought, ledger } = cityWorld(callFinance(ARRIVALS), {
+        month: CALL,
+        model: WIDE
+      });
+      const row = cityRow(world, 10, { stories: 4, ready: ctx.firstDay - 30 });
+      const pot = cityPot(ctx);
+      expect(cityPart(ctx, row)).toBe(GAP); // guard
+      holdSiteCall(ctx);
+      expect(events[0]).toEqual({ kind: 'committed', row, day: ctx.lastDay, dollars: GAP });
+      expect(events.slice(1).every((e) => e.kind === 'start')).toBe(true);
+      expect(bought.length).toBeGreaterThan(0);
+      expect(world.projects.fin[row]).toBe(FIN_COMMITTED);
+      const spent = sum(ledger.filter((e) => e.kind === 'spend'));
+      expect(spent).toBe(homesBought(bought) * 50_000);
+      expect(homesBought(bought) * PER_HOME).toBeLessThanOrEqual(pot - GAP);
+      expect(cityPot(ctx)).toBe(pot - GAP - spent);
+    });
+
+    it('where the gaps take the whole pot no site is bought and no row is left uncommitted for a site', () => {
+      // the City pot is the two rows' gaps exactly, on c-gr; the bank holds the rest of the bundle
+      const arrivals = [
+        { pool: 2, day: DAY, dollars: 2 * GAP },
+        { pool: 3, day: DAY, dollars: 10_000_000 }
+      ];
+      const { world, ctx, events, bought } = cityWorld(callFinance(arrivals), {
+        month: CALL,
+        model: WIDE
+      });
+      const rows = [0, 1].map(() => cityRow(world, 10, { stories: 4, ready: ctx.firstDay - 30 }));
+      expect(cityPot(ctx)).toBe(2 * GAP); // guard
+      holdSiteCall(ctx);
+      expect(bought).toEqual([]);
+      expect(events.map((e) => [e.kind, e.row])).toEqual(rows.map((r) => ['committed', r]));
+      for (const r of rows) expect(world.projects.fin[r]).toBe(FIN_COMMITTED);
+      expect(cityPot(ctx)).toBe(0);
+    });
+
+    it('a row the pot cannot cover is passed over and does not stop the call', () => {
+      const { world, ctx, events, bought } = cityWorld(callFinance(ARRIVALS), {
+        month: CALL,
+        model: WIDE
+      });
+      const big = cityRow(world, 80, { stories: 8, ready: ctx.firstDay - 60 });
+      const small = cityRow(world, 10, { stories: 4, ready: ctx.firstDay - 30 });
+      expect(cityPart(ctx, big)).toBeGreaterThan(cityPot(ctx)); // guard
+      holdSiteCall(ctx);
+      expect(world.projects.fin[big]).toBe(FIN_SEEKING);
+      expect(world.projects.fin[small]).toBe(FIN_COMMITTED);
+      expect(events.filter((e) => e.kind === 'committed').map((e) => e.row)).toEqual([small]);
+      expect(bought.length).toBeGreaterThan(0);
+    });
+
+    it('in a month with no call nothing is committed before the rounds', () => {
+      for (const month of [CALL - 1, CALL + 1]) {
+        const { world, ctx, events, ledger } = cityWorld(callFinance(ARRIVALS), {
+          month,
+          model: WIDE
+        });
+        const row = cityRow(world, 10, { stories: 4, ready: ctx.firstDay - 30 });
+        holdSiteCall(ctx);
+        expect([events, ledger]).toEqual([[], []]);
+        expect(world.projects.fin[row]).toBe(FIN_SEEKING);
+      }
+    });
   });
 
   it('ends when the pot cannot pay the site drawn, even when a smaller site is left', () => {
