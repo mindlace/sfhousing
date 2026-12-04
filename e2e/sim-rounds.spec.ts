@@ -46,15 +46,17 @@ const YEARS_TO_DIFFERENCE = 4;
 /**
  * A project waiting for an award, found by a scratch run of the card (parcelSummary) at months 1
  * to 120 for every fixture project with `affordable`, current law, the default setting (not
- * committed): "Fixture Shipyard Block A" (AFF:FIXTURE-AFF-PHASE, the site on lot 3512014) is
- * City-backed; its City money is committed from month 34, it has lost one bond and credit round
- * from month 37 to month 43 (Oct 2029 to Apr 2030) and is awarded from month 44. The card is read
- * in Jan 2030 (month 40): three years on from today, then three months.
+ * committed), on the final engine (2026-12-04): "Fixture Shipyard Block A" (AFF:FIXTURE-AFF-PHASE,
+ * the site on lot 3512014) is City-backed; its City money is committed from month 23 to month 31
+ * (Aug 2028 to Apr 2029) and it is awarded from month 32. The card is read in Jan 2029 (month 28):
+ * two years on from today, then three months. Its programmes are the City's own, which the line
+ * names as "City-backed". (The only standings applied with a loss are a sponsor's own project in
+ * months 8 to 12 and PRJ:2026-000012PRJ in months 1 to 19, both naming no programme either.)
  */
 const WAITING_ID = 'AFF:FIXTURE-AFF-PHASE';
 const WAITING_LABEL = 'Fixture Shipyard Block A';
 const WAITING_LOT = '3512014';
-const WAITING_YEARS = 3;
+const WAITING_YEARS = 2;
 const WAITING_MONTHS = 3;
 const WAITING_FUNDING: CardFunding = {
   backing: 'city',
@@ -63,12 +65,10 @@ const WAITING_FUNDING: CardFunding = {
     'baseline-city-ocoh',
     'baseline-city-general-fund',
     'baseline-city-impact-fees',
-    'baseline-city-housing-trust-fund',
-    'baseline-city-housing-trust-fund-2026',
-    'baseline-state-ahsc'
+    'baseline-city-housing-trust-fund'
   ],
-  standing: 'applied',
-  lost: 1
+  standing: 'committed',
+  lost: 0
 };
 
 /** Parcel label points (lng/lat), decoded from the chunk's 1e-7 degree integers. */
@@ -237,9 +237,9 @@ test('a project waiting for an award shows where it stands', async ({ page, isMo
   const card = page.getByRole('region', { name: WAITING_LABEL, exact: true });
   await expect(card).toBeVisible();
   // Who backs it, the programmes that fund it (the City's own are in "City-backed"), and where it
-  // stands: one round lost.
+  // stands: the City's money committed, no award yet.
   const want = fundingName4(DEFAULT_POLICY4, CAL.baselineFunding, CAL.rounds)(WAITING_FUNDING);
-  expect(want).toMatch(/^City-backed · .+ · Applied, lost 1$/);
+  expect(want).toBe('City-backed · City money committed');
   await expect(card.getByTestId('card-funded-by')).toHaveText(want!);
   await expectNoA11yViolations(page);
 });
