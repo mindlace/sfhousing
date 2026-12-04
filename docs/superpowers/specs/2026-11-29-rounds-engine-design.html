@@ -45,8 +45,8 @@ export interface AffordableModel {
   /** The City's whole part per home in its recent commitments, site and predevelopment included, for the pipeline rule's first year. */
   gapPerHome: { dollars: Dollars; provenance: Provenance };
   yearsToConstruction: { years: number; provenance: Provenance };
-  /** The homes a City call's site may hold. */
-  call: { minHomes: number; maxHomes: number; provenance: Provenance };
+  /** The homes a City call's site may hold, and the homes of each site the calls have selected. */
+  call: { minHomes: number; maxHomes: number; homes?: number[]; provenance: Provenance };
   /** Terms of the draw among admitted lots; null means an even draw. */
   siteDraw: { terms: InitiationModel['terms']; provenance: Provenance } | null;
   /** Sponsors' own projects: how many a year, and the homes of each on record. */
@@ -71,8 +71,9 @@ export function fitAffordable(
 //   export function fitSiteDraw(...): AffordableModel['siteDraw'];</code></pre>
       <dl>
         <dt><code>siteDraw.terms</code></dt><dd>Terms of the kind the start model already has, over the same lot features.</dd>
-        <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records.</dd>
+        <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records that holds a bond and credit award. A building only planned is no evidence that a round funds its size: Mission Bay South Block 12 West, 318 homes before construction with no application, does not count.</dd>
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
+        <dt><code>call.homes</code></dt><dd>The homes of each record a City call selected, the records <code>call.minHomes</code> is taken over, ascending. They are the sizes a call's sites take (E4). A live build always writes it. Under a calibration that states none, a site takes its lot's own building.</dd>
       </dl>
       <ul>
         <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent, and the calibration report's stage table says so with the stage's count of spells: an absent stage has no table to carry a provenance. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
@@ -192,6 +193,7 @@ export function withMoney(
         <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> and <code>applied</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. With no <code>bondAward</code>, <code>applied</code> loads <code>NO_DAY</code> and the row's first application in the run sets it. A row loaded <code>FIN_COMMITTED</code> has <code>committedOn</code> the dataset date, as a row loaded ready is ready on that day. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
         <li>A row loaded in construction keeps <code>closing</code> at <code>NO_DAY</code>, whatever its record. Every row the run releases to construction has a <code>closing</code> day, so <code>NO_DAY</code> on a row in or past construction marks one whose construction began before the dataset date. Its <code>funded</code> is still 1 with a <code>bondAward</code>, for its card and its income tiers.</li>
         <li>An affordable phase is filed as today and takes these columns when it files.</li>
+        <li>The existing homes a phase takes off net homes when it enters construction are its <code>demolishes</code> where the dataset gives one (D1), and the existing homes on its lots where it gives none. This holds in every world, with money or without, and for a phase that is not affordable.</li>
         <li>Where a site has no schedule, the days from an affordable phase to the next, when that one is affordable too, are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today: the record measures the gap between two affordable phases. A gap to or from a phase that is not affordable is today's, and so is every gap with no affordable model.</li>
         <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>StepCtx.startProject</code> are removed whole: only the funding line started a row through it. The core starts a market row itself, and <code>startAffordable</code> starts an affordable one.</li>
         <li><code>withMoney</code> calls the hook as E2 says: <code>create</code> at the end of <code>createWorld</code>, <code>moneyIn</code> as system 2, <code>month</code> as system 5, and <code>onProjectEvent</code> for each event of an affordable row. It lays the car system's view over the timeline as <code>withFunding</code> does.</li>
@@ -218,12 +220,12 @@ export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
         <li>A row applies to a programme's round once, whichever of the programme's pools pays it.</li>
         <li>The round pays from the frame's <code>pays</code> pool (E6).</li>
         <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
-        <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
+        <li>A City-backed row applies to a State housing round whether or not the City has committed to it, until its bond and credit award. It applies to a bond and credit round only once the City has committed.</li>
         <li>A sponsor's own row applies to bond and credit rounds only.</li>
         <li>The cap is held against the most the row could be booked from the paying pool: its part priced with no pool riding with the round, which is what it is booked when every rider loses its draw. So no booking of a round is ever above its cap.</li>
         <li>A row whose ask of the programme is over the cap in force does not apply to that round. It still applies to every other programme's rounds, and to a later round of this one whose cap its ask is under.</li>
         <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
-        <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
+        <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then: the gap the City commits, or, on a row already committed, the commitment when its bond and credit award settles it (E4).</li>
         <li>A bond and credit award is booked the same way.</li>
         <li>It sets <code>awarded</code>, <code>funded</code> and <code>fin</code>, and sends <code>'award'</code>.</li>
         <li>It sets <code>closing</code> to the award day plus a draw from <code>closingDays</code> on the row's stream.</li>
@@ -415,7 +417,14 @@ export interface RowPrice {
   covered: boolean;
 }
 /** Prices `row` this month over the frame programmes `set`. */
-export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice;</code></pre>
+export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice;
+/** Prices `building` on `lot` this month over `set`, as `priceRow` prices a row started with it. */
+export function priceBuilding(
+  ctx: StepCtx,
+  lot: number,
+  building: AffordableBuilding,
+  set: readonly number[]
+): RowPrice;</code></pre>
       <dl>
         <dt>The City tier</dt><dd>The balance pools of kind <code>goBond</code>, <code>cop</code>, <code>generalRevenue</code> and <code>dedicatedTax</code>, as <code>isCityTier</code> says today.</dd>
         <dt>Free dollars</dt><dd>Leverage times received, less committed, spent grants, loans out and losses: today's rule, with no lapse.</dd>
@@ -427,6 +436,7 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
         <li>Without it a kept world meets a pool it has no row for: the pool's arrivals are dropped unseen, and the first commitment that counts the City's pot throws.</li>
         <li>The cost is one run of the whole window when a policy that adds or removes a pool is added or removed. A change to a policy already in the document keeps its months.</li>
         <li><code>priceRow</code> prices with <code>fundBundle</code>, kind <code>affordable</code>, the month's terms, at the cost step in force that month.</li>
+        <li><code>priceBuilding</code> prices the lot's option <code>building.f</code> at the building's stories and homes. It gives what <code>priceRow</code> gives, in the same month, for a row started with that building. A row that has an option is priced by the same code, so the two cannot differ.</li>
         <li>A row with an option is priced as that option (<code>sizedPrototype</code>). A row with none, a recorded project or a phase, is priced as the prototype <code>prototypeFor</code> picks from its homes and stories, B when its stories are unknown. That binning is tier 4, as it is today.</li>
         <li>A binned row is priced at the same cost step as a row with an option: its prototype's cost multiple is that prototype's anchor's cost per home at the month's price step over the anchor's cost per home at the dataset's price step, the ratio <code>optionPrototype</code> gives an option at that anchor. Tier 4, as the binning.</li>
         <li>A part is the bundle's dollars per home times the row's homes, rounded as <code>projectDollars</code> rounds.</li>
@@ -524,6 +534,7 @@ export interface MoneySteps {
         <li><code>World.steps</code> gains one <code>STEP_LOADED</code> entry for each affordable row loaded from the dataset, dated the dataset date and written at the end of <code>createWorld</code>, after the money system's <code>create</code>. It gains one entry for each <code>'round'</code>, <code>'committed'</code> and <code>'award'</code> event a step sends, written just after the event is sent, in the order sent.</li>
         <li>The world writes it where <code>createWorld</code> and the step hand events to their sink. No rule reads it, and it changes no draw. It is part of the world: a copy carries it, and a restored world goes on writing it.</li>
         <li>A row's <code>programmes</code> and <code>lost</code> on a day are those of its last entry on or before that day; with no such entry, no programme and 0. So a recorded row's rounds lost before the dataset date are in its loaded entry and have no step.</li>
+        <li>The series files the events of loading into the dataset date's own month, whatever day of that month the date is. No calendar month is final before the world's first step: on a dataset dated a month's last day, that month is final after the first step and not at creation.</li>
         <li>On the card's day <code>standing</code> is <code>awarded</code> when the row's <code>awarded</code> day is on or before it; else <code>building</code> when the day it entered construction is; else <code>applied</code> when its <code>lost</code> that day is above 0; else <code>committed</code> when its <code>committedOn</code> is on or before it; else <code>ready</code> when its <code>ready</code> is; else <code>site</code>.</li>
         <li>The card's <code>round</code> steps are the row's <code>STEP_ROUND</code> entries and its <code>committed</code> step its <code>STEP_COMMITTED</code> entry, each to the card's day. Its <code>award</code> step is on its <code>awarded</code> day, its <code>ready</code> step on its <code>ready</code> day and its <code>site</code> step on its start.</li>
         <li><code>standing</code> is <code>awarded</code> from the bond and credit award on; else <code>building</code> once it is in or past construction; else <code>applied</code> once the row has lost a bond and credit round; else <code>committed</code> while the City's gap is committed; else <code>ready</code> once it is ready; else <code>site</code>. A State housing round changes no standing.</li>
@@ -606,7 +617,7 @@ export interface MoneySteps {
   <section id="sec-tests">
     <h2>Tests</h2>
     <ul>
-      <li>Who applies: not ready; ready too late for the lead; City-backed and uncommitted (State yes, bonds no); committed (State no, bonds yes); committed too late for a bond round's lead, then applying to the next round its commitment meets; a sponsor's own (bonds only, and only rounds its ready day meets the lead of); already awarded by the programme.</li>
+      <li>Who applies: not ready; ready too late for the lead; City-backed and uncommitted (State yes, bonds no); committed (State yes, bonds yes); committed and awarded (neither); committed too late for a bond round's lead, then applying to the next round its commitment meets; a sponsor's own (bonds only, and only rounds its ready day meets the lead of); already awarded by the programme.</li>
       <li>A row awarded, building or complete applies to no round, a recorded one included; <code>'award'</code> is sent once per row over a whole run.</li>
       <li>A recorded row whose record names a State award with no booking does not apply to that programme; a row holding a booking of <code>u-renew-state-ahsc-1</code> does not apply to <code>state-ahsc</code>'s rounds.</li>
       <li>An added State pool: with a baseline pool paying, a win books the baseline pool's parts and none of the added pool's; with none paying, the added pool's. The <code>'round'</code> event names the round's pool both times, and one row's draw is the same with and without the added pool.</li>
