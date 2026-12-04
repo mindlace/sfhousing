@@ -37,7 +37,7 @@ describe('the card figures', () => {
     expect(text('benchmark-permits')).toBe('134 days');
     expect(text('general-revenue')).toBe('30 years');
     expect(text('transit-bus')).toBe('5 stories');
-    expect(text('revolving-fund')).toBe('$100 million');
+    expect(text('regional-bond')).toBe('$1200 million');
     expect(text('federal-support')).toBe('10 years');
     expect(text('no-discretionary')).toBe('0%');
     expect(text('public-bank')).toBe('$70 million');
@@ -82,7 +82,7 @@ describe('the card figures', () => {
         '134',
         '30',
         '5',
-        '100',
+        '1200',
         '10',
         '0',
         '70',

@@ -298,6 +298,9 @@ describe("a renewal resolves by its preset id: the game's offer (money-page)", (
       round: 4,
       label: 'Renew Proposition 1',
       line: 'Proposition 1, continued.',
+      icon: 'state-money',
+      figure: null,
+      cardLine: 'Proposition 1, continued.',
       source: null,
       kind: 'money',
       preset: 'renew-state-prop-1-2026'

@@ -40,7 +40,7 @@ describe('addedRows', () => {
   it('lists the ids only in after, with their kind', () => {
     expect([...addedRows(before, after)]).toEqual([
       ['transit-bus', 'zoning'],
-      ['revolving-fund', 'money'],
+      ['regional-bond', 'money'],
       ['federal-support', 'money']
     ]);
   });
@@ -50,7 +50,7 @@ describe('landingsOf', () => {
   it('lands in the timeline order, each card on its first added row', () => {
     expect(landingsOf(cards, before, after).map((l) => [l.card.key, l.target])).toEqual([
       ['transit-bus', { kind: 'zoning', policyIds: ['transit-bus'] }],
-      ['revolving-fund', { kind: 'money', policyIds: ['revolving-fund'] }],
+      ['regional-bond', { kind: 'money', policyIds: ['regional-bond'] }],
       ['federal-support', { kind: 'money', policyIds: ['federal-support'] }]
     ]);
   });
@@ -122,9 +122,9 @@ describe('runLanding', () => {
       'spot transit-bus',
       'fly transit-bus null',
       'landed transit-bus',
-      'spot revolving-fund',
-      'fly revolving-fund null',
-      'landed revolving-fund'
+      'spot regional-bond',
+      'fly regional-bond null',
+      'landed regional-bond'
     ]);
   });
 

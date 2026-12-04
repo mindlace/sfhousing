@@ -8,6 +8,7 @@ import {
   GENERAL_FUND_TERM_YEARS,
   POOL_KIND_DEFAULTS,
   PUBLIC_BANK_HOUSING,
+  REGIONAL_BOND_PRODUCTION,
   REVOLVING_FUND_SIZE
 } from '$lib/sim-page/funding-sources';
 import { resolvePreset } from '$lib/sim-page/timing';
@@ -87,6 +88,8 @@ export function figureOf(entry: RoundEntry, cal: Calibration): CardFigure | null
       return count(FEDERAL_SUPPORT_TERM_YEARS.value, 'years');
     case 'revolving-fund-size':
       return dollars(REVOLVING_FUND_SIZE.value);
+    case 'regional-bond-production':
+      return dollars(REGIONAL_BOND_PRODUCTION.value);
     case 'public-bank-five-years':
       return dollars(PUBLIC_BANK_HOUSING.value.reduce((sum, year) => sum + year, 0));
     case 'state-bond-total': {
