@@ -58,9 +58,8 @@ one row per Type I price between or above the anchors (`I<n>`, by stories) that 
 cost. Each priced private start of 2021-2025 gains the start model's `valueOverCost` coefficient
 at the bin of `valueOverCost / (1 - s)` less that at its own bin, `s = typicalUncoveredShare` (a
 grant closing share `s` of a typical project's cost); `meanGain` is the mean gain and
-`perCostShare = meanGain / s` (`meanGainOf`, `slopeOf`, `market.ts`). The engine reads it as
-`SimInput.finance.slope` ([finance-engine.md](finance-engine.md)) and parking as its odds shift per
-dollar ([cars.md](cars.md)). The three cross-checks are reported, never applied: the Controller's
+`perCostShare = meanGain / s` (`meanGainOf`, `slopeOf`, `market.ts`). Parking reads it as its odds shift per
+dollar ([cars.md](cars.md)); the money system does not read it ([finance-engine.md](finance-engine.md)). The three cross-checks are reported, never applied: the Controller's
 cost coefficient, its price coefficient, and `fromResidual`, closing a typical private project's
 whole uncovered cost returning its odds to the all-starts average. The fixture ships
 `fromResidual` as its slope. A slope at 0 or below ships as fitted, with a report line giving the

@@ -5,7 +5,8 @@
 The game is one map. Paint rooms for homes until the goal is met; after Start the page is the
 simulation tool for the rest of the game: the map with the opening's camera and buildings, the
 timeline, Play and Pause, held to the policies the rounds offer so far. Twelve real policies come
-three a round over four rounds (`catalogue/rounds.ts`); round 0 is current law. Round 4 offers No
+three a round over four rounds (`catalogue/rounds.ts`); round 0 is current law. Round 3 offers Taller
+near bus, the Regional housing bond (`regional-bond`) and Federal support; round 4 offers No
 discretionary review, Public bank and the Second state housing bond (`state-bond-next`). The saved
 state is version 3: the round, the month to beat, the policies the player can edit and the wins. The
 rules and saved games live in `src/lib/game/`:
@@ -159,8 +160,8 @@ height it holds, even above today's maxima. Its plan and policy text pass throug
 | `stops`    | The offered transit entries' stop types; every stop type when whole                                      |
 | `money`    | Any money entry offered: the free measures run, and "+" offers those not retired (`federal-credits-off`) |
 
-**A retired key.** `state-double` ("State money doubled") is `RETIRED`: in no round's offer, never
-added to a new game, yet `isPolicyKey`, `entryOf` and `keyOf` know it, so a saved game that holds it
+**A retired key.** `state-double` ("State money doubled") and `revolving-fund` are `RETIRED`: in no
+round's offer, never added to a new game, yet `isPolicyKey`, `entryOf` and `keyOf` know it, so a saved game that holds it
 loads, shows and runs it, fixed, and the version 2 upgrade still reads it (`V2_KEYS`). A saved
 round-4 game that holds `state-double` keeps it and also shows `state-bond-next`, switched off, so
 its document lists four round-4 policies while the round panel lists three.
@@ -419,7 +420,7 @@ page and goes to `/`; a spec that seeds its own game and wants `/` calls `gotoHy
 `FIXTURE_LAW_MONTH` (Nov 2040) and `FIXTURE_RAIL_MONTH` (Mar 2039) are the probe's: on fixture-0
 at 451 homes current law reaches the goal in Nov 2040 and the rail rule alone in Mar 2039, 20
 months earlier ("1 yr 8 mo early"), so switching the rail rule on in round 1 wins. The rail rule is
-the only round 1 policy that wins alone at 446 to 455 homes (re-probed on the rebuilt fixture with
+the only round 1 policy that wins alone at 446 to 455 homes (probed on fixture-0 with
 its rounds and affordable projects); 451 sits in the middle. Below 446 only the SB 423 clock wins,
 or no round 1 policy is earlier than current law; from 456 current law's month moves to 2043 and
 later, so a play from today is longer. A test has 30 s. The
@@ -457,7 +458,7 @@ journey whole plays about 8 s of months on top of the page's work and nears a te
   saved state unchanged.
 - **The ending**: round 4 with Jan 2045 to beat; played to the win, the gift "Open the gift: every
   policy", one explainer "Every policy", the saved game finished, the regional bond among its
-  money policies (preset `regional-bond`, no revolving fund); the zoning "+" offers "Transit rule".
+  money policies (preset `regional-bond`); the zoning "+" offers "Transit rule".
 - **A saved version 2 game** (`seedV2Game`, its own transit rule at 3,219 m and 12 stories, a
   plan): it opens on the simulation in round 2 with its plan kept, the rule in the document as
   stored and on, the worker's height limits naming it with contours at its 12 stories, and its
@@ -528,38 +529,15 @@ check and the effect audit, and must exit 0 ([pipeline.md](pipeline.md)). Its te
 synthetic numbers and the fixture dataset at an amount of 1; no test holds a figure measured on the
 production dataset.
 
-Result on `2026-11-28-ecffeb9a` (goal 82,069 homes; cars on), both exit 0. Every policy reaches
-the goal in January 2045 on `controller-low` (the default outlook) and in September 2051 on
-`today-holds`; current law in August 2051 and March 2065. Each cell is the goal month, the months
-earlier than what it is compared with (current law alone; the rounds before in its round) and the
-homes by October 2066 against it:
+Result on `2026-11-30-178b51f5`: not yet run on this dataset. The result block (every policy's goal
+month, each policy alone and in its round, the rounds all on, "To judge") is written from the check's
+output for the dataset that is uploaded <!-- pending: Task 10 -->.
 
-| Policy                        | Alone, `controller-low`       | In its round, `controller-low` | Alone, `today-holds`         | In its round, `today-holds`  |
-| ----------------------------- | ----------------------------- | ------------------------------ | ---------------------------- | ---------------------------- |
-| Taller near BART and Caltrain | Feb 2051, 6 earlier, +3,681   | Feb 2051, 6 earlier, +3,681    | Jun 2062, 33 earlier, +1,487 | Jun 2062, 33 earlier, +1,487 |
-| SB 423 clock                  | Apr 2051, 4 earlier, +837     | Apr 2051, 4 earlier, +837      | Dec 2064, 3 earlier, +295    | Dec 2064, 3 earlier, +295    |
-| Housing bond                  | Apr 2051, 4 earlier, +211     | Apr 2051, 4 earlier, +211      | Sep 2063, 18 earlier, +1,023 | Sep 2063, 18 earlier, +1,023 |
-| Taller near Muni Metro        | Oct 2050, 10 earlier, +10,587 | May 2049, 11 earlier, +8,641   | Mar 2061, 48 earlier, +2,640 | Jul 2058, 34 earlier, +1,957 |
-| Benchmark permits             | Oct 2050, 10 earlier, +6,294  | Aug 2049, 8 earlier, +5,988    | Jun 2063, 21 earlier, +580   | Jan 2061, 4 earlier, +232    |
-| General revenue               | Nov 2050, 9 earlier, +3,445   | Feb 2049, 14 earlier, +1,837   | Jan 2062, 38 earlier, +2,657 | Feb 2057, 51 earlier, +2,678 |
-| Taller near bus               | Apr 2049, 28 earlier, +12,713 | Jun 2046, 14 earlier, +5,663   | Nov 2059, 64 earlier, +3,381 | Feb 2055, 13 earlier, +2,732 |
-| Revolving fund                | Aug 2051, no change, −11      | Aug 2047, no change, −5        | Mar 2065, no change, +4      | Mar 2056, no change, +0      |
-| Federal support               | Dec 2050, 8 earlier, +722     | May 2047, 3 earlier, +445      | Jun 2063, 21 earlier, +1,280 | May 2055, 10 earlier, +1,987 |
-| No discretionary review       | Feb 2051, 6 earlier, +2,158   | Jan 2045, 19 earlier, +5,866   | Mar 2063, 24 earlier, +1,268 | Nov 2051, 30 earlier, +2,608 |
-| Public bank                   | Aug 2051, no change, +2       | Aug 2046, no change, +0        | Mar 2065, no change, +0      | May 2054, no change, −718    |
-| Second state housing bond     | Feb 2051, 6 earlier, +235     | Jun 2046, 2 earlier, +579      | Aug 2064, 7 earlier, +696    | Mar 2054, 2 earlier, +1,038  |
-
-| Rounds, all on | `controller-low`                           | `today-holds`                              |
-| -------------- | ------------------------------------------ | ------------------------------------------ |
-| 1              | Apr 2050, 16 months earlier, 121,483 homes | May 2061, 46 months earlier, 87,780 homes  |
-| 2              | Aug 2047, 32 months earlier, 138,396 homes | Mar 2056, 62 months earlier, 92,501 homes  |
-| 3              | Aug 2046, 12 months earlier, 145,499 homes | May 2054, 22 months earlier, 96,785 homes  |
-| 4              | Jan 2045, 19 months earlier, 151,944 homes | Sep 2051, 32 months earlier, 100,981 homes |
-
-To judge: the revolving fund, 11 fewer homes alone and 5 in its round (`controller-low`); the public
-bank in its round, 718 fewer (`today-holds`). Both are stated limits of the model
-([policy-effects.md](policy-effects.md)). Goal months are sensitive to the line's order at the
-grain of single projects; that page gives this dataset's two cases.
+The rounds' money policies are Housing bond (round 1), General revenue (round 2), the Regional housing bond
+and Federal support (round 3), and Public bank and the Second state housing bond (round 4); each
+runs under the money system and its rounds ([finance-engine.md](finance-engine.md)). Goal months are
+sensitive to the City's order at the grain of single projects; the effect audit's report names the
+cases ([policy-effects.md](policy-effects.md)).
 
 ## Words
 

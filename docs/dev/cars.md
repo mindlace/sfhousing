@@ -60,7 +60,7 @@ fitted. The full tables are the calibration report's section 14.
 
 ## The hook and its order
 
-`createCarSystem(data, model, { link })` (`src/lib/sim/world/cars/`) plugs into `withFunding(f,
+`createCarSystem(data, model, { link })` (`src/lib/sim/world/cars/`) plugs into `withMoney(money,
 cars)`. The car step runs between systems 3 and 4 every month; every event of systems 1 to 7
 reaches `cars.onEvent`. Details: [world-core.md](world-core.md), The car hook.
 
@@ -144,9 +144,8 @@ same dataset ([finance-data.md](finance-data.md), "What current law builds again
 - `cars.perf.spec.ts` (`SFH_WORLD_LIVE`): car step per world-month median 0.715 ms, p90 1.111 ms;
   480 months 655 ms with cars against 7 ms without.
 - **Incremental parking changes.** A month whose frame differs from the month before only in
-  `parking` (`PolicyTimeline.parkingOnly`, given by the parking view and kept by funding's closing
-  view when no pool opens or closes then) replans only `touched` (the changed zones' lots), funded month
-  or not: every other lot's ordinary and funded clocks are unchanged (its new segment has the old
+  `parking` (the parking view's frame, [world-core.md](world-core.md)) replans only `touched` (the
+  changed zones' lots): every other lot's ordinary and funded clocks are unchanged (its new segment has the old
   rate and the same money). `ordinaryStart` skips the bound of a change that leaves a lot's rate
   alone, and the parking view caches each month's frame. Every event and ledger entry equals the
   whole-city replan (`parking.property.spec.ts`, funded bench city, 480 months).
