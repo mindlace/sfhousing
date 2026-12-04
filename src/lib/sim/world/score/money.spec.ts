@@ -217,7 +217,7 @@ describe('the money results on the mini money world', () => {
 
 /**
  * `t`'s frames with finance as a frame before rounds has it: no round flags and none of the rounds
- * parts (`round`, `rounds`, `scale`, `programmePool`, `closing`). An input without its rounds
+ * parts (`round`, `rounds`, `scale`, `programmePool`, `closing`, `payer`). An input without its rounds
  * model compiles to frames with no finance at all, so the frames are stripped instead.
  */
 function withoutRounds(t: PolicyTimeline): PolicyTimeline {
@@ -243,7 +243,8 @@ function withoutRounds(t: PolicyTimeline): PolicyTimeline {
               rounds: [],
               scale: new Float64Array(n).fill(1),
               programmePool: new Int32Array(n).fill(-1),
-              closing: []
+              closing: [],
+              payer: new Int32Array(n).fill(-1)
             }
           };
         }

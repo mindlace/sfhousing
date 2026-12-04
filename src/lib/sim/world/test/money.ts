@@ -26,7 +26,8 @@ export const EMPTY_FINANCE: FinanceFrame = {
   rounds: [],
   scale: new Float64Array(0),
   programmePool: new Int32Array(0),
-  closing: []
+  closing: [],
+  payer: new Int32Array(0)
 };
 
 /**
