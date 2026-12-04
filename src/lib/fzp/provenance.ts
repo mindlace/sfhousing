@@ -18,7 +18,7 @@ import {
   type TermKey
 } from '$lib/sim/finance';
 import { MONEY_SOURCES } from '$lib/sim/world/score/finance';
-import { PIPELINE_FUNDED } from '$lib/sim/world/rules/funding';
+import { PIPELINE_RECORDED } from '$lib/sim/world/rules/funding';
 import { marketLevel } from '$lib/sim/world/input/market';
 import { REFERENCES, RHNA_DEADLINE } from '$lib/sim/world/score/targets';
 import { M1_TARGETS } from '$lib/scoreboard/targets';
@@ -30,11 +30,13 @@ import type { Day } from '$lib/timelapse/time';
 import { PATHWAYS, STAGE_ORDER } from '$lib/timelapse/types';
 import type { CarModel } from '$lib/sim/cars/types';
 import type {
+  AffordableModel,
   Calibration,
   FeatureId,
   MarketModel,
   Pathway,
   Provenance,
+  RoundsModel,
   Stage,
   Transition
 } from '$lib/timelapse/types';
@@ -113,19 +115,24 @@ export const CARS_SECTION_ID = 'src-cars';
 
 export const NOT_SF_NOTE = 'Not from San Francisco records.';
 
-/** Public money, fixed sentence (4.12; F8, OD-F10). */
-export const MONEY_ORDER_SENTENCE =
-  "Federal and state money count first. The City's sources share what is left, each in proportion to its share.";
+/** Public money's three opening lines (money-page U1), in order. */
+export const MONEY_OPENING_LINES = [
+  "A project the City backs gets the City's money once the City's sources hold its gap.",
+  'State and federal money is won in rounds, at the odds on record.',
+  'Construction waits for the bond and credit award.'
+] as const;
 
-/** Public money, fixed sentence (4.12; ruling R8). */
-export const PARTIAL_MONEY_SENTENCE =
-  'Only a fully funded project is kept from stopping; partial money changes the chance of starting, not of finishing (ruling R8).';
-
-/** Public money, the loss sentence (4.12, OD-F8), worded from the resolved `lossOnExit`. */
-export const lossSentence = (lossOnExit: number): string =>
-  `If a funded project stops after construction starts, ${
-    lossOnExit >= 1 ? 'everything' : formatPercent(lossOnExit)
-  } spent or lent on it is counted as lost (assumption, tier 4): no record gives the loss on one abandoned project.`;
+/**
+ * The site draw's entry when the calibration has none (money-page sec-design-about): "An even
+ * draw among the lots a call admits: too few bought lots are on record to fit one.", as label
+ * and method.
+ */
+export const EVEN_SITE_DRAW: Provenance = {
+  tier: 4,
+  label: 'An even draw among the lots a call admits',
+  sources: [],
+  method: 'Too few bought lots are on record to fit one.'
+};
 
 const SHARE_MONTHS = [12, 24, 60] as const;
 const PERMIT_STAGES: readonly Stage[] = ['permitFiled', 'permitIssued', 'construction'];
@@ -323,14 +330,72 @@ const TERM_KEYS = Object.keys(TYPED_TERM_RANGES) as TermKey[];
 
 /** MONEY_SOURCES entries the dialog names by what they are, not by their label. */
 const MONEY_SOURCE_ENTRY = new Map<Provenance, { id: string; title: string }>([
-  [PIPELINE_FUNDED, { id: 'src-money-pipeline', title: 'Projects already in the pipeline' }]
+  [PIPELINE_RECORDED, { id: 'src-money-pipeline', title: 'Projects already in the pipeline' }]
 ]);
 
+/** Titles of the affordable model's values (C1), in C1's order; the stage tables come first. */
+const AFFORDABLE_TITLE = {
+  closingDays: 'Affordable projects: days from the bond award to construction',
+  predevelopmentPerHome: "The City's predevelopment loan per home",
+  acquisitionPerHome: 'What the City pays for a site, per home',
+  gapPerHome: "The City's whole part per home",
+  yearsToConstruction: 'Years from a site to construction',
+  call: "The homes on a City call's site",
+  siteDraw: 'Which lots a City call buys',
+  own: "Sponsors' own projects",
+  phaseGap: "Time between a site's affordable phases"
+} as const satisfies Record<Exclude<keyof AffordableModel, 'transitions'>, string>;
+
 /**
- * Public money (funding-ui 4.12): the sources of today's funding and of the finance model, with
- * the three fixed sentences. Only with a market model and baseline funding. A typed term (in
- * `terms.custom`) is listed as custom in place of its sourced entry; an unsourced term by its
- * reason.
+ * The affordable model's entries (money-page sec-design-about): a stage table's, then one per
+ * value, each with its own provenance; a null site draw with `EVEN_SITE_DRAW`.
+ */
+function affordableEntries(a: AffordableModel): ProvEntry[] {
+  const out: ProvEntry[] = [];
+  for (const s of STAGE_ORDER) {
+    const t = s === 'complete' || s === 'permitIssued' ? undefined : a.transitions[s];
+    if (t) {
+      out.push(
+        entry(
+          `src-money-affordable-stage-${s}`,
+          `Affordable projects: time at ${inStageLabel(s)}`,
+          t.provenance
+        )
+      );
+    }
+  }
+  for (const key of Object.keys(AFFORDABLE_TITLE) as (keyof typeof AFFORDABLE_TITLE)[]) {
+    const prov = key === 'siteDraw' && a.siteDraw === null ? EVEN_SITE_DRAW : a[key]!.provenance;
+    out.push(entry(`src-money-affordable-${key}`, AFFORDABLE_TITLE[key], prov));
+  }
+  return out;
+}
+
+/**
+ * The rounds' entries (money-page sec-design-about): one per programme with the odds on record
+ * (none for one riding behind another: its odds are the other's), then one per setting.
+ */
+function roundsEntries(r: RoundsModel): ProvEntry[] {
+  return [
+    ...r.programmes.map((p) =>
+      entry(`src-money-round-${p.pool}`, `Rounds: ${p.label}`, p.provenance, {
+        after:
+          p.rides?.how === 'behind'
+            ? []
+            : [`San Francisco won ${p.odds.awarded} of ${p.odds.decided}.`]
+      })
+    ),
+    ...r.settings.list.map((x) =>
+      entry(`src-money-setting-${x.id}`, `Round odds: ${x.label}`, x.provenance)
+    )
+  ];
+}
+
+/**
+ * Public money (funding-ui 4.12, money-page U1): the sources of today's funding, of the affordable
+ * model and the rounds, and of the finance model, after the three opening lines. Only with a
+ * market model and baseline funding. A typed term (in `terms.custom`) is listed as custom in place
+ * of its sourced entry; an unsourced term by its reason.
  */
 function moneySection(cal: Calibration, terms: ResolvedTerms): ProvSection | null {
   const funding = cal.baselineFunding;
@@ -345,7 +410,9 @@ function moneySection(cal: Calibration, terms: ResolvedTerms): ProvSection | nul
       p
     )
   );
-  const short = 'What private buildings are short';
+  if (cal.affordable) entries.push(...affordableEntries(cal.affordable));
+  if (cal.rounds) entries.push(...roundsEntries(cal.rounds));
+  const short = 'What a building is short';
   for (const p of PROTOTYPES) {
     entries.push(entry(`src-money-prototype-${p.id}`, `${short}: prototype ${p.id}`, p.provenance));
   }
@@ -387,12 +454,7 @@ function moneySection(cal: Calibration, terms: ResolvedTerms): ProvSection | nul
   return {
     id: 'src-money',
     heading: 'Public money',
-    intro: [
-      MONEY_ORDER_SENTENCE,
-      lossSentence(terms.lossOnExit ?? 1),
-      PARTIAL_MONEY_SENTENCE,
-      ...termLines
-    ],
+    intro: [...MONEY_OPENING_LINES, ...termLines],
     entries,
     tables: []
   };

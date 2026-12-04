@@ -51,7 +51,7 @@
     "buildings.kept": 12,
     "buildings.outside_nb_dropped": 1,
     "buildings.underground_dropped": 1,
-    "calibration.bytes": 159773,
+    "calibration.bytes": 159834,
     "calibration.choice.affordableLeftOut": 0,
     "calibration.choice.excludedOver": 0,
     "calibration.choice.mostHomes": 0,
@@ -823,7 +823,7 @@
       "ok": true
     },
     {
-      "detail": "parses, asOf matches projects.json (T4d asOf checked by the calibration step), 159773 B; baselineFunding 13 pools, 11 programmes; federal and City shares 815092 millionths, federal and largest state 630404; no programme for city-housing-stability-fund, city-redevelopment",
+      "detail": "parses, asOf matches projects.json (T4d asOf checked by the calibration step), 159834 B; baselineFunding 13 pools, 11 programmes; federal and City shares 815092 millionths, federal and largest state 630404; no programme for city-housing-stability-fund, city-redevelopment",
       "id": "V25",
       "ok": true
     },

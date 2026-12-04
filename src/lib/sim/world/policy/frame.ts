@@ -106,6 +106,8 @@ export interface FinanceFrame {
   programmePool: Int32Array;
   /** The pool that pays each programme whose rounds close, this month, by pool index, in the data's order; a programme no pool pays is left out. */
   closing: number[];
+  /** The pool that pays a round of pool p's programme this month, by pool index; -1 where none pays, and for every pool that holds no rounds of its own. */
+  payer: Int32Array;
 }
 
 /** The policy frames of one run, month by month. */

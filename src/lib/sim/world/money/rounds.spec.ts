@@ -90,13 +90,31 @@ describe('who applies', () => {
     expect(held(ctx, events, true)).toEqual([]);
   });
 
-  it('a committed City row applies to bonds, not State rounds', () => {
+  it('a committed City row applies to State rounds and bonds', () => {
     const { world, ctx, events } = on({ rounds: [STATE, BOND] });
     applicant(world, { committedOn: RDAY - 90 });
-    expect(held(ctx, events, false)).toEqual([]);
+    const state = held(ctx, events, false);
+    expect(state).toHaveLength(1);
+    expect(state[0]).toMatchObject({ pool: 'state-ahsc' });
     const bond = held(ctx, events, true);
     expect(bond).toHaveLength(1);
     expect(bond[0]).toMatchObject({ pool: 'federal-tax-credits' });
+  });
+
+  it('a committed and awarded City row applies to neither', () => {
+    const { world, ctx, events } = on({ rounds: [STATE, BOND] });
+    applicant(world, { committedOn: RDAY - 90, fin: FIN_AWARDED });
+    expect(held(ctx, events, false)).toEqual([]);
+    expect(held(ctx, events, true)).toEqual([]);
+  });
+
+  it('a City row committed after a State win still holds that award', () => {
+    const { world, ctx, events } = on({ rounds: [STATE, BOND] });
+    const row = applicant(world);
+    bookRound(ctx, row, asOf, grantPart(AHSC, 1_000_000));
+    world.projects.committedOn[row] = RDAY - 90;
+    expect(held(ctx, events, false)).toEqual([]);
+    expect(held(ctx, events, true)).toHaveLength(1);
   });
 
   it('a commitment too late for the lead waits for the next round it meets', () => {

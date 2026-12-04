@@ -68,30 +68,22 @@ export function coverageLineText(step: CoverageStep): string {
     : `Affordable homes: ${formatPercent(step.coverage)} of the cost is covered today; they start only by chance`;
 }
 
-/**
- * One line of "Coverage over time". `sizeClause` adds "for projects of {minHomes} homes or more",
- * for a step whose programmes have different `minHomes` (`coverageSizeMixed`).
- */
-export function coverageStepText(step: CoverageStep, sizeClause = false): string {
-  const size = sizeClause ? `, for projects of ${step.minHomes} homes or more` : '';
+/** One line of "Coverage over time". */
+export function coverageStepText(step: CoverageStep): string {
   const head = step.certain ? 'fully funded' : `${formatPercent(step.coverage)}, not fully funded`;
   const lends =
     step.cityLentPerHome > 0
       ? `; it also lends ${formatDollarsExact(step.cityLentPerHome)} a home, repaid at completion`
       : '';
   return (
-    `From ${formatMonthYear(step.from)}${size}: ${head}; the City pays ` +
+    `From ${formatMonthYear(step.from)}: ${head}; the City pays ` +
     `${formatDollarsExact(step.cityPerHome)} of each home${lends}`
   );
 }
 
 export const COVERAGE_RULE_SENTENCE =
   "Federal and state money count first. The City's sources share what is left.";
-export const COVERAGE_SIZE_SENTENCE =
-  'Smaller projects get only the programmes that reach their size.';
-export const COVERAGE_PRIVATE_SENTENCE =
-  "Private projects are not covered by today's funding; programmes you add for them show " +
-  'their own effect.';
+export const COVERAGE_PRIVATE_SENTENCE = 'Public money funds affordable homes only.';
 
 /** Appended to the market paragraph when the private level runs (4.12), verbatim. */
 export const MARKET_FUNDING_SENTENCE =
@@ -310,7 +302,7 @@ export const labelTermCleared = (key: TermKey): string => `Cleared market term: 
 export const labelScaleRemoved = (name: string, from: Day): string =>
   `Removed change: ${name} from ${formatMonthYear(from)}`;
 
-// --- Notices on load (4.15) and the engine's two known limits (R22, R24) ---
+// --- Notices on load (4.15) ---
 
 /**
  * The three funding notices, in the order of 4.15. A dropped item always names a pool this
@@ -353,14 +345,6 @@ export function fundingNotices(report: FundingLoadReport): SimNotice[] {
     });
   return out;
 }
-
-/** R22: shown beside the baseline programmes when their smallest project size is above 0. */
-export const smallProjectsCaveat = (minHomes: number): string =>
-  `Today's funding pays only for affordable projects of ${minHomes} homes or more, so smaller affordable projects get none of it and the simulation counts too few of them. A programme you add for smaller projects can reach them.`;
-
-/** R24: the first-day bundle of a partly funded project. */
-export const MONTH_OFFER_CAVEAT =
-  "A partly funded project keeps the offer it had on the first day of its month, so for up to about a month it can still draw on a source you switched off, or a programme that ended, during that month. Fully funded projects and today's funding as it stands are not affected.";
 
 // --- Announcements and the "Sources and tiers" lines of the tab (4.9, 4.10) ---
 

@@ -133,6 +133,8 @@ export interface FinanceFrame {
   programmePool: Int32Array;
   /** The pool that pays each programme whose rounds close, this month, by pool index, in the data's order; a programme no pool pays is left out. */
   closing: number[];
+  /** The pool that pays a round of pool p's programme this month, by pool index; -1 where none pays, and for every pool that holds no rounds of its own. */
+  payer: Int32Array;
 }
 
 // src/lib/sim/world/policy/round-days.ts
@@ -179,6 +181,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A round's <code>leadDays</code> are its pool's programme's.</li>
         <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held. In a month with no round day of the programme it is read on the month's first day. In a month whose round days hold no round, the programme is left out: no pool pays a round of that month.</li>
         <li>So a commitment made at the end of such a month does not count on a programme whose rounds have just stopped.</li>
+        <li><code>payer</code> is filled every month by the same rule, for every baseline pool that holds rounds of its own, the programmes whose rounds close among them: the pool a round of this month would name as its <code>pays</code>, read on the day <code>closing</code> is read, and -1 where no pool pays. So <code>closing</code> lists the <code>payer</code> of each closing programme that has one.</li>
+        <li>A programme in force is not thereby one that holds rounds. <code>state-prop-1-2026</code>'s programme has no end date, and its pool's money runs for five years: before its first arrival and from a year after its last, <code>payer</code> is -1 for it unless a pool behind it or an added State pool pays.</li>
         <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
         <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
         <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
@@ -326,6 +330,11 @@ export interface MoneySteps {
         <li>No page text says "displaced" of homes a project did not demolish.</li>
         <li>The card's funding line reads: who backs it, the programmes that fund it, and where it stands: site held, ready, City money committed, applied and lost with the count, awarded.</li>
         <li>The coverage disclosure no longer says that a source closes or that odds fall: City money that runs short makes projects wait, and State and federal money is won in rounds.</li>
+        <li>The coverage disclosure carries no note on projects smaller than today's funding reaches and none on a partly funded project's offer: the model has neither case. Its sentence on private projects reads "Public money funds affordable homes only."</li>
+        <li>About this model's Public money section says what the model does. It opens with three lines: "A project the City backs gets the City's money once the City's sources hold its gap." "State and federal money is won in rounds, at the odds on record." "Construction waits for the bond and credit award."</li>
+        <li>Its entry "Projects already in the pipeline" reads: "Each new 100% affordable project on the City's list loads at its recorded stage. City money committed to it and not yet spent is held in the City's sources from the first day, and its State awards load as recorded. Money it took before the data date is on its card and in no total." Tier 0; its sources are the City's list and MOHCD's reports to the Board.</li>
+        <li>The section lists every source the calibration carries for the affordable model and the rounds: one entry for each value of C1 with its provenance, one for each round programme with its provenance and its odds on record, and one for each round setting.</li>
+        <li>Its entries on what a building is short name "a building", not a private one: the same prototypes price affordable projects (E7).</li>
         <li>A money policy's bar on the timeline shows a level only for a balance pool.</li>
         <li>The presets: <code>revolving-fund</code> is retired; <code>regional-bond</code> becomes available; one renewal is offered for each baseline source whose money ends inside the window (G1).</li>
         <li>Copy stays short, and says "round", "applied", "awarded" and, for a pool, "source"; never "pool" or "queue", and it speaks of no line of applications.</li>
@@ -424,13 +433,34 @@ export interface MoneySteps {
         <li>The <code>regional-bond</code> preset's definition and the renewals' are <code>game-policies</code>', in <code>src/lib/sim-page/funding-renewals.ts</code>. This unit does not write that file, <code>funding-grant.ts</code> or <code>funding-sources.ts</code>.</li>
       </ul>
     </section>
+
+    <section id="sec-design-about">
+      <h3>About this model</h3>
+      <ul>
+        <li>The Public money section is built in <code>src/lib/fzp/provenance.ts</code> (<code>moneySection</code>). Its three opening lines are U1's, in U1's order, in place of the three it had. The lines for typed terms follow them as today.</li>
+        <li>The line on what is lost when a funded project stops is not shown: an affordable project never stops (E1), so no loss on exit occurs in a run.</li>
+        <li>The entry <code>src-money-pipeline</code> keeps its id and its title, "Projects already in the pipeline", and takes U1's text. Its provenance is a constant <code>PIPELINE_RECORDED</code> in <code>src/lib/sim/world/rules/funding.ts</code>, tier 0, in the place of the constant that said the pipeline was funded outside the pools. Its two sources are the City's pipeline list, with the URL its lock entry holds, and MOHCD's reports under Administrative Code 109.3, with the URL the transcription's latest report holds.</li>
+        <li><code>MONEY_SOURCES</code> (<code>src/lib/sim/world/score/finance.ts</code>) lists that constant first, as it listed the other.</li>
+        <li>The affordable model's entries follow the baseline funding's, in C1's order, each with the value's own provenance. Their ids are <code>src-money-affordable-</code> and the key; a stage's is <code>src-money-affordable-stage-</code> and the stage.</li>
+        <li>Their titles: "Affordable projects: time at" and the stage's name as the dialog names it for the market's tables; "Affordable projects: days from the bond award to construction"; "The City's predevelopment loan per home"; "What the City pays for a site, per home"; "The City's whole part per home"; "Years from a site to construction"; "The homes on a City call's site"; "Which lots a City call buys"; "Sponsors' own projects"; "Time between a site's affordable phases".</li>
+        <li>Where <code>siteDraw</code> is null its entry is still listed, with a provenance the page states: tier 4, "An even draw among the lots a call admits: too few bought lots are on record to fit one."</li>
+        <li>Each round programme has an entry <code>src-money-round-</code> and its pool id, titled "Rounds:" and the programme's label, with its provenance and one line after it: "San Francisco won 36 of 52.", from its <code>odds</code>. A programme riding behind another has no such line: its odds are the other's.</li>
+        <li>Each round setting has an entry <code>src-money-setting-</code> and its id, titled "Round odds:" and the setting's label, with its provenance.</li>
+        <li>The prototype entries' titles begin "What a building is short".</li>
+        <li>The entry for <code>affordableRoutes</code> is <code>closing</code>'s to remove with the key.</li>
+        <li>A calibration with no <code>affordable</code> and no <code>rounds</code> lists none of the new entries, and the section is otherwise as above.</li>
+        <li>In the coverage disclosure <code>smallProjectsCaveat</code> and <code>MONTH_OFFER_CAVEAT</code> are removed with their uses, and <code>COVERAGE_PRIVATE_SENTENCE</code> reads as U1 says.</li>
+        <li>The entry <code>src-market-slope</code> stays: the car model reads the slope for the cost of parking (<code>src/lib/sim/world/cars/parking.ts</code>).</li>
+      </ul>
+    </section>
   </section>
 
   <section id="sec-files">
     <h2>Files</h2>
     <ul>
       <li><code>src/lib/sim-page/</code>: the Funding tab, its view model, the policy summary, the presets' list and menu.</li>
-      <li><code>src/lib/fzp/</code>: the money views, the money sources and the card's lines.</li>
+      <li><code>src/lib/fzp/</code>: the money views, the money sources, About this model's Public money section (<code>provenance.ts</code>) and the card's lines.</li>
+      <li><code>src/lib/sim/world/rules/funding.ts</code> for the one constant, and <code>src/lib/sim/world/score/finance.ts</code> for its import and its place in <code>MONEY_SOURCES</code>: nothing else in either file. The least edit in each test that names the old constant or a removed line, each listed in the report.</li>
       <li><code>src/lib/timeline/</code>: the money copy, the level on a policy's bar, Details, Activity, the round setting's control, and the card line's names (<code>owner.ts</code>).</li>
     </ul>
   </section>
@@ -447,6 +477,8 @@ export interface MoneySteps {
       <li>A pool's level (<code>src/lib/timeline/pool-level.spec.ts</code>): the cases the cut-over deleted, those of a pool's lifetime and of the level set among them, are written again on a run of the money system, for balance pools, with the level's own finance carrying the calibration's rounds model. The level's text in <code>TimelineMode.svelte.spec.ts</code> comes back with them.</li>
       <li>The next round and its odds: a programme's row before, on and after a round day; a source that begins in a later year shows its first round to come; one that has ended shows "No round"; added State money dated before the next round shows in its "Wins"; the frames are not rebuilt as the playhead moves.</li>
       <li>The Add money menu without <code>revolving-fund</code>, with and without renewals.</li>
+      <li>About this model's Public money section on the mini calibration: the three opening lines, in order; the pipeline entry's text, tier and two sources; one entry for each value of the mini affordable model, the null site draw's among them at tier 4; one for each programme, with its won line, and none of that line for a programme riding behind; one for each setting. On a calibration with no <code>affordable</code> and no <code>rounds</code>, none of those entries.</li>
+      <li>No text of the Funding tab's coverage disclosure or of About this model says that the pipeline is funded outside the sources, that a partly funded project keeps an offer, or that an added programme reaches private or smaller projects.</li>
       <li>No rendered text or accessible name of the Funding tab and its editors, the Add money menu, the round setting, Details' money rows, Activity's money figures or the card's funding line holds the word "pool", "queue", "lapse" or "displaced", in any form of the word. "Line" is not checked by word, since "timeline" and "pipeline" hold it: the review reads these views for any mention of a line of applications.</li>
       <li><code>expectNoA11yViolations</code> on each changed view (<code>docs/dev/accessibility.md</code>); the setting is reachable and operable by keyboard; touch targets are at least 24 px.</li>
     </ul>
