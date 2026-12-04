@@ -208,9 +208,21 @@ describe('the City over whole runs', () => {
       expect(first.length + next.length).toBe(sites.length);
       if (first.length === 0 || next.length === 0) continue;
       both++;
+      const descending = (lots: number[]) => {
+        const keys = lots.map((lot) => keyOf(seed, lot));
+        expect(keys).toEqual([...keys].sort((a, b) => b - a));
+      };
+      // within each July, greatest key first
+      descending(first);
+      descending(next);
+      // no lot bought in both
       expect(next.filter((lot) => first.includes(lot))).toEqual([]);
-      const keys = [...first, ...next].map((lot) => keyOf(seed, lot));
-      expect(keys).toEqual([...keys].sort((a, b) => b - a));
+      // the lots after the first call's last purchase, bought the next July, keep their order
+      const last = keyOf(seed, first[first.length - 1]);
+      const after = next.filter((lot) => keyOf(seed, lot) < last);
+      expect(after.length).toBeGreaterThan(0); // guard
+      expect(after).toEqual(next.filter((lot) => after.includes(lot)));
+      descending(after);
     }
     expect(both).toBeGreaterThan(0); // guard: some seed buys in both Julys
   });
@@ -242,12 +254,13 @@ describe('the City over whole runs', () => {
       applied.get(e.row)!.add(e.day);
     }
     const lastYear = Number(isoOf(monthFirstDay(asOf, through)).slice(0, 4)) - 1;
+    const startYear = Number(isoOf(JULY).slice(0, 4));
     let years = 0;
+    let passedByProp1 = 0;
     for (const row of rows) {
       expect(p.fin[row]).toBeLessThan(FIN_AWARDED); // odds 0: never awarded
       const ready = p.ready[row];
       if (ready === NO_DAY) continue;
-      const startYear = Number(isoOf(JULY).slice(0, 4));
       for (let year = startYear; year <= lastYear; year++) {
         // a year the row was ready for every State housing round of: a round it was not ready
         // for did not pass it over for its cap
@@ -258,8 +271,12 @@ describe('the City over whole runs', () => {
           open.some((day) => applied.get(row)?.has(day)),
           `row ${row} in ${year}`
         ).toBe(true);
+        // open[0] is State AHSC's round, open[1] State Prop 1's
+        if (applied.get(row)?.has(open[0]) && !applied.get(row)?.has(open[1])) passedByProp1++;
       }
     }
     expect(years).toBeGreaterThan(rows.length); // guard: rows ready over several years
+    // guard: some row ready for both rounds was passed over by State Prop 1 for its cap
+    expect(passedByProp1).toBeGreaterThan(0);
   });
 });
