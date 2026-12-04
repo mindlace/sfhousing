@@ -6,7 +6,7 @@ import { TIER_FIELDS, tiersOf, type TierCtx } from '$lib/sim/world/score/finance
 import type { Day } from '$lib/timelapse/time';
 import { STAGE_ORDER, type Stage, type TierUnits } from '$lib/timelapse/types';
 import { monthLastDay, monthOfDay } from '../months';
-import { scheduleAt } from '../read';
+import { tierScheduleAt } from '../read';
 import type { Statics } from '../statics';
 import * as core from '../types';
 import type { World, WorldEvent } from '../types';
@@ -369,12 +369,17 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
   }
 
   /**
-   * The programme definitions a completed row's tiers are filed by: the base ones, a funded row's
-   * those in force in the month of its award, or, while its award is still to come (`AWAITING`,
-   * `UNAWARDED`), in the month of its completion `done`.
+   * The programme definitions a completed row's tiers are filed by: the base ones for a market
+   * row, a funded row's those in force in the month of its award (the dataset date's for one
+   * awarded before it), or, while its award is still to come (`AWAITING`, `UNAWARDED`), in the
+   * month of its completion `done`. An affordable row with no award (one loaded in construction
+   * with none on record) takes the dataset date's (ruling closing-34).
    */
   function ctxOf(row: number, w: World, done: Day): TierCtx {
-    if (w.projects.funded[row] !== 1) return tierTable!.base;
+    if (w.projects.funded[row] !== 1) {
+      if (w.projects.kind[row] !== 1) return tierTable!.base;
+      return tierTable!.byMonth[1] ?? tierTable!.base;
+    }
     const award = d.award[row];
     return ctxOn(row, award === AWAITING || award === UNAWARDED ? done : award);
   }
@@ -391,7 +396,7 @@ export function createWorldSeries(s: ScoreStatics, from?: WorldSeriesData): Worl
     w: World,
     statics: Statics
   ): void {
-    const sc = scheduleAt(w, statics, row, day);
+    const sc = tierScheduleAt(w, statics, row, day);
     const revs = sc?.revisions;
     if (!sc || revs![revs!.length - 1].units !== d.units[row]) {
       throw new Error(`world-score: row ${row}'s schedule on day ${day} is not the one filed`);
