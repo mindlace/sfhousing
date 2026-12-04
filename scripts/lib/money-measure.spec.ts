@@ -26,6 +26,7 @@ import {
   type World,
   type WorldEvent
 } from '../../src/lib/sim/world/types';
+import type { InFlightProject } from '../../src/lib/timelapse/projects';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Calibration, FundingRecord, Pool, Programme } from '../../src/lib/timelapse/types';
 import { priceRow } from '../../src/lib/sim/world/money/price';
@@ -44,6 +45,7 @@ import {
   endAsksOf,
   formatMoneyCounts,
   moneyCounts,
+  recordedCallSitesOf,
   stateRoundsAt,
   type MeasureRun
 } from './money-measure';
@@ -183,6 +185,7 @@ function runOf(w: World, over: Partial<MeasureRun> = {}): MeasureRun {
     endAsks: [],
     statics: STATICS,
     timeline: TIMELINE,
+    recordedCallSites: { sites: 0, homes: 0, withStories: 0 },
     ...over
   };
 }
@@ -482,6 +485,32 @@ describe('moneyCounts', () => {
       ledger: [ledger('commit', 'c-bond', 1), ledger('spend', 'c-bond', 1)]
     });
     expect(moneyCounts(run, CAL, SEED).moneyEvents).toBe(5);
+  });
+});
+
+describe('recordedCallSitesOf', () => {
+  it('counts the call projects of projects.json, their homes and those with stories', () => {
+    const p = (origin: string | null, units: number, stories: number | null) =>
+      ({
+        affordable: origin ? { origin } : undefined,
+        units,
+        stories
+      }) as unknown as InFlightProject;
+    const counts = recordedCallSitesOf([
+      p('call', 40, 6),
+      p('call', 60, null),
+      p('own', 90, 5),
+      p(null, 7, 3)
+    ]);
+    expect(counts).toEqual({ sites: 2, homes: 100, withStories: 1 });
+    expect(
+      formatMoneyCounts(
+        moneyCounts(runOf(world(), { recordedCallSites: counts }), CAL, SEED),
+        undefined
+      )
+    ).toContain(
+      'recorded call sites (projects.json): 2 sites, 100 homes, 1 with stories on record'
+    );
   });
 });
 

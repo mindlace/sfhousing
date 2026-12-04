@@ -49,6 +49,7 @@ import { openWorlds } from '../record-check';
 import type { DataSource } from './engine-runner';
 import { stateMoneyShareOf } from './funding-checks';
 import { isCallSite } from './standing-conditions';
+import type { InFlightProject } from '../../src/lib/timelapse/projects';
 
 /** One row's ask of one State programme's round, beside the programme's cap. */
 export interface StateAsk {
@@ -78,6 +79,8 @@ export interface MeasureRun {
   /** The run's statics and timeline, as K1's State money share reads them. */
   statics: Statics;
   timeline: PolicyTimeline;
+  /** The recorded City call sites of `projects.json` (`affordable.origin` 'call'): all, and those with stories on record. */
+  recordedCallSites: { sites: number; homes: number; withStories: number };
 }
 
 export interface UncoveredRow {
@@ -92,6 +95,7 @@ export interface MoneyCounts {
   own: { arrivals: number; started: number; dropped: number };
   stateMoneyShare: { awards: number; withState: number };
   sitesByYear: { year: number; sites: number; homes: number }[];
+  recordedCallSites: { sites: number; homes: number; withStories: number };
   pipelineByYear: { year: number; homes: number; target: number }[];
   rounds: { pool: string; year: number; applications: number; awards: number }[];
   longestWait: { row: number; ready: Day; awarded: Day | null; months: number } | null;
@@ -329,7 +333,20 @@ export async function measureRun(src: DataSource | string, seed: number): Promis
     startFree,
     endAsks: endAsksOf(run.world, statics, timeline, cal, months),
     statics,
-    timeline
+    timeline,
+    recordedCallSites: recordedCallSitesOf(worlds.ds.loaded.projects.projects)
+  };
+}
+
+/** The recorded call sites of `projects.json`: every 'call' project, its homes, and those with stories. */
+export function recordedCallSitesOf(
+  projects: readonly InFlightProject[]
+): MeasureRun['recordedCallSites'] {
+  const calls = projects.filter((p) => p.affordable?.origin === 'call');
+  return {
+    sites: calls.length,
+    homes: calls.reduce((n, p) => n + p.units, 0),
+    withStories: calls.filter((p) => p.stories !== null).length
   };
 }
 
@@ -507,6 +524,7 @@ export function moneyCounts(run: MeasureRun, cal: Calibration, seed: number): Mo
     own: { arrivals, started, dropped: arrivals - started },
     stateMoneyShare,
     sitesByYear,
+    recordedCallSites: run.recordedCallSites,
     pipelineByYear,
     rounds,
     longestWait,
@@ -537,6 +555,10 @@ export function formatMoneyCounts(c: MoneyCounts, record: FundingRecord | undefi
   ];
   for (const s of c.sitesByYear)
     lines.push(`sites bought, ${s.year}: ${s.sites} sites, ${whole(s.homes)} homes`);
+  const rc = c.recordedCallSites;
+  lines.push(
+    `recorded call sites (projects.json): ${rc.sites} sites, ${whole(rc.homes)} homes, ${rc.withStories} with stories on record`
+  );
   for (const y of c.pipelineByYear)
     lines.push(`pipeline, July ${y.year}: ${whole(y.homes)} homes, target ${whole(y.target)}`);
   for (const r of c.rounds)
