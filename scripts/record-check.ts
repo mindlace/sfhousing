@@ -1314,7 +1314,8 @@ export function reportText(
   );
   for (const m of passing) out.push(`accepted miss now passes: ${m.check}`);
   out.push(
-    `${count('pass')} pass, ${count('miss')} miss, ${count('accepted')} accepted, ${count('report')} report`
+    `${count('pass')} pass, ${count('miss')} miss, ${count('accepted')} accepted, ` +
+      `${count('report')} report`
   );
   return out;
 }

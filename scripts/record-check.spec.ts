@@ -742,6 +742,41 @@ describe('standing conditions read in code (closing-29)', () => {
       expect(textOf(lines)).toMatch(/the City part fails/);
     });
 
+    it('no call site issued in the ten years: the City part fails and says so', () => {
+      const lines = acceptMisses(
+        [hpp()],
+        ACCEPTED_MISSES,
+        run({ projects: [...market, ...others, sites[4]] })
+      );
+      expect(lines[0].status).toBe('miss');
+      const text = textOf(lines);
+      expect(text).toMatch(/call sites in the band: run none issued in the window/);
+      expect(text).toMatch(
+        /needs an owner's question \(closing-27\): the City part fails: no call site in the ten/
+      );
+    });
+
+    it('picks call sites by the permit issued in the window, as the line does', () => {
+      // started in the window, issued after it: no site of the line's ten years
+      const late = row({ row: 15, affordable: true, callSite: true, units: 90, issued: to + 5 });
+      // started before the window, issued in it, at 5 stories: a site of the ten years
+      const early = row({
+        row: 16,
+        affordable: true,
+        callSite: true,
+        stories: 5,
+        limit: 5,
+        units: 90,
+        start: from - 5
+      });
+      const lines = acceptMisses(
+        [hpp()],
+        ACCEPTED_MISSES,
+        run({ projects: [...market, ...others, ...sites, late, early] })
+      );
+      expect(textOf(lines)).toMatch(/call sites in the band: run 1 of 5 \(0\.200\)/);
+    });
+
     it('a line that misses long is no shortfall: a miss with the question note', () => {
       const lines = acceptMisses([hpp({ sim: 140 })], ACCEPTED_MISSES, run());
       expect(lines[0].status).toBe('miss');
@@ -757,11 +792,16 @@ describe('standing conditions read in code (closing-29)', () => {
 
   describe('closing-28: over limit ≤ 4: median stories ÷ limit', () => {
     const MEDIAN = 'over limit ≤ 4: median stories ÷ limit';
-    const SHARE = 'over limit ≤ 4: share of starts';
     const med = (o: Partial<CheckLine> = {}) =>
       line({ check: MEDIAN, sim: 1.333, simN: 9, target: 1.5, tol: 0.1, n: 40, ...o });
-    const share = (status: CheckLine['status'] = 'pass') =>
-      line({ check: SHARE, status, sim: 0.3, target: 0.3 });
+    // The share lines of the ≤ 4 and the ≤ 6 bucket.
+    const shares = (
+      four: CheckLine['status'] = 'pass',
+      six: CheckLine['status'] = 'pass'
+    ): CheckLine[] => [
+      line({ check: 'over limit ≤ 4: share of starts', status: four, sim: 0.3, target: 0.3 }),
+      line({ check: 'over limit ≤ 6: share of starts', status: six, sim: 0.4, target: 0.4 })
+    ];
     // Bonus starts of the bucket (limit 4, bonus room): market rows at 6 of 6 and 5 of 5, an
     // affordable row at 5 of a 7-story envelope (ratio 1.25, under the median).
     const bonus = (o: Partial<SimProject>) =>
@@ -772,7 +812,11 @@ describe('standing conditions read in code (closing-29)', () => {
       standingRunOf({ projects, window, siteDraw: null, recordCallSites: [] });
 
     it('holds: the line prints accepted, naming the row under its envelope', () => {
-      const lines = acceptMisses([med(), share()], ACCEPTED_MISSES, run([...marketRows, under]));
+      const lines = acceptMisses(
+        [med(), ...shares()],
+        ACCEPTED_MISSES,
+        run([...marketRows, under])
+      );
       expect(lines[0].status).toBe('accepted');
       const text = textOf(lines);
       expect(text).toMatch(/^accepted over limit ≤ 4: median stories ÷ limit/m);
@@ -780,9 +824,9 @@ describe('standing conditions read in code (closing-29)', () => {
       expect(text).not.toMatch(/owner's question/);
     });
 
-    it('holds with the share line a report', () => {
+    it('holds with the share lines reports', () => {
       const lines = acceptMisses(
-        [med(), share('report')],
+        [med(), ...shares('report', 'report')],
         ACCEPTED_MISSES,
         run([...marketRows, under])
       );
@@ -794,7 +838,7 @@ describe('standing conditions read in code (closing-29)', () => {
       const top = bonus({ row: 576, affordable: true, stories: 5, envelopeStories: 5 });
       const above = bonus({ row: 600, affordable: true, stories: 7, envelopeStories: 8 });
       const lines = acceptMisses(
-        [med(), share()],
+        [med(), ...shares()],
         ACCEPTED_MISSES,
         run([...marketRows, top, above])
       );
@@ -806,18 +850,32 @@ describe('standing conditions read in code (closing-29)', () => {
 
     it("the bucket's share line misses: a question", () => {
       const lines = acceptMisses(
-        [med(), share('miss')],
+        [med(), ...shares('miss')],
         ACCEPTED_MISSES,
         run([...marketRows, under])
       );
       expect(lines[0].status).toBe('miss');
-      expect(textOf(lines)).toMatch(/needs an owner's question \(closing-28\): .*share of starts/);
+      expect(textOf(lines)).toMatch(
+        /needs an owner's question \(closing-28\): over limit ≤ 4: share of starts miss/
+      );
+    });
+
+    it("the ≤ 6 bucket's share line misses: a question", () => {
+      const lines = acceptMisses(
+        [med(), ...shares('pass', 'miss')],
+        ACCEPTED_MISSES,
+        run([...marketRows, under])
+      );
+      expect(lines[0].status).toBe('miss');
+      expect(textOf(lines)).toMatch(
+        /needs an owner's question \(closing-28\): over limit ≤ 6: share of starts miss/
+      );
     });
 
     it('a bonus start above its envelope: a question', () => {
       const tall = bonus({ row: 9, limit: 6, stories: 9, envelopeStories: 8 });
       const lines = acceptMisses(
-        [med(), share()],
+        [med(), ...shares()],
         ACCEPTED_MISSES,
         run([...marketRows, under, tall])
       );
@@ -827,7 +885,7 @@ describe('standing conditions read in code (closing-29)', () => {
 
     it('the line passes: it prints the "now passes" note', () => {
       const lines = acceptMisses(
-        [med({ status: 'pass', sim: 1.45 }), share()],
+        [med({ status: 'pass', sim: 1.45 }), ...shares()],
         ACCEPTED_MISSES,
         run([...marketRows, under])
       );

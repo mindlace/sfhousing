@@ -54,7 +54,9 @@ export function isCallSite(p: World['projects'], row: number): boolean {
   return p.origin[row] === ORIGIN_SIM && p.backing[row] === BACKING_CITY;
 }
 
-/** The recorded call sites of `projects.json` (`affordable.origin` 'call') with stories on record. */
+/**
+ * The recorded call sites of `projects.json` (`affordable.origin` 'call') with stories on record.
+ */
 export function recordCallSitesOf(projects: readonly InFlightProject[]): CallSite[] {
   return projects
     .filter((p) => p.affordable?.origin === 'call' && p.stories !== null)
@@ -80,8 +82,10 @@ const notShort = (l: CheckLine): Standing => ({
  * Ruling closing-27, its condition as closing-29 states it: `homes per project ≤ upTo stories`
  * stays while the line misses short and both parts hold. The market part: the run's market rows
  * of the band, alone, have a median of homes under the line's floor (records − tolerance). The City
- * part: `siteDraw` is null, and the run's call sites of the ten years (started in the window) are
- * fewer in the band than the record's by share, or smaller there by median homes.
+ * part: `siteDraw` is null, the run has call sites in the ten years, and they are fewer in the band
+ * than the record's by share, or smaller there by median homes. Both parts pick their rows by the
+ * day the line itself uses: the permit issued in the window (`simStats`' `homesPerProject`).
+ * With no call site issued in the window the City part fails.
  */
 export function homesPerProjectParts(upTo: number): StandingCondition {
   const band = HEIGHT_BANDS.indexOf(upTo as (typeof HEIGHT_BANDS)[number]);
@@ -103,7 +107,7 @@ export function homesPerProjectParts(upTo: number): StandingCondition {
     const [from, to] = run.window;
     const inBand = (s: CallSite) => bandIndex(HEIGHT_BANDS, s.stories) === band;
     const runSites: CallSite[] = run.projects
-      .filter((p) => p.callSite && p.start >= from && p.start <= to)
+      .filter((p) => p.callSite && p.issued !== null && p.issued >= from && p.issued <= to)
       .map((p) => ({ stories: p.stories, homes: p.units }));
     const runIn = runSites.filter(inBand);
     const recIn = run.recordCallSites.filter(inBand);
@@ -112,23 +116,29 @@ export function homesPerProjectParts(upTo: number): StandingCondition {
       run.recordCallSites.length === 0 ? null : recIn.length / run.recordCallSites.length;
     const runMedian = median(runIn.map((s) => s.homes));
     const recMedian = median(recIn.map((s) => s.homes));
-    const fewer = recShare !== null && runShare < recShare;
+    const fewer = runSites.length > 0 && recShare !== null && runShare < recShare;
     const smaller = runMedian !== null && recMedian !== null && runMedian < recMedian;
     const drawNull = run.siteDraw === null;
-    const cityHolds = drawNull && (fewer || smaller);
+    const none = runSites.length === 0;
+    const cityHolds = drawNull && !none && (fewer || smaller);
     notes.push(`siteDraw ${drawNull ? 'null' : 'fitted'}`);
+    const runLabel = none ? 'none issued in the window' : `${runIn.length} of ${runSites.length}`;
     notes.push(
-      `call sites in the band: run ${runIn.length} of ${runSites.length} (${share(runShare)}), ` +
+      `call sites in the band: run ${runLabel} (${share(runShare)}), ` +
         `record ${recIn.length} of ${run.recordCallSites.length} ` +
         `(${recShare === null ? '—' : share(recShare)}), ${fewer ? 'fewer' : 'not fewer'}`
     );
+    const runMed = runMedian === null ? '—' : homes(runMedian);
+    const recMed = recMedian === null ? '—' : homes(recMedian);
     notes.push(
-      `median homes there: run ${runMedian === null ? '—' : homes(runMedian)}, ` +
-        `record ${recMedian === null ? '—' : homes(recMedian)}, ${smaller ? 'smaller' : 'not smaller'}`
+      `median homes there: run ${runMed}, record ${recMed}, ` +
+        `${smaller ? 'smaller' : 'not smaller'}`
     );
     const fails = [
       ...(marketHolds ? [] : ['the market part fails']),
-      ...(cityHolds ? [] : ['the City part fails'])
+      ...(cityHolds
+        ? []
+        : [none ? 'the City part fails: no call site in the ten years' : 'the City part fails'])
     ];
     return {
       holds: fails.length === 0,
@@ -160,10 +170,14 @@ function aboveEnvelope(run: StandingRun): SimProject[] {
  * limit` stays while the line misses short and an affordable row of the bucket, at or under the
  * run's median, stands under the top of its lot's affordable bonus envelope (`envelopeStories`, the
  * engine's `bonusEnvelope`); with the standing conditions of `over limit ≤ 6: median stories ÷
- * limit` (closing-21): `shareCheck`, the bucket's share of starts over the limit, passes or is a
+ * limit` (closing-21): each of `shareChecks` (the share of starts over the limit, of this bucket
+ * and of the ≤ 6 one, so both readings of "keeps the standing conditions" hold) passes or is a
  * report line, and no bonus start stands above its envelope's stories.
  */
-export function affordableUnderEnvelope(upTo: number, shareCheck: string): StandingCondition {
+export function affordableUnderEnvelope(
+  upTo: number,
+  shareChecks: readonly string[]
+): StandingCondition {
   const bucket = LIMIT_BUCKETS.indexOf(upTo as (typeof LIMIT_BUCKETS)[number]);
   if (bucket < 0) throw new Error(`standing-conditions: ${upTo} is no limit bucket's edge`);
   return (line, run, lines) => {
@@ -183,8 +197,10 @@ export function affordableUnderEnvelope(upTo: number, shareCheck: string): Stand
         p.envelopeStories !== null &&
         p.stories < p.envelopeStories
     );
-    const shareLine = lines.find((l) => l.check === shareCheck);
-    const shareHolds = shareLine?.status === 'pass' || shareLine?.status === 'report';
+    const shares = shareChecks.map((check) => {
+      const status = lines.find((l) => l.check === check)?.status ?? 'absent';
+      return { text: `${check} ${status}`, holds: status === 'pass' || status === 'report' };
+    });
     const above = aboveEnvelope(run);
     const notes = [
       under.length === 0
@@ -193,7 +209,7 @@ export function affordableUnderEnvelope(upTo: number, shareCheck: string): Stand
           under
             .map((p) => `row ${p.row}: ${p.stories} of a ${p.envelopeStories}-story envelope`)
             .join(', '),
-      `${shareCheck} ${shareLine?.status ?? 'absent'}`,
+      ...shares.map((x) => x.text),
       above.length === 1
         ? "1 bonus start above its envelope's stories"
         : `${above.length} bonus starts above their envelopes' stories`
@@ -204,8 +220,8 @@ export function affordableUnderEnvelope(upTo: number, shareCheck: string): Stand
         : [
             "no affordable row of the bucket at or under the median stands under its envelope's top"
           ]),
-      ...(shareHolds ? [] : [`${shareCheck} ${shareLine?.status ?? 'absent'}`]),
-      ...(above.length === 0 ? [] : [notes[2]])
+      ...shares.filter((x) => !x.holds).map((x) => x.text),
+      ...(above.length === 0 ? [] : [notes[notes.length - 1]])
     ];
     return {
       holds: fails.length === 0,
