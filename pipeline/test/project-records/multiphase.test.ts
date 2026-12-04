@@ -240,6 +240,21 @@ describe('MultiphaseFileSchema', () => {
     }
   });
 
+  it('refuses demolishes on a built or separate phase', () => {
+    const j = miniJson();
+    const phases = j.projects[0].phases as Record<string, unknown>[];
+    for (const status of ['built', 'separate']) {
+      const p = phases.findIndex((ph) => ph.status === status);
+      const facts = phases[p].facts as Record<string, unknown>;
+      phases[p].demolishes = 10;
+      facts.demolishes = { ...(facts.units as object) };
+      expect(() => parseMultiphase(j), status).toThrow(/demolishes is only allowed/);
+      delete phases[p].demolishes;
+      delete facts.demolishes;
+    }
+    expect(() => parseMultiphase(j)).not.toThrow();
+  });
+
   it('rejects a bad date, a bad url and an unknown schema', () => {
     const bad = miniJson();
     (bad.projects[0].schedule as Record<string, unknown>).retrieved = '2026-1-01';

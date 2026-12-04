@@ -163,6 +163,13 @@ const phase = z
       ['stories', 'maxStories', 'affordable', 'affordableBlockHomes', 'demolishes'],
       ctx
     );
+    if (p.status !== 'remaining' && p.demolishes !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['demolishes'],
+        message: 'demolishes is only allowed on a remaining phase'
+      });
+    }
     if (p.affordable === true && p.affordableBlockHomes !== undefined) {
       ctx.addIssue({
         code: 'custom',
