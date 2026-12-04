@@ -1,14 +1,13 @@
-// The funding notices on load (funding-ui spec 4.15) and the R22 and R24 caveats.
+// The funding notices on load (funding-ui spec 4.15) and the coverage disclosure's private sentence.
 import { describe, expect, it } from 'vitest';
 import { dayOf } from '$lib/sim/world/dates';
 import {
-  MONTH_OFFER_CAVEAT,
+  COVERAGE_PRIVATE_SENTENCE,
   customValueText,
   dateRangeError,
   drawAssumptionText,
   fundingNotices,
   labelDateChanged,
-  smallProjectsCaveat,
   summaryScaleText,
   typedTermText
 } from './funding-copy';
@@ -158,13 +157,8 @@ describe('fundingNotices', () => {
     expect(ids).toEqual(['funding-added', 'funding-dropped', 'funding-off']);
   });
 
-  it('smallProjectsCaveat and MONTH_OFFER_CAVEAT text', () => {
-    expect(smallProjectsCaveat(20)).toBe(
-      "Today's funding pays only for affordable projects of 20 homes or more, so smaller affordable projects get none of it and the simulation counts too few of them. A programme you add for smaller projects can reach them."
-    );
-    expect(MONTH_OFFER_CAVEAT).toBe(
-      "A partly funded project keeps the offer it had on the first day of its month, so for up to about a month it can still draw on a source you switched off, or a programme that ended, during that month. Fully funded projects and today's funding as it stands are not affected."
-    );
+  it('COVERAGE_PRIVATE_SENTENCE text', () => {
+    expect(COVERAGE_PRIVATE_SENTENCE).toBe('Public money funds affordable homes only.');
   });
 });
 
