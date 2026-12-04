@@ -1,13 +1,14 @@
 import { log } from '$lib/timelapse/math';
 import type { Day } from '$lib/timelapse/time';
 import type { AffordableModel } from '$lib/timelapse/types';
+import { affordableUpTo, type AffordableBuilding } from '../../affordable';
 import { ensureLot } from '../../columns';
 import { miniAffordableModel } from '../../fixtures/money-mini';
 import { monthFirstDay, monthLastDay } from '../../months';
 import type { ParkingShift } from '../../policy/frame';
 import { lotEntity, oddsStepOf, rateOf } from '../../rates';
 import { P, drawOn, seedHash, streamOf } from '../../rules/rng';
-import { LOT_LIVE, type StepCtx, type World } from '../../types';
+import { BACKING_OWN, LOT_LIVE, type StepCtx, type World } from '../../types';
 import { ownArrivals, type OwnArrival } from '../own';
 import { cityModel } from './city';
 import { asOf, statics } from './hand';
@@ -39,7 +40,9 @@ export function monthArrivals(
     .sort((a, b) => a.day - b.day || a.j - b.j);
 }
 
-/** The first hand month from `from` (default 2) holding an arrival for `seed`, with its arrivals. */
+/**
+ * The first hand month from `from` (default 2) holding an arrival for `seed`, with its arrivals.
+ */
 export function monthWithArrival(
   seed: number,
   own: AffordableModel['own'],
@@ -94,4 +97,61 @@ export function zeroExcept(keep: readonly number[]): ParkingShift {
     zoneLots: (zone) => Int32Array.of(zone),
     zoneKey: (zone) => (zeroed(zone) ? `own-zero:${zone}` : null)
   };
+}
+
+/**
+ * The bound's reference (test-only): startOwn's scan with no bound, as it was before the bound.
+ * Every lot of the city is tested for every arrival: `affordableUpTo` at the arrival's homes, then
+ * with no cap, then the weight and the key; the open lot of the greatest key, the lower lot on a
+ * tie, starts through `ctx.startAffordable` with `BACKING_OWN`.
+ */
+export function ownScan(ctx: StepCtx): void {
+  const frame = ctx.frame;
+  const model = frame.finance ? frame.calibration.affordable : undefined;
+  if (!model) return;
+  const years = [...new Set([yearOf(ctx.firstDay), yearOf(ctx.lastDay)])];
+  const arrivals = years
+    .flatMap((year) =>
+      ownArrivals(ctx.seed, year, model.own, ctx.statics.asOf).map((a) => ({ ...a, year }))
+    )
+    .filter((a) => a.day >= ctx.firstDay && a.day <= ctx.lastDay)
+    .sort((a, b) => a.day - b.day || a.j - b.j);
+  const step = oddsStepOf(frame);
+  const n = ctx.statics.parcelId.length;
+  const seedH = seedHash(ctx.seed);
+  for (const a of arrivals) {
+    let pick = -1;
+    let top = -Infinity;
+    let building: AffordableBuilding | null = null;
+    for (let lot = 0; lot < n; lot++) {
+      const b = affordableUpTo(ctx, lot, a.homes);
+      if (b === null) continue;
+      if (affordableUpTo(ctx, lot, Infinity)!.units < a.homes) continue;
+      const weight = -rateOf(frame.view, frame.market, frame.parking, lot, step);
+      if (!(Number.isFinite(weight) && weight > 0)) continue;
+      const u = drawOn(streamOf(seedH, lotEntity(ctx.statics, lot), a.year), P.OWN_LOT, a.j);
+      const key = log(u) / weight;
+      if (pick < 0 || key > top) {
+        pick = lot;
+        top = key;
+        building = b;
+      }
+    }
+    if (building === null) continue;
+    ctx.startAffordable(pick, a.day, {
+      backing: BACKING_OWN,
+      view: frame.view,
+      f: building.f,
+      units: building.units,
+      stories: building.stories
+    });
+  }
+}
+
+/** The most homes of any option of `lot` in the view's option table, before any cap. */
+export function topOption(ctx: StepCtx, lot: number): number {
+  const t = ctx.frame.view.pre.choice.t;
+  let top = 0;
+  for (let j = t.offset[lot]; j < t.offset[lot + 1]; j++) top = Math.max(top, t.homes[j]);
+  return top;
 }
