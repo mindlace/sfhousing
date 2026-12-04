@@ -1,14 +1,10 @@
 // The money monotonicity check on the fixture: the sets, the edges, the readings, the offenders.
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   fundingPresets,
   offeredPresets as menuPresets,
   type FundingPreset
 } from '../src/lib/sim-page/funding-presets';
-import { withRounds } from '../src/lib/sim/world/runner/test/harness';
 import { monthFirstDay } from '../src/lib/sim/world/months';
 import { openEngine, type Engine } from './lib/engine-runner';
 import {
@@ -33,20 +29,13 @@ const FIXTURE = 'e2e/fixtures/data/fixture-0';
 const FILL_HOOK_MS = 600_000;
 
 let engine: Engine;
-let tempDir = '';
 
 beforeAll(async () => {
-  // A copy of the fixture whose calibration carries the test rounds overlay, so public money runs.
-  tempDir = mkdtempSync(join(tmpdir(), 'money-monotone-rounds-'));
-  cpSync(FIXTURE, tempDir, { recursive: true });
-  const cal = join(tempDir, 'scenarios/fzp/calibration.json');
-  writeFileSync(cal, JSON.stringify(withRounds(JSON.parse(readFileSync(cal, 'utf8')))));
-  engine = await openEngine({ dir: tempDir });
+  engine = await openEngine({ dir: FIXTURE });
 }, FILL_HOOK_MS);
 
 afterAll(() => {
   engine?.close();
-  if (tempDir !== '') rmSync(tempDir, { recursive: true, force: true });
 });
 
 const reading = (net: number): Record<Reading, number> => ({ net, funded: 0, affordable: 0 });

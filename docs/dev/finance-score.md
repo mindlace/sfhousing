@@ -3,25 +3,27 @@
 Homes by income tier and public money in the results: `TimelineScore.tiers` (on every shown run)
 and `TimelineScore.money` (on a shown run whose input has `finance` with a pool), and the helpers a
 page calls on them. This page covers how a completed home gets a tier, the tier series and the
-baseline, the ledger series and their identities, funded and displaced homes, public money per
-added home, repayment owed, the legal-limit statements, which runs carry what, the sources and the
-budget. Design: `docs/superpowers/specs/2026-11-09-finance-score-design.md`. The ledger comes from
-the engine ([finance-engine.md](finance-engine.md)); the prices, `inclusionaryUnits` and the limit
-statements from the finance model ([finance-model.md](finance-model.md)); the baseline pools and
-`byTier` from the dataset ([finance-data.md](finance-data.md)).
+baseline, the ledger series and their identities, funded homes, homes waiting and the City's
+pipeline, applications and awards by round programme, public money per funded home, repayment owed,
+the legal-limit statements, the first ten years, the sources and the budget. Design:
+`docs/superpowers/specs/2026-11-09-finance-score-design.md` and S1 of
+`docs/superpowers/specs/2026-11-29-contracts-design.html`. The ledger comes from the engine
+([world-funding.md](world-funding.md)); the prices, `inclusionaryUnits` and the limit statements from
+the finance model ([finance-model.md](finance-model.md)); the baseline pools and `byTier` from the
+dataset ([finance-data.md](finance-data.md)).
 
 Code, all in `src/lib/sim/world/score/finance.ts` unless noted:
 
-| Export                                                                  | Holds                                                                                               |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `tierContext`, `TierCtx`                                                | a run's context, built once per loaded input                                                        |
-| `tiersOf`, `splitByShares`, `allocatePhases`                            | one schedule's final units by tier; the rounding rule; the phase allocation                         |
-| `tierBaselineOf`, `tierBaselineLabel`, `TIER_SOURCES`                   | the baseline by tier, its label, the page's Sources                                                 |
-| `poolSeries`, `addedBorrowing`                                          | the seven series per pool, the borrowing the policy adds                                            |
-| `cityOf`, `perAddedHome`, `displacedShare`, `owedAt`, `CITY_POOL_KINDS` | the derived figures, pure functions of the posted `money`                                           |
-| `MONEY_SOURCES`                                                         | the page's Sources under "Money details"                                                            |
-| `src/lib/sim/world/score/money.ts`                                      | `moneyRowsOf`: the world's ledger rows for the money series                                         |
-| `src/lib/sim/world/score/test/oracles.ts`                               | `tierSeries`, `moneyOf`, `shownSeries`: whole-history folds the score specs compare the chunks with |
+| Export                                                 | Holds                                                                                               |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `tierContext`, `TierCtx`                               | a run's context, built once per loaded input                                                        |
+| `tiersOf`, `splitByShares`, `allocatePhases`           | one schedule's final units by tier; the rounding rule; the phase allocation                         |
+| `tierBaselineOf`, `tierBaselineLabel`, `TIER_SOURCES`  | the baseline by tier, its label, the page's Sources                                                 |
+| `poolSeries`, `addedBorrowing`                         | the seven series per pool, the borrowing the policy adds                                            |
+| `cityOf`, `perFundedHome`, `owedAt`, `CITY_POOL_KINDS` | the derived figures, pure functions of the posted `money`                                           |
+| `MONEY_SOURCES`                                        | the page's Sources under "Money details"                                                            |
+| `src/lib/sim/world/score/money.ts`                     | `moneyRowsOf`: the world's ledger rows for the money series                                         |
+| `src/lib/sim/world/score/test/oracles.ts`              | `tierSeries`, `moneyOf`, `shownSeries`: whole-history folds the score specs compare the chunks with |
 
 `LedgerEvent` is declared in `src/lib/sim/world/types.ts` and re-exported from `finance.ts`
 rather than declared again: the two are the identical type.
@@ -33,11 +35,11 @@ homes built) into a `TierUnits` whose five fields (`veryLow`, `low`, `moderate`,
 `unrecorded`) sum exactly to them. It is gross: existing homes are netted in the series, never
 here. The cases, in this order:
 
-1. **A funded affordable project** (`sc.kind === 'affordable'`): the homes go by the `tiers` of the
-   programmes that pay it (`sc.funding.programmes`), each weighted by the grant-equivalent it pays.
-   One paying programme has weight 1 and `fundBundle` is not called. Several are priced by
-   `fundBundle` as an affordable project, whose price reads `AFFORDABLE` and no prototype (the
-   funding line priced the market side by the option; `finance-engine.md`), and the weight of programme `k` is its `grantEquivalent` over the bundle's. When every weight
+1. **An affordable project**, simulated or recorded, whatever its origin: the homes go by the
+   `tiers` of the programmes that pay it (`sc.funding.programmes`, those in force in its award month), each weighted
+   by the grant-equivalent it pays. One paying programme has weight 1 and `fundBundle` is not called.
+   Several are priced by `fundBundle` as an affordable project, whose price reads `AFFORDABLE` and no
+   prototype, and the weight of programme `k` is its `grantEquivalent` over the bundle's. When every weight
    is 0 (every paying item a loan or guarantee that saves the project nothing), the programmes
    count equally: this is a tier 4 convention, named so in `TIER_SOURCES`. The shares are
    memoised in `ctx.weights` by the sorted ids. No `funding`, or no paying programmes, makes every
@@ -49,7 +51,8 @@ here. The cases, in this order:
    homes it could build within the limit; its other homes are above moderate (tier 4, invented, its
    own entry in `TIER_SOURCES`). The rates are held at their November 2026 level for the
    whole run and the tenure is rental (`ASSUMED_TENURE`), so the schedule's dates do not enter.
-3. **A pipeline project** (a phase and an unenriched multi-phase row included):
+3. **A pipeline project** that is not an affordable project (a phase and an unenriched multi-phase
+   row included):
    `unrecorded = min(affordableHomes, units)`, the rest `aboveModerate`. A null or absent
    `affordableHomes` counts as none: the homes are above moderate, because counting them as
    `unrecorded` would claim they are income-restricted and the record does not say that either.
@@ -100,26 +103,25 @@ data. Each tier's `fraction[i]` is `(baseline + completed[i]) / target.units`, u
 
 ## The ledger and its series
 
-The plan world's ledger (see [finance-engine.md](finance-engine.md), "The
-ledger protocol") feeds the series. The events, one per programme of a project, `in` with `programme: null`:
+The plan world's ledger ([world-funding.md](world-funding.md), "The ledger protocol") feeds the
+series. The events, one per programme of a project, `in` with `programme: null`:
 
-| Moment                            | Event                                                                                    |
-| --------------------------------- | ---------------------------------------------------------------------------------------- |
-| An inflow arrives                 | `in`                                                                                     |
-| A funded project is awarded       | `commit` of its grant, loan principal and guarantee reserve                              |
-| It enters construction            | `spend` (the grant is paid, the loan principal goes out)                                 |
-| It exits before construction      | `release` of what is committed                                                           |
-| It completes                      | `repay` (loan), `release` (guarantee reserve)                                            |
-| It exits after construction began | grant: `loss`; loan: `loss` and `repay` of the rest; guarantee: `loss` and `release`     |
-| A lapsing pool's yearly arrival   | `lapse` of its unspent, uncommitted money above what it may keep, before that day's `in` |
+| Moment                                | Event                                                       |
+| ------------------------------------- | ----------------------------------------------------------- |
+| The dataset date                      | `commit` of each recorded commitment and recorded award     |
+| An inflow reaches a balance pool      | `in`                                                        |
+| A site bought, a predevelopment loan  | `commit` and `spend` the same day                           |
+| A round won, a City commitment        | `commit` of its grant, loan principal and guarantee reserve |
+| A gap settled lower at the bond award | `release` of the held dollars above the City's new part     |
+| It enters construction                | `spend` (the grant is paid, the loan principal goes out)    |
+| It completes                          | `repay` (loan), `release` (guarantee reserve)               |
 
-An event is classed by the instrument of its `programme` in `finance.programmes` (`poolSeries`
-throws on an unknown pool or programme: a defect). Within a day the engine orders them `in`, then
-the money events of awarded projects (`spend`, `repay`, `loss`, release), then `commit`; a
-guarantee's release comes before its loss, so the availability identity holds after every event.
-Only that order of events within a day matters to the series, which are end-of-month sums.
+An affordable project never exits, so no `loss` is written under current law; the series keep the
+kind for the instruments. An event is classed by the instrument of its `programme` in
+`finance.programmes` (`poolSeries` throws on an unknown pool or programme: a defect). Only the order
+of events within a day matters to the series, which are end-of-month sums.
 
-Each pool gets eight series, one value per month at its end, in whole constant dollars, in
+Each pool gets seven series, one value per month at its end, in whole constant dollars, in
 `finance.pools` order. With `C, R, S, P, L` the cumulative `commit`, `release`, `spend`, `repay`,
 `loss` and a subscript for the instrument:
 
@@ -132,14 +134,11 @@ Each pool gets eight series, one value per month at its end, in whole constant d
 | `repaid`     | cumulative | `P`                                               |
 | `lost`       | cumulative | `L_grant + L_loan + L_guarantee`: every `loss`    |
 | `lostCredit` | cumulative | `L_loan + L_guarantee`                            |
-| `lapsed`     | per month  | `lapse` dollars of the month                      |
 
-`committed` and `out` are amounts outstanding; `lapsed` is the month's own; the other five are
-cumulative. A `lapse` event takes no instrument and enters no other series. **`lost` counts every
-`loss` event**, grants paid to projects that then dropped out during construction included (they are
-also in `spent`; the series says how much was spent on homes never finished). **`lostCredit`** holds
-only loan and guarantee losses and is what `publicSpent`, the City helpers and the engine's
-available-money identity use, so a lost grant is never counted twice.
+A round pool's `received` is 0 throughout: it has no balance. Its `committed` and `spent` are its
+awards' dollars, booked at the award and spent at construction as a grant's are. Each round pool also
+carries `round: true` and, per calendar month, `applications` and `awards` (counts, not running
+totals); a balance pool carries `round: false`.
 
 **Identities**, asserted on every pool and month by the property tests:
 
@@ -147,46 +146,47 @@ available-money identity use, so a lost grant is never counted twice.
   are never negative.
 - I2. `C = R + S + committed`.
 - I3. `S_loan = out + repaid + L_loan`.
-- I4. For every pool, `leverage x received - committed - spent - out - lostCredit - (lapsed through
-the month) >= 0`.
+- I4. For every balance pool, `leverage x received - committed - spent - out - lostCredit >= 0`,
+  except a City pool loaded below zero by the recorded commitments, which stays below until its
+  arrivals bring it above ([finance-engine.md](finance-engine.md), Sources below zero at the start).
+  For a round pool, `committed` equals awards less spent.
 - I5. `lost = lostCredit + L_grant`, and `L_grant <= spent`.
 
-[finance-engine.md](finance-engine.md)'s table maps E1 to E5 to I1 to I5; E6 is retired and E7 has
-no counterpart.
+## Funded homes
 
-## Funded and displaced homes
+`fundedHomes[i]` sums `finalUnits - existingUnits` over every affordable row that completed by month
+`i` and holds a bond and credit award with a closing day, counted at completion. A row loaded in
+construction is not counted: its closing is `NO_DAY`, its public money was spent before the dataset
+date and is in no ledger event.
 
-`fundedHomes[i]` sums `finalUnits - existingUnits` over every schedule **with `funding`** that
-completed by month `i`, counted at completion (unlike `completedNet`, which takes existing homes
-off at the construction start). The rule keys on `funding`, never on `origin`. `displacedHomes[i]`
-sums `funding.displaced` over the same schedules. **In the step engine's score
-(`world-score.md`, design section 3.5) displaced homes count on the `'displaced'` event's own day**,
-not at the funded project's completion, so they include funded projects still building or dropped.
-The text below describes the fold `shownSeries` (`score/test/oracles.ts`), which counts them only for funded projects that completed,
-in the month the project completes. `displacedShare(money, i)` is displaced over funded, null with none
-funded, for the page to set beside `DISPLACEMENT_RANGE`.
+**Money before the dataset date** (tier 4, the model's own). Money a recorded project took before the
+dataset date is on its card and in no total: the ledger starts on the dataset date, and a project
+already in construction is not among the funded homes. On `2026-12-04-fd00b53d`, 18 rows with 2,540
+homes load in construction.
 
-## Public money per added home
+## Homes waiting and the City's pipeline
 
-`publicSpent[i]` is `spent + lostCredit` over **every** pool (City, state, federal, public bank):
-the money that is gone, grants paid plus loans and guarantee calls not recovered. Outstanding loans
-and committed money are not in it. `cityOf(money, i)` is the same sum over `CITY_POOL_KINDS` (`goBond`,
-`cop`, `generalRevenue`, `dedicatedTax`, `bank`; `state` and `federal` are not the City's).
+- `waiting[i]`: the homes of affordable rows ready and not yet awarded at the month's end. A row in or
+  past construction is never in it; a sponsor's own row is, once ready.
+- `pipeline[i]`: the City's pipeline, the homes of City-backed rows started and not yet in
+  construction at the month's end. "Pipeline" has this one meaning in the money results: the site
+  call's count and the record check's `pipelineHomes` are the same quantity.
 
-`perAddedHome(money, i, 'all' | 'city')` is that money over `fundedHomes[i] - displacedHomes[i]`.
-Builder's call: the quotient is rounded to whole dollars with `Math.round` (the spec says "rounded
-to whole dollars (half up)"; the values are non-negative, so that is half up; if the spec meant
-the numerator only, which is already whole dollars, this is a one-line change). A denominator of 0
-or less gives null (the page says "no homes added yet"); a numerator of 0 over a positive
-denominator gives 0.
+`SeriesChunk.waiting` and `.pipeline` carry them, and `TimelineView.waitingMoney` and
+`.pipelineMoney` ([world-score.md](world-score.md)).
 
-**"Added" is measured within the shown run, not against the twin.** The twin carries the unscaled
-baseline, so in the default run the twin and the plan spend the same money and add the same homes:
-a twin difference would be 0 over 0 exactly when the user most wants to know what today's funding
-buys. The run's own counterfactual per lot (`displaced`) already nets out the private homes the
-money pre-empted. The figure is taken at the scrubbed month. **It reads high early in a run:**
-money spent on projects not yet complete is in the numerator while their homes are not yet in the
-denominator, and the figure settles as projects complete.
+## Public money per funded home
+
+`publicSpent[i]` is `spent + lostCredit` over **every** pool (City, State, federal, public bank): the
+money that is gone, grants paid plus loans and guarantee calls not recovered. Outstanding loans and
+committed money are not in it. `cityOf(money, i)` is the same sum over `CITY_POOL_KINDS` (`goBond`,
+`cop`, `generalRevenue`, `dedicatedTax`, `bank`): whose money it is. That is not the City tier, the
+pools that share a project's gap, which leaves a bank pool out.
+
+`perFundedHome(money, i, 'all' | 'city')` is that money over `fundedHomes[i]`, rounded to whole
+dollars; null when no funded home is complete. **It reads high early in a run:** money spent on
+projects not yet complete is in the numerator while their homes are not yet in the denominator, and
+the figure falls as projects finish.
 
 ## Repayment owed
 
@@ -201,42 +201,41 @@ no debt terms.
 
 ## In the step engine
 
-[world-score.md](world-score.md) reads the same figures from the step engine's world events, with
-two differences. `owed` and `perAddedHome` are read at `filledThrough`. Its `displacedHomes` series
-counts each displacement on its own day, while `perAddedHome` and `displacedShare` (given in the
-view, read at `filledThrough`) keep the denominators above: the plan world's `fundedHomes` less
-`displacedHomesCompleted`, the displaced homes of funded projects completed by then. The series
-shows displacement when it happens; the ratio pairs it with funded homes, which count at
-completion, keeping today's meaning (partner ruling). `limits` come from `scoreStaticsOf`,
-independent of the ledger: the same in every world, fixed as the forecast fills; debt terms live in
-`ScoreStatics.debts`.
+[world-score.md](world-score.md) reads the same figures from the step engine's world events. `owed`
+and `perFundedHome` are read at `filledThrough`; `perFundedHomeByMonth` gives the figure at each
+month. `limits` come from `scoreStaticsOf`, independent of the ledger: the same in every world, fixed
+as the forecast fills; debt terms live in `ScoreStatics.debts`.
 
-**Closed pools.** Each `MoneyRow` pool entry of calendar month i carries two optional fields, read
-from the world's shut rows ([world-funding.md](world-funding.md), "Pool closing"); a world without
-funding columns gives null and false, and a row built without them reads so.
+## The first ten years
 
-- `closed`: the `shutFrom` of the pool's first shut row once that day less 1 (the day the pool was
-  found spent) is on or before the last day of month i; null before.
-- `shut`: true when the pool has such a row whose `shutTo` is `NO_DAY` or after that last day;
-  false otherwise, and false again from the month an arrival opens the pool.
+Current law at the end of model month 120 (`scripts/ten-year-homes.ts`, outlook `controller-low`).
+An affordable row's income tiers are filed by its programmes, whatever its origin (closing-34).
 
-A row whose `shutTo` equals its `shutFrom` (found spent in model month m, opened by an arrival in
-m + 1) sets `closed`, and is `shut` only in the calendar month holding its spent day, when that
-month ends on that day. Shut rows are never removed, so a final month's row never changes.
+On `2026-12-04-fd00b53d`, month 120 ending 2036-12-31:
 
-`MoneyView` gains `closed`, each pool id's `closed` in the last row (null when absent): the first
-day the pool was ever closed, kept when it opens again; and `shut`, each pool id's `shut` for every
-filled month (`boolean[]`, false for a row without it). A rewind (`chunksBefore`) cuts both with
-the rows, and a chunk built from a re-stepped world reads its re-made history.
+| Rows                                    | Very low | Low   | Moderate | Funded homes |
+| --------------------------------------- | -------- | ----- | -------- | ------------ |
+| Simulated affordable (15 projects)      | 863      | 775   | 136      | 1,786        |
+| Recorded affordable (36 rows, 18 close) | 2,391    | 2,143 | 377      | 2,307        |
+| Inclusionary on market rows             | 0        | 448   | 106      | none         |
+| Total                                   | 3,254    | 3,366 | 619      | 4,093        |
 
-**Details' "ran out" line.** `closedLines(money, at)` (`src/lib/fzp/money-view.ts`) gives one line
-per pool of `money.pools`, in that order, whose `closed` day less 1 is before the end of the
-calendar month starting `at`: `{label}: ran out {Mon YYYY}`, the month being that of the day less
-1, the month the pool was found spent; for example "City: general-obligation bonds and other debt:
-ran out Mar 2030". A money without `closed` gives none. `closedPools` is the
-same list with each pool's id. `MoneyResults` (part `money`) renders each line as a `p`,
-`data-testid="fzp-money-closed"`, after the all-money line (`fzp-money-all`) and before the "Money
-details" button; with no line it renders nothing.
+Funded homes take in no project already in construction on the dataset date.
+
+`main` at `bfa1440b` (`2026-11-28-ecffeb9a`, month 120 ending 2036-11-30): 1,879, 2,059 and 381;
+3,633 funded homes. Its count takes in the awards of the funding line (3,885 homes less 252
+existing), and its recorded rows file no tiers.
+
+Like with like is the simulated affordable projects:
+
+| Run                   | Projects | Homes | Sizes (median, mean)  | Very low | Low   | Moderate |
+| --------------------- | -------- | ----- | --------------------- | -------- | ----- | -------- |
+| `main`                | 15       | 3,885 | 108 to 505 (220, 259) | 1,879    | 1,683 | 296      |
+| `2026-12-04-fd00b53d` | 15       | 1,786 | 36 to 238 (135, 119)  | 863      | 775   | 136      |
+
+`main`'s inclusionary homes are 376 low and 85 moderate. Month 120 ends a month later here (dataset
+dates 2026-12-04 against 2026-11-27): three market rows of 516 homes complete in December 2036,
+inside this run's ten years and after `main`'s, and add 72 low and 21 moderate inclusionary homes.
 
 ## The limit statements
 
@@ -272,13 +271,12 @@ affordable homes (tier 2; the equal-weight fallback named a tier 4 convention); 
 (tier 4, invented: the base's on-site homes); pipeline projects (tier 0, the `affordableHomes`
 convention above); existing homes (tier 2); the baseline. **Builder's call:** entry 7 is a constant tier 0 statement, because a constant cannot hold dataset data: the
 dataset's own `rhnaCompletedNet.provenance` and `tierBaselineLabel(since)` are rendered beside it
-by the page. If that is wrong, the alternative is a function `tierSources(rhna)`, which
-changes the export's shape.
+by the page.
 
-`MONEY_SOURCES` (the page's "Money details"), in order: the engine's `PIPELINE_FUNDED` (pipeline
-projects are taken as already funded, tier 4; imported from the engine, not copied); the definition
-of public money per added home (tier 2); `DISPLACEMENT_RANGE.provenance` (tier 3); repayment owed
-(tier 2: level yearly payments, the Budget Analyst's Exhibit 40 method, nominal dollars). The limit
+`MONEY_SOURCES` (the page's "Money details"), in order: the engine's `PIPELINE_RECORDED` (tier 0,
+imported from `rules/funding.ts`; About's "Projects already in the pipeline"); "Public money per funded home" (tier 2: money spent, grants paid
+and loans and guarantees lost, over the homes funded projects have completed); repayment owed (tier
+2: level yearly payments, the Budget Analyst's Exhibit 40 method, nominal dollars). The limit
 statements carry their own provenance.
 
 ## Which runs carry what
@@ -290,7 +288,8 @@ loaded input changes (a lever revision), not per chunk.
 ## The budget
 
 Tiers are linear in schedules and months plus one `fundBundle` call per distinct set of paying
-programmes; money is linear in events and in 7 x pools x months. The posted money is at most 20
+programmes; money is linear in events and in 7 x pools x months, plus two counts per round pool and
+month. The posted money is at most 20
 pools x 7 series x 483 months, about 68,000 numbers a post. The chunk's cost is held by
 `score/chunk.perf.spec.ts` (`npm run test:perf`, not in signoff).
 

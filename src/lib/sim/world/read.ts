@@ -94,15 +94,21 @@ function simulatedAt(w: World, statics: Statics, row: number, day: Day): Schedul
   if (bonus) s.bonus = bonus;
   if (p.funded[row] === 1) {
     if (p.kind[row] === 1) s.kind = 'affordable';
-    s.funding = {
-      programmes: p.programmes[row] === '' ? [] : p.programmes[row].split(','),
-      applied: p.applied[row],
-      granted: p.granted[row],
-      lent: p.lent[row],
-      guaranteed: p.guaranteed[row]
-    };
+    s.funding = fundingOf(w, row);
   }
   return s;
+}
+
+/** A row's `Schedule.funding`, read from its columns. */
+function fundingOf(w: World, row: number): NonNullable<Schedule['funding']> {
+  const p = w.projects;
+  return {
+    programmes: p.programmes[row] === '' ? [] : p.programmes[row].split(','),
+    applied: p.applied[row],
+    granted: p.granted[row],
+    lent: p.lent[row],
+    guaranteed: p.guaranteed[row]
+  };
 }
 
 /** A pipeline, phase or simulated row as today's `Schedule`; null for a master or before the row began. */
@@ -155,6 +161,18 @@ export function scheduleAt(w: World, statics: Statics, row: number, day: Day): S
     },
     inFlight: true
   };
+}
+
+/**
+ * The schedule the tier series files a row by (ruling closing-34): `scheduleAt`'s, and on a
+ * recorded project's or a phase's affordable row also `kind` and `funding` as a simulated row's,
+ * so its tiers are filed by its programmes. Only the tier series reads it: a card, the map's flags
+ * and the massing read `scheduleAt`, unchanged.
+ */
+export function tierScheduleAt(w: World, statics: Statics, row: number, day: Day): Schedule | null {
+  const s = scheduleAt(w, statics, row, day);
+  if (s === null || s.origin !== 'pipeline' || w.projects.kind[row] !== 1) return s;
+  return { ...s, kind: 'affordable', funding: fundingOf(w, row) };
 }
 
 /** A master row as today's `Master`; null for every other row. */

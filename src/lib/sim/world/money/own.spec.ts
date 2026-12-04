@@ -1,22 +1,53 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Day } from '$lib/timelapse/time';
 import type { AffordableModel } from '$lib/timelapse/types';
 import { affordableUpTo, type AffordableBuilding } from '../affordable';
 import { lotRow } from '../columns';
 import { dayOf } from '../dates';
+import type { PolicyFrame } from '../policy/frame';
 import { oddsStepOf, rateOf } from '../rates';
+import { staticsOf } from '../statics';
+import { benchInput } from '../test/cities.node';
 import { BACKING_OWN, LOT_FREE, type StepCtx } from '../types';
 import { ownArrivals, startOwn } from './own';
-import { cityCtx, cityWorld, withModel } from './test/city';
+import { CALL, cityCtx, cityWorld, withModel } from './test/city';
 import { STEPPED, asOf, handFinance } from './test/hand';
 import {
   closeAllBut,
   monthArrivals,
   monthWithArrival,
+  ownKey,
   ownModel,
+  ownScan,
+  takeLots,
+  topOption,
   yearOf,
   zeroExcept
 } from './test/own';
+
+// The bound's seam: the lots `affordableUpTo` sizes and `rateOf` weighs while `looked.lots` is set,
+// through to the real functions; nothing is recorded or changed otherwise.
+const looked = vi.hoisted(() => ({ lots: null as Set<number> | null }));
+vi.mock('../affordable', async (orig) => {
+  const m = await orig<typeof import('../affordable')>();
+  return {
+    ...m,
+    affordableUpTo: (...a: Parameters<typeof m.affordableUpTo>) => {
+      looked.lots?.add(a[1]);
+      return m.affordableUpTo(...a);
+    }
+  };
+});
+vi.mock('../rates', async (orig) => {
+  const m = await orig<typeof import('../rates')>();
+  return {
+    ...m,
+    rateOf: (...a: Parameters<typeof m.rateOf>) => {
+      looked.lots?.add(a[3]);
+      return m.rateOf(...a);
+    }
+  };
+});
 
 const provenance: AffordableModel['own']['provenance'] = {
   tier: 4,
@@ -175,6 +206,64 @@ describe('startOwn', () => {
     expect(Math.abs(first48 / seeds - rate48 / (rate48 + rate9))).toBeLessThan(0.04);
   });
 
+  it(
+    'Keys: of two worlds of one seed that differ in one open lot being taken before the month, ' +
+      'the arrival whose lot it was takes the open lot of its next key, and every other arrival ' +
+      'takes the same lot in both; an arrival’s lot is the same whichever lots other than it ' +
+      'are open',
+    () => {
+      const model = ownModel({ perYear: 48, homes: [9] });
+      let alone = 0;
+      for (let seed = 1; seed <= 12; seed++) {
+        const { month, arrivals } = monthWithArrival(seed, model.own);
+        const a = cityWorld(handFinance(), { model, month, seed });
+        const n = a.ctx.statics.parcelId.length;
+        const open = Array.from({ length: n }, (_, lot) => lot).filter(
+          (lot) =>
+            affordableUpTo(a.ctx, lot, 9) !== null &&
+            affordableUpTo(a.ctx, lot, Infinity)!.units >= 9 &&
+            startRate(a.ctx, lot) > 0
+        );
+        startOwn(a.ctx);
+        const lots = a.bought.map((b) => b.lot);
+        expect(lots).toHaveLength(arrivals.length);
+        /** The open lot of the greatest key for arrival i, leaving out `gone`. */
+        const best = (i: number, gone: readonly number[]) => {
+          const { day, j } = arrivals[i];
+          let pick = -1;
+          let top = -Infinity;
+          for (const lot of open) {
+            if (gone.includes(lot)) continue;
+            const key = ownKey(a.ctx, lot, yearOf(day), j);
+            if (key > top) [pick, top] = [lot, key];
+          }
+          return pick;
+        };
+        lots.forEach((lot, i) => expect(lot).toBe(best(i, lots.slice(0, i))));
+        for (let i = 0; i < arrivals.length; i++) {
+          const b = cityWorld(handFinance(), { model, month, seed });
+          takeLots(b.world, [lots[i]]);
+          startOwn(b.ctx);
+          const next = best(i, [...lots.slice(0, i), lots[i]]);
+          const got = b.bought.map((x) => x.lot);
+          expect(got.slice(0, i)).toEqual(lots.slice(0, i));
+          expect(got[i]).toBe(next);
+          if (lots.slice(i + 1).includes(next)) continue; // a later arrival's lot: it moves on
+          expect(got.slice(i + 1)).toEqual(lots.slice(i + 1));
+          alone++;
+        }
+        const c = cityWorld(handFinance(), { model, month, seed });
+        takeLots(
+          c.world,
+          open.filter((lot, k) => lot !== lots[0] && k % 3 !== seed % 3)
+        );
+        startOwn(c.ctx);
+        expect(c.bought[0].lot).toBe(lots[0]);
+      }
+      expect(alone).toBeGreaterThan(5);
+    }
+  );
+
   it('never draws a lot of rate 0', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const { ctx, bought } = cityWorld(handFinance(), {
@@ -275,5 +364,83 @@ describe('startOwn', () => {
       expect(bought.length).toBeGreaterThan(0);
       for (const b of bought) expect(b.day).toBeGreaterThan(asOf);
     }
+  });
+
+  describe('The bound', () => {
+    type Opts = NonNullable<Parameters<typeof cityWorld>[1]>;
+    const strip = (r: ReturnType<typeof cityWorld>['bought']) =>
+      r.map(({ lot, day, start }) => ({ lot, day, start: { ...start, view: null } }));
+
+    /**
+     * startOwn and the unbounded scan on two worlds made alike by `o`: the same lots, buildings
+     * and days. While startOwn runs, every lot it sizes or weighs has an option of at least the
+     * homes. Returns how many arrivals started and how many lots the bound passed over.
+     */
+    function agrees(homes: number, o: Opts): { started: number; passed: number } {
+      const a = cityWorld(handFinance(), o);
+      const b = cityWorld(handFinance(), o);
+      const n = a.ctx.statics.parcelId.length;
+      const lots = new Set<number>();
+      looked.lots = lots;
+      try {
+        startOwn(a.ctx);
+      } finally {
+        looked.lots = null;
+      }
+      ownScan(b.ctx);
+      expect(strip(a.bought)).toEqual(strip(b.bought));
+      let passed = 0;
+      for (let lot = 0; lot < n; lot++) {
+        if (topOption(a.ctx, lot) >= homes) continue;
+        passed++;
+        expect(lots.has(lot)).toBe(false);
+      }
+      return { started: a.bought.length, passed };
+    }
+
+    it('mini city: each arrival takes the unbounded scan’s lot, building and day', () => {
+      for (const homes of [9, 13, 40]) {
+        const model = ownModel({ perYear: 48, homes: [homes] });
+        let started = 0;
+        let passed = 0;
+        for (let seed = 1; seed <= 6; seed++) {
+          const { month } = monthWithArrival(seed, model.own);
+          for (const o of [
+            { model, month, seed },
+            { model, month: month + 1, seed },
+            { model, month, seed, base: STEPPED, step: 1 }
+          ]) {
+            const r = agrees(homes, o);
+            started += r.started;
+            passed += r.passed;
+          }
+        }
+        expect(started).toBeGreaterThan(0); // guard: arrivals start
+        expect(passed).toBeGreaterThan(0); // guard: the bound passes over lots
+      }
+    });
+
+    it('bench city: each arrival takes the unbounded scan’s lot, building and day', () => {
+      const base = benchInput();
+      const statics = staticsOf(base);
+      expect(base.asOf).toBe(asOf); // guard: the hand context's days are the bench city's
+      // 12 a year: about one arrival a month, so the unbounded reference stays cheap here
+      const model = ownModel({ perYear: 12, homes: [60] });
+      let started = 0;
+      let passed = 0;
+      for (const seed of [1, 2, 3]) {
+        for (const o of [
+          { month: CALL },
+          { month: CALL + 5, edit: (f: PolicyFrame) => ({ ...f, market: 1 }) }
+        ]) {
+          if (monthArrivals(seed, model.own, o.month).length === 0) continue;
+          const r = agrees(60, { ...o, model, seed, base, statics });
+          started += r.started;
+          passed += r.passed;
+        }
+      }
+      expect(started).toBeGreaterThan(0); // guard: arrivals start
+      expect(passed).toBeGreaterThan(0); // guard: the bound passes over lots
+    }, 60_000);
   });
 });

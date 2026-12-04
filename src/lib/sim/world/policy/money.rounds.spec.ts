@@ -35,8 +35,9 @@ function frameOn(doc: SimPolicy4, day: Day, finance: Finance = fin) {
       round: frame.round!,
       rounds: frame.rounds!,
       scale: frame.scale!,
-      programmePool: frame.programmePool!,
-      closing: frame.closing!
+      programmePool: frame.programmePool,
+      closing: frame.closing!,
+      payer: frame.payer
     }
   };
 }
@@ -505,17 +506,10 @@ describe('the money frame under rounds', () => {
     ).toThrow(/u-s/);
   });
 
-  it('closing: every programme whose rounds close, by the pays rule, riders included', () => {
-    // state-tax-credits rides with the bond round and closes too: it is listed after FED while it
-    // pays, and left out when it does not
-    const f = withProgramme('state-tax-credits', { closes: true });
-    expect(frameOn(miniDoc(), dayOf(2026, 11, 1), f).frame.closing).toEqual([FED, STC]);
-    const stcOff = miniDoc(
-      baselinePolicy('b', [{ pool: 'state-tax-credits', from: AS_OF + 1, scale: 0 }])
-    );
-    expect(frameOn(stcOff, dayOf(2026, 11, 1), f).frame.closing).toEqual([FED]);
-    // MHP rides behind PROP1 and closes: its programme is PROP1's, paid by MHP while PROP1 is off
-    const g = withProgramme('state-mhp-general-fund-2026', { closes: true });
+  it('closing: every programme whose rounds close, by the pays rule, a pool behind included', () => {
+    // PROP1 closes too: its programme is paid by PROP1, and by MHP, riding behind it, while PROP1
+    // is off
+    const g = withProgramme('state-prop-1-2026', { closes: true });
     expect(frameOn(miniDoc(), dayOf(2026, 10, 1), g).frame.closing).toEqual([FED, PROP1]);
     const leadOff = miniDoc(
       baselinePolicy('b', [{ pool: 'state-prop-1-2026', from: AS_OF + 1, scale: 0 }])
@@ -671,6 +665,57 @@ describe('the money frame under rounds', () => {
       const fedRounds = roundsOver(miniDoc(), f, MONTHS).filter((x) => x.pool === FED);
       const listed = fedRounds.filter((x) => x.riders.length > 0).map((x) => x.day);
       expect(listed).toEqual([dayOf(2027, 9, 15), dayOf(2028, 3, 15)]);
+    });
+
+    it("payer: for state-prop-1-2026's shape, by the pays rule on closing's day", () => {
+      const alone = withInflows({
+        'state-prop-1-2026': fiveRuns,
+        'state-mhp-general-fund-2026': []
+      });
+      const payerIn = (doc: SimPolicy4, day: Day, f: Finance) => frameOn(doc, day, f).frame.payer;
+      // a programme in force with no money: -1 in a July before its first run and in one over a
+      // year after its last; its own pool between
+      expect(payerIn(miniDoc(), dayOf(2027, 7, 1), alone)[PROP1]).toBe(-1);
+      expect(payerIn(miniDoc(), dayOf(2030, 7, 1), alone)[PROP1]).toBe(PROP1);
+      expect(payerIn(miniDoc(), dayOf(2034, 7, 1), alone)[PROP1]).toBe(-1);
+      // the pool behind while only that one has money
+      const behind = withInflows({ 'state-prop-1-2026': fiveRuns });
+      expect(payerIn(miniDoc(), dayOf(2027, 7, 1), behind)[PROP1]).toBe(MHP);
+      expect(payerIn(miniDoc(), dayOf(2034, 7, 1), behind)[PROP1]).toBe(MHP);
+      // an added State pool once no baseline pool pays
+      const renewed = miniDoc(
+        addState('u-renew-state-prop-1-2026-1', [yearly(dayOf(2033, 7, 1), RUN)])
+      );
+      expect(payerIn(renewed, dayOf(2030, 7, 1), alone)[PROP1]).toBe(PROP1);
+      expect(payerIn(renewed, dayOf(2034, 7, 1), alone)[PROP1]).toBe(7);
+      // -1 for a pool that rides, a balance pool and an added pool
+      const p = payerIn(renewed, dayOf(2034, 7, 1), alone);
+      expect(p).toHaveLength(8);
+      for (const q of [STC, MHP, CITY_GR, CITY_BOND, 7]) expect(p[q]).toBe(-1);
+    });
+
+    it("payer: equal to pays in a month holding the programme's round; closing its closing payers", () => {
+      const g = withProgramme('state-prop-1-2026', { closes: true });
+      g.pools.find((x) => x.id === 'state-prop-1-2026')!.inflows = fiveRuns;
+      const doc = miniDoc(
+        addState('u-renew-state-prop-1-2026-1', [yearly(dayOf(2033, 7, 1), RUN)])
+      );
+      const t = createMoneyTrack(doc, { asOf: AS_OF, finance: structuredClone(g) });
+      let held = 0;
+      for (let k = 1; k <= MONTHS; k++) {
+        const { frame } = t.month(k, moneyLeversOf(inForceAt(doc, monthFirstDay(AS_OF, k))))!;
+        const payer = frame.payer;
+        for (const r of frame.rounds!) {
+          // a holder's first round of the month that is held
+          if (frame.rounds!.find((x) => x.pool === r.pool) !== r) continue;
+          expect(payer[r.pool]).toBe(r.pays);
+          held++;
+        }
+        for (const q of [STC, MHP, CITY_GR, CITY_BOND, 7]) expect(payer[q]).toBe(-1);
+        // the closing programmes are FED's and PROP1's, in data order
+        expect(frame.closing).toEqual([FED, PROP1].map((q) => payer[q]).filter((q) => q >= 0));
+      }
+      expect(held).toBeGreaterThan(MONTHS / 4);
     });
 
     it('closing reads the pays rule on the day of the closing round', () => {

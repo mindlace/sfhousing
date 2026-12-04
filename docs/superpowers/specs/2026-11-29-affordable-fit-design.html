@@ -371,14 +371,14 @@ export function fitAffordable(
         <dt><code>siteDraw.terms</code></dt><dd>Terms of the kind the start model already has, over the same lot features.</dd>
         <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records that holds a bond and credit award. A building only planned is no evidence that a round funds its size: Mission Bay South Block 12 West, 318 homes before construction with no application, does not count.</dd>
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
-        <dt><code>call.homes</code></dt><dd>The homes of each record a City call selected, the records <code>call.minHomes</code> is taken over, ascending. They are the sizes a call's sites take (E4). A live build always writes it. Under a calibration that states none, a site takes its lot's own building.</dd>
+        <dt><code>call.homes</code></dt><dd>The homes of each record a City call selected, the records <code>call.minHomes</code> is taken over, ascending. They are the sizes a call draws for its sites (E4). A live build always writes it. Under a calibration that states none, a site takes its lot's own building.</dd>
       </dl>
       <ul>
         <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent, and the calibration report's stage table says so with the stage's count of spells: an absent stage has no table to carry a provenance. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
         <li>A table is fitted from the spells as they are given, without the market tables' weighting for completions that have no recorded construction start. An affordable row never exits (E1), so the engine reads a table's times and no share of exits. The <code>construction</code> table's provenance says it is unweighted.</li>
         <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
         <li>A draw from <code>closingDays.days</code> or from <code>phaseGap.days</code> throws, naming the field, when the list is empty. No day is made up.</li>
-        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. A bought lot is among them whatever stands on it today: a call's site now carries the call's project, and is no free lot.</li>
+        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the free lots a call's sizes admit, whatever homes stand on them: what stood on a bought lot when it was bought is not in the lot table. A bought lot is among them whatever stands on it today: a call's site now carries the call's project, and is no free lot.</li>
         <li>Under 30 bought lots in the fit it is null, and the calibration report's line for it reads "an even draw", tier 4, with the count of bought lots: a null carries no provenance of its own.</li>
         <li><code>fitAffordable</code> fits everything but the site draw and returns <code>siteDraw</code> null. The site draw needs the lot table, the start model's features and each lot's options, which <code>fitAffordable</code> does not take. <code>fitSiteDraw</code>, a second export of the same file, fits it, and the calibration's assembly, the same unit's, sets it on the model.</li>
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
@@ -419,7 +419,7 @@ export interface FundingRecord {
         <li>It reports the median homes of the rows the City's site calls started in the window beside the median of <code>call.homes</code>, read from the calibration (C1).</li>
         <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
         <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
-        <li>The speed bars of M9 are measured by <code>closing</code> on a quiet machine and stated in the docs beside <code>main</code>'s. The funded-month speed test is rewritten for the money system with the same bar.</li>
+        <li>The speed bars of M9 are measured by <code>closing</code> on a quiet machine and stated in the docs beside <code>main</code>'s. The funded-month speed test is rewritten for the money system. Its months that hold neither a site call nor a sponsor's arrival keep the bar it held, a mean of 250 microseconds, and its heaviest month holds the host's task bar of 50 milliseconds.</li>
         <li>The money-monotone report runs on the new preset set and stays a report.</li>
       </ul>
     </section>

@@ -224,11 +224,11 @@ export function receivedCell(received: Dollars): string {
 
 /** "Homes by income level", F13 and OD-F10: funded homes go to the paying programmes' levels. */
 export const TIERS_FUNDED_SENTENCE =
-  "A funded affordable project's homes are counted in the income levels of the programmes that pay it, in proportion to what each pays.";
+  "An affordable project's homes are counted in the income levels of the programmes that pay it, in proportion to what each pays.";
 
 /** "Homes by income level", F13: unrecorded levels are never guessed; inclusionary homes. */
 export const TIERS_UNRECORDED_SENTENCE =
-  'Homes in real projects whose records give no income level are counted here and never guessed into a level. Private projects of 10 homes or more count their on-site affordable homes at the legal rate, assuming they build them on site (tier 2).';
+  'Homes in real private projects whose records give no income level are counted here and never guessed into a level. Private projects of 10 homes or more count their on-site affordable homes at the legal rate, assuming they build them on site (tier 2).';
 
 /** "Affordable homes so far: {n}": very low, low, moderate and not recorded. */
 export function affordableLine(t: TiersAt): string {

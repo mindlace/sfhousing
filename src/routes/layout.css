@@ -22,6 +22,18 @@
   --color-control-line-dark: #8f8a80;
   --color-ink-dark: #e8e4dc;
   --color-ink-dark-muted: #b4aea3;
+  /* The policy kinds (the timeline's bars, the reward card). Fills reach 3:1 on surface and
+     surface-raised of their theme; the on-kind text on them 4.5:1. */
+  --color-kind-zoning: #2f5fc4;
+  --color-kind-permitting: #8f5a12;
+  --color-kind-money: #1f7a55;
+  --color-kind-world: #5f5f66;
+  --color-on-kind: #ffffff;
+  --color-kind-zoning-dark: #7aa2f0;
+  --color-kind-permitting-dark: #d9a24e;
+  --color-kind-money-dark: #4fb98a;
+  --color-kind-world-dark: #a0a0a8;
+  --color-on-kind-dark: #1c1d1f;
 }
 
 /* The chart strokes, labels and halos (the /sim timeline chart and its legend), light and dark.

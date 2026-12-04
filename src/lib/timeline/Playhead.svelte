@@ -11,6 +11,7 @@
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { EASE_SOFT, GOAL_SLIDE_MS } from '$lib/game/ui/motion';
   import { formatMonthYear } from '$lib/fzp/format';
   import { advance, DEFAULT_SPEED, SPEED_DAYS } from '$lib/fzp/playback';
   import { monthStart } from '$lib/fzp/time';
@@ -89,6 +90,31 @@
   let yearW = $state(0);
   /** The goal flag's width (.goal --w), measured: its words vary ("Target Sep 2066"). */
   let goalW = $state(0);
+  let goalFlag = $state<HTMLElement>();
+
+  /**
+   * The settle of a win: the goal flag slides from its place at `from` to its own (one Web
+   * Animation of its transform, the ruler's only one). Resolves at once with no flag or no move.
+   */
+  export function slideGoalFrom(from: Day): Promise<void> {
+    const el = goalFlag;
+    const box = el?.parentElement;
+    if (!el || !box || goalDeadline === null || from === goalDeadline) return Promise.resolve();
+    const room = box.clientWidth;
+    const w = el.offsetWidth;
+    // .goal's left: clamp(0px, at - w / 2, 100% - w).
+    const leftAt = (d: Day) => Math.min(Math.max((at(d) / 100) * room - w / 2, 0), room - w);
+    const dx = leftAt(from) - leftAt(goalDeadline);
+    if (Math.abs(dx) < 0.5) return Promise.resolve();
+    const a = el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'translateX(0)' }], {
+      duration: GOAL_SLIDE_MS,
+      easing: EASE_SOFT
+    });
+    return a.finished.then(
+      () => undefined,
+      () => undefined
+    );
+  }
   const covered = $derived.by(() => {
     if (rulerW <= FLAG_W) return '';
     const x = (at(day) / 100) * rulerW;
@@ -301,6 +327,7 @@
           class="goal text-ink-muted dark:text-ink-dark-muted"
           data-testid="tl-goal-flag"
           aria-hidden="true"
+          bind:this={goalFlag}
           bind:offsetWidth={goalW}
           style:--at="{at(goalDeadline)}%"
           style:--w="{goalW}px">{goalLabel}</span

@@ -241,6 +241,52 @@ describe('calibration invariants on fixture-0', () => {
     expect(r.ok).toBe(true);
   });
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const retired: [string, (c: any) => void, string][] = [
+    [
+      'affordableRoutes',
+      (c) =>
+        (c.affordableRoutes = {
+          discretionary: 0.6,
+          streamlined: 0.3,
+          permitOnly: 0.1,
+          provenance: c.baselineFunding.provenance[0]
+        }),
+      'affordableRoutes'
+    ],
+    [
+      'a pool lapse',
+      (c) => (c.baselineFunding.pools[1].lapse = 'yearly'),
+      'baselineFunding.pools[1].lapse'
+    ],
+    [
+      'a pool holdYears',
+      (c) => (c.baselineFunding.pools[2].holdYears = 1.5),
+      'baselineFunding.pools[2].holdYears'
+    ],
+    [
+      'roster',
+      (c) =>
+        (c.baselineFunding.roster = {
+          homes: 9421,
+          developments: 38,
+          asOf: '2025-07-01',
+          provenance: c.baselineFunding.provenance[0]
+        }),
+      'baselineFunding.roster'
+    ]
+  ];
+  it.each(retired)(
+    'the calibration invariant fails a built calibration carrying %s',
+    async (_name, add, path) => {
+      const d = copy();
+      editCal(d, add);
+      const r = (await run(d)).find((x) => x.id === 'V25')!;
+      expect(r.ok).toBe(false);
+      expect(r.detail).toContain(path);
+    }
+  );
+
   it('checkV25 compares asOf with the histories day when given', () => {
     const asOf = (JSON.parse(json) as Calibration).asOf;
     expect(checkV25(json, json.length, asOf, asOf)).toEqual([]);

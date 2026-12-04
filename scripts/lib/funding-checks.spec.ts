@@ -10,6 +10,7 @@ import type { Statics } from '../../src/lib/sim/world/statics';
 import {
   BACKING_CITY,
   BACKING_OWN,
+  ORIGIN_PHASE,
   ORIGIN_PIPELINE,
   ORIGIN_SIM,
   type LedgerEvent,
@@ -18,7 +19,6 @@ import {
 } from '../../src/lib/sim/world/types';
 import { MONTH_DAYS, type Day } from '../../src/lib/timelapse/time';
 import type { Calibration, FundingRecord } from '../../src/lib/timelapse/types';
-import { withRounds } from '../../src/lib/sim/world/runner/test/harness';
 import { DEFAULT_POLICY4 } from '../../src/lib/timeline/policy4';
 import {
   formatLine,
@@ -279,8 +279,45 @@ describe('fundingCheckLines', () => {
       FUNDING_LINE.siteHigh,
       FUNDING_LINE.awardLongest,
       FUNDING_LINE.awardMedian,
-      ...ROUND_POOLS.flatMap((p) => [2027, 2028, 2029].map((y) => roundKey(p, y)))
+      ...ROUND_POOLS.flatMap((p) => [2027, 2028, 2029].map((y) => roundKey(p, y))),
+      FUNDING_LINE.siteHomes
     ]);
+  });
+
+  it("the City's sites' homes beside the median of call.homes", () => {
+    const at = (origin: number, backing: number, homes: number, start: string): Row => ({
+      origin,
+      backing,
+      homes,
+      lost: 0,
+      programmes: '',
+      start
+    });
+    const rows = [
+      at(ORIGIN_SIM, BACKING_CITY, 40, '2027-02-01'),
+      at(ORIGIN_SIM, BACKING_CITY, 100, '2027-05-01'),
+      at(ORIGIN_SIM, BACKING_CITY, 160, '2028-01-01'),
+      at(ORIGIN_SIM, BACKING_CITY, 900, '2026-12-01'), // before the window
+      at(ORIGIN_PIPELINE, BACKING_CITY, 500, '2027-03-01'), // a recorded row
+      at(ORIGIN_PHASE, BACKING_CITY, 300, '2027-04-01'), // a phase
+      at(ORIGIN_SIM, BACKING_OWN, 10, '2027-06-01') // a sponsor's own
+    ];
+    const cal = {
+      ...CAL,
+      affordable: { call: { minHomes: 60, maxHomes: 200, homes: [60, 110, 130, 200] } }
+    } as unknown as Calibration;
+    const l = line(fundingCheckLines(runWith(rows), cal), FUNDING_LINE.siteHomes);
+    expect(l).toEqual({
+      check: FUNDING_LINE.siteHomes,
+      status: 'report',
+      sim: 100,
+      simN: 3,
+      target: 120,
+      tol: null,
+      n: 4
+    });
+    const none = line(fundingCheckLines(runWith(rows), CAL), FUNDING_LINE.siteHomes);
+    expect(none).toMatchObject({ sim: 100, noRecord: true, status: 'report' });
   });
 
   it('the gate counts awards by their award event', () => {
@@ -534,14 +571,9 @@ const MAIN_RUN = {
 
 describe('fundingCheckLines on a real run', () => {
   it(
-    'the real lines on the fixture with the rounds overlay',
+    'the real lines on the fixture',
     async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'funding-checks-rounds-'));
-      temps.push(dir);
-      cpSync(FIXTURE, dir, { recursive: true });
-      const cal = join(dir, 'scenarios/fzp/calibration.json');
-      writeFileSync(cal, JSON.stringify(withRounds(JSON.parse(readFileSync(cal, 'utf8')))));
-      const worlds = await openWorlds(dir);
+      const worlds = await openWorlds(FIXTURE);
       const lines = fundingCheckLines(worlds.run(DEFAULT_POLICY4, MAIN_RUN), worlds.cal);
       const keys = Object.values(FUNDING_LINE);
       expect(lines.length).toBeGreaterThan(0);

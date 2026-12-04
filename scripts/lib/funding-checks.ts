@@ -5,7 +5,14 @@ import { FIXTURE_LABEL } from '../../pipeline/lib/fzp-cal/ctcac';
 import { dayOf, isoOf } from '../../src/lib/sim/world/dates';
 import { monthOfDay } from '../../src/lib/sim/world/months';
 import { recordedYearly } from '../../src/lib/sim/world/policy/money';
-import { BACKING_CITY, BACKING_OWN, ORIGIN_PIPELINE } from '../../src/lib/sim/world/types';
+import type { Statics } from '../../src/lib/sim/world/statics';
+import {
+  BACKING_CITY,
+  BACKING_OWN,
+  ORIGIN_PIPELINE,
+  ORIGIN_SIM,
+  type World
+} from '../../src/lib/sim/world/types';
 import { MONTH_DAYS, type Day } from '../../src/lib/timelapse/time';
 import type { Calibration, FundingRecord } from '../../src/lib/timelapse/types';
 import type { CheckLine, WorldRun } from '../record-check';
@@ -53,7 +60,8 @@ export const FUNDING_LINE = {
   awardLongest: 'funding: days from award to construction, longest',
   awardMedian: 'funding: days from award to construction, median',
   /** `${roundDollars}, ${pool}, ${year}`. */
-  roundDollars: 'funding: committed dollars'
+  roundDollars: 'funding: committed dollars',
+  siteHomes: "funding: homes of the City's sites, median"
 } as const;
 
 /** Linear-interpolation quantile (type 7) of `xs`, `q` in [0, 1]; null for no values. */
@@ -87,6 +95,52 @@ function report(
 }
 
 const share = (part: number, whole: number): number | null => (whole === 0 ? null : part / whole);
+
+/**
+ * K1's State money share: of `awards`' City-backed rows, the count, and those holding State housing
+ * money, a State pool other than one riding with the closing programme's rounds (the State's tax
+ * credits). A row's pools are those of its programmes (the dataset's, then `programmes`, a frame's)
+ * and, for a recorded row, the pools its record was awarded. The record check's line and
+ * `scripts/money-measure.ts` both count it here.
+ */
+export function stateMoneyShareOf(
+  world: World,
+  statics: Statics,
+  cal: Calibration,
+  programmes: readonly { id: string; pool: string }[],
+  awards: readonly number[]
+): { awards: number; withState: number } {
+  const p = world.projects;
+  const funding = cal.baselineFunding;
+  const rounds = cal.rounds?.programmes ?? [];
+  const closing = rounds.find((r) => r.closes);
+  const ridesWith = new Set(
+    rounds
+      .filter((r) => closing && r.rides?.how === 'with' && r.rides.on === closing.pool)
+      .map((r) => r.pool)
+  );
+  const statePools = new Set(
+    (funding?.pools ?? [])
+      .filter((q) => q.kind === 'state' && !ridesWith.has(q.id))
+      .map((q) => q.id)
+  );
+  const poolOf = new Map<string, string>();
+  for (const g of funding?.programmes ?? []) poolOf.set(g.id, g.pool);
+  for (const g of programmes) poolOf.set(g.id, g.pool);
+  const poolsHeld = (row: number): string[] => {
+    const held = p.programmes[row] === '' ? [] : p.programmes[row].split(',');
+    const pools = held.flatMap((g) => {
+      const q = poolOf.get(g);
+      return q === undefined ? [] : [q];
+    });
+    if (p.origin[row] === ORIGIN_PIPELINE)
+      pools.push(...(statics.projects[p.src[row]]?.affordable?.awarded ?? []));
+    return pools;
+  };
+  const cityAwards = awards.filter((row) => p.backing[row] === BACKING_CITY);
+  const withState = cityAwards.filter((row) => poolsHeld(row).some((q) => statePools.has(q)));
+  return { awards: cityAwards.length, withState: withState.length };
+}
 
 /** The lines of tbl-lines, in the table's order. */
 export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] {
@@ -172,42 +226,20 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
     )
   );
 
-  // State money: a State pool other than one riding with the closing programme's rounds (the
-  // State's tax credits).
-  const rounds = cal.rounds?.programmes ?? [];
-  const closing = rounds.find((r) => r.closes);
-  const ridesWith = new Set(
-    rounds
-      .filter((r) => closing && r.rides?.how === 'with' && r.rides.on === closing.pool)
-      .map((r) => r.pool)
+  // State money: K1's share, counted where `scripts/money-measure.ts` counts it.
+  const state = stateMoneyShareOf(
+    world,
+    statics,
+    cal,
+    run.timeline?.frameAt(thirdDecember).finance?.programmes ?? [],
+    awards
   );
-  const statePools = new Set(
-    (funding?.pools ?? [])
-      .filter((q) => q.kind === 'state' && !ridesWith.has(q.id))
-      .map((q) => q.id)
-  );
-  const poolOf = new Map<string, string>();
-  for (const g of funding?.programmes ?? []) poolOf.set(g.id, g.pool);
-  for (const g of run.timeline?.frameAt(thirdDecember).finance?.programmes ?? [])
-    poolOf.set(g.id, g.pool);
-  const poolsHeld = (row: number): string[] => {
-    const held = p.programmes[row] === '' ? [] : p.programmes[row].split(',');
-    const pools = held.flatMap((g) => {
-      const q = poolOf.get(g);
-      return q === undefined ? [] : [q];
-    });
-    if (p.origin[row] === ORIGIN_PIPELINE)
-      pools.push(...(statics.projects[p.src[row]]?.affordable?.awarded ?? []));
-    return pools;
-  };
-  const cityAwards = awards.filter((row) => p.backing[row] === BACKING_CITY);
-  const withState = cityAwards.filter((row) => poolsHeld(row).some((q) => statePools.has(q)));
   const stateShare = record?.stateMoneyShare;
   lines.push(
     report(
       FUNDING_LINE.state,
-      share(withState.length, cityAwards.length),
-      cityAwards.length,
+      share(state.withState, state.awards),
+      state.awards,
       stateShare ? { target: stateShare.withState / stateShare.awards } : null
     )
   );
@@ -252,6 +284,8 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
   );
 
   // Days from award to construction, against the closing programme's deadline.
+  const rounds = cal.rounds?.programmes ?? [];
+  const closing = rounds.find((r) => r.closes);
   const awardDays: number[] = [];
   for (const row of awards) {
     const construction = built.get(row);
@@ -303,5 +337,28 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
       );
     }
   }
+
+  // The homes of the sites the City's calls started in the window, beside the median of the
+  // calibration's `call.homes`, the sizes a call's sites take.
+  const siteHomes: number[] = [];
+  for (const [row, start] of started)
+    if (
+      p.origin[row] === ORIGIN_SIM &&
+      p.backing[row] === BACKING_CITY &&
+      p.kind[row] === KIND_AFFORDABLE &&
+      inWindow(start)
+    )
+      siteHomes.push(p.units[row]);
+  const callHomes = cal.affordable?.call.homes ?? [];
+  lines.push(
+    report(
+      FUNDING_LINE.siteHomes,
+      quantile(siteHomes, 0.5),
+      siteHomes.length,
+      moneyRecord && callHomes.length > 0
+        ? { target: quantile(callHomes, 0.5)!, n: callHomes.length }
+        : null
+    )
+  );
   return lines;
 }

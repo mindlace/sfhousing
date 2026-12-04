@@ -109,7 +109,9 @@ export interface MoneySteps {
         <li>A row is in <code>waiting</code> from the day it is ready until its bond and credit award. A row in or past construction is never in it, whatever its record: one loaded in construction with no award on record is building and waits for nothing.</li>
         <li><code>SeriesChunk.pipeline</code> and <code>TimelineView.pipelineMoney</code> carry <code>pipeline</code>, shaped as the two for <code>waiting</code> are.</li>
         <li>"Pipeline" has one meaning in this package: the City's pipeline (E4), the homes of City-backed rows that have started and not entered construction. S1's <code>pipeline</code>, the site call's count and K1's <code>pipelineHomes</code> are all that. A sponsor's own row is in none of them; it is in <code>waiting</code> once it is ready.</li>
-        <li>A funded row's income tiers are filed by its programmes in force in its award month, as today.</li>
+        <li>An affordable row's income tiers are filed by its programmes, whatever its origin: a simulated row, a recorded project and an affordable phase alike. The programmes' definitions are those in force in the month of its bond and credit award. For a row awarded before the dataset date, and for one loaded in construction with no award on record, they are those in force on the dataset date.</li>
+        <li>An affordable row that holds no programme is filed with its tier unrecorded. The rule for a market project in the pipeline, its Planning record's affordable count as unrecorded and the rest above moderate, is never an affordable row's: a home of a 100% affordable building is above moderate only by a programme's own mix.</li>
+        <li>A recorded project's mix is then the mix of MOHCD's 100% affordable new buildings, which the programmes' tiers are measured on: an official aggregate over projects of its own kind, tier 2. Its own income mix is not in the dataset.</li>
         <li>The <code>lapse</code> ledger kind, the <code>lapsed</code> series, <code>closed</code> and <code>shut</code> are removed from the score and its views.</li>
         <li>The card's <code>certain</code> flag is removed: every affordable row is built once funded.</li>
         <li>The ledger's identities hold for balance pools. For a round pool, committed equals awards less spent.</li>
@@ -144,7 +146,7 @@ export interface FundingRecord {
         <li>It reports the median homes of the rows the City's site calls started in the window beside the median of <code>call.homes</code>, read from the calibration (C1).</li>
         <li>An award's day is its <code>'award'</code> event, not its first stage.</li>
         <li>The effect audit's verdict list is emptied for the new dataset. Each flag on it is traced and ruled as the last package's rules say. No stated limit is carried over.</li>
-        <li>The speed bars of M9 are measured by <code>closing</code> on a quiet machine and stated in the docs beside <code>main</code>'s. The funded-month speed test is rewritten for the money system with the same bar.</li>
+        <li>The speed bars of M9 are measured by <code>closing</code> on a quiet machine and stated in the docs beside <code>main</code>'s. The funded-month speed test is rewritten for the money system. Its months that hold neither a site call nor a sponsor's arrival keep the bar it held, a mean of 250 microseconds, and its heaviest month holds the host's task bar of 50 milliseconds.</li>
         <li>The money-monotone report runs on the new preset set and stays a report.</li>
       </ul>
     </section>
@@ -196,12 +198,16 @@ export interface FundingRecord {
       <h3>Speed</h3>
       <ul>
         <li>The bar is the design's M9: no more than 1.5 times <code>main</code> at <code>50601298</code> on the whole-window fill, the first filled cells, and an edit settling.</li>
-        <li>The funded-month speed test is rewritten for the money system: a month with rounds, commitments, a site call and a sponsor's arrival, on a world of 400 affordable rows the test makes, against the same bar it holds today. Every one of the 400 rows applies to a round of that month, so the test of each row's bookings against the round's programme is inside the bar.</li>
+        <li>The funded-month speed test is rewritten for the money system, on a world of 400 affordable rows the test makes. It times two things. The heaviest month: a month with rounds, commitments, a site call and a sponsor's arrival, every one of the 400 rows applying to a round of it, so the test of each row's bookings against the round's programme is inside the bar. And the months after it that hold neither a site call nor a sponsor's arrival.</li>
+        <li>The heaviest month's bar is the host's task bar: no world's step of that month takes more than 50 milliseconds, the bar <code>host.perf.spec.ts</code> holds a task to. One world-month is stepped inside one task.</li>
+        <li>The other months' bar is the one the test held, with its quantity: the mean over worlds and months, at most 250 microseconds. That figure was always a mean over a run of months and never one month's time.</li>
+        <li>Those months are timed on a second set of worlds, made from the same input with one value changed: <code>own.perYear</code> is 0, so no sponsor's project arises in them. The heaviest month needs a sponsor's arrival on every seed and takes a rate of 48 a year for it, at which nearly every later month holds one too; a bar on the months with no look cannot be read on those worlds. The second set is stepped untimed through the heaviest month, the site call of that July included, and then timed over the eleven months after it, every world and every month counted.</li>
+        <li>Before it times them the test asserts what the months are: none of the eleven holds a site call or the start of an affordable row on any seed, each world holds its 400 recorded rows and the sites its call bought, and rows are still seeking money in them, so the City's monthly pass has work to do. The count of samples is the worlds times eleven.</li>
         <li>The month's inputs are the test's own, stated in its header, and chosen so the month holds all four kinds of work on every seed. The rows are the bench city's projects laid with the mini fixture's records and a test-local City-backed record that is ready and holds no commitment; most are sponsors' own, so the City's pipeline sits below the call's target. The round days, a bond round with no cap, <code>own.perYear</code> and City inflows that leave room after the recorded commitments are set in the test.</li>
         <li>A City-backed row with no commitment applies to that month's State housing round and is committed at the month's end; a committed or sponsor's own row applies to its bond round. So every row has a <code>'round'</code>, and the month has a <code>'committed'</code>, a site bought by the call on 1 July and a sponsor's arrival. The test asserts each before it times anything.</li>
         <li>No engine code, fixture or other unit's helper changes for the test.</li>
-        <li>If that month misses the bar, the unit files a question with the profile; it does not change another unit's file.</li>
-        <li>The live bars in <code>host.perf.spec.ts</code> keep their numbers.</li>
+        <li>If either bar is missed, the unit files a question with the profile; it does not change another unit's file.</li>
+        <li>The live bars in <code>host.perf.spec.ts</code> keep their numbers. They are M9's and are met or missed with it: a miss is the owner's to waive, and no number is moved to pass.</li>
         <li>A test asserts the property the speed rests on: in a month where only money changed, the due list is not replanned.</li>
         <li>This unit runs no timing as evidence. <code>closing</code> measures on a quiet machine.</li>
       </ul>

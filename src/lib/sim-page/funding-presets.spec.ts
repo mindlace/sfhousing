@@ -1276,8 +1276,7 @@ describe('the second state housing bond', () => {
         { kind: 'once', day: dayOf(2033, 7, 1), dollars: 0 }
       ],
       debt: null,
-      leverage: 1,
-      lapse: 'yearly'
+      leverage: 1
     };
     const prog: Programme = {
       ...structuredClone(bf.programmes.find((g) => g.pool === 'state')!),
@@ -1364,7 +1363,6 @@ describe('the second state housing bond', () => {
     expect(p.pools).toHaveLength(1);
     const pool = p.pools[0];
     expect(pool).toMatchObject({ kind: 'state', debt: null, leverage: 1 });
-    expect(pool.lapse).toBeUndefined();
     const first = nextFiscal(cal.asOf);
     expect(arrivals(pool)).toEqual([0, 1, 2, 3, 4].map((k) => [yearsAfter(first, k), RUN]));
     expect(p.programmes).toHaveLength(1);

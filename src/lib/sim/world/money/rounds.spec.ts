@@ -219,11 +219,7 @@ describe('who applies', () => {
   });
 
   it('holds nothing with no finance or no rounds', () => {
-    const frames = [
-      frameWith(null),
-      roundFrame(roundFinance({ rounds: undefined })),
-      roundFrame(roundFinance({ rounds: [] }))
-    ];
+    const frames = [frameWith(null), roundFrame(roundFinance({ rounds: [] }))];
     for (const frame of frames) {
       const { world, ctx, events } = roundWorld(frame);
       applicant(world);
@@ -232,14 +228,6 @@ describe('who applies', () => {
       expect(() => holdRounds(ctx, true)).not.toThrow();
       expect(events).toEqual([]);
     }
-  });
-
-  it('throws on rounds with no programmePool', () => {
-    const { world, ctx } = on({ rounds: [STATE], programmePool: undefined });
-    applicant(world);
-    expect(() => holdRounds(ctx, false)).toThrow(
-      'holdRounds: the frame has rounds and no programmePool'
-    );
   });
 });
 

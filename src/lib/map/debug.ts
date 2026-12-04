@@ -16,6 +16,7 @@ export type TimelineHandleFns = Pick<
   | 'setTimelineLookups'
   | 'setHalos'
   | 'setBarMode'
+  | 'pulseBuilt'
   | 'setOverlayLayers'
 >;
 
@@ -70,6 +71,8 @@ export interface SfhMapDebug {
   setHalos(o: { from: Day } | null): void;
   /** SimMap's `setBarMode` (bench:map's "citywide playback" case; screenshots of far bars). */
   setBarMode(mode: BarMode): void;
+  /** SimMap's `pulseBuilt` (bench:map's "playback + pulse" case; screenshots of the pulse). */
+  pulseBuilt(o: { centre: [number, number]; durationMs: number }): void;
   /** The TimelineController's snapshot; null outside timeline mode or while its module loads. */
   timelineSnapshot(): TimelineSnapshot | null;
   /**
@@ -112,6 +115,7 @@ export function installDebug(
     setTimelineLookups: (l) => timeline.setTimelineLookups(l),
     setHalos: (o) => timeline.setHalos(o),
     setBarMode: (mode) => timeline.setBarMode(mode),
+    pulseBuilt: (o) => timeline.pulseBuilt(o),
     timelineSnapshot: () => get().timeline?.debugSnapshot() ?? null,
     timelinePartAt: (x, y) => partAt(x, y),
     get demolishMaxFrameOps() {

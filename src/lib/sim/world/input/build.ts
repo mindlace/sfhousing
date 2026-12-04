@@ -95,10 +95,7 @@ export function buildSimInput(
     ...(m && bf && money
       ? {
           finance: {
-            // A pool's `lapse` and `holdYears` stay in the calibration: no engine reads them.
-            pools: money.pools.map(({ lapse: _lapse, holdYears: _holdYears, ...p }) =>
-              structuredClone(p)
-            ),
+            pools: structuredClone(money.pools),
             programmes: structuredClone(money.programmes),
             off: [],
             terms: resolveTerms(MARKET_TERMS),

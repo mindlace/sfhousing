@@ -1,0 +1,503 @@
+<article>
+  <header>
+    <h1>Win and gift: a box of reward cards that land on their rows</h1>
+    <p>The gift opens as a treasure box, hands over the round's policies as reward cards, and
+      each card travels to its row in the timeline while the page follows it.</p>
+  </header>
+
+  <aside data-kind="note"><strong>Status</strong> Approved by the owner on 2026-11-28. No open
+    questions.</aside>
+
+  <section id="sec-intent">
+    <h2>Intent</h2>
+    <p>The win is the game's one moment of reward, and today it is the plainest screen in the
+      game: a small dialog that reads a title and a sentence three times. After it closes, the
+      three new policies sit in closed groups in the timeline and nothing shows the player where
+      they went. This design makes the win feel like a win, makes each reward read at a glance,
+      and puts the player's eye on the new rows.</p>
+    <table id="tbl-owner">
+      <caption>What the owner said (2026-11-28)</caption>
+      <thead>
+        <tr><th scope="col">Id</th><th scope="col">Statement</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">P1</th><td>'The "winning cards" look nothing like the winning cards
+          you get in e.g. vampire survivors or any number of other games; there's usually an
+          icon of what you won and an explanation of effect.'</td></tr>
+        <tr><th scope="row">P2</th><td>"Think of it more like opening a treasure box, where you
+          get N things from the box."</td></tr>
+        <tr><th scope="row">P3</th><td>"My beef with the verboseness was that it was redundant
+          and/or spending limited interaction space explaining something that would be better off
+          in e.g. a civlopedia type thing, not that we shouldn't have any style or punchy
+          text."</td></tr>
+        <tr><th scope="row">P4</th><td>Of three prototyped reveals: "all at once."</td></tr>
+        <tr><th scope="row">P5</th><td>"When you accept, they need to somehow go to where they
+          end up, and the visual focus needs to follow; at the moment they get added but unless
+          you've already expanded those parts of the UI you don't even know they're
+          there."</td></tr>
+        <tr><th scope="row">P6</th><td>Of the rebuilt landing prototype: "looks good."</td></tr>
+        <tr><th scope="row">P7</th><td>Of the prototype's map wave: "do you really think you can
+          animate all the buildings like you're doing with the cubes?" The answer is no; see
+          <a href="#sec-map">The map</a>.</td></tr>
+        <tr><th scope="row">P8</th><td>Of pulsing only the homes built in this run, after a
+          trial on the real map: "sounds good." And: if a replaced building is only occluded,
+          "you may wish to consider a scale pulse instead of a y (height) pulse." It is not
+          only occluded; see <a href="#sec-map">The map</a>.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-today">
+    <h2>What exists today</h2>
+    <ul>
+      <li>A win is a state of the header's goal item: an accent border and a 24 px gift icon that
+        jiggles every four seconds (<code>src/lib/game/ui/GoalHeadline.svelte</code>). Nothing
+        else on the page reacts, and playback carries on.</li>
+      <li>Pressing the gift runs <code>SimPage.takeWin</code>, then opens
+        <code>GiftDialog.svelte</code>: a native modal dialog that steps "1 of 3" through a
+        title, a sentence, for zoning the bands, and one Accept. No transitions.</li>
+      <li>The new policies are appended, switched off, to their kind in the timeline
+        (<code>PolicyRow</code> inside <code>KindRow</code>: Zoning, Permitting, Public money).
+        Each carries a "New" pill until a later win is taken with it on.</li>
+      <li>All three kinds start closed. Their open state is component-local in
+        <code>Timeline.svelte</code> (<code>opened</code>, and below md <code>sheet</code>, one
+        kind at a time in a bottom sheet). Nothing outside can open a kind except
+        <code>SimPage.openKind</code>, which clicks the toggle in the DOM and only from md.</li>
+      <li>After the dialog closes, focus goes to the goal button. The only trace of the new
+        policies is a higher count and a faint mini bar on each closed kind. On a phone those
+        are usually below the fold.</li>
+      <li>Pressing a row's New pill opens <code>PolicyDetails</code> in the detail column: the
+        line, the rules, the dates and a source link. That is already the reference entry for a
+        policy.</li>
+      <li>The only animation in the flow is the gift's jiggle. No file uses
+        <code>svelte/transition</code> or <code>svelte/animate</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals, non-goals, anti-goals</h2>
+    <section id="sec-goals-yes">
+      <h3>Goals</h3>
+      <ul>
+        <li>The win is felt: the header, the map and the gift all mark it.</li>
+        <li>The gift is a box that opens and gives several things at once (P2, P4).</li>
+        <li>Each reward is a card with an icon, a name, one headline figure and one punchy line
+          (P1, P3).</li>
+        <li>On Accept each card visibly travels to its row, and the page opens and scrolls so the
+          player sees it land (P5).</li>
+        <li>A player who was not looking can still find the new policies afterwards.</li>
+        <li>Every beat has a reduced-motion form that loses no information.</li>
+      </ul>
+    </section>
+    <section id="sec-goals-no">
+      <h3>Non-goals</h3>
+      <ul>
+        <li>No change to the rules: what a win is, what a round gives, when New goes away.</li>
+        <li>No choice among rewards. The box gives everything in it.</li>
+        <li>No new reference surface. <code>PolicyDetails</code> stays the place for the long
+          explanation.</li>
+        <li>No sound.</li>
+        <li>No restyling of the rest of the simulation page.</li>
+      </ul>
+    </section>
+    <section id="sec-goals-anti">
+      <h3>Anti-goals</h3>
+      <ul>
+        <li>A reveal that gets tedious by the fourth round. The whole sequence must be skippable
+          with one press.</li>
+        <li>Explanatory text in the card. If a card needs a paragraph, the paragraph belongs in
+          <code>PolicyDetails</code>.</li>
+        <li>Motion that drops frames on the map. The map's bar is p95 16.7 ms
+          (<code>docs/dev/map-perf.md</code>).</li>
+        <li>Tests that wait on time. Signoff fails on timing crutches and retried flakes.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <p>Three reveals were built as one throwaway page and shown to the owner. The page is kept
+      beside this spec as <code>assets/2026-11-28-win-gift-reveal-design/prototype.html</code>
+      (open it in a browser); it now holds only the chosen reveal and is the reference for
+      motion and timing.</p>
+    <table id="tbl-approaches">
+      <caption>The reveals considered</caption>
+      <thead>
+        <tr><th scope="col">Reveal</th><th scope="col">What happens</th><th scope="col">Trade-off</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">All at once (chosen, P4)</th><td>The box opens and throws out every
+          card face down; they turn over; one Accept.</td><td>Closest to a treasure box. One
+          press per round. Three cards must fit a phone, so they lie flat and stack there.</td></tr>
+        <tr><th scope="row">One at a time</th><td>The open box stays with a count; each Accept
+          pulls the next card.</td><td>Each card gets full attention, at three presses a round,
+          which is today's tedium with better art.</td></tr>
+        <tr><th scope="row">Onto the map</th><td>No dialog; the box empties into a tray over the
+          map and picking a card previews it on the map.</td><td>Ties rewards to the map, but
+          only zoning has a place on the map, and the preview needs map work for a one-off
+          moment.</td></tr>
+      </tbody>
+    </table>
+    <aside data-kind="decision"><strong>Decision</strong> All at once, with the landing in
+      <a href="#sec-landing">Landing</a> (owner, P4 to P6).</aside>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-sequence">
+      <h3>The sequence</h3>
+      <table id="tbl-sequence">
+        <caption>Beats, in order, with the prototype's timings</caption>
+        <thead>
+          <tr><th scope="col">Beat</th><th scope="col">What the player sees</th><th scope="col">About</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">1. Win</th><td>The goal item takes its win state with a ripple, its
+            second line counts up to the margin ("1 yr 4 mo early"), the gift pops in, the homes
+            built in this run pulse on the map.</td><td>0.7 s</td></tr>
+          <tr><th scope="row">2. Press the gift</th><td>The page dims. The box arrives, shakes,
+            and its lid comes up with a burst of confetti in the three kinds' colours.</td><td>1.0 s</td></tr>
+          <tr><th scope="row">3. Deal</th><td>The cards fly out of the box face down, 90 ms
+            apart, and the box fades.</td><td>0.8 s</td></tr>
+          <tr><th scope="row">4. Turn</th><td>The cards turn over 200 ms apart. On each, the icon
+            draws itself, a shine crosses, and the figure counts up.</td><td>1.1 s</td></tr>
+          <tr><th scope="row">5. Accept</th><td>One Accept appears and takes focus.</td><td>until pressed</td></tr>
+          <tr><th scope="row">6. Land</th><td>The dimming lifts and each card travels to its row
+            (<a href="#sec-landing">Landing</a>).</td><td>1.1 s a card</td></tr>
+          <tr><th scope="row">7. Settle</th><td>The goal item returns to pending with the new
+            month to beat, and the ruler's target flag slides to it.</td><td>0.6 s</td></tr>
+        </tbody>
+      </table>
+      <p>Beats 2 to 4 take about three seconds. A press or a key anywhere in the dialog during
+        them jumps to beat 5 with every card face up. A press or a key during beat 6 jumps to
+        the settled end state.</p>
+      <figure id="fig-cards">
+        <img src="assets/2026-11-28-win-gift-reveal-design/desk-cards.png" alt="The prototype at beat 5 on a wide screen: three reward cards over the dimmed map, with Accept below them and the timeline's three closed groups at the bottom.">
+        <figcaption>Figure 1. Beat 5 on a wide screen (prototype).</figcaption>
+      </figure>
+    </section>
+
+    <section id="sec-win-beat">
+      <h3>The win in the header</h3>
+      <ul>
+        <li>The goal item's border and second line take the accent colour; a ring ripples out
+          from the box once.</li>
+        <li>The second line counts from zero to the margin over about half a second, in the
+          existing <code>spanText</code> form. In round 0 it reads "Current law" as now, with no
+          count.</li>
+        <li>The gift becomes a filled accent button of 30 px with a slow pulse ring, in place of
+          the 24 px outline icon. It keeps its name ("Open the gift: 3 new policies") and its
+          jiggle.</li>
+        <li>The goal bar's width gets a short transition, so it fills as playback runs.</li>
+        <li>The polite live region is unchanged.</li>
+      </ul>
+    </section>
+
+    <section id="sec-map">
+      <h3>The map</h3>
+      <p>The prototype waves every cube. The real map cannot do that for the existing city: its
+        buildings are a MapLibre <code>fill-extrusion</code> layer whose height is a tile
+        property (<code>src/lib/map/style.ts</code>), about 218,000 boxes, with no global height
+        scale. The homes the simulation builds are deck.gl <code>SolidPolygonLayer</code>s whose
+        height passes through the <code>elevationScale</code> uniform
+        (<code>src/lib/map/timeline-controller.ts</code>).</p>
+      <aside data-kind="decision"><strong>Decision (owner, P8)</strong> Only the homes built in
+        this run pulse: their height rises by about a third and settles, as a sweep outward from
+        the map's centre over about one second. Existing buildings do not move.</aside>
+      <ul>
+        <li>It is a height pulse, not a scale pulse. A replaced building is not merely hidden
+          behind the new one: its <code>replaced</code> feature-state sets its height and base
+          to 0 (<code>style.ts</code>, the <code>REPLACED</code> cases), so a taller new building
+          reveals nothing. A scale pulse would need each building's centre in the shader and
+          would overlap neighbours.</li>
+        <li>The <code>replaced</code> state is set by a pump with a per-frame cap, so after fast
+          playback a few old buildings can still stand for some frames. The spike looks for
+          old buildings showing through at the win.</li>
+        <li>The sweep needs a distance phase in the timelapse shader
+          (<code>src/lib/map/timelapse/</code>): uniforms for origin, radius and time, no
+          per-building work per frame. This is inferred from the code and has not been tried.</li>
+        <li>The builder first tries it as a spike on the real map. If the sweep is not clean,
+          the fallback is a whole-layer bump through <code>elevationScale</code> alone. The
+          opening's map does this in <code>generated-controller.ts</code>; the simulation's
+          layers fix <code>elevationScale: 1</code>, so the fallback is still new code in
+          <code>timeline-controller.ts</code>.</li>
+        <li><code>npm run bench:map</code> must still pass with the effect running. If it fails
+          even with the fallback, the map effect is dropped and the rest ships without it (my
+          call).</li>
+        <li>Under reduced motion the map does nothing, as the opening's rise does today.</li>
+        <li>Playback is not paused by the win. This does not change.</li>
+      </ul>
+    </section>
+
+    <section id="sec-box">
+      <h3>The box</h3>
+      <ul>
+        <li>The box and its cards live in the same native modal dialog as today
+          (<code>showModal</code>, so the page behind is inert), with a transparent surface: the
+          dialog's content is the box, then the row of cards and Accept, over the backdrop.</li>
+        <li>The dialog is named by the gift's name. Each card is an article with its policy's
+          name as its heading.</li>
+        <li>Accept is the only control, has focus from beat 5, and is pressed by Escape as now.</li>
+        <li>From md the cards sit in a row, upright. Below md they lie flat (art at the left)
+          and stack, so three fit a phone without scrolling.</li>
+        <li>A round can give fewer or more than three rows' worth of cards; the row wraps and
+          the layout must hold for one to four cards.</li>
+        <li>When the win finishes the game, the box gives one card, "Every policy", with its
+          line "Every lever is yours to add and edit." It has no row; on Accept it fades and the
+          sequence goes to beat 7.</li>
+        <li><code>takeWin</code> still runs when the gift is pressed, before the dialog opens, and
+          a refused write still leaves the gift pressable. The rows exist from then on; the
+          landing only reveals them.</li>
+        <li><strong>The dialog stays open until the last card has landed</strong> (my call). On
+          Accept its backdrop clears and Accept hides, but it is still the modal, so the page
+          stays inert with no second mechanism. The flights are drawn in the dialog's top
+          layer; the timeline opens kinds and scrolls behind it. During the landing any press
+          or key on the dialog jumps to the settled state. The dialog closes at beat 7, then
+          focus moves.</li>
+        <li><strong>The page holds its pre-gift look until each beat reaches it</strong> (my
+          call). Although the game's state has moved on, the goal item and the target flag keep
+          the win until beat 7, and each new row, its kind's count and its mini bar stay hidden
+          until its card lands. A reload mid-sequence shows the settled state; nothing
+          replays.</li>
+      </ul>
+    </section>
+
+    <section id="sec-card">
+      <h3>The card</h3>
+      <p>A card holds five things and nothing else: the kind's colour and icon art, the kind's
+        name, the policy's name, one headline figure, and one line.</p>
+      <ul>
+        <li><strong>Kind.</strong> The card's art, its figure, the landing's flash and the new
+          count use the kind colours the timeline already has (<code>--k-zoning</code> blue,
+          <code>--k-permitting</code> amber, <code>--k-money</code> green, light and dark, in
+          <code>Timeline.svelte</code>), so a card matches the bars of the row it lands on. The
+          prototype's colours are wrong on this point (it shows Zoning in the accent). The
+          tokens move to where the dialog can read them; the builder checks their contrast on
+          the card and adjusts the card, not the timeline. The rows' existing New pill is not
+          recoloured (my call).</li>
+        <li><strong>Icon.</strong> One stroked SVG per policy, drawn in the app's line style, on
+          the kind's colour. Twelve icons plus one for "Every policy".</li>
+        <li><strong>Figure.</strong> The one number that defines the policy, read from the
+          entry's own values, never typed into the card's copy. Zoning shows the first band's
+          <code>stories</code>, not its feet (owner: "stories are better than feet"). Every
+          entry has a figure; <a href="#tbl-cards">the table</a> names each one's source.</li>
+        <li><strong>Line.</strong> One short sentence with some voice (P3). It replaces the
+          entry's current line in the card only; <code>PolicyDetails</code> keeps the full line
+          and the rules.</li>
+        <li>No bands text, no dates, no source link, no "1 of 3".</li>
+      </ul>
+      <p>The catalogue (<code>src/lib/game/catalogue/rounds.ts</code>) gains per entry an icon
+        id, a rule for its figure, and the card line.</p>
+      <table id="tbl-cards">
+        <caption>Card copy. The owner set the first row and the figures for No discretionary
+          review and Public bank; the other lines are drafts in the same manner</caption>
+        <thead>
+          <tr><th scope="col">Policy</th><th scope="col">Figure</th><th scope="col">Figure's source</th><th scope="col">Line</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Taller near BART and Caltrain</th><td>7 stories</td><td>first band's <code>stories</code></td><td>Walking distance to a station.</td></tr>
+          <tr><th scope="row">SB 423 clock</th><td>90 days</td><td><code>SB423_DEADLINE_DAYS</code>, the small-project deadline</td><td>The state's deadline. 180 for the biggest.</td></tr>
+          <tr><th scope="row">Housing bond</th><td>20 years</td><td>the preset's repayment term</td><td>Borrow now, build affordable homes.</td></tr>
+          <tr><th scope="row">Taller near Muni Metro</th><td>6 stories</td><td>first band's <code>stories</code></td><td>Walking distance to Muni Metro.</td></tr>
+          <tr><th scope="row">Benchmark permits</th><td>134 days</td><td>the preset's review days</td><td>Permits in half the time.</td></tr>
+          <tr><th scope="row">General revenue</th><td>30 years</td><td>the preset's term</td><td>City money for affordable homes, every year.</td></tr>
+          <tr><th scope="row">Taller near bus</th><td>5 stories</td><td>first band's <code>stories</code></td><td>Walking distance to a frequent bus.</td></tr>
+          <tr><th scope="row">Revolving fund</th><td>$100 million</td><td>the preset's fund size</td><td>Lend it, get it back, lend it again.</td></tr>
+          <tr><th scope="row">Federal support</th><td>10 years</td><td>the preset's term</td><td>A federal grant, every year.</td></tr>
+          <tr><th scope="row">No discretionary review</th><td>0%</td><td>the preset's discretionary route share, a percent of projects, which is 0 (owner: "maybe just 0, or something more appropriate"; it is not a count of hearings)</td><td>Meet the code, start building.</td></tr>
+          <tr><th scope="row">Public bank</th><td>$70 million</td><td>the sum of <code>PUBLIC_BANK_HOUSING</code>, years 1 to 5</td><td>City money for housing loans, over five years.</td></tr>
+          <tr><th scope="row">Second state housing bond</th><td>$N million</td><td>the City's money from the bond: the runs the <code>state-bond-next</code> preset copies from the dataset's <code>STATE_BOND_STREAM</code>, summed (draft, for the owner's approval)</td><td>Another state bond for affordable homes.</td></tr>
+          <tr><th scope="row">State money doubled (retired)</th><td>none</td><td>retired with round 4's change to the second state housing bond; no round deals it, so its card has no figure</td><td>Twice the state's money, for ten years.</td></tr>
+        </tbody>
+      </table>
+      <aside data-kind="note"><strong>Note</strong> A line never repeats its figure (owner).
+        The state bond's figure comes from the dataset at run time, so this document does not give
+        its value; it is rounded to two significant figures and written like the revolving fund's
+        ("$100 million"). Amounts and counts share one formatter.
+        The story counts are the catalogue's own (<code>stories</code> on each band in
+        <code>rounds.ts</code>). The public bank's $70 million is the City money its housing
+        lending receives over its first five years, from a consultant's plan (tier 3 in
+        <code>funding-sources.ts</code>); the card states it without that hedge and
+        <code>PolicyDetails</code> carries the source.</aside>
+    </section>
+
+    <section id="sec-landing">
+      <h3>Landing</h3>
+      <p>On Accept the backdrop lifts but the page stays inert until the last card has landed.
+        Cards go one at a time, in the timeline's order: Zoning, Permitting, Public money, and
+        within a kind in row order.</p>
+
+      <section id="sec-landing-wide">
+        <h4>From md</h4>
+        <ol>
+          <li>The card's kind opens if it is closed. Kinds the player had open stay open.</li>
+          <li>The rows' scroll box (<code>tl-rows</code>) scrolls, smoothly, just far enough to
+            show the new row.</li>
+          <li>The card flies to the row's label and shrinks into it.</li>
+          <li>The row appears with a flash in its kind's colour that fades over about 1.4 s, and
+            its New pill pops.</li>
+        </ol>
+        <p>The timeline is short, so the box ends scrolled to the last card's row and earlier
+          rows may have left the view. That is accepted: the eye was on each as it landed.</p>
+        <figure id="fig-wide-mid">
+          <img src="assets/2026-11-28-win-gift-reveal-design/desk-mid.png" alt="The prototype mid-landing on a wide screen: the Zoning group is open with its new row flashing and marked New, the Permitting group has opened, and two cards are still over the map.">
+          <figcaption>Figure 2. The first card has landed; the second is about to go (prototype).</figcaption>
+        </figure>
+        <figure id="fig-wide-done">
+          <img src="assets/2026-11-28-win-gift-reveal-design/desk-done.png" alt="The prototype after landing on a wide screen: the timeline is scrolled to the Public money group, whose new row General revenue is marked New; the goal item reads the new month to beat.">
+          <figcaption>Figure 3. Settled, wide (prototype).</figcaption>
+        </figure>
+      </section>
+
+      <section id="sec-landing-phone">
+        <h4>Below md</h4>
+        <p>A phone shows one kind's rows at a time, in a sheet, so the rows cannot be on screen
+          together. The cards land on the kinds' lines.</p>
+        <ol>
+          <li>The cards shrink to half size and drop to the bottom of the screen.</li>
+          <li>The page scrolls so the timeline's kind lines are at the top.</li>
+          <li>Each card flies to its kind's line; the line flashes, its count goes up, and its
+            new count goes up by one (<a href="#sec-new-count">The new count</a>).</li>
+        </ol>
+        <p>Opening a kind's sheet then shows the new row with its New pill, scrolled into view.</p>
+        <figure id="fig-phone-done">
+          <img src="assets/2026-11-28-win-gift-reveal-design/phone-done.png" alt="The prototype after landing on a phone, dark theme: the three kind lines, Zoning, Permitting and Public money, each with a count of 2 and a '1 new' pill.">
+          <figcaption>Figure 4. Settled, phone (prototype).</figcaption>
+        </figure>
+        <figure id="fig-phone-sheet">
+          <img src="assets/2026-11-28-win-gift-reveal-design/phone-sheet.png" alt="The prototype on a phone with the Public money sheet open: Current funding, Housing bond, and the new row General revenue marked New.">
+          <figcaption>Figure 5. A kind's sheet after the landing (prototype).</figcaption>
+        </figure>
+      </section>
+
+      <section id="sec-landing-edges">
+        <h4>Cases the prototype does not show</h4>
+        <ul>
+          <li><strong>Two cards for one kind</strong> (rounds 3 and 4): they land one after the
+            other on their own rows; on a phone the kind's count reads "2 new".</li>
+          <li><strong>A card with no row</strong> (the dataset lacks the preset, or has no money
+            data so the Public money kind does not exist): the card fades in place. Nothing
+            opens or scrolls for it.</li>
+          <li><strong>An entry that adds several rows</strong>: the card lands on the first.</li>
+          <li><strong>The page narrows or widens mid-landing</strong>: jump to the settled state
+            for the new width.</li>
+          <li><strong>The detail sheet or a kind's sheet is open on a phone</strong> when the
+            gift is pressed: it closes first.</li>
+        </ul>
+      </section>
+
+      <section id="sec-landing-focus">
+        <h4>Focus afterwards</h4>
+        <p>Keyboard focus goes where the eye is, not back to the goal button: from md to the
+          last landed row's New button (the row the list ends scrolled to; focusing the first
+          would scroll the last back out of view); below md to the first landed kind's toggle. With no
+          landed row (the "Every policy" card, or no row for any card) it goes to the goal
+          button as now. The live region announces "3 new policies in the timeline, switched
+          off."</p>
+      </section>
+    </section>
+
+    <section id="sec-new-count">
+      <h3>The new count on a closed kind</h3>
+      <p>A closed kind's line shows "N new" in its kind's colour, at every width: the number of
+        its rows that carry the New pill (<code>isFixed</code>). It is derived from the game's
+        limits, with nothing stored, so it survives a reload, is the same on every device and
+        needs no change to the save.</p>
+      <aside data-kind="decision"><strong>Decision (owner, 2026-11-28)</strong> "Turning on long
+        enough to get to a win is what disables new. i.e. turning it on then off before getting
+        to the win date keeps it 'new'." The count follows the New pill's existing rule exactly:
+        a row stops being new only when a win is taken with it on.</aside>
+      <ul>
+        <li>Switching a row on or off does not change the count.</li>
+        <li>Opening the kind does not clear it. (The prototype clears it on opening; that was a
+          shortcut.)</li>
+        <li>Rows from earlier rounds that are still New count too, so a kind can read "2 new"
+          after one card lands on it.</li>
+        <li>An entry that added several rows counts each row.</li>
+      </ul>
+    </section>
+
+    <section id="sec-reduced">
+      <h3>Reduced motion</h3>
+      <ul>
+        <li>The win: states change at once; no ripple, count, pulse or map effect.</li>
+        <li>The gift: the dialog opens with every card face up and Accept focused. No box, no
+          confetti.</li>
+        <li>Accept: the dialog closes; from md every kind that got a row is open and the scroll
+          box shows the last new row, where focus goes; below md the page is scrolled to the kind lines. No
+          flight and no flash; the New pills and the new counts carry the information.</li>
+        <li>The gift's jiggle stays off, as now.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-constraints">
+    <h2>Constraints</h2>
+    <ul>
+      <li><strong>No new runtime dependency.</strong> The prototype uses only CSS and the Web
+        Animations API; Svelte's own transitions are also fine.</li>
+      <li><strong>Barlow, self-hosted (owner, 2026-11-28: "bring barlow in").</strong> The cards
+        use the prototype's faces: Barlow Semi Condensed 600 for the policy's name and Barlow
+        Condensed 700 for the figure, each with the system stack as fallback and
+        <code>font-display: swap</code>.
+        <ul>
+          <li>The font files ship with the app (for example the
+            <code>@fontsource/barlow-semi-condensed</code> and
+            <code>@fontsource/barlow-condensed</code> packages, Latin subset, those two weights
+            only) and are served from the app's own origin.</li>
+          <li><strong>The CSP needs no change for this</strong> (my call, differing from the
+            owner's "update the csp"): <code>font-src</code> is already <code>'self'</code> in
+            <code>svelte.config.js</code>. Loading from Google Fonts instead would mean adding
+            two third-party hosts to <code>style-src</code> and <code>font-src</code> and
+            sending every visitor's address to Google; self-hosting matches how the map's
+            glyphs are already served.</li>
+          <li>Barlow is under the SIL Open Font License; it gets a credit in the
+            <code>SOFTWARE</code> list in <code>src/lib/attribution.ts</code>.</li>
+          <li>The faces are used on the reward card only. Using them elsewhere is a separate
+            decision.</li>
+          <li>The dialog must not open before the two faces have loaded or failed
+            (<code>document.fonts.load</code>), so the figures do not change width mid-count.</li>
+        </ul>
+      </li>
+      <li><strong>Tests wait on state.</strong> The sequence exposes its current beat as an
+        attribute (for example <code>data-phase</code> on the dialog and on the timeline), and
+        ends each beat on the animations' own <code>finished</code> promises, so Vitest and
+        Playwright never sleep. Most e2e runs with reduced motion emulated; at least one runs
+        the full motion and asserts the settled state.</li>
+      <li><strong>The timeline opens kinds by an interface.</strong> <code>Timeline</code> gains
+        a way for the page to open a kind and reveal a row at either width, replacing the DOM
+        click in <code>SimPage.openKind</code>.</li>
+      <li><strong>Accessibility.</strong> WCAG 2.2 AA as in
+        <code>docs/dev/accessibility.md</code>: 24 px targets, visible focus, contrast for the
+        kind colours on the card in both themes, no information carried by motion or colour alone
+        (the kind's name is on every card).</li>
+      <li><strong>Performance.</strong> Transforms and opacity only for flights; no layout
+        animation except the one smooth scroll per card. <code>npm run bench:map</code> passes
+        with the map effect.</li>
+      <li><strong>Spacing and parts.</strong> The card is a new shared part and is added to
+        <code>docs/dev/ui-parts.md</code>; it keeps the spacing scale.</li>
+      <li><strong>Docs.</strong> <code>docs/dev/game.md</code> and
+        <code>docs/dev/timeline-ui.md</code> are updated for the new flow.</li>
+    </ul>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>The twelve icons, within the stroke style of the prototype's three.</li>
+      <li>Exact easings and durations; the prototype's are the starting point, and the feel
+        should match it.</li>
+      <li>How the flight is drawn (a clone in a top layer, or the card itself), as long as it
+        ends on the row's real position after the scroll.</li>
+      <li>Where the shared beat state lives, and the shape of the Timeline's reveal interface.</li>
+      <li>The card back's pattern.</li>
+    </ul>
+  </section>
+
+  <section id="sec-questions">
+    <h2>Open questions</h2>
+    <p>None that change the plan. The draft lines in <a href="#tbl-cards">the table</a> can be
+      edited at any time; they are copy in the catalogue.</p>
+  </section>
+</article>

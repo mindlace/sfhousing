@@ -1,14 +1,14 @@
 # World core
 
 The month-step engine's core: `src/lib/sim/world/`. A world is a set of typed columns; `step`
-moves it one model month under the policy frame in force that month. No public money here: that is
-`world-funding`, through the hook below. Spec:
+moves it one model month under the policy frame in force that month. Public money comes in through
+the money hook below ([world-funding.md](world-funding.md), [finance-engine.md](finance-engine.md)). Spec:
 [2026-11-13-world-core-design.md](../superpowers/specs/2026-11-13-world-core-design.md) (S1 to
 S12, rules 1 to 22). Public surface: `src/lib/sim/world/index.ts`.
 
 ## The world
 
-`World { month, frame, lots, projects, line, pools }` (`types.ts`). `month` is the last model month
+`World { month, frame, lots, projects, pools, steps, cars? }` (`types.ts`). `month` is the last model month
 stepped (0 = the dataset date), `frame` that step's `PolicyFrame.id`. Every column is a typed array
 or a plain array; `structuredClone(world)` is a full copy. Model month m covers days
 `asOf + floor((m - 1) × 30.436875) + 1` to `asOf + floor(m × 30.436875)` (`months.ts`:
@@ -22,26 +22,13 @@ or a plain array; `structuredClone(world)` is a full copy. Model month m covers 
   never in row order. The columns reallocate on growth: read them through `world.lots` after an
   `ensureLot`. A lot with no row is free since the dataset date on attempt 0.
 - **`projects`** (`ProjectColumns`): one row per pipeline project, master, phase and start. A row
-  never moves; `row` in every event indexes it. A phase gets its row when it files. Revisions and
-  displaced homes live in side tables (`revN`, `dispN` are their row counts, like `n`).
-- **`line`, `pools`**: `{ n: 0 }` until `world-funding` fills them. Declared in `types.ts` as:
-
-  ```ts
-  export type Column = Int32Array | Uint32Array | Uint8Array | Float64Array | number[] | string[];
-
-  export interface LineColumns {
-    n: number;
-    [column: string]: Column | number;
-  }
-
-  export interface PoolColumns {
-    n: number;
-    [column: string]: Column | number;
-  }
-  ```
-
-  `world-funding` narrows them to its own columns. Between steps a pool or programme is named by
-  its id, never an index.
+  never moves; `row` in every event indexes it. A phase gets its row when it files. Revisions live
+  in a side table (`revN` is its row count, like `n`). An affordable row's money columns are below.
+- **`pools`**: `{ n: 0 }` until the money system's `create` fills it with `MoneyPools` (the balance
+  pools and every row's bookings, [world-funding.md](world-funding.md)). Between steps a pool or
+  programme is named by its id, never an index.
+- **`steps`** (`MoneySteps`): each affordable row's dated money steps, written as the events are sent;
+  no rule reads it ([world-score.md](world-score.md), the card's funding).
 
 `createWorld(statics, timeline, seed, out)` makes month 0 under `timeline.frameAt(1)` and sends the
 events already true at the dataset date (`'start'`, then each `'enter'`, with their past days).
@@ -55,18 +42,19 @@ recorded projects, `districtMaxStories`, and `localProgram`, the dataset's own L
 to that month only (it asserts `readyThrough() >= month`). Systems, in order (rule 16):
 
 1. **Policy**, when `frame.id !== world.frame`: replan free lots (below), re-anchor every live
-   row whose stage speed changed (rule 12), then `policyChanged`.
-2. `moneyIn`.
+   row whose stage speed changed (rule 12), except an affordable row waiting at its permit.
+2. `moneyIn`: the month's arrivals to balance pools.
 3. **Stages due** this month, in row order; each chain is followed to the month's end (rule 14).
-4. **Lots due** (taken plus those system 3 freed), in `statics.rank` order: those whose `planLot`
-   is this month go to `apply`; those whose ordinary start falls this month are set aside; the rest
-   are planned again after `apply`.
-5. `serve`.
-6. **Starts**: each lot set aside that nothing started on this month starts (`startProject`).
-7. `shadow`.
+   Then `cars.step`.
+4. **Lots due** (taken plus those system 3 freed), in `statics.rank` order: those whose ordinary
+   start falls this month are set aside; the rest are planned again.
+5. The money system's `month` ([finance-engine.md](finance-engine.md), The month): the only place
+   `startAffordable` and `release` may be called.
+6. **Starts**: each lot set aside that nothing started on this month starts, its chain followed to
+   the month's end.
 
-Then `world.month += 1`, `world.frame = frame.id`. Without a funding system, or in a month whose
-`frame.finance` is null, systems 2, 5 and 7 and every hook call are skipped.
+Then `world.month += 1`, `world.frame = frame.id`. Without a money system, or in a month whose
+`frame.finance` is null, systems 2 and 5 and every money hook call are skipped.
 
 At a start the route shares (`newCalibration`), Local Program (`frame.view.parcels.localProgram`)
 and the building come from the frame of the model month holding the lot-month's first day, not the
@@ -77,17 +65,17 @@ project not filed at the dataset date, `calibration` otherwise.
 the lot's options (`SimInput.options`, options.bin): the view's envelope allows the row's prefix up
 to `envelopeStories` (`allowedCount`), their homes are clipped by the view's cap (`fzpCap`), and
 the choice row is built for the cost step of that frame (`frame.choiceStep`, else the step at the
-dataset date; the funded clocks and the shadows read the same step) against the homes there now (0 once the lot is demolished in the run). `u = drawOn(stream, P.SIZE, 0)` picks the
+dataset date) against the homes there now (0 once the lot is demolished in the run). `u = drawOn(stream, P.SIZE, 0)` picks the
 option (`pickOption`); none gaining a home makes the lot `LOT_DONE`. The row records the option's
 index in the lot's row (`level`, a `Uint16Array`), its type (`btype`, `NO_BTYPE` 255 for rows with
 no option), the cap (`optCap`), the envelope (`env`), and `top`, the most homes among the allowed
-options; units and stories are the option's. A funded start brings its option index in
-`FundedStart.f`.
+options; units and stories are the option's. An affordable start brings its option index in
+`AffordableStart.f`.
 
 **The density bonus** ([bonus.md](bonus.md)). With a bonus model and the gate open on the lot
 (`bonusOpenOn`, on `Statics.localProgram`), an ordinary start draws `P.BONUS` (index 0 of the same
-stream) after its size and may take a bonus option (`pickBonus`); a funded start brings an option
-above the limit and recomputes its envelope at the start. A bonus row holds the envelope's cap and
+stream) after its size and may take a bonus option (`pickBonus`); an affordable start brings an
+option above the limit, and `startAffordable` sets its bonus columns as an ordinary bonus start's. A bonus row holds the envelope's cap and
 physical stories as its resize ceilings (`optCap`, `env`), and four bonus columns: `bonusBase`
 (the most homes an in-limit option holds after the cap), `withinUnits` and `withinStories` (the
 in-limit option the same draw picks) and `limitStories` (the lot's limit at the start). Every other
@@ -118,8 +106,8 @@ new leave is `c + floor(new speed * (length - used))`, clamped to `c`. The clamp
 exact arithmetic; it guards against rounding: `used` can round one ulp past `length`, the leave
 would fall in the month before, already taken, and the row would be lost.
 
-**Derived frames and their limits.** A frame built from a compiled one (funding's closed-pool
-view, `closedTimeline`; the parking view, `cars/parking.ts`) shares its base's attribution
+**Derived frames and their limits.** A frame built from a compiled one (the parking view,
+`cars/parking.ts`) shares its base's attribution
 (`copyAttribution`, `policy/limits.ts`), so `limitsAt` answers on it as on the base. A frame with
 no compile behind it (a test's hand-built frame, a measurement script's) has none
 (`hasAttribution` false), and `limitsAt` throws on it; `bonusOpenOn` does not call it there and
@@ -139,8 +127,9 @@ the step in force `initiation.valueLagMonths` before the month, where it differs
 either reads `pre.logit`, the step at the dataset date. Sizes and prices read `choiceStep`.
 
 A frame change in month m replans (rule 7): the lots in `timeline.touched(m)`; every free lot when
-`touched(m)` is null or `market`, `choiceStep` or the odds step changed; and, with a funding system plugged in, every free lot
-when this month's frame or last month's has `finance`. The whole-city replan is the costly month
+`touched(m)` is null or `market`, `choiceStep` or the odds step changed. Money never replans every
+free lot: under `withMoney` a frame change replans what it replans with no money in force. The
+whole-city replan is the costly month
 (see Cost). Live rows whose speed changed are re-anchored on the month's first day.
 
 ## The due list
@@ -166,51 +155,95 @@ only the entries still due that month.
 
 `scheduleAt(world, statics, row, day)` and `masterAt(…)` (`read.ts`) give a row as its
 `Schedule` or `Master`, as seen on `day`: nothing dated after `day`, `end.kind` `'open'` until it
-ends. A phase row read before its filing day gives null from both. `funding` comes from what
-`startProject` stored.
+ends. A phase row read before its filing day gives null from both. `funding` comes from an
+affordable row's money columns.
 
 `scheduleAt` sets `inFlight: true` on every row that runs on `calibration` (pipeline rows filed at
 the dataset date, and phases) and never sets `regime`.
 
-## The funding hook
+## Affordable rows
 
-`withFunding(f)` returns `{ createWorld, step, planDue }` with `f: FundingSystem` plugged in;
-`index.ts` exports `withFunding(null)`'s. Calls (`world.ts` `withFunding` comment, `types.ts`):
+An affordable row is a row whose `fin` is not `FIN_NONE` (E1). It exists only in a money world: made
+and stepped under `withMoney` with a money system, on a timeline whose frames have finance. In any
+other world a recorded project with `affordable` and an affordable phase load and run as market rows
+with `fin` `FIN_NONE`, so no row waits where nothing can release it.
 
-| Method           | When                                                                                                                                                                                                                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create`         | End of `createWorld`, with `frameAt(1)`.                                                                                                                                                                                                                                                     |
-| `policyChanged`  | System 1, after the core's replanning and re-anchoring.                                                                                                                                                                                                                                      |
-| `moneyIn`        | System 2.                                                                                                                                                                                                                                                                                    |
-| `onProjectEvent` | Just after each event is sent: every event of system 3; every event of systems 5 and 6 (a start and its chain to the month's end), except the `'start'` of a project the hook started itself through `ctx.startProject` (funded or not). A start the core makes inside that chain is passed. |
-| `apply`          | System 4, every funded month, with the due free lots whose `planLot` is this month, in rank order.                                                                                                                                                                                           |
-| `serve`          | System 5.                                                                                                                                                                                                                                                                                    |
-| `shadow`         | System 7.                                                                                                                                                                                                                                                                                    |
-| `planLot`        | Whenever the core plans a free lot in a funded month (in `planDue` with a context for `world.month + 1` whose `startProject` and `displace` throw), and in system 4 for each due lot.                                                                                                        |
+| Column         | What                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| `backing`      | `BACKING_CITY` or `BACKING_OWN`; `BACKING_NONE` on a market row                                        |
+| `fin`          | `FIN_SEEKING`, `FIN_COMMITTED`, `FIN_AWARDED`, `FIN_BUILDING` ([finance-engine.md](finance-engine.md)) |
+| `ready`        | the day it first held its land-use approvals; `NO_DAY` before                                          |
+| `awarded`      | its bond and credit award's day; `closing` the earliest day it may enter construction                  |
+| `applied`      | its first bond and credit application's day                                                            |
+| `lost`         | bond and credit rounds lost, at most 255                                                               |
+| `held`, `paid` | City dollars committed and not yet spent; City dollars already paid (site, predevelopment)             |
+| `committedOn`  | the day the City committed its gap                                                                     |
 
-A free lot is put at the earlier of its ordinary month and `planLot`'s answer. An answer before the
-first month in which the lot can still apply (`ctx.month` before system 4, `ctx.month + 1` after)
-counts as 0, as does an answer for an already-applied month.
+- **Made** when its site is secured, at its first stage, with `FIN_SEEKING`; its lot is held from
+  that day. `startAffordable(lot, day, start)` begins one: it throws unless the lot has no row or is
+  free and `day` falls in this month, and takes the option, homes and stories its caller got from
+  `affordableBuilding` or `affordableUpTo` (`affordable.ts`): the lot's options under the month's
+  view at the month's cost step, the bonus envelope's where the bonus opens the lot. It never exits
+  and is never revised: `certain` 1, rule `RULE_NONE`.
+- **Ready** on the day it first enters its pathway's ready stage (entitled, or permitFiled with no
+  entitled stage); a phase on its filing day; a row loaded at or past it on the dataset date. The
+  world sends `'ready'` just after the `'enter'` that made it ready, and with `createWorld`'s opening
+  events for a row loaded ready.
+- **The wait at its permit.** An affordable row at `permitIssued` draws no stage time there and is on
+  no due list (`waitsForMoney`): its time from permit to construction is its wait for money. A change
+  of speed does not move it.
+- **`release(row, day)`** sets `FIN_BUILDING` and sends the `'enter'` of construction on `day`, then
+  follows the row to the month's end. It throws unless the row is affordable, at `permitIssued` with
+  its permit issued on or before `day`, `FIN_AWARDED`, and `day` is in this month and no earlier than
+  its `closing`.
+- **Loading.** A recorded project with `affordable` loads with these columns from the dataset: `held`
+  its `cityCommitted`, `paid` its `cityPaid`, `awarded` and `applied` its `bondAward`, `lost` its
+  `lost`, `fin` from these; a row loaded `FIN_COMMITTED` has `committedOn` the dataset date. A row
+  loaded in construction is `FIN_BUILDING` and keeps `closing` at `NO_DAY`; every row the run
+  releases has a closing day, so `NO_DAY` there marks construction begun before the dataset date.
+- An affordable row on the streamlined pathway reads `calibration.affordable.transitions` for each
+  stage that has a table and the market's otherwise; a recorded row on another pathway reads the
+  market's tables.
+- **Phase gaps.** On a site with no schedule, the days from an affordable phase to the next
+  affordable one are drawn from `affordable.phaseGap.days`, evenly, on the draw a phase gap uses;
+  every other gap is the market's.
 
-`StepCtx.startProject(lot, day, funded)` is the one way a project begins. It throws unless the lot
-has no row or is `LOT_FREE`, and throws during system 3. With `funded` null, `day` must be the lot's
-ordinary start, and it returns -1 when no allowed option gains a home (the lot becomes
-`LOT_DONE`, no row). With `funded`, `day` must fall in this month and a programme id that is empty or holds `','`
-throws (ids are stored joined with `','`). `StepCtx.displace(row, lot, day, units)` throws unless
-`row` is a funded start on `lot` and `day` is in this month. `StepCtx.due` is guarded: hooks cannot
-`take`, nor `put` into a month already taken. A `certain` funded start advances through every
-stage on `sampleAdvance` lengths with no revisions (rule 15).
+**Demolition at a phase.** The existing homes a phase takes off net homes when it enters
+construction are its `demolishes` where the dataset gives one (the homes its site's plan stages for
+it), and the existing homes on its lots where it gives none. This holds in every world, with money or
+without, and for a phase that is not affordable ([affordable-records.md](affordable-records.md),
+Multi-phase sites).
+
+## The money hook
+
+`withMoney(money, cars?)` returns `{ createWorld, step, planDue }` with `money: MoneySystem` plugged
+in; with `money` null, the world with no public money. `index.ts` exports `withMoney(null)`'s. Calls
+(E2; `world.ts`, `types.ts`):
+
+| Method           | When                                                                                                                                                           |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create`         | End of `createWorld`, with `frameAt(1)` and `createWorld`'s sink, when that frame has finance: the pools and the recorded commitments and awards (`initPools`) |
+| `moneyIn`        | System 2: the month's arrivals (`arrive`)                                                                                                                      |
+| `onProjectEvent` | Just after each event of an affordable row is sent, by systems 3, 5 and 6, its `'start'` included (`moneyOnEvent`)                                             |
+| `month`          | System 5, every month                                                                                                                                          |
+
+A timeline's frames have finance in every month or in none; with none no hook is called, no pool
+exists and no row is affordable. `startAffordable` and `release` may be called only from `month`, not
+from a hook it calls into; elsewhere they throw. `StepCtx.due` is guarded: hooks cannot `take`, nor
+`put` into a month already taken. `createWorld` writes one `STEP_LOADED` entry in `World.steps` per
+affordable row after `create`, and `step` writes one per `'round'`, `'committed'` and `'award'` just
+after it is sent. `structuredClone(world)` is a full copy, and a restored world steps identically.
 
 ## The car hook
 
 The subsystem as a whole: [cars.md](cars.md).
 
-`withFunding(f, cars)` also plugs in a `CarSystem` (`types.ts`; `world/cars/`, built by
+`withMoney(money, cars)` also plugs in a `CarSystem` (`types.ts`; `world/cars/`, built by
 `createCarSystem(data, model)`; for a loaded dataset by `carSystemOf(loaded, { off })` in
-`world/cars/dataset.ts`, which the timeline host's `loadDataset` calls once per load). `createWorld` ends with `cars.create` (after `f.create`); `step`
-wraps `out` once at its top, so every event of systems 1 to 7 reaches `cars.onEvent` just after it
-is sent, and runs `cars.step` between systems 3 and 4 every month, funded or not. Both `step` and
-`planDue` lay `cars.timelineOf` over the base timeline first and funding's view over that, so a
+`world/cars/dataset.ts`, which the timeline host's `loadDataset` calls once per load). `createWorld` ends with `cars.create` (after
+`money.create`); `step` wraps `out` once at its top, so every event of systems 1 to 6 reaches
+`cars.onEvent` just after it is sent, and runs `cars.step` between systems 3 and 4 every month, with
+money or without. Both `step` and `planDue` lay `cars.timelineOf` over the base timeline, so a
 rebuilt plan reads what the world steps under (rule 20).
 
 **Parking into start odds** (`world/cars/parking.ts`, owner rulings R1 and R2). The spaces table
@@ -223,11 +256,11 @@ frame with `parking`, a `ParkingShift` (`policy/frame.ts`), and an id of its own
 `lotShift`: `signedOddsShift(-delta × cost per space)` of the parking type of the prototype of the
 lot's most likely option (the argmax of its choice row at the frame's cost step), on the frame's slope (`finance.slope`, else
 `calibration.market.slope.perCostShare`). Entry months are frame changes: system 1 replans the
-changed zones' lots (`touched`; the union with the base's when both change in one month), and a
-funded month replans every lot. `ordinaryStart`, `eachFreeLot` and the funded market
-clock (`ord` and `x0`) read a parked frame lot by lot through `rateOf`; `skipBound` builds its
-arrays through `startRates(view, market, parking)` and drops them. Affordable odds and every price
-are unchanged. With `costPerSpace` null or `{ link: false }` there are no entries and `timelineOf`
+changed zones' lots (`touched`; the union with the base's when both change in one month): a month
+whose frame differs from the month before only in `parking` replans only those lots and calls no
+whole-city `skipBound`. `ordinaryStart`, `eachFreeLot` and a sponsor's own lot draw read a parked
+frame lot by lot through `rateOf`; `skipBound` builds its
+arrays through `startRates(view, market, parking)` and drops them. Every price is unchanged. With `costPerSpace` null or `{ link: false }` there are no entries and `timelineOf`
 returns its argument: every event equals the run without cars (`cars.property.spec.ts`,
 `parking.property.spec.ts`).
 
@@ -235,19 +268,7 @@ Memory: a parking state is per zone only (each zone's steps, the zones changed, 
 prototypes table per slope): O(zones × refreshes) per world, asserted in `parking.property.spec.ts`.
 Rates of a zone with a shift are memoised per (the view's logits at the cost step, market, zone key) over the zone's lots,
 shared across worlds, and cleared when the memo holds 8 times the city's lots. `skipBound` keeps
-only its two latest bounds per (timeline, statics): a funded world asks for one at every frame
-change (a parking-only change replans only its zones' lots: below). Funding's
-eligibility (`fundableAny` and the rowless memo's key, `funding/apply.ts` `fundingChanges`) skips changes that move neither the view nor the money, so a
-parking-only change does not refill the rowless memo. Live city (155k lots, 580 zones, baseline
-money, link on, 480 entries), one world at month 480: +14.7 MB with the link on against +19.0 MB
-off, 2.2 s against 0.7 s for plan and 480 steps (busy machine).
-
-Speed: a month whose frame differs from the month before only in `parking`
-(`PolicyTimeline.parkingOnly`; funding's closing view keeps it when no pool opens or closes that
-month) replans only `touched(month)`, the changed zones' lots, even in a funded month, and calls no
-whole-city `skipBound`. Every other lot's clocks are unchanged. On the live build, `reach-check`'s
-fill line (two funded worlds) takes 3.9-4.0 s with cars on, 3.5 s with the link off and 2.3 s without
-cars (`docs/dev/cars.md`, Measured cost); it was 8.7 s with cars on before.
+only its two latest bounds per (timeline, statics).
 
 ## Tests
 
@@ -256,7 +277,8 @@ All colocated in `src/lib/sim/world/`. Server project (signoff) unless noted.
 - **Properties**: `frames.property.spec.ts` (speed and zoning changes), `due.property.spec.ts`
   (carried vs rebuilt list, window extension, `structuredClone` copies, skip shortcut, no frame
   past `readyThrough`), `order.property.spec.ts` (event order, rule 2's lot-table permutation),
-  `funding-hook.spec.ts` (the hook with a stub `FundingSystem`, certain starts),
+  `world.money.spec.ts` and `world.wait.spec.ts` (the hook with a money system, the wait at the
+  permit, `release`), `affordable.spec.ts`, `pipeline.affordable.spec.ts`, `steps.spec.ts`,
   `determinism.lint.spec.ts` (the ESLint rule covers the folder).
 - **Node/browser golden**: `world.golden.test.ts` (server) and `world.golden.svelte.spec.ts`
   (client) both run `world.golden.shared.ts` against `fixtures/world-events-mini-seed1.json`.
@@ -283,6 +305,8 @@ months 25 to 120. The timeline has a market change at month 72; that month repla
 of every world and is printed apart. The asserted median excludes it by design: the bar is for an
 ordinary month. The bench also prints the one-frame median and, with a live city, `createWorld`
 plus `planDue` through month 480 for one world and one live month for 48 worlds (no bars).
+
+Beside `main`'s under the money system, 2026-12-04, 48 worlds median (bar 3 ms): 3.175 ms on this tree, 3.005 ms on `main` 50601298, 3.073 ms on `main` bfa1440b. All three miss the bar; the miss is `main`'s (ensemble-runner.md, Speed waiver).
 
 Measured 2026-11-13, quiet (measurement lock held), two runs each. The bench's 48 worlds are its own set; the simulation runs one world per side.
 

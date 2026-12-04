@@ -72,6 +72,8 @@ export interface FinanceFrame {
   programmePool: Int32Array;
   /** The pool that pays each programme whose rounds close, this month, by pool index, in the data's order; a programme no pool pays is left out. */
   closing: number[];
+  /** The pool that pays a round of pool p's programme this month, by pool index; -1 where none pays, and for every pool that holds no rounds of its own. */
+  payer: Int32Array;
 }
 
 // src/lib/sim/world/policy/round-days.ts
@@ -118,6 +120,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A round's <code>leadDays</code> are its pool's programme's.</li>
         <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held. In a month with no round day of the programme it is read on the month's first day. In a month whose round days hold no round, the programme is left out: no pool pays a round of that month.</li>
         <li>So a commitment made at the end of such a month does not count on a programme whose rounds have just stopped.</li>
+        <li><code>payer</code> is filled every month by the same rule, for every baseline pool that holds rounds of its own, the programmes whose rounds close among them: the pool a round of this month would name as its <code>pays</code>, read on the day <code>closing</code> is read, and -1 where no pool pays. So <code>closing</code> lists the <code>payer</code> of each closing programme that has one.</li>
+        <li>A programme in force is not thereby one that holds rounds. <code>state-prop-1-2026</code>'s programme has no end date, and its pool's money runs for five years: before its first arrival and from a year after its last, <code>payer</code> is -1 for it unless a pool behind it or an added State pool pays.</li>
         <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
         <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
         <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>

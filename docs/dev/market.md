@@ -58,9 +58,8 @@ one row per Type I price between or above the anchors (`I<n>`, by stories) that 
 cost. Each priced private start of 2021-2025 gains the start model's `valueOverCost` coefficient
 at the bin of `valueOverCost / (1 - s)` less that at its own bin, `s = typicalUncoveredShare` (a
 grant closing share `s` of a typical project's cost); `meanGain` is the mean gain and
-`perCostShare = meanGain / s` (`meanGainOf`, `slopeOf`, `market.ts`). The engine reads it as
-`SimInput.finance.slope` ([finance-engine.md](finance-engine.md)) and parking as its odds shift per
-dollar ([cars.md](cars.md)). The three cross-checks are reported, never applied: the Controller's
+`perCostShare = meanGain / s` (`meanGainOf`, `slopeOf`, `market.ts`). Parking reads it as its odds shift per
+dollar ([cars.md](cars.md)); the money system does not read it ([finance-engine.md](finance-engine.md)). The three cross-checks are reported, never applied: the Controller's
 cost coefficient, its price coefficient, and `fromResidual`, closing a typical private project's
 whole uncovered cost returning its odds to the all-starts average. The fixture ships
 `fromResidual` as its slope. A slope at 0 or below ships as fitted, with a report line giving the
@@ -158,26 +157,26 @@ section 11):
   `costCoefficient` 11.4345, `priceCoefficient` 2.01297.
 - `crossCheck.logOdds` = -1.28933; the gap to `today.all` is 0.64737.
 
-**Live values** (dataset `2026-11-28-ecffeb9a`; calibration report section 11):
+**Live values** (dataset `2026-12-04-fd00b53d`; calibration report section 11):
 
 | year | observed | affordable cohort | private | implied (published hazard) | hold-out predicted |
 | ---- | -------- | ----------------- | ------- | -------------------------- | ------------------ |
-| 2023 | 33       | 2                 | 31      | 59.3333                    | 70.1632            |
-| 2024 | 39       | 4                 | 35      | 59.4513                    | 70.3305            |
-| 2025 | 53       | 3                 | 50      | 54.8354                    | 65.956             |
+| 2023 | 33       | 2                 | 31      | 59.335                     | 70.1661            |
+| 2024 | 39       | 4                 | 35      | 59.4542                    | 70.3347            |
+| 2025 | 53       | 3                 | 50      | 54.8372                    | 65.9584            |
 
-- `today.all` = -0.328555; `today.private` = -0.403279 (`observed` 125, private 116; `implied`
-  173.62).
+- `today.all` = -0.32859; `today.private` = -0.403313 (`observed` 125, private 116; `implied`
+  173.626).
 - The recent starts by cohort: affordable 9, private 110, no Planning record 4, counts not
   recorded 2.
-- Reproduction check: 125.011 against 125 observed. Hold-out (report only): 206.45 predicted,
-  ln(125 / 206.45) = -0.501743.
-- `persistence.yearly` 0.66499, standard error 0.18103, 18 year pairs (tier 2).
-- `slope.perCostShare` 1.25918: mean gain 0.526836 over `typicalUncoveredShare` 0.418396, over 201
-  priced private starts of 2021-2025 (124 typed, 77 binned). Cross-checks: `costCoefficient`
-  11.4345, `priceCoefficient` 1.97698, `fromResidual` 0.96387. `valueOverCost` against the
-  slope's cost share: r = -0.1205.
-- `crossCheck.logOdds` = -1.28933; the gap to `today.all` is 0.960775, under 1, so no market
+- Reproduction check: 125.011 against 125 observed. Hold-out (report only): 206.459 predicted,
+  ln(125 / 206.459) = -0.501789.
+- `persistence.yearly` 0.664959, standard error 0.181036, 18 year pairs (tier 2).
+- `slope.perCostShare` 1.26107: mean gain 0.526742 over `typicalUncoveredShare` 0.417694, over 201
+  priced private starts of 2021-2025 (126 typed, 75 binned). Cross-checks: `costCoefficient`
+  11.4345, `priceCoefficient` 1.97493. `valueOverCost` against the slope's cost share: r =
+  -0.126087.
+- `crossCheck.logOdds` = -1.28933; the gap to `today.all` is 0.96074, under 1, so no market
   warning.
 
 **Acceptance 7.3.** `|today.all - (-0.643571)| <= 0.10` (tier 4 tolerance). Outcome: met. The live

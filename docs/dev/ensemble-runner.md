@@ -43,7 +43,7 @@ A compile is stalled (it waits for `chunkArrived`) only when `step` returned fal
 
 ## The world core and the car system
 
-Both ensembles step with the dataset's world core, `Dataset.core = withFunding(createFundingSystem(), cars)`, built once per dataset load (`loadDataset`): `cars` is `Dataset.cars = carSystemOf(loaded, { off })` (`world/cars/dataset.ts`), which needs cars.bin (`Loaded.cars`, fetched only when the manifest names `scenarios.fzp.cars`; `car-zones.json` is the page's) and `calibration.cars`, and is null otherwise: an older dataset runs as before, `cars: null` in every chunk. Both worlds run on seed 1, so the comparison's twin pairing holds; the parking link is on iff the model's `parking.costPerSpace` is set. `TimelineHostDeps.cars: 'off'` (`reach-check --cars off`) loads no cars.bin and builds no system.
+Both ensembles step with the dataset's world core, `Dataset.core = withMoney(createMoneySystem(), cars)`, built once per dataset load (`loadDataset`): `cars` is `Dataset.cars = carSystemOf(loaded, { off })` (`world/cars/dataset.ts`), which needs cars.bin (`Loaded.cars`, fetched only when the manifest names `scenarios.fzp.cars`; `car-zones.json` is the page's) and `calibration.cars`, and is null otherwise: an older dataset runs as before, `cars: null` in every chunk. Both worlds run on seed 1, so the comparison's twin pairing holds; the parking link is on iff the model's `parking.costPerSpace` is set. `TimelineHostDeps.cars: 'off'` (`reach-check --cars off`) loads no cars.bin and builds no system.
 
 ### Finality and posting
 
@@ -154,27 +154,28 @@ The host's heap baseline is the dataset, every chunk and the compiles with 1 + 1
 
 After warming per (row, revision) (`measure-1.md` §13, quiet, HEAD fc81bd7e): first `cells` / first `filled` 1,031.2 / 2,523.9 ms under Vitest, 939.0 to 1,012.0 / 2,083.2 to 2,207.9 ms bundled; fill 4,067.3 ms (Vitest), 3,720.5 to 3,818.7 ms bundled. The 100 ms two-revision warm task is gone (`CASE:2014.1370PRX:phase:1` now 60.1 ms, its largest massing 43.6 ms). Tasks over 50 ms on the live city, Vitest: the cold massing (636.7 ms), compile seams (58.1 to 81.1 ms), and two warm slices of 60.1 and 62.8 ms whose last massing cost more than the kind's estimate. No `create` slice passed 50 ms in that run (51.6 to 57.9 ms in Task 8). On the bench city (no money) only compile seams pass 50 ms (51.3, 52.5 ms).
 
-### On the merged model
+### Speed on 2026-12-04-fd00b53d
 
-**Known cost of this package** (ruling closing-41: "Merge now, speed in the next package"). Quiet
-machine, Apple M5 Pro, Node 24.2.0; `ensemble-measure.ts`, two runs each; this tree on
-`2026-11-28-ecffeb9a` beside `main` 50601298 on `2026-11-27-247eaa0b`:
+Three trees, host case, Apple M5 Pro, Node 24.2.0, each at load 1.95 to 2.40 (`ensemble-measure.ts`, one host and first pair per tree): this tree on `2026-12-04-fd00b53d`, `main` 50601298 on `2026-11-27-247eaa0b`, `main` bfa1440b on `2026-11-28-ecffeb9a`.
 
-| Measure (`--case host`, unless named)                       | Merged model | `main`   |
-| ----------------------------------------------------------- | ------------ | -------- |
-| First cells                                                 | 2.0 s        | 1.27 s   |
-| First filled                                                | 5.2 s        | 1.36 s   |
-| Whole-window fill                                           | 12.6 s       | 3.5 s    |
-| Edit settled                                                | 10.2 s       | 2.4 s    |
-| Peak heap + buffers, filled with copies (`--case ensemble`) | 446.5 MB     | 406.1 MB |
-| Heap + buffers at baseline (`--case ensemble`)              | 349.3 MB     | 348.5 MB |
+| Measure           | This tree  | `main` 50601298 | `main` bfa1440b | This tree / 50601298 |
+| ----------------- | ---------- | --------------- | --------------- | -------------------- |
+| Whole-window fill | 8,479.8 ms | 3,390.7 ms      | 12,431.5 ms     | 2.50×                |
+| First filled      | 5,222.3 ms | 1,356.7 ms      | 5,196.6 ms      | 3.85×                |
+| Edit settled      | 5,313.3 ms | 2,365.1 ms      | 9,987.6 ms      | 2.25×                |
+| First cells       | 2,032.1 ms | 1,267.4 ms      | 1,987.3 ms      | 1.60×                |
 
-The fill is 3.6 times `main`'s, over the 1.5 times rule, which the owner waived for this package;
-the peak memory is 1.10 times `main`'s, under it.
-Profile (money-limited-engine's funding profile, rough figures; `ensemble-measure.ts`'s per-month
-step sums both worlds): about nine tenths of the step with money on is the whole city planned again
-when the frame changes, in the months a pool closes and at the yearly market steps (18 of 958
-world-months), and serving the line is about a twentieth. Speed is the next package's.
+bfa1440b is as slow as this tree or slower, so the slowdown arrived on `main` between 50601298 and bfa1440b and predates this package. `npm run test:perf` (vitest stage) fails on all three trees, so its e2e stage does not run: this tree 7 tests, 50601298 4, bfa1440b 3.
+
+### Speed waiver
+
+The 1.5 times bar is waived for what remains after the sponsor speed round (ruling closing-36). Each item goes to a later speed package.
+
+- **The three bars over 1.5 times `main`'s** (closing-36): whole-window fill 2.50×, first filled 3.85×, edit settled 2.25×.
+- **Host perf, two failures** (conductor-11, under closing-36): host first cells 3,010 ms against 3,000; host whole-window fill 7,080 ms against 4,320.
+- **Funded month, quiet months** (checks-3): mean 670 µs against 250 µs; the heaviest month passes, about 46 ms against 50 ([world-funding.md](world-funding.md), Cost). The earlier profile put about 70% in `commitGaps`; the latest did not confirm that share.
+
+Three failures are `main`'s, not waived here: `world.bench` (3.175 ms against 3; 3.005 on 50601298, 3.073 on bfa1440b), compile step(20) (251.4 ms against 50; 221.0, 223.3) and the swap install cadence (433.3 ms against 50; 408.5, 396.4). They fail on `main` at 50601298 and at bfa1440b.
 
 ## Known limits
 

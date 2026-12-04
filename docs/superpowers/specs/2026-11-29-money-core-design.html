@@ -180,6 +180,8 @@ export interface FinanceFrame {
   programmePool: Int32Array;
   /** The pool that pays each programme whose rounds close, this month, by pool index, in the data's order; a programme no pool pays is left out. */
   closing: number[];
+  /** The pool that pays a round of pool p's programme this month, by pool index; -1 where none pays, and for every pool that holds no rounds of its own. */
+  payer: Int32Array;
 }
 
 // src/lib/sim/world/policy/round-days.ts
@@ -226,6 +228,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A round's <code>leadDays</code> are its pool's programme's.</li>
         <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held. In a month with no round day of the programme it is read on the month's first day. In a month whose round days hold no round, the programme is left out: no pool pays a round of that month.</li>
         <li>So a commitment made at the end of such a month does not count on a programme whose rounds have just stopped.</li>
+        <li><code>payer</code> is filled every month by the same rule, for every baseline pool that holds rounds of its own, the programmes whose rounds close among them: the pool a round of this month would name as its <code>pays</code>, read on the day <code>closing</code> is read, and -1 where no pool pays. So <code>closing</code> lists the <code>payer</code> of each closing programme that has one.</li>
+        <li>A programme in force is not thereby one that holds rounds. <code>state-prop-1-2026</code>'s programme has no end date, and its pool's money runs for five years: before its first arrival and from a year after its last, <code>payer</code> is -1 for it unless a pool behind it or an added State pool pays.</li>
         <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
         <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
         <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
@@ -361,7 +365,8 @@ export function priceBuilding(
         <li><code>initPools</code> writes its ledger events to <code>out</code>'s <code>ledger</code>, dated the dataset date, in row order and within a row in the frame's programme order. It sends no world event.</li>
         <li>A recorded row in construction gets no booking. Its <code>programmes</code> lists the programmes in force on the dataset date of its <code>awarded</code> pools and, when City-backed, of the City tier, those that reach affordable homes. Its <code>held</code> is 0 (D1), and the money it took before the dataset date is in no ledger event.</li>
         <li><code>releaseCity</code> takes the dollars off the row's <code>held</code> and <code>granted</code>, off its City bookings in proportion, and off the pools' <code>committed</code>, with a <code>release</code> ledger event for each booking it lowers. So a row's <code>granted</code> stays the sum of its grants booked and paid.</li>
-        <li><code>releaseCity</code> also takes the dollars off <code>gapDollars</code>, and leaves <code>gapHomes</code> as it is. So the two counters hold the City's part of each project it has committed to as it then stands: the preliminary commitment until the award settles it, the final gap after.</li>
+        <li><code>releaseCity</code> also takes the dollars off <code>gapDollars</code> where the run committed the row, its <code>committedOn</code> after the dataset date, and leaves <code>gapHomes</code> as it is. A row loaded committed added nothing to the counters, so its release takes nothing from them: its commitment is in the record's figure (E4). So the two counters hold the City's part of each project the run has committed to as it then stands: the preliminary commitment until the award settles it, the final gap after. <code>gapDollars</code> is never below 0.</li>
+        <li>No rule of the engine reads the two counters. They are the run's figure, for a check or a trace to set beside the record's (E4).</li>
         <li>That is what C1's <code>gapPerHome</code> records, a project's latest gap loan with the loans before it, so the site call divides by the same quantity before and after the run's first commitment. Money released returns to the pot and funds other homes.</li>
         <li><code>covered</code> is <code>fundBundle</code>'s <code>certain</code> for the bundle priced.</li>
         <li><code>closingOf</code> answers in any month, whether or not a closing round is held in it: it lists <code>offeredOf</code> for each pool of the frame's <code>closing</code> (E6), in the frame's programme order.</li>
@@ -407,6 +412,7 @@ export function priceBuilding(
         <li><code>bookPart</code> adds a grant's or a loan's dollars, or a guarantee's reserve, to its pool's <code>committed</code>, with a <code>commit</code> ledger event.</li>
         <li><code>commitCity</code> makes one booking per City programme that gets dollars from the split.</li>
         <li><code>releaseCity</code> lowers those bookings in proportion to their dollars, in whole dollars that sum to the release, and the row's <code>granted</code> by the same sum.</li>
+        <li>It lowers <code>gapDollars</code> by the release only where the row's <code>committedOn</code> is after <code>statics.asOf</code>. Everything else it does is the same for a row loaded committed.</li>
         <li>A part of 0 dollars makes no booking and no event.</li>
         <li>The row's <code>programmes</code> column is rewritten on each booking as the ids it holds, in the frame's programme order, joined with a comma.</li>
         <li>A call writes one ledger event per booking it makes or lowers, each with its pool and programme, in the frame's programme order.</li>
@@ -448,6 +454,7 @@ export function priceBuilding(
       <li>The split: in proportion to shares; a short pool gives what it has and the rest is split again; whole dollars that sum to the ask.</li>
       <li><code>commitCity</code>: the counters, <code>held</code>, the bookings, the events, the gap counters; the throw when short; with 0 dollars, the gap counters gain <code>paid</code> and the homes, nothing else moves, and nothing throws with no City programme on offer.</li>
       <li><code>releaseCity</code>: <code>held</code>, the bookings, the pools' <code>committed</code> and <code>gapDollars</code> fall by the release, and <code>gapHomes</code> stays; the <code>release</code> events; the throw above <code>held</code>; what is spent at construction is what is left.</li>
+      <li>A release on a row loaded committed lowers its <code>held</code>, its bookings and the pools' <code>committed</code> and leaves <code>gapDollars</code> as it was: at 0 in a run with no commitment of its own, and never below 0 over a whole run in which loaded rows are settled.</li>
       <li>A recorded row with a State award holds its booking from the start, and <code>heldOf</code> lists it; a recorded row in construction has programmes and no booking.</li>
       <li><code>payCity</code>: a <code>commit</code> and a <code>spend</code> of the same dollars, no booking; false and nothing changed when short.</li>
       <li><code>bookRound</code>: a booking and a <code>commit</code> event, no counter moved.</li>

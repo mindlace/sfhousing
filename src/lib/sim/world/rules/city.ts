@@ -37,7 +37,7 @@ export function fundedPerYear(
   let dollars = 0;
   for (let q = 0; q < finance.pools.length; q++) {
     const pool = finance.pools[q];
-    if (finance.round?.[q] === 1 || !isCityTier(pool.kind)) continue;
+    if (finance.round[q] === 1 || !isCityTier(pool.kind)) continue;
     const counted = finance.programmes.some(
       (g, i) => finance.offered[i] === 1 && g.reach === 'affordable' && g.pool === pool.id
     );
@@ -50,6 +50,22 @@ export function fundedPerYear(
     dollars += arrived * pool.leverage;
   }
   return dollars / n / gapPerHome;
+}
+
+/**
+ * The sites' share of the City's pot: what a home's site takes of the City's whole part of it,
+ * `acquisitionPerHome` plus `predevelopmentPerHome` over the gap per home the target uses (the
+ * divisor of `fundedPerYear`: C1's `gapPerHome`, the record's figure, at every call), and 1 where
+ * that is more than 1.
+ *
+ * Tier 4, the model's own (city-money spec, E4 "The site call" and the `holdSiteCall` rules).
+ */
+export function siteShare(
+  acquisitionPerHome: Dollars,
+  predevelopmentPerHome: Dollars,
+  gapPerHome: Dollars
+): number {
+  return Math.min(1, (acquisitionPerHome + predevelopmentPerHome) / gapPerHome);
 }
 
 /**

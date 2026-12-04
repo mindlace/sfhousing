@@ -85,13 +85,11 @@ interface RowCalibration {
   streamlinedForLocalProgram: RowProvenance;
   phaseGap: { days: number[]; provenance: RowProvenance };
   market?: MarketModel;
-  affordableRoutes?: Record<RowPathway, number> & { provenance: RowProvenance };
   baselineFunding?: {
     pools: Pool[];
     programmes: Programme[];
     provenance: RowProvenance[];
     check: FundingCheck;
-    roster?: { homes: number; developments: number; asOf: string; provenance: RowProvenance };
   };
   cars?: CarModel;
   choice?: ChoiceModel;

@@ -8,7 +8,7 @@
 //   city: first `cells` and first `filled` within 3 s of `openTimeline`; the whole-window fill
 //   within 480 x 9 ms (live only); the longest task over a full fill and one edit, and what ran in
 //   it; the warm-ahead before the first `cells`; `resyncMap` answers. The live city runs the money
-//   system under rounds (its calibration is read through `withRounds`), and these bars are
+//   system under rounds (its calibration's own rounds model), and these bars are
 //   measured by closing, beside main's, on a quiet machine.
 // - Heap: reported, not asserted against S16 (`HEAP_BOUND_MB`, null until the partner re-sets
 //   it). The leak check is asserted: an edit that restores, then an edit back to the open's
@@ -38,7 +38,7 @@ import { DEFAULT_POLICY4, queriesOf4, type Policy, type SimPolicy4 } from '$lib/
 import { reconcilePolicy4 } from '$lib/timeline/reconcile4';
 import { createTimelineHost, type TimelineHost } from './host';
 import { monthFirstDay } from './months';
-import { datasetFetch, mapFetch, withRounds } from './runner/test/harness';
+import { datasetFetch, mapFetch } from './runner/test/harness';
 import { liveDir } from './test/cities.node';
 
 /** S16's heap bound in MB over the loaded dataset: the partner re-sets it (measured 427/546 MB). */
@@ -335,7 +335,7 @@ function liveCity(dir: string): City {
       readFileSync(join(dir, url.slice(`/data/${f.manifest.datasetVersion}/`.length)), 'utf8')
     );
   const fzp = f.manifest.scenarios!.fzp!;
-  const calibration = parseCalibration(withRounds(read(fzp.calibration)));
+  const calibration = parseCalibration(read(fzp.calibration));
   const asOf = parseProjectsFile(read(fzp.projects)).asOf;
   return {
     name: `live ${f.manifest.datasetVersion} (baseline money)`,

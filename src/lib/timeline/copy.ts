@@ -111,3 +111,6 @@ export function carsChange(r: {
   const d = Math.round((r.perHouseholdAt - r.perHouseholdToday) * 100) / 100;
   return `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(2)} per household`;
 }
+
+/** A closed kind's line: how many of its rows are New. */
+export const newCountText = (n: number): string => `${n} new`;

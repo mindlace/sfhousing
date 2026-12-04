@@ -29,26 +29,6 @@ const provenance = (label: string): Provenance => ({
   method: 'A bench value on the synthetic bench city (finance-engine spec 4.17), not data.'
 });
 
-/**
- * The bench `affordableRoutes`: the pathway shares of 100% affordable projects (16, 36 and 1 of
- * 53), labelled tier 4 here because the bench city is synthetic.
- */
-export function benchRoutes(): NonNullable<Calibration['affordableRoutes']> {
-  return {
-    discretionary: 16 / 53,
-    streamlined: 36 / 53,
-    permitOnly: 1 / 53,
-    provenance: {
-      tier: 4,
-      label: 'Bench affordable routes (tier 4)',
-      sources: [{ ...BENCH_SOURCE }],
-      method:
-        'The pathway shares of 53 projects of 10 homes or more proposing at least 95% ' +
-        'affordable homes, used as test values on the synthetic bench city (tier 4).'
-    }
-  };
-}
-
 /** The bench tiers (tier 4 bench values; the engine does not read tiers). */
 const BENCH_TIERS = {
   veryLow: 0.483439,

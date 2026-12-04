@@ -27,7 +27,7 @@ export function offeredOf(frame: FinanceFrame, pool: number): number[] {
 /** The closing programmes: those on offer from each pool of the frame's `closing`. */
 export function closingOf(frame: FinanceFrame): number[] {
   const seen = new Set<number>();
-  for (const q of frame.closing ?? []) for (const g of offeredOf(frame, q)) seen.add(g);
+  for (const q of frame.closing) for (const g of offeredOf(frame, q)) seen.add(g);
   return [...seen].sort((a, b) => a - b);
 }
 

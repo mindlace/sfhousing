@@ -23,7 +23,7 @@ import { closingOf, heldOf, offeredOf, priceRow } from './price';
  * round once, whichever of its pools pays it.
  */
 function awardedBy(ctx: StepCtx, fin: FinanceFrame, row: number, pool: number): boolean {
-  const lead = fin.programmePool!;
+  const lead = fin.programmePool;
   const isOf = (id: string): boolean => {
     // A pool the frame lacks is passed over.
     const q = fin.pools.findIndex((d) => d.id === id);
@@ -169,10 +169,7 @@ function bookWin(
  */
 export function holdRounds(ctx: StepCtx, closes: boolean): void {
   const fin = ctx.frame.finance;
-  if (!fin || !fin.rounds || fin.rounds.length === 0) return;
-  if (!fin.programmePool) {
-    throw new Error('holdRounds: the frame has rounds and no programmePool');
-  }
+  if (!fin || fin.rounds.length === 0) return;
   const p = ctx.world.projects;
   for (const r of fin.rounds) {
     if (r.closes !== closes) continue;

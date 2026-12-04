@@ -5,7 +5,8 @@
 The game is one map. Paint rooms for homes until the goal is met; after Start the page is the
 simulation tool for the rest of the game: the map with the opening's camera and buildings, the
 timeline, Play and Pause, held to the policies the rounds offer so far. Twelve real policies come
-three a round over four rounds (`catalogue/rounds.ts`); round 0 is current law. Round 4 offers No
+three a round over four rounds (`catalogue/rounds.ts`); round 0 is current law. Round 3 offers Taller
+near bus, the Regional housing bond (`regional-bond`) and Federal support; round 4 offers No
 discretionary review, Public bank and the Second state housing bond (`state-bond-next`). The saved
 state is version 3: the round, the month to beat, the policies the player can edit and the wins. The
 rules and saved games live in `src/lib/game/`:
@@ -17,7 +18,9 @@ rules and saved games live in `src/lib/game/`:
 | `save-shape.ts`                      | `GameSave`, `SaveEntry`, `parseGameSave`, `parseGameState`                                                   |
 | `rounds.ts`                          | `judge`, `Verdict`, `monthsBetween`, `spanText`, `fitState`, `takeWin`                                       |
 | `offer.ts`                           | `addEntry`, `offerThrough`, `keyedById`, `catalogueDoc`, `onKeys`                                            |
-| `round-panel.ts`                     | `roundPanel` (the round panel's text), `giftItems` (the explainers' text)                                    |
+| `round-panel.ts`                     | `roundPanel` (the round panel's text)                                                                        |
+| `reward-cards.ts`                    | `rewardCards`, `RewardCard`, `figureText`: the gift's cards and their figures                                |
+| `reveal/`                            | `plan.ts` (beats, landings, focus), `gift-reveal.svelte.ts` (`GiftReveal`)                                   |
 | `limits.ts`                          | `Limits`, `limitsOf`, `within`, `runnable`, `isGiven`, `isFixed`, `whatFixed`, `canRemove`                   |
 | `words.ts`                           | The store's and the sync's words                                                                             |
 | `catalogue/rounds.ts`                | The twelve policies (`CATALOGUE`, `POLICY_KEYS`, `ROUNDS`, `keyOf`, `keyOfId`, `keyIds`); `RETIRED`, `KNOWN` |
@@ -110,20 +113,67 @@ the round held to `ROUNDS`; it returns the same object when nothing changes.
 
 ### Taking a win
 
-There is no victory dialog: the win is the pinned goal's state and its gift. Pressing the gift
-calls `SimPage`'s `takeWin`: `game.takeWin` with `onKeys(document)` (the keys whose policies are
-on), then the store reset to `offerThrough(document, round, cal, editable)` of the new state (no
-undo step, so Undo and Redo are cleared and no earlier step can remove an offered policy), the
-autosave flushed, and the explainers (`GiftDialog`) opened on `giftItems(before, after)`. After the
-last Accept focus goes to `goal-headline-button`. The pinned goal stays pending until the next
-change. After a reload the same unchanged forecast reads late ("Not earlier") once the target is
-seen: the win set the target to its goal month, so the goal month equals the target and is not
-earlier. Both are by design. When the store refuses the write nothing changes: the document, the history and the held
-win stay, and the gift can be pressed again. When `giftItems` is empty (the game was finished
-before) no dialog opens (a `GiftDialog` with no items renders nothing) and focus goes to
-`goal-headline-button`, as after the last Accept: the pressed gift is gone with the win. The undo
-handler for a rejected run restores its document through `offerThrough` with the game's current
-state, so the offered policies are never lost.
+There is no victory dialog: the win is the pinned goal's state and its gift. A win that arrives
+on the page plays the goal's arrival (a ripple, the gift popping in, line 2 counting up to the
+margin; `data-arrival="running"` on `goal-headline` until all three end). The gift can be pressed
+at any time, during the arrival too; only while its reveal runs (`giftOpening`) is it disabled.
+Pressing the gift calls `SimPage`'s `takeWin`: `game.takeWin` with
+`onKeys(document)` (the keys whose policies are on), then the store reset to
+`offerThrough(document, round, cal, editable)` of the new state (no undo step, so Undo and Redo
+are cleared and no earlier step can remove an offered policy), and the autosave flushed. Then
+`rewardCards(before, after, cal)` gives one card per new policy (the one "Every policy" card when
+the win finished the game, none when it was finished before), `landingsOf` pairs each with the
+rows its entry added (a card with no row has no target), and a `GiftReveal`
+(`reveal/gift-reveal.svelte.ts`) holds them: the beat as `phase` (`box`, `deal`, `turn`,
+`accept`, `land`, `settled`, forward only), the ids of the rows the cards have not reached
+(`withheld`) and the motion (`'full'` or `'reduced'`, read from `prefers-reduced-motion` when the
+win is taken). `RewardDialog` is mounted on it.
+
+The beats, each ending on its animations' `finished` (never a timer):
+
+1. **The box** arrives, shakes and opens, confetti leaving it.
+2. **The deal**: the cards fly out of it face down.
+3. **The turn**: each card turns over, its icon drawing, a shine crossing and its figure counting.
+4. **Accept** pops in and takes focus. From here the dialog waits.
+5. **The landing**, on Accept: the backdrop clears; for each card in the timeline's order the
+   timeline brings its row into view (`revealRow`), the card flies to it, the row is released and
+   starts to flash (`flashRow`) as its New pill pops, and the next card flies `LAND_GAP_MS` later,
+   the flash running on under it. Below md the cards first shrink and drop to the bottom, and each
+   lands on its kind's line (the new count pops).
+6. **The settle**: the reveal is `settled`, the dialog closes and `SimPage` unmounts it.
+
+The page stays as it was before the gift until each beat reaches it: the new rows are withheld
+(drawn hidden, not counted by the kind's count or New count) until their card lands; the goal
+headline keeps the win, the ruler's target flag the old target and the header's "Round N" the
+old round (`useHeldRound`, `TimelineMode`'s `gift` prop), with the gift still drawn in the goal
+but disabled, with no jiggle or pulse. At the settle they take their new values: the flag slides
+once to the new target (one Web Animation, `slideGoalFrom`) and the pending state returns.
+
+A press or a key during the box, the deal or the turn jumps to Accept with every card face up;
+during the landing it finishes the flight or gap in progress, stops waiting on a scroll, finishes
+the rows' flashes (`finishFlashes`) and skips the rest, as does the width crossing md (the page
+settles for the new width). Escape and Enter press Accept; Tab stays on it. A skipped landing and
+the reduced form settle the same way: every row shows, from md every kind that got a row opens and
+the last new row is scrolled into view; below md every kind's sheet remembers its new row and the
+first kind's line is scrolled into view.
+
+Focus, once the dialog has closed: from md the last landed row's New button; below md the first
+landed kind's toggle; with no landed row (the "Every policy" card, or a card with no row) the goal
+button, and a game finished before opens no dialog and focuses the goal button too. A polite
+status says "3 new policies in the timeline, switched off." (the landed count; nothing with none).
+
+Reduced motion (read live): the dialog opens at Accept with every card face up, no box, no
+confetti, no flight, no flash, no slide; Accept settles at once. Switched on after the gift, the
+landing reads it at each card: the flights run at 0 ms, the scrolls are instant and no row flashes. The New pills and the kinds' "N
+new" carry what the flights would have shown. A reload shows the settled state: no dialog, no
+withheld row, the New pills and counts as saved.
+
+The pinned goal stays pending until the next change. After a reload the same unchanged forecast
+reads late ("Not earlier") once the target is seen: the win set the target to its goal month, so
+the goal month equals the target and is not earlier. Both are by design. When the store refuses
+the write nothing changes: the document, the history and the held win stay, and the gift can be
+pressed again. The undo handler for a rejected run restores its document through `offerThrough`
+with the game's current state, so the offered policies are never lost.
 
 ## Version 2 games
 
@@ -159,8 +209,8 @@ height it holds, even above today's maxima. Its plan and policy text pass throug
 | `stops`    | The offered transit entries' stop types; every stop type when whole                                      |
 | `money`    | Any money entry offered: the free measures run, and "+" offers those not retired (`federal-credits-off`) |
 
-**A retired key.** `state-double` ("State money doubled") is `RETIRED`: in no round's offer, never
-added to a new game, yet `isPolicyKey`, `entryOf` and `keyOf` know it, so a saved game that holds it
+**A retired key.** `state-double` ("State money doubled") and `revolving-fund` are `RETIRED`: in no
+round's offer, never added to a new game, yet `isPolicyKey`, `entryOf` and `keyOf` know it, so a saved game that holds it
 loads, shows and runs it, fixed, and the version 2 upgrade still reads it (`V2_KEYS`). A saved
 round-4 game that holds `state-double` keeps it and also shows `state-bond-next`, switched off, so
 its document lists four round-4 policies while the round panel lists three.
@@ -204,9 +254,12 @@ All in `src/lib/game/ui/`; none renders for the open game.
   short count ("82k") replaces the full one; the month and the result always show. Below sm the
   header's status cell is icons in a game: a spinner for "Updating" in a box always reserved, an
   icon-only "Autosave off" ([timeline-ui.md](timeline-ui.md), rule 32). A win reads "early" in
-  words and adds an accent border; with `ongift` it carries the gift, a 24 px button named by
+  words and adds an accent border; with `ongift` it carries the gift, a 30 px button named by
   `words.gift` that jiggles once every `JIGGLE_MS` (4 s, `ui/motion.ts`; a 600 ms turn,
-  the keyframes' first 15%) and is still under reduced motion. Win and late arriving after mount put
+  the keyframes' first 15%) and is still under reduced motion. A win arriving after mount plays
+  the win beat (a ripple, the gift popping in, line 2 counting up to the margin) with
+  `data-arrival="running"` on the root until it ends; reduced motion skips it. With `giftOpening`
+  the gift stays, disabled, with no jiggle or ring. Win and late arriving after mount put
   `words.live` in the polite `goal-live` region; the state at mount says nothing. With `panel` the
   lines are a button (`aria-expanded`, `aria-controls`) that opens it under the goal; without, they
   are plain text and no control. The panel is a header overlay (`headerOverlay`: it and the Menu
@@ -224,12 +277,18 @@ All in `src/lib/game/ui/`; none renders for the open game.
   when current law did not reach the goal; a win after the one that finished the game, the first
   of round 4, reads "Every policy: goal reached …", read from the order of `wins`, so a saved
   state needs nothing new).
-- **`GiftDialog`** (`gift-dialog`, `gift-step`, `gift-accept`): the explainers, a native modal
-  `<dialog>` (the page is inert behind it) over `GiftItem[]` from `giftItems(before, after)`: one
-  per policy of the new round (title, step "1 of 3", the line, and for a zoning policy its fixed
-  bands as rules), or one "Every policy" when the win finished the game, or none when the game was
-  finished before. Accept (focused, the only control; Tab stays on it) shows the next; after the
-  last the dialog closes and calls `onclose`. Escape acts as Accept: the policies are in already.
+- **`RewardDialog`** (`reward-dialog` with `data-phase`: `box`, `deal`, `turn`, `accept`, `land`
+  or `settled`; `reward-cards`, `reward-accept`): the gift as a native modal `<dialog>` (the page
+  is inert behind it) with a transparent surface over a `GiftReveal`; props `reveal`, `wide`,
+  `bottomInset`, `spot`, `landed`, `onsettle` and `onclose`. It runs the beats of "Taking a win" (`choreo.ts`
+  makes each step an animation whose end is a promise; `motion.ts` holds the timings). From md the
+  cards and Accept are centred in the room above the page's dock (`bottomInset`), and in the
+  viewport's centre when there is too little room; the dialog scrolls when its content is taller
+  than the viewport. Accept is focused and the only control; Escape acts as Accept. When the
+  reveal is `settled` it closes and calls `onclose`.
+- **`RewardCard`** (`reward-card` with `data-kind`, `data-face`; `reward-face`, `reward-back`,
+  `reward-shine`, `reward-figure`): one card per new policy, in [ui-parts.md](ui-parts.md), "Reward
+  card". The figure and line come from `rewardCards` and the catalogue, never from the component.
 - **`GamePanel`** (`game-panel`, `game-stage`, `game-sync`, `save-row`, `game-error`): rendered in
   place inside the header Menu's panel (`SiteHeader`, after mount, never for the open game; its root
   carries `data-header-keep-open`, so a press on its buttons leaves the Menu open). The current
@@ -380,6 +439,10 @@ On a `VITE_E2E=1` build (`src/lib/game/e2e.ts`):
   The fixture city is too small for the real goal: the opening's specs use amount 1 (one stroke
   makes room for about 70 homes), the rounds use `FIXTURE_AMOUNT` (below), and a journey that goes
   from one to the other sets the key between them (`setGoalAmount`, before Start).
+- `data-phase` on `reward-dialog` and on `tl-timeline`: the reveal's beat (the timeline's only
+  while a reveal runs, and `settled` after it). `data-arrival` on `goal-headline`: the win beat
+  is running. A spec waits on these, never on time. `takeGift` (below) waits on the dialog at
+  `accept` and the timeline at `settled`.
 - `window.__sfhFzp` (`src/lib/fzp/debug.ts`, fields in [timeline-ui.md](timeline-ui.md)): the
   playhead's `day`, `playing`, the `policy` on show and `heights`, the last height-limit city the
   worker posted (its `sourceIds` name the rules that set a limit).
@@ -398,30 +461,37 @@ takes one of `seedGame`, `seedV2Game` or `newVisitor`.
 `e2e/helpers/sharing.ts`: `gotoEditor(page)` calls `newVisitor` the first time it is called for a
 page and goes to `/`; a spec that seeds its own game and wants `/` calls `gotoHydrated(page, '/')`.
 
-`e2e/helpers/play.ts` plays the game; every wait is a state in the page or in storage:
+`e2e/helpers/play.ts` plays the game; every wait is a state in the page or in storage. The game
+specs run with reduced motion (`test.use({ reducedMotion: 'reduce' })`), where the dialog opens at
+Accept and settles at once; `e2e/gift-reveal.spec.ts` is the one spec in full motion, on both
+projects (below).
 
-| Helper                            | Does                                                                                                                    |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `seedRuns(page, state?, amount?)` | The goal's amount (default 1) and a seeded game (default: in the runs, round 1)                                         |
-| `setGoalAmount(page, amount)`     | Writes the goal's amount now; the part that mounts next reads it                                                        |
-| `savedGame(page)`                 | The current game as storage holds it                                                                                    |
-| `waitSaved(page, ok)`             | Polls `savedGame` every 50 ms until `ok` holds                                                                          |
-| `waitSim(page)`                   | Waits for the simulation tool: `tl-dock` visible                                                                        |
-| `frameMap(page)`                  | The simulation's map, once ready, on the fixture's frame (zoom 18.5, flat), idle                                        |
-| `waitResult(page, state)`         | Waits for `goal-headline`'s `data-state`                                                                                |
-| `playToResult(page)`              | Plays at 3x until the state leaves pending, bounded by the test's timeout; the state                                    |
-| `takeGift(page, by)`              | Presses the gift (`'pointer'`, or `'keys'`: Shift+Tab to it, Enter) and Accept through every explainer; the titles seen |
-| `tabTo`, `tabBackTo`, `tabCount`  | Tab (or Shift+Tab), at most 80 presses, until `target` has focus; `tabCount` says how many                              |
-| `openGamePanel(page)`             | Opens the header Menu, which holds the game panel                                                                       |
-| `policyRow`, `policyRowNamed`     | A policy's row parts by id (a catalogue transit rule's id is its key) or by label                                       |
+| Helper                            | Does                                                                                                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `seedRuns(page, state?, amount?)` | The goal's amount (default 1) and a seeded game (default: in the runs, round 1)                                                                                          |
+| `setGoalAmount(page, amount)`     | Writes the goal's amount now; the part that mounts next reads it                                                                                                         |
+| `savedGame(page)`                 | The current game as storage holds it                                                                                                                                     |
+| `waitSaved(page, ok)`             | Polls `savedGame` every 50 ms until `ok` holds                                                                                                                           |
+| `waitSim(page)`                   | Waits for the simulation tool: `tl-dock` visible                                                                                                                         |
+| `frameMap(page)`                  | The simulation's map, once ready, on the fixture's frame (zoom 18.5, flat), idle                                                                                         |
+| `waitResult(page, state)`         | Waits for `goal-headline`'s `data-state`                                                                                                                                 |
+| `playToResult(page)`              | Plays at 3x until the state leaves pending, bounded by the test's timeout; the state                                                                                     |
+| `takeGift(page, by)`              | Presses the gift (`'pointer'`, or `'keys'`: Shift+Tab to it, Enter), waits for the box at Accept, presses Accept and waits for the timeline to settle; the cards' titles |
+| `toEnd(page)`                     | The ruler's End: the playhead at the window's last month                                                                                                                 |
+| `tabTo`, `tabBackTo`, `tabCount`  | Tab (or Shift+Tab), at most 80 presses, until `target` has focus; `tabCount` says how many                                                                               |
+| `openGamePanel(page)`             | Opens the header Menu, which holds the game panel                                                                                                                        |
+| `policyRow`, `policyRowNamed`     | A policy's row parts by id (a catalogue transit rule's id is its key) or by label                                                                                        |
+
+`ROUND_0_RUNS` is `{ phase: 'runs', round: 0 }`, the state of the first win.
 
 `FIXTURE_AMOUNT` (451), `FIXTURE_ROUTE` (`'switch'`), `FIXTURE_TARGET` (null),
-`FIXTURE_LAW_MONTH` (Jun 2038) and `FIXTURE_RAIL_MONTH` (Jul 2033) are the probe's: on fixture-0
-at 451 homes current law reaches the goal in Jun 2038 and the rail rule alone in Jul 2033, 59
-months earlier ("4 yr 11 mo early"), so switching the rail rule on in round 1 wins. The rail rule is
-the only round 1 policy that wins alone at 450 to 452 homes (re-probed on the money-limited engine);
-451 sits in the middle. Below 450 the SB 423 clock wins too, or no round 1 policy is earlier than
-current law; at 453 to 460 the rail rule is later than current law. A test has 30 s. The
+`FIXTURE_LAW_MONTH` (Nov 2040) and `FIXTURE_RAIL_MONTH` (Mar 2039) are the probe's: on fixture-0
+at 451 homes current law reaches the goal in Nov 2040 and the rail rule alone in Mar 2039, 20
+months earlier ("1 yr 8 mo early"), so switching the rail rule on in round 1 wins. The rail rule is
+the only round 1 policy that wins alone at 446 to 455 homes (probed on fixture-0 with
+its rounds and affordable projects); 451 sits in the middle. Below 446 only the SB 423 clock wins,
+or no round 1 policy is earlier than current law; from 456 current law's month moves to 2043 and
+later, so a play from today is longer. A test has 30 s. The
 probe is a scratch script over `openEngine` (`scripts/lib/engine-runner.ts`) and `catalogueDoc`; run
 it again and update the constants when the engine or the fixture changes the months.
 `monthDay(y, m)` is the first day of a month as a `Day`.
@@ -443,20 +513,25 @@ journey whole plays about 8 s of months on top of the page's work and nears a te
 - **By pointer** (both projects): a new visitor paints to a room goal of 1, reads the opening's
   camera, sets the amount and presses Start, and puts that camera back; the simulation keeps the
   opening's pitch with buildings drawn; Play at 3x to current law's
-  win, the gift, three explainers, three New rows off. Then round 1: Play, the rail rule
+  win, the gift, three reward cards, three New rows off. Then round 1: Play, the rail rule
   switched on (playback stops, the playhead goes to the later of today and its first month,
-  pending), played to the win "4 yr 11 mo early", the gift, round 2's explainers; the rail row
+  pending), played to the win "1 yr 8 mo early", the gift, round 2's reward cards; the rail row
   reads Edit and band 2 set to 1,200 m holds; the account holds the one game, in round 2.
 - **By keyboard only** (desktop): the same loop with Tab, Shift+Tab, Enter, Space and the
   ruler's End: Enter stamps on the map and presses Start, End wins current law, the gift by keys
-  (focus then on the goal); the New pane by Enter (focus stays on New) and closed; the rail rule
+  (focus then on the last New row, here Housing bond's); the New pane by Enter (focus stays on New) and closed; the rail rule
   switched on by Space; 3x by Enter, Space plays to the win; Edit by Enter, 1,200 m typed into
   band 2.
-- **Late**: round 1 with Jan 2035 to beat; played to it: `late`, "3 yr 5 mo late", no gift, the
+- **Late**: round 1 with Jan 2035 to beat; played to it: `late`, "5 yr 10 mo late", no gift, the
   saved state unchanged.
 - **The ending**: round 4 with Jan 2045 to beat; played to the win, the gift "Open the gift: every
-  policy", one explainer "Every policy", the saved game finished; the zoning "+" offers "Transit
-  rule".
+  policy", the one "Every policy" card, the saved game finished, the regional bond among its
+  money policies (preset `regional-bond`); the zoning "+" offers "Transit rule".
+- **The reveal in full motion** (`e2e/gift-reveal.spec.ts`, both projects): round 0 won at the ruler's
+  End, the gift pressed once `data-arrival` is gone, the box at Accept, Accept, the timeline
+  `settled`, the dialog gone, each kind "1 new" and focus on the last New (below md, on Zoning's
+  toggle); and a press during the deal skips to Accept (the first card reads "7 stories") and a
+  press during the landing settles with no row left withheld.
 - **A saved version 2 game** (`seedV2Game`, its own transit rule at 3,219 m and 12 stories, a
   plan): it opens on the simulation in round 2 with its plan kept, the rule in the document as
   stored and on, the worker's height limits naming it with contours at its 12 stories, and its
@@ -527,38 +602,58 @@ check and the effect audit, and must exit 0 ([pipeline.md](pipeline.md)). Its te
 synthetic numbers and the fixture dataset at an amount of 1; no test holds a figure measured on the
 production dataset.
 
-Result on `2026-11-28-ecffeb9a` (goal 82,069 homes; cars on), both exit 0. Every policy reaches
-the goal in January 2045 on `controller-low` (the default outlook) and in September 2051 on
-`today-holds`; current law in August 2051 and March 2065. Each cell is the goal month, the months
-earlier than what it is compared with (current law alone; the rounds before in its round) and the
-homes by October 2066 against it:
+Result on `2026-12-04-fd00b53d`, exit 0:
 
-| Policy                        | Alone, `controller-low`       | In its round, `controller-low` | Alone, `today-holds`         | In its round, `today-holds`  |
-| ----------------------------- | ----------------------------- | ------------------------------ | ---------------------------- | ---------------------------- |
-| Taller near BART and Caltrain | Feb 2051, 6 earlier, +3,681   | Feb 2051, 6 earlier, +3,681    | Jun 2062, 33 earlier, +1,487 | Jun 2062, 33 earlier, +1,487 |
-| SB 423 clock                  | Apr 2051, 4 earlier, +837     | Apr 2051, 4 earlier, +837      | Dec 2064, 3 earlier, +295    | Dec 2064, 3 earlier, +295    |
-| Housing bond                  | Apr 2051, 4 earlier, +211     | Apr 2051, 4 earlier, +211      | Sep 2063, 18 earlier, +1,023 | Sep 2063, 18 earlier, +1,023 |
-| Taller near Muni Metro        | Oct 2050, 10 earlier, +10,587 | May 2049, 11 earlier, +8,641   | Mar 2061, 48 earlier, +2,640 | Jul 2058, 34 earlier, +1,957 |
-| Benchmark permits             | Oct 2050, 10 earlier, +6,294  | Aug 2049, 8 earlier, +5,988    | Jun 2063, 21 earlier, +580   | Jan 2061, 4 earlier, +232    |
-| General revenue               | Nov 2050, 9 earlier, +3,445   | Feb 2049, 14 earlier, +1,837   | Jan 2062, 38 earlier, +2,657 | Feb 2057, 51 earlier, +2,678 |
-| Taller near bus               | Apr 2049, 28 earlier, +12,713 | Jun 2046, 14 earlier, +5,663   | Nov 2059, 64 earlier, +3,381 | Feb 2055, 13 earlier, +2,732 |
-| Revolving fund                | Aug 2051, no change, −11      | Aug 2047, no change, −5        | Mar 2065, no change, +4      | Mar 2056, no change, +0      |
-| Federal support               | Dec 2050, 8 earlier, +722     | May 2047, 3 earlier, +445      | Jun 2063, 21 earlier, +1,280 | May 2055, 10 earlier, +1,987 |
-| No discretionary review       | Feb 2051, 6 earlier, +2,158   | Jan 2045, 19 earlier, +5,866   | Mar 2063, 24 earlier, +1,268 | Nov 2051, 30 earlier, +2,608 |
-| Public bank                   | Aug 2051, no change, +2       | Aug 2046, no change, +0        | Mar 2065, no change, +0      | May 2054, no change, −718    |
-| Second state housing bond     | Feb 2051, 6 earlier, +235     | Jun 2046, 2 earlier, +579      | Aug 2064, 7 earlier, +696    | Mar 2054, 2 earlier, +1,038  |
+```
+Dataset 2026-12-04-fd00b53d, outlook controller-low
+Goal: 82,069 homes
+Every policy: reached May 2044
+Current law: reached Feb 2051
+Alone, against current law:
+  Taller near BART and Caltrain: May 2050, 9 months earlier, +4,981 homes by Nov 2066
+  SB 423 clock: Nov 2050, 3 months earlier, +145 homes by Nov 2066
+  Housing bond: Jan 2051, 1 month earlier, +317 homes by Nov 2066
+  Taller near Muni Metro: Jan 2050, 13 months earlier, +10,731 homes by Nov 2066
+  Benchmark permits: Aug 2050, 6 months earlier, +5,294 homes by Nov 2066
+  General revenue: Mar 2050, 11 months earlier, +3,199 homes by Nov 2066
+  Taller near bus: Nov 2048, 27 months earlier, +12,099 homes by Nov 2066
+  Regional housing bond: May 2050, 9 months earlier, +2,240 homes by Nov 2066
+  Federal support: Feb 2051, no change, -86 homes by Nov 2066
+  No discretionary review: Sep 2050, 5 months earlier, +2,176 homes by Nov 2066
+  Public bank: Feb 2051, no change, +85 homes by Nov 2066
+  Second state housing bond: Feb 2051, no change, +87 homes by Nov 2066
+In its round, against the rounds before:
+  Taller near BART and Caltrain: May 2050, 9 months earlier, +4,981 homes by Nov 2066
+  SB 423 clock: Nov 2050, 3 months earlier, +145 homes by Nov 2066
+  Housing bond: Jan 2051, 1 month earlier, +317 homes by Nov 2066
+  Taller near Muni Metro: Oct 2048, 10 months earlier, +7,005 homes by Nov 2066
+  Benchmark permits: Jun 2049, 2 months earlier, +4,909 homes by Nov 2066
+  General revenue: Aug 2048, 12 months earlier, +2,968 homes by Nov 2066
+  Taller near bus: May 2046, 7 months earlier, +6,092 homes by Nov 2066
+  Regional housing bond: May 2046, 7 months earlier, +2,149 homes by Nov 2066
+  Federal support: Dec 2046, no change, -119 homes by Nov 2066
+  No discretionary review: May 2044, 16 months earlier, +6,893 homes by Nov 2066
+  Public bank: Sep 2045, no change, +347 homes by Nov 2066
+  Second state housing bond: Sep 2045, no change, -248 homes by Nov 2066
+Rounds, all on:
+  1: Aug 2049, 18 months earlier, 126,367 homes by Nov 2066
+  2: Dec 2046, 32 months earlier, 143,088 homes by Nov 2066
+  3: Sep 2045, 15 months earlier, 150,206 homes by Nov 2066
+  4: May 2044, 16 months earlier, 157,097 homes by Nov 2066
+To judge:
+  Federal support alone: 86 fewer homes
+  Federal support in its round: 119 fewer homes
+  Second state housing bond in its round: 248 fewer homes
+Filled in <s> s (cars on)
+```
 
-| Rounds, all on | `controller-low`                           | `today-holds`                              |
-| -------------- | ------------------------------------------ | ------------------------------------------ |
-| 1              | Apr 2050, 16 months earlier, 121,483 homes | May 2061, 46 months earlier, 87,780 homes  |
-| 2              | Aug 2047, 32 months earlier, 138,396 homes | Mar 2056, 62 months earlier, 92,501 homes  |
-| 3              | Aug 2046, 12 months earlier, 145,499 homes | May 2054, 22 months earlier, 96,785 homes  |
-| 4              | Jan 2045, 19 months earlier, 151,944 homes | Sep 2051, 32 months earlier, 100,981 homes |
+On `2026-12-04-fd00b53d` the host case fills the window in 8.5 s, `main`'s 3.4 s (ensemble-runner.md, Speed on 2026-12-04-fd00b53d).
 
-To judge: the revolving fund, 11 fewer homes alone and 5 in its round (`controller-low`); the public
-bank in its round, 718 fewer (`today-holds`). Both are stated limits of the model
-([policy-effects.md](policy-effects.md)). Goal months are sensitive to the line's order at the
-grain of single projects; that page gives this dataset's two cases.
+The rounds' money policies are Housing bond (round 1), General revenue (round 2), the Regional housing bond
+and Federal support (round 3), and Public bank and the Second state housing bond (round 4); each
+runs under the money system and its rounds ([finance-engine.md](finance-engine.md)). Goal months are
+sensitive to the City's order at the grain of single projects; the effect audit's report names the
+cases ([policy-effects.md](policy-effects.md)).
 
 ## Words
 

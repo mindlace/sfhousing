@@ -91,6 +91,7 @@ export function handFinance(over: Partial<FinanceFrame> = {}): FinanceFrame {
     rounds: [],
     scale: new Float64Array(POOLS.length).fill(1),
     closing: [4],
+    payer: new Int32Array(POOLS.length).fill(-1),
     ...over
   };
 }
