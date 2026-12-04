@@ -2131,6 +2131,19 @@ export function deriveProjects(
     if (k !== undefined) t3[k] = { a: t3[k].a, p: projects[i] };
   }
 
+  // Ruling closing-18: a site's remaining phases' demolitions beside the existing homes on its lots.
+  // The existing homes are the value written to the projects file, after the shared-parcel pass.
+  for (const { a, p } of t3) {
+    const caseNo = a.proj.pipelineRows[0]?.caseNo ?? null;
+    const demolished = (p.phases ?? []).filter((ph) => ph.demolishes !== undefined);
+    if (caseNo === null || demolished.length === 0) continue;
+    const n = demolished.reduce((x, ph) => x + (ph.demolishes ?? 0), 0);
+    counts[`multiphase.demolishes.${caseNo}`] = n;
+    warnings.push(
+      `${caseNo}: its remaining phases demolish ${n} homes; its lots hold ${p.existingUnits} existing homes`
+    );
+  }
+
   // V21 coverage: pipeline rows of population projects, rows of projects that ended excluded. A
   // master covers its rows with R before netting, even when netted out of flight (the netted units
   // are in flight as other projects). Ruling V1: a row DQ-2 dropped has no project and leaves V21
