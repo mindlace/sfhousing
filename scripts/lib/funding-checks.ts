@@ -10,6 +10,7 @@ import {
   BACKING_CITY,
   BACKING_OWN,
   ORIGIN_PIPELINE,
+  ORIGIN_SIM,
   type World
 } from '../../src/lib/sim/world/types';
 import { MONTH_DAYS, type Day } from '../../src/lib/timelapse/time';
@@ -59,7 +60,8 @@ export const FUNDING_LINE = {
   awardLongest: 'funding: days from award to construction, longest',
   awardMedian: 'funding: days from award to construction, median',
   /** `${roundDollars}, ${pool}, ${year}`. */
-  roundDollars: 'funding: committed dollars'
+  roundDollars: 'funding: committed dollars',
+  siteHomes: "funding: homes of the City's sites, median"
 } as const;
 
 /** Linear-interpolation quantile (type 7) of `xs`, `q` in [0, 1]; null for no values. */
@@ -335,5 +337,28 @@ export function fundingCheckLines(run: WorldRun, cal: Calibration): CheckLine[] 
       );
     }
   }
+
+  // The homes of the sites the City's calls started in the window, beside the median of the
+  // calibration's `call.homes`, the sizes a call's sites take.
+  const siteHomes: number[] = [];
+  for (const [row, start] of started)
+    if (
+      p.origin[row] === ORIGIN_SIM &&
+      p.backing[row] === BACKING_CITY &&
+      p.kind[row] === KIND_AFFORDABLE &&
+      inWindow(start)
+    )
+      siteHomes.push(p.units[row]);
+  const callHomes = cal.affordable?.call.homes ?? [];
+  lines.push(
+    report(
+      FUNDING_LINE.siteHomes,
+      quantile(siteHomes, 0.5),
+      siteHomes.length,
+      moneyRecord && callHomes.length > 0
+        ? { target: quantile(callHomes, 0.5)!, n: callHomes.length }
+        : null
+    )
+  );
   return lines;
 }
