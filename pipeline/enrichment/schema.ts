@@ -38,6 +38,8 @@ export interface MultiphasePhase {
    * because those blocks share a lot with its market blocks (D1); counted by site in the report.
    */
   affordableBlockHomes?: number;
+  /** the existing homes the site's plan has this phase demolish, a whole number of at least 0 */
+  demolishes?: number;
   facts: {
     units: Fact;
     blklots: Fact;
@@ -46,6 +48,7 @@ export interface MultiphasePhase {
     maxStories?: Fact;
     affordable?: Fact;
     affordableBlockHomes?: Fact;
+    demolishes?: Fact;
   };
 }
 
@@ -141,6 +144,7 @@ const phase = z
     maxStories: stories.optional(),
     affordable: z.literal(true).optional(),
     affordableBlockHomes: z.number().int().min(1).optional(),
+    demolishes: z.number().int().min(0).optional(),
     facts: z.strictObject({
       units: fact,
       blklots: fact,
@@ -148,11 +152,17 @@ const phase = z
       stories: fact.optional(),
       maxStories: fact.optional(),
       affordable: fact.optional(),
-      affordableBlockHomes: fact.optional()
+      affordableBlockHomes: fact.optional(),
+      demolishes: fact.optional()
     })
   })
   .superRefine((p, ctx) => {
-    factsFor(p, p.facts, ['stories', 'maxStories', 'affordable', 'affordableBlockHomes'], ctx);
+    factsFor(
+      p,
+      p.facts,
+      ['stories', 'maxStories', 'affordable', 'affordableBlockHomes', 'demolishes'],
+      ctx
+    );
     if (p.affordable === true && p.affordableBlockHomes !== undefined) {
       ctx.addIssue({
         code: 'custom',

@@ -971,8 +971,14 @@
               "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6311023','6311024')",
               "retrieved": "2026-11-30",
               "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. The curator places Block 8B in 6311023 and Block 8A in 6311024. Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "demolishes": {
+              "url": "https://media.api.sf.gov/documents/Approved_-_Sunnydale_Phase_3_Infra_Gap_Loan_Evaluation_-_LC_4-19-2024.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "DA Exhibit C (PDF p. 116, C-4): Phase 1B and 3C \"Demolition of 134 existing units\", Phase 1C \"Demolition of 24 existing units\". Done: Sunnydale Phase 3 Infrastructure Gap Loan Evaluation (LC 2024-04-19), p. 2: \"Phase 3 completed the demolition and abatement of 14 public housing buildings with 141 units in February 2024\"; housing production (DataSF xdht-4php, as locked 2026-11-30, upstream 2026-11-27), demolition rows (form 6) record 120 homes on 6310006, 6311015, 6313001, 6314001 and 6315001, completed 2024-05-30. So 0."
             }
-          }
+          },
+          "demolishes": 0
         },
         {
           "name": "Phase 1A-2, market-rate Block 5",
@@ -990,8 +996,14 @@
               "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6312011')",
               "retrieved": "2026-11-30",
               "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. Block 5. Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "demolishes": {
+              "url": "https://data.sf.gov/resource/xdht-4php.json?form_no=6&blocklot=6312001",
+              "retrieved": "2026-11-30",
+              "locator": "DA Exhibit C (PDF p. 115, C-3), Phase 1A-2: \"Demolition of 56 existing units and surrounding infrastructure\". Done: housing production (DataSF xdht-4php, as locked 2026-11-30, upstream 2026-11-27), demolition rows (form 6) on 6312001, 16 permits, -124 homes, completed 2019-06-17 to 2019-06-21 (Phases 1A-1 and 1A-2, 52 + 56 = 108 in the plan); the 2024 infrastructure evaluation (p. 6) has Phase 1A1-1A2 infrastructure accepted by the City in August 2022. So 0."
             }
-          }
+          },
+          "demolishes": 0
         },
         {
           "name": "Phase 2A (affordable Blocks 10 and 15; market-rate Blocks 14 and 16)",
@@ -1014,9 +1026,15 @@
               "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
               "retrieved": "2026-11-30",
               "locator": "Sunnydale DSG (rev. 2023-09-14) Figure 3.6 (doc p. 40, PDF p. 42): Block 10 79 + Block 15 54 = 133; Blocks 10 and 15 are the affordable blocks per DA Exhibit C (PDF p. 116, C-4). The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            },
+            "demolishes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Development_Agreement.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "DA Exhibit C (PDF p. 116, C-4), Phase 2A: \"Demolition of 148 existing units and surrounding infrastructure\". Tier 1, the plan's count. That these homes still stand is an inference, tier 2: the phase has not begun; the latest records held show the 2024 demolitions of DA Phases 1B, 1C and 3C (housing production (DataSF xdht-4php, as locked 2026-11-30, upstream 2026-11-27), demolition rows (form 6), completed 2024-05-30 on 6310006, 6311015, 6313001, 6314001, 6315001) and none since, and the 2024 infrastructure evaluation (p. 20) has Phase 2C \"projected in 2030\"."
             }
           },
-          "affordableBlockHomes": 133
+          "affordableBlockHomes": 133,
+          "demolishes": 148
         },
         {
           "name": "Phase 2B (affordable Block 11; market-rate Blocks 17 and 18)",
@@ -1039,9 +1057,15 @@
               "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
               "retrieved": "2026-11-30",
               "locator": "Sunnydale DSG (rev. 2023-09-14) Figure 3.6 (doc p. 40, PDF p. 42): Block 11 79; Block 11 is the affordable block per DA Exhibit C (PDF p. 116, C-4). The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            },
+            "demolishes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Development_Agreement.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "DA Exhibit C (PDF p. 116, C-4), Phase 2B: \"Demolition of 92 existing units and surrounding infrastructure\". Tier 1, the plan's count. That these homes still stand is an inference, tier 2: the phase has not begun; the latest records held show the 2024 demolitions of DA Phases 1B, 1C and 3C (housing production (DataSF xdht-4php, as locked 2026-11-30, upstream 2026-11-27), demolition rows (form 6), completed 2024-05-30 on 6310006, 6311015, 6313001, 6314001, 6315001) and none since, and the 2024 infrastructure evaluation (p. 20) has Phase 2C \"projected in 2030\"."
             }
           },
-          "affordableBlockHomes": 79
+          "affordableBlockHomes": 79,
+          "demolishes": 92
         },
         {
           "name": "Phase 2C (affordable Block 19; market-rate Blocks 12, 13 and 20)",
@@ -1064,9 +1088,15 @@
               "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
               "retrieved": "2026-11-30",
               "locator": "Sunnydale DSG (rev. 2023-09-14) Figure 3.6 (doc p. 40, PDF p. 42): Block 19 66; Block 19 is the affordable block per DA Exhibit C (PDF p. 116, C-4). The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            },
+            "demolishes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Development_Agreement.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "DA Exhibit C (PDF p. 116, C-4), Phase 2C: \"Demolition of 101 existing units and surrounding infrastructure\". Tier 1, the plan's count. That these homes still stand is an inference, tier 2: the phase has not begun; the latest records held show the 2024 demolitions of DA Phases 1B, 1C and 3C (housing production (DataSF xdht-4php, as locked 2026-11-30, upstream 2026-11-27), demolition rows (form 6), completed 2024-05-30 on 6310006, 6311015, 6313001, 6314001, 6315001) and none since, and the 2024 infrastructure evaluation (p. 20) has Phase 2C \"projected in 2030\"."
             }
           },
-          "affordableBlockHomes": 66
+          "affordableBlockHomes": 66,
+          "demolishes": 101
         },
         {
           "name": "Phase 3A (affordable Block 24; market-rate Blocks 22A, 22B, 23, 32 and 33)",
@@ -1089,9 +1119,15 @@
               "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
               "retrieved": "2026-11-30",
               "locator": "Sunnydale DSG (rev. 2023-09-14) Figure 3.6 (doc p. 40, PDF p. 42): Block 24 72; Block 24 is the affordable block per DA Exhibit C (PDF p. 116, C-4). The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            },
+            "demolishes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Development_Agreement.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "DA Exhibit C (PDF p. 116, C-4), Phase 3A: \"Demolition of 44 existing units and surrounding infrastructure\". Tier 1, the plan's count. That these homes still stand is an inference, tier 2: the phase has not begun; the latest records held show the 2024 demolitions of DA Phases 1B, 1C and 3C (housing production (DataSF xdht-4php, as locked 2026-11-30, upstream 2026-11-27), demolition rows (form 6), completed 2024-05-30 on 6310006, 6311015, 6313001, 6314001, 6315001) and none since, and the 2024 infrastructure evaluation (p. 20) has Phase 2C \"projected in 2030\"."
             }
           },
-          "affordableBlockHomes": 72
+          "affordableBlockHomes": 72,
+          "demolishes": 44
         },
         {
           "name": "Phase 3B (affordable Blocks 34 and 35; market-rate Blocks 26, 27, 28, 29, 31 and 36)",
@@ -1114,9 +1150,15 @@
               "url": "https://sfplanning.s3.amazonaws.com/default/files/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Design_Controls_Guidelines.pdf",
               "retrieved": "2026-11-30",
               "locator": "Sunnydale DSG (rev. 2023-09-14) Figure 3.6 (doc p. 40, PDF p. 42): Block 34 40 + Block 35 37 = 77; Blocks 34 and 35 are the affordable blocks per DA Exhibit C (PDF pp. 116-117, C-4 to C-5). The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            },
+            "demolishes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Development_Agreement.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "DA Exhibit C (PDF p. 116, C-4), Phase 3B: \"Demolition of 44 existing units and surrounding infrastructure\". Tier 1, the plan's count. That these homes still stand is an inference, tier 2: the phase has not begun; the latest records held show the 2024 demolitions of DA Phases 1B, 1C and 3C (housing production (DataSF xdht-4php, as locked 2026-11-30, upstream 2026-11-27), demolition rows (form 6), completed 2024-05-30 on 6310006, 6311015, 6313001, 6314001, 6315001) and none since, and the 2024 infrastructure evaluation (p. 20) has Phase 2C \"projected in 2030\"."
             }
           },
-          "affordableBlockHomes": 77
+          "affordableBlockHomes": 77,
+          "demolishes": 44
         },
         {
           "name": "Phase 3C (market-rate Block 21)",
@@ -1134,8 +1176,14 @@
               "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('6315001')",
               "retrieved": "2026-11-30",
               "locator": "Tier 2, an inference: the curator's mapping from Sunnydale DA Exhibit J Plan 1 (PDF p. 187, J-9), which prints blocks and no assessor lots, and DA Exhibit A (PDF p. 109, the site as Lot 001 of Blocks 6310-6315), onto acdm-wktn parcel geometry. Block 21. Method: Plan 1 georeferenced onto acdm-wktn parcel geometry by an affine fit to the built A Street and Center Street (now Malosi St and Harmonia St), each block centre then located in the current parcel it falls in; the DA site is Lot 001 of Blocks 6310-6315 (Exhibit A, PDF p. 109), since split by final maps into the 6310, 6311, 6312 and 6313-6315 lots named here. The check: Blocks 1, 2 and 9 fall in 6310003, 6310009 and 6310008, whose areas (63,595, 32,005, 52,339 sf) match the plan's Block 1 (64,005.5 sf, DSG Figure 3.6) and the 2024 infrastructure evaluation's Block 2 (32,270 sf) and Block 9 (52,278 sf, p. 12). The westernmost blocks (21, 30, 31, 36) fell past the DA lots; they are given the DA lot they adjoin (the model's own rule, tier 2). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "demolishes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Sunnydale/HOPE-SF_Sunnydale_Development_Agreement.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "DA Exhibit C (PDF p. 117, C-5), Phase 3C: \"Existing units demolished with Phase 1B work above\"; Phase 1B and 3C (PDF p. 116, C-4): \"Demolition of 134 existing units at the 1B development area and at Phase 3C at the west end of the site\", done in February 2024 (2024 infrastructure evaluation, p. 2). So 0."
             }
-          }
+          },
+          "demolishes": 0
         }
       ]
     },
@@ -1182,8 +1230,14 @@
               "url": "https://data.sf.gov/resource/acdm-wktn.json?$select=blklot,active,mapblklot&$where=blklot%20in('4285B003')",
               "retrieved": "2026-11-30",
               "locator": "Tier 2, an inference: the curator's mapping from Potrero DA Exhibit J Plan 1 (Parcel Map, PDF p. 166, J-10), which prints blocks and no assessor lots, and DA Exhibit A (PDF pp. 108-118), onto acdm-wktn parcel geometry. Block A. Method: Plan 1 read against acdm-wktn parcel geometry and the street grid (Wisconsin, Arkansas, Connecticut, Missouri, Texas; 23rd, 25th, 26th). The DA site is Lot 001 of Blocks 4220A, 4222A, 4223 and 4285B and Lots 004 and 004A of Block 4167 (Exhibit A, PDF pp. 108-118); 4285B001 is now 4285B003 (Block A), 4285B005 (Arkansas St) and 4285B004 (Block B). The Terrace's three fan-shaped superblocks underlie the new grid: 4222A001 the north-west and centre (J, K, L, D, E), 4223001 the east triangle (M, H) and 4220A001 the south-west (F, G, C). Each phase lies on a lot shared with other phases, so the build merges later phases into the first that takes the lot."
+            },
+            "demolishes": {
+              "url": "https://data.sf.gov/resource/xdht-4php.json?form_no=6&blocklot=4285B001",
+              "retrieved": "2026-11-30",
+              "locator": "DA Exhibit C (PDF p. 123, C-3), Phase 2: \"Demolition of 91 existing residential units and surrounding infrastructure\". Done: housing production (DataSF xdht-4php, as locked 2026-11-30, upstream 2026-11-27), demolition rows (form 6) on 4285B001 (now 4285B003-005), eight permits 201910235298 to 201910235309, -92 homes, completed 2020-11-24, before Block B was built (157 homes, 2025-06-25). So 0."
             }
-          }
+          },
+          "demolishes": 0
         },
         {
           "name": "Phase 3 (affordable Blocks Q and R; market-rate Blocks N, O and P)",
@@ -1206,9 +1260,15 @@
               "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
               "retrieved": "2026-11-30",
               "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: Q 55 + R 40 = 95 (Table 5, PDF p. 13); Q and R are the affordable blocks per DA Exhibit C (PDF p. 123, C-3): \"Construction of Blocks Q & R, approximately 95 units of Affordable Housing\". That Q and R stand with N, O and P on the Annex lot 4167004 is the curator's inference, tier 2: no document places Q, and Exhibit J Plan 1 (PDF p. 166) places R at the Annex's north tip; it rests on DA Exhibit A (PDF pp. 108-118), whose Annex is \"Lot 004 and Lot 004A; Block 4167\", and on the Annex's blocks lying within lot 4167004 by the curator's mapping. So the phase is not split. The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            },
+            "demolishes": {
+              "url": "https://data.sf.gov/resource/xdht-4php.json?form_no=6&blocklot=4167004",
+              "retrieved": "2026-11-30",
+              "locator": "DA Exhibit C (PDF p. 123, C-3), Phase 3: \"Demolition of 133 existing residential units and surrounding infrastructure\". Done: housing production (DataSF xdht-4php, as locked 2026-11-30, upstream 2026-11-27), demolition rows (form 6) on 4167004 (the Annex), 19 permits 202603097186 and 202604038863 to 202604038917, -122 homes, completed 2026-08-25 to 2026-09-01. The record's 122 is 11 short of the plan's 133; the curator takes the phase's demolition as done (tier 2). So 0."
             }
           },
-          "affordableBlockHomes": 95
+          "affordableBlockHomes": 95,
+          "demolishes": 0
         },
         {
           "name": "Phase 4, affordable Block J1",
@@ -1231,9 +1291,15 @@
               "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Development_Agreement.pdf",
               "retrieved": "2026-11-28",
               "locator": "Potrero HOPE SF DA (2017), Exhibit D Affordable Housing Plan, 2.a.iv (PDF p. 126, D-2): \"Phase IV: 100% affordable\"; Exhibit C (PDF p. 124, C-4): Phase 4 \"Construction of Block J1, approximately 65 of Affordable Housing\""
+            },
+            "demolishes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Development_Agreement.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "DA Exhibit C (PDF p. 124, C-4), Phase 4: \"Demolition of 45 existing residential units and surrounding infrastructure\". Tier 1, the plan's count. That these homes still stand is an inference, tier 2: the phase has not begun, and the latest records held show no demolition on its lots (4222A001, 4220A001, 4223001): housing production (DataSF xdht-4php, as locked 2026-11-30, upstream 2026-11-27), demolition rows (form 6)."
             }
           },
-          "affordable": true
+          "affordable": true,
+          "demolishes": 45
         },
         {
           "name": "Phase 5A (affordable Blocks J2 and M; market-rate Blocks K and L)",
@@ -1256,9 +1322,15 @@
               "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
               "retrieved": "2026-11-30",
               "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: J2 40 + M 120 = 160 (Table 5, PDF p. 14); J2 and M are the affordable blocks per DA Exhibit C (PDF p. 124, C-4): \"Construction of Blocks J2 and M, approximately 185 units of Affordable Housing\"; Exhibit C's 185 and Table 5's 160 differ, and 160 is used: Table 5 is the later block-by-block count, in the approved Phase 2 application. No document says which governs; it is the curator's choice, tier 2. The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            },
+            "demolishes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Development_Agreement.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "DA Exhibit C (PDF p. 124, C-4), Phase 5: \"Demolition of 329 existing residential units and surrounding infrastructure\", listed before \"Construction of Blocks in sub-phases\"; the count falls on the first sub-phase, 5A (D1). Tier 1, the plan's count. That these homes still stand is an inference, tier 2: the phase has not begun, and the latest records held show no demolition on its lots (4222A001, 4220A001, 4223001): housing production (DataSF xdht-4php, as locked 2026-11-30, upstream 2026-11-27), demolition rows (form 6)."
             }
           },
-          "affordableBlockHomes": 160
+          "affordableBlockHomes": 160,
+          "demolishes": 329
         },
         {
           "name": "Phase 5B (affordable Blocks C and G; market-rate Block F)",
@@ -1281,9 +1353,15 @@
               "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
               "retrieved": "2026-11-30",
               "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: C 100 + G 60 = 160 (Table 5, PDF p. 14); C and G are the affordable blocks per DA Exhibit C (PDF p. 124, C-4): \"Construction of Blocks C and G, approximately 160 units of Affordable Housing\". The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            },
+            "demolishes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Development_Agreement.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "DA Exhibit C (PDF p. 124, C-4): Phase 5's demolition of 329 is listed before its sub-phases and is carried on 5A (D1); this sub-phase is given no demolition of its own. So 0."
             }
           },
-          "affordableBlockHomes": 160
+          "affordableBlockHomes": 160,
+          "demolishes": 0
         },
         {
           "name": "Phase 5C (affordable Blocks D and H; market-rate Block E)",
@@ -1306,9 +1384,15 @@
               "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Phase2_Approval_20171013.pdf",
               "retrieved": "2026-11-30",
               "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: D 100 + H 60 = 160 (Table 5, PDF p. 14); D and H are the affordable blocks per DA Exhibit C (PDF p. 124, C-4): \"Construction of Blocks D and H, approximately 160 units of Affordable Housing\". The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
+            },
+            "demolishes": {
+              "url": "https://default.sfplanning.org/devagreements/HOPE-SF/Potrero/HOPE-SF_Potrero_Development_Agreement.pdf",
+              "retrieved": "2026-11-28",
+              "locator": "DA Exhibit C (PDF p. 124, C-4): Phase 5's demolition of 329 is listed before its sub-phases and is carried on 5A (D1); this sub-phase is given no demolition of its own. So 0."
             }
           },
-          "affordableBlockHomes": 160
+          "affordableBlockHomes": 160,
+          "demolishes": 0
         }
       ]
     },
