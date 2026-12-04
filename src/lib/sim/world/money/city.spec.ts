@@ -329,6 +329,36 @@ describe('settleGaps', () => {
     ]);
   });
 
+  it('lowers the held gap at the bond award by a State housing award won after the commitment', () => {
+    const w = committed();
+    const p = w.world.projects;
+    const h0 = p.held[w.row];
+    expect([p.fin[w.row], h0]).toEqual([FIN_COMMITTED, 25_845_750]);
+    const dayB = RDAY - 20;
+    const dayC = RDAY;
+    const state = priceRow(w.ctx, w.row, [FED, AHSC, CITY_GR, CITY_BOND]).parts[1];
+    expect(state.programme).toBe(AHSC); // guard
+    bookRound(w.ctx, w.row, dayB, state);
+    expect(p.held[w.row]).toBe(h0); // nothing settles at a State award
+    expect(w.ledger.filter((e) => e.kind === 'release')).toEqual([]);
+    const closing = priceRow(w.ctx, w.row, [FED, AHSC, CITY_GR, CITY_BOND]).parts[0];
+    bookRound(w.ctx, w.row, dayC, closing);
+    p.awarded[w.row] = dayC;
+    p.fin[w.row] = FIN_AWARDED;
+    const from = w.ledger.length;
+    settleGaps(w.ctx);
+    const released = w.ledger.slice(from).filter((e) => e.kind === 'release');
+    expect(released.length).toBeGreaterThan(0);
+    expect(released.every((e) => e.day === dayC)).toBe(true);
+    expect(state.granted).toBe(10_338_300); // guard
+    expect(p.held[w.row]).toBe(15_507_450);
+    expect(released.map((e) => [e.pool, e.dollars])).toEqual([
+      ['city-general', 5_169_150],
+      ['city-bond', 5_169_150]
+    ]);
+    expect(sum(released)).toBe(h0 - p.held[w.row]);
+  });
+
   it('keeps the commitment of a row whose price rose', () => {
     const early = cityWorld(fin(), { base: STEPPED });
     const row = applicant(early.world);
