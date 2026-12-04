@@ -95,9 +95,8 @@ export function datasetFetch(dir: string): {
     } catch {
       return undefined;
     }
-    return /\.(json|geojson)$/.test(url)
-      ? JSON.parse(bytes.toString('utf8'))
-      : new Uint8Array(bytes);
+    if (!/\.(json|geojson)$/.test(url)) return new Uint8Array(bytes);
+    return JSON.parse(bytes.toString('utf8')) as unknown;
   });
   return { manifest, fetch: f.fetch, fetchBytes: f.fetchBytes };
 }

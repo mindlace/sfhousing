@@ -1,7 +1,8 @@
 <!--
-  What "+" offers on a kind (rule 12): one button per `addChoices` entry, in its order. A pick is
-  handed to the Inspector, which adds it at the playhead's month (or, for "Your own pool", opens
-  the pool draft). Nothing is added here.
+  What "+" offers on a kind (rule 12): one button per `addChoices` entry, in its order, the
+  renewals (group 'renew') after the others under the heading RENEW_GROUP, which is absent when
+  there are none. A pick is handed to the Inspector, which adds it at the playhead's month (or,
+  for "Your own source", opens the source draft). Nothing is added here.
 -->
 <script lang="ts" module>
   import { formatShortMonthYear } from '$lib/fzp/format';
@@ -19,9 +20,9 @@
 
 <script lang="ts">
   import { OPEN_LIMITS, type Limits } from '$lib/game/limits';
-  import { fundingPresets } from '$lib/sim-page/funding-presets';
+  import { menuPresets } from '$lib/sim-page/funding-presets';
   import type { Calibration } from '$lib/timelapse/types';
-  import { addChoices, type AddOffer } from './add';
+  import { addChoices, RENEW_GROUP, type AddOffer } from './add';
   import type { PolicyKind, SimPolicy4 } from './policy4';
   import { KIND_LABEL } from './rows';
 
@@ -37,16 +38,21 @@
 
   let { kind, calibration, doc, onpick, limits = OPEN_LIMITS }: Props = $props();
 
-  const choices = $derived(addChoices(kind, calibration, doc, limits));
   const uid = $props.id();
-  const lines = $derived(
-    choices.map((c) => {
-      if (c.choice.kind !== 'money' || c.choice.what !== 'preset') return null;
-      const id = c.choice.preset;
-      const p = fundingPresets(calibration).find((x) => x.id === id);
-      return p === undefined ? null : earliestLine(p, calibration.asOf);
-    })
-  );
+  const entries = $derived.by(() => {
+    const presets = menuPresets(calibration);
+    return addChoices(kind, calibration, doc, limits).map((c, i) => {
+      let line: string | null = null;
+      if (c.choice.kind === 'money' && c.choice.what === 'preset') {
+        const id = c.choice.preset;
+        const p = presets.find((x) => x.id === id);
+        line = p === undefined ? null : earliestLine(p, calibration.asOf);
+      }
+      return { ...c, line, key: `${uid}-${i}` };
+    });
+  });
+  const main = $derived(entries.filter((c) => c.group === undefined));
+  const renew = $derived(entries.filter((c) => c.group === 'renew'));
   const link =
     'min-h-6 min-w-6 rounded-md px-1 text-left font-semibold underline hover:bg-surface-raised dark:hover:bg-surface-dark-raised';
 </script>
@@ -57,21 +63,27 @@
   aria-label="Add to {KIND_LABEL[kind]}"
   class="flex flex-col gap-1 text-sm"
 >
+  {@render list(main)}
+  {#if renew.length > 0}
+    <h4 class="mt-1 font-semibold">{RENEW_GROUP}</h4>
+    {@render list(renew)}
+  {/if}
+</div>
+
+{#snippet list(items: typeof entries)}
   <ul class="flex flex-col items-start gap-1">
-    {#each choices as c, i (i)}
+    {#each items as c (c.key)}
       <li>
         <button
           type="button"
           class={link}
-          aria-describedby={lines[i] === null ? undefined : `${uid}-${i}`}
+          aria-describedby={c.line === null ? undefined : c.key}
           onclick={() => onpick(c.choice, c.label)}>{c.label}</button
         >
-        {#if lines[i] !== null}
-          <span id="{uid}-{i}" class="block text-ink-muted dark:text-ink-dark-muted"
-            >{lines[i]}</span
-          >
+        {#if c.line !== null}
+          <span id={c.key} class="block text-ink-muted dark:text-ink-dark-muted">{c.line}</span>
         {/if}
       </li>
     {/each}
   </ul>
-</div>
+{/snippet}

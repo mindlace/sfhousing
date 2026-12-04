@@ -3,6 +3,7 @@ import {
   FEDERAL_SUPPORT_AMOUNT_PROVENANCE,
   GENERAL_FUND_FY25,
   PUBLIC_BANK_HOUSING,
+  REGIONAL_BOND_ALLOTMENT,
   REVOLVING_FUND_SIZE,
   STATE_DOUBLE_TERM_YEARS
 } from '$lib/sim-page/funding-sources';
@@ -22,6 +23,7 @@ export type PolicyKey =
   | 'housing-bond'
   | 'general-revenue'
   | 'revolving-fund'
+  | 'regional-bond'
   | 'federal-support'
   | 'public-bank'
   | 'state-bond-next'
@@ -39,6 +41,7 @@ export type RewardIcon =
   | 'bond'
   | 'city-money'
   | 'revolving'
+  | 'regional-bond'
   | 'federal'
   | 'bank'
   | 'state-money'
@@ -52,6 +55,7 @@ export type FigureRule =
   | { tag: 'benchmark-review-days' }
   | { tag: 'general-revenue-term-years' }
   | { tag: 'revolving-fund-size' }
+  | { tag: 'regional-bond-production' }
   | { tag: 'federal-support-term-years' }
   | { tag: 'discretionary-share' }
   | { tag: 'public-bank-five-years' }
@@ -261,23 +265,23 @@ export const CATALOGUE: readonly RoundEntry[] = [
     null
   ),
   money(
-    'revolving-fund',
+    'regional-bond',
     3,
-    'Revolving fund',
-    'A $100 million fund that lends to private builders.',
+    'Regional housing bond',
+    "A Bay Area bond; San Francisco's share builds affordable homes.",
     {
-      icon: 'revolving',
-      figure: { tag: 'revolving-fund-size' },
-      cardLine: 'Lend it, get it back, lend it again.'
+      icon: 'regional-bond',
+      figure: { tag: 'regional-bond-production' },
+      cardLine: "The Bay Area's bond, built here."
     },
-    'revolving-fund',
-    source(REVOLVING_FUND_SIZE.provenance)
+    'regional-bond',
+    source(REGIONAL_BOND_ALLOTMENT.provenance)
   ),
   money(
     'federal-support',
     3,
     'Federal support',
-    'A yearly federal grant for ten years.',
+    'Yearly federal money for ten years; wins more rounds of bonds and tax credits.',
     {
       icon: 'federal',
       figure: { tag: 'federal-support-term-years' },
@@ -316,7 +320,7 @@ export const CATALOGUE: readonly RoundEntry[] = [
     'state-bond-next',
     4,
     'Second state housing bond',
-    'A second state bond the size of Proposition 1 (2026).',
+    'A second state bond the size of Proposition 1 (2026); wins more rounds.',
     {
       icon: 'state-money',
       figure: { tag: 'state-bond-total' },
@@ -330,7 +334,8 @@ export const CATALOGUE: readonly RoundEntry[] = [
 /**
  * Entries in no round's offer that the game still knows: a saved game that opened their round
  * with one loads, shows and runs it (limitsOf), and the version 2 upgrade reads their keys.
- * `state-double` stood where `state-bond-next` stands in round 4.
+ * `state-double` stood where `state-bond-next` stands in round 4; `revolving-fund` stood where
+ * `regional-bond` stands in round 3.
  */
 export const RETIRED: readonly RoundEntry[] = [
   money(
@@ -345,6 +350,19 @@ export const RETIRED: readonly RoundEntry[] = [
     },
     'state-double',
     source(STATE_DOUBLE_TERM_YEARS.provenance)
+  ),
+  money(
+    'revolving-fund',
+    3,
+    'Revolving fund',
+    'A $100 million fund that lends to private builders.',
+    {
+      icon: 'revolving',
+      figure: null,
+      cardLine: 'Lend it, get it back, lend it again.'
+    },
+    'revolving-fund',
+    source(REVOLVING_FUND_SIZE.provenance)
   )
 ];
 

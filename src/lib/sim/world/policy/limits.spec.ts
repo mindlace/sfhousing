@@ -29,7 +29,7 @@ import {
   type PolicyLimitOwner
 } from './limits';
 import { miniCompileCtx } from './test/compile-fixtures';
-import { closedOver, parkedOver } from './test/derived';
+import { parkedOver } from './test/derived';
 import { frameOf } from '../test/timeline';
 import { miniDoc, span } from './test/fixtures';
 
@@ -372,7 +372,7 @@ describe('copyAttribution: a derived frame answers as its base', () => {
     expect(c.step(Infinity)).toBe(true);
     const t = c.result();
     const k = 3;
-    for (const v of [closedOver(t, ctx.input, k), parkedOver(t, ctx.input, k)]) {
+    for (const v of [parkedOver(t, ctx.input, k)]) {
       const f = v.frameAt(k);
       expect(f).not.toBe(t.frameAt(k));
       expect(owners(f)).toEqual(owners(t.frameAt(k)));

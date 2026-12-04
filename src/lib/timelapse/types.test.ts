@@ -18,6 +18,7 @@ import {
   PATHWAYS,
   STAGE_ORDER,
   pathwayStages,
+  type AffordableModel,
   type Calibration,
   type ExitReason,
   type FundingCheck,
@@ -32,6 +33,7 @@ import {
   type ProjectHistoriesFile,
   type Provenance,
   type RevisionModel,
+  type RoundsModel,
   type Stage,
   type Transition
 } from './types';
@@ -83,19 +85,19 @@ interface RowCalibration {
   streamlinedForLocalProgram: RowProvenance;
   phaseGap: { days: number[]; provenance: RowProvenance };
   market?: MarketModel;
-  affordableRoutes?: Record<RowPathway, number> & { provenance: RowProvenance };
   baselineFunding?: {
     pools: Pool[];
     programmes: Programme[];
     provenance: RowProvenance[];
     check: FundingCheck;
-    roster?: { homes: number; developments: number; asOf: string; provenance: RowProvenance };
   };
   cars?: CarModel;
   choice?: ChoiceModel;
   heightTime?: HeightTimeModel;
   outlooks?: OutlookSet;
   bonus?: BonusModel;
+  affordable?: AffordableModel;
+  rounds?: RoundsModel;
 }
 
 // T4a

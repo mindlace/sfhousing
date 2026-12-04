@@ -113,7 +113,7 @@ describe('funding edits', () => {
     const prog = p.funding.programmes[0];
     const rows: [FundingEdit | Refused, string, string | undefined][] = [
       [addPresetEdit(p, preset('housing-bond')), 'Added: A housing bond', undefined],
-      [addPoolEdit(POOL), 'Added: your own pool', undefined],
+      [addPoolEdit(POOL), 'Added: your own source', undefined],
       [removePoolEdit(p, bond.id), 'Removed: City bond, 2028 and its programme', undefined],
       [renamePoolEdit(p, bond.id, 'Big bond'), 'Renamed: Big bond', 'pool:u-pool-1:name'],
       [
@@ -321,7 +321,7 @@ describe('funding edits', () => {
       inflows: [yearlyRow(july(2027), 60_000_000, FUND_ASOF)]
     });
     const done = completeDraft({ kind: 'pool', pool: filled }, p, baseline)!;
-    expect(done.label).toBe('Added: your own pool');
+    expect(done.label).toBe('Added: your own source');
     expect(done.coalesce).toBeUndefined();
     const next = run(done, p);
     expect(next.funding.pools.map((x) => x.id)).toEqual(['u-pool-1', 'u-pool-2']);

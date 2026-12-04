@@ -25,7 +25,6 @@ import {
 } from '$lib/timelapse/types';
 import {
   ASSUMED_TENURE,
-  DISPLACEMENT_RANGE,
   INCLUSIONARY,
   fundBundle,
   PROTOTYPES,
@@ -34,7 +33,7 @@ import {
   type BundleItem
 } from '../../finance';
 import { isoOf } from '../dates';
-import { PIPELINE_FUNDED, inflowArrivals } from '../rules/funding';
+import { PIPELINE_RECORDED, inflowArrivals } from '../rules/funding';
 import { monthIndexer } from './targets';
 import type { LedgerEvent } from '$lib/sim/world/types';
 import type { Schedule, SimInput, TimelineScore } from '../input/types';
@@ -43,6 +42,9 @@ export type { LedgerEvent } from '$lib/sim/world/types';
 
 /** `TimelineScore.money` (F14). */
 export type Money = NonNullable<TimelineScore['money']>;
+
+/** One pool's ledger series: a `Money` pool without the round flag and counts the ledger lacks. */
+export type PoolSeries = Omit<Money['pools'][number], 'round' | 'applications' | 'awards'>;
 
 /** Exact (unrounded) shares of a funded affordable project's homes, summing to 1 within 1e-9. */
 export type TierShares = Record<IncomeTier | 'unrecorded', number>;
@@ -275,11 +277,14 @@ export const TIER_SOURCES: readonly Provenance[] = [
     label: 'Funded affordable homes',
     sources: [],
     method:
-      "A funded affordable project's homes are counted in the income tiers of the programmes " +
-      'that pay it, in proportion to what each pays (its grant-equivalent), rounded to whole ' +
-      'homes. If none of them pays anything, the programmes count equally. The proportions are ' +
-      "a rule applied to the programmes' recorded tiers (the MOHCD pipeline); counting " +
-      'the programmes equally when none pays anything is a tier 4 convention.'
+      "An affordable project's homes, a recorded project's among them, are counted in the " +
+      'income tiers of the programmes that pay it, in proportion to what each pays (its ' +
+      'grant-equivalent), rounded to whole homes. If none of them pays anything, the programmes ' +
+      'count equally; with no programme, the tier is not recorded. The proportions are a rule ' +
+      "applied to the programmes' recorded tiers (the MOHCD pipeline, measured on its 100% " +
+      "affordable new buildings): a recorded project takes its programmes' mix, its own mix not " +
+      'being on record. Counting the programmes equally when none pays anything is a tier 4 ' +
+      'convention.'
   },
   {
     tier: Math.max(
@@ -305,7 +310,7 @@ export const TIER_SOURCES: readonly Provenance[] = [
     label: 'Pipeline projects',
     sources: [{ label: 'DataSF Planning Projects', url: 'https://data.sf.gov/d/qvu5-m3a2' }],
     method:
-      'A project already in the pipeline counts the affordable homes its Planning record ' +
+      'A market project already in the pipeline counts the affordable homes its Planning record ' +
       'proposes, with their income tier not recorded, and the rest as above moderate. The ' +
       'Planning field is never blank, so a recorded 0 may mean the affordable homes were not ' +
       'stated rather than that there are none.'
@@ -351,21 +356,16 @@ export function poolSeries(
   finance: NonNullable<SimInput['finance']>,
   months: Day[],
   horizon: Day
-): Money['pools'] {
+): PoolSeries[] {
   const n = months.length;
   const m0 = months[0];
   const idx = monthIndexer(months, horizon);
   const poolIx = new Map(finance.pools.map((p, q) => [p.id, q]));
   const instr = new Map(finance.programmes.map((g) => [g.id, g.instrument.kind]));
   const delta = finance.pools.map(() => Array.from({ length: DELTAS }, () => new Float64Array(n)));
-  const lapsedBy = finance.pools.map(() => new Float64Array(n));
   for (const e of ledger) {
     const q = poolIx.get(e.pool);
     if (q === undefined) throw new Error(`moneyOf: unknown pool ${e.pool}`);
-    if (e.kind === 'lapse') {
-      if (e.day <= horizon) lapsedBy[q][e.day < m0 ? 0 : idx(e.day)] += e.dollars;
-      continue;
-    }
     let k: number;
     if (e.kind === 'in') k = IN;
     else {
@@ -402,8 +402,7 @@ export function poolSeries(
       spent: new Array<number>(n),
       repaid: new Array<number>(n),
       lost: new Array<number>(n),
-      lostCredit: new Array<number>(n),
-      lapsed: Array.from(lapsedBy[q])
+      lostCredit: new Array<number>(n)
     };
     for (let i = 0; i < n; i++) {
       for (let k = 0; k < DELTAS; k++) run[k] += d[k][i];
@@ -439,7 +438,7 @@ function arrived(pool: Pool, asOf: Day, horizon: Day, off?: (day: Day) => boolea
  * spans of their own.
  */
 export function addedBorrowing(
-  plan: NonNullable<SimInput['finance']>,
+  plan: Pick<NonNullable<SimInput['finance']>, 'pools' | 'off'>,
   baseline: readonly Pool[],
   asOf: Day,
   horizon: Day
@@ -477,21 +476,12 @@ export function cityOf(money: Money, i: number): number {
   return sum;
 }
 
-/**
- * Public money per home added at month `i`: money gone over funded homes less the private homes
- * they displaced, to whole dollars. Null when that denominator is 0 or less (spec 4.6).
- */
-export function perAddedHome(money: Money, i: number, scope: 'all' | 'city'): number | null {
-  const d = money.fundedHomes[i] - money.displacedHomes[i];
+/** Public money gone by month `i` over the homes funded projects completed by then; null with none. */
+export function perFundedHome(money: Money, i: number, scope: 'all' | 'city'): number | null {
+  const d = money.fundedHomes[i];
   if (d <= 0) return null;
   const n = scope === 'all' ? money.publicSpent[i] : cityOf(money, i);
   return Math.round(n / d);
-}
-
-/** Displaced homes over funded homes at month `i`; null when none are funded. */
-export function displacedShare(money: Money, i: number): number | null {
-  const f = money.fundedHomes[i];
-  return f <= 0 ? null : money.displacedHomes[i] / f;
 }
 
 /** The repayment owed on `received` dollars borrowed, scaled from the entry's ratio (spec 4.7). */
@@ -501,18 +491,15 @@ export function owedAt(o: Money['owed'][number], received: number): Dollars {
 
 /** The sources of "Money details" (spec 4.6), in the spec's order. */
 export const MONEY_SOURCES: readonly Provenance[] = [
-  PIPELINE_FUNDED,
+  PIPELINE_RECORDED,
   {
     tier: 2,
-    label: 'Public money per added home',
+    label: 'Public money per funded home',
     sources: [],
     method:
       'Money spent, grants paid and loans and guarantees lost, over the homes funded projects ' +
-      'completed less the private homes they displaced on the same lots, counted when the ' +
-      'funded project completes. Homes displaced by funded projects that dropped out or are ' +
-      'still being built at the end of the run are not counted.'
+      'have completed.'
   },
-  DISPLACEMENT_RANGE.provenance,
   {
     tier: 2,
     label: 'Repayment owed',

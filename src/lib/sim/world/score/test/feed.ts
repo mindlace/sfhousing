@@ -2,12 +2,12 @@
 // Browser-safe.
 import type { LedgerEvent } from '$lib/sim/world/types';
 import type { SimInput } from '$lib/sim/world/input/types';
-import { createFundingSystem } from '../../funding';
-import { createWorld, planDue, step, withFunding } from '../../index';
+import { createWorld, planDue, step, withMoney } from '../../index';
+import { createMoneySystem } from '../../money/system';
 import type { PolicyTimeline } from '../../policy/frame';
 import type { Statics } from '../../statics';
 import { frameOf, oneFrame } from '../../test/timeline';
-import type { FundingSystem, StepSink, World, WorldEvent } from '../../types';
+import type { MoneySystem, StepSink, World, WorldEvent } from '../../types';
 import { scoreStaticsOf } from '../statics';
 import type { ScoreStatics, WorldSeries, WorldSeriesData } from '../types';
 
@@ -45,11 +45,11 @@ export function timelineStatics(
 }
 
 /**
- * A funded world (`withFunding(createFundingSystem())`) run through month `through`, its events
+ * A funded world (`withMoney(createMoneySystem())`) run through month `through`, its events
  * added to `series` in `mode` (default `live`: creation events once `createWorld` returns, then
  * each event as it is sent), `stepped(m)` after each month's events. `onEvent` sees each event
  * after the series has filed it, with the world it was filed against and the model month that
- * sent it (0 for `createWorld`). `system` is the funding system (default `createFundingSystem()`).
+ * sent it (0 for `createWorld`). `system` is the money system (default `createMoneySystem()`).
  * Returns the world and its whole ledger (none from `createWorld`).
  */
 export function feedFunded(
@@ -60,7 +60,7 @@ export function feedFunded(
   series: WorldSeries,
   onEvent?: (e: WorldEvent, w: World, month: number) => void,
   mode: FeedMode = 'live',
-  system: FundingSystem = createFundingSystem()
+  system: MoneySystem = createMoneySystem()
 ): { world: World; ledger: LedgerEvent[] } {
   const ledger: LedgerEvent[] = [];
   let world: World | null = null;
@@ -78,7 +78,7 @@ export function feedFunded(
     event: (e) => (world === null || mode !== 'live' ? buffer.push({ e, month }) : take(e, month)),
     ledger: (e) => ledger.push(e)
   };
-  const core = withFunding(system);
+  const core = withMoney(system);
   const w = core.createWorld(statics, timeline, seed, sink);
   world = w;
   if (mode !== 'after') flush();

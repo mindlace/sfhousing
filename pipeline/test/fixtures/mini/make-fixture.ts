@@ -29,6 +29,7 @@ import { CENSUS_SOURCES } from '../../../census-config';
 import { censusPages } from './census-raw';
 import { CCCI_CSV } from './ccci-raw';
 import { DGS_CCCI_ID, DGS_CCCI_LABEL, DGS_CCCI_LICENSE, DGS_CCCI_URL } from '../../../sources/dgs';
+import { AFFORDABLE_ROWS, PORTFOLIO_RAW } from './affordable-raw';
 import { MOHCD_RAW, PROJECT_RAW } from './projects-raw';
 
 proj4.defs(
@@ -894,13 +895,22 @@ const JSON_SOURCES = [
     homepage: DATASF[id].homepage,
     label: DATASF[id].label
   })),
-  // Finance data: the MOHCD affordable pipeline page (not a project source).
+  // Finance data and D1's records: the MOHCD affordable pipeline page (not a project source),
+  // MOHCD_RAW then the four D1 rows (affordable-raw.ts).
   {
     id: 'datasf-mohcd-pipeline',
-    rows: MOHCD_RAW,
+    rows: [...MOHCD_RAW, ...AFFORDABLE_ROWS],
     license: DATASF['datasf-mohcd-pipeline'].license,
     homepage: DATASF['datasf-mohcd-pipeline'].homepage,
     label: DATASF['datasf-mohcd-pipeline'].label
+  },
+  // D1's records: the MOHCD affordable portfolio page.
+  {
+    id: 'datasf-mohcd-portfolio',
+    rows: PORTFOLIO_RAW,
+    license: DATASF['datasf-mohcd-portfolio'].license,
+    homepage: DATASF['datasf-mohcd-portfolio'].homepage,
+    label: DATASF['datasf-mohcd-portfolio'].label
   }
 ];
 

@@ -64,7 +64,7 @@ import {
 import { createLru } from '../src/lib/sim/lru';
 import { datasetUrl, simInputUrls } from '../src/lib/sim/world/input/load';
 import { applyOutlook } from '../src/lib/sim/world/input/outlook';
-import { addedStoriesOf, bonusArgOf } from '../src/lib/sim/world/funding/clocks';
+import { addedStoriesOf, bonusArgOf } from '../src/lib/sim/world/affordable';
 import { monthFirstDay, monthLastDay, monthOfDay } from '../src/lib/sim/world/months';
 import { compileTimeline } from '../src/lib/sim/world/policy/compile';
 import type { PolicyFrame, PolicyTimeline } from '../src/lib/sim/world/policy/frame';
@@ -109,7 +109,16 @@ import { DEFAULT_POLICY4, queriesOf4, type SimPolicy4 } from '../src/lib/timelin
 import { reconcilePolicy4 } from '../src/lib/timeline/reconcile4';
 import { versionFetch, type DataSource } from './lib/engine-runner';
 import { fundingCheckLines } from './lib/funding-checks';
-import { ACCEPTED_MISSES } from './record-check-accepted';
+import {
+  isCallSite,
+  recordCallSitesOf,
+  type CallSite,
+  type Standing,
+  type StandingRun
+} from './lib/standing-conditions';
+import { ACCEPTED_MISSES, type AcceptedMiss } from './record-check-accepted';
+
+export { recordCallSitesOf };
 
 /** The model months the record check runs: the first ten simulated years (spec, Acceptance). */
 export const RECORD_MONTHS = 120;
@@ -128,6 +137,8 @@ export interface RunMoney {
   affordable: number[];
   /** Homes waiting for money. */
   waiting: number[];
+  /** S1's `pipeline`: the City's pipeline at each row's month end. */
+  pipeline: number[];
 }
 
 export interface WorldRun {
@@ -142,6 +153,10 @@ export interface WorldRun {
   timeline?: PolicyTimeline;
   /** The step's ledger events in the order emitted; present only when `run` was asked `ledger`. */
   ledger?: readonly LedgerEvent[];
+  /** Every world event of the run in the order sent, createWorld's first; only when asked `events`. */
+  events?: readonly WorldEvent[];
+  /** The statics the run stepped with (always set by `Worlds.run`). */
+  statics?: Statics;
 }
 
 export interface Worlds {
@@ -165,6 +180,19 @@ export interface Worlds {
       money?: boolean;
       base?: 'plan' | 'preFzp';
       ledger?: boolean;
+      /** Collect every world event of the run, `createWorld`'s first, into the run's `events`. */
+      events?: boolean;
+      /** The run's seed (default the host's, `SEED`). */
+      seed?: number;
+      /**
+       * Watches the run without changing it: `event` gets each world event as it is sent, with the
+       * model month of the call that sent it (0 for `createWorld`'s); `stepped` gets the world just
+       * after `createWorld` (month 0) and after each month's step, with the run's timeline.
+       */
+      observe?: {
+        event?(e: WorldEvent, month: number): void;
+        stepped?(world: World, month: number, timeline: PolicyTimeline): void;
+      };
     }
   ): WorldRun;
 }
@@ -329,13 +357,14 @@ function runMoney(
 ): RunMoney {
   if (score.tierBaseline === null) {
     const zeros = () => new Array<number>(through + 1).fill(0);
-    return { funded: zeros(), affordable: zeros(), waiting: zeros() };
+    return { funded: zeros(), affordable: zeros(), waiting: zeros(), pipeline: zeros() };
   }
   const e = extrasOf(series);
   return {
     funded: e.homes(0, through).map((h) => h.funded),
     affordable: e.tiers(0, through).map((t) => t.veryLow + t.low + t.moderate),
-    waiting: e.waiting(world, 0, through)
+    waiting: e.waiting(world, 0, through),
+    pipeline: e.pipeline(0, through)
   };
 }
 
@@ -401,35 +430,48 @@ export async function openWorlds(
       const early: WorldEvent[] = [];
       let world: World | null = null;
       const ledger: LedgerEvent[] | null = o.ledger ? [] : null;
+      const events: WorldEvent[] | null = o.events ? [] : null;
+      const seed = o.seed ?? SEED;
+      const observe = o.observe;
+      let current = 0;
       const sink: StepSink = {
         event: (e) => {
+          events?.push(e);
+          observe?.event?.(e, current);
           if (series === null) return;
           if (world === null) early.push(e);
           else series.add(e, world, statics);
         }
       };
       if (ledger !== null) sink.ledger = (e) => ledger.push(e);
-      const w = ds.core.createWorld(statics, timeline, SEED, sink);
+      const w = ds.core.createWorld(statics, timeline, seed, sink);
       world = w;
       for (const e of early) series?.add(e, w, statics);
-      const due = ds.core.planDue(w, statics, timeline, SEED, months);
+      observe?.stepped?.(w, 0, timeline);
+      const due = ds.core.planDue(w, statics, timeline, seed, months);
       for (let m = 1; m <= months; m++) {
-        ds.core.step(w, due, statics, timeline, SEED, sink);
+        current = m;
+        ds.core.step(w, due, statics, timeline, seed, sink);
         series?.stepped(m);
+        observe?.stepped?.(w, m, timeline);
       }
-      if (series === null || score === null)
-        return ledger === null
-          ? { world: w, rows: [], months: [], timeline }
-          : { world: w, rows: [], months: [], timeline, ledger };
+      if (series === null || score === null) {
+        const bare: WorldRun = { world: w, rows: [], months: [], timeline, statics };
+        if (ledger !== null) bare.ledger = ledger;
+        if (events !== null) bare.events = events;
+        return bare;
+      }
       const through = series.finalThrough();
       const run: WorldRun = {
         world: w,
         rows: series.rows(0, through),
         months: score.months.slice(0, through + 1),
-        timeline
+        timeline,
+        statics
       };
       if (o.money) run.money = runMoney(series, score, w, through);
       if (ledger !== null) run.ledger = ledger;
+      if (events !== null) run.events = events;
       return run;
     }
   };
@@ -439,6 +481,8 @@ export async function openWorlds(
 
 /** One simulated project, as the record check reads it. Days are `null` when not entered. */
 export interface SimProject {
+  /** The world's row. */
+  row: number;
   /** Its first stage's day. */
   start: Day;
   /**
@@ -461,6 +505,13 @@ export interface SimProject {
    * the "Local Program lots" report line.
    */
   localProgramBarred: boolean;
+  /**
+   * The stories of the lot's bonus envelope for the start's cohort in its start's frame, as
+   * `bonusRoom` reads it (the engine's `bonusEnvelope`); null when `bonusRoom` is false.
+   */
+  envelopeStories: number | null;
+  /** A row the City's site call bought (`isCallSite`). */
+  callSite: boolean;
   type: BuildingType | null;
   lotAreaM2: number;
   affordable: boolean;
@@ -480,7 +531,7 @@ const STAGE = (s: (typeof STAGE_ORDER)[number]) => STAGE_ORDER.indexOf(s);
  * Local Program rule bars the lot). `room`: `bonusArgOf` leaves the lot open (a model, and the
  * Local Program rule not barring it) and its bonus envelope in the frame's view, at the frame's
  * cost step, with the near-transit rule's added stories when `addedStoriesOf` gives them, is not
- * null.
+ * null. `stories`: that envelope's stories, null without one.
  */
 function bonusGateOf(
   frame: PolicyFrame,
@@ -489,11 +540,11 @@ function bonusGateOf(
   limit: number,
   existing: number,
   cohort: BonusCohort
-): { barred: boolean; room: boolean } {
+): { barred: boolean; room: boolean; stories: number | null } {
   const arg = bonusArgOf(frame, statics, lot, 0, cohort);
   const { model: m, open } = arg;
-  if (m === undefined) return { barred: false, room: false };
-  if (!open) return { barred: true, room: false };
+  if (m === undefined) return { barred: false, room: false, stories: null };
+  if (!open) return { barred: true, room: false, stories: null };
   const view = frame.view;
   const choice = view.pre.choice;
   const envelope = bonusEnvelope(
@@ -507,7 +558,7 @@ function bonusGateOf(
     priceStepOf(choice, frame.choiceStep ?? view.pre.choiceStep),
     addedStoriesOf(arg)
   );
-  return { barred: false, room: envelope !== null };
+  return { barred: false, room: envelope !== null, stories: envelope?.stories ?? null };
 }
 
 /**
@@ -555,12 +606,15 @@ export function simProjectsOf(
       affordable ? 'affordable' : 'market'
     );
     out.push({
+      row,
       start,
       stories,
       units,
       limit,
       bonusRoom: gate.room,
       localProgramBarred: gate.barred,
+      envelopeStories: gate.stories,
+      callSite: isCallSite(p, row),
       type: p.btype[row] === NO_BTYPE ? null : BUILDING_TYPES[p.btype[row]],
       lotAreaM2: parcels.lotAreaM2[p.src[row]],
       affordable,
@@ -615,12 +669,15 @@ export interface SimStats {
    * Kaplan-Meier median months of spells entered in the window, by height band, a spell not
    * finished by the window's end unfinished at its length then: `permitIssued` (issued to
    * construction), `construction` (construction to completion), and `issuedToComplete`, the
-   * project's from issue to completion (ruling F8; height-time spec, stage targets).
+   * project's from issue to completion (ruling F8; height-time spec, stage targets). The two from
+   * the permit count market rows only; `affordablePermitIssued` is the affordable rows' issued to
+   * construction, which holds their wait for money (E1; K1, ruling closing-15).
    */
   stageMonths: {
     permitIssued: SimStageMedian[];
     construction: SimStageMedian[];
     issuedToComplete: SimStageMedian[];
+    affordablePermitIssued: SimStageMedian[];
   };
   /** Median homes of permits issued in the window for `PROJECT_MIN_HOMES` or more, by band. */
   homesPerProject: SimMedian[];
@@ -666,7 +723,8 @@ export function emptySimStats(): SimStats {
     stageMonths: {
       permitIssued: stageMedians(),
       construction: stageMedians(),
-      issuedToComplete: stageMedians()
+      issuedToComplete: stageMedians(),
+      affordablePermitIssued: stageMedians()
     },
     homesPerProject: medians(),
     largeLotTypeI: { n: 0, k: 0 },
@@ -727,7 +785,8 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
   const months = {
     permitIssued: HEIGHT_BANDS.map((): TimedSpell[] => []),
     construction: HEIGHT_BANDS.map((): TimedSpell[] => []),
-    issuedToComplete: HEIGHT_BANDS.map((): TimedSpell[] => [])
+    issuedToComplete: HEIGHT_BANDS.map((): TimedSpell[] => []),
+    affordablePermitIssued: HEIGHT_BANDS.map((): TimedSpell[] => [])
   };
   // A spell from `entry`, in months: done at `end` when that falls by `to`, else unfinished at
   // min(exit, to); none when the row exited before `entry` (it never entered the stage).
@@ -771,8 +830,12 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
         }
       }
       if (p.units >= PROJECT_MIN_HOMES) homes[band].push(p.units);
-      push(months.permitIssued[band], spell(p.issued, p.construction, p.exit));
-      push(months.issuedToComplete[band], spell(p.issued, p.complete, p.exit));
+      if (p.affordable) {
+        push(months.affordablePermitIssued[band], spell(p.issued, p.construction, p.exit));
+      } else {
+        push(months.permitIssued[band], spell(p.issued, p.construction, p.exit));
+        push(months.issuedToComplete[band], spell(p.issued, p.complete, p.exit));
+      }
     }
     if (inWindow(p.construction)) {
       push(months.construction[band], spell(p.construction, p.complete, p.exit));
@@ -803,6 +866,7 @@ export function simStats(projects: readonly SimProject[], [from, to]: [Day, Day]
   fillStageMedians(s.stageMonths.permitIssued, months.permitIssued);
   fillStageMedians(s.stageMonths.construction, months.construction);
   fillStageMedians(s.stageMonths.issuedToComplete, months.issuedToComplete);
+  fillStageMedians(s.stageMonths.affordablePermitIssued, months.affordablePermitIssued);
   fillMedians(s.homesPerProject, homes);
   s.cohort = {
     affordable: { n: cohorts.affordable.length, mean: mean(cohorts.affordable) },
@@ -827,6 +891,13 @@ export interface CheckLine {
   n: number | null;
   /** The sides of a stage line whose Kaplan-Meier estimate never reaches 0.5 ("no median"). */
   noMedian?: ('sim' | 'records')[];
+  /** The dataset has no record for this line: it prints "no record" and is a report. */
+  noRecord?: true;
+  /**
+   * A listed miss whose entry has a standing condition read in code: the condition's reading, by
+   * the entry's ruling ids (`by`). The line is `accepted` only when it holds.
+   */
+  standing?: Standing & { by: string };
 }
 
 /**
@@ -1052,6 +1123,14 @@ export function checkLines(
       lines.push(judgedStage(name, s, t));
     });
   }
+  sim.stageMonths.affordablePermitIssued.forEach((s, i) => {
+    const name = `permit issued to construction, affordable ${bandName(s.upTo, HEIGHT_BANDS[i - 1])} stories (months)`;
+    const noMedian = noMedianSides(s);
+    lines.push({
+      ...report(name, s.median, s.n, null, null),
+      ...(noMedian === undefined ? {} : { noMedian })
+    });
+  });
   sim.stageMonths.issuedToComplete.forEach((s, i) => {
     const name = `issued to completion ${bandName(s.upTo, HEIGHT_BANDS[i - 1])} stories (months)`;
     const noMedian = noMedianSides(s);
@@ -1139,14 +1218,51 @@ export function stageMonthTargets(
   return { permitIssued: bands('permitIssued'), construction: bands('construction') };
 }
 
-/** `lines` with each miss whose check is in `accepted` marked `accepted`. */
+/**
+ * What the standing conditions read of a run: its rows, its window, the market rows' statistics,
+ * the calibration's site draw and the recorded call sites.
+ */
+export function standingRunOf(o: {
+  projects: readonly SimProject[];
+  window: [Day, Day];
+  siteDraw: StandingRun['siteDraw'];
+  recordCallSites: readonly CallSite[];
+}): StandingRun {
+  return {
+    ...o,
+    market: simStats(
+      o.projects.filter((p) => !p.affordable),
+      o.window
+    )
+  };
+}
+
+/**
+ * `lines` with each miss whose check is accepted marked `accepted`. An entry with a standing
+ * condition (`AcceptedMiss.standing`) marks it only when the condition holds on `run`; otherwise,
+ * or with no run to read, the line stays a miss and carries the question. A plain set of checks
+ * accepts by key alone.
+ */
 export function acceptMisses(
   lines: readonly CheckLine[],
-  accepted: ReadonlySet<string> = new Set(ACCEPTED_MISSES.map((m) => m.check))
+  accepted: ReadonlySet<string> | readonly AcceptedMiss[] = ACCEPTED_MISSES,
+  run?: StandingRun
 ): CheckLine[] {
-  return lines.map((l) =>
-    l.status === 'miss' && accepted.has(l.check) ? { ...l, status: 'accepted' } : l
-  );
+  const entries: ReadonlyMap<string, AcceptedMiss | null> =
+    accepted instanceof Set
+      ? new Map([...accepted].map((c) => [c, null]))
+      : new Map((accepted as readonly AcceptedMiss[]).map((m) => [m.check, m]));
+  return lines.map((l) => {
+    if (l.status !== 'miss' || !entries.has(l.check)) return l;
+    const entry = entries.get(l.check);
+    if (!entry?.standing) return { ...l, status: 'accepted' };
+    const by = (entry.ids ?? [entry.ruling]).join(', ');
+    const standing: Standing =
+      run === undefined
+        ? { holds: false, notes: [], question: 'no run to read its standing condition' }
+        : entry.standing(l, run, lines);
+    return { ...l, status: standing.holds ? 'accepted' : 'miss', standing: { ...standing, by } };
+  });
 }
 
 /** 1 when any check misses (an accepted miss does not count), else 0. */
@@ -1160,11 +1276,48 @@ const num = (x: number): string =>
 /** One printed line: status, check, the simulated figure and the records'. */
 export function formatLine(l: CheckLine): string {
   const sim = l.sim !== null ? num(l.sim) : l.noMedian?.includes('sim') ? 'no median' : 'none';
-  const target =
-    l.target !== null ? num(l.target) : l.noMedian?.includes('records') ? 'no median' : '—';
+  const target = l.noRecord
+    ? 'no record'
+    : l.target !== null
+      ? num(l.target)
+      : l.noMedian?.includes('records')
+        ? 'no median'
+        : '—';
   const tol = l.tol === null ? '' : ` ± ${num(l.tol)}`;
   const n = l.n === null ? '' : ` (n ${num(l.n)})`;
   return `${l.status.padEnd(8)} ${l.check}: sim ${sim} (n ${num(l.simN)}), records ${target}${tol}${n}`;
+}
+
+const NOTE = ' '.repeat(9);
+
+/**
+ * The text report's lines: each line (`formatLine`), under a line read by a standing condition its
+ * reading and, when it does not hold, that it needs an owner's question; then each accepted miss
+ * that now passes, and the counts.
+ */
+export function reportText(
+  lines: readonly CheckLine[],
+  accepted: readonly AcceptedMiss[] = ACCEPTED_MISSES
+): string[] {
+  const out: string[] = [];
+  const count = (s: CheckLine['status']) => lines.filter((l) => l.status === s).length;
+  for (const l of lines) {
+    out.push(formatLine(l));
+    const st = l.standing;
+    if (st === undefined) continue;
+    if (st.notes.length > 0) out.push(`${NOTE}standing (${st.by}): ${st.notes.join('; ')}`);
+    if (st.question !== null)
+      out.push(`${NOTE}needs an owner's question (${st.by}): ${st.question}`);
+  }
+  const passing = accepted.filter((m) =>
+    lines.some((l) => l.check === m.check && l.status === 'pass')
+  );
+  for (const m of passing) out.push(`accepted miss now passes: ${m.check}`);
+  out.push(
+    `${count('pass')} pass, ${count('miss')} miss, ${count('accepted')} accepted, ` +
+      `${count('report')} report`
+  );
+  return out;
 }
 
 // --- the command ---
@@ -1275,7 +1428,9 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
     const run = worlds.run(DEFAULT_POLICY4, {
       months: RECORD_MONTHS,
       series: true,
-      ledger: true
+      money: true,
+      ledger: true,
+      events: true
     });
     const { world, timeline } = run;
     if (timeline === undefined) throw new Error('record-check: the run carries no timeline');
@@ -1284,11 +1439,19 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
       monthLastDay(worlds.asOf, RECORD_MONTHS)
     ];
     const { parcels } = worlds.ds.loaded.fzp;
-    const sim = simStats(simProjectsOf(world, parcels, timeline, worlds.statics), window);
-    const lines = acceptMisses([
-      ...checkLines(checked, sim, inLimit),
-      ...fundingCheckLines(run, worlds.cal)
-    ]);
+    const projects = simProjectsOf(world, parcels, timeline, worlds.statics);
+    const sim = simStats(projects, window);
+    const standingRun = standingRunOf({
+      projects,
+      window,
+      siteDraw: worlds.cal.affordable?.siteDraw ?? null,
+      recordCallSites: recordCallSitesOf(worlds.ds.loaded.projects.projects)
+    });
+    const lines = acceptMisses(
+      [...checkLines(checked, sim, inLimit), ...fundingCheckLines(run, worlds.cal)],
+      ACCEPTED_MISSES,
+      standingRun
+    );
     for (const w of warnings) io.err(w);
     if (args.json) {
       io.out(
@@ -1307,17 +1470,9 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
         )
       );
     } else {
-      const count = (s: CheckLine['status']) => lines.filter((l) => l.status === s).length;
       io.out(`Dataset ${version}; records ${targets.window[0]} to ${targets.window[1]}`);
       io.out(`Current law, model months 1 to ${RECORD_MONTHS}`);
-      for (const l of lines) io.out(formatLine(l));
-      const passing = ACCEPTED_MISSES.filter((m) =>
-        lines.some((l) => l.check === m.check && l.status === 'pass')
-      );
-      for (const m of passing) io.out(`accepted miss now passes: ${m.check}`);
-      io.out(
-        `${count('pass')} pass, ${count('miss')} miss, ${count('accepted')} accepted, ${count('report')} report`
-      );
+      for (const line of reportText(lines)) io.out(line);
     }
     return recordExit(lines);
   } catch (e) {

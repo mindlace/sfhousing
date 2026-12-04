@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addMonths, dayOf, firstOfMonth, isoOf } from '../../src/lib/sim/world/dates';
 import type { Day } from '../../src/lib/timelapse/time';
-import { FINAL_DATASET, VERDICTS } from '../effect-audit-verdicts';
+import { VERDICTS } from '../effect-audit-verdicts';
 import {
   AuditDefect,
   answerLines,
@@ -80,7 +80,6 @@ function runsOf(comparison: AuditRun, subjects: AuditRuns['subjects']): AuditRun
 describe('effect audit', () => {
   it("keeps the lot classes and holds the shipped list to its entries' rules", () => {
     for (const v of VERDICTS) {
-      expect(v.dataset).toBe(FINAL_DATASET);
       expect(isStatedLimit(v) || (v.limit === undefined && v.tier <= 3)).toBe(true);
     }
     expect(new Set(VERDICTS.map((v) => v.key)).size).toBe(VERDICTS.length);

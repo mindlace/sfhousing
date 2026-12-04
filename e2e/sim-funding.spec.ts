@@ -9,19 +9,22 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { SfhFzpDebug } from '../src/lib/fzp/debug';
 import { marketShare } from '../src/lib/fzp/market-view';
-import { marketText } from '../src/lib/fzp/money-view';
+import { PER_FUNDED_HOME_NOTE, marketText } from '../src/lib/fzp/money-view';
 import { marketLevel } from '../src/lib/sim/world/input/market';
 import type { FinanceLevers } from '../src/lib/sim/levers/types';
 import type { Calibration, Pool, Programme } from '../src/lib/timelapse/types';
 import {
   AMOUNT_ERROR,
   DRAFT_LINE,
+  NO_ROUND,
   SWITCHED_OFF,
   addProgrammeName,
   fundingNotices,
   groupPaysText,
+  nextRoundText,
   perYearText,
-  typedTermSummary
+  typedTermSummary,
+  winsText
 } from '../src/lib/sim-page/funding-copy';
 import {
   fundingPresets,
@@ -31,9 +34,11 @@ import {
 import {
   baselineGroups,
   programmeSentence,
+  roundRows,
   summaryRows,
   windowLastMonth
 } from '../src/lib/sim-page/funding-view';
+import { roundSchedule } from '../src/lib/sim-page/round-view';
 import { formatMonthYear } from '../src/lib/fzp/format';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { touchLaptop } from './helpers/pointer';
@@ -158,6 +163,10 @@ async function addBond(page: Page): Promise<FundingPreset> {
   return preset;
 }
 
+/** A Today's funding group's row (its select button, its round rows, its editor when open). */
+const groupItem = (page: Page, group: string): Locator =>
+  editor(page).locator(`[data-funding-row="group:${group}"]`);
+
 /** The bond's pool row in its editor (the pool is the policy, so its row is open). */
 const poolRow = (page: Page): Locator => editor(page).locator('[data-funding-row^="pool:"]');
 /** A programme's nested row (`data-prog-row="<id>"`; a new programme's draft is "draft"). */
@@ -201,15 +210,35 @@ test('1a. City funding scale and its rows, a11y light and dark', async ({ page }
   await gotoSim(page);
   await addPolicy(page, 'Public money', 'City funding scale');
 
-  // Today's funding: one row per group, its amount and its per-home figure from the fixture.
+  // Today's funding: one row per group, with its per-home figure from the fixture. The City group
+  // reads its yearly amount; the State and federal groups read none (their money is won in rounds):
+  // each lists its programmes that hold rounds, with the next round and its odds.
   const groups = baselineGroups(NO_FUNDING, BASELINE, ASOF);
   expect(groups.length).toBeGreaterThanOrEqual(3);
+  const schedule = roundSchedule(await docOf(page), CAL, undefined);
   for (const g of groups) {
-    const amount = g.off ? SWITCHED_OFF : perYearText(g.perYear);
-    const row = editor(page).getByRole('button', { name: new RegExp(`^${esc(g.name)} · `) });
-    await expect(row).toContainText(`${g.name} · ${amount}`);
+    const item = groupItem(page, g.group);
+    const row = item.locator(':scope > button');
     await expect(row).toContainText(groupPaysText(g.perHome));
     await expect(row).toHaveAttribute('aria-pressed', 'false');
+    const rounds = item.locator('[data-round-rows] > li');
+    if (g.group === 'city') {
+      await expect(row).toContainText(
+        `${g.name} · ${g.off ? SWITCHED_OFF : perYearText(g.perYear)}`
+      );
+      await expect(rounds).toHaveCount(0);
+      continue;
+    }
+    await expect(row.locator(':scope > span').first()).toHaveText(g.name);
+    const want = roundRows(BASELINE, CAL.rounds!, NO_FUNDING, schedule, g.group, ASOF);
+    expect(want.length).toBeGreaterThan(0);
+    await expect(rounds).toHaveCount(want.length);
+    for (const [k, r] of want.entries()) {
+      await expect(rounds.nth(k)).toContainText(r.label);
+      const words =
+        r.next === null ? [NO_ROUND] : [nextRoundText(r.next.day), winsText(r.next.odds)];
+      for (const w of words) await expect(rounds.nth(k)).toContainText(w);
+    }
   }
   await expectNoA11yViolations(page);
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
@@ -307,7 +336,7 @@ test('3. your own pool: the amount error, then a yearly amount', async ({ page }
   await page.getByRole('button', { name: PLUS_NAME['Public money'] }).click();
   await page
     .getByRole('group', { name: 'Add to Public money' })
-    .getByRole('button', { name: 'Your own pool', exact: true })
+    .getByRole('button', { name: 'Your own source', exact: true })
     .click();
   const draft = editor(page).locator('[data-funding-row="draft"]');
   const amount = draft.getByRole('spinbutton', { name: /^Amount, \$ million a year/ });
@@ -345,7 +374,7 @@ test('4. a dated change: the state switched off from next July', async ({ page }
   await gotoSim(page);
   await addPolicy(page, 'Public money', 'City funding scale');
   const state = baselineGroups(NO_FUNDING, BASELINE, ASOF).find((g) => g.group === 'state')!;
-  const row = editor(page).getByRole('button', { name: new RegExp(`^${esc(state.name)} · `) });
+  const row = groupItem(page, 'state').locator(':scope > button');
   // The baseline covers less than every home (fixture-0's spent pools have no programme), so the
   // coverage line is an explanation; the pointer left over it by the "+" menu opens it, and below
   // md its text is a line that closes, moving the rows up, when the pointer leaves. Settle that
@@ -501,6 +530,10 @@ test('7. Details: Public money, Who the homes are for, the market and the source
       await all.elementHandle()
     )
   ).toBe(true);
+  // Each figure is per funded home, with the one note under them.
+  for (const line of [city, all])
+    await expect(line).toContainText(/ (per funded home|no homes funded yet) · /);
+  await expect(money.getByTestId('fzp-money-note')).toHaveText(PER_FUNDED_HOME_NOTE);
   await expect(face.getByRole('heading', { name: 'Who the homes are for' })).toBeVisible();
 
   const details = face.getByRole('button', { name: 'Money details' });
@@ -664,6 +697,9 @@ test('10. no baselineFunding: no Public money kind, funding-off notice', async (
     const res = await route.fetch();
     const cal = (await res.json()) as Record<string, unknown>;
     delete cal.baselineFunding;
+    // rounds name baseline pools, and affordable comes with rounds (parseCalibration)
+    delete cal.rounds;
+    delete cal.affordable;
     await route.fulfill({ response: res, json: cal });
   });
   await gotoHydrated(page, '/about');

@@ -24,7 +24,6 @@ export const FIXTURE_LABEL = 'Fixture (tier 4): ';
 
 const NEW_CONSTRUCTION = 'New Construction';
 const WORKBOOK_LABEL = 'CTCAC List of Projects, San Francisco sheet';
-const MOHCD_SNAPSHOT = '2023-09-30';
 
 export interface FederalFigures {
   awards: number;
@@ -134,8 +133,11 @@ export function stateCreditRowsOf(
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-/** The MOHCD pipeline's 100% affordable new developments in pre-construction, on 2023-09-30. */
-export function waitingSnapshot(mohcd: RawRow[]): {
+/** The MOHCD pipeline's 100% affordable new developments in pre-construction, on the City list's day. */
+export function waitingSnapshot(
+  mohcd: RawRow[],
+  day: string
+): {
   homes: number;
   projects: number;
   asOf: string;
@@ -160,7 +162,7 @@ export function waitingSnapshot(mohcd: RawRow[]): {
       'ctcac: no MOHCD row is a pre-construction 100% affordable new development with units'
     );
   }
-  return { homes, projects, asOf: MOHCD_SNAPSHOT };
+  return { homes, projects, asOf: day };
 }
 
 const REPORT_TITLE = 'Affordable Housing Sites Analysis and Strategies, Final Report';
@@ -200,15 +202,15 @@ const FIXTURE_PROVENANCE = (what: string): Provenance => ({
   method: 'invented for the fixture dataset'
 });
 
-export const FIXTURE_RECORD: FundingRecord = {
+export const fixtureRecord = (day: string): FundingRecord => ({
   federalHomesPerYear: 25,
   federalHomesThreeYearRange: [20, 30],
-  waitingHomes: [{ homes: 40, projects: 2, asOf: MOHCD_SNAPSHOT }],
+  waitingHomes: [{ homes: 40, projects: 2, asOf: day }],
   provenance: [
     FIXTURE_PROVENANCE('federal homes per year, invented'),
     FIXTURE_PROVENANCE('homes waiting for funds, invented')
   ]
-};
+});
 
 /** True for the record the fixture dataset gets. */
 export const isFixtureRecord = (r: FundingRecord): boolean =>
@@ -254,14 +256,14 @@ export function awardRowsOf(
 }
 
 export function fundingRecord(input: CalInput): FundingRecord | undefined {
-  if (/^fixture-\d+$/.test(input.datasetVersion)) return FIXTURE_RECORD;
+  if (/^fixture-\d+$/.test(input.datasetVersion)) return fixtureRecord(input.mohcdDay);
   if (input.ctcacAwards === undefined) return undefined;
   const header = readCtcacHeader(input.ctcacAwards);
   if (header === null) {
     throw new CalibrationError('ctcac-sf-awards.csv has no "# original sha256=..." header line');
   }
   const f = federalFigures(parseCtcacCsv(input.ctcacAwards), RECORD_YEARS);
-  const snap = waitingSnapshot(input.mohcd);
+  const snap = waitingSnapshot(input.mohcd, input.mohcdDay);
   const waitingHomes: FundingRecord['waitingHomes'] = [snap];
   const [from, to] = RECORD_YEARS;
   const yearCount = to - from + 1;
@@ -280,7 +282,7 @@ export function fundingRecord(input: CalInput): FundingRecord | undefined {
     },
     {
       tier: 0,
-      label: 'Affordable homes waiting for funds, 2023-09-30',
+      label: `Affordable homes waiting for funds, ${snap.asOf}`,
       sources: [datasf('mohcdPipeline')],
       method:
         `Rows with project_status "Pre-Construction", project_type "${NEW_CONSTRUCTION}" and ` +

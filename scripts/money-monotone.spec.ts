@@ -1,6 +1,10 @@
 // The money monotonicity check on the fixture: the sets, the edges, the readings, the offenders.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { fundingPresets, offeredPresets as menuPresets } from '../src/lib/sim-page/funding-presets';
+import {
+  fundingPresets,
+  offeredPresets as menuPresets,
+  type FundingPreset
+} from '../src/lib/sim-page/funding-presets';
 import { monthFirstDay } from '../src/lib/sim/world/months';
 import { openEngine, type Engine } from './lib/engine-runner';
 import {
@@ -8,6 +12,7 @@ import {
   MONOTONE_TOLERANCE,
   docFor,
   edgesOf,
+  moneyPresetIds,
   monotoneExit,
   monotoneLines,
   offeredPresets,
@@ -76,15 +81,33 @@ describe('offeredPresets', () => {
       expect(p.available).toBe(true);
       expect(p.baselineScale.every((s) => s.scale >= 1)).toBe(true);
     }
-    // The offered presets only: a retired one (state-off, state-double) is never run.
+    // The offered presets only: a retired one (revolving-fund, state-off, state-double) is never
+    // run.
     expect(ids).not.toContain('state-double');
     expect(all.filter((p) => p.available && !ids.includes(p.id)).map((p) => p.id)).toEqual(
-      ['state-off', 'state-double', 'federal-credits-off'].filter((id) =>
+      ['revolving-fund', 'state-off', 'state-double', 'federal-credits-off'].filter((id) =>
         all.some((p) => p.id === id && p.available)
       )
     );
     const offered = menuPresets(all).map((p) => p.id);
     for (const id of ids) expect(offered).toContain(id);
+  });
+});
+
+describe('moneyPresetIds', () => {
+  it('renewals and withdrawals are left out', () => {
+    const preset = (id: string, scale: number) =>
+      ({
+        id,
+        available: true,
+        baselineScale: [{ scale }]
+      }) as unknown as FundingPreset;
+    const list = [
+      preset('city-bond-2', 1),
+      preset('renew-city-bond', 1),
+      preset('federal-credits-off', 0.5)
+    ];
+    expect(moneyPresetIds(list, [list[1]])).toEqual(['city-bond-2']);
   });
 });
 
@@ -116,6 +139,8 @@ describe('runMonotone on the fixture', () => {
       }
     }
     expect(Array.isArray(r.offenders)).toBe(true);
+    // Public money runs on the mini calibration.
+    expect(r.sets.some((s) => DEADLINE_YEARS.some((year) => s.at[year].funded > 0))).toBe(true);
   });
 
   it('an unknown preset is refused', async () => {

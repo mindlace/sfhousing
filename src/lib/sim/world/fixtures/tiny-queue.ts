@@ -32,7 +32,7 @@ export interface TinyQueueOpts {
 
 /**
  * Five hostable lots copied from the mini city (rows `TINY_IDS`, no Local Program, envelope 4
- * stories), no pipeline projects, and the mini calibration (with `affordableRoutes`) whose
+ * stories), no pipeline projects, and the mini calibration (with rounds) whose
  * initiation model is one term on `landUseClass`: lot i has class i and log-odds `logOdds[i]`.
  * Each lot has one option, at its 4 stories with `units[i]` homes, uncapped: one gaining option, so
  * its size draw always gives `units[i]` homes. The lots are hostable under both envelopes.
@@ -93,7 +93,6 @@ export interface TinyStackOpts {
   bond?: { share: number; from: Day; to?: Day | null; inflows: Inflow[] };
   off?: { pool: string; from: Day; to: Day | null }[];
   minHomes?: number;
-  slope?: number;
 }
 
 const TOTAL = 861525;
@@ -157,7 +156,6 @@ export function tinyStack(o: TinyStackOpts): NonNullable<SimInput['finance']> {
     pools,
     programmes,
     off: o.off ?? [],
-    slope: o.slope ?? 3,
     terms: resolveTerms()
   };
 }

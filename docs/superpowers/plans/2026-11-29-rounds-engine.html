@@ -1,0 +1,458 @@
+<article>
+  <header>
+    <h1>Rounds engine implementation plan</h1>
+    <p>Who applies to a State or federal round, and who wins: row E3 of the funding-rounds package.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Replace the throwing stubs <code>wins</code> (<code>src/lib/sim/world/rules/rounds.ts</code>) and <code>holdRounds</code> (<code>src/lib/sim/world/money/rounds.ts</code>) with the month's rounds: which affordable rows apply, what each asks, the draw, the bookings, the row's columns and the <code>'round'</code> and <code>'award'</code> events.</dd>
+      <dt>Architecture</dt>
+      <dd><code>wins</code> is one pure draw on the row's stream. <code>holdRounds</code> reads only the month's frame (<code>finance.rounds</code>, <code>programmePool</code>, <code>closing</code>, <code>offered</code>), the world's columns and bookings, and the statics' recorded awards; it prices with <code>priceRow</code> and books with <code>bookRound</code> (money-core, E7), and sends events to <code>ctx.out</code>. No row's outcome reads another's. Every test builds its world, rows and frames by hand on the mini model's pools and programmes (<code>miniFinance</code>); nothing waits on <code>money-frame</code>, <code>world-affordable</code> or <code>money-system</code>.</dd>
+      <dt>Tech Stack</dt>
+      <dd>TypeScript, Vitest project <code>server</code> (<code>vite.config.ts:57-59</code>, includes <code>src/**/*.{test,spec}.ts</code>), typed-array world columns that survive <code>structuredClone</code>.</dd>
+      <dt>Spec</dt>
+      <dd><code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/funding-rounds/docs/superpowers/specs/2026-11-29-rounds-engine-design.html</code> (the package worktree's copy is the authority). Context: the package design <code>docs/superpowers/design/2026-11-28-2254-funding-rounds.html</code> there, M3 and M4.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Every task's requirements include this section. The E3 row and its section are copied verbatim from the unit spec.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table (row E3)</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">E3</th><td><code>rounds-engine</code></td><td>Model commitment</td><td>Who applies to a round and who wins.</td><td><a href="#sec-if-e3">E3</a></td></tr>
+      </tbody>
+    </table>
+
+    <section id="sec-if-e3">
+      <h3>E3 Rounds</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/rules/rounds.ts
+/** Whether the row's application to pool `pool`'s round of `day` wins at `odds`, on the row's own stream. */
+export function wins(stream: number, pool: string, day: Day, odds: number): boolean;
+
+// src/lib/sim/world/money/rounds.ts
+/** Holds the frame's rounds of this month whose programme has `closes` equal to `closes`. */
+export function holdRounds(ctx: StepCtx, closes: boolean): void;</code></pre>
+      <ul>
+        <li>A row applies to a round when it is affordable, not yet awarded by that programme, and was ready at least <code>leadDays</code> before the round's day. The lead applies to every row, a sponsor's own included.</li>
+        <li>A City-backed row applies to a bond and credit round only when its <code>committedOn</code> is also at least <code>leadDays</code> before the round's day: the State requires its subsidies committed at application (bond regulations, §5105(h)).</li>
+        <li>A row applies only while its <code>fin</code> is below <code>FIN_AWARDED</code>. A row awarded, building or complete applies to nothing.</li>
+        <li>A row is awarded by a programme when it holds a booking of any pool of that programme: the round's pool, a pool riding behind it, or an added State pool (<code>programmePool</code>, E6).</li>
+        <li>A recorded row is also awarded by every pool its record's <code>awarded</code> names (D1), whether or not a booking was made for it.</li>
+        <li>A row applies to a programme's round once, whichever of the programme's pools pays it.</li>
+        <li>The round pays from the frame's <code>pays</code> pool (E6).</li>
+        <li>A pool riding with the round is asked for in the same application. On a win, a second draw at the rider's odds decides whether its programmes are booked too. A row that already holds the rider's booking has no such draw.</li>
+        <li>A City-backed row applies to a State housing round only while the City has not committed to it, and to a bond and credit round only once it has.</li>
+        <li>A sponsor's own row applies to bond and credit rounds only.</li>
+        <li>A row whose ask of the programme is over the cap in force does not apply to that round. It still applies to every other programme's rounds, and to a later round of this one whose cap its ask is under.</li>
+        <li>What the row asks and is paid is the programme's part when the row is priced (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and the round's own.</li>
+        <li>A State housing award is booked to the row on the round's day (<code>bookRound</code>, E7) and lowers the City's gap from then.</li>
+        <li>A bond and credit award is booked the same way.</li>
+        <li>It sets <code>awarded</code>, <code>funded</code> and <code>fin</code>, and sends <code>'award'</code>.</li>
+        <li>It sets <code>closing</code> to the award day plus a draw from <code>closingDays</code> on the row's stream.</li>
+        <li>A City commitment is spent as today, at construction.</li>
+        <li>A row's first bond and credit application sets <code>applied</code> to that round's day.</li>
+        <li>A sponsor's own row needs no coverage: the rest of its cost is private money the model does not follow.</li>
+        <li>A lost bond and credit round adds one to <code>lost</code>, which stops at 255, the most its column holds. The row applies to the next round.</li>
+        <li>Rows are taken in order of <code>ready</code>, then row. One row's outcome never depends on another's: a round has no budget in the model, because San Francisco's applications are a few of a statewide round's hundred or more.</li>
+        <li>Every application sends a <code>'round'</code> event (S1).</li>
+      </ul>
+    </section>
+
+    <section id="sec-spec-constraints">
+      <h3>The spec's global constraints</h3>
+      <ul>
+        <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+        <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+        <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+        <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+        <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+        <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+        <li>The policy document published before this package still parses, loads and runs.</li>
+        <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+        <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+        <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+        <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+      </ul>
+    </section>
+
+    <section id="sec-repo-rules">
+      <h3>Repo rules</h3>
+      <ul>
+        <li>Vitest runs with <code>expect.requireAssertions</code>: every test calls <code>expect</code>.</li>
+        <li>Conventional Commits (<code>feat(rounds): …</code>, <code>test(rounds): …</code>).</li>
+        <li>No Claude attribution: no <code>Co-Authored-By</code> trailer, no "Generated with" line, in any commit.</li>
+        <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns (Prettier + ESLint).</li>
+        <li>Shared fixtures are read-only: <code>src/lib/sim/world/money/test/hand.ts</code> and <code>src/lib/sim/world/fixtures/money-mini.ts</code> are imported, never edited.</li>
+        <li>Run tests with <code>npx vitest run --project server &lt;path&gt;</code>. No full suite before signoff; signoff runs it.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-code-facts">
+    <h2>Code facts</h2>
+    <p>Verified on this branch at <code>a1caedff</code>. Each task relies on these; none is to be re-derived.</p>
+    <table id="tbl-code-facts">
+      <caption>What the unit reads and calls</caption>
+      <thead>
+        <tr><th scope="col">Fact</th><th scope="col">Where</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>P.ROUND</code> is 30, <code>P.CLOSING</code> is 31</th><td><code>src/lib/sim/world/rules/rng.ts:37-38</code></td></tr>
+        <tr><th scope="row"><code>roundEntity(pool) = fnv1a32('r:' + pool)</code></th><td><code>rng.ts:51-53</code></td></tr>
+        <tr><th scope="row"><code>streamOf(seedH, entity, k)</code>: the row's <code>stream</code> goes in the <code>seedH</code> slot, the round's day in <code>k</code></th><td><code>rng.ts:76-78</code></td></tr>
+        <tr><th scope="row"><code>drawOn(stream, purpose, stageIdx)</code> returns <code>(fmix32(…) + 0.5) / 2^32</code>, strictly inside (0, 1): odds 1 always win, 0 never, with a strict <code>&lt;</code></th><td><code>rng.ts:81-83</code></td></tr>
+        <tr><th scope="row">A row-stream draw elsewhere is <code>drawOn(p.stream[row], purpose, 0)</code> (the closing draw's form)</th><td><code>src/lib/sim/world/cars/system.ts:133</code></td></tr>
+        <tr><th scope="row"><code>FrameRound</code>: <code>pool</code>, <code>pays</code>, <code>day</code>, <code>leadDays</code>, <code>closes</code>, <code>odds</code>, <code>cap</code>, <code>riders: { pool; odds }[]</code>, all pool indices</th><td><code>src/lib/sim/world/policy/frame.ts:68-82</code></td></tr>
+        <tr><th scope="row"><code>FinanceFrame.round</code>, <code>rounds</code>, <code>programmePool</code>, <code>closing</code> are optional in code (required in E6); <code>pools[q].id</code> names a pool index</th><td><code>frame.ts:85-119</code> (<code>round?</code> 95, <code>rounds?</code> 99, <code>programmePool?</code> 107, <code>closing?</code> 109)</td></tr>
+        <tr><th scope="row">"State housing round" versus "bond and credit round" is the entry's own <code>closes</code>; a programme maps to its pool by <code>programmes[g].pool</code> (an id)</th><td><code>frame.ts:76</code>; <code>price.ts:21</code></td></tr>
+        <tr><th scope="row"><code>PolicyFrame.calibration</code> "serves rows in flight"; <code>Calibration.affordable?.closingDays.days</code></th><td><code>frame.ts:19</code>; <code>src/lib/timelapse/types.ts:128,137</code></td></tr>
+        <tr><th scope="row">Columns <code>stream</code> (Uint32), <code>funded</code>, <code>applied</code>, <code>programmes</code>, <code>backing</code>, <code>fin</code>, <code>ready</code>, <code>awarded</code>, <code>closing</code>, <code>lost</code> (Uint8), <code>committedOn</code></th><td><code>src/lib/sim/world/types.ts:97,152-174</code></td></tr>
+        <tr><th scope="row"><code>BACKING_*</code> 0-2, <code>FIN_*</code> 0-4, <code>NO_DAY = -0x80000000</code></th><td><code>types.ts:20,40-48</code></td></tr>
+        <tr><th scope="row"><code>WorldEvent</code> <code>'award'</code> <code>{ row, day }</code> and <code>'round'</code> <code>{ row, day, pool: string, won }</code>; <code>StepSink.event</code></th><td><code>types.ts:210,213,216-219</code></td></tr>
+        <tr><th scope="row">Events go to <code>ctx.out.event</code>; passing each to <code>onProjectEvent</code> is <code>withMoney</code>'s job (still a stub)</th><td><code>types.ts:270,346-355</code>; <code>src/lib/sim/world/world.ts:89-99</code></td></tr>
+        <tr><th scope="row"><code>addProject</code> sets <code>ready</code>, <code>awarded</code>, <code>closing</code>, <code>committedOn</code> to <code>NO_DAY</code>, but leaves <code>applied</code> 0 and <code>stream</code> 0</th><td><code>src/lib/sim/world/columns.ts:157-174</code></td></tr>
+        <tr><th scope="row"><code>moneyOf(world)</code>; bookings <code>mN</code>, <code>mRow</code>, <code>mProg</code>, <code>mPool</code> (pool id)</th><td><code>src/lib/sim/world/money/pools.ts:21-62</code></td></tr>
+        <tr><th scope="row"><code>bookRound(ctx, row, day, part)</code> throws unless the programme's pool has <code>round[p] === 1</code>; books via <code>book</code>, which makes no booking for an all-zero part and writes a <code>commit</code> ledger event</th><td><code>pools.ts:694-702</code>, <code>557-573</code></td></tr>
+        <tr><th scope="row">A recorded row: <code>origin === ORIGIN_PIPELINE</code> and <code>statics.projects[p.src[row]].affordable</code>; its <code>awarded: string[]</code> are pool ids</th><td><code>pools.ts:213</code>; <code>src/lib/timelapse/projects.ts:31-46</code></td></tr>
+        <tr><th scope="row">The application set: <code>initPools</code> already prices a recorded award over closing ∪ held ∪ awarded, sorted, as "the set an application in the run is priced over"</th><td><code>pools.ts:273-276</code></td></tr>
+        <tr><th scope="row"><code>offeredOf</code>, <code>closingOf</code>, <code>heldOf</code> (frame programme indices, ascending), <code>priceRow</code> (one part per set member, set order)</th><td><code>src/lib/sim/world/money/price.ts:16-24,27-31,34-46,87-115</code></td></tr>
+        <tr><th scope="row"><code>fundBundle</code>: federal then State grants take <code>share × U</code>; the City tier's grants scale to the gap left, capped at <code>CITY_GAP_CEILING</code> 490,000 a home</th><td><code>src/lib/sim/finance/instruments.ts:24-25,304-395</code></td></tr>
+        <tr><th scope="row">Mini model: <code>miniFinance</code> pools <code>federal-tax-credits</code>, <code>state-ahsc</code>, <code>state-prop-1-2026</code>, <code>state-tax-credits</code>, <code>state-mhp-general-fund-2026</code>, <code>city-general</code>, <code>city-bond</code>, each with one grant <code>&lt;pool&gt;-grant</code> share 0.2; <code>miniRoundsModel</code> (tax credits ride with federal, MHP behind Prop 1); <code>miniAffordableModel().closingDays.days</code> = [120, 180, 240]</th><td><code>src/lib/sim/world/fixtures/money-mini.ts:30-52,100-174,225-244</code></td></tr>
+        <tr><th scope="row">Hand helpers: <code>ctxOf</code>, <code>frameWith</code>, <code>affordableRow</code> (City-backed, <code>FIN_SEEKING</code>, <code>ORIGIN_SIM</code>), <code>statics</code>, <code>input</code>, <code>asOf</code>, <code>NOWHERE</code></th><td><code>src/lib/sim/world/money/test/hand.ts:26-28,99-170</code></td></tr>
+        <tr><th scope="row">Measured on the mini model at month 2: a 60-home binned row (stories NaN) priced over <code>[0]</code> has federal part 10,338,300; over <code>[0,5,6]</code> the City parts are 14,700,000 each (the ceiling, 29,400,000 together); one 0.2 State grant leaves them at the ceiling</th><td>probe run against <code>priceRow</code>, deleted</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li><code>NO_DAY</code> is the most negative Int32, so a naive <code>ready &lt;= day - leadDays</code> or <code>committedOn &lt;= day - leadDays</code> passes for a row never ready or never committed. Such a row must apply to nothing (test in Task 2).</li>
+      <li>A cap of <code>null</code> is no cap, and an ask exactly at the cap applies; one dollar over does not (test in Task 2).</li>
+      <li>A row holding a booking of a pool the frame no longer lists (an id absent from <code>pools</code>) applies as if that booking were not there, and nothing throws (test in Task 2).</li>
+      <li>A frame with <code>finance</code> null, or with <code>rounds</code> absent or empty, holds nothing and throws nothing (test in Task 2).</li>
+      <li>A bond win in a frame whose calibration has no <code>affordable</code> cannot draw its closing: it throws, naming <code>closingDays</code>, rather than writing <code>NaN</code> into <code>closing</code> (test in Task 3).</li>
+    </ul>
+  </section>
+
+  <section id="sec-files">
+    <h2>File structure</h2>
+    <ul>
+      <li>Modify <code>src/lib/sim/world/rules/rounds.ts</code>: <code>wins</code>, pure, no world.</li>
+      <li>Create <code>src/lib/sim/world/rules/rounds.spec.ts</code>.</li>
+      <li>Modify <code>src/lib/sim/world/money/rounds.ts</code>: <code>holdRounds</code> and its private helpers (who applies, the set, the ask, the outcome).</li>
+      <li>Create <code>src/lib/sim/world/money/rounds.spec.ts</code>.</li>
+      <li>Create <code>src/lib/sim/world/money/test/rounds.ts</code>: the rounds specs' fixture on the mini model's pools (builder's call: <code>hand.ts</code> is read-only and its pools have no riders; <code>money-system</code> may import this one).</li>
+      <li>Modify <code>src/lib/sim/world/money/stubs.spec.ts</code>: remove the <code>wins</code> and <code>holdRounds</code> rows of "each money stub throws its name" and nothing else.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The draw of a round</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/rules/rounds.ts</code></li>
+      <li>Create: <code>src/lib/sim/world/rules/rounds.spec.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/money/stubs.spec.ts</code> (the <code>['wins', …]</code> row only)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>drawOn(stream: number, purpose: number, stageIdx: number): number</code>, <code>streamOf(seedH: number, entity: number, k: number): number</code>, <code>roundEntity(pool: string): number</code>, <code>P.ROUND</code> from <code>./rng</code>.</li>
+      <li>Produces: <code>wins(stream: number, pool: string, day: Day, odds: number): boolean</code>.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests in <code>rules/rounds.spec.ts</code>, <code>describe('wins')</code>:
+        <pre><code data-lang="ts">it('is the ROUND draw on the round pool\'s stream of the row, below the odds', () =&gt; {
+  const u = drawOn(streamOf(12345, roundEntity('state-ahsc'), 20800), P.ROUND, 0);
+  expect(wins(12345, 'state-ahsc', 20800, u + 1e-9)).toBe(true);
+  expect(wins(12345, 'state-ahsc', 20800, u)).toBe(false);
+});
+it('gives the same answer for the same inputs', () =&gt; {
+  for (const s of [0, 1, 0xffffffff, 987654321]) {
+    expect(wins(s, 'federal-tax-credits', 20800, 0.5)).toBe(wins(s, 'federal-tax-credits', 20800, 0.5));
+  }
+});
+it('wins over many streams in the share of the odds', () =&gt; {
+  // 20,000 streams 0..19999 at odds 0.3, pool 'federal-tax-credits', day 20800
+  expect(Math.abs(share - 0.3)).toBeLessThan(0.015);
+});
+it('always wins at odds 1 and never at odds 0', () =&gt; {
+  // 1,000 streams: every wins(s, p, d, 1) true, every wins(s, p, d, 0) false
+});
+it('draws apart for another pool or another day', () =&gt; {
+  // over 1,000 streams at odds 0.5, outcomes for 'state-ahsc' differ from 'state-prop-1-2026'
+  // on some stream, and for day 20800 from day 20801 on some stream
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail with "not implemented: wins".
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/rules/rounds.spec.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Implement <code>wins</code> as <code>drawOn(streamOf(stream, roundEntity(pool), day), P.ROUND, 0) &lt; odds</code>. Keep the file's relative-import style (<code>./rng</code>).</li>
+      <li id="t1-s4"><input type="checkbox"> In <code>stubs.spec.ts</code> delete the line <code>['wins', () =&gt; wins(0, 'p', 0, 0)],</code> only; the <code>wins</code> import stays (the signature test uses it).</li>
+      <li id="t1-s5"><input type="checkbox"> Run both specs and see them pass.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/rules/rounds.spec.ts src/lib/sim/world/money/stubs.spec.ts</code></pre>
+      </li>
+      <li id="t1-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/rules/rounds.ts src/lib/sim/world/rules/rounds.spec.ts src/lib/sim/world/money/stubs.spec.ts
+git commit -m "feat(rounds): draw a round's outcome on the row's stream"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Who applies to a round, and what it asks</h2>
+    <p>This task builds <code>holdRounds</code> up to the application: the entries, the rows that apply in order, the set priced, the ask and the cap, the draw, and the <code>'round'</code> event. Booking and the row's columns are Task 3; until then a win books nothing.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/sim/world/money/test/rounds.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/money/rounds.ts</code></li>
+      <li>Create: <code>src/lib/sim/world/money/rounds.spec.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/money/stubs.spec.ts</code> (the <code>['holdRounds', …]</code> row only)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>wins</code> (Task 1); <code>moneyOf</code>, <code>initPools</code>, <code>bookRound</code> from <code>./pools</code>; <code>offeredOf</code>, <code>closingOf</code>, <code>heldOf</code>, <code>priceRow</code> from <code>./price</code>; <code>ctxOf</code>, <code>frameWith</code>, <code>affordableRow</code>, <code>statics</code>, <code>asOf</code> from <code>./test/hand</code>; <code>miniFinance</code>, <code>miniAffordableModel</code> from <code>../fixtures/money-mini</code>.</li>
+      <li>Produces, in <code>money/test/rounds.ts</code> (all used by Task 3):
+        <pre><code data-lang="ts">/** Frame pool indices; programme g is pool g's one grant ('&lt;pool&gt;-grant'). */
+export const FED = 0, AHSC = 1, PROP1 = 2, STC = 3, MHP = 4, CITY_GR = 5, CITY_BOND = 6, RENEW_AHSC = 7;
+/** The round's day: month 2's first day + 14. */
+export const RDAY: Day;
+/**
+ * miniFinance's pools and programmes plus 'renew-state-ahsc' (kind 'state', grant share 0.2),
+ * everything offered; round [1,1,1,1,1,0,0,1]; programmePool [0,1,2,3,2,-1,-1,1]; closing [FED];
+ * rounds []; scale 1; terms resolveTerms(MARKET_TERMS). `share` overrides a programme's grant share.
+ */
+export function roundFinance(over?: Partial&lt;FinanceFrame&gt;, share?: Record&lt;number, number&gt;): FinanceFrame;
+/** frameWith(fin) with calibration.affordable = miniAffordableModel() unless `affordable` is false. */
+export function roundFrame(fin: FinanceFrame, affordable?: boolean): PolicyFrame;
+/** One entry: pays = pool, day RDAY, leadDays 90, odds 1, cap null, riders [], then `over`. */
+export function entry(over: Partial&lt;FrameRound&gt; &amp; Pick&lt;FrameRound, 'pool' | 'closes'&gt;): FrameRound;
+/** An empty world, initPools on `frame`, a recording sink and ctxOf(world, frame, out, 2) with `st`. */
+export function roundWorld(frame: PolicyFrame, st?: Statics): {
+  world: World; ctx: StepCtx; events: WorldEvent[]; ledger: LedgerEvent[];
+};
+/** affordableRow(world, 60, NaN), then backing, ready (default RDAY - 90), committedOn (NO_DAY),
+ *  stream (default row + 1), applied NO_DAY, fin (FIN_SEEKING). */
+export function applicant(world: World, o?: {
+  backing?: number; ready?: Day; committedOn?: Day; stream?: number; fin?: number;
+}): number;
+/** `st` with one more project carrying an `affordable` record whose `awarded` is `awarded`, and a
+ *  row of origin ORIGIN_PIPELINE whose src is that project; returns both. */
+export function recorded(world: World, st: Statics, awarded: string[]): { row: number; statics: Statics };
+/** The City tier's granted dollars when `row` is priced over closingOf ∪ heldOf ∪ the City pools' offered. */
+export function cityPartOf(ctx: StepCtx, row: number): Dollars;</code></pre>
+      </li>
+      <li>Produces in <code>money/rounds.ts</code>: <code>holdRounds(ctx: StepCtx, closes: boolean): void</code> (applications and <code>'round'</code> events; Task 3 adds the outcome).</li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's calls</strong> (1) The set priced for an application is the sorted union of <code>closingOf(fin)</code>, <code>heldOf(ctx, row)</code>, <code>offeredOf(fin, entry.pays)</code> and <code>offeredOf(fin, r.pool)</code> for each rider: the spec's "each once, in the frame's order", and the set <code>initPools</code> already uses (<code>pools.ts:273-276</code>). (2) The ask is the sum, over the parts whose programme is in <code>offeredOf(fin, entry.pays)</code>, of each part's grant, loan or reserve by its programme's instrument kind: the spec's "a grant's, a loan's, or a guarantee's reserve"; <code>commitOf</code> in <code>pools.ts</code> is private, so <code>rounds.ts</code> has its own three-line reader. (3) A row with <code>BACKING_NONE</code> and <code>fin</code> above <code>FIN_NONE</code> applies to nothing: the spec names only City-backed and own rows. (4) <code>finance</code> null or <code>rounds</code> absent holds nothing; <code>rounds</code> present with <code>programmePool</code> absent throws <code>holdRounds: the frame has rounds and no programmePool</code>.</aside>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write <code>money/test/rounds.ts</code> to the Interfaces block above. Every value in it is a test value (tier 4); say so in its header comment, as <code>hand.ts:24</code> does.</li>
+      <li id="t2-s2"><input type="checkbox"> Write the failing tests in <code>money/rounds.spec.ts</code>, <code>describe('who applies')</code>. Each builds <code>roundFinance({ rounds: [...] })</code>, <code>roundFrame</code>, <code>roundWorld</code>, then calls <code>holdRounds(ctx, closes)</code> and reads <code>events.filter((e) =&gt; e.kind === 'round')</code>. State round: <code>entry({ pool: AHSC, closes: false })</code>; bond round: <code>entry({ pool: FED, closes: true })</code>.
+        <pre><code data-lang="ts">it('a row never ready applies to nothing', ...)          // ready NO_DAY: no 'round' for State or bond
+it('a row ready after the lead does not apply', ...)     // ready RDAY - 89: none; RDAY - 90: one
+it('an uncommitted City row applies to State rounds, not bonds', ...)
+  // committedOn NO_DAY: holdRounds(ctx, false) one 'round' pool 'state-ahsc'; holdRounds(ctx, true) none
+it('a committed City row applies to bonds, not State rounds', ...)
+  // committedOn RDAY - 90: State none; bond one 'round' pool 'federal-tax-credits'
+it('a commitment too late for the lead waits for the next round it meets', ...)
+  // rounds [entry FED day RDAY, entry FED day RDAY + 10], committedOn RDAY - 85:
+  // exactly one 'round', day RDAY + 10
+it("a sponsor's own row applies to bonds only, within the lead", ...)
+  // BACKING_OWN, committedOn NO_DAY, ready RDAY - 90: State none, bond one;
+  // ready RDAY - 89: bond none
+it('a row awarded by the programme does not apply', ...)
+  // bookRound(ctx, row, asOf, { programme: AHSC, granted: 1_000_000, lent: 0, reserve: 0, guaranteed: 0 })
+  // then the State round: none
+it('a row awarded, building or complete applies to nothing', ...)
+  // fin FIN_AWARDED, FIN_BUILDING, and FIN_BUILDING with endKind END_COMPLETE, each with
+  // committedOn RDAY - 90: no 'round' from either holdRounds call; the same for a recorded(...) row
+it('a recorded award with no booking stops the programme', ...)
+  // recorded(world, statics, ['state-ahsc']), no booking: State round none; bond round still one
+  // once committedOn RDAY - 90
+it("a booking of renew-state-ahsc stops state-ahsc's rounds", ...)
+  // bookRound of programme RENEW_AHSC: State round on AHSC none
+it("a booking of the pool behind stops the lead pool's round", ...)
+  // bookRound of programme MHP; entry({ pool: PROP1, closes: false }): none
+it('a booking of a pool the frame lacks is passed over', ...)
+  // a booking of RENEW_AHSC, then a frame without pool 7 (pools, programmes, offered, round,
+  // programmePool cut to 7): the State round on AHSC gives one 'round', nothing throws
+it('rows apply in order of ready, then row', ...)
+  // rows a (ready RDAY - 100), b (RDAY - 120), c (RDAY - 120): 'round' rows [b, c, a]
+it('holds nothing with no finance or no rounds', ...)
+  // frameWith(null); roundFinance({ rounds: undefined }); roundFinance({ rounds: [] }): no event, no throw</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Write the failing tests <code>describe('the ask')</code>:
+        <pre><code data-lang="ts">it('is the paying pool\'s part of the stated bundle', ...)
+  // committed City row, bond round with riders []: expected = priceRow(ctx, row,
+  //   sortedUnion(closingOf(fin), heldOf(ctx, row), offeredOf(fin, FED))) part of programme FED
+  //   .granted; expect(expected).toBe(10_338_300);
+  // cap expected: one 'round'; cap expected - 1: no 'round', no event at all
+it('leaves a rider out of the ask', ...)
+  // riders [{ pool: STC, odds: 1 }], cap = the FED part priced over the set without STC: one 'round'
+it('holds the cap against the part priced without the riders', ...)
+  // riders [{ pool: STC, odds: 1 }], cap between the FED part with STC and the FED part without it:
+  // no 'round', no event
+it('reads a null cap as no cap', ...)                    // cap null: one 'round'
+it('over the cap, the row still applies to other programmes and later rounds', ...)
+  // rounds [FED cap expected - 1 day RDAY, FED cap null day RDAY + 10]: one 'round' at RDAY + 10;
+  // and with a committedOn NO_DAY row the State round on AHSC still gives one 'round'
+it('a round whose ask is 0 is not applied to', ...)
+  // entry({ pool: AHSC, pays: AHSC }) with programme AHSC not offered: no 'round'</code></pre>
+      </li>
+      <li id="t2-s4"><input type="checkbox"> Write the failing test <code>describe('the round event')</code>: <code>it('names the round\'s pool, the day and the outcome')</code> with odds 1 then 0 on a State round: <code>{ kind: 'round', row, day: RDAY, pool: 'state-ahsc', won: true }</code> then <code>won: false</code>; and with <code>pays: RENEW_AHSC</code> the event still names <code>'state-ahsc'</code>.</li>
+      <li id="t2-s5"><input type="checkbox"> Run them and see them fail with "not implemented: holdRounds".
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/rounds.spec.ts</code></pre>
+      </li>
+      <li id="t2-s6"><input type="checkbox"> Implement in <code>money/rounds.ts</code>: <code>holdRounds</code> and private helpers with these signatures; bodies are the builder's.
+        <pre><code data-lang="ts">/** Whether `row` holds a booking of, or (recorded) was awarded, a pool whose programmePool is `pool`. */
+function awardedBy(ctx: StepCtx, fin: FinanceFrame, row: number, pool: number): boolean;
+/** Whether `row` may apply to `r` (fin, backing, lead, commitment, awardedBy). */
+function applies(ctx: StepCtx, fin: FinanceFrame, row: number, r: FrameRound): boolean;
+/** The sorted set an application of `row` to `r` is priced over. */
+function applicationSet(ctx: StepCtx, fin: FinanceFrame, row: number, r: FrameRound): number[];
+/** The paying pool's dollars of `parts`: grant, loan or reserve by instrument. */
+function askOf(fin: FinanceFrame, parts: Part[], paying: readonly number[]): Dollars;</code></pre>
+        <p>The checks of <code>applies</code>, in this order: <code>fin</code> is <code>FIN_NONE</code> or at least <code>FIN_AWARDED</code>: no. <code>ready === NO_DAY</code> or <code>ready &gt; r.day - r.leadDays</code>: no. City-backed: a State round needs <code>committedOn === NO_DAY</code>; a bond round needs <code>committedOn !== NO_DAY &amp;&amp; committedOn &lt;= r.day - r.leadDays</code>. Own: bond rounds only. Any other backing: no. Then <code>!awardedBy(…, r.pool)</code>. <code>awardedBy</code> maps each booking's <code>mPool</code> id, and each id of a recorded row's <code>statics.projects[src].affordable.awarded</code> (origin <code>ORIGIN_PIPELINE</code> only, as <code>pools.ts:213</code>), to its frame index, skipping an id the frame lacks, and compares <code>programmePool</code> of that index with <code>pool</code>.</p>
+        <p>The loop: for each entry of <code>fin.rounds</code> with <code>closes === closes</code>, in order, collect the rows that apply, sort by <code>ready</code> then row, and for each compute the set, <code>priceRow</code>, the ask; the capped ask (the same sum priced over the set without the entry's riders' programmes, priced only when the entry has both a cap and riders, else the ask); skip when the ask is 0 or <code>cap !== null &amp;&amp; cappedAsk &gt; cap</code>; else draw <code>wins(p.stream[row], fin.pools[r.pool].id, r.day, r.odds)</code> and send <code>{ kind: 'round', row, day: r.day, pool: fin.pools[r.pool].id, won }</code>. Collect a round's rows before any outcome so a booking made in this round never changes who applies to it.</p>
+      </li>
+      <li id="t2-s7"><input type="checkbox"> In <code>stubs.spec.ts</code> delete the line <code>['holdRounds', () =&gt; holdRounds(x, true)],</code> only.</li>
+      <li id="t2-s8"><input type="checkbox"> Run the rounds and stubs specs and see them pass.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/rounds.spec.ts src/lib/sim/world/money/stubs.spec.ts</code></pre>
+      </li>
+      <li id="t2-s9"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/money/rounds.ts src/lib/sim/world/money/rounds.spec.ts src/lib/sim/world/money/test/rounds.ts src/lib/sim/world/money/stubs.spec.ts
+git commit -m "feat(rounds): decide who applies to a round and what it asks"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The outcome of a round</h2>
+    <p>Delivers row E3. This task completes <code>holdRounds</code> (Task 1 completed <code>wins</code>): bookings on a win, the riders' draws, the bond and credit award's columns and <code>'award'</code>, a lost round, and the run-level properties.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/money/rounds.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/money/rounds.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: everything Task 2 produces; <code>bookRound(ctx: StepCtx, row: number, day: Day, part: Part): void</code>; <code>drawOn</code>, <code>P.CLOSING</code> from <code>../rules/rng</code>; <code>ctx.frame.calibration.affordable.closingDays.days</code>.</li>
+      <li>Produces: <code>holdRounds(ctx: StepCtx, closes: boolean): void</code> complete to E3.</li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's calls</strong> (1) <code>closingDays</code> is read from <code>ctx.frame.calibration</code>, which serves rows in flight (<code>frame.ts:19</code>); absent, a bond win throws <code>holdRounds: the calibration has no affordable.closingDays</code>. (2) The closing pick is <code>days[Math.floor(drawOn(p.stream[row], P.CLOSING, 0) * days.length)]</code>: even over the list. (3) The cap is compared once, before any draw, with the capped ask: the paying pool's part priced without the riders (Task 2). Nothing is re-checked after a rider loses; the re-priced parts are booked as they are, and they are at most the capped ask.</aside>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests <code>describe('a State win')</code>:
+        <pre><code data-lang="ts">it('books the award, leaves fin, and lowers the City gap', ...)
+  // roundFinance({ rounds: [entry({ pool: AHSC, closes: false })] }, { [AHSC]: 0.4 }); uncommitted row
+  // before = cityPartOf(ctx, row); expect(before).toBe(29_400_000)
+  // holdRounds(ctx, false): heldOf(ctx, row) contains AHSC; one ledger 'commit' pool 'state-ahsc'
+  //   on RDAY; fin FIN_SEEKING; awarded NO_DAY; no 'award'
+  // expect(cityPartOf(ctx, row)).toBeLessThan(before)
+it('books the added pool only when no baseline pool pays', ...)
+  // pays AHSC: bookings of AHSC and none of RENEW_AHSC;
+  // AHSC not offered, pays RENEW_AHSC: bookings of RENEW_AHSC and none of AHSC;
+  // both 'round' events name 'state-ahsc'; at odds 0.5 the same row's won is equal in both frames</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Write the failing tests <code>describe('a bond and credit round')</code>, committed City row:
+        <pre><code data-lang="ts">it('a win sets the columns and sends round then award', ...)
+  // odds 1: events (kinds only) ['round', 'award']; 'round' won true, pool 'federal-tax-credits';
+  // awarded RDAY, funded 1, fin FIN_AWARDED, applied RDAY,
+  // closing RDAY + [120, 180, 240][Math.floor(drawOn(stream, P.CLOSING, 0) * 3)];
+  // a booking of programme FED; the event sink records moneyOf(world).mN as each event arrives:
+  // already 1 at the 'round' (booked before the event)
+it('a loss adds one to lost and sets applied', ...)
+  // odds 0: one 'round' won false, lost 1, applied RDAY, fin unchanged, no booking, no 'award'
+it('lost stops at 255', ...)                              // lost 255, odds 0: lost 255
+it('a row that lost applies to the next round and can win it', ...)
+  // rounds [FED day RDAY odds 0, FED day RDAY + 10 odds 1]: 'round' false then 'round' true,
+  // 'award' on RDAY + 10, lost 1, applied RDAY (the first application's day)
+it('a first application keeps its day', ...)              // applied already RDAY - 30: stays RDAY - 30
+it('a recorded row keeps its loaded applied', ...)
+  // recorded(...) row with applied set to its bondAward day (RDAY - 400), committed, odds 0: stays RDAY - 400
+it('a losing rider leaves the booking within the cap', ...)
+  // riders [{ pool: STC, odds: 0 }], round odds 1, cap = the FED part priced without STC: applies,
+  // wins, the FED booking's dollars <= cap
+it('holds two rounds of a month in day order', ...)
+  // two rows, rounds [FED day RDAY, FED day RDAY + 10], odds 0 then 1:
+  // every 'round' event's day is non-decreasing
+it('throws on a win with no closingDays', ...)
+  // roundFrame(fin, false), odds 1: toThrow('closingDays')</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Write the failing tests <code>describe('riders')</code>, bond round <code>entry({ pool: FED, closes: true, riders: [{ pool: STC, odds }] })</code>:
+        <pre><code data-lang="ts">it('a pool riding with is booked only on a win of the round and of its own draw', ...)
+  // round odds 1, rider odds 1: bookings FED and STC; rider odds 0: FED only, and its FED part equals
+  //   the part priced over the set without STC; round odds 0, rider odds 1: no booking
+it('a row holding the rider\'s booking has no rider draw and no second booking', ...)
+  // bookRound STC 1_000_000 first; rider odds 0 and round odds 1: STC still one booking of 1_000_000
+it('a recorded row with State credits gets no second booking on its bond win', ...)
+  // recorded(world, statics, ['state-tax-credits']) committed: no STC booking after the win, at rider odds 1
+it('a pool riding behind pays only when the lead pool has nothing on offer', ...)
+  // entry({ pool: PROP1, closes: false }) pays PROP1: booking PROP1, none of MHP;
+  // PROP1 not offered, pays MHP: booking MHP, 'round' names 'state-prop-1-2026'
+it('a rider\'s outcome sends no event', ...)                // events kinds ['round', 'award'] only</code></pre>
+      </li>
+      <li id="t3-s4"><input type="checkbox"> Write the failing tests <code>describe('end to end on the mini model')</code>: rows of each kind (uncommitted City, committed City, own, recorded awarded <code>['state-ahsc']</code>, building), a month with rounds <code>[AHSC day RDAY, FED day RDAY + 5 riders [STC 0.25], PROP1 day RDAY + 10]</code> at the mini odds (0.5, 0.75, 0.5), <code>holdRounds(ctx, false)</code> then <code>holdRounds(ctx, true)</code>:
+        <pre><code data-lang="ts">it('holds the five pools\' rounds with riders', ...)
+  // each 'round' names one of 'state-ahsc', 'federal-tax-credits', 'state-prop-1-2026';
+  // no 'round' names a rider; the building row has none; the own row has only the FED round;
+  // each row's 'round' won equals wins(stream, poolId, day, odds)
+it('one row\'s outcome is the same whatever other rows apply', ...)
+  // the committed row alone versus with the four others: its events, its columns
+  //   (fin, awarded, closing, lost, applied, funded, granted) and its bookings are equal
+it('a cloned world holds the next month\'s rounds identically', ...)
+  // after month 2, w2 = structuredClone(world); hold month 3's rounds on each with its own sink:
+  // events, ledger, world.projects and world.pools toEqual
+it('sends award once per row over a whole run', ...)
+  // 20 rows committed, months 2..37, each month a FED round on day firstDay + 14 at odds 0.3
+  // (ctxOf(world, frame, out, month)): every row has at most one 'award', and a row with one
+  // has fin FIN_AWARDED and no 'round' after its award day</code></pre>
+      </li>
+      <li id="t3-s5"><input type="checkbox"> Run them and see the new ones fail (no bookings, no columns).
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/rounds.spec.ts</code></pre>
+      </li>
+      <li id="t3-s6"><input type="checkbox"> Implement the outcome in <code>holdRounds</code>. On a win, in this order:
+        <pre><code data-lang="ts">// 1. riders: for each r.riders entry not awardedBy(ctx, fin, row, rider.pool):
+//      won = wins(stream, fin.pools[rider.pool].id, r.day, rider.odds); a loser's
+//      offeredOf(fin, rider.pool) leaves the set (kept when also in closingOf or heldOf)
+// 2. parts = priceRow(ctx, row, set).parts when a rider lost, else the parts already priced
+// 3. bookRound(ctx, row, r.day, part) for each part of offeredOf(fin, r.pays) and of each
+//    rider that won, in set order
+// 4. 'round' { won: true }
+// 5. closes: awarded = r.day, funded = 1, fin = FIN_AWARDED, closing = r.day + pick, 'award'
+// On any closes application: applied = r.day when applied === NO_DAY.
+// On a closes loss: lost = Math.min(255, lost + 1), after 'round' { won: false }.</code></pre>
+      </li>
+      <li id="t3-s7"><input type="checkbox"> Run the rounds, stubs and money-core specs and see them pass.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/ src/lib/sim/world/rules/rounds.spec.ts</code></pre>
+      </li>
+      <li id="t3-s8"><input type="checkbox"> Run <code>npm run check</code> and <code>npx eslint src/lib/sim/world/money src/lib/sim/world/rules</code>; expect no errors.</li>
+      <li id="t3-s9"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/money/rounds.ts src/lib/sim/world/money/rounds.spec.ts
+git commit -m "feat(rounds): book round awards, riders and the bond award's columns"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Rulings</h2>
+    <aside data-kind="decision"><strong>Rounds-engine-1 and -2, ruled</strong> The spec now says: <code>applied</code> is <code>NO_DAY</code> before a row's first bond application (world-affordable sets that default in <code>addProject</code>; until it merges the fixtures set <code>NO_DAY</code> by hand), and this unit sets it only when it is <code>NO_DAY</code>, won or lost. The cap is held once, before the draws, against the paying pool's part priced without the riders, so no booking is above the cap.</aside>
+  </section>
+
+  <section id="sec-self-review">
+    <h2>Self-review</h2>
+    <ul>
+      <li>Spec coverage: §sec-design-hold to Task 2 (entries by <code>closes</code>, order, awarded by programme incl. recorded and riders' test, fin skip, lead, commitment, added State pool); §sec-design-ask to Task 2 (set, ask, ask 0, cap); §sec-design-outcome to Tasks 1 and 3; each line of §sec-tests maps to a named test in Tasks 1 to 3.</li>
+      <li>Types: <code>wins</code>, <code>holdRounds</code>, <code>FrameRound</code>, <code>Part</code>, <code>bookRound</code>, <code>priceRow</code> match the code facts; fixture names are defined once in Task 2's block.</li>
+      <li>Proportion: signatures, test names and assertions; one body sketch for the outcome order, which the signatures do not fix.</li>
+    </ul>
+  </section>
+</article>

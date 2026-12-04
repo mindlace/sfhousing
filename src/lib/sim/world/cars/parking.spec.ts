@@ -13,7 +13,7 @@ import { staticsOf } from '../statics';
 import { miniInput } from '../test/mini';
 import { frameOf, oneFrame } from '../test/timeline';
 import { ORIGIN_SIM, type StepSink, type World } from '../types';
-import { withFunding } from '../world';
+import { withMoney } from '../world';
 import { carColumnsOf, type CarColumns } from './columns';
 import {
   SPACES_STEP,
@@ -313,7 +313,7 @@ describe('the car system’s parking', () => {
   function steppedTo(months: number, costs: ParkingCosts | null, link?: boolean) {
     const city = cityWith(costs);
     const sys = createCarSystem(city.data, city.model, link === undefined ? {} : { link });
-    const api = withFunding(null, sys);
+    const api = withMoney(null, sys);
     const w = api.createWorld(statics, timeline, 3, nowhere);
     // Zone 0 needs fewer spaces than at month 0, zone 1 more.
     w.cars!.base[0] += 0.5;
@@ -381,7 +381,7 @@ describe('the car system’s parking', () => {
   it('in a refresh month a start before the car step reads the month’s new table', () => {
     const city = cityWith(COSTS);
     const sys = createCarSystem(city.data, city.model);
-    const api = withFunding(null, sys);
+    const api = withMoney(null, sys);
     const w: World = api.createWorld(statics, timeline, 5, nowhere);
     const due = api.planDue(w, statics, timeline, 5, 40);
     for (let m = 1; m <= 12; m++) api.step(w, due, statics, timeline, 5, nowhere);

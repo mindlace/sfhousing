@@ -79,6 +79,19 @@ display refresh rate, so on a 120 Hz display the p50 is about 8.3 ms. The bar is
 
 The bench turns both transit layers on itself (`transitLayersOn` in `e2e/bench/bench-util.ts` stores the layer prefs, `sfhousing:view`; the layers start off for viewers). fixture-0 has only 8 stops, so its transit row measures the layer overhead. The live-network row ran the same bench against a local copy of the production dataset (`npm run data:local -- <version>`, then `npm run data:transit -- <version>`) served with `PUBLIC_DATASET_VERSION` set to that version instead of `fixture-0` (the override is ignored unless `ENVIRONMENT=development` is also set) (the bench config pins `fixture-0`, so this needs a one-off config override). Re-check against live data when the stop layers change.
 
+2026-12-04, `funding-rounds-closing`, Apple M5 Pro, DPR 2, load 2.19 before and 4.39 after (another session started during), 10 passed against the 16.7 ms bar:
+
+| Case                          | Frames | p50    | p95     |
+| ----------------------------- | ------ | ------ | ------- |
+| pan, representative           | 1201   | 8.3 ms | 10.0 ms |
+| pan, worst                    | 1201   | 8.3 ms | 9.9 ms  |
+| timeline playback             | 1201   | 8.3 ms | 10.3 ms |
+| timeline drag                 | 1200   | 8.3 ms | 10.3 ms |
+| timeline playback + limits    | 1201   | 8.3 ms | 10.3 ms |
+| timeline playback + halos     | 1201   | 8.3 ms | 10.3 ms |
+| timeline citywide playback    | 1166   | 8.3 ms | 10.3 ms |
+| `/sim` docked pan (fixture-0) | 1201   | 8.3 ms | 10.3 ms |
+
 Add a row when you run the bench on new hardware or after a change to the rendering path.
 
 The two 2026-11-14 rows compare the existing buildings before and after the building boxes (`SFH_BENCH_DATASET=<v> npm run bench:map`, both versions copied from staging with `data:local`). The after dataset's `buildings.pmtiles` is 65% larger (16.4 to 27.1 MB) and its z14 tiles reach 680 KB; the bench camera (downtown, zoom 15) loads those box tiles. The machine was not quiet (1-minute load 5 to 6.4 on 15 cores, from other sessions' lint and type checks), so the numbers are ballpark; they match the earlier quiet rows. The rest of the sweep also passed on both versions: timeline playback / drag / playback + limits p95 10.1 / 9.9 / 10.0 ms before and 9.6 / 9.8 / 10.0 ms after, and every run-slider case.
@@ -202,7 +215,7 @@ Apple M5 Pro; main `083fb7ae` against branch `dd688b51`, alternated main-1, bran
 
 The `scenario.bench` rows are a dated measurement of a file since removed.
 
-Main's own engine misses these bars: the funded world-month, the scenario bench cases, host.perf's no-slice check (once on each tree), the swap install cadence, compile step(20), world.bench 48 worlds and declutter far setup (once). Finding for the owner: #154 (`083fb7ae`) made main miss them. Before it, main at `be6467dc` read 97.4 and 93.4 µs for the funded month; it now reads 337.6 and 327.7 µs, about 3.5 times slower, and the scenario bench is up to about 5 times slower than before #154. These are main's costs, recorded with main's figures and the bar; they are not this build's, and their tests are left failing on both trees (`funded-month.perf.spec.ts` keeps its 250 µs bar, its comment and its test name).
+Main's own engine misses these bars: the funded world-month, the scenario bench cases, host.perf's no-slice check (once on each tree), the swap install cadence, compile step(20), world.bench 48 worlds and declutter far setup (once). Finding for the owner: #154 (`083fb7ae`) made main miss them. Before it, main at `be6467dc` read 97.4 and 93.4 µs for the funded month; it now reads 337.6 and 327.7 µs, about 3.5 times slower, and the scenario bench is up to about 5 times slower than before #154. These are main's costs, recorded with main's figures and the bar; they are not this build's, and their tests are left failing on both trees (`src/lib/sim/world/money/funded-month.perf.spec.ts` keeps its 250 µs bar, its comment and its test name).
 
 The map-stream worst flush is an intermittent spike: one branch run of two went over the bar (38.35 ms at month 348, 71 cells; p95 20.3 ms on both trees). It is recorded as a budget that failed once, not restated. Before #154 the spike was seen on main too (34.9 and 43.27 ms).
 

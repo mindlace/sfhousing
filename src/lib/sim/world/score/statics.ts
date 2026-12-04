@@ -63,7 +63,6 @@ function tierTableOf(
           pools: f.pools,
           programmes: f.programmes,
           off: [],
-          slope: f.slope,
           terms: f.terms
         }
       });
@@ -165,7 +164,7 @@ export function planFinanceOf(
     }
     return { ...shape, inflows };
   });
-  return { pools, programmes: last.programmes, off, slope: last.slope, terms: last.terms };
+  return { pools, programmes: last.programmes, off, terms: last.terms };
 }
 
 /**
@@ -217,9 +216,15 @@ export function horizonOf(s: ScoreStatics): Day {
   return lastDayOf(s.months[s.lastIndex]);
 }
 
-/** `[i]` is the model month holding the last day of calendar month i. */
+/**
+ * `[i]` is the model month holding the last day of calendar month i, at least 1: loading files
+ * into the dataset date's month, so no month is final before the first step (S1), even on a
+ * dataset dated a month's last day.
+ */
 export function finalTable(s: ScoreStatics): Int32Array {
   const out = new Int32Array(s.lastIndex + 1);
-  for (let i = 0; i <= s.lastIndex; i++) out[i] = monthOfDay(s.asOf, lastDayOf(s.months[i]));
+  for (let i = 0; i <= s.lastIndex; i++) {
+    out[i] = Math.max(1, monthOfDay(s.asOf, lastDayOf(s.months[i])));
+  }
   return out;
 }

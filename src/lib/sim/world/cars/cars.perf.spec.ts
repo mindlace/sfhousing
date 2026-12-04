@@ -16,7 +16,7 @@ import { staticsOf } from '../statics';
 import { liveDir, liveInput } from '../test/cities.node';
 import { frameOf, oneFrame } from '../test/timeline';
 import type { CarSystem, StepSink, WorldEvent } from '../types';
-import { withFunding } from '../world';
+import { withMoney } from '../world';
 import { carSnapshotOf } from './columns';
 import { createCarSystem } from './system';
 import { LIVE_BANDS, carCity } from './test/city';
@@ -68,7 +68,7 @@ describe.skipIf(dir === null)('car system cost per world, live city', () => {
     };
 
     const window = (sys: CarSystem | null) => {
-      const api = withFunding(null, sys);
+      const api = withMoney(null, sys);
       let events = 0;
       const out: StepSink = { event: (_e: WorldEvent) => void events++ };
       const w = api.createWorld(statics, timeline, SEED, out);

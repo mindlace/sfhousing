@@ -91,7 +91,7 @@ describe('RewardCard', () => {
 
   it('has paths for every icon', () => {
     const icons = Object.keys(REWARD_ICON_PATHS) as RewardIcon[];
-    expect(icons).toHaveLength(13);
+    expect(icons).toHaveLength(14);
     for (const icon of icons) expect(REWARD_ICON_PATHS[icon].length).toBeGreaterThan(0);
   });
 

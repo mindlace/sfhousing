@@ -5,7 +5,8 @@
 The game is one map. Paint rooms for homes until the goal is met; after Start the page is the
 simulation tool for the rest of the game: the map with the opening's camera and buildings, the
 timeline, Play and Pause, held to the policies the rounds offer so far. Twelve real policies come
-three a round over four rounds (`catalogue/rounds.ts`); round 0 is current law. Round 4 offers No
+three a round over four rounds (`catalogue/rounds.ts`); round 0 is current law. Round 3 offers Taller
+near bus, the Regional housing bond (`regional-bond`) and Federal support; round 4 offers No
 discretionary review, Public bank and the Second state housing bond (`state-bond-next`). The saved
 state is version 3: the round, the month to beat, the policies the player can edit and the wins. The
 rules and saved games live in `src/lib/game/`:
@@ -208,8 +209,8 @@ height it holds, even above today's maxima. Its plan and policy text pass throug
 | `stops`    | The offered transit entries' stop types; every stop type when whole                                      |
 | `money`    | Any money entry offered: the free measures run, and "+" offers those not retired (`federal-credits-off`) |
 
-**A retired key.** `state-double` ("State money doubled") is `RETIRED`: in no round's offer, never
-added to a new game, yet `isPolicyKey`, `entryOf` and `keyOf` know it, so a saved game that holds it
+**A retired key.** `state-double` ("State money doubled") and `revolving-fund` are `RETIRED`: in no
+round's offer, never added to a new game, yet `isPolicyKey`, `entryOf` and `keyOf` know it, so a saved game that holds it
 loads, shows and runs it, fixed, and the version 2 upgrade still reads it (`V2_KEYS`). A saved
 round-4 game that holds `state-double` keeps it and also shows `state-bond-next`, switched off, so
 its document lists four round-4 policies while the round panel lists three.
@@ -484,12 +485,13 @@ projects (below).
 `ROUND_0_RUNS` is `{ phase: 'runs', round: 0 }`, the state of the first win.
 
 `FIXTURE_AMOUNT` (451), `FIXTURE_ROUTE` (`'switch'`), `FIXTURE_TARGET` (null),
-`FIXTURE_LAW_MONTH` (Jun 2038) and `FIXTURE_RAIL_MONTH` (Jul 2033) are the probe's: on fixture-0
-at 451 homes current law reaches the goal in Jun 2038 and the rail rule alone in Jul 2033, 59
-months earlier ("4 yr 11 mo early"), so switching the rail rule on in round 1 wins. The rail rule is
-the only round 1 policy that wins alone at 450 to 452 homes (re-probed on the money-limited engine);
-451 sits in the middle. Below 450 the SB 423 clock wins too, or no round 1 policy is earlier than
-current law; at 453 to 460 the rail rule is later than current law. A test has 30 s. The
+`FIXTURE_LAW_MONTH` (Nov 2040) and `FIXTURE_RAIL_MONTH` (Mar 2039) are the probe's: on fixture-0
+at 451 homes current law reaches the goal in Nov 2040 and the rail rule alone in Mar 2039, 20
+months earlier ("1 yr 8 mo early"), so switching the rail rule on in round 1 wins. The rail rule is
+the only round 1 policy that wins alone at 446 to 455 homes (probed on fixture-0 with
+its rounds and affordable projects); 451 sits in the middle. Below 446 only the SB 423 clock wins,
+or no round 1 policy is earlier than current law; from 456 current law's month moves to 2043 and
+later, so a play from today is longer. A test has 30 s. The
 probe is a scratch script over `openEngine` (`scripts/lib/engine-runner.ts`) and `catalogueDoc`; run
 it again and update the constants when the engine or the fixture changes the months.
 `monthDay(y, m)` is the first day of a month as a `Day`.
@@ -513,18 +515,18 @@ journey whole plays about 8 s of months on top of the page's work and nears a te
   opening's pitch with buildings drawn; Play at 3x to current law's
   win, the gift, three reward cards, three New rows off. Then round 1: Play, the rail rule
   switched on (playback stops, the playhead goes to the later of today and its first month,
-  pending), played to the win "4 yr 11 mo early", the gift, round 2's reward cards; the rail row
+  pending), played to the win "1 yr 8 mo early", the gift, round 2's reward cards; the rail row
   reads Edit and band 2 set to 1,200 m holds; the account holds the one game, in round 2.
 - **By keyboard only** (desktop): the same loop with Tab, Shift+Tab, Enter, Space and the
   ruler's End: Enter stamps on the map and presses Start, End wins current law, the gift by keys
   (focus then on the last New row, here Housing bond's); the New pane by Enter (focus stays on New) and closed; the rail rule
   switched on by Space; 3x by Enter, Space plays to the win; Edit by Enter, 1,200 m typed into
   band 2.
-- **Late**: round 1 with Jan 2035 to beat; played to it: `late`, "3 yr 5 mo late", no gift, the
+- **Late**: round 1 with Jan 2035 to beat; played to it: `late`, "5 yr 10 mo late", no gift, the
   saved state unchanged.
 - **The ending**: round 4 with Jan 2045 to beat; played to the win, the gift "Open the gift: every
-  policy", the one "Every policy" card, the saved game finished; the zoning "+" offers "Transit
-  rule".
+  policy", the one "Every policy" card, the saved game finished, the regional bond among its
+  money policies (preset `regional-bond`); the zoning "+" offers "Transit rule".
 - **The reveal in full motion** (`e2e/gift-reveal.spec.ts`, both projects): round 0 won at the ruler's
   End, the gift pressed once `data-arrival` is gone, the box at Accept, Accept, the timeline
   `settled`, the dialog gone, each kind "1 new" and focus on the last New (below md, on Zoning's
@@ -600,38 +602,58 @@ check and the effect audit, and must exit 0 ([pipeline.md](pipeline.md)). Its te
 synthetic numbers and the fixture dataset at an amount of 1; no test holds a figure measured on the
 production dataset.
 
-Result on `2026-11-28-ecffeb9a` (goal 82,069 homes; cars on), both exit 0. Every policy reaches
-the goal in January 2045 on `controller-low` (the default outlook) and in September 2051 on
-`today-holds`; current law in August 2051 and March 2065. Each cell is the goal month, the months
-earlier than what it is compared with (current law alone; the rounds before in its round) and the
-homes by October 2066 against it:
+Result on `2026-12-04-fd00b53d`, exit 0:
 
-| Policy                        | Alone, `controller-low`       | In its round, `controller-low` | Alone, `today-holds`         | In its round, `today-holds`  |
-| ----------------------------- | ----------------------------- | ------------------------------ | ---------------------------- | ---------------------------- |
-| Taller near BART and Caltrain | Feb 2051, 6 earlier, +3,681   | Feb 2051, 6 earlier, +3,681    | Jun 2062, 33 earlier, +1,487 | Jun 2062, 33 earlier, +1,487 |
-| SB 423 clock                  | Apr 2051, 4 earlier, +837     | Apr 2051, 4 earlier, +837      | Dec 2064, 3 earlier, +295    | Dec 2064, 3 earlier, +295    |
-| Housing bond                  | Apr 2051, 4 earlier, +211     | Apr 2051, 4 earlier, +211      | Sep 2063, 18 earlier, +1,023 | Sep 2063, 18 earlier, +1,023 |
-| Taller near Muni Metro        | Oct 2050, 10 earlier, +10,587 | May 2049, 11 earlier, +8,641   | Mar 2061, 48 earlier, +2,640 | Jul 2058, 34 earlier, +1,957 |
-| Benchmark permits             | Oct 2050, 10 earlier, +6,294  | Aug 2049, 8 earlier, +5,988    | Jun 2063, 21 earlier, +580   | Jan 2061, 4 earlier, +232    |
-| General revenue               | Nov 2050, 9 earlier, +3,445   | Feb 2049, 14 earlier, +1,837   | Jan 2062, 38 earlier, +2,657 | Feb 2057, 51 earlier, +2,678 |
-| Taller near bus               | Apr 2049, 28 earlier, +12,713 | Jun 2046, 14 earlier, +5,663   | Nov 2059, 64 earlier, +3,381 | Feb 2055, 13 earlier, +2,732 |
-| Revolving fund                | Aug 2051, no change, −11      | Aug 2047, no change, −5        | Mar 2065, no change, +4      | Mar 2056, no change, +0      |
-| Federal support               | Dec 2050, 8 earlier, +722     | May 2047, 3 earlier, +445      | Jun 2063, 21 earlier, +1,280 | May 2055, 10 earlier, +1,987 |
-| No discretionary review       | Feb 2051, 6 earlier, +2,158   | Jan 2045, 19 earlier, +5,866   | Mar 2063, 24 earlier, +1,268 | Nov 2051, 30 earlier, +2,608 |
-| Public bank                   | Aug 2051, no change, +2       | Aug 2046, no change, +0        | Mar 2065, no change, +0      | May 2054, no change, −718    |
-| Second state housing bond     | Feb 2051, 6 earlier, +235     | Jun 2046, 2 earlier, +579      | Aug 2064, 7 earlier, +696    | Mar 2054, 2 earlier, +1,038  |
+```
+Dataset 2026-12-04-fd00b53d, outlook controller-low
+Goal: 82,069 homes
+Every policy: reached May 2044
+Current law: reached Feb 2051
+Alone, against current law:
+  Taller near BART and Caltrain: May 2050, 9 months earlier, +4,981 homes by Nov 2066
+  SB 423 clock: Nov 2050, 3 months earlier, +145 homes by Nov 2066
+  Housing bond: Jan 2051, 1 month earlier, +317 homes by Nov 2066
+  Taller near Muni Metro: Jan 2050, 13 months earlier, +10,731 homes by Nov 2066
+  Benchmark permits: Aug 2050, 6 months earlier, +5,294 homes by Nov 2066
+  General revenue: Mar 2050, 11 months earlier, +3,199 homes by Nov 2066
+  Taller near bus: Nov 2048, 27 months earlier, +12,099 homes by Nov 2066
+  Regional housing bond: May 2050, 9 months earlier, +2,240 homes by Nov 2066
+  Federal support: Feb 2051, no change, -86 homes by Nov 2066
+  No discretionary review: Sep 2050, 5 months earlier, +2,176 homes by Nov 2066
+  Public bank: Feb 2051, no change, +85 homes by Nov 2066
+  Second state housing bond: Feb 2051, no change, +87 homes by Nov 2066
+In its round, against the rounds before:
+  Taller near BART and Caltrain: May 2050, 9 months earlier, +4,981 homes by Nov 2066
+  SB 423 clock: Nov 2050, 3 months earlier, +145 homes by Nov 2066
+  Housing bond: Jan 2051, 1 month earlier, +317 homes by Nov 2066
+  Taller near Muni Metro: Oct 2048, 10 months earlier, +7,005 homes by Nov 2066
+  Benchmark permits: Jun 2049, 2 months earlier, +4,909 homes by Nov 2066
+  General revenue: Aug 2048, 12 months earlier, +2,968 homes by Nov 2066
+  Taller near bus: May 2046, 7 months earlier, +6,092 homes by Nov 2066
+  Regional housing bond: May 2046, 7 months earlier, +2,149 homes by Nov 2066
+  Federal support: Dec 2046, no change, -119 homes by Nov 2066
+  No discretionary review: May 2044, 16 months earlier, +6,893 homes by Nov 2066
+  Public bank: Sep 2045, no change, +347 homes by Nov 2066
+  Second state housing bond: Sep 2045, no change, -248 homes by Nov 2066
+Rounds, all on:
+  1: Aug 2049, 18 months earlier, 126,367 homes by Nov 2066
+  2: Dec 2046, 32 months earlier, 143,088 homes by Nov 2066
+  3: Sep 2045, 15 months earlier, 150,206 homes by Nov 2066
+  4: May 2044, 16 months earlier, 157,097 homes by Nov 2066
+To judge:
+  Federal support alone: 86 fewer homes
+  Federal support in its round: 119 fewer homes
+  Second state housing bond in its round: 248 fewer homes
+Filled in <s> s (cars on)
+```
 
-| Rounds, all on | `controller-low`                           | `today-holds`                              |
-| -------------- | ------------------------------------------ | ------------------------------------------ |
-| 1              | Apr 2050, 16 months earlier, 121,483 homes | May 2061, 46 months earlier, 87,780 homes  |
-| 2              | Aug 2047, 32 months earlier, 138,396 homes | Mar 2056, 62 months earlier, 92,501 homes  |
-| 3              | Aug 2046, 12 months earlier, 145,499 homes | May 2054, 22 months earlier, 96,785 homes  |
-| 4              | Jan 2045, 19 months earlier, 151,944 homes | Sep 2051, 32 months earlier, 100,981 homes |
+On `2026-12-04-fd00b53d` the host case fills the window in 8.5 s, `main`'s 3.4 s (ensemble-runner.md, Speed on 2026-12-04-fd00b53d).
 
-To judge: the revolving fund, 11 fewer homes alone and 5 in its round (`controller-low`); the public
-bank in its round, 718 fewer (`today-holds`). Both are stated limits of the model
-([policy-effects.md](policy-effects.md)). Goal months are sensitive to the line's order at the
-grain of single projects; that page gives this dataset's two cases.
+The rounds' money policies are Housing bond (round 1), General revenue (round 2), the Regional housing bond
+and Federal support (round 3), and Public bank and the Second state housing bond (round 4); each
+runs under the money system and its rounds ([finance-engine.md](finance-engine.md)). Goal months are
+sensitive to the City's order at the grain of single projects; the effect audit's report names the
+cases ([policy-effects.md](policy-effects.md)).
 
 ## Words
 

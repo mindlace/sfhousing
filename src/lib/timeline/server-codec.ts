@@ -22,6 +22,8 @@ export interface SharedSim {
   title?: string;
   /** K2: a schema 4 document's world setting, when it has one; absent means the default outlook. */
   world?: WorldSetting;
+  /** A schema 4 document's round setting id, when it has one. */
+  rounds?: string;
   text: string;
   policy: SimPolicy4 | null;
 }
@@ -48,6 +50,7 @@ function shared4(d: {
   datasetVersion: string;
   title?: string;
   world?: WorldSetting;
+  rounds?: string;
   policy: SimPolicy4;
 }): SharedSim {
   const doc = {
@@ -56,6 +59,7 @@ function shared4(d: {
     datasetVersion: d.datasetVersion,
     ...(d.title === undefined ? {} : { title: d.title }),
     ...(d.world === undefined ? {} : { world: d.world }),
+    ...(d.rounds === undefined ? {} : { rounds: d.rounds }),
     policy: d.policy
   };
   return { ...doc, text: serializeSimDoc4(doc) };

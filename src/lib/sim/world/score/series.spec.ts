@@ -2,6 +2,7 @@
 // final months and the range of `rows`.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HORIZON } from '$lib/fzp/time';
+import { addMonths } from '$lib/sim/world/dates';
 import { monthIndexer } from '$lib/sim/world/score/targets';
 import type { Schedule, SimInput } from '$lib/sim/world/input/types';
 import type { Day } from '$lib/timelapse/time';
@@ -145,6 +146,30 @@ describe('WorldSeries on the fixture', () => {
     expect(day).toBeGreaterThan(input.asOf);
     const e: WorldEvent = { kind: 'end', row, day, how: 'exit' };
     expect(() => series.add(e, w, statics)).toThrow(/final/);
+  });
+
+  // S1 (ruling closing-14): on a dataset dated a month's last day, loading files into that month,
+  // which is final only after the first step.
+  it('a dataset dated a month end files its loading events and finalises after the first step', () => {
+    const first = Date.UTC(
+      new Date(input.asOf * 86_400_000).getUTCFullYear(),
+      new Date(input.asOf * 86_400_000).getUTCMonth(),
+      1
+    );
+    const monthEnd = addMonths(first / 86_400_000, 1) - 1;
+    const atEnd: SimInput = { ...input, asOf: monthEnd };
+    const endStatics = staticsOf(atEnd);
+    const W = horizonMonth(monthEnd);
+    const created = createWorldSeries(testStatics(atEnd, W));
+    expect(() =>
+      feedWorld(endStatics, oneFrame(frameOf(atEnd)), 1, 0, created, 'live')
+    ).not.toThrow();
+    expect(created.finalThrough()).toBe(-1);
+    const series = createWorldSeries(testStatics(atEnd, W));
+    feedWorld(endStatics, oneFrame(frameOf(atEnd)), 1, 1, series, 'live');
+    expect(series.finalThrough()).toBeGreaterThanOrEqual(0);
+    const [month0] = series.rows(0, 0);
+    expect(Object.values(month0.inProgress).some((v) => v > 0)).toBe(true);
   });
 
   it('rows outside 0..finalThrough throw', () => {

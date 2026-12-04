@@ -63,6 +63,14 @@ export const REWARD_ICON_PATHS: Record<RewardIcon, readonly string[]> = {
     'M24 16a8 8 0 1 0 0 16a8 8 0 0 0 0-16z',
     'M24 20v8'
   ],
+  // Two houses side by side: a region's.
+  'regional-bond': [
+    'M4 26l10-8 10 8',
+    'M24 26l10-8 10 8',
+    'M7 24v16h14V24',
+    'M27 24v16h14V24',
+    'M4 42h40'
+  ],
   // A dome.
   federal: [
     'M24 6v8',

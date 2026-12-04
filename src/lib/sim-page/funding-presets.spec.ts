@@ -1,7 +1,12 @@
 // The preset list and its sources (finance-levers spec section 4.7): the list, each available
 // preset's content, each unavailable reason, rule 2 with an unsourced term, POOL_KIND_DEFAULTS.
 import { describe, expect, it, vi } from 'vitest';
-import { baselineFixture, FIXTURE_AS_OF, fundingOnly } from '$lib/sim/levers/fixtures/finance';
+import {
+  baselineFixture,
+  FIXTURE_AS_OF,
+  fundingOnly,
+  withStateBond
+} from '$lib/sim/levers/fixtures/finance';
 import { LAST_DAY } from '$lib/sim/levers/finance';
 import { dayOf } from '$lib/sim/world/dates';
 import { inflowArrivals } from '$lib/sim/world/rules/funding';
@@ -14,14 +19,17 @@ import {
   cityGrant,
   dateMeasure,
   fundingPresets,
+  menuPresets,
   nextAddedId,
   nextCalendar,
   nextFiscal,
   offeredPresets,
   pastItems,
   valueSource,
-  yearsAfter
+  yearsAfter,
+  type FundingPreset
 } from './funding-presets';
+import { renewalPresets } from './funding-renewals';
 import {
   BOND_PRINCIPAL,
   CITY_GRANT_SHARE_PROVENANCE,
@@ -59,6 +67,16 @@ vi.mock('$lib/sim/finance', async (orig) => {
           }
         : real.MARKET_TERMS;
     }
+  };
+});
+
+/** The renewals renewalPresets gives while set; the real ones while null. */
+const renewals = vi.hoisted(() => ({ list: null as FundingPreset[] | null }));
+vi.mock('./funding-renewals', async (orig) => {
+  const real = await orig<typeof import('./funding-renewals')>();
+  return {
+    ...real,
+    renewalPresets: vi.fn((c: Calibration) => renewals.list ?? real.renewalPresets(c))
   };
 });
 
@@ -125,7 +143,7 @@ const TABLE: Record<string, [label: string, group: string, description: string]>
   'state-bond-next': [
     'Second state housing bond',
     'state',
-    'A second state bond the size of Proposition 1 (2026).'
+    'A second state bond the size of Proposition 1 (2026): more State rounds won.'
   ],
   'state-double': [
     'State money doubled from a date',
@@ -142,7 +160,11 @@ const TABLE: Record<string, [label: string, group: string, description: string]>
     'federal',
     'Federal tax credits withdrawn from a date you choose.'
   ],
-  'regional-bond': ['A regional bond', 'state', 'A Bay Area housing bond.']
+  'regional-bond': [
+    'Regional housing bond',
+    'city',
+    "A Bay Area bond the size of the 2024 measure; San Francisco's least part for new homes."
+  ]
 };
 
 describe('the list', () => {
@@ -176,7 +198,7 @@ describe('the list', () => {
       'state-double': [true, undefined],
       'federal-support': [true, undefined],
       'federal-credits-off': [true, undefined],
-      'regional-bond': [false, 'There is no regional measure yet.']
+      'regional-bond': [true, undefined]
     });
   });
 
@@ -549,7 +571,7 @@ describe('unavailable presets', () => {
     for (const id of ['state-off', 'state-double', 'federal-support']) {
       expect(get(id, c)).toMatchObject({
         available: false,
-        reason: 'This data has no state pool.'
+        reason: 'This data has no state source.'
       });
     }
     expect(get('federal-credits-off', c).available).toBe(true);
@@ -627,7 +649,7 @@ describe('unavailable presets', () => {
     it('says there is no state pool without one', () => {
       expect(get('federal-support', stateWith())).toMatchObject({
         available: false,
-        reason: 'This data has no state pool.'
+        reason: 'This data has no state source.'
       });
     });
 
@@ -664,7 +686,7 @@ describe('unavailable presets', () => {
     };
     expect(get('federal-credits-off', c)).toMatchObject({
       available: false,
-      reason: 'This data has no federal pool.'
+      reason: 'This data has no federal source.'
     });
   });
 
@@ -1254,8 +1276,7 @@ describe('the second state housing bond', () => {
         { kind: 'once', day: dayOf(2033, 7, 1), dollars: 0 }
       ],
       debt: null,
-      leverage: 1,
-      lapse: 'yearly'
+      leverage: 1
     };
     const prog: Programme = {
       ...structuredClone(bf.programmes.find((g) => g.pool === 'state')!),
@@ -1326,7 +1347,7 @@ describe('the second state housing bond', () => {
       fundingPresets(cal)
         .filter((p) => p.retired)
         .map((p) => p.id)
-    ).toEqual(['state-off', 'state-double']);
+    ).toEqual(['revolving-fund', 'state-off', 'state-double']);
   });
 
   it('adds a state pool with the stream’s runs from the first month, yearly, at its share', () => {
@@ -1335,14 +1356,13 @@ describe('the second state housing bond', () => {
     expect(p).toMatchObject({
       available: true,
       label: 'Second state housing bond',
-      description: 'A second state bond the size of Proposition 1 (2026).',
+      description: 'A second state bond the size of Proposition 1 (2026): more State rounds won.',
       group: 'state',
       baselineScale: []
     });
     expect(p.pools).toHaveLength(1);
     const pool = p.pools[0];
     expect(pool).toMatchObject({ kind: 'state', debt: null, leverage: 1 });
-    expect(pool.lapse).toBeUndefined();
     const first = nextFiscal(cal.asOf);
     expect(arrivals(pool)).toEqual([0, 1, 2, 3, 4].map((k) => [yearsAfter(first, k), RUN]));
     expect(p.programmes).toHaveLength(1);
@@ -1407,5 +1427,106 @@ describe('the second state housing bond', () => {
     const p = measure('state-bond-next', [{ from: S, to: null }], c);
     const d = dateMeasure(p, c);
     expect(arrivals(fundOf(d).pool!)).toEqual([0, 1, 2, 3, 4].map((k) => [yearsAfter(S, k), RUN]));
+  });
+});
+
+describe('money-page presets', () => {
+  /** Fixture-0's shape with Proposition 1: its money ends inside the window. */
+  const stateCal: Calibration = {
+    ...cal,
+    baselineFunding: withStateBond(baselineFixture(FIXTURE_AS_OF).baselineFunding)
+  };
+
+  it('revolving-fund is retired: it still resolves by id, offeredPresets leaves it out', () => {
+    const r = get('revolving-fund');
+    expect(r).toMatchObject({ available: true, retired: true });
+    expect(r.pools).toHaveLength(1);
+    expect(offeredPresets(fundingPresets(cal)).map((p) => p.id)).not.toContain('revolving-fund');
+    // Still listed where a stored policy resolves its preset.
+    expect(menuPresets(cal).find((p) => p.id === 'revolving-fund')).toEqual(r);
+  });
+
+  const stateBondTitle =
+    'state-bond-next reads "A second state bond the size of Proposition 1 (2026): ' +
+    'more State rounds won."';
+  it(stateBondTitle, () => {
+    const p = get('state-bond-next', stateCal);
+    expect(p.description).toBe(
+      'A second state bond the size of Proposition 1 (2026): more State rounds won.'
+    );
+  });
+
+  it('menuPresets: fundingPresets, then renewalPresets', () => {
+    const real = renewalPresets(stateCal);
+    expect(real.map((p) => p.id)).toEqual(['renew-state-prop-1-2026']);
+    expect(menuPresets(stateCal).map((p) => p.id)).toEqual([
+      ...fundingPresets(stateCal).map((p) => p.id),
+      ...real.map((p) => p.id)
+    ]);
+    expect(menuPresets(cal).map((p) => p.id)).toEqual(fundingPresets(cal).map((p) => p.id));
+  });
+
+  it('a renewal resolves by its preset id in dateMeasure', () => {
+    // A renewal dated from its start (the real ones are fixed in law): dateMeasure finds it by
+    // its id and puts back the dates the preset builds.
+    const real = renewalPresets(stateCal)[0];
+    renewals.list = [{ ...real, dates: 'start' }];
+    try {
+      const pool = real.pools[0];
+      const inflows = pool.inflows.map((f) =>
+        f.kind === 'yearly' ? { ...f, from: f.from + 31 } : { ...f, day: f.day + 31 }
+      );
+      const policy: Policy = {
+        id: 'm1',
+        label: real.label,
+        preset: real.id,
+        on: true,
+        where: { tag: 'fund', pool: pool.id },
+        spans: [
+          {
+            from: stateCal.asOf,
+            to: null,
+            what: {
+              tag: 'fund',
+              pool: { ...structuredClone(pool), inflows },
+              programmes: structuredClone(real.programmes)
+            }
+          }
+        ]
+      };
+      const d = dateMeasure(policy, stateCal);
+      expect(d).not.toBe(policy);
+      expect(fundOf(d).pool!.inflows).toEqual(pool.inflows);
+    } finally {
+      renewals.list = null;
+    }
+  });
+
+  it("a renewal's stored values are sourced from the renewal while they hold its values", () => {
+    const presets = menuPresets(stateCal);
+    const real = presets.find((p) => p.id === 'renew-state-prop-1-2026')!;
+    const added = addPreset(empty(), real);
+    const pool = added.pools[0];
+    expect(pool.id).toBe('u-renew-state-prop-1-2026-1');
+    const field = 'inflows[0].dollarsPerYear';
+    expect(valueSource(pool, field, presets)).toEqual(real.provenance[0]);
+    const edited: Pool = {
+      ...pool,
+      inflows: pool.inflows.map((f) => (f.kind === 'yearly' ? { ...f, dollarsPerYear: 1 } : f))
+    };
+    expect(valueSource(edited, field, presets)).toBe('custom');
+    // Its programme's values too: the renewal's source, not the City grant's.
+    expect(valueSource(added.programmes[0], 'instrument.share', presets)).toEqual(
+      real.provenance[0]
+    );
+    // Its dates are the model's, not the source's: an untouched renewal's dates have no source.
+    expect(pool.inflows[0].kind).toBe('yearly');
+    for (const f of ['inflows[0].from', 'inflows[0].to'] as const)
+      expect(valueSource(pool, f, presets)).toBe('custom');
+    for (const f of ['from', 'to'] as const)
+      expect(valueSource(added.programmes[0], f, presets)).toBe('custom');
+    expect(valueSource(added.programmes[0], 'minHomes', presets)).toEqual(real.provenance[0]);
+    // Listed without its renewal, the pool is no preset's.
+    expect(valueSource(pool, field, fundingPresets(stateCal))).toBe('custom');
   });
 });

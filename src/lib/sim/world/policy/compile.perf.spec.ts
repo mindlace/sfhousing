@@ -21,8 +21,7 @@ import {
   benchBaseline,
   benchBaselineFunding,
   benchFunding,
-  benchMarket,
-  benchRoutes
+  benchMarket
 } from '$lib/sim/world/fixtures/bench-finance';
 import { synthCity, synthPolicy, type SynthCity } from '$lib/sim/world/fixtures/synth-city';
 import { buildSimInput, precomputeOf } from '$lib/sim/world/input/build';
@@ -119,7 +118,6 @@ describe('compile slice on the bench city', () => {
     });
     const calibration = {
       ...base.calibration,
-      affordableRoutes: benchRoutes(),
       baselineFunding: benchBaselineFunding(base.asOf),
       market: benchMarket()
     };

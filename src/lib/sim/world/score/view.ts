@@ -1,5 +1,5 @@
 import { debtService } from '$lib/sim/finance';
-import { displacedShare, perAddedHome, type Money } from '$lib/sim/world/score/finance';
+import { perFundedHome, type Money } from '$lib/sim/world/score/finance';
 import { targetsOf, tierTargetsOf } from '$lib/sim/world/score/targets';
 import type {
   CarRow,
@@ -14,12 +14,11 @@ import type {
 /**
  * The plan world's money as of month `rows.length - 1` (rule 12): today's
  * `TimelineScore['money']` with its series cut there, `owed` on each debt pool's `received` that
- * month, and `limits` the statics' (fixed as the forecast fills). `perAddedHome` and
- * `displacedShare` are today's, read that month over a money whose displaced homes are those of
- * completed funded projects (`displacedHomesCompleted`), paired with `fundedHomes`; the `ByMonth`
- * series give the same figures read at each month, the last entry the scalar. `closed` is each
- * pool's value in the last row and `shut` its value in every row (a row without them reads as null
- * and false).
+ * month, and `limits` the statics' (fixed as the forecast fills). `perFundedHome` is read that
+ * month; `perFundedHomeByMonth` gives the same figure read at each month, the last entry the
+ * scalar. Each pool's `round` is the last row's (a zero row a log fills in copies the pool's);
+ * its `applications` and `awards`, and the `waiting` and `pipeline` series, are the rows' values
+ * month by month.
  */
 function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
   const limits = statics.limits;
@@ -27,7 +26,8 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
   if (limits === null || debts === null) {
     throw new Error('world-score: money in the chunks but no finance in the statics');
   }
-  const pools: MoneyView['pools'] = rows[0].pools.map((p) => ({
+  const newest = rows[rows.length - 1].pools;
+  const pools: MoneyView['pools'] = rows[0].pools.map((p, q) => ({
     id: p.id,
     label: p.label,
     kind: p.kind,
@@ -38,7 +38,9 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
     repaid: [],
     lost: [],
     lostCredit: [],
-    lapsed: []
+    round: newest[q].round,
+    applications: [],
+    awards: []
   }));
   for (const r of rows) {
     r.pools.forEach((p, q) => {
@@ -50,16 +52,11 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
       s.repaid.push(p.repaid);
       s.lost.push(p.lost);
       s.lostCredit.push(p.lostCredit);
-      s.lapsed.push(p.lapsed);
+      s.applications.push(p.applications);
+      s.awards.push(p.awards);
     });
   }
   const last = rows.length - 1;
-  const closed: MoneyView['closed'] = {};
-  const shut: MoneyView['shut'] = {};
-  rows[0].pools.forEach((p, q) => {
-    closed[p.id] = rows[last].pools[q].closed ?? null;
-    shut[p.id] = rows.map((r) => r.pools[q].shut ?? false);
-  });
   const owed: MoneyView['owed'] = [];
   const debtOf = new Map(debts.map((d) => [d.pool, d.debt]));
   for (const p of pools) {
@@ -76,30 +73,22 @@ function moneyViewOf(rows: MoneyRow[], statics: ScoreStatics): MoneyView {
   const money: Money = {
     pools,
     fundedHomes: rows.map((r) => r.fundedHomes),
-    displacedHomes: rows.map((r) => r.displacedHomes),
     publicSpent: rows.map((r) => r.publicSpent),
+    waiting: rows.map((r) => r.waiting),
+    pipeline: rows.map((r) => r.pipeline),
     owed,
     limits
   };
-  const displacedHomesCompleted = rows.map((r) => r.displacedHomesCompleted);
-  const paired: Money = { ...money, displacedHomes: displacedHomesCompleted };
   const all: (number | null)[] = [];
   const city: (number | null)[] = [];
-  const share: (number | null)[] = [];
   for (let i = 0; i <= last; i++) {
-    all.push(perAddedHome(paired, i, 'all'));
-    city.push(perAddedHome(paired, i, 'city'));
-    share.push(displacedShare(paired, i));
+    all.push(perFundedHome(money, i, 'all'));
+    city.push(perFundedHome(money, i, 'city'));
   }
   return {
     ...money,
-    displacedHomesCompleted,
-    perAddedHome: { all: all[last], city: city[last] },
-    displacedShare: share[last],
-    perAddedHomeByMonth: { all, city },
-    displacedShareByMonth: share,
-    closed,
-    shut
+    perFundedHome: { all: all[last], city: city[last] },
+    perFundedHomeByMonth: { all, city }
   };
 }
 
@@ -121,12 +110,14 @@ export function viewOf(chunks: SeriesChunk[], statics: ScoreStatics): TimelineVi
   const tiers: NonNullable<TimelineView['tiers']> = [];
   const money: MoneyRow[] = [];
   const waiting: number[] = [];
+  const pipeline: number[] = [];
   const carRows: CarRow[] = [];
   let hasCars = chunks.length > 0;
   let anyCars = false;
   let hasTiers = chunks.length > 0;
   let hasMoney = chunks.length > 0;
   let hasWaiting = chunks.length > 0;
+  let hasPipeline = chunks.length > 0;
   for (const c of chunks) {
     if (c.from !== rows.length) {
       throw new Error(`chunk from ${c.from} does not follow ${rows.length - 1}`);
@@ -141,6 +132,8 @@ export function viewOf(chunks: SeriesChunk[], statics: ScoreStatics): TimelineVi
     else hasMoney = false;
     if (c.waiting) waiting.push(...c.waiting);
     else hasWaiting = false;
+    if (c.pipeline) pipeline.push(...c.pipeline);
+    else hasPipeline = false;
     if (c.cars) {
       carRows.push(...c.cars);
       anyCars = true;
@@ -162,6 +155,7 @@ export function viewOf(chunks: SeriesChunk[], statics: ScoreStatics): TimelineVi
     tiers: tierSeries,
     cars: hasCars ? carsViewOf(carRows) : null,
     waitingMoney: hasMoney && money.length > 0 && hasWaiting ? waiting : null,
+    pipelineMoney: hasMoney && money.length > 0 && hasPipeline ? pipeline : null,
     baseline: { completedNet: units, since, provenance },
     phasing: statics.phasing,
     references: statics.references,
@@ -186,7 +180,8 @@ export function chunksBefore(chunks: SeriesChunk[], k: number): SeriesChunk[] {
       money: c.money && c.money.slice(0, n),
       tiers: c.tiers && c.tiers.slice(0, n),
       cars: c.cars && c.cars.slice(0, n),
-      waiting: c.waiting ? c.waiting.slice(0, n) : null
+      waiting: c.waiting ? c.waiting.slice(0, n) : null,
+      pipeline: c.pipeline ? c.pipeline.slice(0, n) : null
     });
   }
   return out;

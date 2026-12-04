@@ -13,9 +13,11 @@ import {
   addPreset,
   dateMeasure,
   fundingPresets,
+  menuPresets,
   nextAddedId,
   offeredPresets
 } from '$lib/sim-page/funding-presets';
+import { renewalPresets } from '$lib/sim-page/funding-renewals';
 import { PRESETS, resolvePreset, timingLabel, type PresetId } from '$lib/sim-page/timing';
 import { newLayer } from '$lib/sim-page/transit-edit';
 import { FINANCE_LIMITS } from '$lib/sim/levers/finance';
@@ -47,6 +49,11 @@ export type AddChoice =
  * complete, is added as `{ kind: 'money', what: 'fund', pool }`.
  */
 export type AddOffer = AddChoice | { kind: 'money'; what: 'ownPool' };
+
+/** The heading the "+" menu lists the renewals under (money-page spec, Presets). */
+export const RENEW_GROUP = 'Renew a source that ends';
+
+export { menuPresets };
 
 /** Today's starting years for "Protect buildings newer than" (ProtectionsSection's DEFAULT_YEARS). */
 const NEWER_THAN_YEARS = 30;
@@ -84,12 +91,17 @@ export function kindOpen(kind: PolicyKind, limits: Limits): boolean {
   }
 }
 
+/**
+ * What "+" offers on `kind`, in order. Money once the game is over (or outside one): the offered
+ * presets, then "Your own source", the City funding scale and market terms, then one entry per
+ * `renewalPresets(cal)` in its order, each with group 'renew'.
+ */
 export function addChoices(
   kind: PolicyKind,
   cal: Calibration,
   doc: SimPolicy4,
   limits: Limits = OPEN_LIMITS
-): { choice: AddOffer; label: string }[] {
+): { choice: AddOffer; label: string; group?: 'renew' }[] {
   if (!kindOpen(kind, limits)) return [];
   switch (kind) {
     case 'zoning': {
@@ -130,9 +142,14 @@ export function addChoices(
       if (!limits.open && !limits.whole) return given;
       return [
         ...given,
-        { choice: { kind, what: 'ownPool' }, label: 'Your own pool' },
+        { choice: { kind, what: 'ownPool' }, label: 'Your own source' },
         { choice: { kind, what: 'baseline' }, label: 'City funding scale' },
-        { choice: { kind, what: 'terms' }, label: 'Market terms' }
+        { choice: { kind, what: 'terms' }, label: 'Market terms' },
+        ...renewalPresets(cal).map((p) => ({
+          choice: { kind, what: 'preset' as const, preset: p.id },
+          label: p.label,
+          group: 'renew' as const
+        }))
       ];
     }
   }
@@ -218,7 +235,7 @@ function created(doc: SimPolicy4, choice: AddChoice, cal: Calibration): Policy[]
         p3.funding.pools = [{ ...structuredClone(choice.pool), id: nextAddedId(have, 'pool') }];
         return upgraded();
       }
-      const preset = fundingPresets(cal).find((x) => x.id === choice.preset && x.available);
+      const preset = menuPresets(cal).find((x) => x.id === choice.preset && x.available);
       if (preset === undefined) throw new Error(`funding preset ${choice.preset} is not offered`);
       // Ids clear of the document's, limits over the document. Pools and programmes add up;
       // what addPreset still refuses past them is the scale limit (an entry may replace one).

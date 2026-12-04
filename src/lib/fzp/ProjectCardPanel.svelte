@@ -47,8 +47,9 @@
     /** The layer that set the lot's limit, shown as "Allowed by: …"; null or absent: no line. */
     allowedBy?: string | null;
     /**
-     * The "Funded by" line (funding-ui 4.13), from the page's `fundingName`; shown on a simulated
-     * card that carries `funding` only. Null or absent: no line.
+     * The funding line (who backs the project, its programmes, where it stands), from the page's
+     * `fundingName`; any card that carries `funding`, recorded or simulated. Null or absent: no
+     * line.
      */
     fundedBy?: string | null;
     /** A funded 100% affordable start (`card.kind`): "100% affordable homes." after the line. */
@@ -172,8 +173,7 @@
       {#if allowedBy}
         <p class="mt-1" data-testid="card-allowed-by">Allowed by: {allowedBy}</p>
       {/if}
-      <!-- Pipeline projects are taken as funded already (F9 (l)): never a line. -->
-      {#if fundedBy && card.origin === 'simulated' && card.funding}
+      {#if fundedBy}
         <p class="mt-1" data-testid="card-funded-by">{fundedBy}</p>
         {#if affordable}
           <p class="mt-1">100% affordable homes.</p>

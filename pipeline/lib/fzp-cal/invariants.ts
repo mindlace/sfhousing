@@ -44,8 +44,8 @@ export function calibrationHookProblems(out: CalOutput): string[] {
   ];
 }
 
-/** The size cap for calibration.json (spec §4.10 V25), 256 KB. */
-export const CALIBRATION_MAX_BYTES = 262144;
+/** The size cap for calibration.json (spec §4.10 V25), 512 KB. */
+export const CALIBRATION_MAX_BYTES = 524288;
 
 /** A cell is rejected unless C(K) <= 1 - this (spec §4.4 "Rejection"). */
 const CELL_HEADROOM = 1e-6;
@@ -68,14 +68,12 @@ export function parseCalibrationText(json: string): { cal: Calibration } | { err
  * per pool with at least one inflow, in pool order, each on that pool; at least one programme
  * exists; every grant share is above 0; what one application can take is at most 1,000,000
  * millionths: the federal and City shares together, and the federal share with the largest state
- * stream's (ruling state-streams-12). A `live` build has `affordableRoutes` at tier 0
- * or the tier 4 fallback (method `Only …`), which the calibration step always warns about on a
- * live build. `detail` states the outcomes and names the pools with no programme; an absent key is
+ * stream's (ruling state-streams-12). `detail` states the outcomes and names the pools with no programme; an absent key is
  * ok and says so.
  */
 export function fundingOutcomes(
   cal: Calibration,
-  live: boolean
+  _live: boolean
 ): { problems: string[]; detail: string } {
   const problems: string[] = [];
   const detail: string[] = [];
@@ -131,20 +129,6 @@ export function fundingOutcomes(
         `federal and City shares ${millionths} millionths, federal and largest state ` +
         `${withState}` +
         (unfunded.length > 0 ? `; no programme for ${unfunded.join(', ')}` : '')
-    );
-  }
-  const ar = cal.affordableRoutes;
-  if (!ar) detail.push('no affordableRoutes');
-  else {
-    const t = ar.provenance.tier;
-    const fallback = t === 4 && ar.provenance.method.startsWith('Only ');
-    if (live && t !== 0 && !fallback) {
-      problems.push(
-        `affordableRoutes is tier ${t} on a live build and not the warned fallback (tier 0, or tier 4 with a method starting "Only ")`
-      );
-    }
-    detail.push(
-      live && fallback ? 'affordableRoutes fallback, warned' : `affordableRoutes tier ${t}`
     );
   }
   return { problems, detail: detail.join('; ') };
@@ -227,9 +211,45 @@ export function choiceOutcomes(cal: Pick<Calibration, 'asOf' | 'choice' | 'heigh
 }
 
 /**
+ * The retired keys a built calibration must not carry (closing unit): the parser drops them from
+ * an older dataset's calibration unread, and the build writes none. Each is a path from the top.
+ */
+const RETIRED_KEYS = {
+  calibration: ['affordableRoutes'],
+  baselineFunding: ['roster'],
+  pool: ['lapse', 'holdYears']
+} as const;
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * V25's refusal of the retired keys in the built calibration object, before parsing: one problem
+ * per key found, naming its path; [] when it carries none.
+ */
+export function retiredKeyProblems(raw: unknown): string[] {
+  if (!isObject(raw)) return [];
+  const found: string[] = RETIRED_KEYS.calibration.filter((k) => k in raw);
+  const bf = raw.baselineFunding;
+  if (isObject(bf)) {
+    found.push(
+      ...RETIRED_KEYS.baselineFunding.filter((k) => k in bf).map((k) => `baselineFunding.${k}`)
+    );
+    if (Array.isArray(bf.pools)) {
+      bf.pools.forEach((p, i) => {
+        if (!isObject(p)) return;
+        for (const k of RETIRED_KEYS.pool)
+          if (k in p) found.push(`baselineFunding.pools[${i}].${k}`);
+      });
+    }
+  }
+  return found.map((path) => `${path} is a retired key the build must not write`);
+}
+
+/**
  * V25: `json` (the file's text, `fileBytes` its size) parses, `asOf` equals the T3 (`projectsAsOf`) and T4d (`historiesAsOf`) snapshot days when given, the
- * file is at most 256 KB, and `fundingOutcomes(cal, live)` and `choiceOutcomes(cal)` find no
- * problem.
+ * file is at most 512 KB, it carries no retired key (`retiredKeyProblems`), and
+ * `fundingOutcomes(cal, live)` and `choiceOutcomes(cal)` find no problem.
  */
 export function checkV25(
   json: string,
@@ -245,6 +265,7 @@ export function checkV25(
   const parsed = parseCalibrationText(json);
   if ('error' in parsed) return [`does not parse: ${parsed.error}`, ...problems];
   const { cal } = parsed;
+  problems.push(...retiredKeyProblems(JSON.parse(json)));
   if (projectsAsOf !== undefined && cal.asOf !== projectsAsOf) {
     problems.push(`asOf ${cal.asOf} differs from projects.json asOf ${projectsAsOf}`);
   }

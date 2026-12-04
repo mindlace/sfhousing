@@ -1,0 +1,913 @@
+<article>
+  <header>
+    <h1>City money implementation plan</h1>
+    <p>The City's predevelopment loans, gap commitments, settling at the award and yearly site calls: row E4 of the funding-rounds package.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Replace the six throwing stubs of E4, <code>fundedPerYear</code> and <code>callHomes</code> (<code>src/lib/sim/world/rules/city.ts</code>) and <code>lendPredevelopment</code>, <code>commitGaps</code>, <code>settleGaps</code>, <code>holdSiteCall</code> (<code>src/lib/sim/world/money/city.ts</code>), with what the City does with its money each month.</dd>
+      <dt>Architecture</dt>
+      <dd>The two rules are pure functions of a frame and numbers. The four money functions read only <code>ctx</code>: the month's frame (<code>finance</code>, <code>calibration.affordable</code>, <code>view</code>), the world's columns and bookings, and the seed. They price with <code>priceRow</code> and move money only through E7 (<code>payCity</code>, <code>commitCity</code>, <code>bookPart</code>, <code>releaseCity</code>), start rows only through <code>ctx.startAffordable</code> (E1), and send <code>'committed'</code> (S1) to <code>ctx.out</code>. The order the money system calls them in a month is not this unit's: every test calls them directly, on hand-built contexts (<code>money/test/hand.ts</code>, <code>money/test/rounds.ts</code>), and the run-level tests on <code>withMoney</code> with a test-only money system.</dd>
+      <dt>Tech Stack</dt>
+      <dd>TypeScript, Vitest project <code>server</code> (<code>vite.config.ts:57-59</code>), typed-array world columns that survive <code>structuredClone</code>.</dd>
+      <dt>Spec</dt>
+      <dd><code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/funding-rounds/docs/superpowers/specs/2026-11-29-city-money-design.html</code> (the package worktree's copy is the authority). Context: the package design <code>docs/superpowers/design/2026-11-28-2254-funding-rounds.html</code> there, M3 and M5.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Every task's requirements include this section. The E4 block is copied verbatim from the unit spec; the consumed rows are the verbatim lines of their blocks this unit calls or reads.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table (rows this unit implements or consumes)</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">C1</th><td><code>affordable-fit</code></td><td>Model commitment</td><td>The fitted affordable model in the calibration.</td><td><a href="#sec-if-consumed">C1</a></td></tr>
+        <tr><th scope="row">E1</th><td><code>world-affordable</code></td><td>Model commitment</td><td>An affordable row from its first day; construction waits for money.</td><td><a href="#sec-if-consumed">E1</a></td></tr>
+        <tr><th scope="row">E4</th><td><code>city-money</code></td><td>Model commitment</td><td>The City's loans, commitments and site calls.</td><td><a href="#sec-if-e4">E4</a></td></tr>
+        <tr><th scope="row">E6</th><td><code>money-frame</code></td><td>Decomposition choice</td><td>A month's money frame and the run's money input.</td><td><a href="#sec-if-consumed">E6</a></td></tr>
+        <tr><th scope="row">E7</th><td><code>money-core</code></td><td>Decomposition choice</td><td>Balance pools, a row's bookings and price, money at stage events.</td><td><a href="#sec-if-consumed">E7</a></td></tr>
+        <tr><th scope="row">S1</th><td><code>money-results</code></td><td>Model commitment</td><td>Events, ledger, score series, homes waiting, the card.</td><td><a href="#sec-if-consumed">S1</a></td></tr>
+      </tbody>
+    </table>
+
+    <section id="sec-if-e4">
+      <h3>E4 The City</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/rules/city.ts
+/** The homes the City's money funds a year, seen from `day`. */
+export function fundedPerYear(finance: FinanceFrame, day: Day, gapPerHome: Dollars, years: number): number;
+/** The homes a site call buys: 0 when the pipeline is at or above its target. */
+export function callHomes(pipelineHomes: number, perYear: number, years: number): number;
+
+// src/lib/sim/world/money/city.ts
+export function lendPredevelopment(ctx: StepCtx): void;
+export function commitGaps(ctx: StepCtx): void;
+/** Brings the City's held gap down to what each row awarded this month still needs. */
+export function settleGaps(ctx: StepCtx): void;
+export function holdSiteCall(ctx: StepCtx): void;</code></pre>
+      <dl>
+        <dt><code>finance</code></dt><dd>The month's frame. The City looks ahead through it: the dated inflows of its City-tier pools on offer, at the scale in force this month (E6). A change of policy still to come is not seen.</dd>
+        <dt>The City's pipeline</dt><dd>The homes of City-backed rows that have not entered construction.</dd>
+      </dl>
+      <ul>
+        <li>The City tier is one pot, as today: a payment is split across its balance pools by their weights, a short pool paying what it has.</li>
+        <li><code>lendPredevelopment</code> pays <code>predevelopmentPerHome</code> for each City-backed row started this month by a site call or a phase filing, as a grant spent that day (<code>payCity</code>, E7). A row the pot cannot pay gets none and is not delayed. A recorded row's predevelopment loan is in its record and is not paid again.</li>
+        <li>It finds those rows in the world; no event is handed to it. They are the rows with <code>BACKING_CITY</code>, of origin <code>ORIGIN_SIM</code> or <code>ORIGIN_PHASE</code>, whose start day is in this month. A row's start day is the earliest day in its <code>entered</code> columns, the day of its <code>'start'</code> event.</li>
+        <li><code>commitGaps</code> takes ready, uncommitted City-backed rows in order of <code>ready</code>, then row. It commits a row's gap when the pot holds it, and passes over a row it cannot cover.</li>
+        <li>A row is priced for its gap (<code>priceRow</code>, E7) over the closing programmes (<code>closingOf</code>, E7), the programmes it holds, and every affordable programme on offer from a balance pool.</li>
+        <li>A pool riding with a closing round is not in that bundle: its money is not known until the award. <code>settleGaps</code> takes it off the gap when it is won.</li>
+        <li>A programme of a balance pool outside the City tier joins that bundle only while its pool holds its part. Such a pool is a <code>bank</code> pool: every State and federal pool is a round pool (C2, E6). The row is priced again without a programme whose pool does not hold its part, until every such programme left fits.</li>
+        <li>A pool holds a programme's part when its free dollars cover what <code>bookPart</code> would hold for that part and for the pool's parts before it in the frame's programme order. So of one pool's programmes the later leaves first, and <code>bookPart</code> never throws at a commitment.</li>
+        <li>A row's gap is the City tier's part of that bundle, to the City's ceiling per home, less the City dollars already paid to the row (<code>paid</code>), never below 0. The City's money for a site and for predevelopment is part of what it puts into a project, not an addition to it.</li>
+        <li>The City commits only when the bundle covers the row's whole cost. A row the ceiling leaves short waits for a State award.</li>
+        <li>A commitment holds the gap (<code>commitCity</code>, E7), books the parts of the other balance pools (<code>bookPart</code>), sets <code>fin</code> to <code>FIN_COMMITTED</code> and <code>committedOn</code> to its day, and sends <code>'committed'</code> with the City's dollars. A gap of 0 is committed with no dollars.</li>
+        <li>A committed gap is held in the pools and <code>held</code> on the row. It is spent when the row enters construction.</li>
+        <li>A commitment is priced on its day. <code>settleGaps</code> prices the row once more, dated on the day of its bond and credit award, over everything it then holds: where the City's part less <code>paid</code> is below <code>held</code>, the difference is released to the pools (<code>releaseCity</code>, E7). The commitment is never raised. This is the record's preliminary gap commitment followed by a final gap loan.</li>
+        <li>A State award is never required. Only a row the City's ceiling leaves short waits for one, as it does today.</li>
+        <li><code>holdSiteCall</code> runs in the month of 1 July. It buys sites while the City's pipeline is below target and the pot holds a site's acquisition and predevelopment money over the predevelopment loans due this month.</li>
+        <li>The loans due this month are those <code>lendPredevelopment</code> will pay: the City-backed phases filed this month and the sites the call has bought. So every site a call buys gets its loan: a site's predevelopment is paid when it is bought (M5).</li>
+        <li>The target is <code>fundedPerYear</code> times <code>yearsToConstruction</code>. <code>fundedPerYear</code> is the inflows to City-tier pools dated in a window of whole years from <code>day</code>, per year of the window, over the gap per home of the City's commitments so far (<code>gapDollars</code> over <code>gapHomes</code>, E7), <code>gapPerHome</code> before any.</li>
+        <li>The window is <code>years</code> rounded to a whole number of years, at least 1. It runs from <code>day</code> to the day before the same month and day that many years later. So a source that arrives once a year counts once for each year of the window, whatever <code>years</code> is and whatever day it arrives: the City's sources arrive on 1 July, the day of the call.</li>
+        <li><code>callHomes</code> is the target less the City's pipeline, rounded to the nearest whole home (<code>Math.round</code>), never below 0. The call buys sites until their homes reach it, no admitted lot is left, the pot cannot pay the site drawn, or it has bought 255 sites.</li>
+        <li>A call admits a free lot whose affordable building in the month's view has from <code>call.minHomes</code> to <code>call.maxHomes</code> homes.</li>
+        <li>Sites are drawn one at a time without replacement on the City's own seeded stream, weighted by <code>siteDraw</code>, evenly when it is null.</li>
+        <li>Each site bought starts an affordable row that day (<code>startAffordable</code>, <code>BACKING_CITY</code>) and spends its acquisition money.</li>
+        <li>An added pool of kind <code>bank</code> lends as today, at the commitment.</li>
+        <li>No balance pool lapses or closes. A pool past its last arrival with nothing left simply has nothing.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-consumed">
+      <h3>Consumed rows (C1, E1, E6, E7, S1): the lines this unit uses</h3>
+      <pre><code data-lang="ts">// C1: src/lib/timelapse/types.ts
+export interface AffordableModel {
+  predevelopmentPerHome: { dollars: Dollars; provenance: Provenance };
+  /** What the City pays for a site it buys, per home. */
+  acquisitionPerHome: { dollars: Dollars; provenance: Provenance };
+  /** The City's whole part per home in its recent commitments, site and predevelopment included, for the pipeline rule's first year. */
+  gapPerHome: { dollars: Dollars; provenance: Provenance };
+  yearsToConstruction: { years: number; provenance: Provenance };
+  /** The homes a City call's site may hold. */
+  call: { minHomes: number; maxHomes: number; provenance: Provenance };
+  /** Terms of the draw among admitted lots; null means an even draw. */
+  siteDraw: { terms: InitiationModel['terms']; provenance: Provenance } | null;
+}
+export interface Calibration {
+  // every key it has today except `affordableRoutes`, then:
+  affordable?: AffordableModel;
+}
+
+// E1: src/lib/sim/world/types.ts
+export const BACKING_NONE = 0;
+export const BACKING_CITY = 1;
+export const BACKING_OWN = 2;
+/** Money states of an affordable row, ascending. */
+export const FIN_NONE = 0;       // a market row
+export const FIN_SEEKING = 1;    // not yet committed or awarded
+export const FIN_COMMITTED = 2;  // the City's gap is committed
+export const FIN_AWARDED = 3;    // it holds its bond and credit award
+export const FIN_BUILDING = 4;   // it has entered construction
+export interface ProjectColumns {
+  // every column it has today, then:
+  backing: Uint8Array;
+  fin: Uint8Array;
+  /** The day it first held its land-use approvals; NO_DAY before. */
+  ready: Int32Array;
+  /** The day of its bond and credit award; NO_DAY before. */
+  awarded: Int32Array;
+  /** City dollars committed to it and not yet spent. */
+  held: Float64Array;
+  /** City dollars already paid to it: its site and its predevelopment loan. */
+  paid: Float64Array;
+  /** The day the City committed its gap; NO_DAY before, and on a row the City never commits. */
+  committedOn: Int32Array;
+}
+/** A start the money side decides. */
+export interface AffordableStart {
+  backing: typeof BACKING_CITY | typeof BACKING_OWN;
+  view: ZoningView;
+  /** The option started: its index in the lot's row of the option table. */
+  f: number;
+  units: number;
+  stories: number;
+}
+export interface StepCtx {
+  // world, due, statics, timeline, frame, month, seed, out, firstDay, lastDay: as today
+  /** Begins an affordable project on `lot` on `day` and returns its row. */
+  startAffordable(lot: number, day: Day, start: AffordableStart): number;
+}
+// src/lib/sim/world/affordable.ts
+/** A building of an affordable project on a lot: an option, its homes and its stories. */
+export interface AffordableBuilding {
+  f: number;
+  units: number;
+  stories: number;
+}
+/** The building an affordable project puts on free `lot` under the month's view; null when no option gains a home. */
+export function affordableBuilding(ctx: StepCtx, lot: number): AffordableBuilding | null;
+// src/lib/sim/world/world.ts
+/** The core with the money system plugged in; with `money` null, the world with no public money. */
+export function withMoney(
+  money: MoneySystem | null,
+  cars?: CarSystem | null
+): { createWorld: typeof createWorld; step: typeof step; planDue: typeof planDue };
+
+// E6: src/lib/sim/world/policy/frame.ts
+export interface FinanceFrame {
+  /** Same ids in the same order in every frame of one timeline. */
+  pools: Pool[];
+  programmes: Programme[];
+  /** 1 when programme g is in force on the month's first day and its pool is not switched off. */
+  offered: Uint8Array;
+  terms: ResolvedTerms;
+  /** 1 for a pool awarded by rounds, 0 for a balance pool; by pool index. */
+  round: Uint8Array;
+  /** Money reaching a balance pool on a day of this month. */
+  arrivals: { pool: number; day: Day; dollars: number }[];
+  /** The policy's scale on each pool this month, by pool index; 1 for none. */
+  scale: Float64Array;
+  /**
+   * The pool whose programme pool p is a source of, by pool index: p itself for a baseline round
+   * pool that rides behind none, the pool it rides behind, the pool an added State pool adds to;
+   * -1 for a balance pool and an added federal pool. The same in every frame of one timeline.
+   */
+  programmePool: Int32Array;
+  /** The pool that pays each programme whose rounds close, this month, by pool index, in the data's order; a programme no pool pays is left out. */
+  closing: number[];
+}
+
+// E7: src/lib/sim/world/money/pools.ts
+export interface MoneyPools extends PoolColumns {
+  /** The City's gap commitments made in the run: their dollars and their rows' homes. */
+  gapDollars: number;
+  gapHomes: number;
+}
+/** One programme's part of a priced row, in project dollars. */
+export interface Part {
+  /** The programme's index in the frame. */
+  programme: number;
+  granted: Dollars;
+  lent: Dollars;
+  reserve: Dollars;
+  guaranteed: Dollars;
+}
+export function moneyOf(world: World): MoneyPools;
+/** The dollars balance pool `pool` (frame index) holds free. */
+export function availableOf(ctx: StepCtx, pool: number): Dollars;
+/** The dollars the City tier's balance pools hold free together, a pool below 0 counting as 0. */
+export function cityPot(ctx: StepCtx): Dollars;
+/** Holds `dollars` of the City tier for `row`. Throws when the pot is short. */
+export function commitCity(ctx: StepCtx, row: number, day: Day, dollars: Dollars): void;
+/** Pays `dollars` from the City tier to `row` as a grant spent on `day`. False, and nothing paid, when the pot is short. */
+export function payCity(ctx: StepCtx, row: number, day: Day, dollars: Dollars): boolean;
+/** Returns `dollars` of `row`'s held City money to the pools they were held in. Throws above its `held`. */
+export function releaseCity(ctx: StepCtx, row: number, day: Day, dollars: Dollars): void;
+/** Books a balance pool's programme outside the City tier to `row`. Throws when its pool is short. */
+export function bookPart(ctx: StepCtx, row: number, day: Day, part: Part): void;
+// src/lib/sim/world/money/price.ts
+/** The frame's programmes on offer from pool `pool` (frame index) that reach affordable homes. */
+export function offeredOf(frame: FinanceFrame, pool: number): number[];
+/** The closing programmes: those on offer from each pool of the frame's `closing`. */
+export function closingOf(frame: FinanceFrame): number[];
+/** The frame programmes `row` holds a booking of. */
+export function heldOf(ctx: StepCtx, row: number): number[];
+/** A row priced over a set of programmes. */
+export interface RowPrice {
+  /** One part for each programme of the set, in the set's order. */
+  parts: Part[];
+  /** Whether the parts cover the row's whole cost. */
+  covered: boolean;
+}
+/** Prices `row` this month over the frame programmes `set`. */
+export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice;
+
+// S1: src/lib/sim/world/types.ts
+export type WorldEvent =
+  // start, enter, revise, end, phaseFiled, award: as today, then:
+  | { kind: 'committed'; row: number; day: Day; dollars: number };</code></pre>
+      <p>The code at <code>94ef50dd</code> against these rows:</p>
+      <ul>
+        <li>E6's frame builder is not yet on the branch: <code>round</code>, <code>rounds</code>, <code>scale</code>, <code>programmePool</code> and <code>closing</code> are optional in <code>FinanceFrame</code>, and <code>slope</code>, <code>lapses</code> and <code>rosterHomes</code> are still there (<code>policy/frame.ts:92-118</code>); the track fills none of the five (<code>policy/money.ts:184-205</code>). The spec reads an absent <code>round</code> as no round pool, an absent <code>scale</code> as 1 and an absent <code>closing</code> as none, as money-core does (<code>money/pools.ts:75</code>, <code>money/price.ts:29</code>). No test here uses a frame from that builder.</li>
+        <li>E1's loader is merged: a recorded affordable row takes <code>backing</code>, <code>held</code>, <code>paid</code>, <code>awarded</code>, <code>fin</code> and <code>committedOn</code> from its record (<code>pipeline.ts:370-398</code>); an affordable phase files as <code>ORIGIN_PHASE</code>, <code>BACKING_CITY</code>, <code>FIN_SEEKING</code>, <code>filed</code> the dataset date and <code>entered[permitFiled]</code> its filing day (<code>pipeline.ts:578-606</code>). Tests make such rows by hand with those columns.</li>
+        <li>"The City's ceiling per home" is <code>CITY_GAP_CEILING</code> (<code>finance/instruments.ts:24</code>), applied by <code>fundBundle</code> to the City tier's share-fill (<code>instruments.ts:378</code>), which <code>priceRow</code> calls (<code>money/price.ts:106</code>). The City part read from <code>priceRow</code>'s parts is already capped; this unit applies no ceiling of its own.</li>
+      </ul>
+    </section>
+
+    <section id="sec-spec-constraints">
+      <h3>The spec's global constraints</h3>
+      <ul>
+        <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+        <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+        <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+        <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+        <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+        <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+        <li>The policy document published before this package still parses, loads and runs.</li>
+        <li>No unit uploads a dataset or changes the live fixture but <code>closing</code>.</li>
+        <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+        <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+        <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+      </ul>
+    </section>
+
+    <section id="sec-unit-constraints">
+      <h3>This unit's rules of work</h3>
+      <ul>
+        <li>Files this unit may write: <code>src/lib/sim/world/rules/city.ts</code>, <code>src/lib/sim/world/money/city.ts</code>, their colocated specs (<code>rules/city.spec.ts</code>, <code>money/city.spec.ts</code>, <code>money/city.big.spec.ts</code>, <code>money/city.run.spec.ts</code>), the new test helper <code>src/lib/sim/world/money/test/city.ts</code>, and in <code>src/lib/sim/world/money/stubs.spec.ts</code> only the removal of the <code>it.each</code> rows of the stubs this unit writes over. Nothing else. Other units' helpers (<code>money/test/hand.ts</code>, <code>money/test/rounds.ts</code>, <code>test/money.ts</code>, <code>test/run.ts</code>, <code>test/timeline.ts</code>, <code>fixtures/money-mini.ts</code>) are imported, never edited.</li>
+        <li>Every rule in the code carries a doc comment with its tier and source, in the style of <code>money/rounds.ts:18-24</code>: the City's order among ready rows is tier 2, an inference (design M3; the spec calls it the model's weakest rule); the site call's pipeline rule is tier 1, the City's stated rule (sites report pp. 41-42, design M5); the admission by the calls' sizes is tier 0, the record's terms; every other rule here is tier 4, the model's own (city-money spec, naming the section). Numbers are the calibration's (C1), never literals in <code>src/</code>. The weight of a site is the model's own form (tier 4) on C1's fitted terms; the predevelopment loan paid when a site is bought follows M5 (tier 0, the record's dollars).</li>
+        <li>Imports in <code>rules/city.ts</code> are relative (as <code>rules/rng.ts:1</code> requires of its neighbours) or <code>$lib/timelapse/*</code> types.</li>
+        <li><code>expect.requireAssertions</code> is on: every test calls <code>expect</code>. No test writes to the console (signoff fails on server stderr).</li>
+        <li>Every frame a test steps is made by hand with <code>round</code>, <code>scale</code>, <code>programmePool</code> and <code>closing</code> set as E6 says: <code>handFinance</code> (<code>money/test/hand.ts:82-97</code>) or <code>roundFinance</code> (<code>money/test/rounds.ts:44-75</code>), both of which set all four. Recorded rows and phases in tests are made by hand with their origin, backing, fin and days as E1 sets them (above).</li>
+        <li>Conventional Commits; no attribution trailers. Each task ends with <code>npx prettier --check</code> and <code>npx eslint</code> on its files.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <p>Inputs the spec implies that its listed tests do not reach, most likely to bite first. Each has a test in the task that owns the code.</p>
+    <ol>
+      <li><strong>Rows that must not be committed.</strong> A sponsor's own row that is ready, a row already <code>FIN_COMMITTED</code>, a row not yet ready, and a second <code>commitGaps</code> call in the same month: none commits anything. Test in Task 2.</li>
+      <li><strong>A recorded City row started this month.</strong> A recorded row (origin <code>ORIGIN_PIPELINE</code>) whose first stage entry falls in the month, and a multi-phase site's master row, get no loan: they are left out by origin, not by date. Test in Task 2.</li>
+      <li><strong>A window from a 29 February.</strong> <code>fundedPerYear</code> seen from 29 February counts a yearly source arriving that day once a year, as <code>inflowArrivals</code> moves its arrival to 28 February in a common year. Test in Task 1.</li>
+      <li><strong>The gap per home after the first commitments.</strong> Once <code>gapHomes</code> is above 0 the call's target reads <code>gapDollars / gapHomes</code>, not the model's <code>gapPerHome</code>. Test in Task 4.</li>
+      <li><strong>A row whose final City part is below what it was already paid.</strong> <code>settleGaps</code> releases all of <code>held</code>, no more, and never throws. Test in Task 3.</li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <p>None open: the spec states every rule this plan relies on.</p>
+    <aside data-kind="decision"><strong>Spec (ruled)</strong> The window's end for a <code>day</code> of 29 February is 28 February of the year <code>n</code> years on when that year is common, the same rule <code>inflowArrivals</code> uses for an arrival (<code>rules/funding.ts:54</code>), so the window never holds two arrivals of one yearly source dated the same year.</aside>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File structure</h2>
+    <table id="tbl-files">
+      <caption>Files and what each holds</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">Holds</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>src/lib/sim/world/rules/city.ts</code></th><td><code>fundedPerYear</code>, <code>callHomes</code>: pure, no world.</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/rules/city.spec.ts</code></th><td>Their tests, on hand-built frames.</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/money/city.ts</code></th><td>The four money functions and their private helpers (the model guard, a row's start day, the rows due a loan, the bundle and its City part, July's day, the site weight and draw).</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/money/test/city.ts</code></th><td>Test-only: the hand City world and context with a recording <code>startAffordable</code>, rows by hand, and the run-level money system and timeline.</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/money/city.spec.ts</code></th><td>Tests of the four functions on hand contexts (mini city).</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/money/city.big.spec.ts</code></th><td>The 255-site cap on the 150k-lot synthetic city (<code>benchInput</code>, already used by server specs such as <code>rates.spec.ts</code>).</td></tr>
+        <tr><th scope="row"><code>src/lib/sim/world/money/city.run.spec.ts</code></th><td>Run-level tests under <code>withMoney</code>: seeds, July only, more money, a clone.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The City's yearly homes and a call's homes</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/rules/city.ts</code></li>
+      <li>Create: <code>src/lib/sim/world/rules/city.spec.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/money/stubs.spec.ts</code> (the <code>['fundedPerYear', …]</code> and <code>['callHomes', …]</code> rows of the <code>it.each</code> only)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>inflowArrivals(inflow: Inflow, asOf: Day, horizon: Day): Day[]</code> (<code>rules/funding.ts:44</code>; both ends inclusive, 29 February to 28 February in a common year), <code>isCityTier(kind: PoolKind): boolean</code> (<code>finance/instruments.ts:274</code>), <code>dayOf(y, m, d): Day</code> (<code>world/dates.ts:6</code>).</li>
+      <li>Produces: <code>fundedPerYear(finance: FinanceFrame, day: Day, gapPerHome: Dollars, years: number): number</code> and <code>callHomes(pipelineHomes: number, perYear: number, years: number): number</code>, as E4.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests in <code>rules/city.spec.ts</code>. A local <code>financeOf(pools, o)</code> builds a <code>FinanceFrame</code>: each pool with one affordable grant programme (share 0.2), <code>offered</code> all 1 unless <code>o.off</code> lists a programme, <code>round</code> from <code>o.round</code> (default all 0), <code>scale</code> from <code>o.scale</code> (default all 1), <code>programmePool</code> -1 for a balance pool and the pool's own index for a round pool, <code>closing: []</code>, <code>rounds: []</code>, <code>terms: resolveTerms(MARKET_TERMS)</code>, <code>arrivals: []</code>.
+        <pre><code data-lang="ts">const D0 = dayOf(2027, 7, 1);
+const yearly = (from: Day, dollarsPerYear: number): Inflow =&gt; ({ kind: 'yearly', from, to: null, dollarsPerYear });
+const once = (day: Day, dollars: number): Inflow =&gt; ({ kind: 'once', day, dollars });
+// pool(id, kind, inflows): leverage 1, debt for goBond as hand.ts:32 does
+const cityGr = (...inflows: Inflow[]) =&gt; financeOf([pool('c-gr', 'generalRevenue', inflows)]);
+
+describe('fundedPerYear', () =&gt; {
+  it('a yearly source arriving on day counts once a year, for 6 and 5.4 years, from four Julys running', () =&gt; {
+    const f = cityGr(yearly(D0, 12_000_000));
+    for (const y of [2027, 2028, 2029, 2030]) {
+      expect(fundedPerYear(f, dayOf(y, 7, 1), 200_000, 6)).toBe(60);   // n 6: 72,000,000 / 6
+      expect(fundedPerYear(f, dayOf(y, 7, 1), 200_000, 5.4)).toBe(60); // n 5: 60,000,000 / 5
+    }
+  });
+  it('pins both ends: day is in, the day before the last anniversary is in, the anniversary is out', () =&gt; {
+    const f = cityGr(once(D0, 6_000_000), once(dayOf(2033, 6, 30), 6_000_000), once(dayOf(2033, 7, 1), 6_000_000),
+      once(D0 - 1, 6_000_000));
+    expect(fundedPerYear(f, D0, 200_000, 6)).toBe(10); // 12,000,000 / 6 / 200,000
+  });
+  it('rounds a fractional years to whole years, at least 1', () =&gt; {
+    const f = cityGr(yearly(D0, 12_000_000), once(dayOf(2032, 7, 15), 6_000_000));
+    expect(fundedPerYear(f, D0, 200_000, 5.4)).toBe(60); // n 5: the 2032-07-15 issuance is out
+    expect(fundedPerYear(f, D0, 200_000, 5.5)).toBe(65); // n 6: 78,000,000 / 6
+    expect(fundedPerYear(f, D0, 200_000, 0.3)).toBe(60); // n 1: one arrival
+  });
+  it('a bond counts its dated issuances inside the window only', () =&gt; {
+    const f = financeOf([pool('c-bond', 'goBond', [
+      once(D0 - 1, 30_000_000), once(D0 + 100, 30_000_000),
+      once(D0 + 800, 30_000_000), once(D0 + 3000, 30_000_000)
+    ])]);
+    expect(fundedPerYear(f, D0, 200_000, 6)).toBe(50);
+  });
+  it('a pool switched off counts nothing', () =&gt; {
+    const pools = [pool('c-gr', 'generalRevenue', [yearly(D0, 12_000_000)]),
+      pool('c-bond', 'goBond', [once(D0 + 100, 30_000_000)])];
+    expect(fundedPerYear(financeOf(pools), D0, 200_000, 6)).toBe(85);
+    expect(fundedPerYear(financeOf(pools, { off: [1] }), D0, 200_000, 6)).toBe(60);
+  });
+  it('a scale of 2 doubles a pool', () =&gt; {
+    const f = financeOf([pool('c-gr', 'generalRevenue', [yearly(D0, 12_000_000)])], { scale: [2] });
+    expect(fundedPerYear(f, D0, 200_000, 6)).toBe(120);
+  });
+  it('inflows past the window are left out', () =&gt; {
+    const f = cityGr(yearly(D0, 12_000_000), once(dayOf(2033, 7, 2), 6_000_000), once(dayOf(2040, 1, 1), 6_000_000));
+    expect(fundedPerYear(f, D0, 200_000, 6)).toBe(60);
+  });
+  it('counts no pool outside the City tier and no round pool', () =&gt; {
+    const f = financeOf([pool('c-gr', 'generalRevenue', [yearly(D0, 12_000_000)]),
+      pool('bank', 'bank', [yearly(D0, 12_000_000)]), pool('st', 'state', [yearly(D0, 12_000_000)]),
+      pool('c-tax', 'dedicatedTax', [yearly(D0, 12_000_000)])], { round: [0, 0, 1, 1] });
+    expect(fundedPerYear(f, D0, 200_000, 6)).toBe(60);
+  });
+  it('from 29 February counts a yearly source arriving that day once a year', () =&gt; {
+    const leap = dayOf(2028, 2, 29);
+    expect(fundedPerYear(cityGr(yearly(leap, 12_000_000)), leap, 200_000, 3)).toBe(60);
+  });
+});
+
+describe('callHomes', () =&gt; {
+  it('is the target less the pipeline below the target', () =&gt; {
+    expect(callHomes(100, 50, 6)).toBe(200);
+  });
+  it('is 0 at and above the target', () =&gt; {
+    expect(callHomes(300, 50, 6)).toBe(0);
+    expect(callHomes(400, 50, 6)).toBe(0);
+  });
+  it('rounds to the nearest whole home and uses a fractional years as it is', () =&gt; {
+    expect(callHomes(0, 10.4, 1)).toBe(10);
+    expect(callHomes(0, 10.6, 1)).toBe(11);
+    expect(callHomes(0, 10, 5.4)).toBe(54);
+  });
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail with "not implemented: fundedPerYear" and "not implemented: callHomes".
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/rules/city.spec.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Implement <code>fundedPerYear</code> in <code>rules/city.ts</code> as the spec's site-call block: <code>n = Math.max(1, Math.round(years))</code>; <code>end</code> = the same month and day <code>n</code> years after <code>day</code> (29 February to 28 February in a common year); over each pool <code>q</code> with <code>finance.round?.[q] !== 1</code>, <code>isCityTier(kind)</code>, and a programme <code>g</code> with <code>offered[g] === 1</code>, <code>reach === 'affordable'</code> and <code>pool === pools[q].id</code>: each inflow's dollars on each day of <code>inflowArrivals(fl, day, end - 1)</code> (a <code>once</code> its <code>dollars</code>, a <code>yearly</code> its <code>dollarsPerYear</code>), times <code>leverage</code>, times <code>finance.scale?.[q] ?? 1</code>; the total over <code>n</code> over <code>gapPerHome</code>. Doc comment: the rule is tier 1 (sites report p. 41, design M5); the window of whole years is tier 4, the model's own (city-money spec, "The site call").</li>
+      <li id="t1-s4"><input type="checkbox"> Implement <code>callHomes</code> as <code>Math.max(0, Math.round(perYear × years − pipelineHomes))</code>.</li>
+      <li id="t1-s5"><input type="checkbox"> Remove the <code>['fundedPerYear', …]</code> and <code>['callHomes', …]</code> rows from the <code>it.each</code> in <code>money/stubs.spec.ts</code>; touch nothing else there.</li>
+      <li id="t1-s6"><input type="checkbox"> Run the tests and see them pass, then lint.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/rules/city.spec.ts src/lib/sim/world/money/stubs.spec.ts
+npx prettier --check src/lib/sim/world/rules/city.ts src/lib/sim/world/rules/city.spec.ts src/lib/sim/world/money/stubs.spec.ts
+npx eslint src/lib/sim/world/rules/city.ts src/lib/sim/world/rules/city.spec.ts src/lib/sim/world/money/stubs.spec.ts</code></pre>
+      </li>
+      <li id="t1-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/rules/city.ts src/lib/sim/world/rules/city.spec.ts src/lib/sim/world/money/stubs.spec.ts
+git commit -m "feat(sim): the homes the City's money funds a year and a call's homes"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Predevelopment loans and gap commitments</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/money/city.ts</code></li>
+      <li>Create: <code>src/lib/sim/world/money/test/city.ts</code></li>
+      <li>Create: <code>src/lib/sim/world/money/city.spec.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/money/stubs.spec.ts</code> (the <code>['lendPredevelopment', …]</code> and <code>['commitGaps', …]</code> rows only)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: E7 as copied above (<code>money/pools.ts:57</code>, <code>:310</code>, <code>:343</code>, <code>:583</code>, <code>:600</code>, <code>:676</code>; <code>money/price.ts:16</code>, <code>:27</code>, <code>:34</code>, <code>:87</code>), <code>isCityTier</code>, <code>projectDollars(perHome, homes)</code> (<code>finance/instruments.ts:393</code>, <code>Math.round</code>), <code>STAGE_ORDER</code>. Test helpers: <code>handFinance</code>, <code>frameWith</code>, <code>ctxOf</code>, <code>affordableRow</code>, <code>ARRIVALS</code>, <code>DAY</code>, <code>STEPPED</code>, <code>asOf</code> (<code>money/test/hand.ts</code>); <code>roundFinance</code>, <code>applicant</code>, <code>RDAY</code>, <code>FED</code>, <code>AHSC</code>, <code>STC</code>, <code>CITY_GR</code>, <code>CITY_BOND</code> (<code>money/test/rounds.ts</code>); <code>miniAffordableModel</code> (<code>fixtures/money-mini.ts:30</code>).</li>
+      <li>Produces in <code>money/city.ts</code>: <code>lendPredevelopment(ctx: StepCtx): void</code>, <code>commitGaps(ctx: StepCtx): void</code>; private <code>modelOf(ctx): AffordableModel | null</code> (null with no <code>finance</code> or no <code>calibration.affordable</code>), <code>startDayOf(world, row): Day</code> (the earliest of its <code>entered</code> days that is not <code>NO_DAY</code>; <code>NO_DAY</code> when none) and <code>loanRows(ctx): number[]</code> (in row order, the rows with <code>BACKING_CITY</code>, origin <code>ORIGIN_SIM</code> or <code>ORIGIN_PHASE</code>, and <code>startDayOf</code> in <code>[firstDay, lastDay]</code>; Task 4 sums their loans).</li>
+      <li>Produces in <code>money/test/city.ts</code> (Tasks 3 to 5 import these):
+        <pre><code data-lang="ts">/** `miniAffordableModel()` with `over` laid on it. */
+export function cityModel(over?: Partial&lt;AffordableModel&gt;): AffordableModel;
+/** `frame` with `calibration.affordable` set to `model`, or removed for null. */
+export function withModel(frame: PolicyFrame, model: AffordableModel | null): PolicyFrame;
+/** What a hand City context records: its world events, its ledger, and each startAffordable call. */
+export interface CityRecord {
+  events: WorldEvent[];
+  ledger: LedgerEvent[];
+  bought: { lot: number; day: Day; start: AffordableStart; row: number }[];
+}
+/**
+ * ctxOf(world, frame, out, month) with `seed` (default 1) and `statics` (default hand.ts's), whose
+ * out records events and ledger, and whose startAffordable makes a row by hand: throws unless the
+ * day is in the month and the lot is free; ensureLot, state LOT_LIVE, project = row; a row of origin
+ * ORIGIN_SIM, src lot, kind 1, certain 1, the start's backing, fin FIN_SEEKING, units, stories,
+ * level f, btype from the view's option table, entered[filed] = day; sends 'start'; records it in `bought`.
+ */
+export function cityCtx(world: World, frame: PolicyFrame,
+  o?: { month?: number; seed?: number; statics?: Statics }): { ctx: StepCtx } &amp; CityRecord;
+/**
+ * An empty world, frame = withModel(frameWith(fin, base, step), model) (model default cityModel()),
+ * initPools on it, cityCtx on it (month default 2), then arrive(ctx); events and ledger are then
+ * emptied, so a test sees only what its own calls record. `edit` maps the frame before initPools.
+ * `fin` is handFinance or roundFinance:
+ * round, scale, programmePool and closing are set.
+ */
+export function cityWorld(fin: FinanceFrame, o?: { model?: AffordableModel | null; month?: number;
+  seed?: number; base?: SimInput; step?: number; statics?: Statics;
+  edit?: (frame: PolicyFrame) =&gt; PolicyFrame }):
+  { world: World; frame: PolicyFrame; ctx: StepCtx } &amp; CityRecord;
+/**
+ * A hand row as E1 sets it: affordableRow(world, homes, stories ?? 8) (ORIGIN_SIM, kind 1,
+ * BACKING_CITY, FIN_SEEKING), then `origin`, `backing`, `fin`, `ready`, `awarded`, `held`, and
+ * entered[stage] = started when given. For ORIGIN_PHASE: stage 'permitFiled', filed = asOf and
+ * ready = started (pipeline.ts:578-606); for ORIGIN_PIPELINE: filed = asOf.
+ */
+export function cityRow(world: World, homes: number, o?: { stories?: number; origin?: number;
+  backing?: number; fin?: number; ready?: Day; awarded?: Day; held?: number; started?: Day;
+  stage?: Stage }): number;
+/** A world and ctx at `month` holding one row of each kind the four functions act on. */
+export function busyWorld(fin: FinanceFrame, o?: { model?: AffordableModel | null; month?: number }):
+  { world: World; frame: PolicyFrame; ctx: StepCtx } &amp; CityRecord;</code></pre>
+        <p><code>busyWorld</code> holds: a City call row started on the month's second day, a City phase filed that day, a City row ready on <code>firstDay - 30</code> and <code>FIN_SEEKING</code>, and a City row awarded on the month's second day, <code>FIN_AWARDED</code>.</p>
+      </li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write <code>money/test/city.ts</code> to the block above. It imports from the other helpers and edits none.</li>
+      <li id="t2-s2"><input type="checkbox"> Write the failing predevelopment tests in <code>money/city.spec.ts</code>, <code>describe('lendPredevelopment')</code>. World: <code>cityWorld(handFinance({ arrivals: ARRIVALS }))</code> (City pot 20,000,000; bank free 8,000,000), month 2, <code>DAY</code> in it.
+        <pre><code data-lang="ts">it('pays a call row and a phase that filed, each on its start day', () =&gt; {
+  // a: ORIGIN_SIM, City, 40 homes, started DAY at 'filed'; b: ORIGIN_PHASE, City, 30 homes, started DAY + 3
+  lendPredevelopment(ctx);
+  expect([p.paid[a], p.granted[a], p.paid[b], p.granted[b]]).toEqual([800_000, 800_000, 600_000, 600_000]);
+  expect(sum(ledger.filter((e) =&gt; e.kind === 'spend'))).toBe(1_400_000);
+  expect([...new Set(ledger.filter((e) =&gt; e.kind === 'spend').map((e) =&gt; e.day))].sort()).toEqual([DAY, DAY + 3]);
+  expect(cityPot(ctx)).toBe(20_000_000 - 1_400_000);
+});
+it('pays no recorded row, no sponsor\'s own row, no master and no row started before this month', () =&gt; {
+  // ORIGIN_PIPELINE City started DAY; ORIGIN_MASTER City started DAY; ORIGIN_SIM BACKING_OWN started DAY;
+  // ORIGIN_SIM City started ctx.firstDay - 5
+  lendPredevelopment(ctx);
+  expect([p.paid[rec], p.paid[master], p.paid[own], p.paid[old]]).toEqual([0, 0, 0, 0]);
+  expect(ledger).toEqual([]);
+});
+it('skips a row the pot cannot pay and leaves it as it was', () =&gt; {
+  // cityWorld(handFinance({ arrivals: [{ pool: 0, day: DAY, dollars: 100_000 }] })), 40-home call row
+  const before = structuredClone(world.projects);
+  lendPredevelopment(ctx);
+  expect(world.projects).toEqual(before);
+  expect(ledger).toEqual([]);
+  expect(cityPot(ctx)).toBe(100_000);
+});</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Write the failing commitment tests, <code>describe('commitGaps')</code>. Values were read from <code>priceRow</code> on these frames at commit <code>26f694fd</code> (pricing unchanged at <code>94ef50dd</code>); each test also asserts its guard (<code>covered</code> or the pot) so a change in pricing fails loudly. On <code>handFinance</code> the bundle is <code>[0, 2, 3, 4, 5, 6, 7]</code> (closing 6, City 0, 2, 3, 7, bank 4, 5).
+        <pre><code data-lang="ts">it('commits in order of ready, then row, on the month\'s last day, with the City\'s dollars', () =&gt; {
+  // three 10-home rows, stories 4, City, FIN_SEEKING: r0 ready DAY + 10, r1 ready DAY, r2 ready DAY
+  commitGaps(ctx);
+  expect(events).toEqual([r1, r2, r0].map((row) =&gt;
+    ({ kind: 'committed', row, day: ctx.lastDay, dollars: 4_232_177 })));
+  for (const r of [r0, r1, r2]) {
+    expect([p.fin[r], p.committedOn[r], p.held[r]]).toEqual([FIN_COMMITTED, ctx.lastDay, 4_232_177]);
+  }
+});
+it('passes over a row the pot cannot cover and commits the next', () =&gt; {
+  // big: 80 homes, stories 8, ready DAY - 10; small: 10 homes, stories 4, ready DAY
+  expect(cityPart(ctx, big)).toBeGreaterThan(cityPot(ctx)); // guard
+  commitGaps(ctx);
+  expect([p.fin[big], p.committedOn[big], p.held[big]]).toEqual([FIN_SEEKING, NO_DAY, 0]);
+  expect(events.map((e) =&gt; e.row)).toEqual([small]);
+});
+it('commits a row paid for its site and predevelopment its City part less those dollars', () =&gt; {
+  // 40 homes, stories 8; payCity(ctx, row, DAY, 2_000_000) then payCity(ctx, row, DAY, 800_000)
+  commitGaps(ctx);
+  expect(p.held[row]).toBe(16_928_704 - 2_800_000);
+  expect(p.held[row] + p.paid[row]).toBe(16_928_704);
+  expect([moneyOf(world).gapDollars, moneyOf(world).gapHomes]).toEqual([16_928_704, 40]);
+});
+it('commits a gap of 0 through commitCity, counting the row\'s paid and homes', () =&gt; {
+  // 10 homes, stories 4; payCity(ctx, row, DAY, 5_000_000) (above its City part 4,232,177)
+  const from = ledger.length;
+  commitGaps(ctx);
+  expect(events).toEqual([{ kind: 'committed', row, day: ctx.lastDay, dollars: 0 }]);
+  expect([p.fin[row], p.held[row]]).toEqual([FIN_COMMITTED, 0]);
+  expect([moneyOf(world).gapDollars, moneyOf(world).gapHomes]).toEqual([5_000_000, 10]);
+  expect(ledger.slice(from).every((e) =&gt; e.pool === 'bank')).toBe(true); // no City commit
+});
+it('commits a row the ceiling leaves short once a State award covers it', () =&gt; {
+  // roundFinance({ arrivals: City pools 5 and 6, 20,000,000 each }, { [FED]: 0.3 }); applicant(world) (60 homes)
+  commitGaps(ctx);
+  expect(p.fin[row]).toBe(FIN_SEEKING); // [0, 5, 6] is not covered
+  bookRound(ctx, row, RDAY, priceRow(ctx, row, [FED, AHSC, CITY_GR, CITY_BOND]).parts[1]); // 10,338,300
+  commitGaps(ctx);
+  expect(events.at(-1)).toEqual({ kind: 'committed', row, day: ctx.lastDay, dollars: 25_845_750 });
+});
+it('takes a bank\'s programmes only while the bank holds them, and the gap rises without them', () =&gt; {
+  // 40 homes, stories 8, with the bank's arrival 10,000,000 (free 8,000,000), 4,000,000 (free 3,200,000), none
+  expect(heldAfter(10_000_000)).toEqual({ gap: 16_928_704, bank: ['bank-loan', 'bank-guarantee'] });
+  expect(heldAfter(4_000_000)).toEqual({ gap: 17_150_021, bank: ['bank-guarantee'] });
+  expect(heldAfter(0)).toEqual({ gap: 17_230_500, bank: [] });
+});
+it('keeps the earlier of two bank programmes when the bank holds each part and not both', () =&gt; {
+  // bank arrival 5,250,000 (free 4,200,000): loan 3,816,508 fits alone, reserve 763,302 alone, not both
+  let got: unknown;
+  expect(() =&gt; { got = heldAfter(5_250_000); }).not.toThrow();
+  expect(got).toEqual({ gap: 16_999_183, bank: ['bank-loan'] });
+});
+it('commits no own row, no committed row, no row not ready, and nothing twice', () =&gt; {
+  // own: BACKING_OWN ready DAY; done: FIN_COMMITTED ready DAY; later: ready NO_DAY; one: City ready DAY
+  commitGaps(ctx);
+  commitGaps(ctx);
+  expect(events.map((e) =&gt; e.row)).toEqual([one]);
+  expect([p.fin[own], p.fin[done], p.fin[later]]).toEqual([FIN_SEEKING, FIN_COMMITTED, FIN_SEEKING]);
+});</code></pre>
+        <p>In the spec file: <code>cityPart(ctx, row)</code> sums <code>granted</code> over the City-tier parts of <code>priceRow</code> over the commit bundle; <code>heldAfter(bank)</code> builds the world with <code>ARRIVALS</code> but the bank's arrival replaced, commits one 40-home row and returns <code>{ gap: p.held[row], bank: the row's bookings of pool 'bank' by programme id, in booking order }</code> (read <code>moneyOf(world).mProg</code> where <code>mRow</code> is the row and <code>mPool</code> is <code>'bank'</code>).</p>
+      </li>
+      <li id="t2-s4"><input type="checkbox"> Write the failing guard tests, <code>describe('with no affordable model or no finance')</code>. <code>FNS</code> lists the functions written so far; Tasks 3 and 4 add theirs.
+        <pre><code data-lang="ts">const FNS: [string, (ctx: StepCtx) =&gt; void][] = [
+  ['lendPredevelopment', lendPredevelopment], ['commitGaps', commitGaps]
+];
+it.each(FNS)('%s leaves the world and the sink untouched with no affordable model', (_, fn) =&gt; {
+  const b = busyWorld(handFinance({ arrivals: ARRIVALS }), { model: null, month: CALL });
+  const before = structuredClone(b.world);
+  fn(b.ctx);
+  expect(b.world).toEqual(before);
+  expect([b.events, b.ledger, b.bought]).toEqual([[], [], []]);
+});
+it.each(FNS)('%s leaves the world and the sink untouched with no finance', (_, fn) =&gt; {
+  const b = busyWorld(handFinance({ arrivals: ARRIVALS }), { month: CALL });
+  const c = cityCtx(b.world, withModel(frameWith(null), cityModel()), { month: CALL });
+  const before = structuredClone(b.world);
+  fn(c.ctx);
+  expect(b.world).toEqual(before);
+  expect([c.events, c.ledger, c.bought]).toEqual([[], [], []]);
+});</code></pre>
+        <p><code>CALL = monthOfDay(asOf, dayOf(2027, 7, 1))</code> (9), so <code>holdSiteCall</code>, added in Task 4, would act in that month if the guard failed.</p>
+      </li>
+      <li id="t2-s5"><input type="checkbox"> Run them and see them fail with "not implemented: lendPredevelopment" and "not implemented: commitGaps".
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/city.spec.ts</code></pre>
+      </li>
+      <li id="t2-s6"><input type="checkbox"> Implement <code>lendPredevelopment</code>: return when <code>modelOf(ctx)</code> is null; for each row of <code>loanRows(ctx)</code>, <code>payCity(ctx, row, startDayOf(world, row), projectDollars(model.predevelopmentPerHome.dollars, p.units[row]))</code>, its <code>false</code> ignored. A phase's <code>filed</code> is not read. Tier 4 doc comment (city-money spec, "Predevelopment loans"); the dollars are C1's.</li>
+      <li id="t2-s7"><input type="checkbox"> Implement <code>commitGaps</code>: return when <code>modelOf(ctx)</code> is null. Collect rows with <code>backing === BACKING_CITY</code>, <code>fin === FIN_SEEKING</code>, <code>ready !== NO_DAY</code>; sort by <code>ready</code>, then row. For each, the bundle starts as the sorted union of <code>closingOf(fin)</code>, <code>heldOf(ctx, row)</code> and <code>offeredOf(fin, q)</code> for every <code>q</code> with <code>fin.round?.[q] !== 1</code>, in the frame's programme order. Fit the pools outside the City tier as the spec's "Commitments" says:
+        <pre><code data-lang="ts">// outside: a part whose pool is a balance pool outside the City tier (a bank pool)
+// its hold: granted for a grant, lent for a loan, reserve for a guarantee (bookPart's rule)
+loop:
+  price = priceRow(ctx, row, set)
+  total = per pool, 0
+  for part of price.parts in set order, when outside:
+    total[pool] += hold(part)
+    if total[pool] &gt; availableOf(ctx, pool): remove part.programme from set; continue loop
+  break</code></pre>
+        From that last price: <code>city</code> = the sum of <code>granted</code> over the parts whose pool is in the City tier; <code>gap = Math.max(0, city - p.paid[row])</code>. Commit when <code>price.covered &amp;&amp; cityPot(ctx) &gt;= gap</code>: <code>commitCity(ctx, row, lastDay, gap)</code>, then <code>bookPart(ctx, row, lastDay, part)</code> for each outside part in set order, then <code>fin = FIN_COMMITTED</code>, <code>committedOn = lastDay</code>, then <code>ctx.out.event({ kind: 'committed', row, day: lastDay, dollars: gap })</code>. Otherwise pass over it. Doc comments: the order is tier 2, an inference (design M3), and a limit; the rest tier 4, the model's own (city-money spec, "Commitments").</li>
+      <li id="t2-s8"><input type="checkbox"> Remove the <code>['lendPredevelopment', …]</code> and <code>['commitGaps', …]</code> rows from the <code>it.each</code> in <code>money/stubs.spec.ts</code>.</li>
+      <li id="t2-s9"><input type="checkbox"> Run the tests and see them pass, then lint.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/stubs.spec.ts
+npx prettier --check src/lib/sim/world/money/city.ts src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/test/city.ts src/lib/sim/world/money/stubs.spec.ts
+npx eslint src/lib/sim/world/money/city.ts src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/test/city.ts src/lib/sim/world/money/stubs.spec.ts</code></pre>
+      </li>
+      <li id="t2-s10"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/money/city.ts src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/test/city.ts src/lib/sim/world/money/stubs.spec.ts
+git commit -m "feat(sim): the City's predevelopment loans and gap commitments"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Settling a gap at the award</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/money/city.ts</code>, <code>src/lib/sim/world/money/city.spec.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/money/stubs.spec.ts</code> (the <code>['settleGaps', …]</code> row only)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 2's <code>modelOf</code>, <code>cityWorld</code>, <code>cityCtx</code>, <code>busyWorld</code>, <code>commitGaps</code>, <code>FNS</code>; <code>releaseCity</code> (<code>money/pools.ts:623</code>: splits over the row's City grant bookings in proportion, one <code>'release'</code> ledger event per booking lowered), <code>bookRound</code> (<code>:694</code>).</li>
+      <li>Produces: <code>settleGaps(ctx: StepCtx): void</code>.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests, <code>describe('settleGaps')</code>, and add <code>['settleGaps', settleGaps]</code> to <code>FNS</code>. World: <code>cityWorld(roundFinance({ arrivals: City pools 5 and 6, 20,000,000 each }, { [FED]: 0.5 }))</code>, <code>applicant(world)</code> (60 homes, ready <code>RDAY - 90</code>); <code>commitGaps(ctx)</code> commits 25,845,750 (12,922,875 on each City pool). <code>award(row, parts)</code> books each part with <code>bookRound(ctx, row, RDAY, part)</code> and sets <code>awarded = RDAY</code>, <code>fin = FIN_AWARDED</code>.
+        <pre><code data-lang="ts">it('lowers the held gap by State credits won with the bond award, with release events', () =&gt; {
+  const parts = priceRow(ctx, row, [FED, STC, CITY_GR, CITY_BOND]).parts; // FED 25,845,750; STC 10,338,300
+  award(row, [parts[0], parts[1]]);
+  const from = ledger.length;
+  settleGaps(ctx);
+  expect(p.held[row]).toBe(15_507_450);
+  expect(ledger.slice(from)).toEqual([
+    { day: RDAY, pool: 'city-general', programme: 'city-general-grant', kind: 'release', dollars: 5_169_150 },
+    { day: RDAY, pool: 'city-bond', programme: 'city-bond-grant', kind: 'release', dollars: 5_169_150 }
+  ]);
+});
+it('keeps the commitment of a row whose price rose', () =&gt; {
+  // commit on cityWorld(fin, { base: STEPPED }) at step 0; settle on a cityCtx over the same world
+  // with withModel(frameWith(fin, STEPPED, 1), cityModel()): City part 29,400,000 (the ceiling)
+  award(row, [priceRow(ctx, row, [FED]).parts[0]]);
+  const from = ledger.length;
+  settleGaps(later.ctx);
+  expect(p.held[row]).toBe(25_845_750);
+  expect(ledger.slice(from)).toEqual([]);
+});
+it('releases all of held, no more, when the final City part is below what was paid', () =&gt; {
+  // payCity(ctx, row, RDAY, 20_000_000) before commitGaps: held 5,845,750
+  award(row, [parts[0], parts[1]]); // City part 15,507,450 &lt; paid 20,000,000
+  expect(() =&gt; settleGaps(ctx)).not.toThrow();
+  expect([p.held[row], p.paid[row]]).toEqual([0, 20_000_000]);
+});
+it('visits no row awarded before this month and no own row', () =&gt; {
+  // loaded: committed by commitGaps, then awarded = asOf, fin FIN_AWARDED, STC booked;
+  // own: BACKING_OWN awarded RDAY
+  settleGaps(ctx);
+  expect(p.held[loaded]).toBe(25_845_750);
+  expect(ledger.slice(from)).toEqual([]);
+});
+it('changes nothing when called twice in a month', () =&gt; {
+  award(row, [parts[0], parts[1]]); settleGaps(ctx);
+  const after = structuredClone(world);
+  settleGaps(ctx);
+  expect(world).toEqual(after);
+});</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail with "not implemented: settleGaps".
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/city.spec.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Implement <code>settleGaps</code>: return when <code>modelOf(ctx)</code> is null; in row order, each row with <code>backing === BACKING_CITY</code> and <code>awarded</code> in <code>[firstDay, lastDay]</code>: price over the sorted union of <code>heldOf(ctx, row)</code> and <code>offeredOf(fin, q)</code> of each City-tier balance pool; <code>city</code> = the City-tier parts' <code>granted</code>; <code>keep = Math.max(0, city - p.paid[row])</code>; when <code>keep &lt; p.held[row]</code>, <code>releaseCity(ctx, row, p.awarded[row], p.held[row] - keep)</code>. Tier 4 doc comment (city-money spec, "Settling a gap at the award": the record's preliminary gap commitment then final gap loan).</li>
+      <li id="t3-s4"><input type="checkbox"> Remove the <code>['settleGaps', …]</code> row from the <code>it.each</code> in <code>money/stubs.spec.ts</code>.</li>
+      <li id="t3-s5"><input type="checkbox"> Run the tests and see them pass, then lint.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/stubs.spec.ts
+npx prettier --check src/lib/sim/world/money/city.ts src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/stubs.spec.ts
+npx eslint src/lib/sim/world/money/city.ts src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/stubs.spec.ts</code></pre>
+      </li>
+      <li id="t3-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/money/city.ts src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/stubs.spec.ts
+git commit -m "feat(sim): settle the City's gap at the bond award"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: The site call</h2>
+    <p>Delivers row E4. This task completes the last of E4's functions, <code>holdSiteCall</code>.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/money/city.ts</code>, <code>src/lib/sim/world/money/city.spec.ts</code></li>
+      <li>Create: <code>src/lib/sim/world/money/city.big.spec.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/money/stubs.spec.ts</code> (the <code>['holdSiteCall', …]</code> row only)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>fundedPerYear</code>, <code>callHomes</code>; Task 2's <code>modelOf</code>, <code>startDayOf</code>, <code>loanRows</code>, <code>cityWorld</code>, <code>cityCtx</code>, <code>cityModel</code>, <code>cityRow</code>, <code>FNS</code>; <code>affordableBuilding(ctx, lot)</code> (<code>affordable.ts:191</code>: null for a lot not free or with no gaining option); <code>streamOf</code>, <code>seedHash</code>, <code>drawOn</code>, <code>P.SITE</code> (32), <code>CITY_ENTITY</code> (<code>rules/rng.ts:39</code>, <code>:47</code>, <code>:71-83</code>; <code>drawOn</code>'s index fits 0 to 255); <code>monthOfDay</code> (<code>months.ts:20</code>), <code>dayOf</code>; for the site weight, <code>oddsStepOf(frame)</code> (<code>rates.ts:24</code>), <code>allowedCount</code>, <code>capFrom</code>, <code>choiceFeatures</code> (<code>sim/choice/choose.ts:374</code>), <code>featureValue</code> (<code>data/scenario-codec.ts:545</code>), <code>binIndex</code> (<code>timelapse/model.ts:39</code>): the start model reads a lot's features this way and gives no odds to a lot with a feature that is not finite (<code>input/build.ts:398-417</code>); <code>benchInput()</code> (<code>test/cities.node.ts:25</code>).</li>
+      <li>Produces: <code>holdSiteCall(ctx: StepCtx): void</code>. Private: <code>julyFirstIn(firstDay, lastDay): Day | null</code>; <code>siteWeight(ctx, lot, terms): number</code>.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests in <code>money/city.spec.ts</code>, <code>describe('holdSiteCall')</code>, and add <code>['holdSiteCall', holdSiteCall]</code> to <code>FNS</code>. <code>JULY = dayOf(2027, 7, 1)</code>, <code>CALL</code> (9). Finance <code>FIN</code>: <code>roundFinance({ arrivals: [City pools 5 and 6, 50,000,000 each] })</code>: City pools <code>city-general</code> and <code>city-bond</code>, each 20,000,000 a year from the dataset date (16 October), so <code>fundedPerYear</code> on 1 July 2027 over six years counts six arrivals each: 240,000,000 / 6 / <code>gapPerHome</code>. <code>admitted(ctx, model)</code> in the spec file lists the lots whose <code>affordableBuilding</code> has from <code>call.minHomes</code> to <code>call.maxHomes</code> homes, in lot order. <code>WIDE = cityModel({ call: { minHomes: 1, maxHomes: 200, provenance } })</code>. <code>arrivalOnPool5(d)</code> is <code>roundFinance({ arrivals: [{ pool: CITY_GR, day: RDAY, dollars: d }] })</code>; <code>buildingBefore</code> maps each lot to <code>affordableBuilding</code> on a fresh <code>cityWorld</code> of the same seed and month, read before the call; <code>lotsFor(seed)</code> is the bought lots, in order, of the <code>WIDE</code> call on <code>FIN</code> at <code>seed</code>; <code>areaSplit(view)</code> is the median <code>lotAreaM2</code> of the view's lots that have an affordable building.
+        <pre><code data-lang="ts">it('acts only in the month holding 1 July', () =&gt; {
+  for (const month of [CALL - 1, CALL + 1]) {
+    const { ctx, bought, ledger } = cityWorld(FIN, { month, model: WIDE });
+    holdSiteCall(ctx);
+    expect([bought, ledger]).toEqual([[], []]);
+  }
+  const { ctx, bought } = cityWorld(FIN, { month: CALL, model: WIDE });
+  holdSiteCall(ctx);
+  expect(bought.length).toBeGreaterThan(0);
+  expect(bought.every((b) =&gt; b.day === JULY &amp;&amp; b.start.backing === BACKING_CITY)).toBe(true);
+});
+it('starts each site with its building and pays its acquisition only', () =&gt; {
+  for (const b of bought) {
+    expect(b.start).toEqual({ backing: BACKING_CITY, view: ctx.frame.view, ...buildingBefore.get(b.lot) });
+    expect(p.paid[b.row]).toBe(b.start.units * 50_000);
+  }
+});
+it('buys until the homes reach callHomes', () =&gt; {
+  // cityModel({ ...WIDE, gapPerHome: 1,600,000 }): 25 a year, target 150; cityRow of 120 homes,
+  // FIN_SEEKING, already in the world: callHomes 30
+  const homes = bought.reduce((s, b) =&gt; s + b.start.units, 0);
+  expect(homes).toBeGreaterThanOrEqual(30);
+  expect(homes - bought.at(-1)!.start.units).toBeLessThan(30);
+});
+it('reads the City\'s commitments per home once it has made some', () =&gt; {
+  // WIDE; moneyOf(world).gapDollars = 9_600_000, gapHomes = 6 (1,600,000 a home): target 150, pipeline 0
+  const homes = bought.reduce((s, b) =&gt; s + b.start.units, 0);
+  expect(homes).toBeGreaterThanOrEqual(150);
+  expect(homes - bought.at(-1)!.start.units).toBeLessThan(150);
+  expect(homes).toBeLessThan(sumOfAdmittedHomes); // the model's 150,000 would buy every site
+});
+it('ends when the pot cannot pay the site drawn, even when a smaller site is left', () =&gt; {
+  // seed: the first of 1..20 whose WIDE call on FIN has a first site (h1 homes) that is not the smallest
+  // admitted (guard: such a seed exists). No phase files: no loans are due at the call's start.
+  const enough = cityWorld(arrivalOnPool5(70_000 * h1), { month: CALL, model: WIDE, seed });
+  holdSiteCall(enough.ctx);
+  expect(enough.bought.map((b) =&gt; b.lot)).toEqual([firstLot]); // then pot 20,000 × h1 less the loan due: 0
+  const short = cityWorld(arrivalOnPool5(70_000 * h1 - 1), { month: CALL, model: WIDE, seed });
+  holdSiteCall(short.ctx);
+  expect([short.bought, short.ledger]).toEqual([[], []]);
+});
+it('counts the loans due this month, so every site bought and a phase filed get theirs', () =&gt; {
+  // WIDE, arrivalOnPool5(10_000_000) (the largest site, 93 homes at seed 1, costs 6,510,000); cityRow: ORIGIN_PHASE, 30 homes, started firstDay + 2 (loan 600,000)
+  holdSiteCall(ctx);
+  expect(bought.length).toBeGreaterThan(0);
+  expect(bought.length).toBeLessThan(admitted(ctxBefore, WIDE).length); // guard: the pot ended it
+  lendPredevelopment(ctx);
+  for (const b of bought) expect(p.paid[b.row]).toBe(b.start.units * 70_000);
+  expect(p.paid[phase]).toBe(600_000);
+});
+it('admits no lot outside the call\'s sizes', () =&gt; {
+  // default cityModel() (20 to 120 homes); guard: some lot has a building outside 20..120
+  expect(new Set(bought.map((b) =&gt; b.lot))).toEqual(new Set(admitted(ctxBefore, cityModel())));
+});
+it('never draws a lot twice and buys every admitted lot when money and homes allow', () =&gt; {
+  const lots = bought.map((b) =&gt; b.lot);
+  expect(new Set(lots).size).toBe(lots.length);
+  expect(lots.length).toBe(admitted(ctxBefore, WIDE).length);
+});
+it('draws a lot of twice the weight about twice as often over many seeds', () =&gt; {
+  // siteDraw: one term on 'lotAreaM2', bins [0, areaSplit(view)], coef [0, Math.LN2]: weight 1 or 2.
+  // cityModel({ ...WIDE, gapPerHome: 240,000,000, siteDraw }): need 1, so each call buys one site.
+  // seeds 1..2000: before the call, B and S = the admitted lots at or above / below the split;
+  // p = 2B / (2B + S), even = B / (B + S); after it, hit = 1 when the site bought is at or above the split
+  expect(Math.abs(sumHit - sumP)).toBeLessThan(4 * Math.sqrt(sumVar)); // sumVar = Σ p(1 - p)
+  expect(Math.abs(sumP - sumEven)).toBeGreaterThan(8 * Math.sqrt(sumVar)); // guard: twice is told from even
+});
+it('never buys a lot with a feature that is not finite', () =&gt; {
+  // cityWorld's edit: the frame's view with parcels.lotAreaM2 copied and set to NaN at lot L (the first lot of
+  // admitted(ctx, WIDE) at seed 1); siteDraw on 'lotAreaM2' as above. For seeds 1..20, the WIDE call on FIN:
+  expect(bought.some((b) =&gt; b.lot === L)).toBe(false);
+  expect(bought.length).toBe(admittedBySize.filter((lot) =&gt; lot !== L).length);
+});
+it('the same seed buys the same sites and another seed others', () =&gt; {
+  expect(lotsFor(1)).toEqual(lotsFor(1));
+  expect(lotsFor(2)).not.toEqual(lotsFor(1));
+});
+it('does nothing with the pipeline at its target', () =&gt; {
+  // a City cityRow of 1,600 homes, FIN_SEEKING (target 1,600 at the model's 150,000)
+  expect([bought, ledger]).toEqual([[], []]);
+});
+it('a cloned world calls and commits identically', () =&gt; {
+  // WIDE, month CALL, a ready 40-home City row; twin = cityCtx(structuredClone(world), frame, { month: CALL })
+  for (const c of [ctx, twin.ctx]) { holdSiteCall(c); lendPredevelopment(c); commitGaps(c); }
+  expect(twin.ctx.world).toEqual(world);
+  expect([twin.events, twin.ledger]).toEqual([events, ledger]);
+});</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Write the failing cap test in <code>money/city.big.spec.ts</code>:
+        <pre><code data-lang="ts">it('a call that could buy more than 255 sites buys 255 and throws nothing', () =&gt; {
+  // base benchInput(), statics staticsOf(benchInput()), month CALL;
+  // model cityModel({ call: { minHomes: 1, maxHomes: 1_000_000 }, gapPerHome: { dollars: 1 } });
+  // roundFinance with arrivals of 1e12 on each City pool. guard: admitted(ctx, model).length &gt; 255
+  expect(() =&gt; holdSiteCall(ctx)).not.toThrow();
+  expect(bought.length).toBe(255);
+});</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Run them and see them fail with "not implemented: holdSiteCall".
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/city.big.spec.ts</code></pre>
+      </li>
+      <li id="t4-s4"><input type="checkbox"> Implement <code>holdSiteCall</code>:
+        <ol>
+          <li id="t4-s4a"><input type="checkbox"> Return when <code>modelOf(ctx)</code> is null or <code>julyFirstIn(firstDay, lastDay)</code> is null (1 July of the year of <code>firstDay</code> or of <code>lastDay</code>, when inside the month).</li>
+          <li id="t4-s4b"><input type="checkbox"> <code>pipeline</code> = the homes (<code>units</code>) of rows with <code>backing === BACKING_CITY</code> and <code>FIN_NONE &lt; fin &lt; FIN_BUILDING</code>. <code>perHome = gapHomes &gt; 0 ? gapDollars / gapHomes : model.gapPerHome.dollars</code>; <code>years = model.yearsToConstruction.years</code> (fractional as given); <code>need = callHomes(pipeline, fundedPerYear(fin, july, perHome, years), years)</code>; return at 0.</li>
+          <li id="t4-s4c"><input type="checkbox"> Admitted lots, once, in lot order over <code>0 .. statics.parcelId.length - 1</code>: <code>affordableBuilding</code> not null with <code>call.minHomes &lt;= units &lt;= call.maxHomes</code>, and a weight that is a finite number above 0; keep each building and weight. Weight 1 when <code>siteDraw</code> is null; else <code>siteWeight</code>: <code>Math.exp</code> of the sum of each term's <code>coef[binIndex(bins, value)]</code>, no constant, each value read as the start model reads it, <code>featureValue(view.parcels, lot, feature, choiceFeatures(view.pre.choice, oddsStepOf(frame) ?? view.pre.choiceStep, lot, allowedCount(t, lot, envelopeStories[lot]), capFrom(fzpCap[lot]), existingUnits[lot], existingStories[lot]))</code>; <code>NaN</code> when any value is not finite (<code>binIndex</code> would otherwise clamp it to bin 0).</li>
+          <li id="t4-s4d"><input type="checkbox"> <code>due</code> = the sum over <code>loanRows(ctx)</code> of <code>projectDollars(predevelopment, units)</code>: the loans <code>lendPredevelopment</code> would pay at the call's start.</li>
+          <li id="t4-s4e"><input type="checkbox"> Draw, with <code>stream = streamOf(seedHash(ctx.seed), CITY_ENTITY, year of july)</code>, for <code>k = 0, 1, …</code> while <code>k &lt; 255</code>, homes bought <code>&lt; need</code> and a lot is left: <code>u = drawOn(stream, P.SITE, k)</code>; the site is the first remaining lot, in lot order, whose running weight exceeds <code>u</code> times the remaining total (the last remaining lot when rounding leaves none); take it out. <code>acquire = projectDollars(acquisition, units)</code>, <code>loan = projectDollars(predevelopment, units)</code>; when <code>cityPot(ctx) - due &lt; acquire + loan</code>, end the call. Else <code>row = ctx.startAffordable(lot, july, { backing: BACKING_CITY, view: frame.view, f, units, stories })</code>, <code>payCity(ctx, row, july, acquire)</code>, <code>due += loan</code>.</li>
+          <li id="t4-s4f"><input type="checkbox"> Doc comments: the pipeline rule tier 1 (sites report pp. 41-42, design M5); the admission by size tier 0 (the calls' printed terms); the predevelopment paid when a site is bought, M5 (tier 0); the draw and its weight's form tier 4, the model's own, the fitted terms' provenance C1's; the 255 cap tier 4 (the draw's index holds 0 to 255).</li>
+        </ol>
+      </li>
+      <li id="t4-s5"><input type="checkbox"> Remove the <code>['holdSiteCall', …]</code> row from the <code>it.each</code> in <code>money/stubs.spec.ts</code>.</li>
+      <li id="t4-s6"><input type="checkbox"> Run the tests and see them pass, then lint.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/city.big.spec.ts src/lib/sim/world/money/stubs.spec.ts
+npx prettier --check src/lib/sim/world/money/city.ts src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/city.big.spec.ts src/lib/sim/world/money/stubs.spec.ts
+npx eslint src/lib/sim/world/money/city.ts src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/city.big.spec.ts src/lib/sim/world/money/stubs.spec.ts</code></pre>
+      </li>
+      <li id="t4-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/money/city.ts src/lib/sim/world/money/city.spec.ts src/lib/sim/world/money/city.big.spec.ts src/lib/sim/world/money/stubs.spec.ts
+git commit -m "feat(sim): the City's yearly site call"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The City over whole runs</h2>
+    <p>Tests only, beside E4: the City's functions under <code>withMoney</code> on the mini city, called by a test-only money system. The order it calls them in is this test's, not the money system's. Every frame is <code>roundFinance</code>'s, made by hand.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/money/test/city.ts</code></li>
+      <li>Create: <code>src/lib/sim/world/money/city.run.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>withMoney</code> (<code>world.ts:129</code>), <code>runWorld</code>, <code>Recorder</code> (<code>test/run.ts:24</code>, <code>:38</code>), <code>affordableInput</code> (<code>test/money.ts:66</code>), <code>frameOf</code> (<code>test/timeline.ts:41</code>), <code>initPools</code>, <code>arrive</code>, <code>moneyOnEvent</code>, E4.</li>
+      <li>Produces in <code>money/test/city.ts</code>:
+        <pre><code data-lang="ts">/** create: initPools; moneyIn: arrive; onProjectEvent: moneyOnEvent; month: holdSiteCall, lendPredevelopment, commitGaps, settleGaps. */
+export function cityMoney(): MoneySystem;
+/** frameOf(input, { finance: fin }) in month 1, the same with arrivals [] after: two frame objects made once, id 0. */
+export function cityTimeline(input: SimInput, fin: FinanceFrame): PolicyTimeline;
+/** The 'start' events of rows with origin ORIGIN_SIM and backing BACKING_CITY, as { lot, day, month }. */
+export function citySites(world: World, rec: Recorder): { lot: number; day: Day; month: number }[];</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Add the three helpers to <code>money/test/city.ts</code>.</li>
+      <li id="t5-s2"><input type="checkbox"> Write the tests in <code>money/city.run.spec.ts</code>. <code>run(seed, fin, through)</code> runs <code>withMoney(cityMoney())</code> on <code>staticsOf(input)</code> with <code>input = affordableInput({ model: WIDE })</code> and <code>cityTimeline(input, fin)</code>, recording into a <code>Recorder</code>, and returns <code>[world, recorder]</code>. <code>AMPLE</code>: <code>roundFinance</code> with arrivals of 100,000,000 on each City pool; <code>LOW</code> and <code>HIGH</code>: arrivals 1,000,000 and 2,000,000 on each City pool, and <code>HIGH</code>'s City pools' yearly inflows doubled.
+        <pre><code data-lang="ts">it('the same seed buys the same sites; another seed buys others', () =&gt; {
+  expect(citySites(...run(1, AMPLE, CALL))).toEqual(citySites(...run(1, AMPLE, CALL)));
+  expect(citySites(...run(2, AMPLE, CALL))).not.toEqual(citySites(...run(1, AMPLE, CALL)));
+});
+it('buys sites only on 1 July, in the month that holds it', () =&gt; {
+  const sites = citySites(...run(1, AMPLE, 22));
+  expect(sites.length).toBeGreaterThan(0);
+  for (const s of sites) {
+    expect(isoOf(s.day).slice(5)).toBe('07-01');
+    expect(s.month).toBe(monthOfDay(asOf, s.day));
+  }
+});
+it('with more City money neither the target nor the sites bought fall', () =&gt; {
+  expect(fundedPerYear(HIGH, JULY, 150_000, 6)).toBeGreaterThanOrEqual(fundedPerYear(LOW, JULY, 150_000, 6));
+  for (const seed of [1, 2, 3, 4, 5]) {
+    expect(citySites(...run(seed, HIGH, CALL)).length)
+      .toBeGreaterThanOrEqual(citySites(...run(seed, LOW, CALL)).length);
+  }
+});
+it('a world restored from a copy calls and commits identically', () =&gt; {
+  // a: run(1, AMPLE, 22) straight; b: through CALL - 1, then structuredClone, planDue afresh on the
+  // copy, and stepped through 22 with its own Recorder
+  expect(eventsFrom(b, CALL)).toEqual(eventsFrom(a, CALL));
+  expect(b.world).toEqual(a.world);
+});</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Run them and see them pass (E4 is in place; a failure here is a defect in Tasks 1 to 4 or in a helper, fixed where it lies).
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money/city.run.spec.ts</code></pre>
+      </li>
+      <li id="t5-s4"><input type="checkbox"> Run the money and rules specs together and the type check, then lint.
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/sim/world/money src/lib/sim/world/rules
+npm run check
+npx prettier --check src/lib/sim/world/money/test/city.ts src/lib/sim/world/money/city.run.spec.ts
+npx eslint src/lib/sim/world/money/test/city.ts src/lib/sim/world/money/city.run.spec.ts</code></pre>
+      </li>
+      <li id="t5-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/sim/world/money/test/city.ts src/lib/sim/world/money/city.run.spec.ts
+git commit -m "test(sim): the City's money over whole runs"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-self-review">
+    <h2>Self-review</h2>
+    <table id="tbl-coverage">
+      <caption>The spec's tests (sec-tests), line by line, and the task that holds each</caption>
+      <thead><tr><th scope="col">Spec test</th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>fundedPerYear</code>: yearly source, dated issuances, pool off, scale 2, past the window</th><td>1</td></tr>
+        <tr><th scope="row">A yearly source on <code>day</code> counts once a year, 6 and 5.4 years, four Julys running; day in, last anniversary out</th><td>1</td></tr>
+        <tr><th scope="row"><code>callHomes</code>: below, at, above</th><td>1</td></tr>
+        <tr><th scope="row">Predevelopment: call row and phase on their start days; not recorded, own, or earlier; pot short</th><td>2</td></tr>
+        <tr><th scope="row">Paid site and predevelopment, then the gap: the two sum to the City part</th><td>2</td></tr>
+        <tr><th scope="row">Commitments: order, pass over, ceiling then State award, gap 0 and the counters, <code>'committed'</code>, <code>committedOn</code></th><td>2</td></tr>
+        <tr><th scope="row">A bank's loan in and out of the bundle; the gap rises</th><td>2</td></tr>
+        <tr><th scope="row">A bank holding each of two parts and not both keeps the earlier; <code>bookPart</code> does not throw</th><td>2</td></tr>
+        <tr><th scope="row">Settling: State credits lower held with release events; a price that rose keeps it</th><td>3</td></tr>
+        <tr><th scope="row">255 sites</th><td>4</td></tr>
+        <tr><th scope="row">A call the pot ends, with a phase filed: every site and the phase get their loans</th><td>4</td></tr>
+        <tr><th scope="row">The call: July only, up to <code>callHomes</code>, pot ends it, sizes, no lot twice</th><td>4</td></tr>
+        <tr><th scope="row">Same seed, other seed</th><td>4 (hand) and 5 (run)</td></tr>
+        <tr><th scope="row">More City money: target and sites do not fall</th><td>5</td></tr>
+        <tr><th scope="row">A cloned world calls and commits identically</th><td>4 (hand) and 5 (run)</td></tr>
+        <tr><th scope="row">Site weight: twice the weight about twice as often; a non-finite feature never bought</th><td>4</td></tr>
+        <tr><th scope="row">No affordable model, no finance: each of the four leaves world and sink untouched</th><td>2 (two functions), 3 and 4 (one each)</td></tr>
+        <tr><th scope="row">Every frame made by hand with round, scale, programmePool, closing</th><td>All (<code>handFinance</code>, <code>roundFinance</code>, this unit's rules spec's <code>financeOf</code>)</td></tr>
+        <tr><th scope="row">Recorded rows and phases made by hand as E1 sets them</th><td>2 (<code>cityRow</code>), used in 2 to 4</td></tr>
+      </tbody>
+    </table>
+  </section>
+</article>

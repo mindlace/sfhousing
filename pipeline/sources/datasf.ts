@@ -23,7 +23,8 @@ export type DatasfId =
   | 'datasf-streets'
   | 'datasf-city-lands'
   | 'datasf-historic-status'
-  | 'datasf-mohcd-pipeline';
+  | 'datasf-mohcd-pipeline'
+  | 'datasf-mohcd-portfolio';
 
 export const DATASF: Record<
   DatasfId,
@@ -210,17 +211,35 @@ export const DATASF: Record<
     homepage: 'https://data.sf.gov/d/3tsw-4idn',
     label: 'DataSF Historic Resource Status by Parcel'
   },
-  // Finance data: the MOHCD affordable pipeline (a 2023 snapshot; not an as-of source).
+  // The City's affordable-housing pipeline, dated by the lock; a records source, not an as-of source.
   'datasf-mohcd-pipeline': {
     dataset: 'aaxw-2cb8',
     format: 'json',
     select:
       'project_id,project_name,project_status,general_housing_program,project_type,housing_tenure,' +
       'total_project_units,mohcd_affordable_units,_20_ami,_30_ami,_40_ami,_50_ami,_55_ami,_60_ami,' +
-      '_80_ami,_90_ami,_100_ami,_105_ami,_110_ami,_120_ami,_130_ami,_150_ami,ami_undeclared',
+      '_80_ami,_90_ami,_100_ami,_105_ami,_110_ami,_120_ami,_130_ami,_150_ami,ami_undeclared,' +
+      'construction_status,plannning_approval_address,block,lot,program_area,' +
+      'multiphase_or_multisite_project_name,project_area,ssp_rad_acquisition_date,' +
+      'issuance_of_building_permit,issuance_of_first_construction_document,' +
+      'estimated_actual_construction_start_date,estimated_construction_completion,' +
+      'project_lead_sponsor,planning_case_number,entitlement_approval,lead_agency',
     license: 'PDDL-1.0',
     homepage: 'https://data.sf.gov/d/aaxw-2cb8',
     label: 'DataSF MOHCD Affordable Housing Pipeline'
+  },
+  // The City's affordable-housing portfolio (built and rehabilitated); a records source.
+  'datasf-mohcd-portfolio': {
+    dataset: 'pyxv-n29e',
+    format: 'json',
+    select:
+      'mohcd_development_id,development_name,marketing_address,project_status,development_type,' +
+      'general_housing_program,housing_program_program_name,multiphase_or_multisite_project_name,' +
+      'estimated_actual_construction,total_project_units,income_restricted_resid_units,' +
+      'lead_agency_account_name',
+    license: 'PDDL-1.0',
+    homepage: 'https://data.sf.gov/d/pyxv-n29e',
+    label: 'DataSF MOHCD Affordable Housing Portfolio'
   }
 };
 
