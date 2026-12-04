@@ -3,7 +3,7 @@
 // `scripts/record-check.ts` prints a listed line that misses as `accepted` and exits 0 when no
 // other line misses; a miss not listed here still exits 1. Each entry is a check's line key,
 // exactly as the check prints it, with the ruling's date, its ids where it has them, the dataset it
-// was ruled on and the reasons it rests on. Remove an entry once the line passes again. The height
+// was ruled on and the reasons it rests on. Under ruling closing-32 the owner-accepted entries stay through this package, even where the line passes again. The height
 // lines rest on ruling closing-21 and stay only while, on the built dataset, the bucket's share
 // over the limit (on lots open to the bonus) passes or is a report line and no bonus start stands
 // above its envelope's stories. An entry with a `standing` condition has it read in code

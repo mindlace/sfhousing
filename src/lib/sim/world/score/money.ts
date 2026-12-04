@@ -54,7 +54,7 @@ export function moneyRowsOf(
           repaid: q.repaid[i],
           lost: q.lost[i],
           lostCredit: q.lostCredit[i],
-          round: f.round?.[k] === 1,
+          round: f.round[k] === 1,
           applications: counts ? counts.applications[i - from] : 0,
           awards: counts ? counts.awards[i - from] : 0
         };
