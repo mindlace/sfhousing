@@ -163,6 +163,9 @@ type WorldSetting =
 
 ## Current law under each outlook
 
-On dataset `2026-12-04-fd00b53d`, cars on: under `controller-low`, the default, current law reaches
-the goal in February 2051 (the reach check) with 112,289 net homes in November 2066 (the effect
-audit). `today-holds` is measured with `--outlook today-holds` and is not yet run on this dataset.
+On dataset `2026-12-04-fd00b53d`, cars on (the reach check's and `cap-measure`'s `--outlook`):
+
+| Outlook                    | Net homes, December 2040 | Net homes, November 2066 | Goal month    |
+| -------------------------- | ------------------------ | ------------------------ | ------------- |
+| `controller-low` (default) | 50,070                   | 112,289                  | February 2051 |
+| `today-holds`              | 47,391                   | 80,390                   | October 2059  |

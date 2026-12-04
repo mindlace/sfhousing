@@ -422,8 +422,24 @@ share at 0.9 or more at ≤ 8, the over-limit shares at ≤ 4, ≤ 6 and ≤ 8, 
 median stories over limit, the stage months) is judged on two standard errors of the difference, 2 ×
 √(se_t² + se_s²), the simulated side's from 1.25 × IQR ÷ (1.35 × √n) (conductor-12).
 
-The cap report (`cap-measure`) is run on a dataset as a report and quoted with that dataset; it is
-not yet run on `2026-12-04-fd00b53d`.
+Cap report on `2026-12-04-fd00b53d` (`controller-low`), net completed homes beside
+`2026-11-25-76c90397`'s (its 2040 and 2066 figures), a report line, never a gate:
+
+| Run                      | December 2040 | 2040, old | November 2066 | 2066, old | Starts V / III / I (n)  |
+| ------------------------ | ------------- | --------- | ------------- | --------- | ----------------------- |
+| Current law              | 50,070        | 47,502    | 112,289       | 79,338    | 50% / 40% / 10% (3,611) |
+| Transit rule, 12 stories | 61,541        | 63,092    | 174,313       | 138,298   | 18% / 49% / 33% (4,152) |
+| Transit rule, 13 stories | 62,064        | 60,832    | 189,348       | 126,709   | 18% / 49% / 34% (4,183) |
+| Transit rule, 16 stories | 65,003        | 61,648    | 213,891       | 135,976   | 17% / 47% / 36% (4,290) |
+| Transit rule, 20 stories | 68,358        | 63,950    | 253,268       | 140,339   | 16% / 46% / 38% (4,411) |
+| Transit rule, 40 stories | 80,208        | 68,106    | 342,306       | 156,754   | 16% / 44% / 39% (4,524) |
+| Transit rule, 80 stories | 70,027        | 73,248    | 313,139       | 182,282   | 17% / 45% / 39% (4,539) |
+| Every policy, 12 stories | 74,363        | 80,685    | 203,815       | 165,058   | 18% / 49% / 33% (4,194) |
+| Every policy, 13 stories | 75,123        | 75,920    | 210,651       | 157,445   | 18% / 48% / 34% (4,226) |
+| Every policy, 16 stories | 79,443        | 79,489    | 239,673       | 167,549   | 17% / 47% / 36% (4,337) |
+| Every policy, 20 stories | 84,192        | 83,391    | 279,858       | 171,072   | 17% / 45% / 38% (4,459) |
+| Every policy, 40 stories | 104,485       | 89,249    | 396,483       | 197,592   | 17% / 44% / 39% (4,563) |
+| Every policy, 80 stories | 86,679        | 97,777    | 364,835       | 222,488   | 17% / 45% / 38% (4,575) |
 
 ## Known misses
 

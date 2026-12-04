@@ -60,8 +60,10 @@ set over the rows of `parcels.bin`: a lot is in it when it lies within `NEAR_TRA
 half a mile) of a major transit stop (`nearTransitBits`). A major transit stop (`majorStopPoints`,
 Public Resources Code §21064.3 by way of §65915(o)(5) and §21155(b)) is a stop on a pattern of any
 mode but bus, or a bus stop where two or more routes each run at least 60 ÷ 20 = 3 peak trips an
-hour. Ferry terminals and planned stops are out of scope. The set holds nearly every lot of the
-dataset and of those open to the bonus: the cohort, more than the place, sets the rule's reach.
+hour. Ferry terminals and planned stops are out of scope. On `2026-12-04-fd00b53d` the set holds
+97.45% of the dataset's lots (151,067 of 155,020) and 98.10% of the lots open to the bonus (57,587
+of 58,700: the bonus gate open and an envelope, in current law's first month): the cohort, more than
+the place, sets the rule's reach.
 
 The engine reads the set with `nearTransitOn` (`src/lib/sim/world/pipeline.ts`). It applies only to
 an affordable-cohort bonus: a funded affordable start (`sizeIn`, `funding/clocks.ts`) and an
@@ -275,10 +277,12 @@ above 0 gives none; with none the key is absent.
 cost steps compares its bonus size with the in-limit size at the step it starts in, so its
 "Upsized with the density bonus" line can stand on a building a few homes smaller than that later
 in-limit size. It follows from two rules that both stand: the pick's floor holds at the size draw
-(closing-33; `src/lib/sim/world/funding/clocks.ts:348`), and a waiting application keeps its
+(closing-33; `pickBonus`, `src/lib/sim/choice/bonus.ts`), and a waiting application keeps its
 building and cost step (closing-38), while the world recomputes the in-limit option at the start
-(`src/lib/sim/world/world.ts:379`, `:401-404`). In months 1 to 120 no bonus start is below its
-in-limit size.
+(`src/lib/sim/world/world.ts:379-405`). On `2026-12-04-fd00b53d`, current law to November 2066, one
+of 340 bonus starts stands below its in-limit size: lot 148123, a sponsor's own project started
+December 2050, 202 homes against 211, at the cost step it filed at. In months 1 to 120 none of 35
+does.
 
 The card copies `sizes` from a recorded project in flight; a phase shows none (the sizes are its
 master's). A simulated resize after the start is a `revisionLines` line ending "simulated".
