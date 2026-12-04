@@ -7,7 +7,7 @@ import type { Day } from '$lib/timelapse/time';
 import type { Dollars } from '$lib/timelapse/types';
 import { dayOf, isoOf } from '../dates';
 import { miniRoundsModel } from '../fixtures/money-mini';
-import { monthFirstDay, monthOfDay } from '../months';
+import { monthFirstDay, monthLastDay, monthOfDay } from '../months';
 import type { FinanceFrame, FrameRound, PolicyTimeline } from '../policy/frame';
 import { lotEntity } from '../rates';
 import { fundedPerYear } from '../rules/city';
@@ -24,6 +24,7 @@ import {
   type MoneySystem,
   type World
 } from '../types';
+import { frameOf } from '../test/timeline';
 import { withMoney } from '../world';
 import { lotRow } from '../columns';
 import {
@@ -39,7 +40,7 @@ import {
   withPayer
 } from './test/city';
 import { asOf } from './test/hand';
-import { AHSC, CITY_BOND, CITY_GR, PROP1, roundFinance } from './test/rounds';
+import { AHSC, CITY_BOND, CITY_GR, FED, PROP1, roundFinance } from './test/rounds';
 
 const input = affordableInput({ model: WIDE });
 const statics = staticsOf(input);
@@ -210,6 +211,47 @@ describe('the City over whole runs', () => {
     expect(eventsFrom(a, CALL).length).toBeGreaterThan(0);
     expect(eventsFrom(b, CALL)).toEqual(eventsFrom(a, CALL));
     expect(b.world).toEqual(a.world);
+  });
+
+  it('in each July with a call every ready row the pot covered at the call is committed before any site the call bought starts', () => {
+    // The federal credits at half the cost, so a ready row's bundle covers it. 1,000,000 on each
+    // City pool in month 1 buys the first July's sites and leaves their rows waiting; 50,000,000 on
+    // each on 1 July 2028 arrives in that call's month. cityMoney holds no rounds: the pot only
+    // falls after the call, so a row the pot covered at the call is one the call's own commitGaps
+    // commits. In a July month no commitment follows a start of a call's site, and each is dated
+    // on the month's last day.
+    const second = dayOf(2028, 7, 1);
+    const late = CITY_POOLS.map((pool) => ({ pool, day: second, dollars: 50_000_000 }));
+    const fin = withPayer(
+      roundFinance({ arrivals: cityFinance(1_000_000).arrivals }, { [FED]: 0.5 })
+    );
+    const frames = [fin, { ...fin, arrivals: [] }, { ...fin, arrivals: late }].map((f) =>
+      frameOf(input, { finance: f })
+    );
+    const lateMonth = monthOfDay(asOf, second);
+    const timeline: PolicyTimeline = {
+      frameAt: (m) => (m <= 1 ? frames[0] : m === lateMonth ? frames[2] : frames[1]),
+      changes: () => [],
+      touched: () => new Int32Array(0),
+      readyThrough: () => Number.MAX_SAFE_INTEGER
+    };
+    const [world, rec] = run(1, fin, 70, { timeline });
+    const p = world.projects;
+    const isSite = (row: number) => p.origin[row] === ORIGIN_SIM && p.backing[row] === BACKING_CITY;
+    const julys = new Set(citySites(world, rec).map((s) => s.month));
+    expect(julys.has(lateMonth)).toBe(true); // guard: the late money's July calls
+    let both = 0;
+    for (const month of julys) {
+      const of = rec.events.filter((e) => e.month === month);
+      const firstSite = of.findIndex((e) => e.kind === 'start' && isSite(e.row));
+      const committed = of.filter((e) => e.kind === 'committed');
+      for (const e of committed) {
+        expect(of.indexOf(e)).toBeLessThan(firstSite);
+        expect(p.committedOn[e.row]).toBe(monthLastDay(asOf, month));
+      }
+      if (committed.length > 0) both++;
+    }
+    expect(both).toBeGreaterThan(0); // guard: some July both commits and buys
   });
 
   it('a lot bought in one July is not bought the next, and the lots after it keep their order', () => {
