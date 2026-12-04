@@ -35,6 +35,8 @@ describe('holdSiteCall on the bench city', () => {
     });
     let admitted = 0;
     for (let lot = 0; lot < ctx.statics.parcelId.length && admitted <= 255; lot++) {
+      // a lot that holds a home is not admitted (no lot row yet: none is demolished)
+      if (ctx.frame.view.parcels.existingUnits[lot] > 0) continue;
       const b = affordableBuilding(ctx, lot);
       if (b && b.units >= 1 && b.units <= 1_000_000) admitted++;
     }

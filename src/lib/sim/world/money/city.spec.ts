@@ -4,6 +4,7 @@ import type { AffordableModel, Dollars, RoundProgramme } from '$lib/timelapse/ty
 import { miniRoundsModel } from '../fixtures/money-mini';
 import { affordableBuilding, type AffordableBuilding } from '../affordable';
 import { bonusModel, withBonus } from '../fixtures/bonus-fixture';
+import { ensureLot, lotRow } from '../columns';
 import { monthFirstDay } from '../months';
 import type { FinanceFrame, PolicyFrame } from '../policy/frame';
 import { lotEntity } from '../rates';
@@ -458,10 +459,14 @@ describe('holdSiteCall', () => {
   /** Acquisition and predevelopment per home in `cityModel()`. */
   const PER_HOME = 50_000 + 20_000;
 
-  /** The lots whose affordable building has the call's sizes, in lot order. */
+  /** The lots that hold no home and whose affordable building has the call's sizes, in lot order. */
   function admitted(ctx: StepCtx, model: AffordableModel): number[] {
     const out: number[] = [];
+    const l = ctx.world.lots;
     for (let lot = 0; lot < ctx.statics.parcelId.length; lot++) {
+      const row = lotRow(l, lot);
+      const demolished = row >= 0 && l.demolished[row] === 1;
+      if (!demolished && ctx.frame.view.parcels.existingUnits[lot] > 0) continue;
       const b = affordableBuilding(ctx, lot);
       if (b && b.units >= model.call.minHomes && b.units <= model.call.maxHomes) out.push(lot);
     }
@@ -765,6 +770,53 @@ describe('holdSiteCall', () => {
     expect(got.length).toBe(lots.length);
   });
 
+  it('Homes on a lot: a lot with one existing home is not admitted, whatever its building, with call.homes and without; the same lot with its homes already demolished is', () => {
+    /** A frame edit setting the view's existing homes of `lot` to `homes`. */
+    const withHomes =
+      (lot: number, homes: number) =>
+      (frame: PolicyFrame): PolicyFrame => {
+        const parcels = frame.view.parcels;
+        const existingUnits = parcels.existingUnits.slice();
+        existingUnits[lot] = homes;
+        return { ...frame, view: { ...frame.view, parcels: { ...parcels, existingUnits } } };
+      };
+    const inRange = (b: AffordableBuilding | null) =>
+      b !== null && b.units >= ALL.call.minHomes && b.units <= ALL.call.maxHomes;
+    // The first lot of one existing home whose building, against that home and against none, is
+    // of the call's sizes.
+    const base = cityWorld(AMPLE, { month: CALL, model: ALL }).ctx;
+    let lot = -1;
+    for (let l = 0; l < base.statics.parcelId.length && lot < 0; l++) {
+      if (base.frame.view.parcels.existingUnits[l] !== 1) continue;
+      const none = cityWorld(AMPLE, { month: CALL, model: ALL, edit: withHomes(l, 0) }).ctx;
+      if (inRange(affordableBuilding(base, l)) && inRange(affordableBuilding(none, l))) lot = l;
+    }
+    expect(lot).toBeGreaterThanOrEqual(0); // guard
+    const sizes = [affordableBuilding(base, lot)!.units];
+    const models = [ALL, cityModel({ ...ALL, call: { ...ALL.call, homes: sizes } })];
+    for (const model of models) {
+      const call = (homes: number, demolished: boolean) => {
+        const { world, ctx, bought } = cityWorld(AMPLE, {
+          month: CALL,
+          model,
+          edit: withHomes(lot, homes)
+        });
+        if (demolished) {
+          // ensureLot may grow the columns: read them after it
+          const row = ensureLot(world.lots, lot, asOf);
+          world.lots.demolished[row] = 1;
+        }
+        holdSiteCall(ctx);
+        return bought.map((b) => b.lot);
+      };
+      const what = model.call.homes ? 'with call.homes' : 'without call.homes';
+      // guard: with no home on it the call buys the lot
+      expect(call(0, false), what).toContain(lot);
+      expect(call(1, false), what).not.toContain(lot);
+      expect(call(1, true), what).toContain(lot);
+    }
+  });
+
   it('draws a lot of twice the weight about twice as often over many seeds', () => {
     // 240,000,000 a home: need 1, so each call buys one site
     const split = areaSplit(cityWorld(FIN, { month: CALL, model: WIDE }).ctx);
@@ -817,7 +869,7 @@ describe('holdSiteCall', () => {
       chi += (off * off) / e;
     }
     const df = expected.size - 1;
-    expect(expected.size).toBeGreaterThan(20); // guard
+    expect(expected.size).toBeGreaterThanOrEqual(15); // guard
     expect([...hits.keys()].every((lot) => expected.has(lot))).toBe(true);
     expect(chi).toBeLessThan(df + 6 * Math.sqrt(2 * df));
   });
@@ -996,6 +1048,10 @@ describe('holdSiteCall', () => {
     const homes = [20, 40, 60];
     const model = sized(homes, 240_000_000);
     const counts = [0, 0, 0];
+    // Each size's expected count and variance: the call's first draw of a size some admitted lot
+    // is of takes each such size evenly, and some seed's admitted lots are of fewer sizes.
+    const expected = [0, 0, 0];
+    const variance = [0, 0, 0];
     const units: number[] = [];
     const n = 900;
     for (let seed = 1; seed <= n; seed++) {
@@ -1004,6 +1060,10 @@ describe('holdSiteCall', () => {
       const of = new Set(
         admitted(ctx, model).map((l) => sizeOf(homes, affordableBuilding(ctx, l)!.units))
       );
+      for (const size of of) {
+        expected[homes.indexOf(size)] += 1 / of.size;
+        variance[homes.indexOf(size)] += (1 / of.size) * (1 - 1 / of.size);
+      }
       let k = 0;
       while (!of.has(drawnHomes(seed, homes, k))) k++;
       holdSiteCall(ctx);
@@ -1013,8 +1073,9 @@ describe('holdSiteCall', () => {
       counts[homes.indexOf(size)]++;
       units.push(bought[0].start.units);
     }
-    const sd = Math.sqrt((n * 2) / 9);
-    for (const c of counts) expect(Math.abs(c - n / 3)).toBeLessThan(4 * sd);
+    counts.forEach((c, i) => {
+      expect(Math.abs(c - expected[i])).toBeLessThan(4 * Math.sqrt(variance[i]));
+    });
     units.sort((a, b) => a - b);
     const median = units[Math.floor(n / 2)];
     // the list's median is 40; the list's values beside it are 20 and 60
@@ -1079,7 +1140,7 @@ describe('holdSiteCall', () => {
       expect(p.withinUnits[row]).toBeGreaterThan(0);
       expect(p.withinStories[row]).toBeLessThanOrEqual(limit[lot]);
     }
-    expect(rows.length).toBeGreaterThan(3); // guard
+    expect(rows.length).toBeGreaterThan(2); // guard
     expect(above).toBeGreaterThan(0); // guard: some site's own building is above its limit
   });
 
