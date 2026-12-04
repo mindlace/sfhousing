@@ -85,6 +85,8 @@ export interface InFlightProject {
         maxStories?: number | null;
         /** the phase is a 100% affordable project */
         affordable?: boolean;
+        /** the existing homes the site's plan has this phase demolish */
+        demolishes?: number;
       }[]
     | null;
   /**

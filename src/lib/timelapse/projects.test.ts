@@ -41,6 +41,7 @@ interface RowInFlightProject {
         storiesTier?: 1 | null;
         maxStories?: number | null;
         affordable?: boolean;
+        demolishes?: number;
       }[]
     | null;
   daHeights?: {
