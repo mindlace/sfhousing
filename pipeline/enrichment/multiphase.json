@@ -1262,13 +1262,13 @@
               "locator": "Potrero HOPE SF Phase 2 Development Phase Approval (2017-10-13), Vertical Development Summary Table: Q 55 + R 40 = 95 (Table 5, PDF p. 13); Q and R are the affordable blocks per DA Exhibit C (PDF p. 123, C-3): \"Construction of Blocks Q & R, approximately 95 units of Affordable Housing\". That Q and R stand with N, O and P on the Annex lot 4167004 is the curator's inference, tier 2: no document places Q, and Exhibit J Plan 1 (PDF p. 166) places R at the Annex's north tip; it rests on DA Exhibit A (PDF pp. 108-118), whose Annex is \"Lot 004 and Lot 004A; Block 4167\", and on the Annex's blocks lying within lot 4167004 by the curator's mapping. So the phase is not split. The affordable and market blocks share an assessor lot, so the phase stays one row and is not affordable; these homes load as a market phase's and the report counts them under the site (D1)."
             },
             "demolishes": {
-              "url": "https://data.sf.gov/resource/xdht-4php.json?form_no=6&blocklot=4167004",
-              "retrieved": "2026-11-30",
-              "locator": "DA Exhibit C (PDF p. 123, C-3), Phase 3: \"Demolition of 133 existing residential units and surrounding infrastructure\". Done: housing production (DataSF xdht-4php, as locked 2026-11-30, upstream 2026-11-27), demolition rows (form 6) on 4167004 (the Annex), 19 permits 202603097186 and 202604038863 to 202604038917, -122 homes, completed 2026-08-25 to 2026-09-01. The record's 122 is 11 short of the plan's 133; the curator takes the phase's demolition as done (tier 2). So 0."
+              "url": "https://data.sf.gov/resource/i98e-djp9.json?$where=permit_type='6'%20AND%20block='4167'",
+              "retrieved": "2026-12-03",
+              "locator": "DA Exhibit C (PDF p. 123, C-3), Phase 3: \"Demolition of 133 existing residential units and surrounding infrastructure\". Part done. DataSF building permits (i98e-djp9), demolition permits (type 6) on block 4167, as read 2026-12-03 (saved at evidence/downloads/city/datasf-i98e-djp9-hopesf-demolitions/block-4167.json): 23 buildings with 153 homes; 19 complete with 122 homes, completed 2026-08-25 to 2026-09-01 (housing production xdht-4php, form 6, records the same -122 on 4167004). The buildings left, each issued 2026-04-30 and not complete: 202509034456 (Building C-7, 8 homes, 4167004), 202604038913 (D-18, 8, 4167004A), 202604038914 (D-19, 8, 4167004A), 202604038915 (D-20, 7, 4167004A) = 31. Each permit's homes are tier 0; that these buildings still stand is an inference, tier 2. The plan's 133 less the 122 recorded (11) is a different measure and is not used: the permits give 153 homes on the phase's lots, not the plan's 133 (D1)."
             }
           },
           "affordableBlockHomes": 95,
-          "demolishes": 0
+          "demolishes": 31
         },
         {
           "name": "Phase 4, affordable Block J1",

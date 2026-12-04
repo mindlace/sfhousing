@@ -30,8 +30,8 @@ const PRX_WITH_UNITS = [
   '2026-000246PRX'
 ];
 
-/** Latest day a fact may claim to be retrieved: the last day of curation (the HOPE SF schedules). */
-const CURATED_BY = '2026-11-30';
+/** Latest day a fact may claim to be retrieved: the last day of curation (the HOPE SF demolitions). */
+const CURATED_BY = '2026-12-03';
 
 function live(): MultiphaseFile {
   return parseMultiphase(JSON.parse(readFileSync(LIVE, 'utf8')));
