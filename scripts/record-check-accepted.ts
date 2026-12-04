@@ -58,6 +58,19 @@ const closing29 = (check: string, reason: string): AcceptedMiss => ({
   reason
 });
 
+/**
+ * Ruling closing-16, on dataset 2026-12-04-fd00b53d: the share line above 12 stories takes the
+ * reason and the standing conditions of the same bucket's mean line (closing-21), and stays only
+ * while `height ÷ limit above 12, records within their limit: share ≥ 0.9` does not miss short.
+ */
+const closing16 = (check: string): AcceptedMiss => ({
+  check,
+  ruling: '2026-11-30',
+  ids: ['closing-21', 'closing-16'],
+  dataset: '2026-12-04-fd00b53d',
+  reason: BEYOND
+});
+
 export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
   closing21('height ÷ limit ≤ 4: mean', `${BEYOND}; ${MARKET}`),
   closing21('height ÷ limit ≤ 4: share ≥ 0.9', MARKET),
@@ -65,6 +78,7 @@ export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
   closing24('height ÷ limit ≤ 6: share ≥ 0.9'),
   closing21('height ÷ limit ≤ 8: mean', BEYOND),
   closing21('height ÷ limit above 12: mean', `${BEYOND}; ${NO_ROOM}`),
+  closing16('height ÷ limit above 12: share ≥ 0.9'),
   closing21('over limit ≤ 6: median stories ÷ limit', BEYOND),
   closing29('Type I share 8 to 12 stories', 'Type III at 8 stories')
 ];
