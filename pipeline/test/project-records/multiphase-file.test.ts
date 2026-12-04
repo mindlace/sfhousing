@@ -80,6 +80,16 @@ describe('pipeline/enrichment/multiphase.json (curated)', () => {
     expect(sum('2010.0305PRX')).toBe(427);
   });
 
+  it('gives Potrero Phase 3 demolishes 31, its fact naming the four permits left', () => {
+    const phase = live()
+      .projects.find((p) => p.caseNo === '2010.0515PRX')!
+      .phases.find((ph) => ph.name.startsWith('Phase 3 '))!;
+    expect(phase.demolishes).toBe(31);
+    for (const permit of ['202509034456', '202604038913', '202604038914', '202604038915']) {
+      expect(phase.facts.demolishes?.locator, permit).toContain(permit);
+    }
+  });
+
   it('has no retrieved date after the curation date', () => {
     const dates: string[] = [];
     for (const e of live().projects) {
