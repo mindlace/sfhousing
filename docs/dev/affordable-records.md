@@ -227,8 +227,8 @@ together or absent together; without them no public money runs. Values on `2026-
 - `call.maxHomes` is the largest City-backed new building on record that holds a bond and credit
   award; `call.minHomes` the smallest site a call selected.
 - `call.homes` lists the homes of each record a City call selected, ascending: the sizes a call's
-  sites take: 22 records, median 127.5 homes, beside the design's 22 of 35 to 248 homes with a
-  median of 133.5. The sizes are tier 0; that later calls select such sizes is tier 2.
+  sites take: 22 records, of 35 to 258 homes, median 127.5. The sizes are tier 0; that later calls
+  select such sizes is tier 2.
 - `siteDraw` is fitted from the lots of call records against the lots a call admits, with at least 30
   bought lots; under 30 it is null. On this build 22 call records stand on 19 lots; 8 bought lots are
   left out as complete, 3 as not hostable and 3 as outside the call's sizes; 4,707 lots are in the

@@ -206,7 +206,8 @@ The build's counts on dataset `2026-12-04-fd00b53d`:
 - `refiles.tied`: 49
 - `refiles.additions`: 6 (of the 71 reviews labelled `addition`)
 - `refiles.unrelated`: 27
-- `refiles.unreviewed`: 4 (3230 24th St, 2513 Irving St twice, 1528 Newcomb Ave)
+- `refiles.unreviewed`: 4 (3230 24th St, 2513 Irving St twice, 1528 Newcomb Ave; see the known
+  limit below)
 - `refiles.lowConfidence`: 10
 
 Low-confidence reviews (listed in the build report as `refiles: low confidence …`):
@@ -221,6 +222,23 @@ Low-confidence reviews (listed in the build report as `refiles: low confidence �
 - unrelated PRJ:2017-016050PRJ → PRJ:2024-002394PRJ (49 Hopkins Ave)
 - unrelated PRJ:2018-014766PRJ → PRJ:2025-004954PRJ (1045 and 1027 Clayton St)
 - unrelated PRJ:2025-011323PRJ → PRJ:2025-011852PRJ (no address, 94105; 329 Bryant St)
+
+**Known limit: pairs with no current review** (ruling closing-35). A candidate no current review
+covers is treated as unrelated: both records stand as the records give them. On
+`2026-12-04-fd00b53d` four pairs are unreviewed (`npm run pipeline -- refiles`):
+
+| Pair             | Earlier                                    | Later                                       | In flight     |
+| ---------------- | ------------------------------------------ | ------------------------------------------- | ------------- |
+| 3230 24th St     | PRJ:2016-014062PRJ, 2016, closed, 21 homes | PRJ:2026-005716PRJ, 2026, under review, 20  | the later     |
+| 2513 Irving St   | PRJ:2021-007458PRJ, 2021, cancelled, 8     | PRJ:2026-007180PRJ, 2026, accepted, 9       | the later     |
+| 2513 Irving St   | PRJ:2021-010891PRJ, 2021, withdrawn, 8     | PRJ:2026-007180PRJ                          | the later     |
+| 1528 Newcomb Ave | PRJ:2026-007978PRJ, 2026, submitted, 1     | PRJ:2026-010312PRJ, 2026, intake pending, 6 | both: 1 and 6 |
+
+The reviews `refiles.json` holds for the first three no longer apply: their records changed, so the
+hashes differ. A review could take at most 1 home off the homes in flight, at 1528 Newcomb Ave (the
+earlier filing, if the later replaces it); the other earlier filings are not in flight. A review
+changes the dataset, so the pairs are labelled in the next build that changes the dataset. A
+follow-up package takes up their reviews.
 
 ### Earlier sizes in flight
 
