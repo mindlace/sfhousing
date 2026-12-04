@@ -1,11 +1,16 @@
 import type { SimInput } from '$lib/sim/world/input/types';
 import type { Day } from '$lib/timelapse/time';
-import { STAGE_ORDER, type AffordableModel, type Stage } from '$lib/timelapse/types';
+import {
+  STAGE_ORDER,
+  type AffordableModel,
+  type RoundsModel,
+  type Stage
+} from '$lib/timelapse/types';
 import { addProject, emptyWorld, ensureLot, lotRow } from '../../columns';
 import { dayOf } from '../../dates';
 import { FIXTURE_PROVENANCE, miniAffordableModel } from '../../fixtures/money-mini';
-import { monthFirstDay, monthOfDay } from '../../months';
-import type { FinanceFrame, PolicyFrame, PolicyTimeline } from '../../policy/frame';
+import { monthFirstDay, monthLastDay, monthOfDay } from '../../months';
+import type { FinanceFrame, FrameRound, PolicyFrame, PolicyTimeline } from '../../policy/frame';
 import type { Statics } from '../../statics';
 import type { Recorder } from '../../test/run';
 import { frameOf } from '../../test/timeline';
@@ -25,8 +30,10 @@ import {
   type World,
   type WorldEvent
 } from '../../types';
+import { CITY_ENTITY, P, drawOn, seedHash, streamOf } from '../../rules/rng';
 import { commitGaps, holdSiteCall, lendPredevelopment, settleGaps } from '../city';
 import { arrive, initPools, moneyOnEvent } from '../pools';
+import { holdRounds } from '../rounds';
 import { affordableRow, asOf, ctxOf, frameWith, input, statics as handStatics } from './hand';
 
 // The City fixture of the money units' specs: test values (tier 4), never dataset figures.
@@ -58,6 +65,28 @@ export function withModel(frame: PolicyFrame, model: AffordableModel | null): Po
   if (model === null) delete calibration.affordable;
   else calibration.affordable = model;
   return { ...frame, calibration };
+}
+
+/**
+ * `fin` with `payer` set as E6 sets it, read from `fin.offered` and `fin.programmePool` (no money
+ * test: every pool of the hand frames holds money): for each pool that holds rounds of its own
+ * (`programmePool[p]` is `p`), `p` when a programme of `p` is on offer, else the first other pool
+ * in the frame's order whose `programmePool` is `p` with one on offer, else -1; -1 for every other
+ * pool. `over` sets single entries after. A test's stand-in for E6's builder, never the City's.
+ */
+export function withPayer(fin: FinanceFrame, over: Record<number, number> = {}): FinanceFrame {
+  const lead = fin.programmePool;
+  const n = fin.pools.length;
+  const onOffer = (q: number) =>
+    fin.programmes.some((prog, g) => fin.offered[g] === 1 && prog.pool === fin.pools[q].id);
+  const payer = new Int32Array(n).fill(-1);
+  for (let p = 0; p < n; p++) {
+    if (!lead || lead[p] !== p) continue;
+    if (onOffer(p)) payer[p] = p;
+    else for (let q = 0; q < n && payer[p] < 0; q++) if (lead[q] === p && onOffer(q)) payer[p] = q;
+  }
+  for (const [p, q] of Object.entries(over)) payer[Number(p)] = q;
+  return { ...fin, payer };
 }
 
 /** What a hand City context records: its world events, its ledger, and each startAffordable call. */
@@ -234,6 +263,62 @@ export function cityMoney(): MoneySystem {
 }
 
 /**
+ * A test-only money system for whole runs with the rounds held: as `cityMoney()`, but month calls
+ * holdSiteCall, lendPredevelopment, holdRounds(ctx, false), holdRounds(ctx, true), settleGaps,
+ * commitGaps, in that order. The order is this test's own: the money system's
+ * (`createMoneySystem`, system.ts) less its sponsors' own projects and its releases.
+ */
+export function cityRoundsMoney(): MoneySystem {
+  return {
+    ...cityMoney(),
+    month(ctx) {
+      holdSiteCall(ctx);
+      lendPredevelopment(ctx);
+      holdRounds(ctx, false);
+      holdRounds(ctx, true);
+      settleGaps(ctx);
+      commitGaps(ctx);
+    }
+  };
+}
+
+/**
+ * cityTimeline(input, fin)'s frames with `calibration.rounds` set to `rounds` and, in each month,
+ * `finance.rounds` set to `roundsIn(firstDay, lastDay)` of that month: one frame object per month,
+ * made once, all id 0.
+ */
+export function cityRoundsTimeline(
+  input: SimInput,
+  fin: FinanceFrame,
+  rounds: RoundsModel,
+  roundsIn: (firstDay: Day, lastDay: Day) => FrameRound[]
+): PolicyTimeline {
+  const frames = new Map<number, PolicyFrame>();
+  const frameAt = (month: number): PolicyFrame => {
+    const m = Math.max(month, 1);
+    let frame = frames.get(m);
+    if (!frame) {
+      const made = frameOf(input, {
+        finance: {
+          ...fin,
+          arrivals: m === 1 ? fin.arrivals : [],
+          rounds: roundsIn(monthFirstDay(input.asOf, m), monthLastDay(input.asOf, m))
+        }
+      });
+      frame = { ...made, calibration: { ...made.calibration, rounds } };
+      frames.set(m, frame);
+    }
+    return frame;
+  };
+  return {
+    frameAt,
+    changes: () => [],
+    touched: () => new Int32Array(0),
+    readyThrough: () => Number.MAX_SAFE_INTEGER
+  };
+}
+
+/**
  * frameOf(input, { finance: fin }) in month 1, the same with arrivals [] after: two frame
  * objects made once, both id 0, so the money of `fin.arrivals` arrives once.
  */
@@ -258,4 +343,44 @@ export function citySites(world: World, rec: Recorder): { lot: number; day: Day;
     out.push({ lot: p.src[e.row], day: e.day, month: e.month });
   }
   return out;
+}
+
+/**
+ * The size site `n`'s `j`-th draw takes from `homes` at `seed`, as the spec reads it: `P.SITE` at
+ * index `j` on `streamOf(seedHash(seed), CITY_ENTITY, n)`, evenly over `homes`.
+ */
+export function siteSize(seed: number, homes: readonly number[], n: number, j: number): number {
+  const stream = streamOf(seedHash(seed), CITY_ENTITY, n);
+  return homes[Math.floor(drawOn(stream, P.SITE, j) * homes.length)];
+}
+
+/**
+ * The lots of one sequence of sites as the spec reads it, from site `first`: site n makes draws j
+ * from 0 to 254 (`siteSize`), and takes the first lot of `order` not yet taken, not `out`, whose
+ * size (`sizeOfLot`) is the size drawn; a draw that finds none is no site, and a site whose 255
+ * draws find none ends the sequence, as does `count` sites or no lot left. `misses` counts the
+ * draws that found no lot.
+ */
+export function siteSequence(
+  seed: number,
+  homes: readonly number[],
+  order: readonly number[],
+  sizeOfLot: (lot: number) => number,
+  o: { first?: number; count?: number; out?: (lot: number) => boolean } = {}
+): { lots: number[]; misses: number } {
+  const lots: number[] = [];
+  const taken = new Set<number>();
+  let misses = 0;
+  for (let n = o.first ?? 0; lots.length < (o.count ?? Infinity); n++) {
+    let pick: number | undefined;
+    for (let j = 0; j < 255 && pick === undefined; j++) {
+      const want = siteSize(seed, homes, n, j);
+      pick = order.find((l) => !taken.has(l) && !o.out?.(l) && sizeOfLot(l) === want);
+      if (pick === undefined) misses++;
+    }
+    if (pick === undefined) break;
+    lots.push(pick);
+    taken.add(pick);
+  }
+  return { lots, misses };
 }

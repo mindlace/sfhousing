@@ -28,7 +28,7 @@ import { checkMoneyIdentities } from './test/money-identities';
 import type { Pool, TierUnits } from '$lib/timelapse/types';
 import { dayOf } from '../dates';
 import { debtService, limitStatements } from '../../finance';
-import { PIPELINE_FUNDED } from '../rules/funding';
+import { PIPELINE_RECORDED } from '../rules/funding';
 import {
   MONEY_SOURCES,
   TIER_SOURCES,
@@ -855,7 +855,7 @@ describe('page helpers (spec 6 tests 19, 20, 13 money half)', () => {
 
   it('MONEY_SOURCES: the engine and model objects, per funded home, and the nominal-dollars note', () => {
     expect(MONEY_SOURCES).toHaveLength(3);
-    expect(MONEY_SOURCES[0]).toBe(PIPELINE_FUNDED);
+    expect(MONEY_SOURCES[0]).toBe(PIPELINE_RECORDED);
     expect(MONEY_SOURCES[1]).toEqual({
       tier: 2,
       label: 'Public money per funded home',

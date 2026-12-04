@@ -24,7 +24,7 @@ import {
   provenanceSections
 } from '$lib/fzp/provenance';
 import { resolveTerms } from '$lib/sim/finance';
-import { PIPELINE_FUNDED } from '$lib/sim/world/rules/funding';
+import { PIPELINE_RECORDED } from '$lib/sim/world/rules/funding';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
 import { ABOUT_ID, ABOUT_TITLE, CARS_HEADING, PART_HEADING } from './copy';
 import AboutDialogHarness from './test/AboutDialogHarness.svelte';
@@ -668,14 +668,14 @@ describe("today's market", () => {
 
     const money = byId('src-money');
     expect(money.querySelector('h4')?.textContent).toBe('Public money');
-    expect(money.textContent).toContain(
+    expect(money.textContent).not.toContain(
       'If a funded project stops after construction starts, 50% spent or lent on it'
     );
     expect(money.textContent).toContain('Construction loan rate: your value (custom, not sourced)');
     expect(money.textContent).toContain('Loss on exit: your value (custom, not sourced)');
     const pipeline = byId('src-money-pipeline');
-    expect(pipeline.textContent).toContain(PIPELINE_FUNDED.label);
-    expect(pipeline.textContent).toContain(NOT_SF_NOTE);
+    expect(pipeline.textContent).toContain(PIPELINE_RECORDED.label);
+    expect(pipeline.textContent).not.toContain(NOT_SF_NOTE);
     const expected = provenanceSections(live, TIMELINE_SCORE, terms).find(
       (s) => s.id === 'src-money'
     )!;

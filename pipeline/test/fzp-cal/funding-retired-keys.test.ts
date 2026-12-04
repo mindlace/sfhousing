@@ -10,7 +10,7 @@ import { FIXTURE_CAL, LIVE_CAL } from '../../lib/fzp-cal/config';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
 import { parseCalibration } from '../../../src/lib/timelapse/model';
 import type { Calibration } from '../../../src/lib/timelapse/types';
-import { fundingFile } from './mini-cal-input';
+import { fundingFile, MOHCD_DAY } from './mini-cal-input';
 
 const LIVE_PATH = resolve(__dirname, '../../enrichment/funding.json');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -20,9 +20,9 @@ const AS_OF = Date.parse('2026-11-27T00:00:00Z') / 86_400_000;
 const liveDates = () => fundingDatesOf(JSON.parse(readFileSync(FUNDING_DATES_PATH, 'utf8')));
 const SMALL = resolve(__dirname, '../../../src/lib/timelapse/fixtures/calibration-small.json');
 const compileMini = () =>
-  baselineFunding(fundingFile, MOHCD_RAW, AS_OF, FIXTURE_CAL).baselineFunding;
+  baselineFunding(fundingFile, MOHCD_RAW, AS_OF, FIXTURE_CAL, {}, MOHCD_DAY).baselineFunding;
 const compileLive = () =>
-  baselineFunding(live(), MOHCD_RAW, AS_OF, LIVE_CAL, liveDates()).baselineFunding;
+  baselineFunding(live(), MOHCD_RAW, AS_OF, LIVE_CAL, liveDates(), MOHCD_DAY).baselineFunding;
 
 describe('the funding compile writes no lapse, holdYears or roster', () => {
   it('the compiled mini calibration has none of them, and parses', () => {

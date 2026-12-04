@@ -111,10 +111,10 @@ describe('data and restore', () => {
     const b = createWorldSeries(s, d);
     expect(b.data()).toEqual(d);
     d.delta.fill(7);
-    d.stage.fill(3);
+    d.stage.fill(99);
     a.data().sum.fill(9);
     expect(b.data().delta.some((v) => v === 7)).toBe(false);
-    expect(b.data().stage.some((v) => v === 3)).toBe(false);
+    expect(b.data().stage.some((v) => v === 99)).toBe(false);
     expect(a.data().delta.some((v) => v === 7)).toBe(false);
     expect(b.finalThrough()).toBe(a.finalThrough());
   });

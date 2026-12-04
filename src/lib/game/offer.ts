@@ -1,5 +1,5 @@
 // The round catalogue's policies as documents: what is offered, and the reach check's documents.
-import { fundingPresets, presetStartMonth } from '$lib/sim-page/funding-presets';
+import { menuPresets, presetStartMonth } from '$lib/sim-page/funding-presets';
 import { PRESETS } from '$lib/sim-page/timing';
 import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
 import { monthFirstDay } from '$lib/sim/world/months';
@@ -26,7 +26,7 @@ function offered(entry: RoundEntry, cal: Calibration): boolean {
   if (entry.kind === 'permitting')
     return PRESETS.some((p) => p.id === entry.preset && p.id !== 'observed' && p.available);
   if (entry.kind === 'money')
-    return fundingPresets(cal).some((p) => p.id === entry.preset && p.available);
+    return menuPresets(cal).some((p) => p.id === entry.preset && p.available);
   return true;
 }
 
@@ -75,7 +75,7 @@ export function addEntry(
     const w = { asOf: cal.asOf, months: WINDOW_MONTHS };
     let month = 1;
     if (entry.kind === 'money') {
-      const preset = fundingPresets(cal).find((p) => p.id === entry.preset && p.available)!;
+      const preset = menuPresets(cal).find((p) => p.id === entry.preset && p.available)!;
       month = presetStartMonth(preset, cal.asOf, WINDOW_MONTHS);
     }
     const added = addPolicy(doc, choice, { w, month, cal }).doc;

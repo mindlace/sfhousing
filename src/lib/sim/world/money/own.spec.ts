@@ -13,7 +13,9 @@ import {
   closeAllBut,
   monthArrivals,
   monthWithArrival,
+  ownKey,
   ownModel,
+  takeLots,
   yearOf,
   zeroExcept
 } from './test/own';
@@ -174,6 +176,64 @@ describe('startOwn', () => {
     expect(rate48 / rate9).toBeLessThan(3.1);
     expect(Math.abs(first48 / seeds - rate48 / (rate48 + rate9))).toBeLessThan(0.04);
   });
+
+  it(
+    'Keys: of two worlds of one seed that differ in one open lot being taken before the month, ' +
+      'the arrival whose lot it was takes the open lot of its next key, and every other arrival ' +
+      'takes the same lot in both; an arrival’s lot is the same whichever lots other than it ' +
+      'are open',
+    () => {
+      const model = ownModel({ perYear: 48, homes: [9] });
+      let alone = 0;
+      for (let seed = 1; seed <= 12; seed++) {
+        const { month, arrivals } = monthWithArrival(seed, model.own);
+        const a = cityWorld(handFinance(), { model, month, seed });
+        const n = a.ctx.statics.parcelId.length;
+        const open = Array.from({ length: n }, (_, lot) => lot).filter(
+          (lot) =>
+            affordableUpTo(a.ctx, lot, 9) !== null &&
+            affordableUpTo(a.ctx, lot, Infinity)!.units >= 9 &&
+            startRate(a.ctx, lot) > 0
+        );
+        startOwn(a.ctx);
+        const lots = a.bought.map((b) => b.lot);
+        expect(lots).toHaveLength(arrivals.length);
+        /** The open lot of the greatest key for arrival i, leaving out `gone`. */
+        const best = (i: number, gone: readonly number[]) => {
+          const { day, j } = arrivals[i];
+          let pick = -1;
+          let top = -Infinity;
+          for (const lot of open) {
+            if (gone.includes(lot)) continue;
+            const key = ownKey(a.ctx, lot, yearOf(day), j);
+            if (key > top) [pick, top] = [lot, key];
+          }
+          return pick;
+        };
+        lots.forEach((lot, i) => expect(lot).toBe(best(i, lots.slice(0, i))));
+        for (let i = 0; i < arrivals.length; i++) {
+          const b = cityWorld(handFinance(), { model, month, seed });
+          takeLots(b.world, [lots[i]]);
+          startOwn(b.ctx);
+          const next = best(i, [...lots.slice(0, i), lots[i]]);
+          const got = b.bought.map((x) => x.lot);
+          expect(got.slice(0, i)).toEqual(lots.slice(0, i));
+          expect(got[i]).toBe(next);
+          if (lots.slice(i + 1).includes(next)) continue; // a later arrival's lot: it moves on
+          expect(got.slice(i + 1)).toEqual(lots.slice(i + 1));
+          alone++;
+        }
+        const c = cityWorld(handFinance(), { model, month, seed });
+        takeLots(
+          c.world,
+          open.filter((lot, k) => lot !== lots[0] && k % 3 !== seed % 3)
+        );
+        startOwn(c.ctx);
+        expect(c.bought[0].lot).toBe(lots[0]);
+      }
+      expect(alone).toBeGreaterThan(5);
+    }
+  );
 
   it('never draws a lot of rate 0', () => {
     for (let seed = 1; seed <= 40; seed++) {

@@ -33,7 +33,7 @@ import {
   type BundleItem
 } from '../../finance';
 import { isoOf } from '../dates';
-import { PIPELINE_FUNDED, inflowArrivals } from '../rules/funding';
+import { PIPELINE_RECORDED, inflowArrivals } from '../rules/funding';
 import { monthIndexer } from './targets';
 import type { LedgerEvent } from '$lib/sim/world/types';
 import type { Schedule, SimInput, TimelineScore } from '../input/types';
@@ -488,7 +488,7 @@ export function owedAt(o: Money['owed'][number], received: number): Dollars {
 
 /** The sources of "Money details" (spec 4.6), in the spec's order. */
 export const MONEY_SOURCES: readonly Provenance[] = [
-  PIPELINE_FUNDED,
+  PIPELINE_RECORDED,
   {
     tier: 2,
     label: 'Public money per funded home',

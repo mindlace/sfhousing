@@ -1,8 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MARKET_TERMS, AVERAGE_DRAWN, DRAW_UP_FRONT, resolveTerms } from '$lib/sim/finance';
+import {
+  MARKET_TERMS,
+  AVERAGE_DRAWN,
+  DRAW_UP_FRONT,
+  PROTOTYPES,
+  resolveTerms
+} from '$lib/sim/finance';
 import { MONEY_SOURCES } from '$lib/sim/world/score/finance';
-import { PIPELINE_FUNDED } from '$lib/sim/world/rules/funding';
+import { PIPELINE_RECORDED } from '$lib/sim/world/rules/funding';
 import { REFERENCES, RHNA_DEADLINE } from '$lib/sim/world/score/targets';
 import { formatCount } from '$lib/scoreboard/format';
 import { M1_TARGETS } from '$lib/scoreboard/targets';
@@ -29,11 +35,10 @@ import { TIMELINE_SCORE, TIMELINE_SCORE_NO_PHASING } from './fixtures/timeline-s
 import { EXIT_LABEL, TIER_LABEL, inStageLabel } from './labels';
 import {
   CARS_SECTION_ID,
-  MONEY_ORDER_SENTENCE,
+  EVEN_SITE_DRAW,
+  MONEY_OPENING_LINES,
   NOT_SF_NOTE,
-  PARTIAL_MONEY_SENTENCE,
   PERMIT_WINDOW_SENTENCE,
-  lossSentence,
   PHASE_GAP_SENTENCE,
   QUALITY_LOAD_FAILED,
   loadProjectsFile,
@@ -736,13 +741,13 @@ describe('Public money (funding-ui 4.12)', () => {
     ).toBe(false);
   });
 
-  it('src-money contains PIPELINE_FUNDED, the R11 assumption, the tier sentence and a typed term as custom', () => {
+  it('src-money contains PIPELINE_RECORDED, the R11 assumption, the tier sentence and a typed term as custom', () => {
     const s = money(resolveTerms(undefined, { constructionRate: 0.07 }));
     const text = textOf(s);
-    // PIPELINE_FUNDED in the engine's own words, first of MONEY_SOURCES.
+    // PIPELINE_RECORDED in the engine's own words, first of MONEY_SOURCES.
     const pipeline = entryOf('src-money-pipeline', [s]);
-    expect(pipeline.prov).toBe(PIPELINE_FUNDED);
-    expect(pipeline.lines).toContain(PIPELINE_FUNDED.method);
+    expect(pipeline.prov).toBe(PIPELINE_RECORDED);
+    expect(pipeline.lines).toContain(PIPELINE_RECORDED.method);
     for (const p of MONEY_SOURCES) expect(s.entries.some((e) => e.prov === p)).toBe(true);
     // R11.
     expect(DRAW_UP_FRONT.value).toBe(0.1);
@@ -750,18 +755,8 @@ describe('Public money (funding-ui 4.12)', () => {
     expect(text).toContain(
       "Assumption: 10% of a construction loan drawn at the start, the rest evenly over construction, so a loan's or a guarantee's saving is counted on 55% of it."
     );
-    // The fixed sentences.
-    expect(MONEY_ORDER_SENTENCE).toBe(
-      "Federal and state money count first. The City's sources share what is left, each in proportion to its share."
-    );
-    expect(PARTIAL_MONEY_SENTENCE).toBe(
-      'Only a fully funded project is kept from stopping; partial money changes the chance of starting, not of finishing (ruling R8).'
-    );
-    expect(s.intro.slice(0, 3)).toEqual([
-      MONEY_ORDER_SENTENCE,
-      lossSentence(1),
-      PARTIAL_MONEY_SENTENCE
-    ]);
+    // The fixed sentences (money-page U1).
+    expect(s.intro.slice(0, 3)).toEqual([...MONEY_OPENING_LINES]);
     // A typed term is listed as custom and its sourced entry is not shown.
     expect(s.intro).toContain('Construction loan rate: your value (custom, not sourced)');
     expect(s.entries.some((e) => e.id === 'src-money-term-constructionRate')).toBe(false);
@@ -776,9 +771,9 @@ describe('Public money (funding-ui 4.12)', () => {
     for (const p of live.baselineFunding!.provenance) {
       expect(s.entries.some((e) => e.prov === p)).toBe(true);
     }
-    expect(s.entries.some((e) => e.prov === live.affordableRoutes!.provenance)).toBe(true);
-    expect(text).toContain('How fully funded affordable projects are approved');
-    expect(text.some((l) => l.startsWith('What private buildings are short'))).toBe(true);
+    expect(live.affordableRoutes).toBeUndefined();
+    expect(text).not.toContain('How fully funded affordable projects are approved');
+    expect(text.some((l) => l.startsWith('What a building is short'))).toBe(true);
     expect(text.some((l) => l.startsWith('Loan and guarantee terms'))).toBe(true);
   });
 
@@ -804,23 +799,173 @@ describe('Public money (funding-ui 4.12)', () => {
     const s = money();
     expect(s.entries.length).toBeGreaterThan(10);
     for (const e of s.entries) expect(e.research, e.id).toBe(e.prov.tier >= 3);
-    expect(entryOf('src-money-pipeline', [s]).research).toBe(true);
+    expect(entryOf('src-money-pipeline', [s]).research).toBe(false);
     expect(s.entries.some((e) => e.id === 'src-money-displacement')).toBe(false);
     expect(s.entries.some((e) => e.prov.tier < 3 && !e.research)).toBe(true);
     expect(new Set(s.entries.map((e) => e.id)).size).toBe(s.entries.length);
   });
 
-  it('loss sentence says everything at 1 and 50% at 0.5', () => {
-    expect(lossSentence(1)).toBe(
-      'If a funded project stops after construction starts, everything spent or lent on it is counted as lost (assumption, tier 4): no record gives the loss on one abandoned project.'
-    );
-    expect(lossSentence(0.5)).toBe(
-      'If a funded project stops after construction starts, 50% spent or lent on it is counted as lost (assumption, tier 4): no record gives the loss on one abandoned project.'
-    );
-    expect(money().intro).toContain(lossSentence(1));
-    expect(money(resolveTerms(undefined, { lossOnExit: 0.5 })).intro).toContain(lossSentence(0.5));
+  it('no line on what is lost when a funded project stops; a typed loss on exit is still listed', () => {
+    expect(textOf(money()).some((l) => /counted as lost/.test(l))).toBe(false);
     expect(money(resolveTerms(undefined, { lossOnExit: 0.5 })).intro).toContain(
       'Loss on exit: your value (custom, not sourced)'
     );
+  });
+});
+
+describe('Public money on the mini calibration (money-page)', () => {
+  const mini = parseCalibration(
+    JSON.parse(
+      readFileSync('pipeline/test/fixtures/mini/golden/scenarios/fzp/calibration.json', 'utf8')
+    )
+  );
+  const money = (c = mini) => section('src-money', provenanceSections(c, TIMELINE_SCORE));
+  const NEW_ENTRY = /^src-money-(affordable|round|setting)-/;
+  /** What About must not say (money-page sec-tests). */
+  const UNSAID = [
+    /outside the (pools|sources)/i,
+    /taken as funded/i,
+    /keeps the offer/i,
+    /partly funded/i,
+    /(add|added) for (them|smaller|private)/i,
+    /reach(es)? (them|smaller|private)/i,
+    /reach their size/i,
+    /smaller projects/i,
+    /homes or more/i
+  ];
+
+  it('opens with the three lines, in order', () => {
+    expect(MONEY_OPENING_LINES).toEqual([
+      "A project the City backs gets the City's money once the City's sources hold its gap.",
+      'State and federal money is won in rounds, at the odds on record.',
+      'Construction waits for the bond and credit award.'
+    ]);
+    expect(money().intro.slice(0, 3)).toEqual([...MONEY_OPENING_LINES]);
+  });
+
+  it('the pipeline entry: its title, the recorded text, tier 0 and two sources', () => {
+    const e = entryOf('src-money-pipeline', [money()]);
+    expect(e.title).toBe('Projects already in the pipeline');
+    expect(e.prov).toBe(PIPELINE_RECORDED);
+    expect(e.prov.tier).toBe(0);
+    expect(e.lines).toContain(
+      "Each new 100% affordable project on the City's list loads at its recorded stage. City money committed to it and not yet spent is held in the City's sources from the first day, and its State awards load as recorded. Money it took before the data date is on its card and in no total."
+    );
+    expect(e.prov.sources.map((x) => x.url)).toEqual([
+      'https://data.sf.gov/d/aaxw-2cb8',
+      'https://api.sf.gov/documents/61647/2026_Q1Q2_BOS_Pipeline_Report.pdf'
+    ]);
+  });
+
+  it("one entry per value of the affordable model, in C1's order after the baseline's, each with its own provenance", () => {
+    const s = money();
+    const a = mini.affordable!;
+    const want: [string, string, unknown][] = [
+      [
+        'closingDays',
+        'Affordable projects: days from the bond award to construction',
+        a.closingDays
+      ],
+      ['predevelopmentPerHome', "The City's predevelopment loan per home", a.predevelopmentPerHome],
+      ['acquisitionPerHome', 'What the City pays for a site, per home', a.acquisitionPerHome],
+      ['gapPerHome', "The City's whole part per home", a.gapPerHome],
+      ['yearsToConstruction', 'Years from a site to construction', a.yearsToConstruction],
+      ['call', "The homes on a City call's site", a.call],
+      ['siteDraw', 'Which lots a City call buys', null],
+      ['own', "Sponsors' own projects", a.own],
+      ['phaseGap', "Time between a site's affordable phases", a.phaseGap]
+    ];
+    const ids = s.entries.map((e) => e.id);
+    const lastBaseline = ids.findLastIndex((id) => id.startsWith('src-money-baseline-'));
+    expect(ids.slice(lastBaseline + 1, lastBaseline + 1 + want.length)).toEqual(
+      want.map(([k]) => `src-money-affordable-${k}`)
+    );
+    for (const [k, title, v] of want) {
+      const e = entryOf(`src-money-affordable-${k}`, [s]);
+      expect(e.title).toBe(title);
+      if (v) expect(e.prov).toBe((v as { provenance: unknown }).provenance);
+    }
+    // The mini site draw is null: listed with the page's own tier 4 provenance.
+    expect(a.siteDraw).toBeNull();
+    const draw = entryOf('src-money-affordable-siteDraw', [s]);
+    expect(draw.prov).toBe(EVEN_SITE_DRAW);
+    expect(draw.prov.tier).toBe(4);
+    expect(draw.lines.slice(1, 3)).toEqual([
+      'An even draw among the lots a call admits',
+      'Too few bought lots are on record to fit one.'
+    ]);
+    expect(draw.research).toBe(true);
+  });
+
+  it("a stage table is listed first, titled by the stage's name", () => {
+    const c = structuredClone(mini);
+    const t = cal.transitions.discretionary.filed!;
+    c.affordable!.transitions = { filed: t };
+    const s = money(c);
+    const ids = s.entries.map((e) => e.id);
+    const at = ids.indexOf('src-money-affordable-stage-filed');
+    expect(ids[at + 1]).toBe('src-money-affordable-closingDays');
+    const e = s.entries[at];
+    expect(e.title).toBe(`Affordable projects: time at ${inStageLabel('filed')}`);
+    expect(e.prov).toBe(t.provenance);
+  });
+
+  it('one entry per round programme with its won line, none of that line riding behind', () => {
+    const s = money();
+    const programmes = mini.rounds!.programmes;
+    expect(programmes.some((p) => p.rides?.how === 'behind')).toBe(true);
+    expect(programmes.some((p) => p.rides?.how === 'with')).toBe(true);
+    for (const p of programmes) {
+      const e = entryOf(`src-money-round-${p.pool}`, [s]);
+      expect(e.title).toBe(`Rounds: ${p.label}`);
+      expect(e.prov).toBe(p.provenance);
+      const won = `San Francisco won ${p.odds.awarded} of ${p.odds.decided}.`;
+      if (p.rides?.how === 'behind') {
+        expect(e.lines.some((l) => l.startsWith('San Francisco won'))).toBe(false);
+      } else expect(e.lines.at(-1)).toBe(won);
+    }
+    expect(entryOf('src-money-round-federal-tax-credits', [s]).lines.at(-1)).toBe(
+      'San Francisco won 7 of 11.'
+    );
+  });
+
+  it('one entry per round setting', () => {
+    const s = money();
+    for (const x of mini.rounds!.settings.list) {
+      const e = entryOf(`src-money-setting-${x.id}`, [s]);
+      expect(e.title).toBe(`Round odds: ${x.label}`);
+      expect(e.prov).toBe(x.provenance);
+    }
+  });
+
+  it('a calibration with no affordable and no rounds lists none of them', () => {
+    const c = structuredClone(mini);
+    delete c.affordable;
+    delete c.rounds;
+    const s = money(c);
+    expect(s.entries.filter((e) => NEW_ENTRY.test(e.id))).toEqual([]);
+    expect(s.intro.slice(0, 3)).toEqual([...MONEY_OPENING_LINES]);
+    expect(money().entries.filter((e) => NEW_ENTRY.test(e.id)).length).toBe(
+      9 + mini.rounds!.programmes.length + mini.rounds!.settings.list.length
+    );
+  });
+
+  it("the prototypes' entries name a building, not a private one", () => {
+    const titles = money().entries.map((e) => e.title);
+    expect(titles.filter((t) => t.startsWith('What a building is short')).length).toBe(
+      PROTOTYPES.length + 2
+    );
+    expect(titles.some((t) => /private building/i.test(t))).toBe(false);
+  });
+
+  it('says nothing of the pipeline funded outside the sources, a kept offer, or added programmes reaching private or smaller projects', () => {
+    for (const s of [
+      money(),
+      section('src-money', provenanceSections(liveMarketCalibration(), TIMELINE_SCORE))
+    ]) {
+      for (const l of textOf(s)) {
+        for (const re of UNSAID) expect(l, l).not.toMatch(re);
+      }
+    }
   });
 });

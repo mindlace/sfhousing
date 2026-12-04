@@ -30,8 +30,8 @@ const PRX_WITH_UNITS = [
   '2026-000246PRX'
 ];
 
-/** Latest day a fact may claim to be retrieved: the last day of curation (round 3, DA heights). */
-const CURATED_BY = '2026-10-19';
+/** Latest day a fact may claim to be retrieved: the last day of curation (the HOPE SF demolitions). */
+const CURATED_BY = '2026-12-03';
 
 function live(): MultiphaseFile {
   return parseMultiphase(JSON.parse(readFileSync(LIVE, 'utf8')));
@@ -67,6 +67,26 @@ describe('pipeline/enrichment/multiphase.json (curated)', () => {
     for (const e of nulls) {
       expect(e.searched.length, e.caseNo).toBeGreaterThan(0);
       expect(e.phases, e.caseNo).toEqual([]);
+    }
+  });
+
+  it('counts the homes on affordable blocks of the HOPE SF phases that are not affordable', () => {
+    const f = live();
+    const sum = (caseNo: string): number =>
+      f.projects
+        .find((p) => p.caseNo === caseNo)!
+        .phases.reduce((n, ph) => n + (ph.affordableBlockHomes ?? 0), 0);
+    expect(sum('2010.0515PRX')).toBe(575);
+    expect(sum('2010.0305PRX')).toBe(427);
+  });
+
+  it('gives Potrero Phase 3 demolishes 31, its fact naming the four permits left', () => {
+    const phase = live()
+      .projects.find((p) => p.caseNo === '2010.0515PRX')!
+      .phases.find((ph) => ph.name.startsWith('Phase 3 '))!;
+    expect(phase.demolishes).toBe(31);
+    for (const permit of ['202509034456', '202604038913', '202604038914', '202604038915']) {
+      expect(phase.facts.demolishes?.locator, permit).toContain(permit);
     }
   });
 

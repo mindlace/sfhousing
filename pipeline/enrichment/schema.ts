@@ -31,12 +31,24 @@ export interface MultiphasePhase {
   stories?: number;
   /** the phase's tallest permitted stories from the DA document, if it gives one (tier 1) */
   maxStories?: number;
+  /** the City's list or the site's plan names the phase a 100% affordable parcel */
+  affordable?: true;
+  /**
+   * Homes on the blocks the site's plan names 100% affordable, in a phase that is not `affordable`
+   * because those blocks share a lot with its market blocks (D1); counted by site in the report.
+   */
+  affordableBlockHomes?: number;
+  /** the existing homes the site's plan has this phase demolish, a whole number of at least 0 */
+  demolishes?: number;
   facts: {
     units: Fact;
     blklots: Fact;
     plannedPermitFiled?: Fact;
     stories?: Fact;
     maxStories?: Fact;
+    affordable?: Fact;
+    affordableBlockHomes?: Fact;
+    demolishes?: Fact;
   };
 }
 
@@ -130,16 +142,41 @@ const phase = z
     separateRef: z.strictObject({ dataset: text, id: text, key: text.optional() }).optional(),
     stories: stories.optional(),
     maxStories: stories.optional(),
+    affordable: z.literal(true).optional(),
+    affordableBlockHomes: z.number().int().min(1).optional(),
+    demolishes: z.number().int().min(0).optional(),
     facts: z.strictObject({
       units: fact,
       blklots: fact,
       plannedPermitFiled: fact.optional(),
       stories: fact.optional(),
-      maxStories: fact.optional()
+      maxStories: fact.optional(),
+      affordable: fact.optional(),
+      affordableBlockHomes: fact.optional(),
+      demolishes: fact.optional()
     })
   })
   .superRefine((p, ctx) => {
-    factsFor(p, p.facts, ['stories', 'maxStories'], ctx);
+    factsFor(
+      p,
+      p.facts,
+      ['stories', 'maxStories', 'affordable', 'affordableBlockHomes', 'demolishes'],
+      ctx
+    );
+    if (p.status !== 'remaining' && p.demolishes !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['demolishes'],
+        message: 'demolishes is only allowed on a remaining phase'
+      });
+    }
+    if (p.affordable === true && p.affordableBlockHomes !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['affordableBlockHomes'],
+        message: 'affordableBlockHomes is only allowed on a phase that is not affordable'
+      });
+    }
     if (p.status === 'separate' && p.separateRef === undefined) {
       ctx.addIssue({
         code: 'custom',

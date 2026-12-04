@@ -1,10 +1,13 @@
+import { log } from '$lib/timelapse/math';
 import type { Day } from '$lib/timelapse/time';
 import type { AffordableModel } from '$lib/timelapse/types';
 import { ensureLot } from '../../columns';
 import { miniAffordableModel } from '../../fixtures/money-mini';
 import { monthFirstDay, monthLastDay } from '../../months';
 import type { ParkingShift } from '../../policy/frame';
-import { LOT_LIVE, type World } from '../../types';
+import { lotEntity, oddsStepOf, rateOf } from '../../rates';
+import { P, drawOn, seedHash, streamOf } from '../../rules/rng';
+import { LOT_LIVE, type StepCtx, type World } from '../../types';
 import { ownArrivals, type OwnArrival } from '../own';
 import { cityModel } from './city';
 import { asOf, statics } from './hand';
@@ -57,6 +60,25 @@ export function closeAllBut(world: World, keep: readonly number[]): void {
     const row = ensureLot(l, lot, asOf); // before reading l.state: growing replaces it
     l.state[row] = LOT_LIVE;
   }
+}
+
+/** Marks each lot of `lots` live, as taken before the month. */
+export function takeLots(world: World, lots: readonly number[]): void {
+  for (const lot of lots) {
+    const row = ensureLot(world.lots, lot, asOf); // before reading state: growing replaces it
+    world.lots.state[row] = LOT_LIVE;
+  }
+}
+
+/**
+ * The spec's key of `lot` for the arrival (year, j) under the ctx's seed and frame, as compared:
+ * log of the draw `P.OWN_LOT` at j on the lot's own stream at `year`, over the lot's weight.
+ */
+export function ownKey(ctx: StepCtx, lot: number, year: number, j: number): number {
+  const f = ctx.frame;
+  const weight = -rateOf(f.view, f.market, f.parking, lot, oddsStepOf(f));
+  const stream = streamOf(seedHash(ctx.seed), lotEntity(ctx.statics, lot), year);
+  return log(drawOn(stream, P.OWN_LOT, j)) / weight;
 }
 
 /**

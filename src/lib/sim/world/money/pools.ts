@@ -667,7 +667,7 @@ export function releaseCity(ctx: StepCtx, row: number, day: Day, dollars: Dollar
   });
   for (const k of drop.sort((a, b) => b - a)) dropBooking(money, k);
   p.held[row] -= dollars;
-  money.gapDollars -= dollars;
+  if (p.committedOn[row] > ctx.statics.asOf) money.gapDollars -= dollars;
   p.granted[row] -= dollars;
 }
 

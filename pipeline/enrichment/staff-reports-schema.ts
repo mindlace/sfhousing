@@ -32,7 +32,16 @@ export interface StaffReportEntry {
   page: number;
   construction: StaffSource[];
   permanent: StaffSource[];
-  cityLease: { page: number; printed: string } | null;
+  /**
+   * Where a 4% entry's bond round is printed: CDLAC's final list of awards for the round, the page
+   * that lists the application, and the round's award day. The round id's year is this day's.
+   */
+  roundSource: { file: string; page: number; day: IsoDate } | null;
+  /**
+   * A document showing the City paying the project's debt (a lease or other payment that covers
+   * its loan): the staff report, or a City document held where the staff report is silent.
+   */
+  cityLease: { file: string; page: number; printed: string } | null;
 }
 export interface StaffReportsFile {
   schema: 1;
@@ -44,8 +53,11 @@ export interface StaffReportsFile {
 export const CITY_CAPITAL_NAMES: readonly { name: string; firstSeen: string }[] = [
   { name: 'MOHCD', firstSeen: 'CA-18-602' },
   { name: 'OCII', firstSeen: 'CA-18-662' },
-  { name: 'City of SF', firstSeen: 'CA-23-567' },
-  { name: 'City & County of San Francisco', firstSeen: 'CA-24-535' }
+  { name: 'City of SF', firstSeen: 'CA-19-555' },
+  { name: 'City & County of San Francisco', firstSeen: 'CA-24-535' },
+  { name: "SF Mayor's Office", firstSeen: 'CA-20-709' },
+  { name: 'SFOCII', firstSeen: 'CA-22-540' },
+  { name: 'San Francisco-NPLH', firstSeen: 'CA-22-574' }
 ];
 
 /** Case, '&' as 'and', 'SF' as 'San Francisco', punctuation and whitespace collapsed. */
@@ -94,8 +106,15 @@ const entry = z.strictObject({
   page: z.number().int().min(1),
   construction: z.array(source),
   permanent: z.array(source),
+  roundSource: z
+    .strictObject({ file: z.string().min(1), page: z.number().int().min(1), day: isoDate })
+    .nullable(),
   cityLease: z
-    .strictObject({ page: z.number().int().min(1), printed: z.string().min(1) })
+    .strictObject({
+      file: z.string().min(1),
+      page: z.number().int().min(1),
+      printed: z.string().min(1)
+    })
     .nullable()
 });
 
@@ -119,6 +138,13 @@ export const StaffReportsFileSchema = z
           }
         });
       });
+      if (e.credit === '4%' && e.round !== null && e.roundSource === null) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['entries', i, 'roundSource'],
+          message: `a 4% entry with a round needs the list that prints it (${where})`
+        });
+      }
       if (e.credit === '4%' && e.round === null && Number(e.meeting.slice(0, 4)) >= 2021) {
         ctx.addIssue({
           code: 'custom',

@@ -26,7 +26,11 @@ export function workbookApplications(csv: string): WorkbookApplication[] {
     const application = stateApplicationOf(r.application);
     const seen = out.get(application);
     if (seen) {
+      // A multi-site application leaves construction blank on some rows: the first non-blank
+      // value stands for the application.
+      if (seen.construction.trim() === '') seen.construction = r.construction;
       for (const k of ['credit', 'year', 'construction', 'stage'] as const) {
+        if (k === 'construction' && r.construction.trim() === '') continue;
         if (seen[k] !== r[k]) {
           throw new BuildError(
             `workbook application ${application}: rows differ in ${k} (${JSON.stringify(seen[k])} and ${JSON.stringify(r[k])})`
@@ -65,7 +69,8 @@ export function recordedApplication(a: TranscribedApplication): RecordedApplicat
     round: a.programme.startsWith('other:')
       ? a.roundPrinted
       : roundIdOf(a.programme, a.year, a.stateRound),
-    outcome: a.outcome,
+    // Where the reports leave the outcome unknown and the State's list gives it, the list's (R1).
+    outcome: a.outcome === 'unknown' && a.roundSource?.outcome ? a.roundSource.outcome : a.outcome,
     dollars: a.dollars,
     day: dayOf(a.day)
   };
@@ -73,12 +78,13 @@ export function recordedApplication(a: TranscribedApplication): RecordedApplicat
 
 /**
  * A staff report's application: 4% as federal-tax-credits with round roundIdOf(…, e.round),
- * 9% as 'other:9% tax credits' with round e.roundPrinted. The year is the meeting's, the award's.
+ * 9% as 'other:9% tax credits' with round e.roundPrinted. The round's year is its round source's
+ * day's (the bond round's award), else the meeting's; the day is always the meeting's.
  */
 export function staffApplication(e: StaffReportEntry): RecordedApplication {
   const day = dayOf(e.meeting);
   if (e.credit === '4%') {
-    const year = Number(e.meeting.slice(0, 4));
+    const year = Number((e.roundSource?.day ?? e.meeting).slice(0, 4));
     return {
       programme: 'federal-tax-credits',
       round: roundIdOf('federal-tax-credits', year, e.round),
