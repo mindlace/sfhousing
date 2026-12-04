@@ -115,6 +115,14 @@ anything, and less stops sooner. In the run the calls bought 268 sites with 20,9
 not be fitted from: 5 in the fit, under the 30 a fit needs; of the 22 call records on 19 lots, 8 left
 out as complete, 3 as not hostable and 3 as outside the call's sizes <!-- refresh: 178b51f5 -->.
 
+**The yearly call, a stated limit** (tier 4, the owner's ruling closing-30). A call stops at the first
+site over its budget, a share of the July pot. Money that leaves that pot lower by July, committed to
+gaps before it, stops the call a site sooner; that site (its number in the queue, on whichever lot of
+its size is first then) is bought a July later and can complete after a December the effect audit
+reads. On `2026-12-04-fd00b53d`: 241 flags, worst -777 homes
+(`money:public-bank+regional-bond>federal-support:money-drop:funded-2060`); the public bank alone
+moves site n61 (lot 0659066, 173 homes) from July 2041 to July 2042, -173 homes at December 2045.
+
 <!-- verify after merge: closing-19 -->
 
 **A call buys no building every State housing cap shuts out.** A State housing programme is one of
@@ -124,6 +132,14 @@ in the call's month and its ask of each is over that programme's cap on the call
 programme with no cap shuts nothing out. The ask is the one a round holds against a cap for a row of
 that building that holds nothing (`priceBuilding`). A lot whose building is shut out cannot hold the
 site's homes, so homes only shut-out buildings could hold buy nothing and the call draws again.
+
+**The State caps, a stated limit** (tier 4, the owner's ruling closing-30). Money that brings a
+building's State ask under the cap (the second State bond, federal support, the public bank) lets a
+site take a larger lot, which can be over that July's budget and wait a July; the two runs' queues
+then hold other lots. On `2026-12-04-fd00b53d`: 261 flags, worst -1,033 homes; without the second
+State bond site n1 cannot take lot 3780007A (195 homes; Sustainable Communities ask $38.5 million,
+cap $35 million), with it n1 takes that lot, is over July 2027's budget and is bought July 2028:
+-93 homes at December 2045.
 
 ## Rounds
 
@@ -187,6 +203,12 @@ cost and the pot holds the gap: `commitCity`, `bookPart` for the other balance p
 
 **The City's order** (tier 2): earliest ready first, passing over a row it cannot cover. In the run it
 passed over 106 rows in 57 months <!-- refresh: 178b51f5 -->.
+
+**The order's effect, a stated limit** (tier 4, the owner's ruling closing-30). A change that lets
+other rows commit first, added money or an earlier ready day, leaves a row waiting for a later July.
+On `2026-12-04-fd00b53d`: 88 flags, worst -421 homes, three of them Potrero's phase 4 at December
+2030 (general revenue -66, the SB 423 clock -42, round 1 -27); federal support alone commits site n12
+(lot 4991707, 37 homes) in July 2032 against October 2031, -37 homes at December 2035.
 
 **A commitment is priced once** (tier 4), on its day. `settleGaps` prices the row once more on the day
 of its bond award, over everything it then holds; where the City's part less what it paid is below
