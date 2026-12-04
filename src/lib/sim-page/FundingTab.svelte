@@ -41,7 +41,6 @@
     COVERAGE_RULE_SENTENCE,
     COVERAGE_SIZE_SENTENCE,
     DRAFT_OPEN_DESC,
-    MONTH_OFFER_CAVEAT,
     NOTHING_ADDED,
     NO_CEILING,
     NO_ROUND,
@@ -62,7 +61,6 @@
     noSourcedValueText,
     notOfferedText,
     perYearText,
-    smallProjectsCaveat,
     typedTermText,
     winsText
   } from './funding-copy';
@@ -151,12 +149,6 @@
   const summary = $derived(steps.length > 0 ? coverageSummaryText(steps) : '');
   const sized = $derived(steps.map((s) => coverageSizeMixed(f, baseline, s.from)));
   const groups = $derived(baseline ? baselineGroups(f, baseline, priced) : []);
-  /** R22: the smallest project size today's affordable programmes reach. */
-  const smallest = $derived(
-    Math.min(
-      ...(baseline?.programmes ?? []).filter((g) => g.reach === 'affordable').map((g) => g.minHomes)
-    )
-  );
 
   let coverageOpen = $state(false);
   /** A refused edit's text: always present, spoken when it appears (WCAG 4.1.3). */
@@ -546,11 +538,6 @@
           <p>{COVERAGE_SIZE_SENTENCE}</p>
         {/if}
         <p>{COVERAGE_PRIVATE_SENTENCE}</p>
-        <!-- The model's known limits come last: they bound the line rather than explain it. -->
-        {#if Number.isFinite(smallest) && smallest > 0}
-          <p class={muted}>{smallProjectsCaveat(smallest)}</p>
-        {/if}
-        <p class={muted}>{MONTH_OFFER_CAVEAT}</p>
       </div>
     </div>
 
