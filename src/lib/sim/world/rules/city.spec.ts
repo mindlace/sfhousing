@@ -4,7 +4,7 @@ import type { Day } from '$lib/timelapse/time';
 import type { Inflow, Pool, PoolKind, Programme } from '$lib/timelapse/types';
 import type { FinanceFrame } from '../policy/frame';
 import { dayOf } from '../dates';
-import { callHomes, fundedPerYear, pooledGapPerHome, siteShare } from './city';
+import { callHomes, fundedPerYear, siteShare } from './city';
 
 // Local, not money/test/hand.ts: that file builds statics, and these specs need only a frame.
 // The debt rule is hand.ts's: a bond or COP carries debt, every other kind none.
@@ -149,48 +149,17 @@ describe('callHomes', () => {
   });
 });
 
-describe('pooledGapPerHome', () => {
-  const RECORD = 200_000;
-  it("The gap per home: before any commitment the record's", () => {
-    expect(pooledGapPerHome(RECORD, 44, 0, 0, 0)).toBe(RECORD);
-    // the run's totals without a commitment of the run (rows loaded committed) are not read
-    expect(pooledGapPerHome(RECORD, 44, 0, 9_600_000, 6)).toBe(RECORD);
-  });
-  it("The gap per home: after one commitment at half the record's figure, with n 44, within 2% of the record's and never the commitment's own figure", () => {
-    const got = pooledGapPerHome(RECORD, 44, 1, 40 * 100_000, 40);
-    expect(got).toBeCloseTo((44 * RECORD + 100_000) / 45, 6);
-    expect(Math.abs(got - RECORD) / RECORD).toBeLessThan(0.02);
-    expect(got).not.toBe(100_000);
-  });
-  it('The gap per home: after 44 such commitments midway between the two', () => {
-    expect(pooledGapPerHome(RECORD, 44, 44, 44 * 40 * 100_000, 44 * 40)).toBe(150_000);
-  });
-  it('The gap per home: with no n the record counting as one project', () => {
-    for (const n of [undefined, 0, 0.5]) {
-      expect(pooledGapPerHome(RECORD, n, 1, 40 * 100_000, 40)).toBe(150_000);
-    }
-  });
-  it("counts commitments all of 0 dollars at 0 dollars a home: below the record's, never 0", () => {
-    const got = pooledGapPerHome(RECORD, 44, 3, 0, 30);
-    expect(got).toBeCloseTo((44 * RECORD) / 47, 6);
-    expect(got).toBeLessThan(RECORD);
-    expect(got).toBeGreaterThan(0);
-  });
-});
-
 describe("The sites' share", () => {
   it("is a home's acquisition and predevelopment over the gap per home", () => {
     expect(siteShare(50_000, 20_000, 150_000)).toBeCloseTo(70_000 / 150_000, 12);
   });
-  it("with a run's figure that halves the gap per home the share is twice as large", () => {
+  it('with a calibration whose gapPerHome is half as large the share is twice as large', () => {
     const record = 150_000;
-    // one commitment of the run at 0 dollars a home, no n: the record counts as one project
-    const halved = pooledGapPerHome(record, undefined, 1, 0, 6);
-    expect(halved).toBe(record / 2); // guard
-    expect(siteShare(50_000, 20_000, halved)).toBeCloseTo(
+    expect(siteShare(50_000, 20_000, record / 2)).toBeCloseTo(
       2 * siteShare(50_000, 20_000, record),
       12
     );
+    expect(2 * siteShare(50_000, 20_000, record)).toBeLessThan(1); // guard: neither share is 1
   });
   it('a share above 1 is 1', () => {
     expect(siteShare(50_000, 20_000, 35_000)).toBe(1);
