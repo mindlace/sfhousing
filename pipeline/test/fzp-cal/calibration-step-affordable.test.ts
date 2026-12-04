@@ -161,6 +161,16 @@ describe('writeCalibration with the affordable sources', () => {
       const homes = records.find((r) => r.id === site.record)?.homes;
       expect(homes).toBeGreaterThan(0);
       expect(cal.affordable.call.minHomes).toBe(homes);
+      // call.homes: the homes of the fixture's call records, each once, ascending.
+      const named = new Set(
+        readRoundsInput('fixture').file.cityCalls.flatMap((c) => c.sites.map((s) => s.record))
+      );
+      const callHomes = records
+        .filter((r) => named.has(r.id))
+        .map((r) => r.homes)
+        .sort((a, b) => a - b);
+      expect(callHomes.length).toBeGreaterThan(0);
+      expect(cal.affordable.call.homes).toEqual(callHomes);
     });
   });
 });

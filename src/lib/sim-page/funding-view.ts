@@ -285,15 +285,6 @@ export function coverageSteps(
   return steps;
 }
 
-/** Whether the bundle on `day` holds programmes of different `minHomes` (4.5, project size). */
-export function coverageSizeMixed(
-  f: FinanceLevers,
-  baseline: Baseline | undefined,
-  day: Day
-): boolean {
-  return new Set(bundleOn(f, baseline, day).programmes.map((g) => g.minHomes)).size > 1;
-}
-
 /**
  * The money `pool` receives in the year from `asOf`: its `once` and `yearly` arrivals on days
  * `asOf` to `yearsAfter(asOf, 1) - 1`, times the scale in force on `asOf` (1 without an entry),

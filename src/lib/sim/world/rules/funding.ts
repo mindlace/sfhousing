@@ -45,15 +45,25 @@ export function inflowArrivals(inflow: Inflow, asOf: Day, horizon: Day): Day[] {
   return out;
 }
 
-export const PIPELINE_FUNDED: Provenance = {
-  tier: 4,
-  label: 'Projects already in the pipeline are taken as funded',
-  sources: [],
+/**
+ * How the pipeline loads (money-page U1): tier 0, from the City's pipeline list (its lock entry's
+ * URL) and MOHCD's reports under Administrative Code 109.3 (the transcription's latest report).
+ */
+export const PIPELINE_RECORDED: Provenance = {
+  tier: 0,
+  label: 'Projects already in the pipeline load as recorded',
+  sources: [
+    { label: 'DataSF MOHCD Affordable Housing Pipeline', url: 'https://data.sf.gov/d/aaxw-2cb8' },
+    {
+      label: "MOHCD's reports to the Board of Supervisors (Administrative Code 109.3)",
+      url: 'https://api.sf.gov/documents/61647/2026_Q1Q2_BOS_Pipeline_Report.pdf'
+    }
+  ],
   method:
-    'The simulation’s funding pools pay only for projects that start after the data date. ' +
-    'Projects already in the pipeline are assumed to have their funding already, outside the ' +
-    'pools, so the pools start with nothing committed: money the City has already committed to ' +
-    'them is not subtracted. This overstates what the pools can fund in the first years.'
+    "Each new 100% affordable project on the City's list loads at its recorded stage. City " +
+    "money committed to it and not yet spent is held in the City's sources from the first " +
+    'day, and its State awards load as recorded. Money it took before the data date is on ' +
+    'its card and in no total.'
 };
 
 type Finance = NonNullable<SimInput['finance']>;

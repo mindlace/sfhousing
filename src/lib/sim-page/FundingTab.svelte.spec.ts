@@ -23,7 +23,6 @@ import {
   GUARANTEE_DISABLED_DESC,
   GUARANTEE_NEEDS_TERM,
   INCOME_MIX_DESC,
-  MONTH_OFFER_CAVEAT,
   PAST_LINE,
   POOL_LIMIT_DESC,
   PROGRAMME_LIMIT_DESC,
@@ -40,7 +39,6 @@ import {
   limitAlert,
   removeChangeName,
   scaleLimitDesc,
-  smallProjectsCaveat,
   sourcedLine
 } from './funding-copy';
 import type { FundingDrafts } from './funding-drafts.svelte';
@@ -306,18 +304,46 @@ describe('FundingTab', () => {
     await expect.element(row(/^State ·/)).toHaveTextContent(`Changes from July ${YEAR}`);
   });
 
-  it('the coverage disclosure carries the R22 and R24 caveats', async () => {
-    setup();
+  it('the coverage disclosure carries no R22 or R24 caveat, and private projects in one sentence', async () => {
+    // A City programme of 50 homes or more beside today's 20 (sizes mixed from today), and the
+    // federal credits off from July 2028 (a later step): where the removed size sentence and the
+    // step's size clause would have shown.
+    const g = {
+      ...BOND_POLICY.funding.programmes[0],
+      id: 'u-prog-50',
+      pool: 'city-tax',
+      from: FUND_ASOF,
+      minHomes: 50
+    };
+    setup(
+      policyWith({
+        programmes: [g],
+        baselineScale: [{ pool: 'federal', from: dayOf(2028, 7, 1), scale: 0 }]
+      })
+    );
     const disclosure = page.getByRole('button', { name: 'Coverage over time' });
     await expect.element(disclosure).toHaveAttribute('aria-expanded', 'false');
     await disclosure.click();
     await expect.element(disclosure).toHaveAttribute('aria-expanded', 'true');
     const region = document.getElementById(disclosure.element().getAttribute('aria-controls')!);
     expect(region).not.toBeNull();
-    expect(region!.textContent).toContain(smallProjectsCaveat(20));
-    expect(region!.textContent).toContain(MONTH_OFFER_CAVEAT);
-    // Caveats last: R24 is the final paragraph.
-    expect(region!.lastElementChild!.textContent).toBe(MONTH_OFFER_CAVEAT);
+    // money-page sec-tests: nothing says the pipeline is funded outside the sources, that a
+    // partly funded project keeps an offer, or that an added programme reaches private or
+    // smaller projects.
+    for (const re of [
+      /outside the (pools|sources)/i,
+      /taken as funded/i,
+      /keeps the offer/i,
+      /partly funded/i,
+      /(add|added) for (them|smaller|private)/i,
+      /reach(es)? (them|smaller|private)/i,
+      /reach their size/i,
+      /smaller projects/i,
+      /homes or more/i
+    ]) {
+      expect(region!.textContent).not.toMatch(re);
+    }
+    expect(region!.lastElementChild!.textContent).toBe('Public money funds affordable homes only.');
   });
 
   it('no draggable element', async () => {

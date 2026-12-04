@@ -202,7 +202,8 @@ function orderPhase(p: Phase): Phase {
     stories: p.stories ?? null,
     storiesTier: p.storiesTier ?? null,
     maxStories: p.maxStories ?? null,
-    ...(p.affordable === undefined ? {} : { affordable: p.affordable })
+    ...(p.affordable === undefined ? {} : { affordable: p.affordable }),
+    ...(p.demolishes === undefined ? {} : { demolishes: p.demolishes })
   };
 }
 

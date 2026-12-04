@@ -291,6 +291,32 @@ describe('fitAffordable: the records alone', () => {
     expect([m.call.minHomes, m.call.maxHomes]).toEqual([60, 120]);
   });
 
+  it('writes call.homes: each selected record once, ascending, the list minHomes is taken over', () => {
+    // A second call names record 4 (120 homes), record 1 again, a site with no record and an
+    // unknown record: only records 1 and 4 count, each once.
+    const file = miniRoundsFile();
+    const [first] = file.cityCalls;
+    const second = {
+      ...first,
+      id: 'city-call-2024',
+      sites: [
+        { name: 'Large site', record: 'AFF:F-4', acquisitionDollars: null },
+        { name: 'Same site', record: 'AFF:F-1', acquisitionDollars: null },
+        { name: 'No record', record: null, acquisitionDollars: null },
+        { name: 'Unknown', record: 'AFF:NOPE', acquisitionDollars: null }
+      ]
+    };
+    const m = fitAffordable(
+      withHomes(recent(), { 'AFF:F-4': 120 }),
+      [],
+      { ...file, cityCalls: [second, first] },
+      live
+    );
+    expect(m.call.homes).toEqual([60, 120]);
+    expect(m.call.minHomes).toBe(m.call.homes![0]);
+    expect(m.call.provenance.method).toContain('2 records the City calls selected');
+  });
+
   it('ignores a larger City-backed building that holds no award, a null origin included', () => {
     const noAward = bare('AFF:X-1', { homes: 400, origin: 'call', newConstruction: true });
     const nullOrigin = bare('AFF:X-2', { homes: 500, origin: null, newConstruction: true });
