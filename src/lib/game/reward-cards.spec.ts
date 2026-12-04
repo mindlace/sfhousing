@@ -37,7 +37,7 @@ describe('the card figures', () => {
     expect(text('benchmark-permits')).toBe('134 days');
     expect(text('general-revenue')).toBe('30 years');
     expect(text('transit-bus')).toBe('5 stories');
-    expect(text('regional-bond')).toBe('$1200 million');
+    expect(text('regional-bond')).toBe('$1.2 billion');
     expect(text('federal-support')).toBe('10 years');
     expect(text('no-discretionary')).toBe('0%');
     expect(text('public-bank')).toBe('$70 million');
@@ -63,6 +63,17 @@ describe('the card figures', () => {
     expect(figureText({ ...f, unit: 'dollars', amount: 0 })).toBe('$0 million');
   });
 
+  it('billion-scale dollars read in billions at one decimal, no trailing .0', () => {
+    const d: CardFigure = { amount: 0, unit: 'dollars', added: false, perYear: false };
+    expect(figureText({ ...d, amount: 1_222_624_000 })).toBe('$1.2 billion');
+    expect(figureText({ ...d, amount: 1_000_000_000 })).toBe('$1 billion');
+    expect(figureText({ ...d, amount: 12_400_000_000, perYear: true })).toBe(
+      '$12.4 billion a year'
+    );
+    expect(figureText({ ...d, amount: 990_000_000 })).toBe('$990 million');
+    expect(figureText({ ...d, amount: 999_400_000 })).toBe('$1 billion');
+  });
+
   it('no card line repeats its figure', () => {
     const checked: string[] = [];
     for (const e of CATALOGUE) {
@@ -82,7 +93,8 @@ describe('the card figures', () => {
         '134',
         '30',
         '5',
-        '1200',
+        '1',
+        '2',
         '10',
         '0',
         '70',
