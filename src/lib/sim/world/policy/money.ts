@@ -400,7 +400,8 @@ function roundParts(
         }
       }
   }
-  // Every closer holds its own rounds (the rounds model lets no rider close).
+  // A rider never closes (C2; the parser's check in src/lib/timelapse/model.ts), so every closer
+  // holds its own rounds and closing is built from the holders' payers.
   const closing = t.closers.map((q) => payer[q]).filter((q) => q >= 0);
 
   const key: [string, number, number][] = [];

@@ -506,9 +506,10 @@ describe('the money frame under rounds', () => {
     ).toThrow(/u-s/);
   });
 
-  it('closing: every programme whose rounds close, by the pays rule, riders included', () => {
-    // MHP rides behind PROP1 and closes: its programme is PROP1's, paid by MHP while PROP1 is off
-    const g = withProgramme('state-mhp-general-fund-2026', { closes: true });
+  it('closing: every programme whose rounds close, by the pays rule, a pool behind included', () => {
+    // PROP1 closes too: its programme is paid by PROP1, and by MHP, riding behind it, while PROP1
+    // is off
+    const g = withProgramme('state-prop-1-2026', { closes: true });
     expect(frameOn(miniDoc(), dayOf(2026, 10, 1), g).frame.closing).toEqual([FED, PROP1]);
     const leadOff = miniDoc(
       baselinePolicy('b', [{ pool: 'state-prop-1-2026', from: AS_OF + 1, scale: 0 }])
@@ -694,7 +695,7 @@ describe('the money frame under rounds', () => {
     });
 
     it("payer: equal to pays in a month holding the programme's round; closing its closing payers", () => {
-      const g = withProgramme('state-mhp-general-fund-2026', { closes: true });
+      const g = withProgramme('state-prop-1-2026', { closes: true });
       g.pools.find((x) => x.id === 'state-prop-1-2026')!.inflows = fiveRuns;
       const doc = miniDoc(
         addState('u-renew-state-prop-1-2026-1', [yearly(dayOf(2033, 7, 1), RUN)])
@@ -711,7 +712,7 @@ describe('the money frame under rounds', () => {
           held++;
         }
         for (const q of [STC, MHP, CITY_GR, CITY_BOND, 7]) expect(payer[q]).toBe(-1);
-        // the closing programmes are FED's and PROP1's (MHP rides behind it), in data order
+        // the closing programmes are FED's and PROP1's, in data order
         expect(frame.closing).toEqual([FED, PROP1].map((q) => payer[q]).filter((q) => q >= 0));
       }
       expect(held).toBeGreaterThan(MONTHS / 4);
