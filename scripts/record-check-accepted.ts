@@ -68,7 +68,7 @@ const closing16 = (check: string): AcceptedMiss => ({
   ruling: '2026-11-30',
   ids: ['closing-21', 'closing-16'],
   dataset: '2026-12-04-fd00b53d',
-  reason: BEYOND
+  reason: `${BEYOND}; ${NO_ROOM}`
 });
 
 export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
