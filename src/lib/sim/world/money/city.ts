@@ -7,6 +7,7 @@ import { binIndex } from '$lib/timelapse/model';
 import type { Day } from '$lib/timelapse/time';
 import { STAGE_ORDER, type AffordableModel, type Dollars } from '$lib/timelapse/types';
 import { affordableBuilding, type AffordableBuilding } from '../affordable';
+import { lotRow } from '../columns';
 import { dayOf } from '../dates';
 import type { FinanceFrame } from '../policy/frame';
 import { capOn } from '../policy/round-days';
@@ -438,6 +439,19 @@ function keyOrder(ctx: StepCtx, lots: number[], weights: number[]): number[] {
 }
 
 /**
+ * Whether `lot` holds a home in the month's view: its existing homes there are above 0 and its lot
+ * row is not marked demolished, the count `affordableBuilding` sizes against. A call admits no
+ * such lot, so no site a call buys demolishes a home (city-money spec, "The site call": "and that
+ * holds no home ... So no site a call buys demolishes a home (M5)").
+ */
+function holdsHome(ctx: StepCtx, lot: number): boolean {
+  const l = ctx.world.lots;
+  const row = lotRow(l, lot);
+  if (row >= 0 && l.demolished[row] === 1) return false;
+  return ctx.frame.view.parcels.existingUnits[lot] > 0;
+}
+
+/**
  * System: the City's yearly site call, in the month holding 1 July and in no other.
  *
  * The target is `fundedPerYear` seen from 1 July, over the City's part per home in its commitments
@@ -446,9 +460,10 @@ function keyOrder(ctx: StepCtx, lots: number[], weights: number[]): number[] {
  * below `FIN_BUILDING`. The call buys sites until their homes reach `callHomes`, no admitted lot
  * is left, the pot cannot pay the site drawn, or it has made `MAX_DRAWS_PER_CALL` draws.
  *
- * A lot is admitted, once per call in lot order, when its `affordableBuilding` has from
- * `call.minHomes` to `call.maxHomes` homes and its weight (`siteWeight`, 1 with no `siteDraw`) is
- * a finite number above 0. The admitted lots are ordered once by their keys (`keyOrder`).
+ * A lot is admitted, once per call in lot order, when it holds no home (`holdsHome` false), its
+ * `affordableBuilding` has from `call.minHomes` to `call.maxHomes` homes and its weight
+ * (`siteWeight`, 1 with no `siteDraw`) is a finite number above 0. The admitted lots are ordered
+ * once by their keys (`keyOrder`).
  *
  * With `call.homes`, each admitted lot's size is found once per call (`sizeOf`): the value of
  * `call.homes` nearest the homes of its `affordableBuilding`, the smaller of two equally near. The
@@ -469,9 +484,10 @@ function keyOrder(ctx: StepCtx, lots: number[], weights: number[]): number[] {
  * Nothing with no affordable model or no finance.
  *
  * Tiers: the pipeline rule tier 1 (sites report pp. 41-42, design M5); the admission by size tier
- * 0 (the calls' printed terms); the predevelopment paid when a site is bought tier 0 (M5); the
- * sizes drawn from `call.homes` the record's (C1, with its provenance), the drawing of them and
- * their join to a lot (`sizeOf`) tier 4;
+ * 0 (the calls' printed terms); the admission of lots that hold no home the design's (M5); the
+ * predevelopment paid when a site is bought tier 0 (M5); the sizes drawn from `call.homes` the
+ * record's (C1, with its provenance), the drawing of them and their join to a lot (`sizeOf`) tier
+ * 4;
  * the order of keys, the weight's form and the caps rule tier 4, the model's own (city-money spec,
  * "The site call"), the fitted terms' provenance C1's and the caps' the round model's; the cap of
  * 255 draws tier 4 (`MAX_DRAWS_PER_CALL`).
@@ -501,6 +517,7 @@ export function holdSiteCall(ctx: StepCtx): void {
   const weights: number[] = [];
   const terms = model.siteDraw?.terms ?? null;
   for (let lot = 0; lot < ctx.statics.parcelId.length; lot++) {
+    if (holdsHome(ctx, lot)) continue;
     const building = affordableBuilding(ctx, lot);
     if (!building) continue;
     if (building.units < minHomes || building.units > maxHomes) continue;
