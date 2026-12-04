@@ -2056,15 +2056,6 @@ export function deriveProjects(
     });
     projects.push(p);
     t3.push({ a, p });
-    // Ruling closing-18: a site's remaining phases' demolitions beside the existing homes on its lots.
-    const demolished = (p.phases ?? []).filter((ph) => ph.demolishes !== undefined);
-    if (caseNo !== null && demolished.length > 0) {
-      const n = demolished.reduce((x, ph) => x + (ph.demolishes ?? 0), 0);
-      counts[`multiphase.demolishes.${caseNo}`] = n;
-      warnings.push(
-        `${caseNo}: its remaining phases demolish ${n} homes; its lots hold ${p.existingUnits} existing homes`
-      );
-    }
     counts['projects.inFlight']++;
     counts['projects.inFlightUnits'] += p.units;
     counts[`projects.byPathway.${p.pathway}`]++;
@@ -2138,6 +2129,19 @@ export function deriveProjects(
     projects[i] = { ...p, existingUnits: earlier.units };
     const k = t3Index.get(p.id);
     if (k !== undefined) t3[k] = { a: t3[k].a, p: projects[i] };
+  }
+
+  // Ruling closing-18: a site's remaining phases' demolitions beside the existing homes on its lots.
+  // The existing homes are the value written to the projects file, after the shared-parcel pass.
+  for (const { a, p } of t3) {
+    const caseNo = a.proj.pipelineRows[0]?.caseNo ?? null;
+    const demolished = (p.phases ?? []).filter((ph) => ph.demolishes !== undefined);
+    if (caseNo === null || demolished.length === 0) continue;
+    const n = demolished.reduce((x, ph) => x + (ph.demolishes ?? 0), 0);
+    counts[`multiphase.demolishes.${caseNo}`] = n;
+    warnings.push(
+      `${caseNo}: its remaining phases demolish ${n} homes; its lots hold ${p.existingUnits} existing homes`
+    );
   }
 
   // V21 coverage: pipeline rows of population projects, rows of projects that ended excluded. A

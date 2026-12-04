@@ -4,14 +4,15 @@ import type { InFlightProject } from '../../../src/lib/timelapse/projects';
 import type { MultiphaseEntry, MultiphasePhase } from '../../enrichment/schema';
 import { orderProject } from '../../project-records/assemble';
 import { deriveProjects } from '../../project-records/derive';
+import { checkV24 } from '../../project-records/invariants';
 import { buildPhases, type PhaseContext } from '../../project-records/multiphase';
 import type { PipelineRow } from '../../project-records/types';
 import { miniProjectInput } from '../fixtures/mini/projects-raw';
 
 const FACT = { url: 'https://example.invalid/plan.pdf', retrieved: '2026-10-01', locator: 'C-3' };
 
-/** A synthetic phase row; `demolishes` rides beside the schema's fields. */
-function phase(over: Partial<MultiphasePhase> & { demolishes?: number } = {}): MultiphasePhase {
+/** A synthetic phase row. */
+function phase(over: Partial<MultiphasePhase> = {}): MultiphasePhase {
   return {
     name: 'Phase',
     units: 100,
@@ -20,7 +21,7 @@ function phase(over: Partial<MultiphasePhase> & { demolishes?: number } = {}): M
     status: 'remaining',
     facts: { units: FACT, blklots: FACT },
     ...over
-  } as MultiphasePhase;
+  };
 }
 
 function entry(phases: MultiphasePhase[]): MultiphaseEntry {
@@ -93,6 +94,47 @@ describe("a phase's demolishes", () => {
     expect(one.phases?.[0].demolishes).toBe(148);
   });
 
+  it('sums the counts into the one phase drawn on the tracking parcel when no phase has a lot', () => {
+    const r = buildPhases({
+      ...ctx(
+        entry([
+          phase({ name: '2A', blklots: [], demolishes: 148 }),
+          phase({ name: '2B', blklots: [] }),
+          phase({ name: '2C', blklots: [], demolishes: 101 })
+        ])
+      ),
+      trackingParcels: ['T1']
+    });
+    expect(r.phases).toHaveLength(1);
+    expect(r.phases?.[0].demolishes).toBe(249);
+  });
+
+  it('adds the count of a phase scaled to 0 homes into the phase it merges into', () => {
+    // Scaled to R = 10, the 1-home phase gets 0 homes and merges into the one before it.
+    const r = buildPhases(
+      ctx(
+        entry([
+          phase({ name: 'Phase 3', units: 1000, blklots: ['A1'], demolishes: 133 }),
+          phase({ name: 'Phase 4', units: 1, blklots: ['B1'], demolishes: 45 })
+        ]),
+        10
+      )
+    );
+    expect(r.phases).toHaveLength(1);
+    expect(r.phases?.[0]).toMatchObject({ units: 10, demolishes: 178 });
+  });
+
+  it('fails V24, and so the build, on a bad count through the projects derivation', () => {
+    const input = miniProjectInput();
+    const b = input.multiphase.projects[0].phases.find((ph) => ph.name === 'Phase B')!;
+    b.demolishes = -1;
+    const v24 = checkV24(deriveProjects(input).checks);
+    expect(v24.ok).toBe(false);
+    expect(v24.detail).toContain(
+      "2007.0001PRX: phase 'Phase B' demolishes -1, which is not a whole number of at least 0"
+    );
+  });
+
   it('fails the build on a count that is negative or not whole', () => {
     for (const bad of [-1, 2.5]) {
       const r = buildPhases(
@@ -129,7 +171,7 @@ describe("a phase's demolishes", () => {
   it("reports a site's remaining phases' demolitions beside the existing homes on its lots", () => {
     const input = miniProjectInput();
     const b = input.multiphase.projects[0].phases.find((ph) => ph.name === 'Phase B')!;
-    (b as MultiphasePhase & { demolishes?: number }).demolishes = 30;
+    b.demolishes = 30;
     const out = deriveProjects(input);
     const shipyard = out.file.projects.find((p) => p.id === 'CASE:2007.0001PRX')!;
     expect(shipyard.phases?.[0].demolishes).toBe(30);

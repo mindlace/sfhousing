@@ -124,10 +124,6 @@ interface Draft {
   demolishes: number | null;
 }
 
-/** A phase row's `demolishes`, read beside the schema's fields (ruling closing-18). */
-const demolishesOf = (ph: MultiphasePhase): number | undefined =>
-  (ph as MultiphasePhase & { demolishes?: number }).demolishes;
-
 /** Merged phases add their counts; a count merged with none keeps the count. */
 const addDemolishes = (a: number | null, b: number | null): number | null =>
   a === null ? b : b === null ? a : a + b;
@@ -219,7 +215,7 @@ function enriched(
     for (const id of parcelIds) taken.add(id);
     const planned = ph.plannedPermitFiled === null ? null : isoToDay(ph.plannedPermitFiled);
     // Ruling closing-18: a count the plan stages, not scaled with the phase's homes.
-    const demolishes = demolishesOf(ph) ?? null;
+    const demolishes = ph.demolishes ?? null;
     if (demolishes !== null && !(Number.isInteger(demolishes) && demolishes >= 0)) {
       problems.push(
         `${caseNo}: phase '${ph.name}' demolishes ${demolishes}, which is not a whole number of at least 0`
