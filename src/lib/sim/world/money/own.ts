@@ -1,8 +1,9 @@
+import { log } from '$lib/timelapse/math';
 import type { Day } from '$lib/timelapse/time';
 import type { AffordableModel } from '$lib/timelapse/types';
 import { affordableUpTo, type AffordableBuilding } from '../affordable';
 import { dayOf } from '../dates';
-import { oddsStepOf, rateOf } from '../rates';
+import { lotEntity, oddsStepOf, rateOf } from '../rates';
 import { OWN_ENTITY, P, drawOn, seedHash, streamOf } from '../rules/rng';
 import { BACKING_OWN, type StepCtx } from '../types';
 
@@ -57,9 +58,13 @@ function yearOf(day: Day): number {
  * gives a building of at most the arrival's homes, the lot's largest affordable building
  * (`affordableUpTo` with no cap) holds at least those homes, and its market start rate in the
  * month's frame (`-rateOf`, the rate of starting; `rateOf` gives the log-survival rate) is a finite
- * number above 0. The lot is the first, in lot order, whose running weight exceeds `u` times the
- * total, `u` the draw `P.OWN_LOT` at index j on `streamOf(seedHash(seed), OWN_ENTITY, year)` (the
- * last open lot on rounding). It starts on the arrival's day through `startAffordable` with
+ * number above 0, its weight. Each open lot has a key for the arrival: the draw `P.OWN_LOT` at
+ * index j on the lot's own stream, `streamOf(seedHash(seed), lotEntity(statics, lot), year)`,
+ * raised to one over the weight, compared as `log(draw) / weight`. The arrival's lot is the open
+ * lot of the greatest key, the lower lot on a tie, which over the draws picks a lot in proportion
+ * to its weight. A lot's key does not depend on which other lots are open, so a lot taken or freed
+ * elsewhere leaves the arrival on its lot; only the arrival whose lot is taken moves, to the open
+ * lot of its next key. No draw of `P.OWN_LOT` is read on `OWN_ENTITY`'s stream. It starts on the arrival's day through `startAffordable` with
  * `BACKING_OWN` and the building `affordableUpTo` gave. The open lots are found again for each
  * arrival, so a lot an earlier arrival took is no longer free. An arrival with no open lot is
  * dropped. Nothing with no finance or no affordable model.
@@ -81,40 +86,32 @@ export function startOwn(ctx: StepCtx): void {
 
   const step = oddsStepOf(frame);
   const n = ctx.statics.parcelId.length;
+  const seedH = seedHash(ctx.seed);
   for (const a of arrivals) {
-    const lots: number[] = [];
-    const buildings: AffordableBuilding[] = [];
-    const weights: number[] = [];
-    let total = 0;
+    let pick = -1;
+    let top = -Infinity;
+    let building: AffordableBuilding | null = null;
     for (let lot = 0; lot < n; lot++) {
-      const building = affordableUpTo(ctx, lot, a.homes);
-      if (building === null) continue;
+      const b = affordableUpTo(ctx, lot, a.homes);
+      if (b === null) continue;
       if (affordableUpTo(ctx, lot, Infinity)!.units < a.homes) continue;
       const weight = -rateOf(frame.view, frame.market, frame.parking, lot, step);
       if (!(Number.isFinite(weight) && weight > 0)) continue;
-      lots.push(lot);
-      buildings.push(building);
-      weights.push(weight);
-      total += weight;
-    }
-    if (lots.length === 0) continue;
-    const u = drawOn(streamOf(seedHash(ctx.seed), OWN_ENTITY, a.year), P.OWN_LOT, a.j);
-    let pick = lots.length - 1;
-    let running = 0;
-    for (let i = 0; i < weights.length; i++) {
-      running += weights[i];
-      if (running > u * total) {
-        pick = i;
-        break;
+      const u = drawOn(streamOf(seedH, lotEntity(ctx.statics, lot), a.year), P.OWN_LOT, a.j);
+      const key = log(u) / weight;
+      if (pick < 0 || key > top) {
+        pick = lot;
+        top = key;
+        building = b;
       }
     }
-    const b = buildings[pick];
-    ctx.startAffordable(lots[pick], a.day, {
+    if (building === null) continue;
+    ctx.startAffordable(pick, a.day, {
       backing: BACKING_OWN,
       view: frame.view,
-      f: b.f,
-      units: b.units,
-      stories: b.stories
+      f: building.f,
+      units: building.units,
+      stories: building.stories
     });
   }
 }

@@ -207,6 +207,7 @@ export function startOwn(ctx: StepCtx): void;</code></pre>
       <ul>
         <li>The days they arise are fixed by the seed alone: for each year of the window, <code>own.perYear</code> arrivals in expectation, each on a drawn day, each with homes drawn from <code>own.homes</code>.</li>
         <li>An arrival's lot is drawn among free lots whose largest building in the month's view has at least its homes, weighted by the lot's market start odds. It builds the largest option of at most its homes.</li>
+        <li>The draw is by keys. Each such lot has a key for the arrival: one draw fixed by the seed, the lot, the arrival's year and its index in the year, raised to the power of one over the lot's weight. The arrival takes the lot of the greatest key, which is a draw in proportion to the weights. So a lot taken or freed elsewhere in the run moves no arrival's lot but that of the arrival that would take it.</li>
         <li>An arrival with no such lot is dropped, and the docs count them.</li>
         <li>It starts through <code>startAffordable</code> with <code>BACKING_OWN</code>.</li>
         <li>No policy and no setting changes the days or the homes drawn.</li>
@@ -234,7 +235,9 @@ export function startOwn(ctx: StepCtx): void;</code></pre>
         <li>The lots open to an arrival are the free lots where <code>affordableUpTo(ctx, lot, homes)</code> gives a building and the lot's largest affordable building holds at least the arrival's homes.</li>
         <li>A lot's weight is its market start hazard in the month's frame: the negation of the log-survival rate <code>rateOf</code> gives (<code>src/lib/sim/world/rates.ts</code>), with the frame's view, market and parking, at the cost step the month's start odds read (<code>oddsStepOf</code>). <code>rateOf</code> gives <code>log(1 - h)</code> for a month's start probability <code>h</code>, never above 0; its negation is the figure the start model's own draw works with.</li>
         <li>A lot of weight 0, one with no chance of a market start, is never drawn.</li>
-        <li>The lot is the one the draw <code>P.OWN_LOT</code> at index j picks from the cumulative weights, in lot order.</li>
+        <li>Each open lot has a key for the arrival. Its draw is <code>P.OWN_LOT</code> at index j on the lot's own stream at the arrival's year: <code>streamOf</code> of <code>seedHash</code> of the run's seed, <code>lotEntity</code> of the lot (<code>rates.ts</code>) and the calendar year. The key is that draw raised to the power of one over the lot's weight; keys are compared as the draw's logarithm over the weight, with <code>math.ts</code>'s <code>log</code>.</li>
+        <li>The arrival's lot is the open lot of the greatest key, the lower lot on a tie. Over the draws this picks a lot in proportion to its weight. <code>startOwn</code> reads no draw of <code>P.OWN_LOT</code> on the stream of <code>OWN_ENTITY</code>.</li>
+        <li>An arrival's keys do not depend on which other lots are open. So a lot taken or freed anywhere else in the run leaves the arrival on its lot. Only the arrival whose lot is taken moves, to the open lot of its next key.</li>
         <li>The row is started on the arrival's day with <code>startAffordable</code>, <code>BACKING_OWN</code> and the building <code>affordableUpTo</code> gave.</li>
         <li>An arrival with no open lot, or whose month's frame has no <code>finance</code>, is dropped.</li>
         <li>With no <code>affordable</code> model in the frame's calibration, <code>startOwn</code> does nothing.</li>
@@ -258,6 +261,7 @@ export function startOwn(ctx: StepCtx): void;</code></pre>
       <li>No arrival is dated on or before the dataset date.</li>
       <li>The lot drawn is free, holds the homes, and has a start rate above 0; the row has <code>BACKING_OWN</code> and at most the arrival's homes.</li>
       <li>With lots weighted 3 to 1, the draw over many seeds follows the weights.</li>
+      <li>Keys: of two worlds of one seed that differ in one open lot being taken before the month, the arrival whose lot it was takes the open lot of its next key, and every other arrival takes the same lot in both; an arrival's lot is the same whichever lots other than it are open.</li>
       <li>An arrival with no open lot starts nothing and throws nothing.</li>
       <li>Two arrivals in one month never take the same lot.</li>
       <li>A cloned world starts the same projects.</li>
