@@ -305,7 +305,22 @@ describe('FundingTab', () => {
   });
 
   it('the coverage disclosure carries no R22 or R24 caveat, and private projects in one sentence', async () => {
-    setup();
+    // A City programme of 50 homes or more beside today's 20 (sizes mixed from today), and the
+    // federal credits off from July 2028 (a later step): where the removed size sentence and the
+    // step's size clause would have shown.
+    const g = {
+      ...BOND_POLICY.funding.programmes[0],
+      id: 'u-prog-50',
+      pool: 'city-tax',
+      from: FUND_ASOF,
+      minHomes: 50
+    };
+    setup(
+      policyWith({
+        programmes: [g],
+        baselineScale: [{ pool: 'federal', from: dayOf(2028, 7, 1), scale: 0 }]
+      })
+    );
     const disclosure = page.getByRole('button', { name: 'Coverage over time' });
     await expect.element(disclosure).toHaveAttribute('aria-expanded', 'false');
     await disclosure.click();
@@ -321,7 +336,10 @@ describe('FundingTab', () => {
       /keeps the offer/i,
       /partly funded/i,
       /(add|added) for (them|smaller|private)/i,
-      /reach(es)? (them|smaller|private)/i
+      /reach(es)? (them|smaller|private)/i,
+      /reach their size/i,
+      /smaller projects/i,
+      /homes or more/i
     ]) {
       expect(region!.textContent).not.toMatch(re);
     }

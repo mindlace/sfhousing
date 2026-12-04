@@ -365,7 +365,7 @@ function affordableEntries(a: AffordableModel): ProvEntry[] {
     }
   }
   for (const key of Object.keys(AFFORDABLE_TITLE) as (keyof typeof AFFORDABLE_TITLE)[]) {
-    const prov = a[key]?.provenance ?? EVEN_SITE_DRAW;
+    const prov = key === 'siteDraw' && a.siteDraw === null ? EVEN_SITE_DRAW : a[key]!.provenance;
     out.push(entry(`src-money-affordable-${key}`, AFFORDABLE_TITLE[key], prov));
   }
   return out;

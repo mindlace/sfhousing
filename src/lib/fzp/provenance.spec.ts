@@ -828,7 +828,10 @@ describe('Public money on the mini calibration (money-page)', () => {
     /keeps the offer/i,
     /partly funded/i,
     /(add|added) for (them|smaller|private)/i,
-    /reach(es)? (them|smaller|private)/i
+    /reach(es)? (them|smaller|private)/i,
+    /reach their size/i,
+    /smaller projects/i,
+    /homes or more/i
   ];
 
   it('opens with the three lines, in order', () => {

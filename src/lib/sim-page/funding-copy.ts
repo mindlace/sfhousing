@@ -68,27 +68,21 @@ export function coverageLineText(step: CoverageStep): string {
     : `Affordable homes: ${formatPercent(step.coverage)} of the cost is covered today; they start only by chance`;
 }
 
-/**
- * One line of "Coverage over time". `sizeClause` adds "for projects of {minHomes} homes or more",
- * for a step whose programmes have different `minHomes` (`coverageSizeMixed`).
- */
-export function coverageStepText(step: CoverageStep, sizeClause = false): string {
-  const size = sizeClause ? `, for projects of ${step.minHomes} homes or more` : '';
+/** One line of "Coverage over time". */
+export function coverageStepText(step: CoverageStep): string {
   const head = step.certain ? 'fully funded' : `${formatPercent(step.coverage)}, not fully funded`;
   const lends =
     step.cityLentPerHome > 0
       ? `; it also lends ${formatDollarsExact(step.cityLentPerHome)} a home, repaid at completion`
       : '';
   return (
-    `From ${formatMonthYear(step.from)}${size}: ${head}; the City pays ` +
+    `From ${formatMonthYear(step.from)}: ${head}; the City pays ` +
     `${formatDollarsExact(step.cityPerHome)} of each home${lends}`
   );
 }
 
 export const COVERAGE_RULE_SENTENCE =
   "Federal and state money count first. The City's sources share what is left.";
-export const COVERAGE_SIZE_SENTENCE =
-  'Smaller projects get only the programmes that reach their size.';
 export const COVERAGE_PRIVATE_SENTENCE = 'Public money funds affordable homes only.';
 
 /** Appended to the market paragraph when the private level runs (4.12), verbatim. */

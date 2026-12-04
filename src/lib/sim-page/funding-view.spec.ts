@@ -52,7 +52,6 @@ import {
   baselineGroups,
   bundleOn,
   customValues,
-  coverageSizeMixed,
   coverageSteps,
   fieldSource,
   fundingName,
@@ -505,8 +504,6 @@ describe('coverageSteps', () => {
     }).funding;
     const steps = coverageSteps(f, baseline, asOf, END);
     expect(steps[0].minHomes).toBe(50);
-    expect(coverageSizeMixed(f, baseline, asOf)).toBe(true);
-    expect(coverageSizeMixed(DEFAULT, baseline, asOf)).toBe(false);
   });
 
   it('guarantee without a typed term is left out; with TERM_POLICY it is in', () => {
@@ -805,7 +802,7 @@ describe('sentences', () => {
     expect(coverageLineText({ ...steps[1], from: asOf })).toMatch(
       /^Affordable homes: \d+% of the cost is covered today; they start only by chance$/
     );
-    expect(coverageStepText(today, true)).toContain('for projects of 20 homes or more');
+    expect(coverageStepText(today)).not.toContain('homes or more');
     expect(COVERAGE_RULE_SENTENCE).toBe(
       "Federal and state money count first. The City's sources share what is left."
     );
