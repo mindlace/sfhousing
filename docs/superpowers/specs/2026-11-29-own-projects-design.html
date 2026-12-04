@@ -238,6 +238,8 @@ export function startOwn(ctx: StepCtx): void;</code></pre>
         <li>Each open lot has a key for the arrival. Its draw is <code>P.OWN_LOT</code> at index j on the lot's own stream at the arrival's year: <code>streamOf</code> of <code>seedHash</code> of the run's seed, <code>lotEntity</code> of the lot (<code>rates.ts</code>) and the calendar year. The key is that draw raised to the power of one over the lot's weight; keys are compared as the draw's logarithm over the weight, with <code>math.ts</code>'s <code>log</code>.</li>
         <li>The arrival's lot is the open lot of the greatest key, the lower lot on a tie. Over the draws this picks a lot in proportion to its weight. <code>startOwn</code> reads no draw of <code>P.OWN_LOT</code> on the stream of <code>OWN_ENTITY</code>.</li>
         <li>An arrival's keys do not depend on which other lots are open. So a lot taken or freed anywhere else in the run leaves the arrival on its lot. Only the arrival whose lot is taken moves, to the open lot of its next key.</li>
+        <li>A look for an arrival's lot costs by the lots that could hold its homes (M9). Before <code>startOwn</code> sizes, weighs or draws anything for a lot, it passes over a lot none of whose options holds the arrival's homes at its homes before any cap: a bound read from the option table, which no cap, envelope or existing home can raise (<code>capHomes</code> never gives more than the option's homes). The lot's largest building is found once for an arrival, not twice.</li>
+        <li>The bound changes no outcome. Every arrival takes the lot, the building and the key it takes without it, so no golden, whole-run case or check's output moves and none is restated. Where the unit finds a faster way that keeps this, it may take it inside <code>own.ts</code>; one that needs another unit's file is a question.</li>
         <li>The row is started on the arrival's day with <code>startAffordable</code>, <code>BACKING_OWN</code> and the building <code>affordableUpTo</code> gave.</li>
         <li>An arrival with no open lot, or whose month's frame has no <code>finance</code>, is dropped.</li>
         <li>With no <code>affordable</code> model in the frame's calibration, <code>startOwn</code> does nothing.</li>
@@ -262,6 +264,7 @@ export function startOwn(ctx: StepCtx): void;</code></pre>
       <li>The lot drawn is free, holds the homes, and has a start rate above 0; the row has <code>BACKING_OWN</code> and at most the arrival's homes.</li>
       <li>With lots weighted 3 to 1, the draw over many seeds follows the weights.</li>
       <li>Keys: of two worlds of one seed that differ in one open lot being taken before the month, the arrival whose lot it was takes the open lot of its next key, and every other arrival takes the same lot in both; an arrival's lot is the same whichever lots other than it are open.</li>
+      <li>The bound: on the mini city and on the bench city, over several seeds and frames, every arrival's lot, building and day are those of a scan that tests every lot with no bound; a lot whose largest option before any cap is under the arrival's homes is never sized, weighed or drawn for.</li>
       <li>An arrival with no open lot starts nothing and throws nothing.</li>
       <li>Two arrivals in one month never take the same lot.</li>
       <li>A cloned world starts the same projects.</li>
