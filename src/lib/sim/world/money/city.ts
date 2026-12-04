@@ -12,7 +12,7 @@ import { dayOf } from '../dates';
 import type { FinanceFrame } from '../policy/frame';
 import { capOn } from '../policy/round-days';
 import { lotEntity, oddsStepOf } from '../rates';
-import { callHomes, fundedPerYear, pooledGapPerHome } from '../rules/city';
+import { callHomes, fundedPerYear, pooledGapPerHome, siteShare } from '../rules/city';
 import { CITY_ENTITY, P, drawOn, seedHash, streamOf } from '../rules/rng';
 import {
   BACKING_CITY,
@@ -480,11 +480,6 @@ function cityGapPerHome(ctx: StepCtx, model: AffordableModel): Dollars {
 /**
  * System: the City's yearly site call, in the month holding 1 July and in no other.
  *
- * The call's first act is `commitGaps`: every ready row the pot covers is committed, in the City's
- * order, before the call reads its pipeline, its gap per home or its pot, whether or not it then
- * buys. So a call spends only what the ready rows leave. `commitGaps` runs again in its own place
- * after the month's rounds.
- *
  * The target is `fundedPerYear` seen from 1 July, over the City's gap per home (`cityGapPerHome`),
  * times `yearsToConstruction`. The City's pipeline is the homes of rows with `BACKING_CITY` and `fin`
  * below `FIN_BUILDING`. The call buys sites until their homes reach `callHomes`, no admitted lot
@@ -506,29 +501,34 @@ function cityGapPerHome(ctx: StepCtx, model: AffordableModel): Dollars {
  * `overEveryCap`, checked only for the lots a draw reaches) is passed over. A size no lot left is
  * of buys nothing and the call draws again; with no `call.homes` no lot left ends the call.
  *
+ * The call spends at most the sites' share of the pot: its budget, found once when the call opens,
+ * is `cityPot` then times `siteShare` (`acquisitionPerHome` plus `predevelopmentPerHome` over the
+ * gap per home the target uses, at most 1), in whole dollars rounded down. A call that needs more
+ * than its budget buys takes its share and stops; the month's commitments, in their place after
+ * the rounds (`commitGaps`), find the rest of the pot. The call commits nothing itself.
+ *
  * A site drawn costs its acquisition and its predevelopment loan (`projectDollars` of each per
  * home). The call keeps the loans due this month: at its start those of `loanRows`, then each
- * site's. When `cityPot` less those loans holds less than the site's cost, the call ends. A site
- * bought starts its row on 1 July (`startAffordable`, `BACKING_CITY`, the building given) and
- * pays its acquisition (`payCity`); its loan is `lendPredevelopment`'s, later in the month.
- * Nothing with no affordable model or no finance.
+ * site's. When `cityPot` less those loans holds less than the site's cost, or the cost of the
+ * call's sites with this one would be over the budget, the call ends. A site bought starts its row
+ * on 1 July (`startAffordable`, `BACKING_CITY`, the building given) and pays its acquisition
+ * (`payCity`); its loan is `lendPredevelopment`'s, later in the month. Nothing with no affordable
+ * model or no finance.
  *
- * Tiers: committing the ready rows first tier 4, the model's own (city-money spec, "The site
- * call"); the pipeline rule tier 1 (sites report pp. 41-42, design M5); the admission by size tier
- * 0 (the calls' printed terms); the admission of lots that hold no home the design's (M5); the
- * predevelopment paid when a site is bought tier 0 (M5); the sizes drawn from `call.homes` the
- * record's (C1, with its provenance), the drawing of them and their join to a lot (`sizeOf`) tier
- * 4;
- * the order of keys, the weight's form and the caps rule tier 4, the model's own (city-money spec,
- * "The site call"), the fitted terms' provenance C1's and the caps' the round model's; the cap of
- * 255 draws tier 4 (`MAX_DRAWS_PER_CALL`).
+ * Tiers: the sites' share and the budget tier 4, the model's own (city-money spec, E4 "The site
+ * call" and the `holdSiteCall` rules); the pipeline rule tier 1 (sites report pp. 41-42, design
+ * M5); the admission by size tier 0 (the calls' printed terms); the admission of lots that hold no
+ * home the design's (M5); the predevelopment paid when a site is bought tier 0 (M5); the sizes
+ * drawn from `call.homes` the record's (C1, with its provenance), the drawing of them and their
+ * join to a lot (`sizeOf`) tier 4; the order of keys, the weight's form and the caps rule tier 4,
+ * the model's own (city-money spec, "The site call"), the fitted terms' provenance C1's and the
+ * caps' the round model's; the cap of 255 draws tier 4 (`MAX_DRAWS_PER_CALL`).
  */
 export function holdSiteCall(ctx: StepCtx): void {
   const model = modelOf(ctx);
   if (!model) return;
   const july = julyFirstIn(ctx.firstDay, ctx.lastDay);
   if (july === null) return;
-  commitGaps(ctx);
   const fin = ctx.frame.finance!;
   const p = ctx.world.projects;
 
@@ -540,6 +540,12 @@ export function holdSiteCall(ctx: StepCtx): void {
   const years = model.yearsToConstruction.years;
   const need = callHomes(pipeline, fundedPerYear(fin, july, perHome, years), years);
   if (need === 0) return;
+  const share = siteShare(
+    model.acquisitionPerHome.dollars,
+    model.predevelopmentPerHome.dollars,
+    perHome
+  );
+  const budget = Math.floor(cityPot(ctx) * share);
 
   const { minHomes, maxHomes } = model.call;
   const lots: number[] = [];
@@ -574,6 +580,8 @@ export function holdSiteCall(ctx: StepCtx): void {
   let cursor = 0;
   const view = ctx.frame.view;
   let homes = 0;
+  // The acquisition and predevelopment loan of the call's sites so far.
+  let spent = 0;
   for (let k = 0; k < MAX_DRAWS_PER_CALL && homes < need && left > 0; k++) {
     let pick = -1;
     if (sizes && sizeOfLot) {
@@ -600,6 +608,7 @@ export function holdSiteCall(ctx: StepCtx): void {
     const acquire = projectDollars(model.acquisitionPerHome.dollars, site.units);
     const loan = projectDollars(model.predevelopmentPerHome.dollars, site.units);
     if (cityPot(ctx) - due < acquire + loan) return;
+    if (spent + acquire + loan > budget) return;
     const row = ctx.startAffordable(lot, july, {
       backing: BACKING_CITY,
       view,
@@ -614,6 +623,7 @@ export function holdSiteCall(ctx: StepCtx): void {
     taken[pick] = 1;
     left--;
     due += loan;
+    spent += acquire + loan;
     homes += site.units;
   }
 }

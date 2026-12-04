@@ -76,6 +76,21 @@ export function pooledGapPerHome(
 }
 
 /**
+ * The sites' share of the City's pot: what a home's site takes of the City's whole part of it,
+ * `acquisitionPerHome` plus `predevelopmentPerHome` over the gap per home the target uses
+ * (`pooledGapPerHome`, the divisor of `fundedPerYear`), and 1 where that is more than 1.
+ *
+ * Tier 4, the model's own (city-money spec, E4 "The site call" and the `holdSiteCall` rules).
+ */
+export function siteShare(
+  acquisitionPerHome: Dollars,
+  predevelopmentPerHome: Dollars,
+  gapPerHome: Dollars
+): number {
+  return Math.min(1, (acquisitionPerHome + predevelopmentPerHome) / gapPerHome);
+}
+
+/**
  * The homes a site call buys: the target (`perYear` times `years`) less the pipeline, 0 when the
  * pipeline is at or above its target. Tier 4, the model's own (city-money spec, "The site call").
  */
