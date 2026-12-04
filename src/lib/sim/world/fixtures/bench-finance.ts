@@ -93,7 +93,7 @@ function microShares(xs: readonly number[]): number[] {
  */
 export function benchBaseline(asOf: Day): Finance {
   const { pools, programmes } = benchBaselineFunding(asOf);
-  return { pools, programmes, off: [], slope: 3, terms: resolveTerms(MARKET_TERMS) };
+  return { pools, programmes, off: [], terms: resolveTerms(MARKET_TERMS) };
 }
 
 /** `benchBaseline` as `calibration.baselineFunding` (for the host bench). */

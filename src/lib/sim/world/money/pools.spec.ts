@@ -259,6 +259,26 @@ describe('no City grant programme on offer', () => {
   });
 });
 
+describe('commitCity with 0 dollars and no City programme on offer', () => {
+  it('adds the row paid and homes to the gap counters and moves nothing else', () => {
+    const offered = new Uint8Array(PROGRAMMES.length).fill(1);
+    for (const g of [0, 2, 3, 7]) offered[g] = 0;
+    const { world, m, ctx, row, events } = booked({ arrivals: ARRIVALS, offered });
+    const p = world.projects;
+    p.paid[row] = 5_000;
+    const before = structuredClone(world);
+    expect(() => commitCity(ctx, row, DAY, 0)).not.toThrow();
+    expect([m.gapDollars, m.gapHomes]).toEqual([5_000, p.units[row]]);
+    expect(p.units[row]).toBeGreaterThan(0);
+    expect([p.held[row], m.mN, Array.from(m.committed)]).toEqual([
+      before.projects.held[row],
+      0,
+      Array.from(moneyOf(before).committed)
+    ]);
+    expect(events).toEqual([]);
+  });
+});
+
 describe('commitCity', () => {
   it('moves the counters, held, the bookings, the events and the gap counters', () => {
     const { world, m, ctx, row, events } = booked();
@@ -362,6 +382,8 @@ describe('releaseCity', () => {
     expect(bookings(m).map((b) => b[4])).toEqual([321_428, 107_143, 214_286, 107_143]);
     expect(counters(m)).toEqual([321_428, 321_429, 0, 107_143]);
     expect([world.projects.held[row], world.projects.granted[row]]).toEqual([750_000, 750_000]);
+    expect([m.gapDollars, m.gapHomes]).toEqual([950_000, 40]);
+    expect(m.committed.reduce((a, b) => a + b, 0)).toBe(750_000);
     expect(events).toEqual([
       ev('c-bond', 'c-bond-grant', 'release', 107_143),
       ev('c-gr', 'c-gr-grant-a', 'release', 35_714),

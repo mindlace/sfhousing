@@ -111,10 +111,10 @@ describe('data and restore', () => {
     const b = createWorldSeries(s, d);
     expect(b.data()).toEqual(d);
     d.delta.fill(7);
-    d.stage.fill(3);
+    d.stage.fill(99);
     a.data().sum.fill(9);
     expect(b.data().delta.some((v) => v === 7)).toBe(false);
-    expect(b.data().stage.some((v) => v === 3)).toBe(false);
+    expect(b.data().stage.some((v) => v === 99)).toBe(false);
     expect(a.data().delta.some((v) => v === 7)).toBe(false);
     expect(b.finalThrough()).toBe(a.finalThrough());
   });
@@ -122,9 +122,9 @@ describe('data and restore', () => {
   it('saved data of an older layout is rejected', () => {
     const s = testStatics(input, 24);
     const d = createWorldSeries(s).data();
-    expect(d.version).toBe(6);
+    expect(d.version).toBe(7);
     expect(createWorldSeries(s, structuredClone(d)).data()).toEqual(d);
-    for (const version of [1, 2, 3, 4, 5]) {
+    for (const version of [1, 2, 3, 4, 5, 6]) {
       const old = { ...d, version } as unknown as WorldSeriesData;
       expect(() => createWorldSeries(s, old)).toThrow(`saved series version ${version}`);
     }

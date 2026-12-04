@@ -31,6 +31,7 @@ import type { RawRow } from '../../project-records/types';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
 import { inflowArrivals } from '../../../src/lib/sim/world/rules/funding';
 import type { Pool } from '../../../src/lib/timelapse/types';
+import { MOHCD_DAY } from './mini-cal-input';
 
 const LIVE_PATH = resolve(__dirname, '../../enrichment/funding.json');
 const MINI_PATH = resolve(__dirname, '../fixtures/mini/enrichment/funding.json');
@@ -102,7 +103,6 @@ const C = () => stream('C', 3_000_000, [row('C1', 3_000_000, 20)]);
 const synthetic = (streams: StateStream[] = [A(), B(), C()]): StateGroup => ({
   id: 'state',
   label: 'State',
-  lapse: 'yearly',
   method: 'Synthetic group.',
   cites: [CITE],
   streams,
@@ -130,11 +130,11 @@ describe('streamAwardsPerHome and the stream pools', () => {
       fromMean: false
     });
     expect(awards[2]).toMatchObject({ id: 'C', perHome: 150_000, fromMean: false });
-    const out = baselineFunding(withGroup(synthetic()), PER_BAND, AS_OF, LIVE_CAL);
+    const out = baselineFunding(withGroup(synthetic()), PER_BAND, AS_OF, LIVE_CAL, {}, MOHCD_DAY);
     const bf = out.baselineFunding;
     const pool = poolOf(bf.pools, 'A');
     expect(pool).toMatchObject({ id: 'A', kind: 'state', debt: null, leverage: 1 });
-    expect(pool.lapse).toBe('yearly');
+    expect('lapse' in pool).toBe(false);
     const prog = bf.programmes.find((p) => p.id === 'baseline-A');
     expect(prog?.pool).toBe('A');
     expect(prog?.instrument).toEqual({ kind: 'grant', share: 0.116073 });
@@ -148,7 +148,14 @@ describe('streamAwardsPerHome and the stream pools', () => {
     const awards = streamAwardsPerHome(synthetic());
     expect(awards[1].fromMean).toBe(true);
     expect(awards[1].perHome).toBe(13_000_000 / 120);
-    const bf = baselineFunding(withGroup(synthetic()), PER_BAND, AS_OF, LIVE_CAL).baselineFunding;
+    const bf = baselineFunding(
+      withGroup(synthetic()),
+      PER_BAND,
+      AS_OF,
+      LIVE_CAL,
+      {},
+      MOHCD_DAY
+    ).baselineFunding;
     expect(bf.programmes.find((p) => p.id === 'baseline-B')?.instrument).toEqual({
       kind: 'grant',
       share: 0.125746
@@ -174,13 +181,20 @@ describe('streamAwardsPerHome and the stream pools', () => {
   it('no stream with homes fails the build', () => {
     expect(() => streamAwardsPerHome(synthetic([B()]))).toThrow(CalibrationError);
     expect(() => streamAwardsPerHome(synthetic([B()]))).toThrow(/state group/);
-    expect(() => baselineFunding(withGroup(synthetic([B()])), PER_BAND, AS_OF, LIVE_CAL)).toThrow(
-      CalibrationError
-    );
+    expect(() =>
+      baselineFunding(withGroup(synthetic([B()])), PER_BAND, AS_OF, LIVE_CAL, {}, MOHCD_DAY)
+    ).toThrow(CalibrationError);
   });
 
   it('an ended programme adds no pool and no programme', () => {
-    const bf = baselineFunding(withGroup(synthetic()), PER_BAND, AS_OF, LIVE_CAL).baselineFunding;
+    const bf = baselineFunding(
+      withGroup(synthetic()),
+      PER_BAND,
+      AS_OF,
+      LIVE_CAL,
+      {},
+      MOHCD_DAY
+    ).baselineFunding;
     expect(bf.pools.some((p) => p.id === 'ended-x')).toBe(false);
     expect(bf.programmes.some((p) => p.pool === 'ended-x')).toBe(false);
     expect(bf.pools.filter((p) => p.kind === 'state').map((p) => p.id)).toEqual(['A', 'B', 'C']);
@@ -188,11 +202,11 @@ describe('streamAwardsPerHome and the stream pools', () => {
 });
 
 describe('the live streams', () => {
-  const out = () => baselineFunding(live(), PER_BAND, AS_OF, LIVE_CAL, liveDates());
+  const out = () => baselineFunding(live(), PER_BAND, AS_OF, LIVE_CAL, liveDates(), MOHCD_DAY);
 
   it('the scheduled stream pays its runs and its closing run of 0 lapses what it holds', () => {
     const pool = poolOf(out().baselineFunding.pools, 'state-prop-1-2026');
-    expect(pool.lapse).toBe('yearly');
+    expect('lapse' in pool).toBe(false);
     expect(pool.kind).toBe('state');
     expect(pool.inflows).toEqual([
       ...[2028, 2029, 2030, 2031, 2032].map((y) => ({
@@ -209,7 +223,7 @@ describe('the live streams', () => {
 
   it('the General Fund stream pays one run and lapses on its closing run', () => {
     const pool = poolOf(out().baselineFunding.pools, 'state-mhp-general-fund-2026');
-    expect(pool.lapse).toBe('yearly');
+    expect('lapse' in pool).toBe(false);
     expect(pool.inflows).toEqual([
       {
         kind: 'yearly',
@@ -226,12 +240,12 @@ describe('the live streams', () => {
     expect(pool.inflows).toEqual([
       { kind: 'yearly', from: day('2027-07-01'), to: null, dollarsPerYear: 65_964_133 }
     ]);
-    expect(pool.lapse).toBe('yearly');
+    expect('lapse' in pool).toBe(false);
   });
 
   it('a run ended before the dataset date pays nothing; none left means no programme', () => {
     const at = (iso: string) =>
-      baselineFunding(live(), PER_BAND, day(iso), LIVE_CAL, liveDates()).baselineFunding;
+      baselineFunding(live(), PER_BAND, day(iso), LIVE_CAL, liveDates(), MOHCD_DAY).baselineFunding;
     const in2030 = poolOf(at('2030-01-01').pools, 'state-prop-1-2026');
     expect(in2030.inflows.map((f) => (f.kind === 'yearly' ? f.from : f.day))).toEqual(
       [2030, 2031, 2032, 2033].map((y) => day(`${y}-07-01`))
@@ -282,7 +296,7 @@ describe('the live streams', () => {
     const f = live();
     const ahsc = f.state.streams[0];
     ahsc.awards = [row('Synthetic', 10_000_000, 100)];
-    const synth = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL, liveDates());
+    const synth = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL, liveDates(), MOHCD_DAY);
     expect(synth.report.rows.find((x) => x.pool === 'state-ahsc')?.impliedHomesPerYear).toBe(660);
   });
 
@@ -310,7 +324,7 @@ describe('the live streams', () => {
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain('state-ahsc');
     expect(stateStreamDateProblems(liveDates(), live().state.streams)).toEqual([]);
-    const run = () => baselineFunding(live(), PER_BAND, AS_OF, LIVE_CAL, dates);
+    const run = () => baselineFunding(live(), PER_BAND, AS_OF, LIVE_CAL, dates, MOHCD_DAY);
     expect(run).toThrow(CalibrationError);
     expect(run).toThrow(problems[0]);
   });
@@ -349,7 +363,7 @@ describe('the live streams', () => {
 });
 
 describe('the provenance of the streams and the group', () => {
-  const out = () => baselineFunding(live(), PER_BAND, AS_OF, LIVE_CAL, liveDates());
+  const out = () => baselineFunding(live(), PER_BAND, AS_OF, LIVE_CAL, liveDates(), MOHCD_DAY);
 
   it('gives each stream an entry with its label, award per home, share and bound', () => {
     const o = out();
@@ -369,14 +383,12 @@ describe('the provenance of the streams and the group', () => {
       for (const r of s.awards) expect(p.sources.some((x) => x.url === r.cite.url)).toBe(true);
     }
     const label = (id: string) => bf.provenance[bf.pools.findIndex((p) => p.id === id)].label;
-    expect(label('state-ahsc')).toBe(
-      `${f.state.streams[0].label}: $66.0 million a year, at most 1.3 years held (no end)`
-    );
+    expect(label('state-ahsc')).toBe(`${f.state.streams[0].label}: $66.0 million a year (no end)`);
     expect(label('state-prop-1-2026')).toBe(
-      `${f.state.streams[1].label}: dated, 5 runs of $80,773,858, at most 1.7 years held (ends 2032-07-01)`
+      `${f.state.streams[1].label}: dated, 5 runs of $80,773,858 (ends 2032-07-01)`
     );
     expect(label('state-mhp-general-fund-2026')).toBe(
-      `${f.state.streams[2].label}: dated, 1 run of $12,401,263, at most 1.7 years held (ends 2028-07-01)`
+      `${f.state.streams[2].label}: dated, 1 run of $12,401,263 (ends 2028-07-01)`
     );
   });
 
@@ -397,7 +409,14 @@ describe('the provenance of the streams and the group', () => {
   it('says acquisitions are left out when the group has none', () => {
     const f = live();
     delete f.state.acquisitions;
-    const bf = baselineFunding(f, PER_BAND, AS_OF, LIVE_CAL, liveDates()).baselineFunding;
+    const bf = baselineFunding(
+      f,
+      PER_BAND,
+      AS_OF,
+      LIVE_CAL,
+      liveDates(),
+      MOHCD_DAY
+    ).baselineFunding;
     const g = bf.provenance.find((p) => p.label === 'State money: the group')!;
     expect(g.method).toContain('Acquisitions: left out.');
   });
@@ -406,7 +425,7 @@ describe('the provenance of the streams and the group', () => {
 describe('the mini build', () => {
   it('the mini build compiles every stream with no dates file', () => {
     const f = mini();
-    const bf = baselineFunding(f, MOHCD_RAW, AS_OF, FIXTURE_CAL).baselineFunding;
+    const bf = baselineFunding(f, MOHCD_RAW, AS_OF, FIXTURE_CAL, {}, MOHCD_DAY).baselineFunding;
     expect(bf.pools.filter((p) => p.kind === 'state').map((p) => p.id)).toEqual(
       f.state.streams.map((s) => s.id)
     );

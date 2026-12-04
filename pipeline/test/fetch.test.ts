@@ -577,7 +577,12 @@ describe('policy-layer sources (historic status, SB 79 exemption tables)', () =>
       select:
         'project_id,project_name,project_status,general_housing_program,project_type,housing_tenure,' +
         'total_project_units,mohcd_affordable_units,_20_ami,_30_ami,_40_ami,_50_ami,_55_ami,_60_ami,' +
-        '_80_ami,_90_ami,_100_ami,_105_ami,_110_ami,_120_ami,_130_ami,_150_ami,ami_undeclared',
+        '_80_ami,_90_ami,_100_ami,_105_ami,_110_ami,_120_ami,_130_ami,_150_ami,ami_undeclared,' +
+        'construction_status,plannning_approval_address,block,lot,program_area,' +
+        'multiphase_or_multisite_project_name,project_area,ssp_rad_acquisition_date,' +
+        'issuance_of_building_permit,issuance_of_first_construction_document,' +
+        'estimated_actual_construction_start_date,estimated_construction_completion,' +
+        'project_lead_sponsor,planning_case_number,entitlement_approval,lead_agency',
       license: 'PDDL-1.0',
       homepage: 'https://data.sf.gov/d/aaxw-2cb8',
       label: 'DataSF MOHCD Affordable Housing Pipeline'

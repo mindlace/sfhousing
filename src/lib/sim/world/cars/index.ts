@@ -1,4 +1,4 @@
-// The car system's public surface: the hook `withFunding(f, cars)` takes, its columns on the world
+// The car system's public surface: the hook `withMoney(money, cars)` takes, its columns on the world
 // and the snapshot a step reports; `carSystemOf` builds it for a loaded dataset.
 export { createCarSystem, type CarSystemOptions } from './system';
 export { carSystemOf, type CarSystemOfOptions } from './dataset';

@@ -29,7 +29,7 @@ export interface MoneyPools extends PoolColumns {
   outLoan: Float64Array;
   lostLoan: Float64Array;
   lostGuarantee: Float64Array;
-  /** The City's gap commitments made in the run: their dollars and their rows' homes. */
+  /** The City's gap commitments made in the run, less what settling has released: their dollars and their rows' homes. */
   gapDollars: number;
   gapHomes: number;
   /** Bookings: one per programme booked to a project row with events still to come, in booking order. */
@@ -126,8 +126,6 @@ function initCtx(world: World, statics: Statics, frame: PolicyFrame, out: StepSi
     get timeline(): never {
       return no('timeline')();
     },
-    startProject: no('startProject'),
-    displace: no('displace'),
     startAffordable: no('startAffordable'),
     release: no('release')
   };
@@ -394,7 +392,7 @@ function freeIn(money: MoneyPools, leverage: number, q: number): Dollars {
   );
 }
 
-/** Splits whole `dollars` over `weights` in proportion, the remainder to the largest fractions (`rules/funding.ts` splitWhole). */
+/** Splits whole `dollars` over `weights` in proportion, the remainder to the largest fractions. */
 function splitWhole(dollars: number, weights: readonly number[]): number[] {
   let sum = 0;
   for (const w of weights) sum += w;
@@ -669,6 +667,7 @@ export function releaseCity(ctx: StepCtx, row: number, day: Day, dollars: Dollar
   });
   for (const k of drop.sort((a, b) => b - a)) dropBooking(money, k);
   p.held[row] -= dollars;
+  money.gapDollars -= dollars;
   p.granted[row] -= dollars;
 }
 

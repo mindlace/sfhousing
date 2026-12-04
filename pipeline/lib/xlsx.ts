@@ -72,10 +72,15 @@ export function sheetHeader(xlsx: Uint8Array, sheet: string): string[] {
   return readSheet(xlsx, sheet).header;
 }
 
+/** Every row the sheet holds, the first included, each cell at its column index. */
+export function sheetRows(xlsx: Uint8Array, sheet: string): XlsxCell[][] {
+  return readSheet(xlsx, sheet).rows;
+}
+
 function readSheet(
   xlsx: Uint8Array,
   sheet: string
-): { header: string[]; records: Record<string, XlsxCell>[] } {
+): { header: string[]; records: Record<string, XlsxCell>[]; rows: XlsxCell[][] } {
   const keep = new Set(['xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/sharedStrings.xml']);
   const base = unzipSync(xlsx, { filter: (f) => keep.has(f.name) });
   const workbook = base['xl/workbook.xml'];
@@ -98,8 +103,9 @@ function readSheet(
   const shared = base['xl/sharedStrings.xml']
     ? sharedStrings(strFromU8(base['xl/sharedStrings.xml']))
     : [];
-  const [head, ...rest] = rowsOf(strFromU8(sheetBytes), shared);
-  if (!head) return { header: [], records: [] };
+  const rows = rowsOf(strFromU8(sheetBytes), shared);
+  const [head, ...rest] = rows;
+  if (!head) return { header: [], records: [], rows };
   const keys = head.map((h) => (h === null ? null : String(h)));
   const records = rest.map((row) => {
     const rec: Record<string, XlsxCell> = {};
@@ -108,5 +114,5 @@ function readSheet(
     });
     return rec;
   });
-  return { header: keys.filter((k): k is string => k !== null), records };
+  return { header: keys.filter((k): k is string => k !== null), records, rows };
 }

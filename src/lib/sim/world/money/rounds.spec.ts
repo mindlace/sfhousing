@@ -90,13 +90,31 @@ describe('who applies', () => {
     expect(held(ctx, events, true)).toEqual([]);
   });
 
-  it('a committed City row applies to bonds, not State rounds', () => {
+  it('a committed City row applies to State rounds and bonds', () => {
     const { world, ctx, events } = on({ rounds: [STATE, BOND] });
     applicant(world, { committedOn: RDAY - 90 });
-    expect(held(ctx, events, false)).toEqual([]);
+    const state = held(ctx, events, false);
+    expect(state).toHaveLength(1);
+    expect(state[0]).toMatchObject({ pool: 'state-ahsc' });
     const bond = held(ctx, events, true);
     expect(bond).toHaveLength(1);
     expect(bond[0]).toMatchObject({ pool: 'federal-tax-credits' });
+  });
+
+  it('a committed and awarded City row applies to neither', () => {
+    const { world, ctx, events } = on({ rounds: [STATE, BOND] });
+    applicant(world, { committedOn: RDAY - 90, fin: FIN_AWARDED });
+    expect(held(ctx, events, false)).toEqual([]);
+    expect(held(ctx, events, true)).toEqual([]);
+  });
+
+  it('a City row committed after a State win still holds that award', () => {
+    const { world, ctx, events } = on({ rounds: [STATE, BOND] });
+    const row = applicant(world);
+    bookRound(ctx, row, asOf, grantPart(AHSC, 1_000_000));
+    world.projects.committedOn[row] = RDAY - 90;
+    expect(held(ctx, events, false)).toEqual([]);
+    expect(held(ctx, events, true)).toHaveLength(1);
   });
 
   it('a commitment too late for the lead waits for the next round it meets', () => {
@@ -160,7 +178,7 @@ describe('who applies', () => {
     expect(held(c2, events, true)).toHaveLength(1);
   });
 
-  it("a booking of renew-state-ahsc stops state-ahsc's rounds", () => {
+  it("a booking of u-renew-state-ahsc-1 stops state-ahsc's rounds", () => {
     const { world, ctx, events } = on({ rounds: [STATE] });
     const row = applicant(world);
     bookRound(ctx, row, asOf, grantPart(RENEW_AHSC, 1_000_000));
@@ -457,6 +475,23 @@ describe('a bond and credit round', () => {
     expect(p.applied[w.row]).toBe(RDAY);
     expect(p.fin[w.row]).toBe(FIN_SEEKING);
     expect(bookingsOf(w.ctx, w.row)).toEqual([]);
+  });
+
+  it('a lost round is counted in lost and applied before its round event', () => {
+    for (const before of [0, 255]) {
+      const w = bondRow([{ odds: 0 }]);
+      const p = w.world.projects;
+      p.lost[w.row] = before;
+      const seen: { lost: number; applied: number }[] = [];
+      const sink = (e: WorldEvent) => {
+        w.events.push(e);
+        if (e.kind === 'round') seen.push({ lost: p.lost[e.row], applied: p.applied[e.row] });
+      };
+      holdRounds({ ...w.ctx, out: { ...w.ctx.out, event: sink } }, true);
+      expect(seen, `lost ${before} before`).toEqual([
+        { lost: Math.min(255, before + 1), applied: RDAY }
+      ]);
+    }
   });
 
   it('lost stops at 255', () => {

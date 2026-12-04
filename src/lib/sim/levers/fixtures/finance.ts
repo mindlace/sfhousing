@@ -4,7 +4,15 @@ import { resolveTerms } from '$lib/sim/finance';
 import type { SimInput } from '$lib/sim/world/input/types';
 import { dayOf } from '$lib/sim/world/dates';
 import { LEGACY_UNCAPPED_DOLLARS } from '$lib/timelapse/model';
-import type { Calibration, Day, Pool, Programme, TermKey } from '$lib/timelapse/types';
+import type {
+  Calibration,
+  Day,
+  Pool,
+  Programme,
+  RoundProgramme,
+  RoundsModel,
+  TermKey
+} from '$lib/timelapse/types';
 import type { FinanceLevers } from '../types';
 
 /** 15 March 2026: mid-year, so the next fiscal year starts 2027-07-01 and the next calendar 2027-01-01. */
@@ -38,6 +46,69 @@ function grant(poolId: string, share: number): Programme {
   };
 }
 
+const ROUND_PROVENANCE = {
+  tier: 4 as const,
+  label: 'fixture',
+  sources: [{ label: 'fixture', url: 'https://example.org/fixture' }],
+  method: 'fixture'
+};
+
+function roundProgramme(
+  pool: string,
+  closes: boolean,
+  yearly: RoundProgramme['yearly'],
+  startWithin: RoundProgramme['startWithin']
+): RoundProgramme {
+  return {
+    pool,
+    label: `${pool}: rounds`,
+    closes,
+    rides: null,
+    recorded: [],
+    yearly,
+    leadDays: 90,
+    odds: { awarded: 1, decided: 1 },
+    caps: [{ from: 0, dollars: null }],
+    startWithin,
+    provenance: { ...ROUND_PROVENANCE }
+  };
+}
+
+/**
+ * The fixture's rounds model (test values): the `federal` pool's bond and credit rounds on 15
+ * March and 15 September, which close, and the `state` pool's round on 1 June; odds 1 of 1; one
+ * setting. A State pool a policy adds is a further source of `state`'s programme.
+ */
+export function baselineRounds(): RoundsModel {
+  return {
+    programmes: [
+      roundProgramme(
+        'federal',
+        true,
+        [
+          { month: 3, day: 15 },
+          { month: 9, day: 15 }
+        ],
+        { days: 222, extension: 90 }
+      ),
+      roundProgramme('state', false, [{ month: 6, day: 1 }], null)
+    ],
+    addedState: 'state',
+    settings: {
+      default: 'today-holds',
+      list: [
+        {
+          id: 'today-holds',
+          label: 'Today holds',
+          line: 'Every programme awards at today’s odds.',
+          multiples: {},
+          provenance: { ...ROUND_PROVENANCE }
+        }
+      ]
+    }
+  };
+}
+
 function build(asOf: Day, cityAFrom: Day): ReturnType<typeof baselineFixture> {
   const yearly = (from: Day, dollarsPerYear: number): Pool['inflows'] => [
     { kind: 'yearly', from, to: null, dollarsPerYear }
@@ -61,8 +132,9 @@ function build(asOf: Day, cityAFrom: Day): ReturnType<typeof baselineFixture> {
       pools,
       programmes,
       off: [],
-      slope: 1.75,
-      terms: resolveTerms()
+      terms: resolveTerms(),
+      rounds: baselineRounds(),
+      roundSetting: 'today-holds'
     },
     baselineFunding: {
       pools: structuredClone(pools),

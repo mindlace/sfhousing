@@ -9,7 +9,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import type { ProjectsFile } from '$lib/timelapse/projects';
-  import { perHomeMethod } from '$lib/timeline/money-copy';
   import { TIER_LABEL } from './labels';
   import {
     NOT_SF_NOTE,
@@ -130,7 +129,7 @@
         <p class="mt-1">{@render badge(e.prov.tier)}</p>
         {#each e.lines.slice(1) as line, i (i)}
           <p class={i === 0 ? 'mt-1 font-semibold' : 'mt-1'}>
-            {line === e.prov.method ? perHomeMethod(line) : line}
+            {line}
           </p>
         {/each}
         {#if e.research}

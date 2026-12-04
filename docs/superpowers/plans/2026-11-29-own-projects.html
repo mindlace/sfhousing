@@ -1,0 +1,221 @@
+<article>
+  <header>
+    <h1>Own projects implementation plan</h1>
+    <p>Sponsors' own affordable projects arising at the recorded rate, in the recorded sizes, with no City money: row E5 of the funding-rounds package.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Replace the throwing stub <code>startOwn</code> (<code>src/lib/sim/world/money/own.ts</code>) with the month's sponsors' own projects: seeded arrivals, each placed on a lot drawn by market start rate and started through <code>ctx.startAffordable</code> with <code>BACKING_OWN</code>.</dd>
+      <dt>Architecture</dt>
+      <dd>A pure, exported <code>ownArrivals</code> gives a calendar year's arrivals from the seed, <code>OWN_ENTITY</code> and the year alone, so no policy or setting can move them; <code>startOwn</code> takes the arrivals that fall in the month, in day order then <code>j</code>, and for each draws a lot among the open lots weighted by <code>rateOf</code>, recomputed per arrival so two arrivals never share a lot. The order the money system calls <code>startOwn</code> in is not this unit's: every test calls it directly on hand contexts (<code>cityCtx</code>, <code>money/test/city.ts</code>).</dd>
+      <dt>Tech Stack</dt>
+      <dd>TypeScript, Vitest project <code>server</code>, typed-array world columns that survive <code>structuredClone</code>.</dd>
+      <dt>Spec</dt>
+      <dd><code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/funding-rounds/docs/superpowers/specs/2026-11-29-own-projects-design.html</code> (the package worktree's copy is the authority).</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global constraints</h2>
+    <p>Every task's requirements include this section.</p>
+    <table id="tbl-interfaces">
+      <caption>Interface table (rows this unit implements or consumes)</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">C1</th><td><code>affordable-fit</code></td><td>Model commitment</td><td>The fitted affordable model in the calibration.</td><td><a href="#sec-if-consumed">C1</a></td></tr>
+        <tr><th scope="row">E1</th><td><code>world-affordable</code></td><td>Model commitment</td><td>An affordable row from its first day; construction waits for money.</td><td><a href="#sec-if-consumed">E1</a></td></tr>
+        <tr><th scope="row">E5</th><td><code>own-projects</code></td><td>Model commitment</td><td>Sponsors' own projects arising.</td><td><a href="#sec-if-e5">E5</a></td></tr>
+      </tbody>
+    </table>
+
+    <section id="sec-if-e5">
+      <h3>E5 Sponsors' own projects</h3>
+      <pre><code data-lang="ts">// src/lib/sim/world/money/own.ts
+/** Starts the sponsors' own projects that arise this month. */
+export function startOwn(ctx: StepCtx): void;</code></pre>
+      <ul>
+        <li>The days they arise are fixed by the seed alone: for each year of the window, own.perYear arrivals in expectation, each on a drawn day, each with homes drawn from own.homes.</li>
+        <li>An arrival's lot is drawn among free lots whose largest building in the month's view has at least its homes, weighted by the lot's market start odds. It builds the largest option of at most its homes.</li>
+        <li>An arrival with no such lot is dropped, and the docs count them.</li>
+        <li>It starts through startAffordable with BACKING_OWN.</li>
+        <li>No policy and no setting changes the days or the homes drawn.</li>
+      </ul>
+    </section>
+
+    <section id="sec-if-consumed">
+      <h3>Consumed rows (the lines this unit reads)</h3>
+      <pre><code data-lang="ts">// C1, src/lib/timelapse/types.ts (AffordableModel)
+  /** Sponsors' own projects: how many a year, and the homes of each on record. */
+  own: { perYear: number; homes: number[]; provenance: Provenance };
+// own.perYear is the sponsors' own new buildings awarded since 2018 over the years covered.
+
+// E1, src/lib/sim/world/types.ts
+export const BACKING_OWN = 2;
+export interface AffordableStart {
+  backing: typeof BACKING_CITY | typeof BACKING_OWN;
+  view: ZoningView;
+  f: number; units: number; stories: number;
+}
+// StepCtx: startAffordable(lot: number, day: Day, start: AffordableStart): number;
+// src/lib/sim/world/affordable.ts
+/** The option of the most homes, at most `homes` and more than the lot's existing homes, an affordable project may build on free `lot`; the lowest index on a tie; null when none. */
+export function affordableUpTo(ctx: StepCtx, lot: number, homes: number): AffordableBuilding | null;</code></pre>
+      <p>startAffordable throws unless the lot has no row or is free and day falls in this month. It does not check f, units or stories: its callers pass what affordableBuilding or affordableUpTo gave.</p>
+    </section>
+
+    <section id="sec-design-rules">
+      <h3>The unit's design, verbatim</h3>
+      <ul>
+        <li>A year's arrivals are drawn on streamOf of seedHash of the run's seed, OWN_ENTITY and the calendar year.</li>
+        <li>The count is the whole part of own.perYear, plus one when the draw P.OWN_COUNT at index 0 is below its fraction.</li>
+        <li>Arrival j falls on the day of the year the draw P.OWN_DAY at index j picks evenly, and has the homes the draw P.OWN_HOMES at index j picks evenly from own.homes.</li>
+        <li>The dataset year's arrivals dated on or before the dataset date are left out.</li>
+        <li>startOwn acts on the arrivals whose day is in this month, in day order then j.</li>
+        <li>The lots open to an arrival are the free lots where affordableUpTo(ctx, lot, homes) gives a building and the lot's largest affordable building holds at least the arrival's homes.</li>
+        <li>A lot's weight is its market start rate in the month's frame, as rates.ts gives it. A lot of rate 0 is never drawn.</li>
+        <li>The lot is the one the draw P.OWN_LOT at index j picks from the cumulative weights, in lot order.</li>
+        <li>The row is started on the arrival's day with startAffordable, BACKING_OWN and the building affordableUpTo gave.</li>
+        <li>An arrival with no open lot, or whose month's frame has no finance, is dropped.</li>
+        <li>With no affordable model in the frame's calibration, startOwn does nothing.</li>
+        <li>A stated limit: No policy changes how many sponsors' own projects arise; a policy changes only whether they win. The weight by market start odds is an inference, tier 2: two of the four on record began as market-rate designs.</li>
+      </ul>
+    </section>
+
+    <section id="sec-package-constraints">
+      <h3>Package global constraints, verbatim</h3>
+      <ul>
+        <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+        <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+        <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+        <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+        <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+        <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+        <li>The policy document published before this package still parses, loads and runs.</li>
+        <li>No unit uploads a dataset or changes the live fixture but closing.</li>
+        <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
+        <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+        <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+        <li>Code style, commits and signoff as CLAUDE.md says; no attribution lines.</li>
+      </ul>
+    </section>
+
+    <section id="sec-writes">
+      <h3>What this unit may write</h3>
+      <ul>
+        <li><code>src/lib/sim/world/money/own.ts</code> (over the stub) and its spec <code>src/lib/sim/world/money/own.spec.ts</code>.</li>
+        <li>In <code>src/lib/sim/world/money/stubs.spec.ts</code>: only the removal of the <code>['startOwn', () =&gt; startOwn(x)]</code> row of the throwing-stub table (and its import only if nothing else there uses it; the signature check in the second test keeps it). Nothing else in that file.</li>
+        <li>A test-only helper <code>src/lib/sim/world/money/test/own.ts</code>, importing the other units' helpers and editing none.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review focus</h2>
+    <ul>
+      <li>A month spanning no year boundary but the dataset month itself: arrivals dated on or before <code>asOf</code> are left out, those after it in the same month start. Pinned in Task 1 and Task 2.</li>
+      <li><code>own.perYear</code> a whole number (fraction 0): never an extra arrival, whatever the draw. Pinned in Task 1.</li>
+      <li><code>own.homes</code> empty: the spec draws from it; with a count above 0 there is nothing to pick. Task 1 throws naming <code>own.homes</code>, as C1 does for an empty <code>closingDays</code> list ("No day is made up"); with a count of 0 nothing is drawn and nothing throws.</li>
+      <li>Every open lot of rate 0 (or a non-finite rate): no lot is drawn, nothing starts, nothing throws. Pinned in Task 2.</li>
+      <li>A lot whose existing homes already exceed the arrival's homes: <code>affordableUpTo</code> gives null, so it is not open, even if its largest building is big. Pinned in Task 2.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: A year's arrivals from the seed</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/money/own.ts</code> (add <code>OwnArrival</code> and <code>ownArrivals</code>; <code>startOwn</code> stays the stub)</li>
+      <li>Create: <code>src/lib/sim/world/money/own.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>OWN_ENTITY</code>, <code>P.OWN_COUNT</code> (33), <code>P.OWN_DAY</code> (34), <code>P.OWN_HOMES</code> (35), <code>seedHash</code>, <code>streamOf</code>, <code>drawOn</code> (<code>src/lib/sim/world/rules/rng.ts</code>); <code>dayOf(y, m, d)</code> (<code>src/lib/sim/world/dates.ts:6</code>); <code>AffordableModel['own']</code> (C1).</li>
+      <li>Produces in <code>money/own.ts</code>:
+        <pre><code data-lang="ts">/** One sponsor's own project arising: its day, its index j in its year, and its homes. */
+export interface OwnArrival { day: Day; j: number; homes: number }
+/**
+ * The arrivals of calendar `year` for run seed `seed`, in day order then j, leaving out those
+ * dated on or before `asOf`. A function of (seed, year, own, asOf) only.
+ */
+export function ownArrivals(seed: number, year: number, own: AffordableModel['own'], asOf: Day): OwnArrival[];</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li><input type="checkbox" id="t1-s1"> <strong>Write the failing tests</strong> in <code>own.spec.ts</code>, <code>describe('ownArrivals')</code>, with <code>own = { perYear: 1.5, homes: [40, 90, 150], provenance }</code> (any provenance literal) and <code>asOf</code> from <code>money/test/hand.ts</code>:
+        <ul>
+          <li><code>'is the same for the same seed and year, and differs across years'</code>: two calls equal (<code>toEqual</code>); some year among 2030 to 2039 differs from 2030's.</li>
+          <li><code>'counts the whole part plus one on the fraction'</code>: for seeds 1 to 4000 and year 2030, every count is 1 or 2; the mean is within 0.03 of 1.5. With <code>perYear: 2</code>, every count is exactly 2.</li>
+          <li><code>'falls on days of its year and draws each size about equally'</code>: over seeds 1 to 3000, each day is in <code>[dayOf(2030,1,1), dayOf(2030,12,31)]</code>; each homes value is one of <code>own.homes</code>, and each is drawn within 10% of a third of all arrivals; the arrivals are sorted by day then j.</li>
+          <li><code>'leaves out the dataset year’s arrivals on or before the dataset date'</code>: over seeds 1 to 500, for <code>year = yearOf(asOf)</code>, every day is <code>&gt; asOf</code>, and the arrivals with the same seed and <code>asOf = dayOf(year - 1, 12, 31)</code> filtered to <code>day &gt; asOf</code> are exactly the result (same j values kept, not renumbered).</li>
+          <li><code>'throws naming own.homes when a count is drawn from none'</code>: <code>homes: []</code>, <code>perYear: 1</code> throws matching <code>/own\.homes/</code>; <code>perYear: 0</code> returns <code>[]</code>.</li>
+        </ul>
+      </li>
+      <li><input type="checkbox" id="t1-s2"> <strong>Run</strong> <code>npx vitest run --project server src/lib/sim/world/money/own.spec.ts</code>. Expected: FAIL, <code>ownArrivals</code> not exported.</li>
+      <li><input type="checkbox" id="t1-s3"> <strong>Implement <code>ownArrivals</code></strong>: <code>stream = streamOf(seedHash(seed), OWN_ENTITY, year)</code>; <code>count = floor(perYear) + (drawOn(stream, P.OWN_COUNT, 0) &lt; perYear - floor(perYear) ? 1 : 0)</code>; for <code>j</code> in <code>0..count-1</code>, <code>day = dayOf(year,1,1) + floor(drawOn(stream, P.OWN_DAY, j) * daysInYear)</code> where <code>daysInYear = dayOf(year+1,1,1) - dayOf(year,1,1)</code>, <code>homes = own.homes[floor(drawOn(stream, P.OWN_HOMES, j) * own.homes.length)]</code>; drop <code>day &lt;= asOf</code>; sort by day then j. Doc comment states the tiers: the count and sizes are C1's <code>own</code> (its provenance), the even day within the year is the model's own (tier 4).</li>
+      <li><input type="checkbox" id="t1-s4"> <strong>Run</strong> the same command. Expected: PASS. Then <code>npx vitest run --project server src/lib/sim/world/money/stubs.spec.ts</code>: PASS (unchanged).</li>
+      <li><input type="checkbox" id="t1-s5"> <strong>Commit</strong>: <code>git add src/lib/sim/world/money/own.ts src/lib/sim/world/money/own.spec.ts &amp;&amp; git commit -m "feat(own-projects): a year's arrivals from the seed"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: startOwn places and starts the month's arrivals</h2>
+    <p>Delivers row E5</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/sim/world/money/own.ts</code> (<code>startOwn</code> over the stub)</li>
+      <li>Modify: <code>src/lib/sim/world/money/own.spec.ts</code></li>
+      <li>Create: <code>src/lib/sim/world/money/test/own.ts</code></li>
+      <li>Modify: <code>src/lib/sim/world/money/stubs.spec.ts</code> (remove the <code>['startOwn', …]</code> row only)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>ownArrivals</code>; <code>affordableUpTo</code> (<code>world/affordable.ts:218</code>); <code>rateOf(view, market, parking, lot, step)</code> and <code>oddsStepOf(frame)</code> (<code>world/rates.ts:105</code>, <code>:24</code>), called as <code>ordinaryStart</code> calls them: <code>rateOf(f.view, f.market, f.parking, lot, oddsStepOf(f))</code>; <code>P.OWN_LOT</code> (36); <code>BACKING_OWN</code>; <code>ctx.startAffordable</code>. Test helpers: <code>cityCtx</code>, <code>cityWorld</code>, <code>cityModel</code>, <code>withModel</code> (<code>money/test/city.ts</code>); <code>handFinance</code>, <code>frameWith</code>, <code>asOf</code>, <code>statics</code> (<code>money/test/hand.ts</code>). Read <code>holdSiteCall</code> (<code>money/city.ts:366</code>) for the lot loop over <code>ctx.statics.parcelId.length</code> and the cumulative-weight pick this mirrors.</li>
+      <li>Produces: <code>startOwn(ctx: StepCtx): void</code> (E5). In <code>money/test/own.ts</code>: <code>ownModel(own: Partial&lt;AffordableModel['own']&gt;): AffordableModel</code> (<code>cityModel</code> with <code>own</code> laid on), and whatever finder the tests need to pick a month holding an arrival for a seed (e.g. <code>monthWithArrival(seed, own): { month: number; arrivals: OwnArrival[] }</code> scanning the hand timeline's months with <code>ownArrivals</code>).</li>
+    </ul>
+    <ol>
+      <li><input type="checkbox" id="t2-s1"> <strong>Write the failing tests</strong>, <code>describe('startOwn')</code>, on <code>cityWorld</code>/<code>cityCtx</code> contexts with <code>ownModel</code>:
+        <ul>
+          <li><code>'starts each arrival of the month on its day with BACKING_OWN'</code>: <code>bought</code> has one entry per arrival of <code>ownArrivals</code> in <code>[firstDay, lastDay]</code>, in day then j order, each <code>day</code> the arrival's, <code>start.backing === BACKING_OWN</code>, <code>start.units &lt;= homes</code>, and <code>start</code> equal to <code>affordableUpTo(ctx, lot, homes)</code> taken before the call (with <code>view: ctx.frame.view</code>).</li>
+          <li><code>'draws a free lot that holds the homes and has a start rate above 0'</code>: for each bought lot, before the call it was free, <code>affordableUpTo(ctx, lot, Infinity)!.units &gt;= homes</code>, and its <code>rateOf</code> was &gt; 0.</li>
+          <li><code>'follows the weights'</code>: open exactly two lots (fill or occupy every other lot, e.g. by marking them live with <code>ensureLot</code>) whose rates differ, over 2000 seeds; the share each is drawn is within 0.04 of its rate over the two rates' sum. If no two hand lots have a 3 to 1 rate ratio, use the ratio they have; state it in the test name.</li>
+          <li><code>'never draws a lot of rate 0'</code>: with every open lot but one forced to rate 0 (a frame view or market making their rate 0), only that lot is ever drawn; with all at 0, nothing starts and nothing throws.</li>
+          <li><code>'drops an arrival with no open lot'</code>: homes larger than any lot's largest building (e.g. <code>homes: [1_000_000]</code>): <code>bought</code> empty, no throw, world unchanged (<code>structuredClone</code> before equals after).</li>
+          <li><code>'never puts two arrivals of a month on one lot'</code>: <code>perYear: 400</code> so months hold several arrivals; every bought lot in the month is distinct.</li>
+          <li><code>'is the same under any policy'</code>: the arrivals (day, j, homes) are a function of seed only (call <code>ownArrivals</code> with the same seed under two frames of different finance and view; the days and homes of <code>bought</code> in two contexts with different frames that both admit every arrival are the same).</li>
+          <li><code>'does nothing with no affordable model or no finance'</code>: <code>withModel(frame, null)</code>, and a frame with <code>finance</code> removed: <code>bought</code>, events and ledger empty, world unchanged.</li>
+          <li><code>'a cloned world starts the same projects'</code>: <code>structuredClone</code> the world before the call, run <code>startOwn</code> on a <code>cityCtx</code> over each; <code>bought</code> (lot, day, start without <code>view</code>) and the resulting <code>world.projects</code> are equal.</li>
+          <li><code>'starts nothing dated on or before the dataset date'</code>: in the dataset month (month 1 of the hand timeline), every bought day is <code>&gt; asOf</code>.</li>
+        </ul>
+      </li>
+      <li><input type="checkbox" id="t2-s2"> <strong>Run</strong> <code>npx vitest run --project server src/lib/sim/world/money/own.spec.ts</code>. Expected: the new tests FAIL with <code>not implemented: startOwn</code>.</li>
+      <li><input type="checkbox" id="t2-s3"> <strong>Implement <code>startOwn(ctx)</code></strong>: return unless <code>ctx.frame.finance</code> and <code>ctx.frame.calibration.affordable</code>. Arrivals: <code>ownArrivals(ctx.seed, y, model.own, ctx.statics.asOf)</code> for the distinct calendar years of <code>firstDay</code> and <code>lastDay</code>, kept where <code>firstDay &lt;= day &lt;= lastDay</code>, in day then j order. Per arrival: over <code>lot</code> in <code>0..ctx.statics.parcelId.length-1</code>, <code>b = affordableUpTo(ctx, lot, homes)</code>; open when <code>b !== null</code> and <code>affordableUpTo(ctx, lot, Infinity)!.units &gt;= homes</code> and the rate is finite and &gt; 0; pick with <code>u = drawOn(streamOf(seedHash(ctx.seed), OWN_ENTITY, year), P.OWN_LOT, j)</code> as the first lot whose running weight exceeds <code>u * total</code> (last lot on rounding); none open: skip. Start with <code>ctx.startAffordable(lot, day, { backing: BACKING_OWN, view: ctx.frame.view, f: b.f, units: b.units, stories: b.stories })</code>. The lot list is recomputed per arrival, so a lot started by an earlier arrival is no longer free. Doc comment: the weight by market start odds is tier 2, an inference (two of the four on record began as market-rate designs), listed in the docs as a limit; the rest is tier 4, the model's own.</li>
+      <li><input type="checkbox" id="t2-s4"> <strong>Remove</strong> the <code>['startOwn', () =&gt; startOwn(x)]</code> row from the <code>it.each</code> table in <code>stubs.spec.ts</code>; nothing else there.</li>
+      <li><input type="checkbox" id="t2-s5"> <strong>Run</strong> <code>npx vitest run --project server src/lib/sim/world/money/</code>, then <code>npx eslint src/lib/sim/world/money/own.ts src/lib/sim/world/money/own.spec.ts src/lib/sim/world/money/test/own.ts src/lib/sim/world/money/stubs.spec.ts</code> and <code>npx prettier --check</code> on the same files. Expected: all PASS, no warnings, no stderr from the tests.</li>
+      <li><input type="checkbox" id="t2-s6"> <strong>Commit</strong>: <code>git add src/lib/sim/world/money/own.ts src/lib/sim/world/money/own.spec.ts src/lib/sim/world/money/test/own.ts src/lib/sim/world/money/stubs.spec.ts &amp;&amp; git commit -m "feat(own-projects): startOwn places and starts the month's arrivals"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-coverage">
+    <h2>Spec coverage</h2>
+    <table>
+      <thead><tr><th scope="col">Spec test or rule</th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Arrivals the same under any policy and any round setting</th><td>1 (pure in seed) and 2</td></tr>
+        <tr><th scope="row">Mean count a year is own.perYear; sizes about equal</th><td>1</td></tr>
+        <tr><th scope="row">No arrival on or before the dataset date</th><td>1 and 2</td></tr>
+        <tr><th scope="row">Lot free, holds the homes, rate above 0; BACKING_OWN, at most the homes</th><td>2</td></tr>
+        <tr><th scope="row">Weighted draw follows the weights</th><td>2</td></tr>
+        <tr><th scope="row">No open lot: nothing, no throw</th><td>2</td></tr>
+        <tr><th scope="row">Two arrivals in a month never share a lot</th><td>2</td></tr>
+        <tr><th scope="row">A cloned world starts the same projects</th><td>2</td></tr>
+        <tr><th scope="row">No affordable model / no finance</th><td>2</td></tr>
+      </tbody>
+    </table>
+  </section>
+</article>

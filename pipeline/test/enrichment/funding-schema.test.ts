@@ -150,6 +150,8 @@ describe('funding.json', () => {
       ['ends', '2043-06-30'],
       ['none', null],
       ['ends', '2029-07-01'],
+      ['ends', '2031-07-01'],
+      ['none', null],
       ['none', null]
     ]);
     expect([
@@ -163,7 +165,7 @@ describe('funding.json', () => {
       live.city.sources.map((s) => [s.id, s.kind])
     );
     expect(fx.state.id).toBe(live.state.id);
-    expect(fx.state.streams.map((s) => s.id)).toEqual(STREAM_IDS.slice(0, 2));
+    expect(fx.state.streams.map((s) => s.id)).toEqual(STREAM_IDS);
     expect(fx.federal.id).toBe(live.federal.id);
     expect({ ...fx.perHome, cite: null }).toEqual({ ...live.perHome, cite: null });
     const citeLabels: string[] = [];

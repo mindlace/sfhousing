@@ -159,9 +159,9 @@
           {@render item(C.spent, formatDollars(totals.cost.spent))}
           {@render item(
             C.perHome,
-            totals.cost.perAddedHome === null
-              ? C.noneAdded
-              : formatDollars(totals.cost.perAddedHome)
+            totals.cost.perFundedHome === null
+              ? C.noneFinished
+              : formatDollars(totals.cost.perFundedHome)
           )}
         {/if}
       </dl>

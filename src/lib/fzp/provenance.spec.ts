@@ -776,8 +776,8 @@ describe('Public money (funding-ui 4.12)', () => {
     for (const p of live.baselineFunding!.provenance) {
       expect(s.entries.some((e) => e.prov === p)).toBe(true);
     }
-    expect(s.entries.some((e) => e.prov === live.affordableRoutes!.provenance)).toBe(true);
-    expect(text).toContain('How fully funded affordable projects are approved');
+    expect(live.affordableRoutes).toBeUndefined();
+    expect(text).not.toContain('How fully funded affordable projects are approved');
     expect(text.some((l) => l.startsWith('What private buildings are short'))).toBe(true);
     expect(text.some((l) => l.startsWith('Loan and guarantee terms'))).toBe(true);
   });
@@ -805,7 +805,7 @@ describe('Public money (funding-ui 4.12)', () => {
     expect(s.entries.length).toBeGreaterThan(10);
     for (const e of s.entries) expect(e.research, e.id).toBe(e.prov.tier >= 3);
     expect(entryOf('src-money-pipeline', [s]).research).toBe(true);
-    expect(entryOf('src-money-displacement', [s]).research).toBe(true);
+    expect(s.entries.some((e) => e.id === 'src-money-displacement')).toBe(false);
     expect(s.entries.some((e) => e.prov.tier < 3 && !e.research)).toBe(true);
     expect(new Set(s.entries.map((e) => e.id)).size).toBe(s.entries.length);
   });

@@ -19,9 +19,10 @@ export interface FundingLoadReport {
     id: string;
     label: string;
     pool: string;
-    /** 'pool': names a baseline pool the data lacks. 'term': needs a market term that is
-     *  neither sourced nor typed (F8). */
-    reason: 'pool' | 'term';
+    /** 'market': funds market homes (`reach: 'market'`), which public money does not. 'pool':
+     *  names a baseline pool the data lacks. 'term': needs a market term that is neither sourced
+     *  nor typed (F8). */
+    reason: 'pool' | 'term' | 'market';
     /** The first missing term, for reason 'term'; null otherwise. */
     term: TermKey | null;
   }[];
@@ -49,10 +50,12 @@ export function reconcileFunding(
 
   const droppedProgrammes: FundingLoadReport['droppedProgrammes'] = [];
   const programmes = f.programmes.filter((p) => {
-    const drop = (reason: 'pool' | 'term', term: TermKey | null) => {
+    const drop = (reason: 'pool' | 'term' | 'market', term: TermKey | null) => {
       droppedProgrammes.push({ id: p.id, label: p.label, pool: p.pool, reason, term });
       return false;
     };
+    // Public money funds affordable homes only (money-frame P1), on any calibration.
+    if (p.reach === 'market') return drop('market', null);
     if (!p.pool.startsWith('u-') && !baseline.has(p.pool)) return drop('pool', null);
     const missing = missingTerms(p.instrument, terms);
     return missing.length > 0 ? drop('term', missing[0]) : true;

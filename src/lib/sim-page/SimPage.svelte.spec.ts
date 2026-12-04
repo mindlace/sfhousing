@@ -1251,8 +1251,8 @@ describe('SimPage tools', () => {
 
     // A pool draft hides them too.
     await page.getByRole('button', { name: PLUS_NAME['Public money'] }).click();
-    await page.getByRole('button', { name: 'Your own pool' }).click();
-    await expect.element(inspectorTitle()).toHaveTextContent('Your own pool');
+    await page.getByRole('button', { name: 'Your own source' }).click();
+    await expect.element(inspectorTitle()).toHaveTextContent('Your own source');
     await expect.element(stop()).toBeVisible();
     await stop().click();
     await expect.poll(() => stub.props.tapCards).toBe(true);
@@ -1274,8 +1274,8 @@ describe('SimPage tools', () => {
     await opened();
     const add = page.getByRole('button', { name: PLUS_NAME['Public money'] });
     await add.click();
-    await page.getByRole('button', { name: 'Your own pool' }).click();
-    await expect.element(inspectorTitle()).toHaveTextContent('Your own pool');
+    await page.getByRole('button', { name: 'Your own source' }).click();
+    await expect.element(inspectorTitle()).toHaveTextContent('Your own source');
     await inspector().getByRole('button', { name: 'Close editor' }).click();
     await expect.element(inspector()).not.toBeInTheDocument();
     await expect.poll(() => document.activeElement).toBe(add.element());
@@ -1799,8 +1799,8 @@ describe('SimPage autosave and publish', () => {
     it('from md the header score discards an open pool draft and says so', async () => {
       await opened();
       await page.getByRole('button', { name: PLUS_NAME['Public money'] }).click();
-      await page.getByRole('button', { name: 'Your own pool' }).click();
-      await expect.element(inspectorTitle()).toHaveTextContent('Your own pool');
+      await page.getByRole('button', { name: 'Your own source' }).click();
+      await expect.element(inspectorTitle()).toHaveTextContent('Your own source');
       await scoreBar().click();
       await expect.poll(() => inspector().elements().length).toBe(0);
       await expect.element(page.getByText(DRAFT_DISCARDED)).toBeInTheDocument();

@@ -21,6 +21,7 @@ import { MONTH_DAYS, type Day } from '$lib/timelapse/time';
 import type { Calibration, FeatureId } from '$lib/timelapse/types';
 import { isoOf } from '../dates';
 import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance';
+import { withoutMarket } from '$lib/sim/levers/finance';
 import {
   FUNDING_WITHOUT_MARKET_WARNING,
   marketLevel,
@@ -79,6 +80,10 @@ export function buildSimInput(
     : [];
   const bf = calibration.baselineFunding;
   const m = calibration.market;
+  const rounds = calibration.rounds;
+  // Under rounds (money-frame E6) the baseline's market programmes are not in the input, nor a
+  // pool they leave with no programme.
+  const money = bf && rounds ? withoutMarket(bf.pools, bf.programmes) : bf;
   return {
     parcels,
     options,
@@ -87,15 +92,17 @@ export function buildSimInput(
     asOf: projects.asOf,
     districtMaxStories: projects.districtMaxStories?.stories ?? null,
     ...(market.length > 0 ? { market } : {}),
-    ...(m && bf
+    ...(m && bf && money
       ? {
           finance: {
-            pools: structuredClone(bf.pools),
-            programmes: structuredClone(bf.programmes),
+            // A pool's `lapse` and `holdYears` stay in the calibration: no engine reads them.
+            pools: money.pools.map(({ lapse: _lapse, holdYears: _holdYears, ...p }) =>
+              structuredClone(p)
+            ),
+            programmes: structuredClone(money.programmes),
             off: [],
-            slope: m.slope.perCostShare,
             terms: resolveTerms(MARKET_TERMS),
-            ...(bf.roster !== undefined ? { rosterHomes: bf.roster.homes } : {})
+            ...(rounds !== undefined ? { rounds, roundSetting: rounds.settings.default } : {})
           }
         }
       : {})

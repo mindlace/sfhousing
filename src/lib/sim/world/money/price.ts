@@ -7,7 +7,8 @@ import {
   type BundleItem,
   type Prototype
 } from '$lib/sim/finance';
-import { priceStepOf, sizedPrototype } from '../funding/line-price';
+import type { AffordableBuilding } from '../affordable';
+import { priceStepOf, sizedPrototype } from '../sized-price';
 import type { FinanceFrame } from '../policy/frame';
 import { NO_BTYPE, type StepCtx, type World } from '../types';
 import { moneyOf, type Part } from './pools';
@@ -83,24 +84,27 @@ function binnedPrototype(
   return ratio === 1 ? proto : { ...proto, costMultiple: ratio };
 }
 
-/** Prices `row` this month over the frame programmes `set`. */
-export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice {
-  const { world, frame } = ctx;
+/** The month's finance frame, choice context and cost step; throws when the frame has no money. */
+function monthOf(ctx: StepCtx, who: string) {
+  const frame = ctx.frame;
   const finance = frame.finance;
-  if (!finance) throw new Error('priceRow: the frame has no finance');
-  const p = world.projects;
-  const { homes, stories } = latestOf(world, row);
+  if (!finance) throw new Error(`${who}: the frame has no finance`);
   const choice = frame.view.pre.choice;
-  const cstep = frame.choiceStep ?? frame.view.pre.choiceStep;
-  const btype = p.btype[row];
-  const proto =
-    btype !== NO_BTYPE
-      ? sizedPrototype(choice, btype, stories, homes, cstep)
-      : binnedPrototype(choice, stories, homes, cstep);
+  return { finance, choice, cstep: frame.choiceStep ?? frame.view.pre.choiceStep };
+}
+
+/** `homes` homes of prototype `proto` priced over the frame programmes `set`. */
+function priceAs(
+  finance: FinanceFrame,
+  proto: Prototype,
+  homes: number,
+  set: readonly number[],
+  who: string
+): RowPrice {
   const items: BundleItem[] = set.map((g) => {
     const prog = finance.programmes[g];
     const pool = finance.pools.find((q) => q.id === prog.pool);
-    if (!pool) throw new Error(`priceRow: programme ${prog.id} names no pool of the frame`);
+    if (!pool) throw new Error(`${who}: programme ${prog.id} names no pool of the frame`);
     return { instrument: prog.instrument, poolKind: pool.kind };
   });
   const b = fundBundle(items, 'affordable', proto, finance.terms);
@@ -112,4 +116,50 @@ export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): Row
     guaranteed: projectDollars(b.items[i].guaranteed, homes)
   }));
   return { parts, covered: b.certain };
+}
+
+/**
+ * An option of type code `btype` at `stories` and `homes`, priced this month over `set`: the one
+ * path of a row with an option (`priceRow`) and of a building with no row yet (`priceBuilding`).
+ */
+function priceOption(
+  ctx: StepCtx,
+  btype: number,
+  stories: number,
+  homes: number,
+  set: readonly number[],
+  who: string
+): RowPrice {
+  const { finance, choice, cstep } = monthOf(ctx, who);
+  return priceAs(finance, sizedPrototype(choice, btype, stories, homes, cstep), homes, set, who);
+}
+
+/** Prices `row` this month over the frame programmes `set`. */
+export function priceRow(ctx: StepCtx, row: number, set: readonly number[]): RowPrice {
+  const who = 'priceRow';
+  const { homes, stories } = latestOf(ctx.world, row);
+  const btype = ctx.world.projects.btype[row];
+  if (btype !== NO_BTYPE) return priceOption(ctx, btype, stories, homes, set, who);
+  const { finance, choice, cstep } = monthOf(ctx, who);
+  return priceAs(finance, binnedPrototype(choice, stories, homes, cstep), homes, set, who);
+}
+
+/** Prices `building` on `lot` this month over `set`, as `priceRow` prices a row started with it. */
+export function priceBuilding(
+  ctx: StepCtx,
+  lot: number,
+  building: AffordableBuilding,
+  set: readonly number[]
+): RowPrice {
+  const who = 'priceBuilding';
+  // `startAffordable` gives the row the type of the lot's option `f` in its view's option table
+  // (the month's view, the one `affordableBuilding` and `affordableUpTo` choose from), and the
+  // building's homes and stories as its start's.
+  const t = ctx.frame.view.pre.choice.t;
+  const from = t.offset[lot];
+  const f = building.f;
+  if (!(Number.isInteger(f) && f >= 0 && from + f < t.offset[lot + 1])) {
+    throw new RangeError(`${who}: lot ${lot} has no option ${f}`);
+  }
+  return priceOption(ctx, t.type[from + f], building.stories, building.units, set, who);
 }

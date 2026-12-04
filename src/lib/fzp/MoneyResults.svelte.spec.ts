@@ -8,7 +8,9 @@ import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance';
 import type { TimelineScore } from '$lib/sim/protocol';
 import type { MoneyView } from '$lib/sim/world/score/types';
 import type { Day } from '$lib/timelapse/time';
+import type { RoundsModel } from '$lib/timelapse/types';
 import { dayFromUtc } from './time';
+import { expectNoMoneyJargon } from '$lib/timeline/test/jargon';
 import MoneyResults from './MoneyResults.svelte';
 
 const CITY = 'City: general-obligation bonds and other debt';
@@ -29,21 +31,19 @@ const money: MoneyView = {
       repaid: zeros(),
       lost: zeros(),
       lostCredit: zeros(),
-      lapsed: zeros()
+      round: false,
+      applications: zeros(),
+      awards: zeros()
     }
   ],
   fundedHomes: zeros(),
-  displacedHomes: zeros(),
   publicSpent: zeros(),
+  waiting: zeros(),
+  pipeline: zeros(),
   owed: [],
   limits: [],
-  displacedHomesCompleted: zeros(),
-  perAddedHome: { all: null, city: null },
-  displacedShare: null,
-  perAddedHomeByMonth: { all: nulls(), city: nulls() },
-  displacedShareByMonth: nulls(),
-  closed: { go: dayFromUtc(2030, 4, 1) },
-  shut: { go: Array.from({ length: MONTHS }, () => false) }
+  perFundedHome: { all: null, city: null },
+  perFundedHomeByMonth: { all: nulls(), city: nulls() }
 };
 
 const score = { money } as unknown as TimelineScore;
@@ -69,68 +69,145 @@ afterEach(async () => {
   await scheme('light');
 });
 
-describe('MoneyResults, lapsed', () => {
-  const lapsedMoney = {
+describe('MoneyResults, per funded home', () => {
+  const funded = {
+    ...money,
+    fundedHomes: Array.from({ length: MONTHS }, (_, k) => (k >= 5 ? 3 : 0))
+  } as MoneyView;
+  const fundedProps = (i: number) => ({
+    ...props(dayFromUtc(2030, 3, 1), i),
+    score: { money: funded } as unknown as TimelineScore
+  });
+
+  it('reads the funded line, with no lapsed, ran-out or displaced block', async () => {
+    render(MoneyResults, { props: fundedProps(5) });
+    await page.getByRole('button', { name: /Money details/ }).click();
+    await expect
+      .element(page.getByTestId('fzp-money-funded'))
+      .toHaveTextContent('Funded homes finished: 3.');
+    for (const id of ['fzp-money-lapsed', 'fzp-money-closed', 'fzp-money-displaced']) {
+      expect(page.getByTestId(id).elements(), id).toHaveLength(0);
+    }
+  });
+
+  it('axe: clean with Money details open, in light', async () => {
+    // Other files' tests share the emulated colour scheme: light, as the page's own background is
+    // not here.
+    await scheme('light');
+    render(MoneyResults, { props: fundedProps(5) });
+    await page.getByRole('button', { name: /Money details/ }).click();
+    await expect.element(page.getByTestId('fzp-money-funded')).toBeVisible();
+    const r = await axe.run(page.getByTestId('fzp-money').element(), {
+      runOnly: {
+        type: 'tag',
+        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
+      }
+    });
+    expect(r.violations).toEqual([]);
+  });
+});
+
+describe('MoneyResults, rounds, waiting and the note', () => {
+  const at = (k: number, v: number) => (k >= 4 ? v : 0);
+  const roundMoney = {
     ...money,
     pools: [
       {
         ...money.pools[0],
-        lapsed: Array.from({ length: MONTHS }, (_, k) => (k === 5 ? 3_000_000 : 0))
-      }
-    ]
+        id: 'federal',
+        label: 'Federal credits',
+        kind: 'federal',
+        round: true,
+        applications: Array.from({ length: MONTHS }, (_, k) => (k === 2 ? 3 : k === 6 ? 2 : 0)),
+        awards: Array.from({ length: MONTHS }, (_, k) => (k === 3 ? 2 : k === 7 ? 1 : 0))
+      },
+      ...money.pools
+    ],
+    waiting: Array.from({ length: MONTHS }, (_, k) => at(k, 1240)),
+    pipeline: Array.from({ length: MONTHS }, (_, k) => at(k, 5310))
   } as MoneyView;
-  const lapsedProps = (i: number) => ({
-    ...props(dayFromUtc(2030, 1, 1), i),
-    score: { money: lapsedMoney } as unknown as TimelineScore
+  const rounds = {
+    programmes: [{ pool: 'federal', label: 'Federal tax credits' }]
+  } as unknown as RoundsModel;
+  const roundProps = (i: number) => ({
+    ...props(dayFromUtc(2030, 3, 1), i),
+    score: { money: roundMoney } as unknown as TimelineScore,
+    rounds
   });
-  it('reads Lapsed above 0 and is absent at 0', async () => {
-    render(MoneyResults, { props: lapsedProps(5) });
+
+  it('the round rows at two playhead months, with the rounds model as a prop', async () => {
+    const r = await render(MoneyResults, { props: roundProps(3) });
     await page.getByRole('button', { name: /Money details/ }).click();
-    await expect.element(page.getByTestId('fzp-money-lapsed')).toHaveTextContent(/^Lapsed: /);
-    const axeRun = await axe.run(page.getByTestId('fzp-money').element(), {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag22aa'] }
-    });
-    expect(axeRun.violations).toEqual([]);
-    page.getByTestId('fzp-money').element().remove();
-    render(MoneyResults, { props: lapsedProps(4) });
-    await expect.element(page.getByTestId('fzp-money-all')).toBeVisible();
-    expect(page.getByTestId('fzp-money-lapsed').elements()).toHaveLength(0);
+    await expect
+      .element(page.getByTestId('fzp-money-round'))
+      .toHaveTextContent('Federal tax credits: 3 applied · 2 awarded');
+    await r.rerender(roundProps(7));
+    await expect
+      .element(page.getByTestId('fzp-money-round'))
+      .toHaveTextContent('Federal tax credits: 5 applied · 3 awarded');
   });
-});
 
-describe('MoneyResults, ran-out lines', () => {
-  it('at March 2030 one ran-out line sits after the all-money line, before Money details', async () => {
-    render(MoneyResults, { props: props(dayFromUtc(2030, 3, 1)) });
-    const lines = page.getByTestId('fzp-money-closed');
-    await expect.element(lines).toHaveTextContent(`${CITY}: ran out Mar 2030`);
-    expect(lines.elements()).toHaveLength(1);
+  it('no round rows without the rounds model', async () => {
+    render(MoneyResults, { props: { ...roundProps(7), rounds: undefined } });
+    expect(page.getByTestId('fzp-money-round').elements()).toHaveLength(0);
+  });
+
+  it('the waiting row, then the City pipeline row', async () => {
+    render(MoneyResults, { props: roundProps(5) });
+    await page.getByRole('button', { name: /Money details/ }).click();
+    const w = page.getByTestId('fzp-money-waiting');
+    const p = page.getByTestId('fzp-money-pipeline');
+    await expect.element(w).toHaveTextContent('Waiting for an award: 1,240 homes');
+    await expect.element(p).toHaveTextContent('City pipeline: 5,310 homes');
+    expect(
+      w.element().compareDocumentPosition(p.element()) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('the note under the per-home rows reads "High early in the forecast; falls as projects finish."', async () => {
+    render(MoneyResults, { props: roundProps(5) });
+    const note = page.getByTestId('fzp-money-note');
+    await expect.element(note).toBeVisible();
+    await expect
+      .element(note)
+      .toHaveTextContent('High early in the forecast; falls as projects finish.');
     const all = page.getByTestId('fzp-money-all').element();
-    const button = page.getByRole('button', { name: /Money details/ }).element();
-    const line = lines.element();
-    expect(all.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(line.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(line.closest('[aria-live]')).toBeNull();
-    expect(line.className).toContain('tabular-nums');
+    expect(
+      all.compareDocumentPosition(note.element()) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
-  it('at February 2030 there is none', async () => {
-    render(MoneyResults, { props: props(dayFromUtc(2030, 2, 1)) });
-    await expect.element(page.getByTestId('fzp-money-all')).toBeVisible();
-    expect(page.getByTestId('fzp-money-closed').elements()).toHaveLength(0);
+  it('regression check: no Lapsed, closed or displaced line', async () => {
+    render(MoneyResults, { props: roundProps(5) });
+    await page.getByRole('button', { name: /Money details/ }).click();
+    for (const id of ['fzp-money-lapsed', 'fzp-money-closed', 'fzp-money-displaced']) {
+      expect(page.getByTestId(id).elements(), id).toHaveLength(0);
+    }
   });
 
-  it('axe: clean in light and dark', async () => {
-    render(MoneyResults, { props: props(dayFromUtc(2030, 3, 1)) });
-    await expect.element(page.getByTestId('fzp-money-closed')).toBeVisible();
-    for (const value of ['light', 'dark'] as const) {
-      await scheme(value);
-      const r = await axe.run(page.getByTestId('fzp-money').element(), {
-        runOnly: {
-          type: 'tag',
-          values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
-        }
-      });
-      expect(r.violations).toEqual([]);
+  it('no money jargon; passes axe in light and dark', async () => {
+    try {
+      for (const v of ['light', 'dark'] as const) {
+        await scheme(v);
+        // The page's own surface is not here: give the body the one the scheme has.
+        document.body.style.backgroundColor = v === 'dark' ? '#1c1d1f' : '';
+        document.body.style.color = v === 'dark' ? '#e8e4dc' : '';
+        const r = await render(MoneyResults, { props: roundProps(7) });
+        await page.getByRole('button', { name: /Money details/ }).click();
+        const el = page.getByTestId('fzp-money').element();
+        expectNoMoneyJargon(el);
+        const a = await axe.run(el, {
+          runOnly: {
+            type: 'tag',
+            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
+          }
+        });
+        expect(a.violations).toEqual([]);
+        await r.unmount();
+      }
+    } finally {
+      document.body.style.backgroundColor = '';
+      document.body.style.color = '';
     }
   });
 });
