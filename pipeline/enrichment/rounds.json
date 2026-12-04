@@ -1303,7 +1303,7 @@
       "sites": [
         {
           "name": "Balboa Park Upper Yard",
-          "record": null,
+          "record": "AFF:2010-005",
           "acquisitionDollars": 6150000
         }
       ],
@@ -1323,7 +1323,7 @@
       "sites": [
         {
           "name": "490 South Van Ness Avenue",
-          "record": null,
+          "record": "AFF:2015-017",
           "acquisitionDollars": null
         }
       ],
@@ -1371,7 +1371,7 @@
       "sites": [
         {
           "name": "1360 43rd Avenue",
-          "record": null,
+          "record": "AFF:2017-040",
           "acquisitionDollars": null
         }
       ],
@@ -1391,7 +1391,7 @@
       "sites": [
         {
           "name": "1064 Mission Street",
-          "record": null,
+          "record": "AFF:2017-039",
           "acquisitionDollars": null
         }
       ],
@@ -1411,7 +1411,7 @@
       "sites": [
         {
           "name": "180 Jones Street",
-          "record": null,
+          "record": "AFF:2017-046",
           "acquisitionDollars": null
         }
       ],
@@ -1431,7 +1431,7 @@
       "sites": [
         {
           "name": "600 7th Street",
-          "record": null,
+          "record": "AFF:2011-003",
           "acquisitionDollars": null
         }
       ],
@@ -1451,7 +1451,7 @@
       "sites": [
         {
           "name": "730 Stanyan Street",
-          "record": null,
+          "record": "AFF:2017-045",
           "acquisitionDollars": 15900000
         }
       ],
@@ -1471,7 +1471,7 @@
       "sites": [
         {
           "name": "Laguna Honda Hospital Senior Housing",
-          "record": null,
+          "record": "AFF:2019-014",
           "acquisitionDollars": null
         }
       ],
@@ -1491,12 +1491,12 @@
       "sites": [
         {
           "name": "4200 Geary Boulevard",
-          "record": null,
+          "record": "AFF:2020-028",
           "acquisitionDollars": 10500000
         },
         {
           "name": "2550 Irving Street",
-          "record": null,
+          "record": "AFF:2020-027",
           "acquisitionDollars": 9000000
         }
       ],
@@ -1530,22 +1530,22 @@
       "sites": [
         {
           "name": "772 Pacific Avenue",
-          "record": null,
+          "record": "AFF:2017-047",
           "acquisitionDollars": null
         },
         {
           "name": "967 Mission Street",
-          "record": null,
+          "record": "AFF:2015-066",
           "acquisitionDollars": null
         },
         {
           "name": "1939 Market Street",
-          "record": null,
+          "record": "AFF:2019-029",
           "acquisitionDollars": 12000000
         },
         {
           "name": "1515 South Van Ness Avenue",
-          "record": null,
+          "record": "AFF:2016-079",
           "acquisitionDollars": null
         },
         {
@@ -1560,7 +1560,7 @@
         },
         {
           "name": "160 Freelon Street",
-          "record": null,
+          "record": "AFF:2020-011",
           "acquisitionDollars": null
         },
         {
@@ -1610,7 +1610,7 @@
       "sites": [
         {
           "name": "1234 Great Highway",
-          "record": null,
+          "record": "AFF:2023-010",
           "acquisitionDollars": 23348500
         },
         {
@@ -1620,17 +1620,17 @@
         },
         {
           "name": "250 Laguna Honda Boulevard",
-          "record": null,
+          "record": "AFF:2023-008",
           "acquisitionDollars": 5500000
         },
         {
           "name": "3300 Mission Street",
-          "record": null,
+          "record": "AFF:2023-006",
           "acquisitionDollars": 3850000
         },
         {
           "name": "249 Pennsylvania Avenue",
-          "record": null,
+          "record": "AFF:2023-009",
           "acquisitionDollars": null
         }
       ],
@@ -1650,7 +1650,7 @@
       "sites": [
         {
           "name": "750 Golden Gate Avenue",
-          "record": null,
+          "record": "AFF:2023-025",
           "acquisitionDollars": null
         },
         {
@@ -1675,7 +1675,7 @@
       "sites": [
         {
           "name": "1979 Mission Street",
-          "record": null,
+          "record": "AFF:2020-017",
           "acquisitionDollars": null
         }
       ],
@@ -1709,7 +1709,7 @@
       "sites": [
         {
           "name": "850 Turk Street",
-          "record": null,
+          "record": "AFF:2023-033",
           "acquisitionDollars": null
         }
       ],

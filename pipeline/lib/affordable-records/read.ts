@@ -3,15 +3,21 @@
  * workbook extract and the three transcriptions from an enrichment directory (the one holding
  * multiphase.json). Also the spent amounts mergeAffordable takes beside the records.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { InFlightProject } from '../../../src/lib/timelapse/projects';
+import {
+  PART_PREFIX,
+  PROJECT_NONE,
+  parseAffordableLinks
+} from '../../enrichment/affordable-links-schema';
 import { parseMohcdReports, type MohcdReportEntry } from '../../enrichment/mohcd-reports-schema';
 import type { MultiphaseFile } from '../../enrichment/schema';
 import { BuildError } from '../build-error';
 import type { Day } from '../../../src/lib/timelapse/types';
 import type { Lock } from '../lock';
 import { readRows } from '../raw-rows';
+import { mohcdSourceId } from './build';
 import { PIPELINE_SOURCE, PORTFOLIO_SOURCE } from './city-lists';
 import { listDay } from './list-day';
 import type { AffordableRaw, AffordableRecord } from './types';
@@ -30,6 +36,22 @@ export function isFixtureEnrichment(multiphasePath: string): boolean {
   return resolve(dirname(multiphasePath)) === AFFORDABLE_ENRICHMENT.fixture;
 }
 
+/** The record ids a `project:none` link sets apart from the projects on their lot (R1). */
+export function linkedToNoneOf(links: unknown): Set<string> {
+  const file = parseAffordableLinks(links, 'affordable-links.json');
+  return new Set(file.links.filter((l) => l.b === PROJECT_NONE).map((l) => l.a));
+}
+
+/** By record id, the larger filing a `part:` link says the record is one building of (R1). */
+export function partOfLinks(links: unknown): Map<string, string> {
+  const file = parseAffordableLinks(links, 'affordable-links.json');
+  return new Map(
+    file.links
+      .filter((l) => l.b.startsWith(PART_PREFIX))
+      .map((l) => [l.a, l.b.slice(PART_PREFIX.length)])
+  );
+}
+
 /** The record ids the phases marked separate in multiphase.json cite (`separateRef.id`). */
 export function separateRecordsOf(f: MultiphaseFile): Set<string> {
   const ids = new Set<string>();
@@ -41,18 +63,19 @@ export function separateRecordsOf(f: MultiphaseFile): Set<string> {
   return ids;
 }
 
-/** A record's MOHCD source id, as the build writes it: '<report> p. <page>'. */
 const MOHCD_DATASET = 'mohcd-reports';
-const sourceId = (e: MohcdReportEntry): string => `${e.report} p. ${e.page}`;
 
-/** By record id, the drawn or disbursed column of its latest mohcd-reports.json entry. */
+/**
+ * By record id, the drawn or disbursed column of its latest own mohcd-reports.json entry: each
+ * source names its entry (`mohcdSourceId`), never only its page.
+ */
 export function spentByRecord(
   records: readonly AffordableRecord[],
   mohcdReports: unknown
 ): Map<string, number | null> {
   const file = parseMohcdReports(mohcdReports, 'mohcd-reports.json');
   const period = new Map(file.reports.map((r) => [r.id, r.period]));
-  const entries = new Map(file.entries.map((e) => [sourceId(e), e]));
+  const entries = new Map(file.entries.map((e) => [mohcdSourceId(e), e]));
   const out = new Map<string, number | null>();
   for (const r of records) {
     const mine = r.sources
@@ -120,6 +143,11 @@ export function readAffordableRaw(o: {
     mohcdReports: readJson(join(o.enrichmentDir, 'mohcd-reports.json')),
     staffReports: readJson(join(o.enrichmentDir, 'staff-reports.json')),
     links: readJson(join(o.enrichmentDir, 'affordable-links.json')),
+    // R1 (ruling closing-13): the rounds file beside the transcriptions; the builder reads the
+    // San Francisco rows of its bond and credit rounds and nothing else of it.
+    ...(existsSync(join(o.enrichmentDir, 'rounds.json'))
+      ? { stateRounds: readJson(join(o.enrichmentDir, 'rounds.json')) }
+      : {}),
     projects: o.projects
   };
 }

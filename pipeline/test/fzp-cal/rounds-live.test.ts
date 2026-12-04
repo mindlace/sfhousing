@@ -731,9 +731,11 @@ describe("the live file's City calls", () => {
     );
   });
 
-  it("leaves every site's record null for project-records, and cites each call's pages", () => {
+  it("names a site's record by an AFF: id (project-records fills them), and cites each call's pages", () => {
     const calls = live().cityCalls;
-    expect(calls.flatMap((c) => c.sites.filter((s) => s.record !== null))).toEqual([]);
+    for (const s of calls.flatMap((c) => c.sites)) {
+      if (s.record !== null) expect(s.record).toMatch(/^AFF:/);
+    }
     for (const c of calls) {
       expect(c.source.url).toMatch(/^https:\/\//);
       expect(c.source.label).toMatch(/PDF p\.\d+/);

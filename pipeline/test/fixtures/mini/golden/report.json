@@ -51,9 +51,7 @@
     "buildings.kept": 12,
     "buildings.outside_nb_dropped": 1,
     "buildings.underground_dropped": 1,
-    "calibration.affordable.fallback": 1,
-    "calibration.affordable.histories": 0,
-    "calibration.bytes": 141000,
+    "calibration.bytes": 159834,
     "calibration.choice.affordableLeftOut": 0,
     "calibration.choice.excludedOver": 0,
     "calibration.choice.mostHomes": 0,
@@ -320,6 +318,9 @@
     "projects.affordable.noLot": 7,
     "projects.affordable.notLoaded": 6,
     "projects.affordable.onPhase": 1,
+    "projects.affordable.part": 0,
+    "projects.affordable.partHomes": 0,
+    "projects.affordable.unscheduled": 0,
     "projects.asOf": 20736,
     "projects.byPathway.discretionary": 10,
     "projects.byPathway.permitOnly": 4,
@@ -331,7 +332,7 @@
     "projects.byStage.permitFiled": 4,
     "projects.byStage.permitIssued": 1,
     "projects.byStage.preApplication": 2,
-    "projects.bytes": 11191,
+    "projects.bytes": 11217,
     "projects.districtMaxStories": -1,
     "projects.districtMaxStories.n": 0,
     "projects.excludedAlterationUnits": 0,
@@ -797,7 +798,7 @@
       "ok": true
     },
     {
-      "detail": "17 projects, 11191 bytes",
+      "detail": "17 projects, 11217 bytes",
       "id": "V20",
       "ok": true
     },
@@ -822,7 +823,7 @@
       "ok": true
     },
     {
-      "detail": "parses, asOf matches projects.json (T4d asOf checked by the calibration step), 141000 B; baselineFunding 13 pools, 11 programmes; federal and City shares 815092 millionths, federal and largest state 630404; no programme for city-housing-stability-fund, city-redevelopment; affordableRoutes tier 4",
+      "detail": "parses, asOf matches projects.json (T4d asOf checked by the calibration step), 159834 B; baselineFunding 13 pools, 11 programmes; federal and City shares 815092 millionths, federal and largest state 630404; no programme for city-housing-stability-fund, city-redevelopment",
       "id": "V25",
       "ok": true
     },

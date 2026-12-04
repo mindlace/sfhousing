@@ -275,6 +275,17 @@ function enriched(
   return { phases, scale, merged: first.merged + second.merged };
 }
 
+/**
+ * D1: the homes on a site's 100% affordable blocks in its remaining phases that are not affordable,
+ * those blocks sharing a lot with market blocks (`affordableBlockHomes`): they load as a market
+ * phase's. The build report counts them by site.
+ */
+export function affordableBlockHomesOf(entry: MultiphaseEntry): number {
+  return entry.phases
+    .filter((ph) => ph.status === 'remaining')
+    .reduce((n, ph) => n + (ph.affordableBlockHomes ?? 0), 0);
+}
+
 /** The id prefix of an affordable record (D1) a `separate` phase may cite. */
 export const AFFORDABLE_RECORD_PREFIX = 'AFF:';
 

@@ -560,7 +560,18 @@ describe('fundingCheckLines on a real run', () => {
   it(
     'the fixture without K1 fields prints no record on every line',
     async () => {
-      const worlds = await openWorlds(FIXTURE);
+      // fixture-0's record carries K1's fields: a copy with today's fields only
+      const dir = mkdtempSync(join(tmpdir(), 'funding-checks-old-'));
+      temps.push(dir);
+      cpSync(FIXTURE, dir, { recursive: true });
+      const cal = join(dir, 'scenarios/fzp/calibration.json');
+      const json = JSON.parse(readFileSync(cal, 'utf8'));
+      const record = json.baselineFunding.check.record;
+      json.baselineFunding.check.record = Object.fromEntries(
+        Object.keys(OLD_RECORD).map((k) => [k, record[k]])
+      );
+      writeFileSync(cal, JSON.stringify(json));
+      const worlds = await openWorlds(dir);
       const lines = fundingCheckLines(worlds.run(DEFAULT_POLICY4, MAIN_RUN), worlds.cal);
       expect(lines.length).toBeGreaterThan(0);
       for (const l of lines) expect(l.noRecord, l.check).toBe(true);

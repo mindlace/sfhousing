@@ -10,7 +10,7 @@ import { monthFirstDay } from '$lib/sim/world/months';
 import type { Policy, SimPolicy4 } from './policy4';
 import { outlookRef } from './rows';
 import { ASOF_2026, outlookCalibration } from './test/outlooks';
-import { roundsCalibration } from './test/rounds';
+import { roundsCalibration, withoutRounds } from './test/rounds';
 import InspectorHost from './test/InspectorHost.svelte';
 
 // The money track as it is, counted (when the page builds a round schedule's frames).
@@ -41,7 +41,7 @@ describe('the round setting in the Inspector', () => {
   });
 
   it('hidden with no rounds model', async () => {
-    await open(fixtureCalibration());
+    await open(withoutRounds(fixtureCalibration()));
     await expect.element(page.getByRole('combobox', { name: 'Outlook' })).toBeVisible();
     expect(group().elements()).toHaveLength(0);
   });

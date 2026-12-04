@@ -10,10 +10,10 @@ import {
   roundsInPlay
 } from './round-setting-view';
 import { ASOF_2026, outlookCalibration } from './test/outlooks';
-import { roundsCalibration } from './test/rounds';
+import { roundsCalibration, withoutRounds } from './test/rounds';
 
 const cal = outlookCalibration({ ...roundsCalibration(), asOf: ASOF_2026 });
-const plain = outlookCalibration({ ...fixtureCalibration(), asOf: ASOF_2026 });
+const plain = outlookCalibration({ ...withoutRounds(fixtureCalibration()), asOf: ASOF_2026 });
 const outlook = outlookViewOf(cal, cal.asOf, { kind: 'named', outlook: 'controller-low' }, false);
 
 describe('roundSettingViewOf', () => {

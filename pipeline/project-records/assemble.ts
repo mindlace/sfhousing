@@ -685,6 +685,22 @@ export interface AffordableMergeCtx {
    * projects' parcels out of the masters' parcels.
    */
   masterParcels?: ReadonlyMap<ParcelId, string>;
+  /**
+   * By parcel, the master with no schedule whose land it is. A record standing there that no permit
+   * project is the building of loads as its own `AFF:` project, counted `unscheduled`; derive nets
+   * the master by its homes and fails where it lowers none (D1, ruling project-records-19).
+   */
+  unscheduled?: ReadonlyMap<ParcelId, string>;
+  /**
+   * The record ids a link names to none of the projects on their lot (`project:none`, R1): each
+   * loads as its own `AFF:` project, joining no project that holds its lot.
+   */
+  linkedToNone?: ReadonlySet<string>;
+  /**
+   * By record id, the larger filing a `part:` link says the record is one building of (R1): the
+   * record loads as its own `AFF:` project and the filing's homes fall by its homes.
+   */
+  partOf?: ReadonlyMap<string, string>;
 }
 
 /** Thrown when an affordable record cannot be placed in the projects file; names the record. */
@@ -697,8 +713,14 @@ export class AffordableMergeError extends Error {
 
 /**
  * D1: writes the affordable records into the projects file. A record that does not load
- * (`loadsIntoDataset`) is counted `notLoaded`. A loading record whose lots resolve to a remaining
- * phase's parcel fails, naming both. One with `inFlightId` adds `affordable` to that project (never
+ * (`loadsIntoDataset`) is counted `notLoaded`. One a `part:` link names one building of a larger
+ * filing (`ctx.partOf`) loads as its own `AFF:` project; the filing, which must hold its lot and have
+ * more homes, keeps the homes left and gains no `affordable` (counted `part`, `partHomes`). One with
+ * no `inFlightId` on the land of a master with no schedule (`ctx.unscheduled`) that no permit
+ * project is the building of loads as its own `AFF:` project, counted `unscheduled` and warned with
+ * its homes; derive nets the master by them. A loading record with no `inFlightId` whose lots resolve
+ * to a remaining phase's parcel fails, naming both; one with `inFlightId` fails where the project it
+ * names stands on a remaining phase. One with `inFlightId` adds `affordable` to that project (never
  * a master). Otherwise its resolved parcels decide: held by a project that is not a master, it
  * joins it (the lowest id, warned when several); on a master but no remaining phase, a new `AFF:`
  * project counted `onPhase` when a phase marked separate in `multiphase.json` cites it
@@ -732,7 +754,13 @@ export function mergeAffordable(
 export function newAffordableProjects(
   projects: readonly { id: string; multiPhase: boolean; parcelIds: readonly ParcelId[] }[],
   records: readonly AffordableRecord[],
-  resolve: (blklots: string[]) => ParcelId[]
+  resolve: (blklots: string[]) => ParcelId[],
+  opts: {
+    /** As `AffordableMergeCtx.linkedToNone`: a new project whatever holds its lot. */
+    linkedToNone?: ReadonlySet<string>;
+    /** As `AffordableMergeCtx.partOf`: its homes come out of its filing, never a master's. */
+    partOf?: ReadonlyMap<string, string>;
+  } = {}
 ): { id: string; units: number; parcelIds: ParcelId[] }[] {
   const held = new Set<ParcelId>();
   for (const p of projects) if (!p.multiPhase) for (const id of p.parcelIds) held.add(id);
@@ -740,8 +768,59 @@ export function newAffordableProjects(
   for (const r of [...records].sort((a, b) => cmp(a.id, b.id))) {
     if (!loadsIntoDataset(r) || r.inFlightId !== null) continue;
     const parcelIds = [...new Set(resolve([...r.lots].sort(cmp)))].sort(cmp);
-    if (parcelIds.length === 0 || parcelIds.some((id) => held.has(id))) continue;
+    if (opts.partOf?.has(r.id) === true) continue;
+    const apart = opts.linkedToNone?.has(r.id) === true;
+    if (parcelIds.length === 0 || (!apart && parcelIds.some((id) => held.has(id)))) continue;
     out.push({ id: r.id, units: r.homes, parcelIds });
+  }
+  return out;
+}
+
+/**
+ * D1 (ruling conductor-10): the build fails on a new `AFF:` project on the land of a master with no
+ * schedule that is not among the projects netting that master, naming both: its homes would be in
+ * the forecast twice. One on a master already at 0 is among them (the netting lists it), and does
+ * not fail.
+ */
+export function checkUnscheduledNetted(
+  made: readonly { id: string; parcelIds: readonly ParcelId[] }[],
+  unscheduled: ReadonlyMap<ParcelId, string>,
+  netting: readonly { id: string; by: readonly string[] }[]
+): void {
+  const byMaster = new Map(netting.map((n) => [n.id, new Set(n.by)]));
+  for (const p of made) {
+    const lot = p.parcelIds.find((id) => unscheduled.has(id));
+    if (lot === undefined) continue;
+    const master = unscheduled.get(lot)!;
+    if (byMaster.get(master)?.has(p.id) === true) continue;
+    throw new AffordableMergeError(
+      `${p.id} stands on lot ${lot} of ${master}, a master with no schedule, and is not among the projects netting it: its homes would be in the forecast twice`
+    );
+  }
+}
+
+/**
+ * D1 (ruling conductor-10): a record keeps all its homes and its master is lowered to 0 and no
+ * further. Walking each master's netting in its order, each project takes what is left; a record
+ * (`records`) with more homes than it took has the difference beyond Planning's count, given by
+ * master with the record. No failure.
+ */
+export function homesBeyondMaster(
+  netting: readonly { id: string; before: number; by: readonly string[] }[],
+  units: ReadonlyMap<string, number>,
+  records: ReadonlySet<string>
+): { master: string; record: string; homes: number; beyond: number }[] {
+  const out: { master: string; record: string; homes: number; beyond: number }[] = [];
+  for (const n of netting) {
+    let left = n.before;
+    for (const id of n.by) {
+      const homes = units.get(id) ?? 0;
+      const took = Math.min(homes, left);
+      left -= took;
+      if (records.has(id) && homes > took) {
+        out.push({ master: n.id, record: id, homes, beyond: homes - took });
+      }
+    }
   }
   return out;
 }
@@ -758,7 +837,10 @@ export function mergeAffordableProjects(
     'projects.affordable.new': 0,
     'projects.affordable.onPhase': 0,
     'projects.affordable.noLot': 0,
-    'projects.affordable.notLoaded': 0
+    'projects.affordable.notLoaded': 0,
+    'projects.affordable.part': 0,
+    'projects.affordable.partHomes': 0,
+    'projects.affordable.unscheduled': 0
   };
   const warnings: string[] = [];
   const projects = [...input];
@@ -790,17 +872,12 @@ export function mergeAffordableProjects(
       continue;
     }
     const parcelIds = [...new Set(ctx.resolve([...r.lots].sort(cmp)))].sort(cmp);
-    const onPhase = parcelIds.find((id) => phaseOf.has(id));
-    if (onPhase !== undefined) {
-      throw new AffordableMergeError(
-        `${r.id} shares lot ${onPhase} with a remaining phase of ${phaseOf.get(onPhase)}: ` +
-          'mark that phase separate in multiphase.json'
-      );
-    }
     const spentOf = spent.get(r.id) ?? null;
 
     let join: string | null;
     if (r.inFlightId !== null) {
+      // D1: a record the links join to its permit project loads as that project. Its homes are
+      // counted there, so the shared-lot check reads the project's parcels, not the record's lot.
       const i = index.get(r.inFlightId);
       if (i === undefined) {
         throw new AffordableMergeError(`${r.id} names ${r.inFlightId}, which is not in flight`);
@@ -808,13 +885,95 @@ export function mergeAffordableProjects(
       if (projects[i].multiPhase) {
         throw new AffordableMergeError(`${r.id} names ${r.inFlightId}, a master`);
       }
+      const onPhase = projects[i].parcelIds.find((id) => phaseOf.has(id));
+      if (onPhase !== undefined) {
+        throw new AffordableMergeError(
+          `${r.id} joins ${r.inFlightId}, whose lot ${onPhase} is a remaining phase's of ${phaseOf.get(onPhase)}`
+        );
+      }
       join = r.inFlightId;
     } else {
-      const held = [...new Set(parcelIds.flatMap((id) => holders.get(id) ?? []))].sort(cmp);
+      // R1: a record a link names to none of the projects on its lot joins none of them. Its
+      // resolved lots must be held by one: a link to none on a lot no project holds is refused.
+      const apart = ctx.linkedToNone?.has(r.id) === true;
+      if (apart && !parcelIds.some((id) => holders.has(id))) {
+        throw new AffordableMergeError(
+          `${r.id}: a link names it none of the projects on its lot, and no project holds its lot ${parcelIds.join(', ') || '(none resolves)'}`
+        );
+      }
+      // R1: one building of a larger filing: the filing must hold its lot and have more homes;
+      // the record loads apart and the filing keeps the homes left, with no affordable.
+      const filingId = ctx.partOf?.get(r.id);
+      if (filingId !== undefined) {
+        const i = index.get(filingId);
+        if (i === undefined || projects[i].multiPhase) {
+          throw new AffordableMergeError(
+            `${r.id} is part of ${filingId}, which is not a project in flight that is not a master`
+          );
+        }
+        const filing = projects[i];
+        if (!parcelIds.some((id) => filing.parcelIds.includes(id))) {
+          throw new AffordableMergeError(
+            `${r.id} is part of ${filingId}, which does not hold its lot ${parcelIds.join(', ') || '(none resolves)'}`
+          );
+        }
+        if (r.homes >= filing.units) {
+          throw new AffordableMergeError(
+            `${r.id} is part of ${filingId}, whose ${filing.units} homes are not more than its ${r.homes}`
+          );
+        }
+        const units = filing.units - r.homes;
+        projects[i] = {
+          ...filing,
+          units,
+          ...(filing.affordableHomes != null && filing.affordableHomes > units
+            ? { affordableHomes: units }
+            : {})
+        };
+        counts['projects.affordable.part']++;
+        counts['projects.affordable.partHomes'] += r.homes;
+        warnings.push(
+          `${r.id} is one building of ${filingId}: loaded as its own project (${r.homes} homes); the filing keeps ${units}`
+        );
+      }
+      // D1: on the land of a master with no schedule, where no permit project is its building:
+      // held by none, or held by projects a link says it is none of. It loads as its own project
+      // and nets the master (derive checks it lowers one).
+      const unscheduled =
+        filingId === undefined && (apart || !parcelIds.some((id) => holders.has(id)))
+          ? parcelIds.find((id) => ctx.unscheduled?.has(id))
+          : undefined;
+      if (unscheduled !== undefined) {
+        counts['projects.affordable.unscheduled']++;
+        warnings.push(
+          `${r.id} stands on lot ${unscheduled} of ${ctx.unscheduled!.get(unscheduled)}, a master with no schedule, and no permit project is its building: loaded as its own project (${r.homes} homes)`
+        );
+      }
+      const onPhase = parcelIds.find((id) => phaseOf.has(id));
+      if (onPhase !== undefined) {
+        throw new AffordableMergeError(
+          `${r.id} shares lot ${onPhase} with a remaining phase of ${phaseOf.get(onPhase)}: ` +
+            'mark that phase separate in multiphase.json'
+        );
+      }
+      const held =
+        apart || filingId !== undefined || unscheduled !== undefined
+          ? []
+          : [...new Set(parcelIds.flatMap((id) => holders.get(id) ?? []))].sort(cmp);
+      // The builder decides a lot several projects hold (R1, ruling project-records-15); a lot that
+      // only joins after lineage reaches here, where the same rule holds: a link decides.
       if (held.length > 1) {
-        warnings.push(`${r.id}: its lots are held by ${held.join(' and ')}; joined ${held[0]}`);
+        throw new AffordableMergeError(
+          `${r.id}: its resolved lots are held by ${held.join(' and ')}; add a project: link to decide`
+        );
       }
       join = held[0] ?? null;
+      if (join !== null) {
+        // A join by resolved lots, with both homes, so that a wrong join shows (R1).
+        warnings.push(
+          `joined homes: ${r.id} ${r.homes}, ${join} ${projects[index.get(join)!].units} (joined by its resolved lots)`
+        );
+      }
     }
 
     if (join !== null) {
@@ -830,7 +989,12 @@ export function mergeAffordableProjects(
       warnings.push(`${r.id}: no lot resolves to a parcel; not loaded (${r.homes} homes)`);
       continue;
     }
-    const onMaster = parcelIds.find((id) => masterOf.has(id));
+    // A part: record's homes come out of its filing; a lot on unscheduled land nets its master. The
+    // record's other lots are still held to the separate-phase rule.
+    const onMaster =
+      ctx.partOf?.has(r.id) === true
+        ? undefined
+        : parcelIds.find((id) => masterOf.has(id) && ctx.unscheduled?.has(id) !== true);
     if (onMaster !== undefined) {
       if (!ctx.separateRecords.has(r.id)) {
         throw new AffordableMergeError(

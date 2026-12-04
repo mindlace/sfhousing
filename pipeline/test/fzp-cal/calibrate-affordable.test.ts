@@ -50,7 +50,18 @@ const EMPTY_REPORT: AffordableRecordsReport = {
   lostBeforeAward: [],
   phaseRecords: 0,
   workbookBefore2018: 0,
-  workbookNoConstruction: []
+  workbookNoConstruction: [],
+  mohcdLeftOut: {
+    rehabilitation: { entries: 0, projects: [] },
+    infrastructure: { entries: 0, projects: [] },
+    neitherList: { entries: 0, projects: [] }
+  },
+  joinedByName: [],
+  staffReportsLeftOut: [],
+  plannedApplications: [],
+  joinedHomes: [],
+  roundRowsUnjoined: [],
+  rowsSetAside: { rows: [], buildings: 0, homes: 0 }
 };
 
 /** The mini records with record 4's gap loan a final gap loan in the five years to AS_OF. */
@@ -120,6 +131,16 @@ describe('calibrate with the affordable records and the rounds file', () => {
     expect(c.rounds!.programmes.map((p) => p.pool)).toContain('federal-tax-credits');
   });
 
+  it('the assembled calibration parses, has affordable and rounds, and has no affordableRoutes', async () => {
+    const out = await calibrate(withAffordable, FIXTURE_CAL);
+    const c = parseCalibration(JSON.parse(out.json));
+    expect(c.affordable).toBeDefined();
+    expect(c.rounds).toBeDefined();
+    expect('affordableRoutes' in c).toBe(false);
+    expect(out.reportMd).not.toContain('affordableRoutes');
+    expect(out.warnings.some((w) => w.startsWith('affordableRoutes:'))).toBe(false);
+  });
+
   it('gives the records builder the dataset date, the earlier City list day and the fixture flag', async () => {
     vi.mocked(buildAffordableRecords).mockClear();
     await calibrate(withAffordable, FIXTURE_CAL);
@@ -157,5 +178,118 @@ describe('calibrate with the affordable records and the rounds file', () => {
       await calibrate(withAffordable, FIXTURE_CAL)
     ];
     expect(sameRuns(a, b)).toEqual([]);
+  });
+});
+
+/**
+ * Two rehabilitation records on one site, each with a construction start: the first with a City
+ * final gap loan in the five years to AS_OF and an awarded bond application of a round the
+ * fixture's rounds file lacks (2024, a year the file covers), the second an awarded bond
+ * application of a round the file holds, dated before its start. Both preConstruction calls.
+ */
+function rehabRecords(): AffordableRecord[] {
+  const base = miniAffordableRecords()[0];
+  const rehab = (n: number, patch: Partial<AffordableRecord>): AffordableRecord => ({
+    ...base,
+    id: `AFF:R-${n}`,
+    name: `Rehab ${n}`,
+    lots: [`R${n}/001`],
+    homes: 70 + n,
+    newConstruction: false,
+    site: 'Rehab site',
+    origin: 'call',
+    status: 'preConstruction',
+    ...patch
+  });
+  return [
+    rehab(1, {
+      days: {
+        acquired: AS_OF - 2000,
+        entitled: null,
+        permitIssued: AS_OF - 600,
+        constructionStart: AS_OF - 500,
+        placedInService: null
+      },
+      loans: [
+        { kind: 'finalGap', day: AS_OF - 300, dollars: 2_942_275 },
+        { kind: 'predevelopment', day: AS_OF - 900, dollars: 500_000 },
+        { kind: 'acquisition', day: AS_OF - 2000, dollars: 1_000_000 }
+      ],
+      applications: [
+        {
+          programme: 'federal-tax-credits',
+          round: 'federal-tax-credits-2024-r1',
+          outcome: 'awarded',
+          dollars: 20_000_000,
+          day: AS_OF - 700
+        }
+      ]
+    }),
+    rehab(2, {
+      days: {
+        acquired: AS_OF - 1500,
+        entitled: null,
+        permitIssued: AS_OF - 200,
+        constructionStart: AS_OF - 100,
+        placedInService: null
+      },
+      loans: [{ kind: 'finalGap', day: AS_OF - 250, dollars: 1_000_000 }],
+      applications: [
+        {
+          programme: 'federal-tax-credits',
+          round: 'federal-tax-credits-2023-r1',
+          outcome: 'awarded',
+          dollars: 20_000_000,
+          day: 19450
+        }
+      ]
+    })
+  ];
+}
+
+describe('calibrate sets aside every record not new construction', () => {
+  const rehabReport: AffordableRecordsReport = {
+    ...EMPTY_REPORT,
+    byOrigin: { call: 2, site: 0, own: 0, notStated: 0 }
+  };
+  let base: Awaited<ReturnType<typeof calibrate>>;
+  let withRehab: Awaited<ReturnType<typeof calibrate>>;
+
+  beforeAll(async () => {
+    const input = { ...withAffordable, datasetVersion: 'fixture-0' };
+    base = await calibrate(input, FIXTURE_CAL);
+    vi.mocked(buildAffordableRecords).mockImplementationOnce(() => ({
+      records: [...wiringRecords(), ...rehabRecords()],
+      report: rehabReport
+    }));
+    withRehab = await calibrate(input, FIXTURE_CAL);
+  });
+
+  it('throws nothing and changes no value of the model, the site draw or the funding record', () => {
+    expect(withRehab.calibration.affordable).toEqual(base.calibration.affordable);
+    expect(withRehab.calibration.baselineFunding!.check.record).toEqual(
+      base.calibration.baselineFunding!.check.record
+    );
+    expect(withRehab.affordableFit!.siteDrawLots).toEqual(base.affordableFit!.siteDrawLots);
+    expect(withRehab.affordableFit!.record).toEqual(base.affordableFit!.record);
+    expect(withRehab.json).toBe(base.json);
+  });
+
+  it('gives the fit and its report the new-construction records only', () => {
+    expect(withRehab.affordableFit!.records.map((r) => r.id)).toEqual(
+      base.affordableFit!.records.map((r) => r.id)
+    );
+    expect(withRehab.affordableFit!.records.every((r) => r.newConstruction)).toBe(true);
+  });
+
+  it('counts the records set aside, with their homes, in the fit’s section', () => {
+    expect(withRehab.affordableFit!.setAside).toEqual({ records: 2, homes: 143 });
+    expect(base.affordableFit!.setAside).toEqual({ records: 0, homes: 0 });
+    expect(withRehab.reportMd).toContain('- records set aside, not new construction: 2, 143 homes');
+  });
+
+  it("keeps the records' own section on every record, from the builder's report", () => {
+    expect(withRehab.affordableFit!.recordsReport).toBe(rehabReport);
+    expect(withRehab.reportMd).toContain('Records by origin: call 2,');
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fixtureCalibration } from '$lib/fzp/fixtures/calibration';
 import { dayOf } from '$lib/sim/world/dates';
 import { DEFAULT_POLICY4, type SimPolicy4 } from '$lib/timeline/policy4';
-import { roundsCalibration } from '$lib/timeline/test/rounds';
+import { roundsCalibration, withoutRounds } from '$lib/timeline/test/rounds';
 import type { Calibration, Inflow, Pool, Programme } from '$lib/timelapse/types';
 import { nextRound, pageFinance, roundSchedule, type RoundSchedule } from './round-view';
 
@@ -196,8 +196,9 @@ describe('roundSchedule and nextRound', () => {
   });
 
   it('null with no rounds model', () => {
-    expect(roundSchedule(DEFAULT_POLICY4, fixtureCalibration(), undefined)).toBeNull();
-    expect(pageFinance(fixtureCalibration(), undefined)).toBeNull();
+    const none = withoutRounds(fixtureCalibration());
+    expect(roundSchedule(DEFAULT_POLICY4, none, undefined)).toBeNull();
+    expect(pageFinance(none, undefined)).toBeNull();
     expect(pageFinance(cal, undefined)?.roundSetting).toBe('today-holds');
     expect(pageFinance(cal, 'crunch-2021')?.roundSetting).toBe('crunch-2021');
   });
