@@ -66,6 +66,28 @@ export function withModel(frame: PolicyFrame, model: AffordableModel | null): Po
   return { ...frame, calibration };
 }
 
+/**
+ * `fin` with `payer` set as E6 sets it, read from `fin.offered` and `fin.programmePool` (no money
+ * test: every pool of the hand frames holds money): for each pool that holds rounds of its own
+ * (`programmePool[p]` is `p`), `p` when a programme of `p` is on offer, else the first other pool
+ * in the frame's order whose `programmePool` is `p` with one on offer, else -1; -1 for every other
+ * pool. `over` sets single entries after. A test's stand-in for E6's builder, never the City's.
+ */
+export function withPayer(fin: FinanceFrame, over: Record<number, number> = {}): FinanceFrame {
+  const lead = fin.programmePool;
+  const n = fin.pools.length;
+  const onOffer = (q: number) =>
+    fin.programmes.some((prog, g) => fin.offered[g] === 1 && prog.pool === fin.pools[q].id);
+  const payer = new Int32Array(n).fill(-1);
+  for (let p = 0; p < n; p++) {
+    if (!lead || lead[p] !== p) continue;
+    if (onOffer(p)) payer[p] = p;
+    else for (let q = 0; q < n && payer[p] < 0; q++) if (lead[q] === p && onOffer(q)) payer[p] = q;
+  }
+  for (const [p, q] of Object.entries(over)) payer[Number(p)] = q;
+  return { ...fin, payer };
+}
+
 /** What a hand City context records: its world events, its ledger, and each startAffordable call. */
 export interface CityRecord {
   events: WorldEvent[];

@@ -33,6 +33,7 @@ import {
   cityRow,
   cityWorld,
   withModel,
+  withPayer,
   type CityRecord
 } from './test/city';
 import { ARRIVALS, DAY, STEPPED, asOf, frameWith, handFinance } from './test/hand';
@@ -531,10 +532,15 @@ describe('holdSiteCall', () => {
 
   /**
    * A frame edit setting `calibration.rounds` to miniRoundsModel() with `caps` laid on its
-   * programmes by pool id, and `offered` set to 0 for the frame programmes in `off`.
+   * programmes by pool id, `offered` set to 0 for the frame programmes in `off`, and `payer` as E6
+   * sets it on that offer (`withPayer`), then `payer` laid on it.
    */
   const withRounds =
-    (caps: Record<string, RoundProgramme['caps']>, off: number[] = []) =>
+    (
+      caps: Record<string, RoundProgramme['caps']>,
+      off: number[] = [],
+      payer: Record<number, number> = {}
+    ) =>
     (frame: PolicyFrame): PolicyFrame => {
       const rounds = miniRoundsModel();
       rounds.programmes = rounds.programmes.map((prog) =>
@@ -546,7 +552,7 @@ describe('holdSiteCall', () => {
       return {
         ...frame,
         calibration: { ...frame.calibration, rounds },
-        finance: { ...fin, offered }
+        finance: withPayer({ ...fin, offered }, payer)
       };
     };
 
@@ -1015,6 +1021,16 @@ describe('holdSiteCall', () => {
       ]);
     });
 
+    it('a programme in force whose payer is -1 at the call is not counted', () => {
+      // State AHSC pays and its cap is under the first lot's ask; State Prop 1 is in force with
+      // its cap at that ask, but no pool pays it: the first lot is not bought
+      const { order, ask, j } = asks();
+      const caps = { 'state-ahsc': capOf(ask[j]), 'state-prop-1-2026': capOf(ask[0]) };
+      expect(boughtWith(withRounds(caps, [], { [PROP1]: -1 }))).toEqual([order[j]]);
+      // guard: with both paying, it is bought
+      expect(boughtWith(withRounds(caps))).toEqual([order[0]]);
+    });
+
     it('a closing programme and a rider are no State housing programmes', () => {
       // were the bond and credit programme or a rider one, its null cap would shut nothing out
       const { order, ask, j } = asks();
@@ -1040,7 +1056,8 @@ describe('holdSiteCall', () => {
 
     it('reads a programme whose own pool has nothing on offer by the first pool behind it', () => {
       // State Prop 1 paid by the MHP pool riding behind it, State AHSC by the added State pool
-      // u-renew-state-ahsc-1; each alone on offer shuts the first lot out
+      // u-renew-state-ahsc-1, as the frame's payer names them (withPayer, as E6 sets it); each
+      // alone on offer shuts the first lot out
       const { order, ask, j } = asks();
       const low = capOf(ask[j]);
       const caps = { 'state-ahsc': low, 'state-prop-1-2026': low };

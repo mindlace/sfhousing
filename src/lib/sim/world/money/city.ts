@@ -338,31 +338,6 @@ function siteWeight(
   return exp(sum);
 }
 
-/** Whether frame pool `q` has a programme on offer this month. */
-function hasOffer(fin: FinanceFrame, q: number): boolean {
-  const id = fin.pools[q].id;
-  return fin.programmes.some((prog, g) => fin.offered[g] === 1 && prog.pool === id);
-}
-
-/**
- * The pool paying the State programme of frame pool `own` this month: `own` when it has a
- * programme on offer, else the first pool in the frame's order whose `programmePool` is `own` and
- * has one; -1 for none (the programme is not on offer). An absent `programmePool` names none.
- *
- * Tier 4, the model's own (city-money spec, "The site call": "It is on offer in a month when a
- * pool that pays it has a programme on offer: its own pool, else the first pool whose
- * programmePool is its pool").
- */
-function payingPool(fin: FinanceFrame, own: number): number {
-  if (hasOffer(fin, own)) return own;
-  const lead = fin.programmePool;
-  if (!lead) return -1;
-  for (let q = 0; q < fin.pools.length; q++) {
-    if (q !== own && lead[q] === own && hasOffer(fin, q)) return q;
-  }
-  return -1;
-}
-
 /** A State housing programme on offer at a call: its paying pool, the bundle priced, its cap. */
 interface StateCap {
   pays: number;
@@ -373,22 +348,24 @@ interface StateCap {
 /**
  * The State housing programmes on offer at the call on `day` and their caps, found once per call:
  * the programmes of the calibration's round model with `closes` false and `rides` null whose own
- * pool is in the frame and has a paying pool (`payingPool`), each with the closing programmes and
- * its paying pool's on offer (the bundle its ask is priced over) and `capOn(programme, day)`. Null
- * when no
- * building can be shut out: no such programme is on offer, or one of them has no cap.
+ * pool is in the frame, each with its paying pool, the frame's `payer` for that pool, the closing
+ * programmes and its paying pool's on offer (the bundle its ask is priced over) and
+ * `capOn(programme, day)`. A programme whose `payer` is -1 is not on offer and is left out; a frame
+ * with no `payer` has none on offer. The unit keeps no rule of its own for who pays (E6 does).
+ * Null when no building can be shut out: no such programme is on offer, or one of them has no cap.
  *
- * Tier 4, the model's own (city-money spec, "The site call", the caps).
+ * Tier 4, the model's own (city-money spec, "The site call", the caps; `payer` is E6's).
  */
 function stateCaps(ctx: StepCtx, fin: FinanceFrame, day: Day): StateCap[] | null {
   const rounds = ctx.frame.calibration.rounds;
-  if (!rounds) return null;
+  const payer = fin.payer;
+  if (!rounds || !payer) return null;
   const out: StateCap[] = [];
   for (const prog of rounds.programmes) {
     if (prog.closes || prog.rides !== null) continue;
     const own = fin.pools.findIndex((d) => d.id === prog.pool);
     if (own < 0) continue;
-    const pays = payingPool(fin, own);
+    const pays = payer[own];
     if (pays < 0) continue;
     const cap = capOn(prog, day);
     // A programme with no cap shuts nothing out.

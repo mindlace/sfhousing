@@ -1,7 +1,7 @@
 // The City's four functions over whole runs on the mini city, under `withMoney`, called by the
 // test-only money systems `cityMoney()` and `cityRoundsMoney()` (their months' order is this
 // test's own). Every frame is `roundFinance`'s, made by hand: round, scale, programmePool and
-// closing are set.
+// closing are set, and `payer` as E6 sets it (`withPayer`).
 import { describe, expect, it } from 'vitest';
 import type { Day } from '$lib/timelapse/time';
 import type { Dollars } from '$lib/timelapse/types';
@@ -25,7 +25,8 @@ import {
   cityRoundsMoney,
   cityRoundsTimeline,
   citySites,
-  cityTimeline
+  cityTimeline,
+  withPayer
 } from './test/city';
 import { asOf } from './test/hand';
 import { AHSC, CITY_BOND, CITY_GR, PROP1, roundFinance } from './test/rounds';
@@ -34,13 +35,15 @@ const input = affordableInput({ model: WIDE });
 const statics = staticsOf(input);
 const CITY_POOLS = [CITY_GR, CITY_BOND];
 
-/** `roundFinance` with `dollars` arriving on each City pool in month 1. */
+/** `roundFinance` with `dollars` on each City pool in month 1, and `payer` set (`withPayer`). */
 function cityFinance(dollars: number, over: Partial<FinanceFrame> = {}): FinanceFrame {
   const day = monthFirstDay(asOf, 1);
-  return roundFinance({
-    arrivals: CITY_POOLS.map((pool) => ({ pool, day, dollars })),
-    ...over
-  });
+  return withPayer(
+    roundFinance({
+      arrivals: CITY_POOLS.map((pool) => ({ pool, day, dollars })),
+      ...over
+    })
+  );
 }
 
 /** `fin`'s pools with each City pool's inflows doubled. */
