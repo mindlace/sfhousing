@@ -1,462 +1,212 @@
-# World funding
+# World money
 
-Public money in the month-step engine: `src/lib/sim/world/funding/`. It plugs into world-core's
-`FundingSystem` hook (see [world-core.md](world-core.md), "The funding hook") through
-`createFundingSystem()`. Lots apply for money in the month their funded clock passes, the line is
-served once a month, and each money event of an awarded project is written at the project's own
-stage event. Spec:
-[2026-11-13-world-funding-design.md](../superpowers/specs/2026-11-13-world-funding-design.md)
-(rules 1 to 21). The shared rules (the award rule, the line key, the pool state) are in
-`src/lib/sim/world/rules/funding.ts`; the rest of the funded step is written here and held by the
-tests.
+Public money in the month-step engine: `src/lib/sim/world/money/`, and the money frame it reads
+(`src/lib/sim/world/policy/money.ts`, `round-days.ts`). It plugs into world-core's `MoneySystem` hook
+([world-core.md](world-core.md), "The money hook") through `createMoneySystem()`. The model's rules,
+what each step decides and its limits, are in [finance-engine.md](finance-engine.md); this page is
+the code: the files, the columns, the functions the units share, the frame and the cost. Contracts:
+E2, E6 and E7 of `docs/superpowers/specs/2026-11-29-contracts-design.html`.
 
 ## Files
 
-| File             | What                                                                                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `system.ts`      | `createFundingSystem()`: the hook methods, each a thin call into the files below.                                                                            |
-| `columns.ts`     | `FundLine`, `FundPools`: the line, spell and shadow tables, the pool counters and money rows; `initFunding`, `fundOf`, row helpers.                          |
-| `clocks.ts`      | The market and affordable funded clocks of a free lot (rules 2 to 5, 7), the size in a view (`sizeIn`) and its price. Nothing stored.                        |
-| `apply.ts`       | `planLotMonth` (the hook's `planLot`), `applyLots`, `joinLine` (rule 9 order), `remakeRow` (rule 17), `leaveLine` (rule 8), `fundableAny`, the rowless memo. |
-| `serve.ts`       | `serveLine` (rule 10, grouped by default), `awardDay` (rule 11, T17), `fundedStartOf`; `awardRow` is the one award site.                                     |
-| `pools.ts`       | `moneyIn` (rule 12), `commitAward`, `moneyOnEvent` (rule 13), `availableOf`.                                                                                 |
-| `closing.ts`     | `closeSpent`, `reopenArrivals`, `lastArrivalOf`, `closedTimeline`: pool closing (below).                                                                     |
-| `policy.ts`      | `policyChanged` (rules 17 to 19): re-make or lapse each waiting row, respell, plan again.                                                                    |
-| `shadow.ts`      | `shadowAward`, `stepShadows` (rule 20), then the line's (amortized) compaction.                                                                              |
-| `frame-money.ts` | `frameMoney` (one frame's offers, bundles and money key, memoised per timeline and frame id), `sameMoney`.                                                   |
-| `line-index.ts`  | Indices of the line kept outside the world (by lot, by award group), keyed by `FundLine` in a `WeakMap`; `compact` (amortized).                              |
-| `test/`          | `fixtures.ts` (browser-safe: mini city money, `runFunded`, `moneyTimeline`, `benchMoney`), `cities.node.ts` (Node), `identities.ts`.                         |
+| File                                    | What                                                                                                                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `money/system.ts`                       | `createMoneySystem()`: `create` is `initPools`, `moneyIn` is `arrive`, `onProjectEvent` is `moneyOnEvent`, and `month` runs E2's order, releases last                    |
+| `money/pools.ts`                        | `MoneyPools`, `moneyOf`, `initPools`, `arrive`, `availableOf`, `cityPot`, `cityWeights`, `commitCity`, `payCity`, `releaseCity`, `bookPart`, `bookRound`, `moneyOnEvent` |
+| `money/price.ts`                        | `offeredOf`, `closingOf`, `heldOf`, `priceRow` (and `priceBuilding`): a row priced over a set of programmes                                                              |
+| `money/rounds.ts`                       | `holdRounds(ctx, closes)`: the State housing rounds, then the bond and credit rounds                                                                                     |
+| `money/city.ts`                         | `lendPredevelopment`, `holdSiteCall`, `settleGaps`, `commitGaps`                                                                                                         |
+| `money/own.ts`                          | `ownArrivals`, `startOwn`: sponsors' own projects                                                                                                                        |
+| `rules/rounds.ts`                       | `wins(stream, pool, day, odds)`: one application's draw                                                                                                                  |
+| `rules/city.ts`                         | `fundedPerYear`, `callHomes`: the site call's target                                                                                                                     |
+| `rules/funding.ts`                      | `inflowArrivals`, `financeIndexOf`, `isOff`, `isOffered`, `splitPot`: the dated money rules the frame and the score share                                                |
+| `policy/money.ts`                       | `createMoneyTrack`: each month's `FinanceFrame`; `recordedYearly`, `moneyOrder`                                                                                          |
+| `policy/round-days.ts`                  | `roundDays`, `oddsOf`, `capOn`: a programme's rounds, odds and cap                                                                                                       |
+| `money/test/`, `fixtures/money-mini.ts` | hand-built worlds and the mini money model (`miniFinance`, `miniAffordable`, `miniAffordableModel`, `miniRoundsModel`)                                                   |
+
+The money system keeps no state of its own: everything is in the world's columns, so a cloned world
+needs no more than a new system, and a restored world steps identically.
 
 ## The columns
 
-`World.line` is a `FundLine`, `World.pools` a `FundPools` (`columns.ts`); both are filled by
-`initFunding` at `create` (or at the first funded hook when money starts after month 1). Every
-column is a typed array or a `string[]`. Between steps a programme or pool is named by its id:
-`bundle` and `mProg` hold programme ids (a bundle joined with `','`), `id` and `mPool` pool ids.
-Frame indices exist only inside a step (`frameMoney`, `rowOf` in `serve.ts`).
+`World.pools` under the money system is `MoneyPools` (`moneyOf(world)` throws before `initPools`):
 
-**Line rows** (one per waiting application, in line order): `lot`, `kind` (0 market, 1
-affordable), `month` (model month applied, rule 9's first key), `applied` (day), `keyDay`
-(Int32, capped at `NEVER_KEY_DAY`), `key` (`lineKey`), `bundle`, `f` (Uint16, the option's index in
-the lot's row, up to 1,022), `btype` (its construction type code), `cstep` (the cost step the size
-was drawn at), `price` (the row's price tag, `rowPriceTag`: a market row's `${PriceKey}@${price step}`, an affordable row's cost multiple),
-`units`, `stories`, `level`, `viewMonth` (whose view gave the size), `gone` (1 = left the line), `seq` (ascending along
-the line, kept by compaction). Line scalars: `n`, `nextSeq`, `version`, `appliedThrough` (the last
-month whose `apply` ran). Line record of the count of homes waiting (not per-row, so `grow` and
-`compactLine` never touch it): `waitHomes` (Int32, `[m]` = homes waiting at the end of model
-month m, `[0]` = 0) and `waitThrough` (the last month recorded). `waitingAt(world, m)` in
-`columns.ts` reads it. Side tables on the line: spells (`spellLot`, `spellKind`, `spellK`,
-`spellR`, sorted by lot then kind: a respelled kind's attempt and the day before its new spell)
-and shadows (`shadowLot`, `shadowRow`, `shadowK`, `shadowR`, `shadowExisting`, `shadowMonth`).
+- one row per **balance pool** of the frame, by id, in the frame's order: `received`, `committed`
+  (held by commitments not yet spent), `spentGrant`, `outLoan`, `lostLoan`, `lostGuarantee`. A round
+  pool has no row: its money is its bookings and its ledger events.
+- `gapDollars`, `gapHomes`: the City's gap commitments of the run, less what settling released, and
+  their rows' homes. `commitCity` adds its dollars plus the row's `paid`; `releaseCity` takes off
+  dollars only. The site call divides by these (C1's `gapPerHome` while `gapDollars` is 0).
+- **Bookings** (`mN`, `mRow`, `mProg`, `mPool`, `mInstr`, `mGrant`, `mLent`, `mReserve`,
+  `mGuaranteed`): one per programme booked to a row with events still to come, in booking order,
+  doubling as they grow.
 
-**Size and price of a line row** (building-choice). A latent's size is an option of its lot's row
-(`sizeIn`): a market latent's is the developer's draw on the attempt's SIZE stream at the frame's
-cost step, as an ordinary start draws it; an affordable latent's is the same draw under
-`affordableRule` 'market', and the first option with the most homes (`mostHomes`) under
-'most-homes'. Where the density bonus is open, the same size draw and `P.BONUS` on the attempt's
-stream may give a bonus size (`bonusArgOf`, `pickBonus`; [bonus.md](bonus.md)). The row is priced by its option (`line-price.ts`): `optionPrototype` of its type,
-stories and homes on the price step in force at `cstep`, the cost step its size was drawn at
-(`frameAt(viewMonth).choiceStep`, else the dataset date's). Serving, closing and the clocks all
-read that price, never the binning, and serving on a later day never re-prices the row. The
-line index groups market rows by their price tag, so `FinanceIndex.price` memoises one price per
-(PriceKey, price step).
+The rows are made from the frame of month 1. A frame lists every pool of its document, one not yet
+in force among them, so one document's rows are the same in every month, and a world runs only under
+a document whose balance pools are its rows.
 
-**Pools**: one row per pool id (`id`, `received`, `committed`, `spentGrant`, `outLoan`,
-`lostLoan`, `lostGuarantee`, `lapsed`, `moneyDay`, `moneyMonth`: the latest money that reached it;
-`closedDay`: the first day the pool is closed, `NO_DAY` while open), and one
-money row per (awarded project, paying programme) with events still to come, by project row
-ascending (`mRow`, `mProg`, `mPool`, `mInstr`, `mGrant`, `mLent`, `mReserve`, `mGuaranteed`,
-`mLoss` = the award frame's `terms.lossOnExit`).
+Row columns the money side writes (E1, [world-core.md](world-core.md)): `backing`, `fin`, `ready`,
+`awarded`, `closing`, `applied`, `lost`, `held`, `paid`, `committedOn`, `funded`, `granted`, `lent`,
+`guaranteed`, `programmes`. `World.steps` holds each affordable row's dated money steps for the card
+([world-score.md](world-score.md)).
 
-**Shut rows** (`FundPools`, one per time a pool closed, oldest first; `shutN` rows): `shutRow` (the
-world pool row), `shutFrom` (the first day closed, a model month's first day), `shutTo` (the first
-day open again, a model month's first day, or `NO_DAY` while closed). `addShutRow` opens a row and
-sets `closedDay`; `reopenPool` closes it with `shutTo` and clears `closedDay`. No row is ever
-removed, one whose `shutTo` equals its `shutFrom` included.
+## The shared functions (E7)
 
-**`version` and the caches.** `line-index.ts` and `frameMoney` keep caches in `WeakMap`s outside
-the world; a `structuredClone` is a new object and builds its own, so clones stay exact. The line
-index is valid while its `version` equals `line.version`. `addLineRow`, `compactLine`, `joinLine`,
-`leaveLine` and `policyChanged` bump it. **Any writer of line row columns bumps `version` after
-writing**, or the index goes stale silently (a write without a bump is not detected).
+- **Free dollars** of a balance pool: leverage times `received`, less `committed`, spent grants,
+  loans out and losses. `availableOf` gives one pool's; `cityPot` the City tier's together, a pool
+  below 0 counting as 0. The City tier is the pools of kind `goBond`, `cop`, `generalRevenue` and
+  `dedicatedTax`; a bank pool is the City's money but joins no split.
+- **`commitCity`** holds dollars of the City tier for a row: split across the tier's pools in
+  proportion to their grant programmes' shares on offer, a short pool giving what it has and the rest
+  split again (`splitPot`), and within a pool across its programmes by share. It adds to `committed`
+  and the row's `held`, makes the bookings, writes a `commit` per booking. With 0 dollars it makes no
+  split and never throws, and still counts the row in `gapDollars` and `gapHomes`.
+- **`payCity`** pays a grant from the City tier spent that day (a `commit` and a `spend` per
+  programme), adds it to the row's `paid` and `granted`, and leaves no booking. False, and nothing
+  paid, when the pot is short.
+- **`releaseCity`** returns held dollars to the pools, off the row's City bookings in proportion, with
+  a `release` per booking lowered.
+- **`bookPart`** books a balance pool's programme outside the City tier (a bank pool) and throws when
+  its pool is short. **`bookRound`** books a round programme's award and moves no balance.
+- **`moneyOnEvent`** spends a row's grants and lends its loans when it enters construction, sets its
+  `held` to 0, and at completion repays its loans and releases its guarantees' reserves, then drops
+  its bookings. An affordable row never exits, so nothing is released or lost there.
+- **`priceRow`** prices a row with `fundBundle`, kind affordable, the month's terms, at the month's
+  cost step. A row with an option is priced as that option (`sizedPrototype`); one with none (a
+  recorded project, a phase) is priced as the prototype `prototypeFor` picks from its homes and
+  stories, at the same cost step: the binning, tier 4 ([finance-engine.md](finance-engine.md)). A
+  part is the bundle's dollars per home times the row's homes, rounded as `projectDollars` rounds.
+  `covered` is `fundBundle`'s `certain`.
+- `offeredOf(frame, pool)` lists a pool's programmes on offer that reach affordable homes (a market
+  programme is on offer to no row); `closingOf(frame)` lists `offeredOf` for each pool of the frame's
+  `closing`, in any month; `heldOf` the frame programmes a row holds.
 
-## How the rules map to code
+<!-- verify after merge: closing-19 -->
 
-- **Clocks over frames** (rules 2 to 4): `kindClock` evaluates a kind's total over the frames the
-  lot has lived through since its spell began, then the current frame continuing, as world-core's
-  `ordinaryStart` does (segments merged as `rates.ts` merges them). Recomputed on demand, never
-  stored. A kind none of the frames it reads can fund has no clock (`fundableAny`): in each
-  frame the kind is not offered, its chance is nil, or the lot's largest size is below the least
-  `minHomes` offered. Every segment's rate is finite: the bundle's shift is `cappedShift`
-  (coverage above 1 shifts as coverage 1), and a fully funded bundle has no `−Infinity` rate and
-  no first-day rule; its day is drawn in the lot-month like any other (funding award rule, R2).
-- **Spent spells** (rule 5): a total that passes in a lot-month whose bundle is empty spends the
-  spell; planning again never makes it apply later. `appliedThrough`: a kind whose day falls in a
-  month whose `apply` already ran is lost (it counts as 0), without hiding the other kind.
-- **Key day** (rule 7): the first day of the lot-month in which the ordinary (market) or unshifted
-  affordable total passes, evaluated when the lot applies; `NEVER_KEY_DAY` when never.
-- **Line order** (rule 9): `joinLine` appends a month's applications after every waiting row, in
-  key order. Order is (month applied, key); `applied` orders nothing.
-- **Joining** (`admit`, `roster.ts`): an affordable application joins only while the homes waiting
-  (rows over the size rule not counted) are under `rosterHomes`, and never when it asks the federal
-  pool more than it can hold this month (`holdYears` times its largest arrival). One turned away is
-  not joined; its kind starts a new spell on the next month's first day, on the same draws
-  ([finance-engine.md](finance-engine.md), Joining).
-- **Once-a-month scan** (rule 10): `serve` runs once after the month's applications joined; money
-  that moves after it waits for next month. Money returned during the scan (a release or repayment
-  by an award's chain) waits for next month's scan too, and does not set the pool's money day;
-  commits and losses apply at once (`holdingReturns`, `heldOf` in `pools.ts`). Grouped serving (rule 1's decision): per award group
-  (kind, bundle, market price tag) the largest passing size H, then the earliest member at most H
-  in line order, confirmed with `awardPasses`; every H is found again after an award, a withholding
-  or the end of the City's commitments.
-- **Award rule** (rule 16 as amended 2026-11-25; money-limited P2): `awardSet` and `awardPasses`
-  (`rules/funding.ts`) take the state award `chooseStream` gives (one stream's or none), then
-  leave every programme of a short state or added pool, or of the City tier when its one pot is
-  short, out, in rounds; a short required
-  pool (the baseline federal pool), or a short baseline bank pool holding a grant of the set, keeps
-  the application waiting. What is left is awarded when it is not empty and
-  passes for its kind: an affordable set at full coverage, a market set at a level above 0
-  ([finance-engine.md](finance-engine.md), The award rule).
-- **City money last** (`serve.ts`, `Serving`): the City commits in line order and its first
-  application it cannot cover ends its commitments for the serving (the stop: the model's reading
-  of MOHCD's allocation plan, tier 4). One it commits to is awarded
-  when the federal pool pays; federal and state money move only at an award. One the federal pool
-  cannot pay commits nothing and its City money is withheld from later rows. A row that could never
-  be awarded, or is over the size rule, is passed over and keeps its place. Market rows see the
-  pools less the awards and City money withheld before them
-  ([finance-engine.md](finance-engine.md), City money comes last).
-- **No expiry**: a row leaves the line only by an award, a lapse or its lot ceasing to be free
-  ([finance-engine.md](finance-engine.md), Waiting).
-- **Award day T17** (rule 11): `awardDay` is the later of `applied` (this month) or the month's
-  first day, and the latest money day this month of any pool the award asks.
-- **Every pool pays only from what it received** (rule 12): `availableOf` (`pools.ts`) is
-  `leverage × received − committed − spentGrant − outLoan − lostLoan − lostGuarantee − lapsed` for
-  every pool, the federal pool included; it has no infinite case. On each of the frame's lapse days
-  (`finance.lapses`) `moneyIn` books a lapsing pool's available dollars above what it may keep
-  (`keptOnLapse`: `holdYears` less 1 times that day's arrival) as `lapsed`, with a `lapse` event,
-  before that day's arrivals ([finance-engine.md](finance-engine.md), The federal lapse). The money track
-  (`policy/money.ts`) makes arrivals for every pool of the frame, and a release or repayment to
-  any pool of the frame is returned money (rule 10).
-- **Money events at stage events** (rule 13): `moneyOnEvent` writes spend and lend on entering
-  construction, repayment on completion, release or loss on dropping out, with the ledger's amounts and
-  `LedgerEvent`s.
-- **Respell on the month's first day** (rule 18): a lapsed kind's spell starts on the month's first
-  day on the same draws; its lot is planned again (`planAgain`).
-- **Shadows** (rule 20): `shadowAward` records the lot's attempt and free day before the funded
-  start; `stepShadows` re-evaluates a shadow only in a frame-change month, and in the month holding
-  its ordinary start day calls `displace` once. Nothing cancels a shadow.
+`priceBuilding(ctx, lot, building, set)` prices a lot's option before it is a row, as `priceRow`
+prices a row started with it; both run the same code, so the site call's ask of a building is the
+ask the row would make.
 
-### Readings accepted by the conductor
+## Loading: `initPools`
 
-- **Funded starts are made only in `serve`.** `startProject` returns `world.projects.n` read just
-  before the call, that row complete before any chain event; `serve` predicts it, commits the
-  money rows first and asserts the returned row.
-- **`'award'` comes after the started chain's events** (the chain is emitted inside
-  `startProject`). World-score reads the award by row, not by position.
-- **`FundLine.appliedThrough`** (rule 5): a kind whose application day falls in a month whose
-  apply already ran is lost, without hiding the other kind; path-independent of replans.
-- **The lazy done-lot guard** (rule 8): a lot that has left `LOT_FREE` has its rows dropped only
-  when one of them would be awarded. On a policy change they leave the line; they are never
-  respelled or replanned (lapse and replan never `due.put` a lot that is not free).
-- **Remake on join**: an application whose lot-month began before a money change and whose day
-  falls after it is re-made (or lapses) as it joins, since it waits under the new frame.
-- **Ledger order across projects** follows the core's event order; compare ledgers per project.
-- **`'displaced'` units** use the lot's existing homes recorded at the award (`shadowExisting`),
-  not the view `startRow` reads at the ordinary start.
+Called at the end of `createWorld`, on the dataset date:
 
-## Hook calls by system
+1. Makes the balance pools' rows.
+2. Holds each recorded row's `cityCommitted` (its loaded `held`) across the City tier as
+   `commitCity` splits, over the City grant programmes in force on the dataset date whether or not a
+   policy switched their pool off, without the throw: a pool may start below 0 free and commits
+   nothing more until its arrivals bring it above. It throws on a loaded `held` or `paid` that is not
+   whole dollars, and, naming the row, when no City programme is in force on that date.
+3. Adds each recorded row's `paid` to its `granted`, with no booking and no ledger event: that money
+   left the City before the dataset date.
+4. Books to each recorded row not yet in construction the programmes of each pool in its `awarded`,
+   at the part `priceRow` gives over the closing programmes, those it holds and those awarded. A pool
+   that is a balance pool or that the frame lacks throws, naming the row and the pool.
+5. Writes its ledger events dated the dataset date, in row order, within a row in programme order. It
+   sends no world event.
 
-| System   | Hook             | Funding work                                                                                                  |
-| -------- | ---------------- | ------------------------------------------------------------------------------------------------------------- |
-| create   | `create`         | `initFunding` with the frame's pool ids.                                                                      |
-| before 1 | `beforeStep`     | `reopenArrivals`, then the timeline the step runs under (`closedTimeline`).                                   |
-| 1 policy | `policyChanged`  | Unless view and money identity (`sameMoney`) are unchanged: re-make or lapse.                                 |
-| 2        | `moneyIn`        | The frame's `finance.arrivals` and `finance.lapses` (rule 12).                                                |
-| 3, 5, 6  | `onProjectEvent` | `'start'` of an ordinary lot start: its rows leave the line. Else money events.                               |
-| 4        | `apply`          | The due lots' applications, admitted (`admit`) and joined in key order; `appliedThrough`.                     |
-| 5        | `serve`          | Grouped scan, awards (`startProject` with a `FundedStart`), `'award'`, then the closing check (`closeSpent`). |
-| 7        | `shadow`         | Shadow starts and `'displaced'`, the amortized compaction, then `recordWaiting`.                              |
-| any      | `planLot`        | The first month the lot applies, or 0. Pure (it may build caches).                                            |
-| planning | `timelineOf`     | The timeline `planDue` plans under (`closedTimeline`); changes nothing.                                       |
+A recorded row in construction gets no booking; its `programmes` lists its awarded and City
+programmes in force on the dataset date, its `held` is 0, and its money is in no ledger event.
 
-**Compaction** (`line-index.ts` `compact`, perf): a line of `COMPACT_MIN` (1024) rows or more is
-compacted only once an eighth of it is `gone`; a shorter one whenever it holds a `gone` row. So
-`gone` rows may survive a step on a long line; every reader skips them. The row count comes from
-the index (rebuilt from columns when stale), so a clone compacts in the same months.
+## The ledger protocol
 
-**Homes waiting** (`system.ts` `waitingHomes`, `recordWaiting`): last in the step, after the
-compaction, `recordWaiting(world, month)` stores the count in `line.waitHomes[month]`. The count
-is one pass over the line's rows, without the index: a lot counts once, by its larger `units`; a
-row marked `gone` and a row whose lot has a lot row not `LOT_FREE` (the lazy guard's test) are
-skipped. Its per-lot scratch is module-level, grown by doubling and told apart between calls by a
-stamp, so a month allocates nothing; every world shares it. Months with no hook between two
-records take the last value; a month not after `waitThrough` throws. Both fields are plain, so a
-clone and a restore carry the record.
+`StepSink.ledger?(e)` receives `{ day, pool, programme, kind, dollars }`, kind `in`, `commit`,
+`release`, `spend`, `repay` or `loss`; `in` has `programme` null. Every other event names its
+programme, and the score classes it by the programme's instrument ([finance-score.md](finance-score.md)).
 
-## Pool closing
+| When                                 | Events                                                     |
+| ------------------------------------ | ---------------------------------------------------------- |
+| `initPools`, the dataset date        | `commit` of each recorded commitment and recorded award    |
+| `arrive` (system 2)                  | `in` for each arrival to a balance pool, 0 dollars skipped |
+| a site bought, a predevelopment loan | `commit` and `spend` the same day (`payCity`)              |
+| a round won (`bookRound`)            | `commit` against the round pool, on the round's day        |
+| a City commitment                    | `commit` per booking                                       |
+| a gap settled lower at the award     | `release` per City booking lowered                         |
+| construction                         | `spend` of grants and loan principal                       |
+| completion                           | `repay` of loans, `release` of guarantee reserves          |
 
-A pool that has received its last arrival and cannot pay a waiting application is closed: the
-world then steps and plans as if the pool's programmes were switched off. Spec:
-[2026-11-22-pool-closing-design.html](../superpowers/specs/2026-11-22-pool-closing-design.html).
-`closing.ts`.
+Days do not ascend within a month (system order); the series are end-of-month sums.
 
-**The last arrival** (`lastArrivalOf(pool, asOf)`): the last day the frame's pool definition
-receives money, from `inflowArrivals` over each inflow with dollars above 0 (a `once` inflow's
-day, a `yearly` inflow's last anniversary up to its `to`); `NO_DAY` when no arrival falls on or
-after `asOf`; null when a `yearly` inflow with dollars above 0 has `to: null` (the pool never
-stops). Memoised per pool object and `asOf`. It reads the definition's `inflows`, the one read of
-them (`pools.spec.ts` guards that nothing else reads them).
+## The money frame (E6)
 
-**The four conditions** (`closeSpent`), judged per pool of the month's frame in world pool row
-order, cheap ones first. The pool closes when:
+`createMoneyTrack(doc, input)` builds month m's `FinanceFrame` from the money in force on its first
+day (`buildFinance` once per distinct set of levers). A frame holds the pools and programmes (the same
+ids in the same order in every frame of a timeline), `offered`, `terms`, `round` (1 for a round pool),
+`arrivals` to balance pools, `rounds` (the rounds held this month, by day then pool), `scale`,
+`programmePool` and `closing`.
 
-1. it is open (`closedDay` is `NO_DAY`);
-2. the month begins after its last arrival (`last` not null and before `ctx.firstDay`);
-3. no money row of it is a loan or a guarantee (no loan out, no reserve held);
-4. some waiting row of a free lot, whose bundle (as the frame offers it whole) holds a programme
-   of the pool, asks it more than 0, and no such row asks it for serving's available money or
-   less (`asksOf` for the whole bundle; `spentAmong`: one ask that fits holds the pool open). The
-   City tier is one pot (`closingAsks`): a City pool's part of a gap asks it at most a dollar, so
-   a City-tier pool past its last arrival closes only when it holds less than a dollar (ruling
-   money-limited-engine-19).
+- **Round pools and balance pools.** A baseline pool the rounds model names is a round pool, and so
+  is an added pool of kind `state` or `federal`. Every other pool is a balance pool.
+- **Programmes.** A pool riding behind another shares its programme; an added State pool is a further
+  source of `addedState`'s programme or, for a renewal (`u-renew-<pool>-<n>`), of the pool it renews.
+  `programmePool` holds each pool's programme pool; -1 for a balance pool and an added federal pool.
+- **Recorded yearly inflow** (`recordedYearly`): the mean yearly dollars of a baseline round pool's
+  inflows above 0, before any scale, a yearly inflow counting once with its yearly amount. A pool with
+  none has 0, and added money then moves its programme's odds by nothing.
+- **The twelve-month money rule.** A pool's money at a round is its inflows in the frame dated in the
+  twelve months ending on the round's day, a baseline pool's and an added pool's alike. In the twelve
+  months from the dataset date a baseline round pool whose first inflow falls in them has money from
+  the dataset date; one whose first inflow is later has none before it. A pool **pays** a round when,
+  in the round's month, it has a programme on offer, is not switched off or scaled to 0, and its money
+  at the round is above 0. So a source that ends holds its last round within twelve months of its last
+  arrival above 0, and a renewal dated a year after the last arrival takes the rounds on with no gap
+  and no overlap. An inference from the data's own dates, tier 2.
+- **Which rounds are held.** A round is held for a baseline pool that rides on no other while it or a
+  pool behind it pays, or an added State pool of its programme funds it. `pays` is the pool itself,
+  else the first pool riding behind it that pays, else the first added State pool that funds it.
+  Riders are listed only while they pay. A round's lead is its programme's.
+- **`closing`** is filled every month: for each programme whose rounds close, the pool a round of this
+  month would name as its `pays`, read on the day of its first round held this month, or on the
+  month's first day when the month has no round day of it. A programme whose round days this month
+  hold no round is left out, so a commitment made at the end of such a month does not count on a
+  programme whose rounds have just stopped.
+- **Odds** (tier 2, an inference, as M4's): a round's odds are the programme's `oddsOf` (awarded over
+  decided times the setting's multiple), times the programme's money at the round, never above 1. The
+  programme's money is the scale the policy puts that month on the pool that pays (0 when none pays),
+  plus, for each added State pool that funds the round, its money at the round over the round pool's
+  recorded yearly inflow. A source the size of the recorded yearly inflow doubles the odds while a
+  baseline pool pays, and carries them alone once none does. A rider's odds follow the same rule on
+  its own programme. An added federal pool multiplies each bond and credit round's odds by 1 plus its
+  money at the round over the bond pool's recorded yearly inflow, several such pools together, and
+  pays no project.
+- **Caps** (`capOn`): the latest cap entry from on or before the round's day; null for none.
+- A step reads rounds, leads and paying pools from the month's frame alone, never the rounds model.
+- The frame id covers what is offered, the terms, the pool and programme definitions and each round
+  pool's odds multiple. Arrivals, round days, an added pool's money at a round and a balance pool's
+  scale are outside it.
+- An input whose `finance` has no `rounds` builds no frame with finance: the run has no public money.
 
-**Where the check runs.** In system 5, inside `serveLine`'s `holdingReturns`, after the scan's last
-row (`serveLine(ctx, { closing })`): money returned during the scan has not reached the pool, and
-the pool is judged against the money the scan held out. The closed day is `ctx.lastDay + 1`: the
-next month's first day. In the month of its last arrival a short application closes nothing.
-
-**The `shut` history.** `closeSpent` calls `addShutRow(pools, q, closedDay)`; the pool's
-`closedDay` is the open row's `shutFrom`. A pool opened again keeps its row with `shutTo` set. The
-history only grows: a closing adds a row, an opening sets that row's `shutTo`, and no row is
-removed, so the money rows of a calendar month already final read the same after every later
-month. A pool found spent in month m and opened by an arrival in month m + 1 keeps a row whose
-`shutTo` equals its `shutFrom`: it closes no month (a month's closed set needs
-`shutFrom ≤ monthFirstDay(asOf, k) < shutTo`) and adds no change month to the view, and records
-that the pool was found spent in month m. The columns are in the world, so a `structuredClone`
-carries them and a rewind needs nothing more.
-
-**The closed view** (`closedTimeline(timeline, pools, asOf)`): the base timeline with, in each
-month whose first day falls in a shut row, the programmes of the closed pools offered 0 (a frame
-with a new id from the base's id and the closed ids; the other programmes are unchanged). Its
-`changes()` are the base's plus each month where the set of closed pools of the frame changes;
-`touched(k)` is the base's at a base change and empty at a closing or opening month; the core
-still replans every free lot there, because money is in force (`world.ts`). `readyThrough` is the base's. It is the switched-off path: the world's
-`policyChanged` re-makes each waiting row whose bundle held the pool without it, or lapses the
-row, exactly as a policy that switches the programmes off does. Views are cached per timeline by
-the shut rows' signature (the same object while the history is unchanged); with no shut row it is
-the timeline itself. `beforeStep` hands the step this view and `timelineOf` hands it to `planDue`,
-both through `withFunding` (`world.ts`).
-
-**Opening again.** `reopenArrivals(world, statics, timeline)` runs in `beforeStep`, before the
-view is taken: for each arrival of the base frame of the month about to step with dollars above 0
-whose pool is closed, `reopenPool` at the month's first day. The month then steps with the pool's
-programmes offered; it can close again later. Nothing runs past `timeline.readyThrough()`.
-
-Money returned to a closed pool (a release or repayment) is booked as usual and stays in it: no
-offered programme draws on it, so it is never awarded, and it does not open the pool.
-
-**Edits and rewind.** Closing reads only the world and the frames; it draws nothing. A pool whose
-last arrival changes because the policy changed is judged again from the month the change takes
-effect: an edit that gives a pool a later arrival before it closes keeps it open (condition 2
-reads the current frame), and a closed pool that receives a new arrival opens from that arrival's
-month. A restore to a month before a closing re-steps and closes it again in the same month; an
-edit after it keeps the history.
-
-**`WorldOptions.poolClosing`** (default true; `createFundingSystem(opts)`): false makes
-`serveLine` skip the check, so no pool closes. `runFunded` (`test/fixtures.ts`) takes
-`poolClosing`. The specs that test serving, re-making and caching on the base timeline run with it
-false: `funded.spec.ts`'s rule 16 as amended, `policy.spec.ts`'s rule 16 case and random
-finances, `retained.spec.ts`'s six worlds and `apply.spec.ts`'s kind whose day fell in an applied
-month.
-`closing.spec.ts` holds closing itself; `ledger-identities.spec.ts` runs with closing on, since
-closing moves no money.
-
-## Rule 1's measurement (Task 1)
-
-Decision: **grouped serving** (8a); per-lot rate tables (8b) are not built. Measured 2026-11-13,
-quiet (lock held), seeds 1 to 5, months 1 to 480, from the engine's kernels.
-Bench city = `synthCity` with the bench finance; live = `2026-11-10-6ee5a23d`.
-
-| µs per world-month, p90          | synthCity | live  |
-| -------------------------------- | --------- | ----- |
-| Direct line scan                 | 18,409    | 1,823 |
-| Grouped scan                     | 0.8       | 0.7   |
-| Direct rates                     | 3.8       | 0.4   |
-| Estimate, direct rates + grouped | 9.6       | 6.0   |
-
-- Month 1 burst (the opening wave applies: 19k applications on synthCity, 2.3k live): rates cost
-  **5.4 ms per world** on synthCity (2.7 ms with tables), **0.6 ms** live. Not held to the budget;
-  the runner slices it.
-- Whole-city replan, eligibility-gated, direct: **11.1 ms** synthCity, **3.5 ms** live; ungated
-  upper bound (both kinds on every candidate) **49.6 ms** and **43.0 ms**.
-
-The numbers above are the record of this measurement.
+**Keeping a world across a policy change.** A frame's id does not tell two documents' balance pools
+apart, so `firstDifference` (`policy/compare.ts`) answers 1 when the two timelines' frames of month 1
+list different balance pools, by id and in order ([policy-timeline.md](policy-timeline.md), The
+comparison). A host then makes the world again: a kept world would drop the new pool's arrivals
+unseen. Adding or removing a policy that adds or removes a pool costs one whole-window run; a change
+to a policy already in the document keeps its months.
 
 ## Cost
 
-`funded-month.perf.spec.ts`, perf project, under the measurement lock:
+`src/lib/sim/world/money/funded-month.perf.spec.ts`, perf project, under the measurement lock:
 
 ```
-npx vitest --run --project perf src/lib/sim/world/funding/funded-month.perf.spec.ts
+npx vitest --run --project perf src/lib/sim/world/money/funded-month.perf.spec.ts
 ```
 
-synthCity with its bench baseline money (`benchFunded('baseline')`), seeds 1 to 8 stepped untimed
-to month 120, then months 121 to 240 timed one `step` at a time per world (the whole step: core
-and funding, with the waiting-homes record, which adds about 100 µs). Bar: **mean at most
-250 µs per world-month** (the 9 ms constraint is a sum over two worlds, the plan's and its twin's;
-this bar is per world). It also prints each hook's share and the whole-city replan month,
-unasserted.
+One heavy funded world-month on the 150k-lot bench city holding 400 recorded affordable rows, seeds 1
+to 8: the month of the first bond and credit round, in which every recorded row applies to a round,
+the City's site call is held at its cap of 255 sites, a sponsor's own project arrives and the City
+commits a gap. Bar: mean at most 250 µs per world-month. Untimed `guard:` cases prove the month holds
+what it claims on every seed; the timed cases run only on a quiet machine (`npm run test:perf`). p50,
+p90, max and each money hook's share are printed, unasserted.
 
-Task 8 (synthCity, bench baseline money; hooks only, months 2 to 120, quiet, lock held), after
-grouped serving, the line index and the lazy guard: serve mean 9.1 to 13.0 µs, apply 3.9 to 9.6,
-planLot 50.4 to 57.7 (about 48 calls a month), their sum 65.0 to 79.0 (p90 88.0 to 102.4);
-compaction 50 to 100 µs outside the sum. Month 1: serve 0.16 to 1.4 ms, apply 28 to 34 ms, planLot
-26 to 32 ms. Before grouping, the direct serve was about 21 ms per month.
-
-Task 12, 2026-11-13, synthCity, quiet (lock held):
-
-| µs per world-month                | p50        | p90         | mean            | max     |
-| --------------------------------- | ---------- | ----------- | --------------- | ------- |
-| Whole step, compaction every step | 154.8      | 196.4       | 161.6           | 604     |
-| Whole step, amortized compaction  | 99.3–100.8 | 130.5–132.1 | 105.8–107.2     | 747–814 |
-| Whole step, plus eligibility skip | 98.4–99.0  | 132.3–135.0 | **104.3–104.7** | 627–709 |
-| Plus eligibility before spells    | 99.8–102.6 | 138.0–147.0 | 107.9–111.9     | 664–716 |
-
-The last row's window was noisier: the core's share, whose code did not change, read 71.7–73.6
-µs in it against 61–63 µs before, so that row says nothing for or against the change on an
-ordinary month (planLot 30.2–30.5 µs either way: most lots that reach `planLot` in an ordinary
-month are fundable).
-
-Split (hooks wrapped, both perf changes, two runs): core alone mean 61.0–63.2, planLot 27.6–31.2
-(42.1–44.8 before the eligibility skip), onProjectEvent 13.1–13.5, serve 6.6–6.7, apply 3.6–3.7,
-shadow and compaction 0.5 (50.5 before amortizing), moneyIn 0.1–0.2. **The bar misses** (mean
-about 104.5 µs); the core's own share is about 56 to 63 µs.
-
-The whole-city replan month (a frame change at month 121 on a timeline otherwise the same): about
-146k `planLot` calls per world (every free lot: world-core's skip shortcut spares only the
-ordinary clock, and the hook cannot see the due list's `through`): 133 to 137 ms per world before
-the eligibility skip, 57 to 61 ms with it, and **47.8 to 57.7 ms** with eligibility checked before
-spells (the noisier window above), against Task 1's 11.1 ms gated estimate and the 50 ms slice.
-
-**Eligibility before spells** (`clocksOf`): each kind's eligibility is read on its spell start
-alone (the lot row's free day, or the respelled day from the spell table, without the stream); a
-lot neither kind can fund gets no spells and no stream. `eligibility.spec.ts` checks `planLot`'s
-answer is the same with and without it over a whole-city replan month (synthCity, bench set).
-
-**Eligibility skip** (`apply.ts` `fundableAny`): a kind gets no clock when no frame its spell
-reads (the segments `kindClock` walks) has money offering the kind, gives the lot a chance
-(`logit` not -Infinity) and offers a least `minHomes` the lot's largest size in that view meets:
-the eligibility rule per frame, per lot, on offered programmes. Exact,
-since such a clock has no day and callers read only the day; `eligibility.spec.ts` holds it.
-
-### Funded planning (the rowless memo, `bundleOf`, no per-call closures)
-
-Most of a funded `planDue` or replan month was `fundableAny` on lots no frame can fund (live
-`2026-11-10-6ee5a23d`: 151,810 of 154,391 `planLot` calls in one `planDue`). Three changes, no
-change to world-core's hook, results identical:
-
-- **The rowless memo** (`apply.ts`, `rowlessBits`). For a free lot with **no lot row** (free since
-  the dataset date, attempt 0), `fundableAny(ctx, asOf, kind, lot)` reads only the timeline, the
-  month and the lot's static data: the frame of `first = min(monthOfDay(asOf, asOf + 1), month)`
-  and of each change in `(first, month]` (their view's chance and largest allowed option, their money's offers and
-  least `minHomes`). No draw, no seed, nothing of the world: the same answer in every world of the
-  timeline. **Keyed on** the `PolicyTimeline` object (a `WeakMap`), then on `(asOf, lot count,
-first, last)`, `last` being the latest change in `(first, month]`: those fix the frames read. A
-  `Uint8Array` per key, a byte per lot (asked, market fundable, affordable fundable), filled
-  lazily. **Invalidated by** nothing within a timeline's lifetime: its frames up to the ready
-  month never change; a new timeline object gets a new memo. It lives outside the world, so a kept
-  copy (`structuredClone(world)`) never carries it. **A lot with a row never reads it**: its own
-  free day and attempt (`r`, `k`) and its existing homes (demolished) differ, so it takes the path
-  above unchanged. A rowless lot respelled after a lapse (rule 18) starts later; the frames
-  `fundableAny` reads from that start are a subset of those it reads from `asOf`, so the memo is
-  read for it only as "not fundable" and "fundable" is checked again from the respelled start.
-  **Memory**: a byte per lot per (first month, last change read) met; live, a timeline with no
-  change 155,020 bytes, with one change 310,040 (2 tables).
-- **`bundleOf`** (`frame-money.ts`) answers from an array per kind indexed by units, capped at the
-  largest `minHomes` offered (rounded up), instead of a string-keyed map; the same canonical
-  arrays.
-- **No per-call closures** in `fundableAny`, `clocksOf`, `spellsOf` and `kindClock`: a toolchain
-  with esbuild `keepNames` (tsx) wraps each closure made per call in `__name`, about 3.4 times the
-  cost of the bundled code.
-
-`memo.spec.ts` holds the results: events and ledger (an FNV hash) equal the hashes recorded from
-the build before the change, memo on and off, on synthCity seeds 1 and 2 (baseline money and the
-bench set) and live seeds 1 to 3 (`SFH_WORLD_LIVE`), each `createWorld`, `planDue` through 480
-and 130 steps with every free lot replanned at month 120. On the mini city it runs a money
-timeline with a programme switched off and on, and a compiled timeline (`compileTimeline`) whose
-money changes three times and whose zoning changes at month 30 (a painted policy touching lots):
-events, ledger and world equal memo on and off, every memo answer agrees with `fundableAny`, and
-lots with a row and respelled rowless lots are both met. The table below is unchanged by it.
-
-2026-11-13, quiet (lock held), one process per row, Node v24 on an Apple M5 Pro; "bundle" is an
-esbuild bundle without `keepNames` (as a Vite build); "vitest" the perf project. The change month
-is month 120 after a market step (+0.25 from month 120: every free lot replanned). The
-96-world and 48-world rows were taken with 48 + 48 worlds on 2026-11-13; the simulation now runs one world per side.
-
-| Measurement                                            | bundle before | bundle after | vitest before | vitest after |
-| ------------------------------------------------------ | ------------- | ------------ | ------------- | ------------ |
-| live, funded `planDue` per world, median ms            | 15.0          | 5.8          | 27.6          | 8.0          |
-| live, 96 worlds' `planDue`, ms                         | 1,484         | 591          | 2,682         | 799          |
-| live, change month per world, median ms (48 worlds)    | 26.8          | 6.7          | 40.6          | 8.7          |
-| synthCity baseline, world-month mean µs (bar then 90)  | 75.8          | 79.3         | 87.1          | 83.1         |
-| synthCity bench set, `planDue` per world, median ms    | 109.3         | 72.8         | 158.3         | 120.4        |
-| synthCity bench set, change month per world, median ms | 157.1         | 120.5        | 215.8         | 172.0        |
-| synthCity bench set, world-month mean µs               | 222.0         | 208.3        | 272.6         | 256.1        |
-
-With the bench set (rich money: most lots fundable for both kinds) the memo has little to skip;
-`planDue` (72.8 ms) and the change month (120.5 ms) stay over a 50 ms unit from the bundle. The
-`StepCtx.through` bound (the planning proposal) is what would cut them further; it is a change to
-world-core's hook, not taken here.
-
-### Memory per world
-
-What funding keeps outside a world is per **timeline object**: the rowless memo and `frameMoney`
-(`WeakMap`s keyed on the `PolicyTimeline`). The line index is per world (keyed on its line), the
-size table per view. So a host shares one timeline object across the worlds of an ensemble and one
-funding system may serve them all; a timeline wrapped per world gets its own caches (on live about
-1.3 MB per world, most of it outside funding).
-
-Live `2026-11-10-6ee5a23d`, `DEFAULT_POLICY4` compiled (no change in 480 months), worlds stepped to
-month 480 on one timeline, heap plus array buffers after a forced GC, per world: 4.25 to 4.50 MB
-before the memo and after it alike (1, 8 and 48 worlds; world 2.2 MB of typed arrays, due list
-0.6 MB). The memo adds 155,020 bytes per timeline, nothing per world.
-
-A rise from +428 MB to +701 MB in ensemble-runner's measurement (96 worlds, 48 + 48, 2026-11-10, no copies kept) was not
-the memo: the script's last dropped copy (`structuredClone` of every world at month 480) stayed
-reachable from a dead local in the measuring function, depending on how V8 compiled it. Both builds
-give either figure from run to run; with the copy taken in a function of its own both give
-+427.5 to +427.7 MB every run.
-
-`retained.spec.ts` guards it: six worlds on one timeline, each with its own funding system, leave
-the memo's tables and `frameMoney`'s frames as the first world left them, within a table of a byte
-per lot per (first month, last change read); a world and its due list hold the same typed-array
-bytes with the memo on and off.
+Measured beside `main`'s funded month: <!-- pending: Task 12 timing -->.
 
 ## Tests
 
-All in `src/lib/sim/world/funding/`. Server project (signoff) unless noted.
-
-- **Units**: `columns`, `clocks`, `frame-money` (`sameMoney` agrees with `policy/money.ts`),
-  `apply`, `serve` (line order, award day, the done-lot guard), `pools` (rule 12, money events),
-  `policy` (rules 5, 17 to 19, off pools, raised arrivals), `shadow`, `compaction`, `eligibility`,
-  `memo` (the rowless memo and `bundleOf`: results as recorded, memo on and off; above),
-  `retained` (caches outside the world per timeline, not per world; above).
-- **End to end** `funded.spec.ts`: E1 to E7 after every step on 200 random finances (mini city),
-  rule 21, rule 14, rule 16, `structuredClone`, a permuted lot table, the money series I1 to I5
-  (E6 and I6 are retired: every pool receives its arrivals).
-- **Bounds** `bounds.spec.ts`: fixture-0's pools receive what their bounds give over 480 months
-  (the last arrival of each ending pool, none for a pool with no programme, arrivals to the end
-  for the continuing ones); on the older-format calibration the federal pool (ten trillion a year)
-  never falls below 99% of it and no waiting row is short on it, also with it switched off for
-  months 13 to 24.
-- **Closing** `closing.spec.ts`: `lastArrivalOf`, the four conditions, the closed day and `shut`
-  rows, equality with a switched-off pool, re-make and lapse, opening again, `closedTimeline`,
-  `poolClosing: false`, grouped and direct serving, clone and restore.
-- **Remedies** `remedies.spec.ts`: grouped serving equals the direct scan (events, ledger, world),
-  warm and cold caches equal across a clone.
-- **Golden**: `funded.golden.test.ts` (server) and `funded.golden.svelte.spec.ts` (client) against
-  `fixtures/funded-events-mini-seed1.json`. Regenerate deliberately, never from signoff:
-  `env -C <worktree> node_modules/.bin/tsx src/lib/sim/world/funding/fixtures/build-funded-golden.ts`.
-- **Ledger identities in signoff** `ledger-identities.spec.ts`: E1 to E7 after every step to month
-  480, seeds 1 to 3, on synthCity (baseline money and the bench set) and fixture-0 (baseline).
-- **Perf** `funded-month.perf.spec.ts` (above).
+- `money/*.spec.ts`: `pools.spec.ts` (splits, bookings, `initPools`, identities), `price.spec.ts`,
+  `rounds.spec.ts`, `city.spec.ts`, `city.run.spec.ts`, `city.big.spec.ts`, `own.spec.ts`,
+  `system.spec.ts`, `system.order.spec.ts` (E2's order), `system.run.spec.ts`, `stubs.spec.ts`,
+  `older-calibration.spec.ts` (a calibration with no rounds runs with no public money),
+  `funded-month.spec.ts`.
+- `policy/money.spec.ts`, `money.rounds.spec.ts`, `round-days.spec.ts`, `compare.spec.ts`.
+- `world.money.spec.ts`, `world.wait.spec.ts`, `host.rounds.spec.ts`.
+- Perf: `funded-month.perf.spec.ts` (above).

@@ -54,10 +54,10 @@ and homes; got <stories>, <homes>')` for a non-finite argument. It is kept for p
   `max(0, p.shortfallPerHome + LAND_PER_HOME)`, that is max(0, cost + land − value) (242,000 /
   217,000 / 271,000 / 357,000 / 418,000 for A to E). It is 0 when the value covers cost and land
   (a price step can make it so): no public money is needed, and `fundBundle` offers and pays
-  nothing (every item 0, coverage 0, not certain), so such a project is never awarded. `affordable`: `AFFORDABLE.costPerHome - AFFORDABLE.ownPerHome` = 861,525, whatever the
-  prototype.
-- `costPerHome(kind, p)`: `p.costPerHome` for `market`, `AFFORDABLE.costPerHome` (954,127) for
-  `affordable`.
+  nothing (every item 0, coverage 0, not certain), so such a project is never awarded. `affordable`: `costPerHome('affordable', p) - AFFORDABLE.ownPerHome`, 861,525 at a cost
+  multiple of 1.
+- `costPerHome(kind, p)`: `p.costPerHome` for `market`; for `affordable`, `AFFORDABLE.costPerHome`
+  (954,127) times the prototype's `costMultiple` (1 when it has none).
 - Both throw `RangeError('unknown project kind: <kind>')` for any other `kind`. Results are
   integers, so no rounding arises.
 
@@ -187,15 +187,20 @@ A project's bundle may mix grants, loans and guarantees from several pools. Each
 is exported and gives that tier (0, 1 or 2); the pipeline's baseline funding report uses it.
 
 1. Every item is validated and its terms checked (throws as above).
-2. Let `R = U`, what remains of the uncovered cost. Tiers are priced federal, state, City; an empty
-   tier is skipped.
+2. Let `R = U`, what remains of the uncovered cost. Items are priced in four groups: federal, state,
+   `bank`, then the City tier (`goBond`, `cop`, `generalRevenue`, `dedicatedTax`); an empty group is
+   skipped. The City tier's grants are priced by step 3a; every other group by step 3.
 3. Within a tier, loans and guarantees count first, each at its full exact grant-equivalent (a
    loan's capped at its principal), even where that exceeds `R`. They are never reduced. With `L`
    their sum (input order, from 0), `R` becomes `max(0, R - L)`. Then the tier's grants: let
    `g_j = share_j x U` and `S = sum g_j` (input order). If `S <= R` the grants fit: each pays `g_j`
    and `R` becomes `R - S`. Otherwise they are scaled by one fraction `f = R / S` (computed once):
    each pays `g_j x f`, the grants' total is taken as `R` itself, and `R` becomes 0, so every
-   later tier's grants pay 0 (its loans and guarantees still count in full).
+   later tier's grants pay 0 (its loans and guarantees still count in full). Federal and state
+   grants count after their own group's loans; `bank` grants after the `bank` and City loans.
+   3a. The City tier's grants are scaled by one factor, up or down, to pay exactly the gap left, less
+   `requiredAbsentShare` (an option, 0 by default) of `U` held for required grants absent from the
+   bundle, never above `CITY_GAP_CEILING` ($490,000) a home.
 4. `grantEquivalent` accumulates tier by tier from 0, adding `L` then the grants' total from step 3. `coverage = grantEquivalent / U`; `certain = isCertain(coverage)`. Coverage exceeds 1 only
    through loans and guarantees.
 5. Per item (`ItemFunding`, all exact per-home dollars): a grant has `grantEquivalent` and

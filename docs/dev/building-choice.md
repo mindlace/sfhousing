@@ -457,30 +457,23 @@ their limit than the records within theirs). Under closing-24 today's market cov
 only when the same line over starts within their limit also misses short against records within
 theirs: at ≤ 6 the starts within their limit read 0.706 (n 42) against the bound 0.748 for the mean
 and 0.238 against 0.253 for the share at 0.9 or more (the same re-judging). The record check's own
-within-limit report lines set those records against every start. `homes per project ≤ 7 stories` rests on today's market (the
-owner's ruling of 2026-11-27, dataset `2026-11-27-247eaa0b`) under the one rule conductor-12 sets
-for every bucket's homes per project, each part judged on the two-standard-error median tolerance:
-its within-limit line misses short (20.0, n 33, against 53, bound 31.13), the line passes with the
-within-limit starts at the records' within-limit median (54.3 against the bound 34.6), the
-share-over-limit and envelope conditions hold, and it still misses with the funded starts restored
-(no funded start differs). `Type I share 8 to 12 stories` rests on ruling closing-29: prototype B,
+within-limit report lines set those records against every start. `Type I share 8 to 12 stories` rests on ruling closing-29: prototype B,
 which prices 8 stories, is a modified Type III, so a start may take Type III there; it stays only
 while every non-Type-I start in the band is Type III at exactly 8 stories (on this dataset the band's 23
 starts are 20 Type I and 3 Type III at exactly 8 stories). `over limit ≤ 4: median stories ÷ limit` passes on this
 dataset and is off the list: an accepted median line that passes is removed, and one that misses
 again on its recorded reason goes back by a ruling (closing-34, closing-36).
 
-| Line                                   | Sim           | Records               | Records within their limit | Reason                                                                                                                                                |
-| -------------------------------------- | ------------- | --------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| height ÷ limit ≤ 4: mean               | 0.901 (n 203) | 1.029 ± 0.100 (n 381) | 0.901 (n 306)              | beyond the bonus envelope; today's market (closing-21)                                                                                                |
-| height ÷ limit ≤ 4: share ≥ 0.9        | 0.581 (n 203) | 0.761 ± 0.074 (n 381) | 0.703 (n 306)              | today's market (closing-21)                                                                                                                           |
-| height ÷ limit ≤ 6: mean               | 0.894 (n 63)  | 1.239 ± 0.100 (n 90)  | 0.848 (n 45)               | beyond the bonus envelope; today's market (closing-21, closing-24)                                                                                    |
-| height ÷ limit ≤ 6: share ≥ 0.9        | 0.492 (n 63)  | 0.733 ± 0.145 (n 90)  | 0.467 (n 45)               | beyond the bonus envelope; today's market (closing-21, closing-24)                                                                                    |
-| height ÷ limit ≤ 8: mean               | 0.844 (n 22)  | 1.159 ± 0.100 (n 40)  | 0.749 (n 26)               | beyond the bonus envelope (closing-21)                                                                                                                |
-| height ÷ limit above 12: mean          | 0.547 (n 48)  | 0.914 ± 0.100 (n 37)  | 0.548 (n 25)               | beyond the bonus envelope; no room above the limit (closing-21)                                                                                       |
-| over limit ≤ 6: median stories ÷ limit | 1.200 (n 21)  | 1.500 ± 0.101 (n 38)  | —                          | beyond the bonus envelope (closing-21)                                                                                                                |
-| Type I share 8 to 12 stories           | 0.870 (n 23)  | 0.984 ± 0.032 (n 62)  | —                          | Type III at 8 stories (closing-29)                                                                                                                    |
-| homes per project ≤ 7 stories          | 31.5 (n 50)   | 57 ± 22.4 (n 100)     | —                          | today's market: smaller Type III and Type V buildings chosen at break-even; the records' Type I share at ≤ 7 stories is 0.511 against the sim's 0.078 |
+| Line                                   | Sim           | Records               | Records within their limit | Reason                                                             |
+| -------------------------------------- | ------------- | --------------------- | -------------------------- | ------------------------------------------------------------------ |
+| height ÷ limit ≤ 4: mean               | 0.901 (n 203) | 1.029 ± 0.100 (n 381) | 0.901 (n 306)              | beyond the bonus envelope; today's market (closing-21)             |
+| height ÷ limit ≤ 4: share ≥ 0.9        | 0.581 (n 203) | 0.761 ± 0.074 (n 381) | 0.703 (n 306)              | today's market (closing-21)                                        |
+| height ÷ limit ≤ 6: mean               | 0.894 (n 63)  | 1.239 ± 0.100 (n 90)  | 0.848 (n 45)               | beyond the bonus envelope; today's market (closing-21, closing-24) |
+| height ÷ limit ≤ 6: share ≥ 0.9        | 0.492 (n 63)  | 0.733 ± 0.145 (n 90)  | 0.467 (n 45)               | beyond the bonus envelope; today's market (closing-21, closing-24) |
+| height ÷ limit ≤ 8: mean               | 0.844 (n 22)  | 1.159 ± 0.100 (n 40)  | 0.749 (n 26)               | beyond the bonus envelope (closing-21)                             |
+| height ÷ limit above 12: mean          | 0.547 (n 48)  | 0.914 ± 0.100 (n 37)  | 0.548 (n 25)               | beyond the bonus envelope; no room above the limit (closing-21)    |
+| over limit ≤ 6: median stories ÷ limit | 1.200 (n 21)  | 1.500 ± 0.101 (n 38)  | —                          | beyond the bonus envelope (closing-21)                             |
+| Type I share 8 to 12 stories           | 0.870 (n 23)  | 0.984 ± 0.032 (n 62)  | —                          | Type III at 8 stories (closing-29)                                 |
 
 The height ÷ limit lines leave out starts on lots the Local Program bars from the bonus; those
 print as their own report lines.

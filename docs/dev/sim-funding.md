@@ -1,6 +1,6 @@
 # Public money in the simulation: funding in a policy, presets and the Funding tab
 
-The page side of the funding levers. Source: `src/lib/sim-page/` (`policy.ts`, `sim-doc.ts`, `sim-session.ts`, `funding-reconcile.ts`, `funding-sources.ts`, `funding-presets.ts`). Spec: `docs/superpowers/specs/2026-11-09-finance-levers-design.md` (sections 4.3, 4.5 to 4.7). The engine-facing rules (parse, `buildFinance`, the worker) are in [finance-levers.md](finance-levers.md); the lever document is in [sim-levers.md](sim-levers.md); storage, publish and the schema-3 loader are in [plan-sharing.md](plan-sharing.md). The Funding tab, Details' money and income rows, the card line and the notices (`funding-ui`) are in "The Funding tab" below.
+The page side of the funding levers. Source: `src/lib/sim-page/` (`policy.ts`, `sim-doc.ts`, `sim-session.ts`, `funding-reconcile.ts`, `funding-sources.ts`, `funding-presets.ts`, `funding-grant.ts`, `funding-renewals.ts`). Spec: `docs/superpowers/specs/2026-11-09-finance-levers-design.md` (sections 4.3, 4.5 to 4.7). The engine-facing rules (parse, `buildFinance`, the worker) are in [finance-levers.md](finance-levers.md); the lever document is in [sim-levers.md](sim-levers.md); storage, publish and the schema-3 loader are in [plan-sharing.md](plan-sharing.md). The Funding tab, Details' money and income rows, the card line and the notices (`funding-ui`) are in "The Funding tab" below.
 
 ## Funding levers in a policy
 
@@ -27,8 +27,9 @@ A preset is available (`available: true`) when all hold, else `available: false`
 
 A kind the preset needs and the data lacks gives `This data has no <state|federal> pool.`. Numbers a preset leaves to the user (a bond's date, a loan's share of cost, a federal amount) are **starting values**: each has a stated default and tier and does not block availability. No preset offers a guarantee.
 
-**Retired presets.** `state-off` ("No state money from a date") and `state-double` ("State money
-doubled from a date") are `retired`: they resolve by id, with their label and description, so a
+**Retired presets.** `state-off` ("No state money from a date"), `state-double` ("State money
+doubled from a date") and `revolving-fund` (its loans reach market homes, which public money does
+not fund) are `retired`: they resolve by id, with their label and description, so a
 policy or a game that holds one shows what it is and runs as it reads, but no menu offers them. The
 menus (the add menu, the money menu) and the monotone report read `offeredPresets(list)`, the
 available presets that are not retired; resolving a preset by id reads the whole list.
@@ -50,7 +51,7 @@ Display order. Every preset's programme has `from` equal to its pool's first arr
 | `housing-bond`        | `city`    | `start` | Pool `goBond`, one `once` $410,442,573 on the start, debt 0.06 over 20 years (`POOL_KIND_DEFAULTS.goBond`), leverage 1; `cityGrant` programme                                                                                                                             | one payment                                                              | yes                                                                                        |
 | `general-revenue`     | `city`    | `start` | Pool `generalRevenue`, `yearly` $36,700,000 from the start; `cityGrant` programme                                                                                                                                                                                         | 30 payments (`GENERAL_FUND_TERM_YEARS`): `to` is the start plus 29 years | yes                                                                                        |
 | `htf-2026`            | `city`    | `fixed` | Pool `generalRevenue`, `once` inflows on 1 July 2028 to 2033 of $6, 13, 22, 31, 40 and 49 million, then `yearly` $60,000,000 from 1 July 2034 to 1 July 2057 (7 inflows); `cityGrant` from 1 July 2028                                                                    | 1 July 2057                                                              | no: `In current law (Proposition C, 2026)`                                                 |
-| `revolving-fund`      | `city`    | `start` | Pool `generalRevenue`, `once` $100,000,000 on the start; loan to `market` reach, `costShare` 0.10, `rate` 0.06, `requiredReturn` null, `minHomes` 0, no tiers                                                                                                             | one payment                                                              | if rule 2 holds                                                                            |
+| `revolving-fund`      | `city`    | `start` | Pool `generalRevenue`, `once` $100,000,000 on the start; loan to `market` reach, `costShare` 0.10, `rate` 0.06, `requiredReturn` null, `minHomes` 0, no tiers                                                                                                             | one payment                                                              | retired                                                                                    |
 | `public-bank`         | `bank`    | `start` | Pool `bank`, `once` $8,666,667, $11,333,333, $10,000,000, $26,666,667, $13,333,333 on the start and its next four anniversaries; leverage 0.67 (`POOL_KIND_DEFAULTS.bank`); loan to `affordable` reach, `costShare` 0.10, `rate` 0.0613                                   | five payments                                                            | if rule 2 holds                                                                            |
 | `state-bond-2026`     | `state`   | `start` | none                                                                                                                                                                                                                                                                      |                                                                          | no: `In current law (Proposition 1, 2026)`                                                 |
 | `state-bond-next`     | `state`   | `start` | Pool `state`, the dataset's `state-prop-1-2026` stream's paying runs (as many, as large), the first on the start and one a year after; a grant programme with that stream's share, `minHomes` and tiers                                                                   | its last run                                                             | yes, if the dataset has `state-prop-1-2026`, else `This dataset has no state bond to copy` |
@@ -58,9 +59,13 @@ Display order. Every preset's programme has `from` equal to its pool's first arr
 | `state-double`        | `state`   | `start` | `baselineScale [{ 'state', start, 2 }, { 'state', start plus 10 years, 1 }]` (`STATE_DOUBLE_TERM_YEARS`)                                                                                                                                                                  | back to 1 after 10 years                                                 | retired                                                                                    |
 | `federal-support`     | `federal` | `start` | Pool `federal`, `yearly` from `start`, or without one 1 January of the later of 2028 and `asOf`'s year + 1; `dollarsPerYear` the sum of the baseline state pools' yearly inflows with no end (live `state-ahsc` + `state-tax-credits`, 74,356,554); `cityGrant` programme | 10 payments (`FEDERAL_SUPPORT_TERM_YEARS`): `to` is `from` plus 9 years  | yes; else `This data has no state pool.` or `This data has no state money without an end.` |
 | `federal-credits-off` | `federal` | `start` | `baselineScale [{ pool: <federal>, from: start (without one, nextCalendar), scale: 0 }]`                                                                                                                                                                                  | none: the credits stay off                                               | yes                                                                                        |
-| `regional-bond`       | `state`   | `start` | none                                                                                                                                                                                                                                                                      |                                                                          | no: `There is no regional measure yet.`                                                    |
+| `regional-bond`       | `state`   | `start` | Pool `generalRevenue`, no debt, seven `once` payments of $1,222,624,000 two years apart from the start: 15% in each of the first two, 14% in each of the other five; `cityGrant` programme                                                                                | seven payments, the last twelve years after the first                    | yes, where the calibration has an affordable programme to copy (`regionalBond`)            |
 
-`regional-bond` is grouped with `state` because there is no regional group, and it is outside money. Baseline pools are found by kind; a scale entry's pool `state` names every state stream's pool ([finance-levers.md](finance-levers.md)). `state-bond-next` is a state award like a stream's: an application takes at most one, trying the dataset's streams first. As an added pool it never lapses. With today's `MARKET_TERMS` (`constructionRate` and `constructionYears` sourced, `guaranteeRateCut` unsourced) rule 2 holds for both loan presets.
+`regional-bond` is grouped with `state` because there is no regional group, and it is outside money; its pool is a City balance pool, since the region carries the bond. `funding-presets.ts` lists what `regionalBond(cal, start)` gives (`funding-renewals.ts`). Baseline pools are found by kind; a scale entry's pool `state` names every state stream's pool ([finance-levers.md](finance-levers.md)). `state-bond-next` adds State money to the Multifamily Housing Program (`addedState`): it raises that programme's odds in proportion to its dollars and holds no balance. With today's `MARKET_TERMS` (`constructionRate` and `constructionYears` sourced, `guaranteeRateCut` unsourced) rule 2 holds for the `public-bank` loan.
+
+**Renewals** (`renewalPresets(cal)`, `funding-renewals.ts`). One preset per baseline source whose money ends inside the window and pays a programme, id `renew-<pool id>`, label "Renew: {pool}", `dates: 'fixed'`, offered in the open game's Add money menu (the catalogue offers none). A renewal of a yearly source continues it at its last yearly level from a year after its last arrival; a renewal of a bond is another bond of the same principal, from the later of the day after its end and the housing bond's earliest start; a renewal of a State round pool continues its recorded yearly inflow and moves its programme's odds as any added State money does. Added to a document its pool takes the id `u-renew-<pool id>-<n>`, by which the frame knows which programme it funds ([world-funding.md](world-funding.md)).
+
+**The regional bond's seven payments two years apart** (tier 4, the model's own, a stated limit). The regional authority's 2024 measure names seven bond series and gives no year or size for any. The count is the authority's, tier 1; the first two's 30% is its figure for the region's own first two issuances, read as the county's, tier 2; the two years between are the model's own, tier 4, putting the last series twelve years after the first, inside the "approximately, a 15-year period" the authority gives for spending the bond. No count: the bond is not in play under current law; it is a rule of a policy a reader adds. The authority took the measure off the ballot on 14 August 2024: the policy's premise is that a measure of its size and terms passes, and its provenance says so.
 
 Each preset's `description` is one sentence stating the caveat that keeps it honest; read them in `funding-presets.ts`.
 
@@ -85,6 +90,8 @@ Each preset's `description` is one sentence stating the caveat that keeps it hon
 | `FEDERAL_SUPPORT_TERM_YEARS` 10    | No enacted programme gives a term; ten years is a round term                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 4; labelled "custom, not sourced"                                                                                                                                                                                                                                                                    |
 | `STATE_DOUBLE_TERM_YEARS` 10       | No measure gives a term; ten years is a round term                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 4; labelled "custom, not sourced"                                                                                                                                                                                                                                                                    |
 | `PLAYER_START_PROVENANCE`          | "From the start you choose": a measure's dates count from its policy's start                                                                                                                                                                                                                                                                                                                                                                                                                                        | 4; "the measure starts when its policy starts"                                                                                                                                                                                                                                                       |
+| Regional bond $1,222,624,000       | 52% (the least part for production) of the $2,351,200,000 the 2024 regional measure's bond report allots the City and County (`REGIONAL_BOND_ALLOTMENT`, `REGIONAL_BOND_PRODUCTION`)                                                                                                                                                                                                                                                                                                                                | 1 for the allotment; 2 for the least part                                                                                                                                                                                                                                                            |
+| Regional bond series               | Seven series (the authority's Tax Rate Statement, p. 2); 15% in each of the first two (the Regional Expenditure Plan); two years apart (`REGIONAL_BOND_SERIES`)                                                                                                                                                                                                                                                                                                                                                     | 1 for the count, 2 for the first two, 4 for the spacing                                                                                                                                                                                                                                              |
 
 `public-bank`'s `costShare` 0.10 is tier 4 ("custom, not sourced"), because the plan gives no loan-to-cost.
 
@@ -94,54 +101,29 @@ Each preset's `description` is one sentence stating the caveat that keeps it hon
 
 The page reads `POOL_KIND_DEFAULTS` for a pool or loan it builds by hand: a value that still equals a `Sourced` entry shows its provenance, any other value "custom, not sourced". For an item a preset made it reads `valueSource(item, field, presets)` instead. `valueSource` returns the field's `Provenance` when the item's id is `u-<presetId>-<n>`, the preset is in `presets`, the field has a source for that preset, and the stored value equals what the preset builds now (numbers and days exactly, `tiers` key by key); otherwise `'custom'`. The fields with a source: the bond's `inflows[0].dollars` and `debt`; the general revenue and revolving fund amounts; the general revenue's `inflows[0].to` while it stays 29 years after the stored start (`GENERAL_FUND_TERM_YEARS`); every `htf-2026` inflow field; the bank's inflow `dollars`, `leverage` and programme `instrument.rate`; every `cityGrant` programme's `instrument.share`; and `minHomes` and `tiers` on `cityGrant` programmes and `public-bank` (the baseline's programme provenance, the last entry of `baselineFunding.provenance`). Everything else is `'custom'` from the start: every default date, every `to: null`, `federal-support`'s amount and term, the revolving fund's `costShare`, `rate` and `minHomes`, the bank's `costShare` and inflow days, every `requiredReturn: null`. Scale entries carry no id, are the user's policy and have no source line.
 
-### What each preset does under the fill rule
+### What each preset does under rounds
 
-`fundBundle` (`finance-model`, `finance-engine`) fills in order: `federal` grants, then the one
-state award an application takes, if any, each after its own loans; then the `bank` and City loans
-and the `bank` grants; then the City tier (`dedicatedTax`, `generalRevenue`, `goBond`, `cop`), whose
-grants share-fill the gap left, never above `CITY_GAP_CEILING` ($490,000) a home and never paying
-the federal grant's part when it is absent. City money comes last: the City commits in line order
-and stops for the month at the first application it cannot cover (the model's reading of MOHCD's
-allocation plan, tier 4); federal and state money move only at an award
-([finance-engine.md](finance-engine.md)). An affordable application is awarded only at full
-coverage, otherwise it waits, in its place, with no expiry. Figures (tier 2 arithmetic, not run
-results): the federal grant pays $443,108 of the $861,525 uncovered (share 0.51433); a state award
-pays its stream's award per home ($197,671 from `state-ahsc`, $197,941 from `state-prop-1-2026` or
-`state-mhp-general-fund-2026`, $111,899 from `state-tax-credits`); the City pays the rest, $220,746
-a home after an AHSC award or $418,417 with no state award. The federal pool's level is 729 homes a
-year, and it holds at most the money for 1,261 (`holdYears`); under current law the City binds
-first ([finance-engine.md](finance-engine.md), The City is the binding pool). On `2026-11-28-ecffeb9a` each stream's money awards 334, 408, 63 (once) and 75 homes a year at
-its award per home.
+A City-tier pool's money is a balance the City commits from; State and federal money is won in rounds
+([finance-engine.md](finance-engine.md)). So:
 
-- **`housing-bond`, `general-revenue`.** The added grant joins the City tier, which share-fills the
-  same gap, so each City grant pays less and City money stretches: the bond's $410,442,573 covers
-  the City's part of about 980 homes with no state award, 1,860 with one; general revenue about 88
-  to 166 a year. Homes rise only while the City is the bound; where the federal pool binds, added
-  City money waits for federal money. Odds do not change: the default affordable bundle
-  is already certain.
-- **`revolving-fund`.** Market projects have no baseline programme, so the bundle is the loan alone.
-  On prototype B its grant-equivalent is about $1,942 a home, coverage about 0.009, a small odds shift
-  on a reached lot; the pool still commits the whole principal
-  at the start. The grant tiers do not touch it.
-- **`public-bank`.** A loan to affordable projects counts before the City tier at about $2,384 a
-  home, so the City tier's part falls by that and the City pools stretch a little. The bundle was
-  already certain, so odds do not change; when the bank is short it is left out (it is an added
-  pool) and the grants alone still cover the cost.
-- **`state-bond-next`.** A fifth state pool, tried after the dataset's streams. More applications
-  take a state award, so the City pays less a home and stretches further; it raises no bound while
-  the federal pool binds.
-- **`state-off`** (retired). From its day no state stream pays; the City tier pays the state part,
-  within its ceiling, so affordable applications are still awarded and the City's money goes less
-  far.
-- **`state-double`** (retired). Each stream's arrivals double for ten years. A state award stays
-  one stream's, at its award per home, so more applications take one and the City pays less a home.
-- **`federal-support`.** Its grant, at the City grant's share, fills in the federal tier: with the
-  baseline credit it pays 0.862581 of the uncovered cost, a state award fills what is left, and
-  City grants pay little or nothing while the added pool has money. The baseline federal grant is
-  still required, so it raises no federal bound. As an added pool it is dropped when short.
-- **`federal-credits-off`.** The federal grant is required and the City never pays its part, so no
-  affordable application is awarded while the credits are off; waiting applications lapse, and new
-  ones wait.
+- **`housing-bond`, `general-revenue`, `regional-bond`.** The added grant joins the City tier, which
+  share-fills each project's gap: more City money commits more gaps, and the site call, which counts
+  the City's dated inflows, buys more sites further down the same order.
+- **`public-bank`.** A loan to affordable projects counts before the City tier, so the City's part of
+  each gap falls by its worth and the City's money goes further; the bank's own part is booked at the
+  commitment while it holds it.
+- **`state-bond-next`**, a renewal of a State source. Added State money raises its programme's odds
+  in proportion to its dollars over the programme's recorded yearly inflow: a source the size of that
+  inflow doubles them while the baseline pays, and carries them alone once it does not.
+- **`federal-support`.** Added federal money raises the bond and credit rounds' odds by 1 plus its
+  money over the bond pool's recorded yearly inflow; it pays no project itself.
+- **`federal-credits-off`.** From its day the bond programme's pool pays no round, so no bond and
+  credit round is held and no affordable project is awarded; ready projects wait.
+- **`state-off`, `state-double`** (retired). A scale on a State round pool scales its odds from its
+  day; 0 stops its rounds.
+
+The odds rules are tier 2, inferences, and a stated limit: no count, since neither is in play under
+current law ([world-funding.md](world-funding.md), The money frame).
 
 Each preset's earliest start (`EARLIEST`, `funding-sources.ts`; `earliestStartDay`) is the first
 event at least six months after `asOf`, plus a lag in calendar months, day of month kept: a City or
@@ -152,7 +134,7 @@ bonds, tier 2); `general-revenue` and `revolving-fund` the City budget, lag 0; `
 first election plus 13 months (the 2018 state bond's vote to its first Multifamily Housing Program
 awards, tier 1); `state-double` (retired) the state budget, lag 0; `public-bank` the City budget
 plus 2 months (the Municipal Finance Corporation plan's organizational phase, tier 3);
-`federal-support` the federal year, lag 0. Every other preset starts at once (`STARTS_AT_ONCE`, tier
+`federal-support` the federal year, lag 0; `regional-bond` the next election that could carry it plus the City's housing bonds' lag from vote to first sale. Every other preset starts at once (`STARTS_AT_ONCE`, tier
 4). On the live `asOf` (2026-11-27) that is Feb 2029 for the bond, Apr 2029 for the second state
 bond, Jul 2027 for the budget presets, Sep 2027 for the bank and Oct 2027 for federal support.
 `presetStartMonth` turns it into the model month a game's money policy starts in
@@ -163,17 +145,17 @@ starts at once has no line.
 
 ### Measures in force
 
-A measure approved before the dataset date is law in force, read at the Department of Elections' latest published result (the Secretary of State's for a state measure). `htf-2026` is in current law (Proposition C, 2026); its amounts are `PROP_C_SCHEDULE`. The funding-dates report in the calibration output has a line for it and one for State Proposition 1 (2026), recorded in `PROP_C_RECORD` and `STATE_PROP_1_RECORD` in `pipeline/lib/fzp-cal/funding-dates.ts`. State Proposition 1 (2026) is the stream `state-prop-1-2026` in current law, so `state-bond-2026` is unavailable with "In current law (Proposition 1, 2026)"; `state-bond-next` offers a second bond of its size. `regional-bond` needs a measure put to voters and content.
+A measure approved before the dataset date is law in force, read at the Department of Elections' latest published result (the Secretary of State's for a state measure). `htf-2026` is in current law (Proposition C, 2026); its amounts are `PROP_C_SCHEDULE`. The funding-dates report in the calibration output has a line for it and one for State Proposition 1 (2026), recorded in `PROP_C_RECORD` and `STATE_PROP_1_RECORD` in `pipeline/lib/fzp-cal/funding-dates.ts`. State Proposition 1 (2026) is the stream `state-prop-1-2026` in current law, so `state-bond-2026` is unavailable with "In current law (Proposition 1, 2026)"; `state-bond-next` offers a second bond of its size.
 
 ## The Funding tab
 
-`funding-ui` (spec `docs/superpowers/specs/2026-11-09-funding-ui-design.md`, plan `docs/superpowers/plans/2026-11-11-funding-ui.md`) is the editor for everything above. It was the fifth dock tab; on the timeline it is hosted per policy: the inspector shows `FundingTab` with `only` (the baseline scales, one fund, or the market terms) for the selected money policy, priced on the playhead's day (`priceDay`), and the Public money kind exists only when the calibration has both `market` and `baselineFunding` (`rows.ts`, `add.ts`; [timeline-ui.md](timeline-ui.md)). An existing fund's debt terms are read-only there (end it and add a new one); the other edits in place are listed in timeline-ui.md.
+`funding-ui` (spec `docs/superpowers/specs/2026-11-09-funding-ui-design.md`, plan `docs/superpowers/plans/2026-11-11-funding-ui.md`) is the editor for everything above. On the timeline it is hosted per policy: the inspector shows `FundingTab` with `only` (the baseline scales, one fund, or the market terms) for the selected money policy, priced on the playhead's day (`priceDay`), and the Public money kind exists only when the calibration has both `market` and `baselineFunding` (`rows.ts`, `add.ts`; [timeline-ui.md](timeline-ui.md)). An existing fund's debt terms are read-only there (end it and add a new one); the other edits in place are listed in timeline-ui.md.
 
 The editor is one column at every width (the inspector column and the phone sheet render the same component), top to bottom:
 
-1. **The coverage line**: "Affordable homes: fully funded today" when `isCertain(coverage)` at `calibration.asOf`, else "Affordable homes: {p} of the cost is covered today; they start only by chance". It is status of the policy, so it sits above every control.
-2. **"Coverage over time"** (a disclosure button, `aria-expanded`): one line per date on which the bundle's coverage or the City's part changes (`coverageSteps`), then the fixed sentences (`COVERAGE_RUN_SENTENCE4` and `COVERAGE_OFF_SHORT_SENTENCE4` in `src/lib/timeline/money-copy.ts`, `COVERAGE_RULE_SENTENCE`, `COVERAGE_SIZE_SENTENCE` when the bundle's programmes have different `minHomes`, `COVERAGE_PRIVATE_SENTENCE`), and last the two engine caveats, muted: R22 (`smallProjectsCaveat(minHomes)`, shown while the baseline's smallest `minHomes` is above 0) and R24 (`MONTH_OFFER_CAVEAT`). See "Known limits" below.
-3. **"Today's funding"** (`h3`): one select button (`aria-pressed`) per baseline group, City, State and Federal tax credits (`baselineGroups`); a group with no pool in the dataset is not shown. The button reads "{group} · {amount}" ("$234 million a year", `SWITCHED_OFF` "switched off", `NO_CEILING` "No ceiling" for an older dataset's federal pool alone), then "pays ${perHome} of each home" (with "; lends … a home, repaid at completion" when its items lend) and, when a dated change touches it, "Changes from {Month Year}". Pressing a row expands its `FundingGroupEditor` in place: the sources (the City's pools, and the State's streams when the dataset has more than one, each with its money in the year from `asOf`, its own dated changes and its own "+ Change from a date"; the State group then has no group-wide change), dated changes ("+ Change from a date", "Apply change", a Remove per line), what the group pays for (the baseline programmes read-only, then added programmes on the group's pools in `ProgrammeList`, "+ What it pays for") and its `SourceList`.
+1. **The coverage line**: "Affordable homes: fully funded" when the bundle is certain at `calibration.asOf`, else "Affordable homes: {p} covered" (`coverageShortLine`). It is status of the policy, so it sits above every control.
+2. **"Coverage over time"** (a disclosure button, `aria-expanded`): one line per date on which the bundle's coverage or the City's part changes (`coverageSteps`), then the fixed sentences (`COVERAGE_RUN_SENTENCE4` and `COVERAGE_OFF_SHORT_SENTENCE4` in `src/lib/timeline/money-copy.ts`: a source switched off leaves every offer, City money that runs short makes projects wait, State and federal money is won in rounds and a project that loses applies to the next; `COVERAGE_RULE_SENTENCE`, `COVERAGE_SIZE_SENTENCE`, `COVERAGE_PRIVATE_SENTENCE`), and last two muted caveats (`smallProjectsCaveat`, `MONTH_OFFER_CAVEAT`).
+3. **"Today's funding"** (`h3`): one select button (`aria-pressed`) per baseline group, City, State and Federal tax credits (`baselineGroups`); a group with no pool in the dataset is not shown. The City group shows its balance; the State and federal groups show each programme that holds rounds (`roundRows`) with its next round ("Next round: {Month Year}"), its odds ("Wins {n}%"), or "No round" when none is to come in the window, and the programmes riding on it and the added State sources of its programme listed under it; the page reads the next round and its odds from the money frames it builds itself from the document, the calibration and the setting. The button reads "{group} · {amount}" ("$234 million a year", `SWITCHED_OFF` "switched off", `NO_CEILING` "No ceiling" for an older dataset's federal pool alone), then "pays ${perHome} of each home" (with "; lends … a home, repaid at completion" when its items lend) and, when a dated change touches it, "Changes from {Month Year}". Pressing a row expands its `FundingGroupEditor` in place: the sources (the City's pools, and the State's streams when the dataset has more than one, each with its money in the year from `asOf`, its own dated changes and its own "+ Change from a date"; the State group then has no group-wide change), dated changes ("+ Change from a date", "Apply change", a Remove per line), what the group pays for (the baseline programmes read-only, then added programmes on the group's pools in `ProgrammeList`, "+ What it pays for") and its `SourceList`.
 4. **"Money you add"** (`h3`): one `FundingPoolRow` per added pool (`data-funding-row="pool:<id>"`, its editor `data-funding-editor`), then the open draft pool if there is one, or the muted "Nothing added yet.", then "+ Add money" (`AddMoney`, `data-funding-add`): the available presets in four `h4` groups (City money, The public bank, State money, Federal money), each with its `description` as visible text and `aria-describedby`, then "Your own pool". Presets not offered are listed under "Sources and tiers" with their reasons.
 5. **"Market terms you set"** (`h3`, `MarketTerms`): rendered only when some term has no source and an offered instrument needs it, or the policy already holds a typed term (today: the guarantee's rate cut).
 6. **"Sources and tiers"**: a closed `details` with the baseline's provenance and its check line, each added preset's provenance, every custom evidence value and typed term, `MARKET_TERMS` (unsourced ones as "No sourced value: {reason}"), the draw assumption of ruling R11, the pricing rule, the presets not offered and the affordable cost line from `AFFORDABLE`.
@@ -188,9 +170,12 @@ The page never adds shares itself. Every coverage figure and every per-home spli
 
 ### "Switched off" against "short"
 
-A `baselineScale` entry with scale 0 switches a pool off from its day: its programmes leave every bundle, so coverage falls and projects go ahead on the rest at lower odds, and the line shows it. A scale above 0 changes only how much money the pool receives, never what a programme pays per home, so it never changes the coverage line.
-
-A source that is short has more money due: its projects wait for the next payment, and only the forecast shows that. A source that has had its last money is closed (`MoneyView.shut`, rulings D13 and F3): it awards nothing and its projects go ahead on the rest, as if it were switched off. The coverage disclosure says both in `COVERAGE_OFF_SHORT_SENTENCE4` (`src/lib/timeline/money-copy.ts`).
+A `baselineScale` entry with scale 0 switches a pool off from its day: its programmes leave every
+bundle, and a State or federal programme holds no round while none of its pools pays. A scale above 0
+on a City pool changes how much money it receives; on a State or federal pool it scales the
+programme's odds. Neither changes what a programme pays per home, so neither changes the coverage
+line. A City source that is short has more money due: its projects wait for the next payment, and only
+the forecast shows that.
 
 Every group's dated change is "Amount, % of today's" (0 to 1,000, step 5, default 0); 0 switches the group off. A City-group change writes one entry per City pool as one store change and shows as one line, "City money". An entry whose pool is `state` (a retired preset's) shows as one line, "State money"; any other State-group line names its stream's pool.
 
@@ -209,7 +194,7 @@ A loan on a pool whose `POOL_KIND_DEFAULTS[kind].loanRate` is `Unsourced` (every
 
 ### Previews
 
-The page computes before the forecast only what follows from the policy and the sourced constants: coverage and the City's part (`coverageSteps`), what a programme pays alone and in the bundle (`programmePreview`: `grantEquivalentPerHome`, `fundBundle`), a private programme's range over prototypes A to E and its odds change (`oddsShift` with `calibration.market.slope.perCostShare`), bond repayment (`poolPreview`: the level payment from `finance-model`'s debt-service function, the one nominal figure, and it says so) and a bank's lending capacity. **The previews ignore pool balances**: homes funded, money left, a pool running dry, displacement and legal limits need the queue and appear in Details only, which the coverage disclosure says once (`COVERAGE_RUN_SENTENCE4` in `src/lib/timeline/money-copy.ts`).
+The page computes before the forecast only what follows from the policy and the sourced constants: coverage and the City's part (`coverageSteps`), what a programme pays alone and in the bundle (`programmePreview`: `grantEquivalentPerHome`, `fundBundle`), a private programme's range over prototypes A to E and its odds change (`oddsShift` with `calibration.market.slope.perCostShare`), bond repayment (`poolPreview`: the level payment from `finance-model`'s debt-service function, the one nominal figure, and it says so) and a bank's lending capacity. **The previews ignore pool balances and rounds**: homes funded, money left and legal limits need the forecast and appear in Details only, which the coverage disclosure says once (`COVERAGE_RUN_SENTENCE4` in `src/lib/timeline/money-copy.ts`).
 
 ### Fields in short
 
@@ -249,8 +234,8 @@ Every edit is a pure `(p: SimPolicy) => SimPolicy` in `funding-edit.ts` returnin
 
 ### Details, card and summary
 
-- **Details** (`MoneyResults.svelte`, rendered twice by `SimDetails` (`src/lib/timeline/SimDetails.svelte`) with `part="money"` and `part="tiers"` so the face keeps its order; neither shows at today, when nothing is spent or finished yet). "Public money" (`data-testid="fzp-money"`, only with `score.money`) comes after the stopped line: `fzp-money-city` "City money: {perAddedHome(money, i, 'city')} per added home · {spent} spent so far" (or "no homes added yet"), then `fzp-money-all` for all public money. The page never divides: per-home figures are `finance-score`'s `perAddedHome`. "Money details" opens the "By source" table (`fzp-money-sources`; zero columns dropped; "No ceiling" under Received for an older dataset's federal pool, `isNoCeiling` in `money-view.ts`), the lost-grants line (`lossOnExit` from the shown levers' `terms`), funded and added homes, displacement, repayment owed and the legal limits ("Over:" / "Within:"). "Who the homes are for" (`fzp-tiers`, only with `score.tiers`) comes right after it: "Affordable homes so far: {n}" and "Homes by income level" (`fzp-tiers-table`). Every value is read at the scrubbed month; while a revision is pending both blocks carry `aria-busy` (`pending`), and a failed revision keeps the old numbers under the existing stale line.
-- **The card's "Funded by" line** (`data-testid="card-funded-by"`): `fundingName(policy.funding, baselineFunding)` (`funding-view.ts`) names the pools of the programmes that pay a simulated project ("the City", "the state", "federal tax credits", or an added pool's name; "A, B and C", "and {n} more"), then " · fully funded" or " · partly funded"; an affordable start adds "100% affordable homes." An id that does not resolve is left out ("Funded by: public money" when none do). Pipeline and unfunded projects show no line. `SimPage` passes `TimelineMode` its schema 4 form, `fundingName4` (`src/lib/timeline/owner.ts`), as `fundingName`, in the simulation and on `/s/<id>` (through `SimRoute`).
+- **Details** (`MoneyResults.svelte`, rendered twice by `SimDetails` (`src/lib/timeline/SimDetails.svelte`) with `part="money"` and `part="tiers"` so the face keeps its order; neither shows at today, when nothing is spent or finished yet). "Public money" (`data-testid="fzp-money"`, only with `score.money`) comes after the stopped line: `fzp-money-city` "City money: {perFundedHome} per funded home · {spent} spent so far", then `fzp-money-all` for all public money; the note under them says only that the figure is high early and falls as projects finish. The page never divides: per-home figures are the view's `perFundedHome` ([world-score.md](world-score.md)). Per round programme, the applications and awards to the playhead's month. "Money details" opens the "By source" table (`fzp-money-sources`; zero columns dropped; "No ceiling" under Received for an older dataset's federal pool, `isNoCeiling` in `money-view.ts`), the lost-grants line (`lossOnExit` from the shown levers' `terms`), funded homes, repayment owed and the legal limits ("Over:" / "Within:"). "Who the homes are for" (`fzp-tiers`, only with `score.tiers`) comes right after it: "Affordable homes so far: {n}" and "Homes by income level" (`fzp-tiers-table`). Every value is read at the scrubbed month; while a revision is pending both blocks carry `aria-busy` (`pending`), and a failed revision keeps the old numbers under the existing stale line.
+- **The card's funding line** (`fundingLine`, `src/lib/fzp/card.ts`): on an affordable project, who backs it ("City-backed", "Sponsor's own"), the programmes that fund it, and where it stands on the card's day: "Site held", "Ready to apply", "City money committed", "Applied, lost {n}", "Awarded", or "Funded earlier" for a recorded project in construction whose money closed before the dataset date ([world-score.md](world-score.md), the card's funding). A market project shows no line.
 - **The read-only summary** (`PolicySummary`, "Public money" section): the coverage line, then `summaryRows`. A policy that changes only its money (`moneyOnly`: no rules, no painted areas, default protections, current timing, funding unlike the default) shows this section alone: a given measure reads as its money. The rows, in order:
   - "Today's funding: as today" when the funding equals the default, else one row per dated change (none when the measure only adds pools or programmes);
   - added programmes on baseline pools, then each added pool with its money sentence and its programmes indented;
@@ -261,18 +246,17 @@ Every edit is a pure `(p: SimPolicy) => SimPolicy` in `funding-edit.ts` returnin
 
 ### A pool's level
 
-A pool's bar shows what is left of all the money the pool receives in the window (`poolLevel`, `src/lib/timeline/pool-level.ts`, drawn as in [timeline-ui.md](timeline-ui.md), "A pool's bar shows its level"). Per filled calendar month i, over the pools read together whose lifetime is not null and that the money view carries ("Current funding" reads the baseline pools together):
+A money policy's bar on the timeline shows a level only for a balance pool (`poolLevel`, `src/lib/timeline/pool-level.ts`, drawn as in [timeline-ui.md](timeline-ui.md)): a City source, an added City or bank pool, and "Current funding" (the calibration's baseline balance pools, summed). A round pool has no balance and no level. Per filled calendar month i, over the pools read together whose lifetime is not null and that the money view carries:
 
-`level = Σ(shut ? 0 : leverage × lifetime − used) ÷ Σ(leverage × lifetime)`
+`level = Σ(leverage × lifetime − used) ÷ Σ(leverage × lifetime)`
 
 `used` is `committed + spent + out + lostCredit` from the view's money series ([finance-score.md](finance-score.md), "The ledger and its series"). The level is clamped to [0, 1]; it is NaN where the denominator is 0.
 
 - A bar starts full and drains as the money is used. It rises only when used money returns: a loan repaid, a commitment released.
 - A yearly payment never refills it: each payment is already in the lifetime.
-- A closed pool reads empty. `MoneyView.shut` marks the months in which a pool has had its last money (F3: it awards nothing); `poolLevel` reads 0 in each, and a pool with no `shut` series is never shut.
-- The lifetime is all the money the pool receives in the window. `lifetimes(doc, baseline, asOf)` takes it through the engine's own money track (`createMoneyTrack`), month by month over the window, on the baseline pools with no programmes, no off spans, slope 0 and the market terms, month m's levers those in force on its first day. A yearly inflow with no end counts each payment to the window's last month; a payment after a span ends, or past the window, counts nothing; an off policy's pool is 0. The last result is kept by the identity of the document and the baseline and the value of `asOf`.
-- A pool with no lifetime has no level: one whose definition has a yearly inflow that `isNoCeiling` (an older dataset's federal pool), and every pool when the track throws. It stays out of the sums.
-- Leverage comes from the document the numbers were run on (the held one while stale) and the calibration's baseline pools. An added pool's definition is its last span's begun by the window's last month, as the score takes a pool's shape (`planFinanceOf`).
+- The lifetime is all the money the pool receives in the window (`lifetimes(doc, cal)`, through the engine's own money track). A yearly inflow with no end counts each payment to the window's last month; a payment after a span ends, or past the window, counts nothing; an off policy's pool is 0.
+- A pool with no lifetime has no level: a round pool, one whose yearly inflow `isNoCeiling` (an older dataset's federal pool), and every pool when the track throws. It stays out of the sums.
+- Leverage comes from the document the numbers were run on (the held one while stale) and the calibration's baseline pools.
 
 At today a bar has no level and no words; from the first month it shows its level, full until money is used, with ", {n}% left" in its name.
 
@@ -286,11 +270,11 @@ At today a bar has no level and no words; from the first month it shows its leve
 | `funding-dropped` | a dropped scale entry or programme | "Some changes to public money didn't fit the data this simulation runs on and were removed." Details, deduplicated, scales first: "Change to {pool} from {Month Year}: removed (this data has no such source)", "{label}: removed (it pays from {pool}, which this data doesn't have)", "{label}: removed (it needs {term name}, which has no source and no value you typed)", with "a market term" as the term name when the report gives `term: null` |
 | `funding-off`     | `unusable`                         | "This data can't simulate public money, so your changes to it are kept but not used."                                                                                                                                                                                                                                                                                                                                                                   |
 
-Dropped items always name a pool the calibration lacks, so pools are named by id, not by a baseline label. With `unusable` there is no Funding tab; the kept funding still makes the policy non-default.
+A programme of reach `market` is dropped when a document is reconciled with the dataset and listed on a line of its own, "{label}: removed (public money funds affordable homes only)"; a fund policy left with no programme in any span is dropped with its pool. Other dropped items name a pool the calibration lacks, so pools are named by id, not by a baseline label. With `unusable` there is no Funding tab; the kept funding still makes the policy non-default.
 
 ### Copy modules
 
-Every string of the tab, the summary and the notices is in `funding-copy.ts` (kind names, field labels, errors, sentence builders, undo labels, `MARKET_FUNDING_SENTENCE`); the card line's wording ("Funded by: …", " · fully funded", " · partly funded", "and {n} more", "public money") is `fundingLine` in `src/lib/fzp/card.ts`, which `fundingName` calls with the resolved names. Pure view functions are in `funding-view.ts` (groups, coverage, previews, field sources, summary rows, `fundingName`) and edits in `funding-edit.ts`. Details' strings are in `src/lib/fzp/money-view.ts`, the dollar formats (`formatDollars`, `formatDollarsExact`, `formatSourcePercent`, `formatOddsChange`) in `src/lib/fzp/format.ts`, and About's assumptions' in `src/lib/fzp/provenance.ts`. The UI always shows `programmeSentence(g, pool)` computed live, never a stored `Programme.label`.
+Every string of the tab, the summary and the notices is in `funding-copy.ts` (kind names, field labels, errors, sentence builders, undo labels, `MARKET_FUNDING_SENTENCE`); the card line's wording (`BACKING_TEXT`, `standingText`, `fundingLine`) is in `src/lib/fzp/card.ts`. Pure view functions are in `funding-view.ts` (groups, coverage, previews, field sources, summary rows, `fundingName`) and edits in `funding-edit.ts`. Details' strings are in `src/lib/fzp/money-view.ts`, the dollar formats (`formatDollars`, `formatDollarsExact`, `formatSourcePercent`, `formatOddsChange`) in `src/lib/fzp/format.ts`, and About's assumptions' in `src/lib/fzp/provenance.ts`. The UI always shows `programmeSentence(g, pool)` computed live, never a stored `Programme.label`.
 
 ### The e2e
 
@@ -311,14 +295,13 @@ Every string of the tab, the summary and the notices is in `funding-copy.ts` (ki
 
 It needs from `fixture-0`'s `calibration.json` a `baselineFunding` with City, state and federal pools and affordable programmes, a `market` model with a slope so `marketLevel` is `'private'`, and an available general-obligation bond preset; it reads every value from the file on disk and derives expected text with the page's own view functions. Test 9 seeds `src/lib/sim-page/fixtures/schema2/profile.json` as a `fixture-0` row.
 
+### The round setting
+
+The document's round setting (`SimDoc4.rounds`, `src/lib/timeline/round-setting.ts`: `parseRoundSetting`, `reconcileRoundSetting`) picks one of the dataset's settings, `today-holds` (the default) or `crunch-2021` ([affordable-records.md](affordable-records.md), The State programmes); absent means the dataset's default, and reconciling turns an id the dataset lacks into absent. It sits beside the Outlook in the Inspector, with the same controls: a named choice, its one line, and its source on demand (`RoundSettingDetails.svelte`). The Outlook's row on the timeline names it while it is not the default. The page sends the reconciled setting with every open and every policy edit ([finance-levers.md](finance-levers.md), The worker). `e2e/sim-rounds.spec.ts` covers the setting, its reload and publish, a waiting project's card and Details' round counts.
+
 ### Known limits
 
-- **Homes waiting.** The homes waiting are affordable homes proposed that the money does not reach;
-  an application keeps its place with no expiry, and the City's roster caps who joins. Under current
-  law on `2026-11-28-ecffeb9a` they are 9,447 in November 2066 (peak 10,430, December 2052)
-  ([finance-engine.md](finance-engine.md), Waiting).
-- **Small affordable projects below `minHomes` are never funded by the baseline** (ruling R22): the coverage disclosure shows `smallProjectsCaveat`. See [finance-data.md](finance-data.md).
-- **A partly covered application keeps its month's first-day bundle** (ruling R24): the coverage disclosure shows `MONTH_OFFER_CAVEAT`. See [finance-engine.md](finance-engine.md).
+The money model's limits are stated where each mechanism is described: [finance-engine.md](finance-engine.md) and [affordable-records.md](affordable-records.md).
 
 ## Tests
 
