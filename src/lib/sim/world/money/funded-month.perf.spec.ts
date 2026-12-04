@@ -1,5 +1,16 @@
-// The funded month's cost bar (checks spec, K1): one heavy funded world-month on the 150k-lot bench
-// city (`benchInput`) holding ROWS recorded affordable rows, mean at most BAR_US. The month is the
+// The funded month's cost bars (checks spec, Speed; rulings closing-36 and checks-2): on the
+// 150k-lot bench city (`benchInput`) holding ROWS recorded affordable rows, two bars on two things.
+// - The heaviest month: no world's step of it takes more than HEAVY_BAR_MS, the host's task bar
+//   (host.perf.spec.ts' SLICE_BAR_MS: no task of the host over 50 ms; one world-month is stepped
+//   inside one task).
+// - The eleven months after it: the mean over worlds and months at most BAR_US, the deleted
+//   funding/funded-month.perf.spec.ts bar, which was always a mean over a run of months. They are
+//   timed on a second set of worlds, the same input with one value changed, own.perYear 0 (QUIET),
+//   so no sponsor's project arises in them: the heaviest month needs a sponsor's arrival on every
+//   seed and takes 48 a year for it, at which nearly every later month holds one too. The second
+//   set is stepped untimed through the heaviest month, its July site call included; every world
+//   and every month then counts. The untimed `guard:` case asserts what those months are.
+// The heavy month is the
 // one holding the first bond and credit round: every recorded row applies to a round of it (a
 // committed or sponsor's own row to the bond round, an uncommitted City-backed row to the AHSC
 // round), the City's site call (1 July) is held in it, a sponsor's own project arrives in it and
@@ -10,7 +21,7 @@
 // beside the mean, with each money hook's share, unasserted.
 //
 // Test values, every one tier 4 (the test's own, not data; checks spec, Speed, ruling checks-12-1):
-// - SEEDS, ROWS and BAR_US (the deleted funding/funded-month.perf.spec.ts bar, unchanged);
+// - SEEDS, ROWS, BAR_US and HEAVY_BAR_MS (the two bars, from their sources above);
 // - julyRounds: miniRoundsModel() with the bond and credit round on 15 July and the AHSC round on
 //   1 July each year, and the bond round with no cap (at $30M the bond asks of four bench projects
 //   of 175 to 192 homes were over it, so they sent no 'round');
@@ -51,6 +62,7 @@ import { frameOf } from '../test/timeline';
 import {
   BACKING_CITY,
   BACKING_OWN,
+  FIN_SEEKING,
   ORIGIN_PIPELINE,
   ORIGIN_SIM,
   type Due,
@@ -66,7 +78,12 @@ import { moneyCtx, moneyTimeline } from './test/system';
 const NOWHERE: StepSink = { event() {} };
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 const ROWS = 400;
-const BAR_US = 250; // the deleted funding/funded-month.perf.spec.ts bar, unchanged
+/** The mean over worlds and months of the later months: the deleted funding/funded-month.perf.spec.ts bar. */
+const BAR_US = 250;
+/** The host's task bar, host.perf.spec.ts' SLICE_BAR_MS: no task over 50 ms. */
+const HEAVY_BAR_MS = 50;
+/** The months after MONTH that the later-months case steps (the next 1 July is MONTH + 12). */
+const AFTER = 11;
 
 const BOND = 'federal-tax-credits';
 const AHSC = 'state-ahsc';
@@ -86,11 +103,14 @@ function julyRounds(): RoundsModel {
   };
 }
 
-/** miniAffordableModel() with own.perYear OWN_PER_YEAR, so every seed's month holds a sponsor's arrival. */
-function busyModel(): AffordableModel {
+/** miniAffordableModel() with own.perYear `perYear`; OWN_PER_YEAR makes every seed's month hold a sponsor's arrival. */
+function busyModel(perYear: number = OWN_PER_YEAR): AffordableModel {
   const m = miniAffordableModel();
-  return { ...m, own: { ...m.own, perYear: OWN_PER_YEAR } };
+  return { ...m, own: { ...m.own, perYear } };
 }
+
+/** The one changed value of the second set of worlds: no sponsor's project arises in its months. */
+const QUIET = 0;
 
 const OWN_PER_YEAR = 48;
 /** Each City pool's yearly inflow. */
@@ -142,11 +162,12 @@ function benchFinance(asOf: Day): NonNullable<SimInput['finance']> {
 const ENTITLED = STAGE_ORDER.indexOf('entitled');
 const PERMIT_ISSUED = STAGE_ORDER.indexOf('permitIssued');
 
-let fundedInput: SimInput | null = null;
+const fundedInputs = new Map<number, SimInput>();
 
-/** benchInput() with the records of recordOf laid in turn on ROWS of its projects. */
-function fundedMonthInput(): SimInput {
-  if (fundedInput) return fundedInput;
+/** benchInput() with the records of recordOf laid in turn on ROWS of its projects, own.perYear `perYear`. */
+function fundedMonthInput(perYear: number = OWN_PER_YEAR): SimInput {
+  const cached = fundedInputs.get(perYear);
+  if (cached) return cached;
   const base = benchInput();
   let laid = 0;
   const projects = base.projects.map((p) => {
@@ -157,20 +178,21 @@ function fundedMonthInput(): SimInput {
     return { ...p, id: `${p.id}:funded-${i}`, affordable: structuredClone(recordOf(i)) };
   });
   if (laid < ROWS) throw new Error(`fundedMonthInput: only ${laid} bench projects qualify`);
-  fundedInput = {
+  const input = {
     ...base,
-    calibration: { ...base.calibration, affordable: busyModel() },
+    calibration: { ...base.calibration, affordable: busyModel(perYear) },
     projects,
     finance: benchFinance(base.asOf)
   };
-  return fundedInput;
+  fundedInputs.set(perYear, input);
+  return input;
 }
 
 /** The bench input's frames carrying the finance frames of moneyTimeline(DEFAULT_POLICY4, moneyCtx(...)), month by month. */
 function benchMoneyTimeline(input: SimInput): PolicyTimeline {
   const mini = moneyTimeline(
     DEFAULT_POLICY4,
-    moneyCtx({ model: busyModel(), finance: input.finance! })
+    moneyCtx({ model: input.calibration.affordable!, finance: input.finance! })
   );
   // No compile context exists for the bench city; the two inputs share asOf, so the mini
   // timeline's finance frames are the bench city's month by month.
@@ -218,9 +240,16 @@ interface Warm {
   timeline: PolicyTimeline;
 }
 
-/** One world per seed under withMoney(system ?? createMoneySystem()), planned through MONTH, stepped untimed to MONTH - 1. */
-function warmWorlds(system?: MoneySystem): Warm {
-  const input = fundedMonthInput();
+/**
+ * One world per seed under withMoney(system ?? createMoneySystem()), planned through `planThrough`,
+ * stepped untimed to MONTH - 1, on fundedMonthInput(perYear).
+ */
+function warmWorlds(
+  system?: MoneySystem,
+  perYear: number = OWN_PER_YEAR,
+  planThrough: number = MONTH
+): Warm {
+  const input = fundedMonthInput(perYear);
   const statics = staticsOf(input);
   const timeline = benchMoneyTimeline(input);
   const core = withMoney(system ?? createMoneySystem());
@@ -228,7 +257,7 @@ function warmWorlds(system?: MoneySystem): Warm {
   const dues: Due[] = [];
   for (const seed of SEEDS) {
     const w = core.createWorld(statics, timeline, seed, NOWHERE);
-    dues.push(core.planDue(w, statics, timeline, seed, MONTH));
+    dues.push(core.planDue(w, statics, timeline, seed, planThrough));
     worlds.push(w);
   }
   for (let m = 1; m < MONTH; m++)
@@ -281,6 +310,15 @@ function monthOnce(): { statics: Statics; seeds: SeedMonth[] } {
   });
   guardRun = { statics, seeds };
   return guardRun;
+}
+
+/** The second set of worlds (own.perYear QUIET) stepped untimed through MONTH, planned through MONTH + AFTER. */
+function quietWorlds(): Warm {
+  const warm = warmWorlds(undefined, QUIET, MONTH + AFTER);
+  const { core, worlds, dues, statics, timeline } = warm;
+  for (let i = 0; i < SEEDS.length; i++)
+    core.step(worlds[i], dues[i], statics, timeline, SEEDS[i], NOWHERE);
+  return warm;
 }
 
 const quantile = (xs: readonly number[], q: number): number => {
@@ -375,7 +413,51 @@ describe('funded month cost, bench city (benchInput, 400 recorded affordable row
   );
 
   it(
-    'one funded world-month on 400 affordable rows, mean at most 250 µs',
+    'guard: the eleven months after hold no site call and no affordable start, and rows still seek money',
+    () => {
+      const { core, worlds, dues, statics, timeline } = quietWorlds();
+      const rows = worlds.map((w) => recordedRows(w, statics).length);
+      const sitesAtMonth = worlds.map((w) => sitesBought(w));
+      const newSites = worlds.map(() => 0);
+      const affordableStarts = worlds.map(() => 0);
+      const seeking: number[][] = worlds.map(() => []);
+      let samples = 0;
+      for (let m = MONTH + 1; m <= MONTH + AFTER; m++) {
+        for (let i = 0; i < SEEDS.length; i++) {
+          const w = worlds[i];
+          const before = sitesBought(w);
+          core.step(w, dues[i], statics, timeline, SEEDS[i], {
+            event: (e) => {
+              if (e.kind === 'start' && w.projects.kind[e.row] === 1) affordableStarts[i]++;
+            }
+          });
+          samples++;
+          newSites[i] += sitesBought(w) - before;
+          let n = 0;
+          for (let row = 0; row < w.projects.n; row++)
+            if (w.projects.kind[row] === 1 && w.projects.fin[row] === FIN_SEEKING) n++;
+          seeking[i].push(n);
+        }
+      }
+      console.log(
+        `guard quiet months ${MONTH + 1}..${MONTH + AFTER}: samples ${samples}; recorded rows ` +
+          `${rows.join(', ')}; sites bought in ${MONTH} ${sitesAtMonth.join(', ')}; new sites ` +
+          `${newSites.join(', ')}; affordable starts ${affordableStarts.join(', ')}; rows seeking ` +
+          `money (fewest over the months) by seed ${seeking.map((s) => Math.min(...s)).join(', ')}`
+      );
+      expect(samples).toBe(SEEDS.length * AFTER);
+      expect(worlds.every((w) => w.month === MONTH + AFTER)).toBe(true);
+      expect(rows).toEqual(SEEDS.map(() => ROWS));
+      for (const n of sitesAtMonth) expect(n).toBeGreaterThan(0);
+      expect(newSites).toEqual(SEEDS.map(() => 0));
+      expect(affordableStarts).toEqual(SEEDS.map(() => 0));
+      for (const s of seeking) expect(Math.min(...s)).toBeGreaterThan(0);
+    },
+    LONG
+  );
+
+  it(
+    'the heaviest funded month: no world’s step over 50 ms',
     () => {
       const { core, worlds, dues, statics, timeline } = warmWorlds();
       const samples: number[] = [];
@@ -391,6 +473,37 @@ describe('funded month cost, bench city (benchInput, 400 recorded affordable row
       );
       expect(worlds.every((w) => w.month === MONTH)).toBe(true);
       expect(samples).toHaveLength(SEEDS.length);
+      expect(Math.max(...samples)).toBeLessThanOrEqual(HEAVY_BAR_MS * 1000);
+    },
+    LONG
+  );
+
+  it(
+    'the eleven quiet months after it: mean at most 250 µs',
+    () => {
+      const { core, worlds, dues, statics, timeline } = quietWorlds();
+      const samples: number[] = [];
+      for (let m = MONTH + 1; m <= MONTH + AFTER; m++) {
+        for (let i = 0; i < SEEDS.length; i++) {
+          const t0 = performance.now();
+          core.step(worlds[i], dues[i], statics, timeline, SEEDS[i], NOWHERE);
+          samples.push((performance.now() - t0) * 1000);
+        }
+      }
+      const kinds = new Map<string, number>();
+      for (const w of worlds)
+        for (let row = 0; row < w.projects.n; row++)
+          if (w.projects.kind[row] === 1) {
+            const k = `origin ${w.projects.origin[row]} backing ${w.projects.backing[row]}`;
+            kinds.set(k, (kinds.get(k) ?? 0) + 1);
+          }
+      console.log(
+        `funded months ${MONTH + 1}..${MONTH + AFTER}, bench city, ${ROWS} affordable rows, ` +
+          `${SEEDS.length} worlds, own.perYear ${QUIET}: per world-month ${fmt(samples)}; ` +
+          `affordable rows in the worlds by kind: ` +
+          [...kinds].map(([k, n]) => `${k} ${n}`).join(', ')
+      );
+      expect(samples).toHaveLength(SEEDS.length * AFTER);
       expect(mean(samples)).toBeLessThanOrEqual(BAR_US);
     },
     LONG
