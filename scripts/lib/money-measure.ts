@@ -6,6 +6,7 @@
 // setting, `withMoney(createMoneySystem(), cars)`), stepped through `horizonMonth(asOf)`.
 // `MeasureRun` carries what is read while it steps: a ledger event names no row, so a row's
 // `granted` is read at its columns when its 'award' is sent and again after that month's step.
+import type { ParcelId } from '../../src/lib/data/parcel';
 import { isCityTier } from '../../src/lib/sim/finance/instruments';
 import { dayOf } from '../../src/lib/sim/world/dates';
 import { ownArrivals } from '../../src/lib/sim/world/money/own';
@@ -49,10 +50,8 @@ import { openWorlds } from '../record-check';
 import type { DataSource } from './engine-runner';
 import { stateMoneyShareOf } from './funding-checks';
 import { isCallSite } from './standing-conditions';
-import type { ParcelId } from '../../src/lib/data/parcel';
 import type { InFlightProject } from '../../src/lib/timelapse/projects';
 
-/** One row's ask of one State programme's round, beside the programme's cap. */
 /** The recorded call sites of `projects.json` (`recordedCallSitesOf`). */
 export interface RecordedCallSites {
   sites: number;
@@ -60,10 +59,13 @@ export interface RecordedCallSites {
   withStories: number;
   /** Sites with a lot whose existing homes in the lot data are above 0. */
   withHomesOnLots: number;
-  /** The existing homes on those sites' lots, each lot once. */
+  /** The distinct lots of the call sites whose existing homes are above 0. */
+  lotsWithHomes: number;
+  /** The existing homes on those lots, each lot once however many sites share it. */
   homesOnLots: number;
 }
 
+/** One row's ask of one State programme's round, beside the programme's cap. */
 export interface StateAsk {
   /** The round pool holding the programme's rounds. */
   pool: string;
@@ -359,7 +361,8 @@ export async function measureRun(src: DataSource | string, seed: number): Promis
 /**
  * The recorded call sites of `projects.json`: every 'call' project, its homes, those with stories,
  * and those whose lots hold existing homes in `parcels` (the view's `existingUnits`, the field a
- * site call's admission reads), each lot counted once; a parcel not in the view holds none.
+ * site call's admission reads): the sites, and the distinct lots with their homes, a lot two sites
+ * share counted once; a parcel not in the view holds none.
  */
 export function recordedCallSitesOf(
   projects: readonly InFlightProject[],
@@ -367,21 +370,27 @@ export function recordedCallSitesOf(
 ): RecordedCallSites {
   const calls = projects.filter((p) => p.affordable?.origin === 'call');
   let withHomesOnLots = 0;
-  let homesOnLots = 0;
+  const held = new Map<number, number>();
   for (const p of calls) {
-    let held = 0;
-    for (const id of new Set(p.parcelIds ?? [])) {
+    let any = false;
+    for (const id of p.parcelIds ?? []) {
       const lot = parcels?.index.get(id);
-      if (lot !== undefined) held += parcels!.existingUnits[lot];
+      if (lot === undefined) continue;
+      const homes = parcels!.existingUnits[lot];
+      if (homes <= 0) continue;
+      any = true;
+      held.set(lot, homes);
     }
-    if (held > 0) withHomesOnLots++;
-    homesOnLots += held;
+    if (any) withHomesOnLots++;
   }
+  let homesOnLots = 0;
+  for (const homes of held.values()) homesOnLots += homes;
   return {
     sites: calls.length,
     homes: calls.reduce((n, p) => n + p.units, 0),
     withStories: calls.filter((p) => p.stories !== null).length,
     withHomesOnLots,
+    lotsWithHomes: held.size,
     homesOnLots
   };
 }
@@ -594,7 +603,7 @@ export function formatMoneyCounts(c: MoneyCounts, record: FundingRecord | undefi
   const rc = c.recordedCallSites;
   lines.push(
     `recorded call sites (projects.json): ${rc.sites} sites, ${whole(rc.homes)} homes, ${rc.withStories} with stories on record`,
-    `recorded call sites on lots with existing homes (lot data, month 1): ${rc.withHomesOnLots} of ${rc.sites}, ${whole(rc.homesOnLots)} homes`
+    `recorded call sites on lots with existing homes (lot data, month 1): ${rc.withHomesOnLots} of ${rc.sites} sites, ${rc.lotsWithHomes} lots, ${whole(rc.homesOnLots)} homes`
   );
   for (const y of c.pipelineByYear)
     lines.push(`pipeline, July ${y.year}: ${whole(y.homes)} homes, target ${whole(y.target)}`);

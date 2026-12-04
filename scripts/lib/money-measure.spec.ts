@@ -2,6 +2,7 @@
 // run, rows and events built by hand, against a count made by hand. Test values (tier 4), never
 // dataset figures.
 import { describe, expect, it } from 'vitest';
+import type { ParcelId } from '../../src/lib/data/parcel';
 import { addProject, emptyWorld } from '../../src/lib/sim/world/columns';
 import { dayOf } from '../../src/lib/sim/world/dates';
 import { monthFirstDay, monthLastDay } from '../../src/lib/sim/world/months';
@@ -26,7 +27,6 @@ import {
   type World,
   type WorldEvent
 } from '../../src/lib/sim/world/types';
-import type { ParcelId } from '../../src/lib/data/parcel';
 import type { InFlightProject } from '../../src/lib/timelapse/projects';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Calibration, FundingRecord, Pool, Programme } from '../../src/lib/timelapse/types';
@@ -186,7 +186,14 @@ function runOf(w: World, over: Partial<MeasureRun> = {}): MeasureRun {
     endAsks: [],
     statics: STATICS,
     timeline: TIMELINE,
-    recordedCallSites: { sites: 0, homes: 0, withStories: 0, withHomesOnLots: 0, homesOnLots: 0 },
+    recordedCallSites: {
+      sites: 0,
+      homes: 0,
+      withStories: 0,
+      withHomesOnLots: 0,
+      lotsWithHomes: 0,
+      homesOnLots: 0
+    },
     ...over
   };
 }
@@ -508,6 +515,7 @@ describe('recordedCallSitesOf', () => {
       homes: 100,
       withStories: 1,
       withHomesOnLots: 0,
+      lotsWithHomes: 0,
       homesOnLots: 0
     });
     expect(
@@ -520,7 +528,7 @@ describe('recordedCallSitesOf', () => {
     );
   });
 
-  it('counts the call sites whose lots hold existing homes in the view, each lot once', () => {
+  it('counts the call sites whose lots hold existing homes in the view, and those lots and homes', () => {
     const p = (units: number, parcelIds: string[]) =>
       ({
         affordable: { origin: 'call' },
@@ -545,6 +553,7 @@ describe('recordedCallSitesOf', () => {
       homes: 120,
       withStories: 0,
       withHomesOnLots: 1,
+      lotsWithHomes: 2,
       homesOnLots: 5
     });
     expect(
@@ -553,8 +562,32 @@ describe('recordedCallSitesOf', () => {
         undefined
       )
     ).toContain(
-      'recorded call sites on lots with existing homes (lot data, month 1): 1 of 3, 5 homes'
+      'recorded call sites on lots with existing homes (lot data, month 1): 1 of 3 sites, 2 lots, 5 homes'
     );
+  });
+
+  it('counts a lot two call sites share once in the lots and homes, in each site', () => {
+    const p = (parcelIds: string[]) =>
+      ({
+        affordable: { origin: 'call' },
+        units: 50,
+        stories: null,
+        parcelIds
+      }) as unknown as InFlightProject;
+    const parcels = {
+      index: new Map<ParcelId, number>([
+        ['a' as ParcelId, 0],
+        ['b' as ParcelId, 1]
+      ]),
+      existingUnits: Uint16Array.from([20, 3])
+    };
+    const counts = recordedCallSitesOf([p(['a']), p(['a', 'b'])], parcels);
+    expect(counts).toMatchObject({
+      sites: 2,
+      withHomesOnLots: 2,
+      lotsWithHomes: 2,
+      homesOnLots: 23
+    });
   });
 });
 
