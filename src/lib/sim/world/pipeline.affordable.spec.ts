@@ -17,6 +17,7 @@ import {
   waitsForMoney,
   type Sys3
 } from './pipeline';
+import { scheduleAt } from './read';
 import { staticsOf, type Statics } from './statics';
 import { miniInput } from './test/mini';
 import { EMPTY_FINANCE, FakeMoney, affordableInput, buildableLot } from './test/money';
@@ -738,5 +739,77 @@ describe('Sys3.money', () => {
     expect(months.some(([mo]) => mo < 13)).toBe(true);
     expect(months.some(([mo]) => mo >= 13)).toBe(true);
     for (const [mo, b] of months) expect(b).toBe(mo < 13);
+  });
+});
+
+describe("a phase's existing homes", () => {
+  /** Entitled3's phase 1 (affordable) and phase 2 (market) given `demolishes` (absent for undefined). */
+  function withDemolishes(d1: number | undefined, d2: number | undefined) {
+    const base = affordableInput({ phases: { [M.entitled3]: [1] } });
+    const projects = base.projects.map((p) =>
+      p.id !== M.entitled3
+        ? p
+        : {
+            ...p,
+            phases: p.phases!.map((ph, j) => {
+              const d = j === 0 ? d1 : j === 1 ? d2 : undefined;
+              if (d === undefined) return ph;
+              return { ...ph, demolishes: d };
+            })
+          }
+    );
+    return { ...base, projects };
+  }
+
+  /** The `existing` column and the schedule's existingUnits of phases 1 and 2, money or not. */
+  function existingOf(input: SimInput, money: boolean) {
+    const s = staticsOf(input);
+    const w = money
+      ? runMoney(input, 60).w
+      : runWorld(s, financed(input), SEED, 60, new Recorder(), {});
+    return [1, 2].map((i) => {
+      const row = rowOf(w, s, M.entitled3, ORIGIN_PHASE, i);
+      expect(row).toBeGreaterThanOrEqual(0);
+      const at = scheduleAt(w, s, row, s.asOf + 20000);
+      return [w.projects.existing[row], at?.existingUnits];
+    });
+  }
+
+  it('a phase with demolishes takes that count, one with none takes its lots', () => {
+    const s = staticsOf(affordableInput());
+    const view = frameOf(affordableInput(), { finance: EMPTY_FINANCE }).view;
+    const rs = rowStaticsOf(s, view);
+    const k = s.projects.findIndex((p) => p.id === M.entitled3);
+    const lots = rs[k].phased!.phases.map((ph) => ph.existing);
+    // with none given: the lots' homes, in both worlds
+    for (const money of [true, false]) {
+      const none = existingOf(withDemolishes(undefined, undefined), money);
+      expect(none).toEqual(lots.slice(0, 2).map((n) => [n, n]));
+    }
+    // given: that count, not the lots', in both worlds, for the affordable and the market phase
+    for (const money of [true, false]) {
+      const a = existingOf(withDemolishes(lots[0] + 7, lots[1] + 11), money);
+      expect(a).toEqual([
+        [lots[0] + 7, lots[0] + 7],
+        [lots[1] + 11, lots[1] + 11]
+      ]);
+      // zero is a count too
+      expect(existingOf(withDemolishes(0, 0), money)).toEqual([
+        [0, 0],
+        [0, 0]
+      ]);
+      // one given, one not
+      expect(existingOf(withDemolishes(undefined, 4), money)).toEqual([
+        [lots[0], lots[0]],
+        [4, 4]
+      ]);
+    }
+  });
+
+  it('demolishes is read at the static, 0 included', () => {
+    const input = withDemolishes(0, 9);
+    const rs = rowStaticsOf(staticsOf(input), frameOf(input, { finance: EMPTY_FINANCE }).view);
+    const k = staticsOf(input).projects.findIndex((p) => p.id === M.entitled3);
+    expect(rs[k].phased!.phases.map((ph) => ph.existing).slice(0, 2)).toEqual([0, 9]);
   });
 });
