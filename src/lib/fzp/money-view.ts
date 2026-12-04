@@ -23,7 +23,8 @@ import {
   type IncomeTier,
   type LimitStatement,
   type PoolKind,
-  type Provenance
+  type Provenance,
+  type RoundsModel
 } from '$lib/timelapse/types';
 import { isNoCeiling } from '$lib/timelapse/model';
 import { formatDollars, formatDollarsExact } from './format';
@@ -138,7 +139,7 @@ export const TIER_NAME: Record<IncomeTier, string> = {
 };
 
 const perHome = (x: Dollars | null): string =>
-  x === null ? 'no funded homes finished yet' : `${formatDollarsExact(x)} per funded home`;
+  x === null ? 'no homes funded yet' : `${formatDollarsExact(x)} per funded home`;
 
 /** The City's line, or null when no pool is the City's. */
 export function cityLine(m: MoneyAt): string | null {
@@ -223,11 +224,11 @@ export function receivedCell(received: Dollars): string {
 
 /** "Homes by income level", F13 and OD-F10: funded homes go to the paying programmes' levels. */
 export const TIERS_FUNDED_SENTENCE =
-  "A funded affordable project's homes are counted in the income levels of the programmes that pay it, in proportion to what each pays.";
+  "An affordable project's homes are counted in the income levels of the programmes that pay it, in proportion to what each pays.";
 
 /** "Homes by income level", F13: unrecorded levels are never guessed; inclusionary homes. */
 export const TIERS_UNRECORDED_SENTENCE =
-  'Homes in real projects whose records give no income level are counted here and never guessed into a level. Private projects of 10 homes or more count their on-site affordable homes at the legal rate, assuming they build them on site (tier 2).';
+  'Homes in real private projects whose records give no income level are counted here and never guessed into a level. Private projects of 10 homes or more count their on-site affordable homes at the legal rate, assuming they build them on site (tier 2).';
 
 /** "Affordable homes so far: {n}": very low, low, moderate and not recorded. */
 export function affordableLine(t: TiersAt): string {
@@ -244,3 +245,40 @@ export function marketText(cal: Calibration): string | null {
   if (s === null) return null;
   return level === 'private' ? `${s} ${MARKET_FUNDING_SENTENCE}` : s;
 }
+
+/** The note under the per-home rows. */
+export const PER_FUNDED_HOME_NOTE = 'High early in the forecast; falls as projects finish.';
+
+/**
+ * One row per round programme with an application through month `i`, in the money's order,
+ * labelled with the programme's label; counts are summed from the by-month series.
+ */
+export function roundLines(
+  money: Money,
+  i: number,
+  rounds: RoundsModel
+): { pool: string; label: string; counts: string }[] {
+  const sum = (a: readonly number[]) => a.slice(0, i + 1).reduce((s, x) => s + x, 0);
+  const out: { pool: string; label: string; counts: string }[] = [];
+  for (const p of money.pools) {
+    if (!p.round) continue;
+    const programme = rounds.programmes.find((g) => g.pool === p.id);
+    if (!programme) continue;
+    const applied = sum(p.applications);
+    if (applied <= 0) continue;
+    out.push({
+      pool: p.id,
+      label: programme.label,
+      counts: `${formatCount(applied)} applied · ${formatCount(sum(p.awards))} awarded`
+    });
+  }
+  return out;
+}
+
+/** Homes waiting for an award at month `i`. */
+export const waitingLine = (money: Money, i: number): string =>
+  `Waiting for an award: ${formatCount(money.waiting[i])} homes`;
+
+/** The City's pipeline at month `i`. */
+export const pipelineLine = (money: Money, i: number): string =>
+  `City pipeline: ${formatCount(money.pipeline[i])} homes`;

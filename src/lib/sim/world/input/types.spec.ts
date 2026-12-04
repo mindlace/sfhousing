@@ -112,7 +112,7 @@ type RowProjectCard = {
   funding: {
     programmes: string[];
     backing: 'city' | 'own';
-    standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded';
+    standing: 'site' | 'ready' | 'committed' | 'applied' | 'awarded' | 'building';
     lost: number;
     steps: {
       day: Day;
@@ -297,13 +297,17 @@ describe('funding-rounds rows', () => {
     const checks: Assert<
       Equals<FrameRound, Round> extends true
         ? Equals<
-            Pick<FinanceFrame, 'round' | 'rounds' | 'scale' | 'programmePool' | 'closing'>,
+            Pick<
+              FinanceFrame,
+              'round' | 'rounds' | 'scale' | 'programmePool' | 'closing' | 'payer'
+            >,
             {
               round?: Uint8Array;
               rounds?: FrameRound[];
               scale?: Float64Array;
               programmePool?: Int32Array;
               closing?: number[];
+              payer?: Int32Array;
             }
           > extends true
           ? Equals<

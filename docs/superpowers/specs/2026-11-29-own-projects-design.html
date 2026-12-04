@@ -42,8 +42,8 @@ export interface AffordableModel {
   /** The City's whole part per home in its recent commitments, site and predevelopment included, for the pipeline rule's first year. */
   gapPerHome: { dollars: Dollars; provenance: Provenance };
   yearsToConstruction: { years: number; provenance: Provenance };
-  /** The homes a City call's site may hold. */
-  call: { minHomes: number; maxHomes: number; provenance: Provenance };
+  /** The homes a City call's site may hold, and the homes of each site the calls have selected. */
+  call: { minHomes: number; maxHomes: number; homes?: number[]; provenance: Provenance };
   /** Terms of the draw among admitted lots; null means an even draw. */
   siteDraw: { terms: InitiationModel['terms']; provenance: Provenance } | null;
   /** Sponsors' own projects: how many a year, and the homes of each on record. */
@@ -68,15 +68,17 @@ export function fitAffordable(
 //   export function fitSiteDraw(...): AffordableModel['siteDraw'];</code></pre>
       <dl>
         <dt><code>siteDraw.terms</code></dt><dd>Terms of the kind the start model already has, over the same lot features.</dd>
-        <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records.</dd>
+        <dt><code>call.maxHomes</code></dt><dd>The largest City-backed new building in the records that holds a bond and credit award. A building only planned is no evidence that a round funds its size: Mission Bay South Block 12 West, 318 homes before construction with no application, does not count.</dd>
         <dt><code>call.minHomes</code></dt><dd>The smallest site a City call has selected.</dd>
+        <dt><code>call.homes</code></dt><dd>The homes of each record a City call selected, the records <code>call.minHomes</code> is taken over, ascending. They are the sizes a call draws for its sites (E4). A live build always writes it. Under a calibration that states none, a site takes its lot's own building.</dd>
       </dl>
       <ul>
         <li>The tables are fitted from the affordable cohort's spells on the <code>streamlined</code> pathway, the ministerial route. A stage's table is fitted when at least 30 such spells of it exist, as the pipeline's other tables require; otherwise the stage is absent, and the calibration report's stage table says so with the stage's count of spells: an absent stage has no table to carry a provenance. No table is fitted for <code>permitIssued</code>: an affordable row draws no time there (M3).</li>
         <li>A table is fitted from the spells as they are given, without the market tables' weighting for completions that have no recorded construction start. An affordable row never exits (E1), so the engine reads a table's times and no share of exits. The <code>construction</code> table's provenance says it is unweighted.</li>
         <li><code>closingDays</code> pairs each record's bond award with its construction start; a record with either missing is left out.</li>
         <li>A draw from <code>closingDays.days</code> or from <code>phaseGap.days</code> throws, naming the field, when the list is empty. No day is made up.</li>
-        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the lots a call admits. Under 30 such lots it is null, and the calibration report's line for it reads "an even draw", tier 4, with the count of bought lots: a null carries no provenance of its own.</li>
+        <li><code>siteDraw</code> is fitted from the lots of records whose origin is <code>call</code> against the free lots a call's sizes admit, whatever homes stand on them: what stood on a bought lot when it was bought is not in the lot table. A bought lot is among them whatever stands on it today: a call's site now carries the call's project, and is no free lot.</li>
+        <li>Under 30 bought lots in the fit it is null, and the calibration report's line for it reads "an even draw", tier 4, with the count of bought lots: a null carries no provenance of its own.</li>
         <li><code>fitAffordable</code> fits everything but the site draw and returns <code>siteDraw</code> null. The site draw needs the lot table, the start model's features and each lot's options, which <code>fitAffordable</code> does not take. <code>fitSiteDraw</code>, a second export of the same file, fits it, and the calibration's assembly, the same unit's, sets it on the model.</li>
         <li><code>own.perYear</code> is the sponsors' own new buildings awarded since 2018 over the years covered.</li>
         <li><code>phaseGap.days</code> is measured between the permits of successive affordable phases of one site where both records give a permit day, and between their construction starts where either does not. The gap dates a phase's filing (E1), which its permit follows by a stage's time; construction starts add each phase's wait for money.</li>
@@ -188,6 +190,7 @@ export function withMoney(
         <li>A recorded project with <code>affordable</code> loads with these columns from D1: <code>held</code> its <code>cityCommitted</code>, <code>paid</code> its <code>cityPaid</code>, <code>awarded</code> and <code>applied</code> its <code>bondAward</code>, <code>lost</code> its <code>lost</code>, <code>fin</code> from these. With no <code>bondAward</code>, <code>applied</code> loads <code>NO_DAY</code> and the row's first application in the run sets it. A row loaded <code>FIN_COMMITTED</code> has <code>committedOn</code> the dataset date, as a row loaded ready is ready on that day. A recorded affordable row in construction is <code>FIN_BUILDING</code>.</li>
         <li>A row loaded in construction keeps <code>closing</code> at <code>NO_DAY</code>, whatever its record. Every row the run releases to construction has a <code>closing</code> day, so <code>NO_DAY</code> on a row in or past construction marks one whose construction began before the dataset date. Its <code>funded</code> is still 1 with a <code>bondAward</code>, for its card and its income tiers.</li>
         <li>An affordable phase is filed as today and takes these columns when it files.</li>
+        <li>The existing homes a phase takes off net homes when it enters construction are its <code>demolishes</code> where the dataset gives one (D1), and the existing homes on its lots where it gives none. This holds in every world, with money or without, and for a phase that is not affordable.</li>
         <li>Where a site has no schedule, the days from an affordable phase to the next, when that one is affordable too, are drawn from <code>affordable.phaseGap.days</code>, evenly, on the draw a phase gap uses today: the record measures the gap between two affordable phases. A gap to or from a phase that is not affordable is today's, and so is every gap with no affordable model.</li>
         <li>The start model, the due list and a market row are unchanged. <code>FundedStart</code> and <code>StepCtx.startProject</code> are removed whole: only the funding line started a row through it. The core starts a market row itself, and <code>startAffordable</code> starts an affordable one.</li>
         <li><code>withMoney</code> calls the hook as E2 says: <code>create</code> at the end of <code>createWorld</code>, <code>moneyIn</code> as system 2, <code>month</code> as system 5, and <code>onProjectEvent</code> for each event of an affordable row. It lays the car system's view over the timeline as <code>withFunding</code> does.</li>
@@ -204,6 +207,7 @@ export function startOwn(ctx: StepCtx): void;</code></pre>
       <ul>
         <li>The days they arise are fixed by the seed alone: for each year of the window, <code>own.perYear</code> arrivals in expectation, each on a drawn day, each with homes drawn from <code>own.homes</code>.</li>
         <li>An arrival's lot is drawn among free lots whose largest building in the month's view has at least its homes, weighted by the lot's market start odds. It builds the largest option of at most its homes.</li>
+        <li>The draw is by keys. Each such lot has a key for the arrival: one draw fixed by the seed, the lot, the arrival's year and its index in the year, raised to the power of one over the lot's weight. The arrival takes the lot of the greatest key, which is a draw in proportion to the weights. So a lot taken or freed elsewhere in the run moves no arrival's lot but that of the arrival that would take it.</li>
         <li>An arrival with no such lot is dropped, and the docs count them.</li>
         <li>It starts through <code>startAffordable</code> with <code>BACKING_OWN</code>.</li>
         <li>No policy and no setting changes the days or the homes drawn.</li>
@@ -231,7 +235,11 @@ export function startOwn(ctx: StepCtx): void;</code></pre>
         <li>The lots open to an arrival are the free lots where <code>affordableUpTo(ctx, lot, homes)</code> gives a building and the lot's largest affordable building holds at least the arrival's homes.</li>
         <li>A lot's weight is its market start hazard in the month's frame: the negation of the log-survival rate <code>rateOf</code> gives (<code>src/lib/sim/world/rates.ts</code>), with the frame's view, market and parking, at the cost step the month's start odds read (<code>oddsStepOf</code>). <code>rateOf</code> gives <code>log(1 - h)</code> for a month's start probability <code>h</code>, never above 0; its negation is the figure the start model's own draw works with.</li>
         <li>A lot of weight 0, one with no chance of a market start, is never drawn.</li>
-        <li>The lot is the one the draw <code>P.OWN_LOT</code> at index j picks from the cumulative weights, in lot order.</li>
+        <li>Each open lot has a key for the arrival. Its draw is <code>P.OWN_LOT</code> at index j on the lot's own stream at the arrival's year: <code>streamOf</code> of <code>seedHash</code> of the run's seed, <code>lotEntity</code> of the lot (<code>rates.ts</code>) and the calendar year. The key is that draw raised to the power of one over the lot's weight; keys are compared as the draw's logarithm over the weight, with <code>math.ts</code>'s <code>log</code>.</li>
+        <li>The arrival's lot is the open lot of the greatest key, the lower lot on a tie. Over the draws this picks a lot in proportion to its weight. <code>startOwn</code> reads no draw of <code>P.OWN_LOT</code> on the stream of <code>OWN_ENTITY</code>.</li>
+        <li>An arrival's keys do not depend on which other lots are open. So a lot taken or freed anywhere else in the run leaves the arrival on its lot. Only the arrival whose lot is taken moves, to the open lot of its next key.</li>
+        <li>A look for an arrival's lot costs by the lots that could hold its homes (M9). Before <code>startOwn</code> sizes, weighs or draws anything for a lot, it passes over a lot none of whose options holds the arrival's homes at its homes before any cap: a bound read from the option table, which no cap, envelope or existing home can raise (<code>capHomes</code> never gives more than the option's homes). The lot's largest building is found once for an arrival, not twice.</li>
+        <li>The bound changes no outcome. Every arrival takes the lot, the building and the key it takes without it, so no golden, whole-run case or check's output moves and none is restated. Where the unit finds a faster way that keeps this, it may take it inside <code>own.ts</code>; one that needs another unit's file is a question.</li>
         <li>The row is started on the arrival's day with <code>startAffordable</code>, <code>BACKING_OWN</code> and the building <code>affordableUpTo</code> gave.</li>
         <li>An arrival with no open lot, or whose month's frame has no <code>finance</code>, is dropped.</li>
         <li>With no <code>affordable</code> model in the frame's calibration, <code>startOwn</code> does nothing.</li>
@@ -255,6 +263,8 @@ export function startOwn(ctx: StepCtx): void;</code></pre>
       <li>No arrival is dated on or before the dataset date.</li>
       <li>The lot drawn is free, holds the homes, and has a start rate above 0; the row has <code>BACKING_OWN</code> and at most the arrival's homes.</li>
       <li>With lots weighted 3 to 1, the draw over many seeds follows the weights.</li>
+      <li>Keys: of two worlds of one seed that differ in one open lot being taken before the month, the arrival whose lot it was takes the open lot of its next key, and every other arrival takes the same lot in both; an arrival's lot is the same whichever lots other than it are open.</li>
+      <li>The bound: on the mini city and on the bench city, over several seeds and frames, every arrival's lot, building and day are those of a scan that tests every lot with no bound; a lot whose largest option before any cap is under the arrival's homes is never sized, weighed or drawn for.</li>
       <li>An arrival with no open lot starts nothing and throws nothing.</li>
       <li>Two arrivals in one month never take the same lot.</li>
       <li>A cloned world starts the same projects.</li>

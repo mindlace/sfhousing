@@ -123,7 +123,10 @@ export interface PhaseStatic extends Caps {
   projectId: string;
   entity: number;
   rows: Int32Array;
-  /** The view's existing homes on its rows. */
+  /**
+   * The existing homes the phase takes off net homes at construction: the phase's `demolishes`
+   * where it carries one (0 included), else the view's existing homes on its rows.
+   */
   existing: number;
 }
 
@@ -200,8 +203,10 @@ export function rowStaticsOf(statics: Statics, view: ZoningView): RowStatics {
         phases: phases.map((ph, j) => {
           const projectId = `${p.id}:phase:${j + 1}`;
           const r = rowsOf(parcels, ph.parcelIds);
-          let existing = 0;
-          for (const i of r) existing += parcels.existingUnits[i];
+          let existing = ph.demolishes ?? 0;
+          if (ph.demolishes === undefined) {
+            for (const i of r) existing += parcels.existingUnits[i];
+          }
           return {
             projectId,
             entity: jobEntity(projectId),

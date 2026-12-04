@@ -8,7 +8,7 @@
  * The page builds a `LevelSet` once per view and document; a bar's path is built once per set and
  * span, and moving the playhead only moves two clip edges.
  */
-import { MARKET_TERMS, resolveTerms } from '$lib/sim/finance/terms';
+import { pageFinance } from '$lib/sim-page/round-view';
 import type { MoneyView, TimelineView } from '$lib/sim/world/score/types';
 import { WINDOW_MONTHS } from '$lib/sim/timeline-client';
 import { monthFirstDay } from '$lib/sim/world/months';
@@ -16,7 +16,7 @@ import { inForceAt, moneyLeversOf } from '$lib/sim/world/policy/combine';
 import { createMoneyTrack, moneyOrder } from '$lib/sim/world/policy/money';
 import { isNoCeiling } from '$lib/timelapse/model';
 import type { Day } from '$lib/timelapse/time';
-import type { Pool } from '$lib/timelapse/types';
+import type { Calibration, Pool } from '$lib/timelapse/types';
 import { filledEndDay } from './playhead';
 import type { Policy, SimPolicy4 } from './policy4';
 import { playheadAt } from './results';
@@ -70,54 +70,46 @@ const noCeiling = (p: Pool): boolean =>
 
 let lastLife: {
   doc: SimPolicy4;
-  baseline: readonly Pool[];
-  asOf: Day;
+  cal: Calibration;
   life: ReadonlyMap<string, number | null>;
 } | null = null;
 
 /**
- * Per pool id the track orders, the pool's lifetime receipts: the dollars of every arrival the
- * engine's money track (`createMoneyTrack`) gives it over months 1 to `WINDOW_MONTHS`, on the
- * baseline pools with no programmes, no off spans, slope 0 and the market terms, month m's levers
- * those in force on its first day. A yearly inflow with no end counts each payment to the window's
- * last month; a payment after a span ends, or past the window, counts nothing; an off policy's
- * pool is 0. Null for a pool one of whose definitions (the calibration's for a baseline pool,
- * every span's pool for an added one) has a yearly inflow whose amount `isNoCeiling`, and for
- * every pool when the track throws. The last result is kept, keyed by the identity of `doc` and
- * `baseline` and the value of `asOf`.
+ * Per pool id the page's money track orders, the pool's lifetime receipts: the dollars of every
+ * arrival the engine's money track (`createMoneyTrack`) gives it over months 1 to
+ * `WINDOW_MONTHS`, on the page's own finance (`pageFinance`, the default round setting: a balance
+ * pool's arrivals do not depend on it), month m's levers those in force on its first day. A yearly
+ * inflow with no end counts each payment to the window's last month; a payment after a span ends,
+ * or past the window, counts nothing; an off policy's pool is 0. Null for a pool the frames mark
+ * a round pool (`frame.round[q] === 1`: rounds have no balance), for a pool one of whose
+ * definitions (the calibration's for a baseline pool, every span's pool for an added one) has a
+ * yearly inflow whose amount `isNoCeiling`, and for every pool when the track throws. Empty
+ * without a rounds finance. The last result is kept, keyed by the identity of `doc` and `cal`.
  */
-export function lifetimes(
-  doc: SimPolicy4,
-  baseline: readonly Pool[],
-  asOf: Day
-): ReadonlyMap<string, number | null> {
-  if (
-    lastLife !== null &&
-    lastLife.doc === doc &&
-    lastLife.baseline === baseline &&
-    lastLife.asOf === asOf
-  )
-    return lastLife.life;
-  const finance = {
-    pools: [...baseline],
-    programmes: [],
-    off: [],
-    terms: resolveTerms(MARKET_TERMS)
-  };
+export function lifetimes(doc: SimPolicy4, cal: Calibration): ReadonlyMap<string, number | null> {
+  if (lastLife !== null && lastLife.doc === doc && lastLife.cal === cal) return lastLife.life;
+  const finance = pageFinance(cal, undefined);
+  const life = new Map<string, number | null>();
+  if (finance === null) return life;
   const ids = moneyOrder(doc, finance).pools;
-  const life = new Map<string, number | null>(ids.map((id) => [id, 0]));
+  for (const id of ids) life.set(id, 0);
   try {
-    const track = createMoneyTrack(doc, { asOf, finance });
+    const track = createMoneyTrack(doc, { asOf: cal.asOf, finance });
+    const rounds = new Set<string>();
     for (let m = 1; m <= WINDOW_MONTHS; m++) {
-      const got = track.month(m, moneyLeversOf(inForceAt(doc, monthFirstDay(asOf, m))));
+      const got = track.month(m, moneyLeversOf(inForceAt(doc, monthFirstDay(cal.asOf, m))));
       if (got === null) break;
-      const { pools, arrivals } = got.frame;
+      const { pools, arrivals, round } = got.frame;
+      pools.forEach((p, q) => {
+        if (round?.[q] === 1) rounds.add(p.id);
+      });
       for (const a of arrivals) {
         const id = pools[a.pool].id;
         life.set(id, (life.get(id) ?? 0) + a.dollars);
       }
     }
-    for (const p of baseline) if (noCeiling(p)) life.set(p.id, null);
+    for (const id of rounds) life.set(id, null);
+    for (const p of finance.pools) if (noCeiling(p)) life.set(p.id, null);
     for (const p of doc.kinds.money) {
       if (p.where.tag !== 'fund') continue;
       for (const s of p.spans)
@@ -127,7 +119,7 @@ export function lifetimes(
   } catch {
     for (const id of life.keys()) life.set(id, null);
   }
-  lastLife = { doc, baseline, asOf, life };
+  lastLife = { doc, cal, life };
   return life;
 }
 
@@ -265,21 +257,22 @@ function ownPool(p: Policy, day: Day): Pool | null {
 
 /**
  * The levels of `view`'s money: one entry per fund policy of `doc` with an own pool that the money
- * carries, and every `baseline` pool the money carries summed for "Current funding", the federal
- * pool included, each read against `lifetimes(doc, baseline, asOf)`. A pool whose lifetime is null
- * (a yearly amount that `isNoCeiling`, or a track that throws) has no level and stays out of the
- * sum. Leverage comes from the document the numbers are from (`doc`, the held one while stale) and
- * the calibration, as the engine read them. Null without a view or without money.
+ * carries, and every baseline pool of `cal` the money carries summed for "Current funding", each
+ * read against `lifetimes(doc, cal)`. A pool whose lifetime is null (a round pool, a yearly amount
+ * that `isNoCeiling`, or a track that throws) has no level and stays out of the sum. Leverage comes
+ * from the document the numbers are from (`doc`, the held one while stale) and the calibration, as
+ * the engine read them. Null without a view, without money or without a calibration.
  */
 export function levelSet(
   view: TimelineView | null,
   doc: SimPolicy4,
-  baseline: readonly Pool[] | undefined,
-  asOf: Day
+  cal: Calibration | undefined
 ): LevelSet | null {
   const money = view?.money;
-  if (!view || !money) return null;
-  const life = lifetimes(doc, baseline ?? NO_POOLS, asOf);
+  if (!view || !money || !cal) return null;
+  const asOf = cal.asOf;
+  const baseline = cal.baselineFunding?.pools ?? NO_POOLS;
+  const life = lifetimes(doc, cal);
   const carried = (id: string) => money.pools.some((q) => q.id === id);
   const last = monthFirstDay(asOf, WINDOW_MONTHS);
   const byPolicy = new Map<string, Float64Array>();
@@ -291,7 +284,7 @@ export function levelSet(
     byPolicy.set(p.id, poolLevel(money, [{ id: def.id, leverage: def.leverage, lifetime }]));
   }
   const summed: LevelPool[] = [];
-  for (const p of baseline ?? NO_POOLS) {
+  for (const p of baseline) {
     const lifetime = life.get(p.id) ?? null;
     if (lifetime !== null && carried(p.id))
       summed.push({ id: p.id, leverage: p.leverage, lifetime });

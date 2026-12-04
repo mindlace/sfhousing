@@ -31,6 +31,7 @@ import {
   yearsAfter
 } from './funding-presets';
 import { regionalBond, renewalPresets } from './funding-renewals';
+import renewalsSource from './funding-renewals.ts?raw';
 import {
   calendarMonthsOn,
   CITY_GRANT_SHARE_PROVENANCE,
@@ -444,5 +445,17 @@ describe('the regional bond', () => {
     expect(series).toMatch(/tier 2/);
     expect(series).toMatch(/tier 4/);
     expect(REGIONAL_BOND_ALLOTMENT.provenance.method).toMatch(/14 August 2024/);
+  });
+});
+
+describe('the module graph', () => {
+  it('funding-renewals.ts takes only types from funding-presets.ts', () => {
+    // A value import would close a run-time cycle (presets imports renewals), which deadlocks a
+    // spec that mocks funding-presets with a factory awaiting the original.
+    const statements = renewalsSource.match(/^import[^;]*;/gms) ?? [];
+    const fromPresets = statements.filter((x) => /from '\.\/funding-presets'/.test(x));
+    expect(fromPresets.length).toBeGreaterThan(0);
+    for (const x of fromPresets) expect(x).toMatch(/^import type \{/);
+    expect(renewalsSource).not.toMatch(/import\(\s*'\.\/funding-presets'\s*\)/);
   });
 });

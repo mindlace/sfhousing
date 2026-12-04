@@ -54,6 +54,7 @@ interface RowAffordableRecord {
 
 interface RowBuildCtx {
   asOf: Day;
+  listDay: Day;
   fixture: boolean;
 }
 
@@ -64,6 +65,7 @@ interface RowAffordableRaw {
   mohcdReports: unknown;
   staffReports: unknown;
   links: unknown;
+  stateRounds?: unknown;
   projects: InFlightProject[];
 }
 
@@ -86,6 +88,29 @@ interface RowAffordableRecordsReport {
   phaseRecords: number;
   workbookBefore2018: number;
   workbookNoConstruction: string[];
+  mohcdLeftOut: {
+    rehabilitation: { entries: number; projects: string[] };
+    infrastructure: { entries: number; projects: string[] };
+    neitherList: { entries: number; projects: string[] };
+  };
+  joinedByName: { id: string; name: string; reportHomes: number[]; listHomes: number | null }[];
+  staffReportsLeftOut: { application: string; project: string }[];
+  listDay: Day;
+  afterListDay: number;
+  noStartDay: { records: number; homes: number };
+  plannedApplications: { record: string; report: string; page: number; printed: string }[];
+  joinedHomes: { record: string; homes: number; project: string; projectHomes: number }[];
+  roundRowsUnjoined: {
+    application: string;
+    name: string;
+    round: string;
+    outcome: 'awarded' | 'notAwarded' | 'unknown';
+  }[];
+  rowsSetAside: {
+    rows: { record: string; standing: string; homes: number }[];
+    buildings: number;
+    homes: number;
+  };
 }
 
 type RowBuildAffordableRecords = (
@@ -159,12 +184,6 @@ type _Checks = [
 ];
 
 describe('affordable contracts', () => {
-  it('the stubs throw', () => {
-    expect(() =>
-      fitAffordable(miniAffordableRecords(), [], miniRoundsFile(), { asOf: 20742, fixture: true })
-    ).toThrow('not implemented: fitAffordable');
-  });
-
   it('the mini rounds file holds five programmes, two riders and one City call', () => {
     const file = miniRoundsFile();
     expect(file.programmes.map((p) => p.pool)).toEqual([

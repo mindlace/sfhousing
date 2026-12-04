@@ -26,7 +26,9 @@ import {
 } from '../types';
 import { cardFundingOf } from './card-funding';
 
+const MINI_AFFORDABLE = miniAffordable();
 const STAGES = STAGE_ORDER.length;
+const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
 const START = RDAY - 400;
 const DAY = RDAY + 30;
 const ASOF = st.asOf;
@@ -39,7 +41,7 @@ function handRow(w: World, o: Parameters<typeof applicant>[1] = {}): number {
 }
 
 describe('cardFundingOf on hand rows', () => {
-  it('each of the five standings from a row made by hand', () => {
+  it('each of the six standings from a row made by hand', () => {
     const w = emptyWorld(0);
     const p = w.projects;
     const site = handRow(w, { ready: NO_DAY });
@@ -51,6 +53,10 @@ describe('cardFundingOf on hand rows', () => {
     p.awarded[awarded] = RDAY;
     pushStep(w.steps, awarded, RDAY, STEP_ROUND, 'fed', true, 'fed-grant', 0);
     pushStep(w.steps, awarded, RDAY, STEP_AWARD, '', false, 'fed-grant', 0);
+    // In construction on RDAY with no award by then, whatever rounds it lost.
+    const building = handRow(w, { committedOn: RDAY - 200 });
+    p.entered[building * STAGES + CONSTRUCTION] = RDAY;
+    pushStep(w.steps, building, RDAY - 100, STEP_LOADED, '', false, '', 2);
     // The latest-state columns are never read: these say otherwise.
     for (const r of [site, ready, committed]) p.lost[r] = 9;
     p.programmes[ready] = 'stale';
@@ -59,6 +65,8 @@ describe('cardFundingOf on hand rows', () => {
     expect(cardFundingOf(w, st, committed, DAY)!.standing).toBe('committed');
     expect(cardFundingOf(w, st, applied, DAY)!.standing).toBe('applied');
     expect(cardFundingOf(w, st, awarded, DAY)!.standing).toBe('awarded');
+    expect(cardFundingOf(w, st, building, DAY)!.standing).toBe('building');
+    expect(cardFundingOf(w, st, building, RDAY - 1)!.standing).toBe('applied');
     expect(cardFundingOf(w, st, ready, DAY)).toEqual({
       programmes: [],
       backing: 'city',
@@ -180,6 +188,29 @@ describe('cardFundingOf on the mini money world', () => {
       .input.finance!.rounds!.programmes.filter((p) => p.closes)
       .map((p) => p.pool)
   );
+
+  it('a recorded row loaded in construction with no award is building, with two rounds lost before the dataset date as with none, and one loaded in construction with an award is awarded', () => {
+    const id = MINI_PROJECTS.permitIssued;
+    const standingOf = (affordable: (typeof MINI_AFFORDABLE)[number]) => {
+      const ctx = moneyCtx({ projects: { [id]: { stage: 'construction', affordable } } });
+      const run = snapshotRun(ctx, moneyTimeline(miniDoc(), ctx), 1, 0);
+      const p = run.world.projects;
+      let row = -1;
+      for (let r = 0; r < p.n; r++) {
+        if (p.origin[r] === ORIGIN_PIPELINE && run.statics.projects[p.src[r]].id === id) row = r;
+      }
+      // The precondition: the row is loaded affordable and in construction by the dataset date.
+      expect(row).toBeGreaterThanOrEqual(0);
+      expect(p.fin[row]).not.toBe(FIN_NONE);
+      expect(p.entered[row * STAGES + CONSTRUCTION]).toBeLessThanOrEqual(run.statics.asOf);
+      return cardFundingOf(run.world, run.statics, row, run.statics.asOf)!;
+    };
+    const none = { ...MINI_AFFORDABLE[0], cityCommitted: 0 };
+    expect(standingOf(none)).toMatchObject({ standing: 'building', lost: 0 });
+    expect(standingOf({ ...none, lost: 2 })).toMatchObject({ standing: 'building', lost: 2 });
+    const award = { ...MINI_AFFORDABLE[1], cityCommitted: 0 };
+    expect(standingOf(award).standing).toBe('awarded');
+  });
 
   it('a recorded row loaded committed is committed with no committed step', () => {
     const ctx = recordedCtx(0);

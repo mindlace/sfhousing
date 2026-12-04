@@ -33,7 +33,7 @@ import {
   type BundleItem
 } from '../../finance';
 import { isoOf } from '../dates';
-import { PIPELINE_FUNDED, inflowArrivals } from '../rules/funding';
+import { PIPELINE_RECORDED, inflowArrivals } from '../rules/funding';
 import { monthIndexer } from './targets';
 import type { LedgerEvent } from '$lib/sim/world/types';
 import type { Schedule, SimInput, TimelineScore } from '../input/types';
@@ -277,11 +277,14 @@ export const TIER_SOURCES: readonly Provenance[] = [
     label: 'Funded affordable homes',
     sources: [],
     method:
-      "A funded affordable project's homes are counted in the income tiers of the programmes " +
-      'that pay it, in proportion to what each pays (its grant-equivalent), rounded to whole ' +
-      'homes. If none of them pays anything, the programmes count equally. The proportions are ' +
-      "a rule applied to the programmes' recorded tiers (the MOHCD pipeline); counting " +
-      'the programmes equally when none pays anything is a tier 4 convention.'
+      "An affordable project's homes, a recorded project's among them, are counted in the " +
+      'income tiers of the programmes that pay it, in proportion to what each pays (its ' +
+      'grant-equivalent), rounded to whole homes. If none of them pays anything, the programmes ' +
+      'count equally; with no programme, the tier is not recorded. The proportions are a rule ' +
+      "applied to the programmes' recorded tiers (the MOHCD pipeline, measured on its 100% " +
+      "affordable new buildings): a recorded project takes its programmes' mix, its own mix not " +
+      'being on record. Counting the programmes equally when none pays anything is a tier 4 ' +
+      'convention.'
   },
   {
     tier: Math.max(
@@ -307,7 +310,7 @@ export const TIER_SOURCES: readonly Provenance[] = [
     label: 'Pipeline projects',
     sources: [{ label: 'DataSF Planning Projects', url: 'https://data.sf.gov/d/qvu5-m3a2' }],
     method:
-      'A project already in the pipeline counts the affordable homes its Planning record ' +
+      'A market project already in the pipeline counts the affordable homes its Planning record ' +
       'proposes, with their income tier not recorded, and the rest as above moderate. The ' +
       'Planning field is never blank, so a recorded 0 may mean the affordable homes were not ' +
       'stated rather than that there are none.'
@@ -488,7 +491,7 @@ export function owedAt(o: Money['owed'][number], received: number): Dollars {
 
 /** The sources of "Money details" (spec 4.6), in the spec's order. */
 export const MONEY_SOURCES: readonly Provenance[] = [
-  PIPELINE_FUNDED,
+  PIPELINE_RECORDED,
   {
     tier: 2,
     label: 'Public money per funded home',

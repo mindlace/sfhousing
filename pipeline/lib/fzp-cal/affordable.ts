@@ -1,27 +1,18 @@
 /**
- * The 100% affordable cohort (finance-data spec, "The cohort"): `calibration.affordableRoutes`
- * (§4.4), and the report-only stage table (§4.7) and site choice (§4.8). The 95% test is
+ * The 100% affordable cohort (finance-data spec, "The cohort"): the report-only stage table
+ * (§4.7) and site choice (§4.8). The 95% test is
  * `market-baseline`'s affordable-cohort flag, reused; the 10-home floor is this subsystem's.
  */
-import { isoOf } from '../../project-records/parse';
 import { isoToDay } from '../../project-records/multiphase';
 import type { ParcelId } from '../../../src/lib/data/parcel';
 import { initiationHazard } from '../../../src/lib/timelapse/model';
 import { MONTH_DAYS } from '../../../src/lib/timelapse/time';
-import {
-  PATHWAYS,
-  type Calibration,
-  type Day,
-  type InitiationModel,
-  type Pathway
-} from '../../../src/lib/timelapse/types';
+import { type Day, type InitiationModel, type Pathway } from '../../../src/lib/timelapse/types';
 import { isAffordableCohort, startCohort } from '../affordable-cohort';
 import { ajCurve } from './aalen-johansen';
 import type { FundingReport } from './funding';
 import { firstEntered, primaryParcel, type PanelSource, type PanelYearRow } from './panel';
 import { firstRecord } from './pathway-mix';
-import { datasf } from './provenance';
-import { roundShares } from './round';
 import type { CalStage, NormHistory, Spell } from './types';
 import { PANEL_LAST_MONTH, PLANNING_START } from './window';
 
@@ -52,75 +43,6 @@ function inWindow(h: NormHistory, asOf: Day): boolean {
   return first !== null && first >= isoToDay(PLANNING_START) && first <= asOf;
 }
 
-function countsText(c: Record<Pathway, number>): string {
-  return PATHWAYS.map((p) => `${p} ${c[p]}`).join(', ');
-}
-
-/**
- * `calibration.affordableRoutes` (spec §4.4): the pathway shares of the cohort's windowed
- * histories with a known pathway; fewer than `minProjects`, `forNew`'s shares labelled tier 4.
- */
-export function affordableRoutes(
-  norm: NormHistory[],
-  forNew: Calibration['pathwayForNew'],
-  asOf: Day,
-  minProjects = 30
-): { routes: NonNullable<Calibration['affordableRoutes']>; n: number; fallback: boolean } {
-  const counts: Record<Pathway, number> = { discretionary: 0, streamlined: 0, permitOnly: 0 };
-  let n = 0;
-  for (const h of norm) {
-    if (h.pathway === null || !inWindow(h, asOf) || !inCohort(h)) continue;
-    counts[h.pathway]++;
-    n++;
-  }
-  const sources = [datasf('planningProjects'), datasf('permits')];
-  const window: [string, string] = [PLANNING_START, isoOf(asOf)];
-
-  if (n >= minProjects) {
-    const [discretionary, streamlined, permitOnly] = roundShares(PATHWAYS.map((p) => counts[p]));
-    return {
-      routes: {
-        discretionary,
-        streamlined,
-        permitOnly,
-        provenance: {
-          tier: 0,
-          label: `SF Planning & permit records ${window[0].slice(0, 4)}–${window[1].slice(0, 4)}: pathway of 100% affordable projects (tier 0)`,
-          sources,
-          method: `Pathway shares among ${n} qualifying histories with a known pathway, first recorded ${window[0]} to ${window[1]}, whose primary Planning record proposes 10 homes or more and at least 95% of them affordable (a proxy for publicly funded: no record carries a funding field); ${countsText(counts)}; shares rounded to 6 decimals, the residual to the largest`,
-          n,
-          window
-        }
-      },
-      n,
-      fallback: false
-    };
-  }
-  return {
-    routes: {
-      discretionary: forNew.discretionary,
-      streamlined: forNew.streamlined,
-      permitOnly: forNew.permitOnly,
-      provenance: {
-        tier: 4,
-        label: 'Pathway mix of 100% affordable projects (tier 4: the mix of all new projects)',
-        sources,
-        // the spec's verbatim wording (§4.4), written for the default threshold of 30
-        method: `Only ${n} 100% affordable histories (fewer than 30); the pathway mix of all new projects is used in their place`,
-        n,
-        window
-      }
-    },
-    n,
-    fallback: true
-  };
-}
-
-/** The live-build warning of a fallback (spec §4.4). */
-export function routesWarning(n: number): string {
-  return `affordableRoutes: only ${n} 100% affordable histories (fewer than 30); the pathway mix of all new projects is used, labelled tier 4`;
-}
-
 export interface StageRow {
   stage: CalStage;
   group: FundedGroup;
@@ -147,7 +69,7 @@ const FUNDED_STAGES: readonly CalStage[] = [
  * arithmetic can miss by an ulp (1/3 + (1 − 1/3) × 1/2 is one ulp above 2 × 1/3). The last
  * value is the end value, so the search always finds an index.
  */
-function medianMonths(c: { d: number[]; advance: number[] }): number | null {
+export function medianMonths(c: { d: number[]; advance: number[] }): number | null {
   const end = c.advance[c.advance.length - 1];
   if (end <= 0) return null;
   const i = c.advance.findIndex((v) => v >= (end / 2) * (1 - 1e-12));
@@ -175,17 +97,13 @@ function stageRow(stage: CalStage, group: FundedGroup, spells: Spell[]): StageRo
   };
 }
 
-/**
- * The report's pathway and stage tables (spec §4.7, items 2 and 3): the calibration's own spells,
- * filtered by project id to each group and pooled over pathways. Descriptive: no ladder, no tail.
- */
-export function fundedStages(
+/** The funded group of each windowed history that has one, with the pathway counts (the one selection every group's spells share). */
+function groupsOf(
   norm: NormHistory[],
-  spells: Spell[],
   asOf: Day
 ): {
+  groupOf: Map<string, FundedGroup>;
   pathways: Record<FundedGroup, Record<Pathway | 'null', number>>;
-  rows: StageRow[];
   leftOut: number;
 } {
   const pathways = {} as Record<FundedGroup, Record<Pathway | 'null', number>>;
@@ -204,6 +122,29 @@ export function fundedStages(
     groupOf.set(h.id, g);
     pathways[g][h.pathway ?? 'null']++;
   }
+  return { groupOf, pathways, leftOut };
+}
+
+/** The spells of histories in the window and the cohort, joined on Spell.projectId (as fundedStages' affordable group). */
+export function cohortSpells(norm: NormHistory[], spells: Spell[], asOf: Day): Spell[] {
+  const { groupOf } = groupsOf(norm, asOf);
+  return spells.filter((s) => groupOf.get(s.projectId) === 'affordable');
+}
+
+/**
+ * The report's pathway and stage tables (spec §4.7, items 2 and 3): the calibration's own spells,
+ * filtered by project id to each group and pooled over pathways. Descriptive: no ladder, no tail.
+ */
+export function fundedStages(
+  norm: NormHistory[],
+  spells: Spell[],
+  asOf: Day
+): {
+  pathways: Record<FundedGroup, Record<Pathway | 'null', number>>;
+  rows: StageRow[];
+  leftOut: number;
+} {
+  const { groupOf, pathways, leftOut } = groupsOf(norm, asOf);
   const rows: StageRow[] = [];
   for (const stage of FUNDED_STAGES) {
     for (const group of FUNDED_GROUPS) {
@@ -320,7 +261,6 @@ export async function siteChoice(
 
 /** The report-only results of §4.7 and §4.8 (`ReportInput.affordable`). */
 export interface AffordableReport {
-  routes: { n: number; fallback: boolean };
   stages: ReturnType<typeof fundedStages>;
   funding: FundingReport;
   siteChoice: SiteChoiceReport;

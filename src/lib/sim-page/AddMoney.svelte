@@ -2,7 +2,7 @@
   "+ Add money" (funding-ui spec 4.6): a disclosure button that reveals the chooser, the
   offered presets (available, not retired) in four groups under h4 headings (City money, The public bank, State money,
   Federal money; an empty group is not shown), each with its description as visible muted text
-  and as its accessible description, then "Your own pool". While `disabledReason` is set (12
+  and as its accessible description, then "Your own source". While `disabledReason` is set (12
   added pools, or a draft open) the toggle and every choice are aria-disabled with that reason as
   their description, and a press does nothing. A refused preset's text shows in the always-present
   `role="alert"` line. The tab closes the chooser after a choice (`open` is bindable).
@@ -100,7 +100,7 @@
         class={choice}
         aria-disabled={off ? 'true' : undefined}
         aria-describedby={off ? `${uid}-why` : undefined}
-        onclick={() => !off && onownpool()}>Your own pool</button
+        onclick={() => !off && onownpool()}>Your own source</button
       >
     </div>
   </div>

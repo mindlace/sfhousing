@@ -4,7 +4,7 @@
 // when empty, and the selection clearing on an undo that removes the selected row.
 import { tick, type ComponentProps } from 'svelte';
 import axe from 'axe-core';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { cdp, page, userEvent } from 'vitest/browser';
 import '../../routes/layout.css';
@@ -23,13 +23,13 @@ import {
   GUARANTEE_DISABLED_DESC,
   GUARANTEE_NEEDS_TERM,
   INCOME_MIX_DESC,
-  MONTH_OFFER_CAVEAT,
   PAST_LINE,
   POOL_LIMIT_DESC,
   PROGRAMME_LIMIT_DESC,
   RATE_CUT_DESC,
   RATE_CUT_ERROR,
   SCALE_AMOUNT_DESC,
+  STATE_AMOUNT_HINT,
   TERM_IN_USE_DESC,
   YOUR_MIX_LINE,
   YOUR_VALUE_LINE,
@@ -39,7 +39,7 @@ import {
   limitAlert,
   removeChangeName,
   scaleLimitDesc,
-  smallProjectsCaveat
+  sourcedLine
 } from './funding-copy';
 import type { FundingDrafts } from './funding-drafts.svelte';
 import { addPresetEdit, isRefused, newProgramme } from './funding-edit';
@@ -57,6 +57,20 @@ import type { SimPolicy } from './policy';
 import type { PolicyStore } from './policy-store.svelte';
 import { BOND_POLICY, FUND_ASOF, fundingCalibration, policyWith } from './test/funding';
 import FundingTabHost from './test/FundingTabHost.svelte';
+import { renewalOf } from '$lib/timeline/test/renewals';
+
+/** The renewals renewalPresets gives while set; the real ones while null. */
+const renewals = vi.hoisted(() => ({ list: null as FundingPreset[] | null }));
+vi.mock('./funding-renewals', async (orig) => {
+  const real = await orig<typeof import('./funding-renewals')>();
+  return {
+    ...real,
+    renewalPresets: vi.fn((c: Calibration) => renewals.list ?? real.renewalPresets(c))
+  };
+});
+afterEach(() => {
+  renewals.list = null;
+});
 
 const JULY = nextFiscal(FUND_ASOF);
 const YEAR = new Date(JULY * 86_400_000).getUTCFullYear();
@@ -290,18 +304,46 @@ describe('FundingTab', () => {
     await expect.element(row(/^State ·/)).toHaveTextContent(`Changes from July ${YEAR}`);
   });
 
-  it('the coverage disclosure carries the R22 and R24 caveats', async () => {
-    setup();
+  it('the coverage disclosure carries no R22 or R24 caveat, and private projects in one sentence', async () => {
+    // A City programme of 50 homes or more beside today's 20 (sizes mixed from today), and the
+    // federal credits off from July 2028 (a later step): where the removed size sentence and the
+    // step's size clause would have shown.
+    const g = {
+      ...BOND_POLICY.funding.programmes[0],
+      id: 'u-prog-50',
+      pool: 'city-tax',
+      from: FUND_ASOF,
+      minHomes: 50
+    };
+    setup(
+      policyWith({
+        programmes: [g],
+        baselineScale: [{ pool: 'federal', from: dayOf(2028, 7, 1), scale: 0 }]
+      })
+    );
     const disclosure = page.getByRole('button', { name: 'Coverage over time' });
     await expect.element(disclosure).toHaveAttribute('aria-expanded', 'false');
     await disclosure.click();
     await expect.element(disclosure).toHaveAttribute('aria-expanded', 'true');
     const region = document.getElementById(disclosure.element().getAttribute('aria-controls')!);
     expect(region).not.toBeNull();
-    expect(region!.textContent).toContain(smallProjectsCaveat(20));
-    expect(region!.textContent).toContain(MONTH_OFFER_CAVEAT);
-    // Caveats last: R24 is the final paragraph.
-    expect(region!.lastElementChild!.textContent).toBe(MONTH_OFFER_CAVEAT);
+    // money-page sec-tests: nothing says the pipeline is funded outside the sources, that a
+    // partly funded project keeps an offer, or that an added programme reaches private or
+    // smaller projects.
+    for (const re of [
+      /outside the (pools|sources)/i,
+      /taken as funded/i,
+      /keeps the offer/i,
+      /partly funded/i,
+      /(add|added) for (them|smaller|private)/i,
+      /reach(es)? (them|smaller|private)/i,
+      /reach their size/i,
+      /smaller projects/i,
+      /homes or more/i
+    ]) {
+      expect(region!.textContent).not.toMatch(re);
+    }
+    expect(region!.lastElementChild!.textContent).toBe('Public money funds affordable homes only.');
   });
 
   it('no draggable element', async () => {
@@ -505,7 +547,7 @@ describe('FundingTab: the federal group', () => {
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const addMoney = () => page.getByRole('button', { name: 'Add money', exact: true });
-const ownPool = () => page.getByRole('button', { name: 'Your own pool', exact: true });
+const ownPool = () => page.getByRole('button', { name: 'Your own source', exact: true });
 const kindSelect = () => page.getByRole('combobox', { name: /^Kind of money/ });
 const amountInput = () => page.getByRole('spinbutton', { name: /^Amount, \$ million/ });
 /** The pool editor's always-present alert for a field (the one referenced by its input). */
@@ -572,7 +614,7 @@ describe('FundingTab: adding money (4.6, 4.7)', () => {
       expect(page.getByRole('button', { name: p.label, exact: true }).elements()).toHaveLength(0);
     // "Your own pool" comes last.
     const buttons = [...chooser.querySelectorAll('button')];
-    expect(buttons.at(-1)?.textContent?.trim()).toBe('Your own pool');
+    expect(buttons.at(-1)?.textContent?.trim()).toBe('Your own source');
   });
 
   it('a preset adds one undo step with its label and focuses the first field', async () => {
@@ -653,7 +695,7 @@ describe('FundingTab: adding money (4.6, 4.7)', () => {
     await ownPool().click();
     await amountInput().fill('60');
     await userEvent.keyboard('{Enter}');
-    expect(store.undoLabel).toBe('Added: your own pool');
+    expect(store.undoLabel).toBe('Added: your own source');
     expect(drafts.isOpen).toBe(false);
     const pool = store.policy.funding.pools[0];
     expect(pool.id).toBe('u-pool-1');
@@ -1450,5 +1492,53 @@ describe('FundingTab: every date ends within the window', () => {
       const res = await axe.run(editor, { runOnly: TAGS });
       expect(res.violations.map((v) => v.id)).toEqual([]);
     }
+  });
+});
+
+describe('FundingTab: renewals and State money (money-page)', () => {
+  const sourceUnder = (el: Element) =>
+    el.closest('label')!.parentElement!.querySelector('[data-source-line]')?.textContent;
+
+  it("a renewal resolves by its preset id: a stored value's source", async () => {
+    const renewal = renewalOf(fundingCalibration(), 'state');
+    renewals.list = [renewal];
+    const { store } = setup();
+    applyPreset(store, renewal);
+    const pool = store.policy.funding.pools[0];
+    expect(pool.id).toBe('u-renew-state-1');
+    await page.getByRole('button', { name: new RegExp(`^${esc(pool.label)} ·`) }).click();
+    const amount = amountInput();
+    const p = renewal.provenance[0];
+    await expect.poll(() => sourceUnder(amount.element())).toBe(sourcedLine(p.label, p.tier));
+    await amount.fill('2');
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => sourceUnder(amount.element())).toBe(CUSTOM_LINE);
+  });
+
+  const stateTitle =
+    "an added State source's dollars stay editable, described by " +
+    '"Sets how much the odds rise."';
+  it(stateTitle, async () => {
+    expect(STATE_AMOUNT_HINT).toBe('Sets how much the odds rise.');
+    const { store } = setup();
+    const state: FinanceLevers['pools'][number] = { ...ownPoolOf('u-pool-9'), kind: 'state' };
+    store.apply((p) => ({ ...p, funding: { ...p.funding, pools: [state] } }), 'state');
+    await page.getByRole('button', { name: new RegExp(`^${esc(state.label)} ·`) }).click();
+    const amount = amountInput();
+    await expect.element(amount).toHaveAccessibleDescription(STATE_AMOUNT_HINT);
+    await expect.element(amount).toBeEnabled();
+    await amount.fill('3');
+    await userEvent.keyboard('{Enter}');
+    expect(store.policy.funding.pools[0].inflows[0]).toMatchObject({ dollars: 3_000_000 });
+    await expect.element(amount).toHaveAccessibleDescription(STATE_AMOUNT_HINT);
+  });
+
+  it('a City source carries no State hint', async () => {
+    const { store } = setup();
+    applyPreset(store, presetById('general-revenue'));
+    const pool = store.policy.funding.pools[0];
+    await page.getByRole('button', { name: new RegExp(`^${esc(pool.label)} ·`) }).click();
+    await expect.element(amountInput()).toBeVisible();
+    expect(document.body.textContent).not.toContain(STATE_AMOUNT_HINT);
   });
 });

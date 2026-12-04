@@ -31,7 +31,7 @@ interface RowAffordableModel {
   acquisitionPerHome: { dollars: Dollars; provenance: Provenance };
   gapPerHome: { dollars: Dollars; provenance: Provenance };
   yearsToConstruction: { years: number; provenance: Provenance };
-  call: { minHomes: number; maxHomes: number; provenance: Provenance };
+  call: { minHomes: number; maxHomes: number; homes?: number[]; provenance: Provenance };
   siteDraw: { terms: InitiationModel['terms']; provenance: Provenance } | null;
   own: { perYear: number; homes: number[]; provenance: Provenance };
   phaseGap: { days: number[]; provenance: Provenance };

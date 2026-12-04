@@ -2,7 +2,7 @@
   The editor beside the timeline (rules 10 to 15, 17). It shows, first that applies:
   - "+" (`adding`, bound by the page): the add menu for that kind; a pick is added at the
     playhead's month as one store change "Added: {label}", announced and selected (rule 12).
-    "Your own pool" opens a pool draft instead; the draft, once complete, is added the same way.
+    "Your own source" opens a pool draft instead; the draft, once complete, is added the same way.
   - the open pool draft (where a new fund's debt terms are set);
   - a fixed row: what it is, read-only (rule 7);
   - a catalogue policy the game keeps fixed (`isFixed`): `PolicyDetails`, read-only, no editor;
@@ -29,7 +29,8 @@
   import { DRAFT_DISCARDED, limitAlert } from '$lib/sim-page/funding-copy';
   import type { FundingDrafts } from '$lib/sim-page/funding-drafts.svelte';
   import { completeDraft, newOwnPool, type PoolDraft } from '$lib/sim-page/funding-edit';
-  import { fundingPresets } from '$lib/sim-page/funding-presets';
+  import { menuPresets } from '$lib/sim-page/funding-presets';
+  import { roundSchedule } from '$lib/sim-page/round-view';
   import FundingPoolRow from '$lib/sim-page/FundingPoolRow.svelte';
   import { DEFAULT_POLICY } from '$lib/sim-page/policy';
   import type { PolicyStore } from '$lib/sim-page/policy-store.svelte';
@@ -39,6 +40,8 @@
   import AddMenu from './AddMenu.svelte';
   import { spanLens, type EditStore } from './lens';
   import OutlookDetails from './OutlookDetails.svelte';
+  import RoundSettingDetails from './RoundSettingDetails.svelte';
+  import { roundSettingViewOf, roundsEditable, roundsInPlay } from './round-setting-view';
   import { outlookEditable, outlookViewOf, worldInPlay } from './outlook-view';
   import PolicyDetails from './PolicyDetails.svelte';
   import { viewMonthOf } from './playhead';
@@ -112,6 +115,20 @@
 
   const w = $derived<TimelineWindow>({ asOf, months: WINDOW_MONTHS });
   const playheadMonth = $derived(viewMonthOf(asOf, playheadDay));
+  const roundSetting = $derived(
+    roundSettingViewOf(
+      calibration,
+      roundsInPlay(store.rounds, limits),
+      roundsEditable(readonly, limits)
+    )
+  );
+  /**
+   * The State and federal programmes' rounds for the Funding tab: built once per document and
+   * setting (roundSchedule keeps its last result); the playhead moves only the day it is read on.
+   */
+  const schedule = $derived(
+    roundSchedule(store.policy, calibration, roundsInPlay(store.rounds, limits))
+  );
   // A fixed ref names no policy: tested before any lookup (rows.ts).
   const fixed = $derived(selected !== null && isFixedRef(selected) ? selected : null);
   const ref = $derived(selected !== null && !isFixedRef(selected) ? selected : null);
@@ -364,7 +381,7 @@
     menu !== null
       ? `Add to ${KIND_LABEL[menu]}`
       : poolDraft !== null
-        ? 'Your own pool'
+        ? 'Your own source'
         : fixed !== null
           ? isOutlookRef(fixed)
             ? OUTLOOK_LABEL
@@ -428,7 +445,7 @@
           id={null}
           selected={true}
           policy={DEFAULT_POLICY}
-          presets={fundingPresets(calibration)}
+          presets={menuPresets(calibration)}
           past={{ pool: false, inflows: [] }}
           {asOf}
           onselect={() => {}}
@@ -452,6 +469,9 @@
         world={store.world}
         onworld={(w, l, c) => store.setWorld(w, l, c)}
       />
+      {#if roundSetting}
+        <RoundSettingDetails view={roundSetting} onrounds={(r, l) => store.setRounds(r, l)} />
+      {/if}
     {:else if fixed !== null}
       <p class={muted}>{KIND_LABEL[fixed.kind]} · whole window</p>
       {#if fixed.id === MARKET_ID}
@@ -529,6 +549,7 @@
           {playheadDay}
           readonly={readonly || whatFixed(policy, limits)}
           {limits}
+          {schedule}
           {announce}
           onremove={removeThis}
           {paint}

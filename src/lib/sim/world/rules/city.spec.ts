@@ -4,7 +4,7 @@ import type { Day } from '$lib/timelapse/time';
 import type { Inflow, Pool, PoolKind, Programme } from '$lib/timelapse/types';
 import type { FinanceFrame } from '../policy/frame';
 import { dayOf } from '../dates';
-import { callHomes, fundedPerYear } from './city';
+import { callHomes, fundedPerYear, siteShare } from './city';
 
 // Local, not money/test/hand.ts: that file builds statics, and these specs need only a frame.
 // The debt rule is hand.ts's: a bond or COP carries debt, every other kind none.
@@ -145,5 +145,24 @@ describe('callHomes', () => {
     expect(callHomes(0, 10.4, 1)).toBe(10);
     expect(callHomes(0, 10.6, 1)).toBe(11);
     expect(callHomes(0, 10, 5.4)).toBe(54);
+  });
+});
+
+describe("The sites' share", () => {
+  it("is a home's acquisition and predevelopment over the gap per home", () => {
+    expect(siteShare(50_000, 20_000, 150_000)).toBeCloseTo(70_000 / 150_000, 12);
+  });
+  it('with a calibration whose gapPerHome is half as large the share is twice as large', () => {
+    const record = 150_000;
+    expect(siteShare(50_000, 20_000, record / 2)).toBeCloseTo(
+      2 * siteShare(50_000, 20_000, record),
+      12
+    );
+    expect(2 * siteShare(50_000, 20_000, record)).toBeLessThan(1); // guard: neither share is 1
+  });
+  it('a share above 1 is 1', () => {
+    expect(siteShare(50_000, 20_000, 35_000)).toBe(1);
+    expect(siteShare(50_000, 20_000, 70_000)).toBe(1);
+    expect(siteShare(50_000, 20_000, 70_001)).toBeLessThan(1);
   });
 });
