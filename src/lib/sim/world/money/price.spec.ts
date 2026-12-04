@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { PROTOTYPES, fundBundle, projectDollars } from '$lib/sim/finance';
+import { affordableBuilding, affordableUpTo, type AffordableBuilding } from '../affordable';
 import { emptyWorld, pushRev } from '../columns';
 import type { FinanceFrame, FrameRound, PolicyFrame } from '../policy/frame';
-import type { World } from '../types';
-import { closingOf, offeredOf, priceRow } from './price';
+import { staticsOf } from '../statics';
+import { FakeMoney, affordableInput, buildableLot } from '../test/money';
+import { runWorld } from '../test/run';
+import { frameOf, oneFrame } from '../test/timeline';
+import { BACKING_CITY, type StepCtx, type World } from '../types';
+import { withMoney } from '../world';
+import { closingOf, offeredOf, priceBuilding, priceRow, type RowPrice } from './price';
 import { DAY, NOWHERE, STEPPED, affordableRow, ctxOf, frameWith, handFinance } from './test/hand';
 
 function offering(off: number[], over: Partial<FinanceFrame> = {}): FinanceFrame {
@@ -165,5 +171,104 @@ describe('priceRow', () => {
     priceRow(ctxOf(world, frame, NOWHERE), row, ALL);
     priceRow(ctxOf(world, frame, NOWHERE), row + 1, [4, 5, 6]);
     expect(world).toEqual(before);
+  });
+});
+
+describe('priceBuilding', () => {
+  /** A building and its price, and the row startAffordable made of it priced the same month. */
+  interface Pair {
+    building: AffordableBuilding;
+    before: RowPrice;
+    after: RowPrice;
+  }
+
+  /**
+   * In month 1 of a world the real core steps: prices each `pick`'s building (asserting the world
+   * is unchanged by it), starts it through `startAffordable`, and prices the row.
+   */
+  function pairs(pick: ((ctx: StepCtx, from: number) => [number, AffordableBuilding])[]): Pair[] {
+    const input = affordableInput();
+    const frame = frameOf(input, { finance: handFinance() });
+    const out: Pair[] = [];
+    const fake = new FakeMoney();
+    fake.onMonth = (ctx) => {
+      if (ctx.month !== 1) return;
+      let from = 0;
+      for (const p of pick) {
+        const [lot, building] = p(ctx, from);
+        from = lot + 1;
+        const was = structuredClone(ctx.world);
+        const before = priceBuilding(ctx, lot, building, [0, 4, 5, 6]);
+        expect(ctx.world).toEqual(was);
+        const row = ctx.startAffordable(lot, ctx.firstDay, {
+          backing: BACKING_CITY,
+          view: ctx.frame.view,
+          ...building
+        });
+        out.push({ building, before, after: priceRow(ctx, row, [0, 4, 5, 6]) });
+      }
+    };
+    const m = withMoney(fake);
+    runWorld(staticsOf(input), oneFrame(frame), 3, 1, undefined, {
+      create: m.createWorld,
+      step: m.step,
+      plan: m.planDue
+    });
+    return out;
+  }
+
+  const byBuilding = (ctx: StepCtx, from: number): [number, AffordableBuilding] => {
+    const lot = buildableLot(ctx, from);
+    if (lot < 0) throw new Error('no buildable lot');
+    return [lot, affordableBuilding(ctx, lot)!];
+  };
+  const byUpTo = (ctx: StepCtx, from: number): [number, AffordableBuilding] => {
+    for (let lot = buildableLot(ctx, from); lot >= 0; lot = buildableLot(ctx, lot + 1)) {
+      const most = affordableBuilding(ctx, lot)!.units;
+      const b = affordableUpTo(ctx, lot, Math.max(1, most - 1));
+      if (b !== null) return [lot, b];
+    }
+    throw new Error('no lot with a smaller building');
+  };
+
+  it('equals priceRow of the row startAffordable makes of it, the same month, changing nothing', () => {
+    const got = pairs([byBuilding, byUpTo]);
+    expect(got).toHaveLength(2);
+    for (const g of got) {
+      expect(g.building.units).toBeGreaterThan(0);
+      expect(g.before.parts.map((p) => p.programme)).toEqual([0, 4, 5, 6]);
+      expect(g.before.parts[0].granted).toBeGreaterThan(0);
+      expect(g.before.parts[1].lent).toBeGreaterThan(0);
+      expect(g.before.parts[2].guaranteed).toBeGreaterThan(0);
+      expect(g.after).toEqual(g.before);
+    }
+  });
+
+  it("prices each option of a lot as a row of that option's type", () => {
+    const world = emptyWorld(0);
+    const frame = frameWith(handFinance(), STEPPED, 1);
+    const ctx = ctxOf(world, frame, NOWHERE);
+    const t = frame.view.pre.choice.t;
+    const seen = new Set<number>();
+    for (let lot = 0; lot < t.count; lot++) {
+      for (let f = 0; t.offset[lot] + f < t.offset[lot + 1]; f++) {
+        const j = t.offset[lot] + f;
+        const b = { f, units: t.homes[j], stories: t.stories[j] };
+        const row = affordableRow(world, b.units, b.stories, t.type[j]);
+        expect(priceBuilding(ctx, lot, b, ALL)).toEqual(priceRow(ctx, row, ALL));
+        seen.add(t.type[j]);
+      }
+    }
+    expect([...seen].sort()).toEqual([0, 1, 2]);
+  });
+
+  it('throws for an option the lot does not have', () => {
+    const world = emptyWorld(0);
+    const frame = frameWith(handFinance());
+    const t = frame.view.pre.choice.t;
+    const n = t.offset[1] - t.offset[0];
+    const ctx = ctxOf(world, frame, NOWHERE);
+    expect(() => priceBuilding(ctx, 0, { f: n, units: 10, stories: 4 }, [6])).toThrow(RangeError);
+    expect(() => priceBuilding(ctx, 0, { f: -1, units: 10, stories: 4 }, [6])).toThrow(RangeError);
   });
 });

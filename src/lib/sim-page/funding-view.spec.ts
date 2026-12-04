@@ -24,9 +24,10 @@ import { formatDollars, formatMonthYear } from '$lib/fzp/format';
 import { formatPercent } from '$lib/scoreboard/format';
 import { monthFirstDay } from '$lib/sim/world/months';
 import { DEFAULT_POLICY } from './sim-doc';
+import { miniRoundsModel } from '$lib/sim/world/fixtures/money-mini';
 import { inflowArrivals } from '$lib/sim/world/rules/funding';
 import { LEGACY_UNCAPPED_DOLLARS, isNoCeiling, parseCalibration } from '$lib/timelapse/model';
-import type { Pool, Programme } from '$lib/timelapse/types';
+import type { Pool, Programme, RoundsModel } from '$lib/timelapse/types';
 import { addPreset, cityGrant, fundingPresets, yearsAfter } from './funding-presets';
 import { POOL_KIND_DEFAULTS, BOND_PRINCIPAL } from './funding-sources';
 import {
@@ -51,9 +52,9 @@ import {
   baselineGroups,
   bundleOn,
   customValues,
-  coverageSizeMixed,
   coverageSteps,
   fieldSource,
+  fundingName,
   groupOf,
   groupProvenance,
   isOff,
@@ -503,8 +504,6 @@ describe('coverageSteps', () => {
     }).funding;
     const steps = coverageSteps(f, baseline, asOf, END);
     expect(steps[0].minHomes).toBe(50);
-    expect(coverageSizeMixed(f, baseline, asOf)).toBe(true);
-    expect(coverageSizeMixed(DEFAULT, baseline, asOf)).toBe(false);
   });
 
   it('guarantee without a typed term is left out; with TERM_POLICY it is in', () => {
@@ -803,7 +802,7 @@ describe('sentences', () => {
     expect(coverageLineText({ ...steps[1], from: asOf })).toMatch(
       /^Affordable homes: \d+% of the cost is covered today; they start only by chance$/
     );
-    expect(coverageStepText(today, true)).toContain('for projects of 20 homes or more');
+    expect(coverageStepText(today)).not.toContain('homes or more');
     expect(COVERAGE_RULE_SENTENCE).toBe(
       "Federal and state money count first. The City's sources share what is left."
     );
@@ -955,10 +954,11 @@ describe('summaryRows: a given measure', () => {
     (cityGrant(START, base).instrument as { kind: 'grant'; share: number }).share
   );
   const min = String(base.minHomes);
-  const statePool = fb.pools.find((p) => p.kind === 'state')!;
-  const stateFirst = statePool.inflows[0];
   const state = formatDollars(
-    stateFirst.kind === 'once' ? stateFirst.dollars : stateFirst.dollarsPerYear
+    fb.pools
+      .filter((p) => p.kind === 'state')
+      .flatMap((p) => p.inflows)
+      .reduce((s, f) => (f.kind === 'yearly' && f.to === null ? s + f.dollarsPerYear : s), 0)
   );
   const rowsOf = (id: string, asOf: typeof F0.asOf | null = F0.asOf) => {
     const preset = fundingPresets(F0, START).find((p) => p.id === id)!;
@@ -1104,5 +1104,93 @@ describe('groupProvenance and the state group entry', () => {
     for (const g of ['city', 'state', 'federal'] as const) {
       expect(labels(without, g), g).toEqual(before(without, g));
     }
+  });
+});
+
+describe("fundingName: the card line's names", () => {
+  const baseline = fundingCalibration().baselineFunding!;
+  const grantOn = (id: string, pool: string): Programme => ({
+    ...baseline.programmes[0],
+    id,
+    label: `${id} stored label`,
+    pool
+  });
+  const addedPool = (id: string, label: string, kind: Pool['kind'] = 'goBond'): Pool => ({
+    id,
+    kind,
+    label,
+    inflows: [{ kind: 'once', day: FUND_ASOF, dollars: 100_000_000 }],
+    debt: null,
+    leverage: 1
+  });
+  const card = (programmes: string[]) => ({
+    programmes,
+    backing: 'city' as const,
+    standing: 'awarded' as const,
+    lost: 0
+  });
+  /** `federal` and `city-tax` hold rounds; the rest of the baseline does not. */
+  const rounds = (): RoundsModel => {
+    const m = miniRoundsModel();
+    const [first, second] = m.programmes;
+    m.programmes = [
+      { ...first, pool: 'federal', label: 'Bonds with 4% federal tax credits' },
+      { ...second, pool: 'city-tax', label: 'City housing bond' }
+    ];
+    return m;
+  };
+
+  it('a pool that holds rounds is named by its RoundProgramme label', () => {
+    const f = policyWith({}).funding;
+    expect(fundingName(f, baseline, rounds())(card(['federal-grant']))).toBe(
+      'City-backed · Bonds with 4% federal tax credits · Awarded'
+    );
+    // Even a baseline City pool: the rounds label wins over "the City is not named".
+    expect(fundingName(f, baseline, rounds())(card(['city-tax-grant']))).toBe(
+      'City-backed · City housing bond · Awarded'
+    );
+  });
+
+  it('a pool a policy adds is named by its own label, in any tier', () => {
+    const f = policyWith({
+      pools: [addedPool('u-city', 'City bond, 2028'), addedPool('u-state', 'State pot', 'state')],
+      programmes: [grantOn('u-p1', 'u-city'), grantOn('u-p2', 'u-state')]
+    }).funding;
+    expect(fundingName(f, baseline, rounds())(card(['u-p1', 'u-p2']))).toBe(
+      'City-backed · City bond, 2028, State pot · Awarded'
+    );
+  });
+
+  it('a baseline City pool is not named', () => {
+    const f = policyWith({}).funding;
+    expect(fundingName(f, baseline)(card(['city-tax-grant', 'city-gf-grant']))).toBe(
+      'City-backed · Awarded'
+    );
+  });
+
+  it('any other baseline pool is named by its own label', () => {
+    const f = policyWith({}).funding;
+    expect(fundingName(f, baseline)(card(['state-grant', 'federal-grant']))).toBe(
+      'City-backed · state, federal · Awarded'
+    );
+  });
+
+  it('names are distinct, in the order given; an unresolved id is left out', () => {
+    const f = policyWith({
+      pools: [addedPool('u-pool', 'Bond A')],
+      programmes: [grantOn('u-p1', 'u-pool'), grantOn('u-p2', 'u-pool')]
+    }).funding;
+    const name = fundingName(f, baseline, rounds());
+    expect(name(card(['u-p2', 'federal-grant', 'u-old-9', 'u-p1', 'federal-grant']))).toBe(
+      'City-backed · Bond A, Bonds with 4% federal tax credits · Awarded'
+    );
+    expect(fundingName(f, undefined)(card(['federal-grant']))).toBe('City-backed · Awarded');
+  });
+
+  it('with no rounds model a round pool is named by its own label', () => {
+    const f = policyWith({}).funding;
+    expect(fundingName(f, baseline, undefined)(card(['federal-grant']))).toBe(
+      'City-backed · federal · Awarded'
+    );
   });
 });

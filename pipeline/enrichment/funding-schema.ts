@@ -4,7 +4,7 @@
  * Analyst's per-home and City-source figures, the state group (dated streams whose money is
  * recomputed from the State's award rows and the law amounts each states, money-limited
  * §sec-design-state), the federal pool's text and yearly level (the mean of the award rows'
- * homes a year; it lapses), a bound on every
+ * homes a year), a bound on every
  * source (when its money ends, what is left, or why nothing bounds it), and the CDLAC/CTCAC
  * award rows, and the City's roster: its pre-construction 100% affordable developments by type
  * (ruling conductor-17), whose sums the schema computes from the rows. Fixture builds read `pipeline/test/fixtures/mini/enrichment/funding.json`.
@@ -112,8 +112,7 @@ export interface EndedProgramme {
 export interface StateGroup {
   id: 'state';
   label: string;
-  lapse: 'yearly';
-  /** the order (tier 4), the lapse (tier 2), the cross-check, the figures left out */
+  /** the order (tier 4), the cross-check, the figures left out */
   method: string;
   cites: Cite[];
   streams: StateStream[];
@@ -141,8 +140,6 @@ export interface FederalSource {
   label: string;
   /** The yearly level: the mean new-construction homes awarded a year times perHome.federal. */
   dollarsPerYear: number;
-  /** Money unspent at the next yearly arrival lapses. */
-  lapse?: 'yearly';
   tier: number;
   method: string;
   cite: Cite;
@@ -440,7 +437,6 @@ const endedProgramme = z.strictObject({
 const stateGroup = z.strictObject({
   id: z.literal('state'),
   label: text,
-  lapse: z.literal('yearly'),
   method: text,
   cites: z.array(cite),
   streams: z.array(stateStream).min(1, 'the state group lists at least one stream'),
@@ -683,7 +679,6 @@ export const FundingSchema: z.ZodType<FundingFile> = z
       id: text,
       label: text,
       dollarsPerYear: dollars,
-      lapse: z.literal('yearly').optional(),
       tier: sourceTier,
       method: text,
       cite,

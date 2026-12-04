@@ -72,7 +72,6 @@ describe('TimelineScore fixture: money', () => {
 
   it('keeps the other series by formula', () => {
     expect(money.fundedHomes[10]).toBe(40);
-    expect(money.displacedHomes[10]).toBe(10);
     expect(money.pools[0].received[12]).toBe(24_000_000);
     expect(TIMELINE_SCORE_MONEY.shown).toEqual(TIMELINE_SCORE.shown);
   });

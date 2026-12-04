@@ -32,6 +32,7 @@ import {
 import { dayOf } from '../../../src/lib/sim/world/dates';
 import { parseCalibration } from '../../../src/lib/timelapse/model';
 import type { Pool } from '../../../src/lib/timelapse/types';
+import { MOHCD_DAY } from './mini-cal-input';
 
 const day = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -340,7 +341,7 @@ describe("Proposition C's increase on the live data", () => {
 
   it('weighs the new source by its largest run', () => {
     const f = file();
-    const out = baselineFunding(f, MOHCD_RAW, asOf, LIVE_CAL, dates());
+    const out = baselineFunding(f, MOHCD_RAW, asOf, LIVE_CAL, dates(), MOHCD_DAY);
     const { perHome } = f;
     const uncovered = perHome.city + perHome.state + perHome.federal;
     const weight = f.city.sources.reduce((a, x) => a + x.dollarsPerYear, 0);
@@ -437,7 +438,7 @@ const HTF_END_CLAUSE = {
  * spans with boundSpan, clauseSpan and stateSpan, then `shasum -a 256` the rest.
  */
 const FUNDING_JSON_UNBOUND_SHA256 =
-  'ae41b27d678f303290e8ad85a8f4a604359bacc34a7520b635bd73ca21f842a9';
+  '2f96ac35ddf1da77d7fb43782441ef2c84f264c008108f65198cc44c36f0104d';
 
 describe('the corrected bounds on the live data', () => {
   const LIVE = 'pipeline/enrichment/funding.json';

@@ -13,7 +13,14 @@ import {
 } from '$lib/sim/world/score/finance';
 import { monthIndexer } from '$lib/sim/world/score/targets';
 import type { Schedule, SimInput, TimelineScore } from '$lib/sim/world/input/types';
-import type { LedgerEvent } from '$lib/sim/world/types';
+import {
+  BACKING_CITY,
+  NO_DAY,
+  ORIGIN_MASTER,
+  type LedgerEvent,
+  type World,
+  type WorldEvent
+} from '$lib/sim/world/types';
 import type { Master } from '$lib/sim/world/read';
 
 type Shown = TimelineScore['shown'];
@@ -237,11 +244,14 @@ export function tierSeries(
 }
 
 /**
- * A funded project's homes and the public money, per month (spec 4.4-4.8). `fundedHomes` and
- * `displacedHomes` count a schedule with `funding` that completed (never keyed on `origin`) at its
+ * A funded project's homes and the public money, per month (spec 4.4-4.8). `fundedHomes` counts
+ * the homes of a schedule with `funding` that completed (never keyed on `origin`) at its
  * completion month; `publicSpent` is `spent + lostCredit` summed over every pool (never `lost`,
  * which holds a grant's loss again); `owed` has each debt pool's principal (its last `received`)
- * and the total of level payments on it; `limits` come from `addedBorrowing`.
+ * and the total of level payments on it; `limits` come from `addedBorrowing`. With `run`, each
+ * pool's `round`, `applications` and `awards` and the `waiting` and `pipeline` series are
+ * `roundsAndWaitingOf` the run's world and recorded events; without it, every pool reads round
+ * false with no application or award and both series are 0.
  */
 export function moneyOf(p: {
   ledger: LedgerEvent[];
@@ -251,21 +261,30 @@ export function moneyOf(p: {
   asOf: Day;
   horizon: Day;
   months: Day[];
+  run?: OracleRun;
 }): Money {
   const n = p.months.length;
-  const pools = poolSeries(p.ledger, p.finance, p.months, p.horizon);
+  const series = poolSeries(p.ledger, p.finance, p.months, p.horizon);
+  const extra = p.run ? roundsAndWaitingOf(p.run, p.months, p.horizon) : null;
+  const zeros = () => new Array<number>(n).fill(0);
+  const pools: Money['pools'] = series.map((s, q) => {
+    const counts = extra?.rounds[s.id];
+    return {
+      ...s,
+      round: p.run?.round?.[q] === 1,
+      applications: counts ? counts.applications : zeros(),
+      awards: counts ? counts.awards : zeros()
+    };
+  });
   const idx = monthIndexer(p.months, p.horizon);
   const funded = new Array<number>(n).fill(0);
-  const displaced = new Array<number>(n).fill(0);
   for (const sc of p.schedules) {
     if (sc.funding === undefined || sc.end.kind !== 'complete') continue;
     const i = idx(sc.end.day);
     funded[i] += sc.revisions[sc.revisions.length - 1].units - sc.existingUnits;
-    displaced[i] += sc.funding.displaced;
   }
   for (let i = 1; i < n; i++) {
     funded[i] += funded[i - 1];
-    displaced[i] += displaced[i - 1];
   }
   const publicSpent = Array.from({ length: n }, (_, i) =>
     pools.reduce((a, q) => a + q.spent[i] + q.lostCredit[i], 0)
@@ -282,5 +301,82 @@ export function moneyOf(p: {
     });
   });
   const limits = limitStatements(addedBorrowing(p.finance, p.baseline, p.asOf, p.horizon));
-  return { pools, fundedHomes: funded, displacedHomes: displaced, publicSpent, owed, limits };
+  return {
+    pools,
+    fundedHomes: funded,
+    publicSpent,
+    waiting: extra ? extra.waiting : zeros(),
+    pipeline: extra ? extra.pipeline : zeros(),
+    owed,
+    limits
+  };
+}
+
+/** A run's world and its recorded events, for the money oracle's rounds, waiting and pipeline. */
+export interface OracleRun {
+  world: World;
+  /** Every world event the run sent, `createWorld`'s included. */
+  events: readonly WorldEvent[];
+  /** 1 for a round pool, by pool index (the frame's `finance.round`); absent: none. */
+  round?: ArrayLike<number>;
+}
+
+const STAGES = STAGE_ORDER.length;
+const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
+
+/**
+ * Rounds, waiting and pipeline by calendar month, from the run's events and its world's columns,
+ * never from a series. `rounds[pool]` counts the `'round'` events of that pool dated in each month
+ * (and the won ones). At the last day L of month i, an affordable row (`kind` 1, not a master)
+ * that started on or before L, has not ended by L and has not entered construction by L (its
+ * `entered` column, a day before the dataset date for a row loaded in construction) is in
+ * `pipeline` when City-backed, and in `waiting` when its `ready` day is on or before L and its
+ * `awarded` day is not. Its homes are its `units`.
+ */
+export function roundsAndWaitingOf(
+  run: OracleRun,
+  months: Day[],
+  horizon: Day
+): {
+  rounds: Record<string, { applications: number[]; awards: number[] }>;
+  waiting: number[];
+  pipeline: number[];
+} {
+  const n = months.length;
+  const idx = monthIndexer(months, horizon);
+  const at = (day: Day) => (day < months[0] ? 0 : idx(day));
+  const rounds: Record<string, { applications: number[]; awards: number[] }> = {};
+  const started = new Map<number, Day>();
+  const ended = new Map<number, Day>();
+  for (const e of run.events) {
+    if (e.kind === 'start') started.set(e.row, e.day);
+    else if (e.kind === 'end') ended.set(e.row, e.day);
+    else if (e.kind === 'round' && e.day <= horizon) {
+      const r = (rounds[e.pool] ??= {
+        applications: new Array<number>(n).fill(0),
+        awards: new Array<number>(n).fill(0)
+      });
+      r.applications[at(e.day)]++;
+      if (e.won) r.awards[at(e.day)]++;
+    }
+  }
+  const p = run.world.projects;
+  const waiting = new Array<number>(n).fill(0);
+  const pipeline = new Array<number>(n).fill(0);
+  const by = (day: Day | undefined, last: Day) =>
+    day !== undefined && day !== NO_DAY && day <= last;
+  for (let row = 0; row < p.n; row++) {
+    if (p.kind[row] !== 1 || p.origin[row] === ORIGIN_MASTER) continue;
+    const start = started.get(row);
+    if (start === undefined) continue;
+    const end = ended.get(row);
+    const built = p.entered[row * STAGES + CONSTRUCTION];
+    for (let i = 0; i < n; i++) {
+      const last = i + 1 < n ? months[i + 1] - 1 : horizon;
+      if (!by(start, last) || by(end, last) || by(built, last)) continue;
+      if (p.backing[row] === BACKING_CITY) pipeline[i] += p.units[row];
+      if (by(p.ready[row], last) && !by(p.awarded[row], last)) waiting[i] += p.units[row];
+    }
+  }
+  return { rounds, waiting, pipeline };
 }

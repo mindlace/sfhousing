@@ -17,6 +17,7 @@ import {
   waitsForMoney,
   type Sys3
 } from './pipeline';
+import { scheduleAt } from './read';
 import { staticsOf, type Statics } from './statics';
 import { miniInput } from './test/mini';
 import { EMPTY_FINANCE, FakeMoney, affordableInput, buildableLot } from './test/money';
@@ -38,11 +39,10 @@ import {
   ORIGIN_PIPELINE,
   RULE_NONE,
   RULE_PIPELINE,
-  type FundingSystem,
   type StepSink,
   type World
 } from './types';
-import { createWorld, step, withFunding, withMoney } from './world';
+import { createWorld, step, withMoney } from './world';
 
 // `x.money` as world.ts hands it to system 3: each `createProjects` and `followProject` call's.
 const seen = vi.hoisted(() => ({ create: [] as boolean[], follow: [] as boolean[] }));
@@ -180,16 +180,6 @@ const PERMIT_ISSUED = STAGE_ORDER.indexOf('permitIssued');
 const D1 = miniAffordable();
 const IN_CONSTRUCTION: AffordableInFlight = { ...D1[0], cityCommitted: 0, cityPaid: 500_000 };
 const NOWHERE: StepSink = { event() {} };
-const NOTHING: FundingSystem = {
-  create: () => {},
-  policyChanged: () => {},
-  moneyIn: () => {},
-  onProjectEvent: () => {},
-  apply: () => {},
-  serve: () => {},
-  shadow: () => {},
-  planLot: () => 0
-};
 
 /** D1 on five recorded projects, each with the fields in `over` laid over it. */
 function d1(
@@ -342,11 +332,27 @@ describe('loading a recorded affordable project in a money world', () => {
     expect(loadWith({ [M.construction]: { cityCommitted: 1 } })).toThrow(/cityCommitted/);
     expect(loadWith({ [M.permitFiled]: { lost: 256 } })).toThrow(M.permitFiled);
     expect(loadWith({ [M.permitFiled]: { lost: 256 } })).toThrow(/lost/);
+    for (const v of [-1, 1.5]) {
+      expect(loadWith({ [M.permitFiled]: { lost: v } })).toThrow(M.permitFiled);
+      expect(loadWith({ [M.permitFiled]: { lost: v } })).toThrow(/lost/);
+    }
     const ok = load(affordableInput({ projects: d1({ [M.permitFiled]: { lost: 255 } }) }));
     expect(ok.w.projects.lost[rowOf(ok.w, ok.statics, M.permitFiled)]).toBe(255);
     // outside a money world the loader reads none of it
     const bad = affordableInput({ projects: d1({ [es]: { cityCommitted: 0.5, lost: 999 } }) });
     expect(() => createWorld(staticsOf(bad), financed(bad), SEED, NOWHERE)).not.toThrow();
+  });
+
+  it('a row loaded in construction keeps closing NO_DAY, funded 1 with a bond award', () => {
+    const { w, statics: s } = load(
+      affordableInput({ projects: d1({ [M.construction]: { bondAward: MINI_AS_OF - 400 } }) })
+    );
+    const co = rowOf(w, s, M.construction);
+    expect([w.projects.fin[co], w.projects.closing[co], w.projects.funded[co]]).toEqual([
+      FIN_BUILDING,
+      NO_DAY,
+      1
+    ]);
   });
 
   it('a row loaded awarded gets its closing day, never before the dataset date', () => {
@@ -629,14 +635,13 @@ describe('affordable phases', () => {
 describe('outside a money world nothing changes', () => {
   const keyed = affordableInput({ projects: d1(), phases: { [M.entitled3]: [1] } });
 
-  /** Events of 240 months in the unfunded world, under withFunding(null) and a do-nothing one. */
+  /** Events of 240 months in the unfunded world and under withMoney(null). */
   function runs(input: SimInput) {
     const s = staticsOf(input);
     const tl = financed(input);
     const modes = {
       plain: { create: createWorld, step },
-      fundingNull: withFunding(null),
-      fundingNothing: withFunding(NOTHING)
+      fundingNull: withMoney(null)
     };
     return Object.fromEntries(
       Object.entries(modes).map(([name, api]) => {
@@ -653,13 +658,13 @@ describe('outside a money world nothing changes', () => {
     );
   }
 
-  it('under withFunding and in the unfunded world, D1 projects and an affordable phase give the same events as without the key', () => {
+  it('under withMoney(null) and in the unfunded world, D1 projects and an affordable phase give the same events as without the key', () => {
     const s = staticsOf(keyed);
     expect(s.projects.filter((p) => p.affordable !== undefined)).toHaveLength(5);
     expect(s.projects.find((p) => p.id === M.entitled3)?.phases?.[0].affordable).toBe(true);
     const a = runs(keyed);
     const b = runs(affordableInput());
-    for (const name of ['plain', 'fundingNull', 'fundingNothing']) {
+    for (const name of ['plain', 'fundingNull']) {
       expect(a[name].length).toBeGreaterThan(0);
       expect(a[name]).toEqual(b[name]);
     }
@@ -707,7 +712,6 @@ describe('Sys3.money', () => {
     expect(moneyIn(withMoney(new FakeMoney()), financed)).toEqual({ create: true, follow: [true] });
     expect(moneyIn(withMoney(new FakeMoney()), none)).toEqual({ create: false, follow: [false] });
     expect(moneyIn(withMoney(null), financed)).toEqual({ create: false, follow: [false] });
-    expect(moneyIn(withFunding(NOTHING), financed)).toEqual({ create: false, follow: [false] });
     expect(moneyIn({ createWorld, step }, financed)).toEqual({ create: false, follow: [false] });
   });
 
@@ -736,4 +740,72 @@ describe('Sys3.money', () => {
     expect(months.some(([mo]) => mo >= 13)).toBe(true);
     for (const [mo, b] of months) expect(b).toBe(mo < 13);
   });
+});
+
+describe("a phase's existing homes", () => {
+  /** Entitled3's phase 3 stands on 3600005, which holds 5 homes; its own `demolishes` is `d`. */
+  const LOTS = 5;
+  const PHASE = 3;
+  function withDemolishes(d: number | undefined, affordable: boolean) {
+    const base = affordableInput({ phases: { [M.entitled3]: affordable ? [PHASE] : [] } });
+    const projects = base.projects.map((p) =>
+      p.id !== M.entitled3 || d === undefined
+        ? p
+        : {
+            ...p,
+            phases: p.phases!.map((ph, j) => (j === PHASE - 1 ? { ...ph, demolishes: d } : ph))
+          }
+    );
+    return { ...base, projects };
+  }
+
+  const timelines = {
+    money: financed,
+    'finance-null': (i: SimInput) => oneFrame(frameOf(i))
+  };
+
+  /** The phase's `existing` column and its schedule's existingUnits, in a money or a finance-null world. */
+  function existingOf(input: SimInput, world: 'money' | 'finance-null') {
+    const s = staticsOf(input);
+    const m = withMoney(new FakeMoney());
+    const w = runWorld(s, timelines[world](input), SEED, 240, new Recorder(), {
+      create: m.createWorld,
+      step: m.step,
+      plan: m.planDue
+    });
+    const row = rowOf(w, s, M.entitled3, ORIGIN_PHASE, PHASE);
+    expect(row).toBeGreaterThanOrEqual(0);
+    const at = scheduleAt(w, s, row, s.asOf + 40000);
+    return { existing: w.projects.existing[row], schedule: at?.existingUnits, w, row };
+  }
+
+  it("the static is the lots' homes (5), not 0", () => {
+    const input = withDemolishes(undefined, false);
+    const rs = rowStaticsOf(staticsOf(input), frameOf(input, { finance: EMPTY_FINANCE }).view);
+    const k = staticsOf(input).projects.findIndex((p) => p.id === M.entitled3);
+    expect(rs[k].phased!.phases[PHASE - 1].existing).toBe(LOTS);
+  });
+
+  it('a market phase enters construction carrying that count', () => {
+    const r = existingOf(withDemolishes(2, false), 'finance-null');
+    const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
+    expect(r.w.projects.entered[r.row * S + CONSTRUCTION]).not.toBe(NO_DAY);
+    expect(r.existing).toBe(2);
+  });
+
+  for (const affordable of [true, false]) {
+    for (const world of ['money', 'finance-null'] as const) {
+      it(`${affordable ? 'an affordable' : 'a market'} phase in a ${world} world takes its demolishes, else its lots' homes`, () => {
+        const got = (d: number | undefined) => {
+          const r = existingOf(withDemolishes(d, affordable), world);
+          expect(r.schedule).toBe(r.existing);
+          return r.existing;
+        };
+        expect(got(undefined)).toBe(LOTS);
+        expect(got(0)).toBe(0);
+        expect(got(2)).toBe(2);
+        expect(got(LOTS + 4)).toBe(LOTS + 4);
+      });
+    }
+  }
 });

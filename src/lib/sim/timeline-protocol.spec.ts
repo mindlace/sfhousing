@@ -43,3 +43,17 @@ describe('setPolicyProblem', () => {
     expect(setPolicyProblem({ ...set, rev: 1.5 })).toEqual(expect.any(String));
   });
 });
+
+describe('the round setting', () => {
+  const set = { type: 'setPolicy', rev: 2, policy: DEFAULT_POLICY4, lots: {} };
+  it('openTimeline and setPolicy refuse a rounds that is not a string', () => {
+    for (const rounds of [1, null, {}]) {
+      expect(openTimelineProblem({ ...valid, rounds })).toBe('rounds must be a string');
+      expect(setPolicyProblem({ ...set, rounds })).toBe('rounds must be a string');
+    }
+    expect(openTimelineProblem({ ...valid, rounds: 'crunch-2021' })).toBeNull();
+    expect(setPolicyProblem({ ...set, rounds: 'crunch-2021' })).toBeNull();
+    expect(openTimelineProblem(valid)).toBeNull();
+    expect(setPolicyProblem(set)).toBeNull();
+  });
+});
