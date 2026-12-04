@@ -77,8 +77,6 @@ import {
   benchMarket
 } from '../src/lib/sim/world/fixtures/bench-finance';
 import type { Day } from '../src/lib/timelapse/time';
-import type { RoundsModel } from '../src/lib/timelapse/types';
-import { miniFinanceRounds } from '../src/lib/sim/world/fixtures/mini-finance';
 import { miniAffordableModel } from '../src/lib/sim/world/fixtures/money-mini';
 import { createMoneySystem } from '../src/lib/sim/world/money/system';
 import { withMoney } from '../src/lib/sim/world/world';
@@ -87,32 +85,28 @@ import { datasetFetch } from '../src/lib/sim/world/runner/test/harness';
 import type { TimelineHostRequest, TimelineHostResponse } from '../src/lib/sim/timeline-protocol';
 
 /**
- * The bench baseline's rounds model: the mini finance's federal programme (closes) and the same
- * shape for `state`, each of the bench baseline's State and federal pools named exactly once
- * (C2), the default setting `today-holds`.
- */
-function benchRounds(): RoundsModel {
-  const rounds = miniFinanceRounds();
-  const federal = rounds.programmes[0];
-  return {
-    ...rounds,
-    programmes: [
-      federal,
-      { ...structuredClone(federal), pool: 'state', label: 'State', closes: false }
-    ],
-    addedState: 'state'
-  };
-}
-
-/**
  * The bench city with the bench baseline as money (as `compile.perf.spec.ts` builds the bench
- * calibration): `benchBaselineFunding(asOf)` as `baselineFunding`, the rounds model and the
- * affordable model (the mini's), and the `finance` with the rounds' default setting,
- * `benchMarket` and no market steps. `base` is `benchInput()`.
+ * calibration): the bench baseline's six City pools and programmes, the dataset's rounds model
+ * (`base`'s) with each of its State and federal pools named exactly once (C2), as the dataset's
+ * baseline funding names them (the recorded awards of the dataset's projects name those pools),
+ * in place of the bench baseline's own `state` and `federal`; the affordable model (the mini's);
+ * and the `finance` with the rounds' default setting, `benchMarket` and no market steps. `base`
+ * is the dataset's input (`live.funded`).
  */
 function benchMoney(base: SimInput): SimInput {
-  const baseline = benchBaselineFunding(base.asOf);
-  const rounds = benchRounds();
+  const bench = benchBaselineFunding(base.asOf);
+  const rounds = base.calibration.rounds;
+  const own = base.calibration.baselineFunding;
+  if (!rounds || !own) throw new Error('benchMoney: the dataset has no rounds model or baseline');
+  const roundPools = new Set(rounds.programmes.map((g) => g.pool));
+  const keep = bench.pools.filter((p) => p.id !== 'state' && p.id !== 'federal');
+  const pools = [...keep, ...own.pools.filter((p) => roundPools.has(p.id))];
+  const inPools = new Set(pools.map((p) => p.id));
+  const programmes = [
+    ...bench.programmes.filter((g) => inPools.has(g.pool)),
+    ...own.programmes.filter((g) => roundPools.has(g.pool))
+  ];
+  const baseline = { ...bench, pools, programmes };
   return {
     ...base,
     calibration: {
@@ -124,8 +118,8 @@ function benchMoney(base: SimInput): SimInput {
     },
     market: [],
     finance: {
-      pools: baseline.pools,
-      programmes: baseline.programmes,
+      pools,
+      programmes,
       off: [],
       terms: resolveTerms(MARKET_TERMS),
       rounds,
