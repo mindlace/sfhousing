@@ -376,6 +376,7 @@ describe('payCity', () => {
 describe('releaseCity', () => {
   it('lowers held, the bookings and the pools by the release', () => {
     const { world, m, ctx, row, events } = booked();
+    world.projects.committedOn[row] = statics.asOf + 1;
     commitCity(ctx, row, DAY, 1_000_000);
     events.length = 0;
     releaseCity(ctx, row, DAY, 250_000);
@@ -964,6 +965,28 @@ describe('initPools with recorded rows', () => {
     expect(committed.reduce((a, b) => a + b, 0)).toBe(900_000);
     expect(s.events.map((e) => e.kind)).toEqual(['release', 'release', 'release', 'release']);
     expect(s.events.reduce((a, e) => a + e.dollars, 0)).toBe(100_000);
+  });
+});
+
+describe('releaseCity on a row loaded committed', () => {
+  it('lowers held, the bookings and the pools and leaves gapDollars at 0', () => {
+    const s = sink();
+    const { world, frame, r1, m } = recorded(s.out);
+    const p = world.projects;
+    p.committedOn[r1] = statics.asOf;
+    const ctx = ctxOf(world, frame, s.out);
+    const city = () => bookings(m).reduce((a, b) => a + Number(b[4]), 0);
+    const bookedBefore = city();
+    expect([m.gapDollars, m.gapHomes]).toEqual([0, 0]);
+    releaseCity(ctx, r1, DAY, 400_000);
+    expect(p.held[r1]).toBe(600_000);
+    expect(counters(m).reduce((a, b) => a + b, 0)).toBe(600_000);
+    expect(bookedBefore - city()).toBe(400_000);
+    expect([m.gapDollars, m.gapHomes]).toEqual([0, 0]);
+    releaseCity(ctx, r1, DAY, 600_000);
+    expect(p.held[r1]).toBe(0);
+    expect(counters(m).reduce((a, b) => a + b, 0)).toBe(0);
+    expect([m.gapDollars, m.gapHomes]).toEqual([0, 0]);
   });
 });
 
