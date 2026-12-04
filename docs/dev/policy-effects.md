@@ -68,7 +68,8 @@ carrying most. On `2026-12-04-fd00b53d` (flags, worst, an example):
 The order's 88 hold Potrero's phase 4 at December 2030 under general revenue, the SB 423 clock and
 round 1. On `2026-12-04-fd00b53d` the audit reads 663 flags: 1 by a verdict, 590 by a stated limit,
 72 held. The 72 are carried by a City site of the same number on another lot of its size, bought in
-the same or an earlier July, that completes later; they are with the owner.
+the same or an earlier July, that completes later; they are with the owner. A follow-up package
+takes up the three classes (closing-30).
 
 ## Flags on the draft build
 

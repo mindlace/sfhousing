@@ -478,6 +478,8 @@ again on its recorded reason goes back by a ruling (closing-34, closing-36).
 The height ÷ limit lines leave out starts on lots the Local Program bars from the bonus; those
 print as their own report lines.
 
+A follow-up package takes up the building choice's market sizes (closing-27).
+
 Open notes:
 
 - **The cost index's licence.** The DGS California Construction Cost Index page states no terms of
