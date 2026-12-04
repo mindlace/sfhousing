@@ -49,9 +49,21 @@ import { openWorlds } from '../record-check';
 import type { DataSource } from './engine-runner';
 import { stateMoneyShareOf } from './funding-checks';
 import { isCallSite } from './standing-conditions';
+import type { ParcelId } from '../../src/lib/data/parcel';
 import type { InFlightProject } from '../../src/lib/timelapse/projects';
 
 /** One row's ask of one State programme's round, beside the programme's cap. */
+/** The recorded call sites of `projects.json` (`recordedCallSitesOf`). */
+export interface RecordedCallSites {
+  sites: number;
+  homes: number;
+  withStories: number;
+  /** Sites with a lot whose existing homes in the lot data are above 0. */
+  withHomesOnLots: number;
+  /** The existing homes on those sites' lots, each lot once. */
+  homesOnLots: number;
+}
+
 export interface StateAsk {
   /** The round pool holding the programme's rounds. */
   pool: string;
@@ -79,8 +91,11 @@ export interface MeasureRun {
   /** The run's statics and timeline, as K1's State money share reads them. */
   statics: Statics;
   timeline: PolicyTimeline;
-  /** The recorded City call sites of `projects.json` (`affordable.origin` 'call'): all, and those with stories on record. */
-  recordedCallSites: { sites: number; homes: number; withStories: number };
+  /**
+   * The recorded City call sites of `projects.json` (`affordable.origin` 'call'): all, those with
+   * stories on record, and those whose lots hold existing homes in the lot data.
+   */
+  recordedCallSites: RecordedCallSites;
 }
 
 export interface UncoveredRow {
@@ -95,7 +110,7 @@ export interface MoneyCounts {
   own: { arrivals: number; started: number; dropped: number };
   stateMoneyShare: { awards: number; withState: number };
   sitesByYear: { year: number; sites: number; homes: number }[];
-  recordedCallSites: { sites: number; homes: number; withStories: number };
+  recordedCallSites: RecordedCallSites;
   pipelineByYear: { year: number; homes: number; target: number }[];
   rounds: { pool: string; year: number; applications: number; awards: number }[];
   longestWait: { row: number; ready: Day; awarded: Day | null; months: number } | null;
@@ -334,19 +349,40 @@ export async function measureRun(src: DataSource | string, seed: number): Promis
     endAsks: endAsksOf(run.world, statics, timeline, cal, months),
     statics,
     timeline,
-    recordedCallSites: recordedCallSitesOf(worlds.ds.loaded.projects.projects)
+    recordedCallSites: recordedCallSitesOf(
+      worlds.ds.loaded.projects.projects,
+      timeline.frameAt(1).view.parcels
+    )
   };
 }
 
-/** The recorded call sites of `projects.json`: every 'call' project, its homes, and those with stories. */
+/**
+ * The recorded call sites of `projects.json`: every 'call' project, its homes, those with stories,
+ * and those whose lots hold existing homes in `parcels` (the view's `existingUnits`, the field a
+ * site call's admission reads), each lot counted once; a parcel not in the view holds none.
+ */
 export function recordedCallSitesOf(
-  projects: readonly InFlightProject[]
-): MeasureRun['recordedCallSites'] {
+  projects: readonly InFlightProject[],
+  parcels?: { index: ReadonlyMap<ParcelId, number>; existingUnits: ArrayLike<number> }
+): RecordedCallSites {
   const calls = projects.filter((p) => p.affordable?.origin === 'call');
+  let withHomesOnLots = 0;
+  let homesOnLots = 0;
+  for (const p of calls) {
+    let held = 0;
+    for (const id of new Set(p.parcelIds ?? [])) {
+      const lot = parcels?.index.get(id);
+      if (lot !== undefined) held += parcels!.existingUnits[lot];
+    }
+    if (held > 0) withHomesOnLots++;
+    homesOnLots += held;
+  }
   return {
     sites: calls.length,
     homes: calls.reduce((n, p) => n + p.units, 0),
-    withStories: calls.filter((p) => p.stories !== null).length
+    withStories: calls.filter((p) => p.stories !== null).length,
+    withHomesOnLots,
+    homesOnLots
   };
 }
 
@@ -557,7 +593,8 @@ export function formatMoneyCounts(c: MoneyCounts, record: FundingRecord | undefi
     lines.push(`sites bought, ${s.year}: ${s.sites} sites, ${whole(s.homes)} homes`);
   const rc = c.recordedCallSites;
   lines.push(
-    `recorded call sites (projects.json): ${rc.sites} sites, ${whole(rc.homes)} homes, ${rc.withStories} with stories on record`
+    `recorded call sites (projects.json): ${rc.sites} sites, ${whole(rc.homes)} homes, ${rc.withStories} with stories on record`,
+    `recorded call sites on lots with existing homes (lot data, month 1): ${rc.withHomesOnLots} of ${rc.sites}, ${whole(rc.homesOnLots)} homes`
   );
   for (const y of c.pipelineByYear)
     lines.push(`pipeline, July ${y.year}: ${whole(y.homes)} homes, target ${whole(y.target)}`);

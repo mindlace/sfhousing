@@ -26,6 +26,7 @@ import {
   type World,
   type WorldEvent
 } from '../../src/lib/sim/world/types';
+import type { ParcelId } from '../../src/lib/data/parcel';
 import type { InFlightProject } from '../../src/lib/timelapse/projects';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Calibration, FundingRecord, Pool, Programme } from '../../src/lib/timelapse/types';
@@ -185,7 +186,7 @@ function runOf(w: World, over: Partial<MeasureRun> = {}): MeasureRun {
     endAsks: [],
     statics: STATICS,
     timeline: TIMELINE,
-    recordedCallSites: { sites: 0, homes: 0, withStories: 0 },
+    recordedCallSites: { sites: 0, homes: 0, withStories: 0, withHomesOnLots: 0, homesOnLots: 0 },
     ...over
   };
 }
@@ -502,7 +503,13 @@ describe('recordedCallSitesOf', () => {
       p('own', 90, 5),
       p(null, 7, 3)
     ]);
-    expect(counts).toEqual({ sites: 2, homes: 100, withStories: 1 });
+    expect(counts).toEqual({
+      sites: 2,
+      homes: 100,
+      withStories: 1,
+      withHomesOnLots: 0,
+      homesOnLots: 0
+    });
     expect(
       formatMoneyCounts(
         moneyCounts(runOf(world(), { recordedCallSites: counts }), CAL, SEED),
@@ -510,6 +517,43 @@ describe('recordedCallSitesOf', () => {
       )
     ).toContain(
       'recorded call sites (projects.json): 2 sites, 100 homes, 1 with stories on record'
+    );
+  });
+
+  it('counts the call sites whose lots hold existing homes in the view, each lot once', () => {
+    const p = (units: number, parcelIds: string[]) =>
+      ({
+        affordable: { origin: 'call' },
+        units,
+        stories: null,
+        parcelIds
+      }) as unknown as InFlightProject;
+    const parcels = {
+      index: new Map<ParcelId, number>([
+        ['a' as ParcelId, 0],
+        ['b' as ParcelId, 1],
+        ['c' as ParcelId, 2]
+      ]),
+      existingUnits: Uint16Array.from([3, 0, 2])
+    };
+    const counts = recordedCallSitesOf(
+      [p(40, ['a', 'a', 'c']), p(60, ['b']), p(20, ['missing'])],
+      parcels
+    );
+    expect(counts).toEqual({
+      sites: 3,
+      homes: 120,
+      withStories: 0,
+      withHomesOnLots: 1,
+      homesOnLots: 5
+    });
+    expect(
+      formatMoneyCounts(
+        moneyCounts(runOf(world(), { recordedCallSites: counts }), CAL, SEED),
+        undefined
+      )
+    ).toContain(
+      'recorded call sites on lots with existing homes (lot data, month 1): 1 of 3, 5 homes'
     );
   });
 });

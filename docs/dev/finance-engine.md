@@ -111,7 +111,8 @@ cannot pay gets no loan and is not delayed.
 **No lot with homes** (tier 1, the calls' terms). A call buys no lot that holds homes, where the
 calls' own words allow it "in some cases". The dataset's count of a lot's homes takes in some rooms
 that are not homes, a motel's among them, so a few such lots are left out too. The dataset's
-recorded call sites: 14 sites, 1,906 homes, 10 with stories on record (`money-measure`).
+recorded call sites: 14 sites, 1,906 homes, 10 with stories on record; 4 of them stand on lots the
+lot data gives existing homes, 93 homes (`money-measure`, `2026-12-04-fd00b53d`).
 
 **The site draw** (tier 4, the model's own where it is even for want of records). Each lot has one
 key, fixed by the seed and the lot: a draw on the lot's own stream raised to the power of one over
