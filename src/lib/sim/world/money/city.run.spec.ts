@@ -15,12 +15,21 @@ import { P, drawOn, seedHash, streamOf } from '../rules/rng';
 import { staticsOf } from '../statics';
 import { affordableInput } from '../test/money';
 import { Recorder, runWorld } from '../test/run';
-import { FIN_AWARDED, NO_DAY, type MoneySystem, type World } from '../types';
+import { affordableBuilding, type AffordableBuilding } from '../affordable';
+import {
+  BACKING_CITY,
+  FIN_AWARDED,
+  NO_DAY,
+  ORIGIN_SIM,
+  type MoneySystem,
+  type World
+} from '../types';
 import { withMoney } from '../world';
 import {
   CALL,
   JULY,
   WIDE,
+  cityModel,
   cityMoney,
   cityRoundsMoney,
   cityRoundsTimeline,
@@ -59,6 +68,8 @@ function doubledCityInflows(fin: FinanceFrame): FinanceFrame['pools'] {
   });
 }
 
+/** The sizes a call draws on the mini city in the call.homes run: test values, tier 4. */
+const SIZES = [5, 11, 78];
 const AMPLE = cityFinance(100_000_000);
 const LOW = cityFinance(1_000_000);
 const HIGH = cityFinance(2_000_000, { pools: doubledCityInflows(roundFinance()) });
@@ -238,7 +249,7 @@ describe('the City over whole runs', () => {
     const [world, rec] = runWithRounds(1, AMPLE, through, caps);
     const sites = citySites(world, rec);
 
-    // guard: the caps shut out at least one lot the call would buy without them
+    // guard: the caps keep out at least one lot the call would buy without them
     const free = citySites(...runWithRounds(1, AMPLE, CALL, { [AHSC]: null, [PROP1]: null }));
     const bought = new Set(sites.filter((s) => s.month === CALL).map((s) => s.lot));
     expect(free.some((s) => !bought.has(s.lot))).toBe(true);
@@ -281,5 +292,50 @@ describe('the City over whole runs', () => {
     expect(years).toBeGreaterThan(rows.length); // guard: rows ready over several years
     // guard: some row ready for both rounds was passed over by State Prop 1 for its cap
     expect(passedByProp1).toBeGreaterThan(0);
+  });
+
+  it("with call.homes every site a call bought is its lot's own building in the call's month", () => {
+    const sizedInput = affordableInput({
+      model: cityModel({ call: { ...WIDE.call, homes: SIZES } })
+    });
+    // Each month, every lot's affordableBuilding just before the City's month, as the call reads it.
+    const before = new Map<number, (AffordableBuilding | null)[]>();
+    const base = cityMoney();
+    const money: MoneySystem = {
+      ...base,
+      month(ctx) {
+        const lots = ctx.statics.parcelId.length;
+        before.set(
+          ctx.month,
+          Array.from({ length: lots }, (_, lot) => affordableBuilding(ctx, lot))
+        );
+        base.month!(ctx);
+      }
+    };
+    const { createWorld, step, planDue } = withMoney(money);
+    const rec = new Recorder();
+    const timeline = cityTimeline(sizedInput, LOW);
+    const world = runWorld(staticsOf(sizedInput), timeline, 1, CALL + 24, rec, {
+      create: createWorld,
+      step,
+      plan: planDue
+    });
+
+    const p = world.projects;
+    const rows = rec.events.filter(
+      (e) =>
+        e.kind === 'start' && p.origin[e.row] === ORIGIN_SIM && p.backing[e.row] === BACKING_CITY
+    );
+    for (const e of rows) {
+      const own = before.get(e.month)![p.src[e.row]];
+      expect(own, `lot ${p.src[e.row]} in month ${e.month}`).not.toBeNull();
+      expect([p.units[e.row], p.stories[e.row]]).toEqual([own!.units, own!.stories]);
+    }
+    // guards: sites in more than one July, of more than one size, and some site's homes are
+    // none of the sizes, so no site was cut to a size
+    expect(new Set(rows.map((e) => e.month)).size).toBeGreaterThan(1);
+    const homes = rows.map((e) => p.units[e.row]);
+    expect(new Set(homes).size).toBeGreaterThan(1);
+    expect(homes.some((h) => !SIZES.includes(h))).toBe(true);
   });
 });
