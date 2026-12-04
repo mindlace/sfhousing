@@ -20,14 +20,20 @@ import {
   CALIBRATION_JSON,
   ENRICHMENT_DIR,
   MARKET_JSON,
+  affordableRawFor,
   readEnrichment,
   readPermits,
+  readRoundsInput,
   readTransitNetwork,
   sameRuns
 } from '../../steps/calibration';
+import { cityListDay } from '../../lib/affordable-records/read';
+import { readLock } from '../../lib/lock';
 import { parseMarketFile } from '../../enrichment/market-schema';
 import { parseFundingFile } from '../../enrichment/funding-schema';
+import { MOHCD_DAY } from './mini-cal-input';
 import { MOHCD_RAW } from '../fixtures/mini/projects-raw';
+import { AFFORDABLE_ROWS } from '../fixtures/mini/affordable-raw';
 import { CCCI_CSV } from '../fixtures/mini/ccci-raw';
 import { annualCostIndex } from '../../sources/dgs';
 import { checkDataset, type InvariantResult } from '../../steps/check';
@@ -40,6 +46,8 @@ const REPO = join(import.meta.dirname, '../../..');
 const skipTiles = !(await which('tippecanoe'));
 const ids = ['V25', 'V26', 'V27', 'V28', 'V29'];
 const FUNDING_JSON = join(REPO, 'pipeline/test/fixtures/mini/enrichment/funding.json');
+/** The mini fixture's lock, as the build passes it to the calibration step. */
+const miniLock = readLock(join(REPO, 'pipeline/test/fixtures/mini/sources.lock.json'));
 /** The fixture's programme shares: every pool's but the two spent City sources'. */
 /** The fixture's federal and City shares, and federal with the largest state stream's. */
 const FIXTURE_MILLIONTHS = 815_092;
@@ -138,7 +146,9 @@ describe('calibration invariants on fixture-0', () => {
       'sc.revision.carried-excluded': [0, 8],
       // finance-data spec 4.6: the mini MOHCD page's two rows used hold 8 affordable homes, 1
       // with no income band.
-      'sc.funding.ami-undeclared': [1, 8]
+      // D1's four rows and the fit's three (affordable-raw.ts) carry all their homes as
+      // ami_undeclared.
+      'sc.funding.ami-undeclared': [545, 552]
     };
     expect(Object.keys(rules).sort()).toEqual(
       QUALITY_RULES.filter((r) => r.id.startsWith('sc.'))
@@ -215,12 +225,20 @@ describe('calibration invariants on fixture-0', () => {
     expect(r.detail).toMatch(/asOf \d+ differs from projects.json asOf/);
   });
 
-  it('V25 fails on a 300 KB file', async () => {
+  it('V25 fails on a 600 KB file', async () => {
     const d = copy();
-    writeFileSync(join(d, CALIBRATION_JSON), json + ' '.repeat(300_000));
+    writeFileSync(join(d, CALIBRATION_JSON), json + ' '.repeat(600_000));
     const r = (await run(d)).find((x) => x.id === 'V25')!;
     expect(r.ok).toBe(false);
-    expect(r.detail).toMatch(/over 262144/);
+    expect(r.detail).toMatch(/over 524288/);
+  });
+
+  it('V25 passes on a file padded to the live size range (320 KB)', async () => {
+    const d = copy();
+    writeFileSync(join(d, CALIBRATION_JSON), json + ' '.repeat(320_000 - json.length));
+    const r = (await run(d)).find((x) => x.id === 'V25')!;
+    expect(r.detail).not.toMatch(/over 524288/);
+    expect(r.ok).toBe(true);
   });
 
   it('checkV25 compares asOf with the histories day when given', () => {
@@ -232,15 +250,8 @@ describe('calibration invariants on fixture-0', () => {
   it('fundingOutcomes holds on the fixture calibration and names the three outcomes', () => {
     const cal = parseCalibration(JSON.parse(json));
     const funding = FIXTURE_FUNDING;
-    expect(fundingOutcomes(cal, false)).toEqual({
-      problems: [],
-      detail: `${funding}; affordableRoutes tier 4`
-    });
-    // A live build with the fallback: the method starts `Only `, and the step warned.
-    expect(fundingOutcomes(cal, true)).toEqual({
-      problems: [],
-      detail: `${funding}; affordableRoutes fallback, warned`
-    });
+    expect(fundingOutcomes(cal, false)).toEqual({ problems: [], detail: funding });
+    expect(fundingOutcomes(cal, true)).toEqual({ problems: [], detail: funding });
   });
 
   it('fundingOutcomes fails when the programmes are not one per pool with an inflow, in order', () => {
@@ -330,20 +341,12 @@ describe('calibration invariants on fixture-0', () => {
     expect(fundingOutcomes(c, false).problems).toEqual(['baselineFunding has no programme']);
   });
 
-  it('fundingOutcomes fails a live build whose tier 4 routes are not the warned fallback', () => {
-    const c = parseCalibration(JSON.parse(json));
-    c.affordableRoutes!.provenance = { ...c.affordableRoutes!.provenance, method: 'Invented' };
-    expect(fundingOutcomes(c, false).problems).toEqual([]);
-    expect(fundingOutcomes(c, true).problems).toHaveLength(1);
-  });
-
   it('fundingOutcomes is ok without either key', () => {
     const c = parseCalibration(JSON.parse(json));
-    delete c.affordableRoutes;
     delete c.baselineFunding;
     expect(fundingOutcomes(c, true)).toEqual({
       problems: [],
-      detail: 'no baselineFunding; no affordableRoutes'
+      detail: 'no baselineFunding'
     });
   });
 
@@ -360,7 +363,7 @@ describe('calibration invariants on fixture-0', () => {
     );
     const r = (await run(outDir)).find((x) => x.id === 'V25')!;
     expect(r.ok).toBe(true);
-    expect(r.detail).toContain(`${FIXTURE_FUNDING}; affordableRoutes tier 4`);
+    expect(r.detail).toContain(FIXTURE_FUNDING);
   });
 
   it('V26 fails when permitOnly.construction is deleted', async () => {
@@ -453,12 +456,23 @@ describe('calibration invariants on fixture-0', () => {
           path: MARKET_JSON
         },
         funding: parseFundingFile(JSON.parse(readFileSync(FUNDING_JSON, 'utf8')), FUNDING_JSON),
-        mohcd: MOHCD_RAW,
+        mohcd: [...MOHCD_RAW, ...AFFORDABLE_ROWS],
+        mohcdDay: MOHCD_DAY,
         costIndex: annualCostIndex(CCCI_CSV),
         // The car step's model as the build wrote it (the mini city has a Census population).
         cars: { model: (JSON.parse(json) as Calibration).cars ?? null, report: [] },
         // The new fits' enrichment, as the calibration step reads it.
-        ...readEnrichment(ENRICHMENT_DIR)
+        ...readEnrichment(ENRICHMENT_DIR),
+        // The affordable records' sources and the rounds, as the calibration step reads them.
+        listDay: cityListDay(miniLock),
+        affordableRaw: affordableRawFor({
+          lock: miniLock,
+          rawDir: join(REPO, 'pipeline/test/fixtures/mini/raw'),
+          byName: true,
+          kind: 'fixture',
+          projects: projects.projects
+        }),
+        rounds: readRoundsInput('fixture')
       };
       const a = await calibrate(input, FIXTURE_CAL);
       const b = await calibrate(input, FIXTURE_CAL);

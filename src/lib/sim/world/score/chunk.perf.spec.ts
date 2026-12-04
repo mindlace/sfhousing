@@ -1,22 +1,28 @@
 // Wall-clock bar for scoring (`npm run test:perf`; never in signoff). The bar: on the bench city,
 // one model month's scoring for one pair (a plan world and its twin) takes at most 1 ms at the
 // median: adding the month's events to both series, `stepped`, and `chunkOf` when a calendar month
-// became final. Reported with no bar: the same on funded worlds (tiers filed in both worlds, the
-// plan world's whole ledger re-filed by every chunk), at months 101-150 and 400-450.
+// became final. Reported with no bar: the same on funded worlds of the funded mini city (the mini
+// money world under rounds; the bench city has no rounds or affordable model among its fixtures):
+// tiers filed in both worlds, the plan world's whole ledger re-filed by every chunk, at months
+// 101-150 and 400-450.
 //
 // Setup is untimed. The plan world and its twin run seed 1 under the same frame, so the world is
 // run once and its events fed to two series (the scoring work is that of one pair).
 // `SFH_PERF_QUIET=1` marks a run made while holding the measurement lock.
 import { describe, expect, it } from 'vitest';
 import type { LedgerEvent } from '$lib/sim/world/types';
+import { MoneyRecorder, moneyCtx, moneyTimeline } from '../money/test/system';
+import { miniDoc } from '../policy/test/fixtures';
 import { staticsOf, type Statics } from '../statics';
 import { benchInput } from '../test/cities.node';
 import { Recorder, runWorld } from '../test/run';
 import { frameOf, oneFrame } from '../test/timeline';
+import { withMoney } from '../world';
+import { createMoneySystem } from '../money/system';
 import type { World, WorldEvent } from '../types';
 import { chunkOf } from './chunk';
 import { createWorldSeries } from './series';
-import { testStatics } from './test/feed';
+import { testStatics, timelineStatics } from './test/feed';
 import type { MoneyFeed, ScoreStatics, WorldSeries } from './types';
 
 const WINDOW = 480;
@@ -144,6 +150,66 @@ describe('scoring timing, bench city', () => {
     );
     expect(chunks).toBeGreaterThan(0);
     expect(median, `median ${ms(median)} ms per month`).toBeLessThanOrEqual(BAR);
+  }, 600_000);
+});
+
+/** A `MoneyRecorder` that also counts the ledger events booked by the end of each model month. */
+class LedgerByMonth extends MoneyRecorder {
+  /** `[m]`: ledger events booked through model month m. */
+  through: number[] = [];
+  ledger = (e: LedgerEvent): void => {
+    this.booked.push(e);
+    this.through[this.month] = this.booked.length;
+  };
+}
+
+describe('scoring timing, funded mini city (no bar)', () => {
+  it(`one funded pair, the plan world's whole ledger: months 101-150 and 400-450`, () => {
+    const TO = 450;
+    const ctx = moneyCtx({ months: WINDOW });
+    const input = ctx.input;
+    const statics = staticsOf(input);
+    const timeline = moneyTimeline(miniDoc(), ctx);
+    const score = timelineStatics(input, timeline, WINDOW);
+    const t0 = performance.now();
+    const rec = new LedgerByMonth();
+    const core = withMoney(createMoneySystem());
+    const world = runWorld(statics, timeline, SEED, TO, rec, {
+      create: core.createWorld,
+      step: core.step,
+      plan: core.planDue
+    });
+    const ledgerLen: number[] = [];
+    for (let m = 0; m <= TO; m++) ledgerLen.push(rec.through[m] ?? ledgerLen[m - 1] ?? 0);
+    const m: Money = {
+      feed: { ledger: [], finance: timeline.frameAt(1).finance!, world, statics },
+      all: rec.booked,
+      ledgerLen
+    };
+    const run: Run = { world, byMonth: byMonthOf(rec.events, TO) };
+    const setup = performance.now() - t0;
+
+    const { plan, twin } = seriesFor(score, run, statics, 101);
+    const report = (from: number, through: number) => {
+      const { times, chunks } = timeMonths(run, plan, twin, statics, from, through, m);
+      const { median, p90, worst } = stats(times);
+      console.log(
+        `[perf] funded scoring one pair, ` +
+          `months ${from}-${through}, the plan world's ledger ${m.feed.ledger.length} events: ` +
+          `median ${ms(median)} ms, p90 ${ms(p90)} ms, worst ${ms(worst)} ms per month ` +
+          `(${chunks} chunks; setup ${(setup / 1000).toFixed(1)} s), ${QUIET}, ` +
+          `dataset: mini money world (moneyCtx)`
+      );
+      return times;
+    };
+    const early = report(101, 150);
+    feed(run, plan, twin, statics, 151, 399);
+    while (m.feed.ledger.length < m.ledgerLen[399]) {
+      m.feed.ledger.push(m.all[m.feed.ledger.length]);
+    }
+    const late = report(400, 450);
+    expect(early.length).toBeGreaterThan(0);
+    expect(late.length).toBeGreaterThan(0);
   }, 600_000);
 });
 

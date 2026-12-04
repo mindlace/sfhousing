@@ -1,14 +1,12 @@
-// The 100% affordable cohort: routes, stage table, site choice (finance-data spec §4.4, §4.7, §4.8).
+// The 100% affordable cohort: stage table, site choice (finance-data spec §4.4, §4.7, §4.8).
 import { describe, expect, it } from 'vitest';
 import { startCohort } from '../../lib/affordable-cohort';
 import {
   COHORT_MIN_HOMES,
   SITE_MONTHS,
-  affordableRoutes,
   fundedGroup,
   fundedStages,
   inCohort,
-  routesWarning,
   siteChoice
 } from '../../lib/fzp-cal/affordable';
 import type { PanelSource, PanelYearRow } from '../../lib/fzp-cal/panel';
@@ -18,7 +16,6 @@ import { isoToDay } from '../../project-records/multiphase';
 import { initiationHazard } from '../../../src/lib/timelapse/model';
 import { MONTH_DAYS } from '../../../src/lib/timelapse/time';
 import type {
-  Calibration,
   Day,
   FeatureId,
   InitiationModel,
@@ -62,13 +59,6 @@ function hist(
   return { id, pathway, parcelIds, eff: { ...entered }, end, purgeCensored: false, src };
 }
 
-const FOR_NEW: Calibration['pathwayForNew'] = {
-  discretionary: 0.2,
-  streamlined: 0.3,
-  permitOnly: 0.5,
-  provenance: { tier: 0, label: 'for new', sources: [], method: 'm' }
-};
-
 describe('the cohort', () => {
   it('reuses the 95% flag and adds the 10-home floor', () => {
     expect(COHORT_MIN_HOMES).toBe(10);
@@ -90,90 +80,6 @@ describe('the cohort', () => {
     expect(fundedGroup(hist('g', { units: 50, affordable: null }))).toBeNull();
     expect(fundedGroup(hist('h', null))).toBeNull();
     expect(fundedGroup(hist('i', undefined))).toBeNull();
-  });
-});
-
-describe('affordableRoutes', () => {
-  const flagged = { units: 100, affordable: 100 };
-  const cohort = (disc: number, stream: number): NormHistory[] => [
-    ...Array.from({ length: disc }, (_, i) => hist(`D${i}`, flagged)),
-    ...Array.from({ length: stream }, (_, i) => hist(`S${i}`, flagged, { pathway: 'streamlined' }))
-  ];
-  const noise = [
-    hist('X1', { units: 100, affordable: 94 }),
-    hist('X2', { units: 9, affordable: 9 }),
-    hist('X3', flagged, { pathway: null }),
-    hist('X4', flagged, { entered: { filed: d('2014-12-31') } }),
-    hist('X5', flagged, { entered: { filed: d('2026-10-01') } }),
-    hist('X6', null)
-  ];
-
-  it('counts each split part whose PRJ pair is flagged once', () => {
-    const parts = [hist('PRJ:1:BP:A', flagged), hist('PRJ:1:BP:B', flagged)];
-    expect(affordableRoutes([...cohort(10, 19), ...noise], FOR_NEW, ASOF).n).toBe(29);
-    const r = affordableRoutes([...cohort(10, 19), ...noise, ...parts], FOR_NEW, ASOF);
-    expect(r.n).toBe(31);
-    expect(r.fallback).toBe(false);
-  });
-
-  it('measures the shares at 30 histories (tier 0)', () => {
-    const r = affordableRoutes([...cohort(10, 20), ...noise], FOR_NEW, ASOF);
-    expect(r.n).toBe(30);
-    expect(r.fallback).toBe(false);
-    expect(Object.keys(r.routes)).toEqual([
-      'discretionary',
-      'streamlined',
-      'permitOnly',
-      'provenance'
-    ]);
-    const { provenance, ...shares } = r.routes;
-    expect(shares).toEqual({ discretionary: 0.333333, streamlined: 0.666667, permitOnly: 0 });
-    expect(provenance).toEqual({
-      tier: 0,
-      label: 'SF Planning & permit records 2015–2026: pathway of 100% affordable projects (tier 0)',
-      sources: [
-        { label: expect.any(String), url: 'https://data.sf.gov/d/qvu5-m3a2' },
-        { label: expect.any(String), url: expect.stringContaining('https://data.sf.gov/d/') }
-      ],
-      method:
-        'Pathway shares among 30 qualifying histories with a known pathway, first recorded 2015-01-01 to 2026-09-30, whose primary Planning record proposes 10 homes or more and at least 95% of them affordable (a proxy for publicly funded: no record carries a funding field); discretionary 10, streamlined 20, permitOnly 0; shares rounded to 6 decimals, the residual to the largest',
-      n: 30,
-      window: ['2015-01-01', '2026-09-30']
-    });
-  });
-
-  it("falls back to pathwayForNew's shares below 30 (tier 4)", () => {
-    const r = affordableRoutes([...cohort(10, 19), ...noise], FOR_NEW, ASOF);
-    expect(r.fallback).toBe(true);
-    expect(r.n).toBe(29);
-    const { provenance, ...shares } = r.routes;
-    expect(shares).toEqual({ discretionary: 0.2, streamlined: 0.3, permitOnly: 0.5 });
-    expect(Object.keys(r.routes)).toEqual([
-      'discretionary',
-      'streamlined',
-      'permitOnly',
-      'provenance'
-    ]);
-    expect(provenance.tier).toBe(4);
-    expect(provenance.label).toBe(
-      'Pathway mix of 100% affordable projects (tier 4: the mix of all new projects)'
-    );
-    expect(provenance.method).toBe(
-      'Only 29 100% affordable histories (fewer than 30); the pathway mix of all new projects is used in their place'
-    );
-    expect(provenance.n).toBe(29);
-    expect(provenance.window).toEqual(['2015-01-01', '2026-09-30']);
-  });
-
-  it('takes minProjects as an argument', () => {
-    expect(affordableRoutes(cohort(1, 1), FOR_NEW, ASOF, 2).fallback).toBe(false);
-    expect(affordableRoutes(cohort(1, 0), FOR_NEW, ASOF, 2).fallback).toBe(true);
-  });
-
-  it('words the warning', () => {
-    expect(routesWarning(29)).toBe(
-      'affordableRoutes: only 29 100% affordable histories (fewer than 30); the pathway mix of all new projects is used, labelled tier 4'
-    );
   });
 });
 

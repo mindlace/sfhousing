@@ -72,6 +72,8 @@ export interface FinanceFrame {
   programmePool: Int32Array;
   /** The pool that pays each programme whose rounds close, this month, by pool index, in the data's order; a programme no pool pays is left out. */
   closing: number[];
+  /** The pool that pays a round of pool p's programme this month, by pool index; -1 where none pays, and for every pool that holds no rounds of its own. */
+  payer: Int32Array;
 }
 
 // src/lib/sim/world/policy/round-days.ts
@@ -118,6 +120,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A round's <code>leadDays</code> are its pool's programme's.</li>
         <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held. In a month with no round day of the programme it is read on the month's first day. In a month whose round days hold no round, the programme is left out: no pool pays a round of that month.</li>
         <li>So a commitment made at the end of such a month does not count on a programme whose rounds have just stopped.</li>
+        <li><code>payer</code> is filled every month by the same rule, for every baseline pool that holds rounds of its own, the programmes whose rounds close among them: the pool a round of this month would name as its <code>pays</code>, read on the day <code>closing</code> is read, and -1 where no pool pays. So <code>closing</code> lists the <code>payer</code> of each closing programme that has one.</li>
+        <li>A programme in force is not thereby one that holds rounds. <code>state-prop-1-2026</code>'s programme has no end date, and its pool's money runs for five years: before its first arrival and from a year after its last, <code>payer</code> is -1 for it unless a pool behind it or an added State pool pays.</li>
         <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
         <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
         <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
@@ -177,6 +181,11 @@ export function reconcileRoundSetting(
         <li>No page text says "displaced" of homes a project did not demolish.</li>
         <li>The card's funding line reads: who backs it, the programmes that fund it, and where it stands: site held, ready, City money committed, applied and lost with the count, awarded.</li>
         <li>The coverage disclosure no longer says that a source closes or that odds fall: City money that runs short makes projects wait, and State and federal money is won in rounds.</li>
+        <li>The coverage disclosure carries no note on projects smaller than today's funding reaches and none on a partly funded project's offer: the model has neither case. Its sentence on private projects reads "Public money funds affordable homes only."</li>
+        <li>About this model's Public money section says what the model does. It opens with three lines: "A project the City backs gets the City's money once the City's sources hold its gap." "State and federal money is won in rounds, at the odds on record." "Construction waits for the bond and credit award."</li>
+        <li>Its entry "Projects already in the pipeline" reads: "Each new 100% affordable project on the City's list loads at its recorded stage. City money committed to it and not yet spent is held in the City's sources from the first day, and its State awards load as recorded. Money it took before the data date is on its card and in no total." Tier 0; its sources are the City's list and MOHCD's reports to the Board.</li>
+        <li>The section lists every source the calibration carries for the affordable model and the rounds: one entry for each value of C1 with its provenance, one for each round programme with its provenance and its odds on record, and one for each round setting.</li>
+        <li>Its entries on what a building is short name "a building", not a private one: the same prototypes price affordable projects (E7).</li>
         <li>A money policy's bar on the timeline shows a level only for a balance pool.</li>
         <li>The presets: <code>revolving-fund</code> is retired; <code>regional-bond</code> becomes available; one renewal is offered for each baseline source whose money ends inside the window (G1).</li>
         <li>Copy stays short, and says "round", "applied", "awarded" and, for a pool, "source"; never "pool" or "queue", and it speaks of no line of applications.</li>
@@ -202,8 +211,11 @@ export function regionalBond(cal: Calibration, start?: Day): FundingPreset | nul
         <li>A renewal of a yearly source continues it at its last yearly level from the day after its end. A renewal of a bond is another bond of the same principal. A renewal of a State round pool continues its recorded yearly inflow, and moves its programme's odds as any added State money does (E6): the renewal of a pool that holds the rounds keeps them at their odds, and the renewal of a smaller source riding behind it adds that source's share of them.</li>
         <li>Renewals are offered in the open game's Add money menu. The catalogue offers none; its twelve stay twelve.</li>
         <li>A renewal's preset has the id <code>renew-</code> followed by the ending pool's id. Added to a document its pool takes the id every preset's pool does: <code>u-renew-</code>, the ending pool's id, a hyphen and a number. By that id E6 knows which programme a renewed State round pool funds.</li>
-        <li><code>src/lib/sim-page/funding-presets.ts</code> lists what <code>regionalBond(cal, start)</code> gives, called with the list's own calibration and start, and its own unavailable <code>regional-bond</code> entry where that is null. The contracts write that line, so this row's owner writes no file the page's owner does.</li>
-        <li><code>funding-renewals.ts</code> runs nothing when it is loaded, so it imports <code>cityGrant</code> and the date helpers of <code>funding-presets.ts</code> and calls them, though that file imports it: the City grant's rule is written once.</li>
+        <li><code>src/lib/sim-page/funding-presets.ts</code> lists what <code>regionalBond(cal, start)</code> gives, called with the list's own calibration and start, and its own unavailable <code>regional-bond</code> entry where that is null. The contracts write that line.</li>
+        <li><code>cityGrant</code> and the date helpers <code>nextFiscal</code> and <code>yearsAfter</code> are in <code>src/lib/sim-page/funding-grant.ts</code>, which imports neither <code>funding-presets.ts</code> nor <code>funding-renewals.ts</code>. Both import the three from it: the City grant's rule is written once.</li>
+        <li><code>funding-presets.ts</code> still exports the three, so no other importer changes. This row's owner makes that move in the file and changes nothing else in it.</li>
+        <li><code>funding-renewals.ts</code> takes only types from <code>funding-presets.ts</code>, in an <code>import type</code> statement, which leaves no import when the file runs. So the two files make no cycle: <code>funding-presets.ts</code> imports <code>funding-renewals.ts</code>, and nothing leads back.</li>
+        <li>The reason is the browser tests. A test that mocks a module with a factory awaiting the original never starts when that module is in an import cycle: the original's load asks for the mocked module and waits on the factory that is waiting for it.</li>
         <li>Every catalogue policy at its fixed values reaches the goal inside the window on the new dataset. Where one does not, the game's tuning is re-derived from the model, never the model from the game.</li>
       </ul>
     </section>
@@ -266,6 +278,8 @@ export function regionalBond(cal: Calibration, start?: Day): FundingPreset | nul
     <h2>Files</h2>
     <ul>
       <li><code>src/lib/sim-page/funding-renewals.ts</code>: <code>regionalBond</code> and <code>renewalPresets</code>.</li>
+      <li><code>src/lib/sim-page/funding-grant.ts</code>, new: <code>cityGrant</code>, <code>nextFiscal</code>, <code>yearsAfter</code> and the private helpers they use, moved as they are.</li>
+      <li><code>src/lib/sim-page/funding-presets.ts</code>, for that move alone: the three definitions go, an import and an export of them from <code>funding-grant.ts</code> come, and nothing else in the file changes.</li>
       <li><code>src/lib/sim-page/funding-sources.ts</code>: the <code>EARLIEST</code> entries and the regional bond's sourced figures.</li>
       <li><code>src/lib/game/catalogue/</code>; the game's upgrade and limits in <code>src/lib/game/</code>.</li>
     </ul>
@@ -277,6 +291,7 @@ export function regionalBond(cal: Calibration, start?: Day): FundingPreset | nul
       <li><code>regional-bond</code> builds a valid policy: a balance pool of kind <code>generalRevenue</code> with no debt and no debt service counted; seven inflows two years apart from the start, 15%, 15% and five of 14%, summing to $1,222,624,000; one City grant programme with the dataset's <code>minHomes</code> and <code>tiers</code>.</li>
       <li>Built from a later start, every date of the preset moves with it, and <code>dateMeasure</code> re-dates a policy made from it. With no affordable programme in the calibration <code>regionalBond</code> is null and the list keeps its unavailable entry.</li>
       <li>Its <code>EARLIEST</code> entry is after an election, with the <code>housing-bond</code> entry's months.</li>
+      <li>The client project runs through with <code>src/lib/sim-page/SimRoute.game.svelte.spec.ts</code> unedited: its mock of <code>funding-presets.ts</code> is a factory that awaits the original. The tests of <code>cityGrant</code> and the date helpers pass unedited, importing them from <code>funding-presets.ts</code>.</li>
       <li><code>renewalPresets</code> on the mini calibration: one for a yearly source ending in the window, one for a bond, one for a State round pool; none for a source that runs past the window or ended before the dataset date.</li>
       <li>Each renewal builds, and under it the source's money continues from the day after its end; a renewed State round pool, added through <code>addPreset</code> as the menu adds it, holds rounds on the ending programme's calendar, and a second copy of the same renewal funds the same programme.</li>
       <li>The catalogue has twelve entries; the third round offers <code>regional-bond</code>; no entry offers <code>revolving-fund</code>.</li>

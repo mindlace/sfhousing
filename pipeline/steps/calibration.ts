@@ -8,21 +8,31 @@
 // single counts object, and writes scenarios/fzp/calibration.json and calibration-report.md (the
 // latter to the derived cache, not shipped). No network.
 import { readCostIndex } from '../sources/dgs';
-import { ctcacLockProblem } from '../sources/ctcac';
+import { CTCAC_AWARDS_CSV, ctcacLockProblem } from '../sources/ctcac';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { TransitNetwork } from '../../src/lib/data/transit';
 import { decodeTransit } from '../../src/lib/data/transit-codec';
 import type { CarModel } from '../../src/lib/sim/cars';
-import { parseProjectsFile } from '../../src/lib/timelapse/projects';
+import { parseProjectsFile, type InFlightProject } from '../../src/lib/timelapse/projects';
 import type { Day, ProjectHistoriesFile, Provenance } from '../../src/lib/timelapse/types';
 import { parseFundingFile, type FundingFile } from '../enrichment/funding-schema';
+import { parseRoundsFile } from '../enrichment/rounds-schema';
 import { parseMarketFile, type MarketFile } from '../enrichment/market-schema';
 import { BuildError } from '../lib/build-error';
+import { listDay } from '../lib/affordable-records/list-day';
+import {
+  AFFORDABLE_ENRICHMENT,
+  cityListDay,
+  readAffordableRaw
+} from '../lib/affordable-records/read';
+import type { AffordableRaw } from '../lib/affordable-records/types';
+import { isoOf } from '../project-records/parse';
 import { RECORD_TARGETS_JSON } from '../lib/building-records';
 import type { Duck } from '../lib/duck';
 import type { Lock } from '../lib/lock';
 import { calibrate, type CalInput, type CalOutput } from '../lib/fzp-cal/calibrate';
+import { ACCEPTED, ROUNDS_JSON } from '../lib/fzp-cal/rounds';
 import { calibrationHookProblems } from '../lib/fzp-cal/invariants';
 import { locationValueByLot } from '../lib/location-value';
 import { duckPanelSource } from '../lib/fzp-cal/panel';
@@ -80,6 +90,54 @@ export function readEnrichment(dir: string): CalEnrichment {
     fundingDates: json('funding-dates.json'),
     ctcacAwards: existsSync(awards) ? readFileSync(awards, 'utf8') : undefined
   };
+}
+
+/** pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv */
+export const FIXTURE_CTCAC_CSV = resolve(
+  import.meta.dirname,
+  '../test/fixtures/mini/enrichment/ctcac-sf-awards.csv'
+);
+
+/**
+ * The rounds file, the CTCAC text and the accepted cases of one kind. The accepted cases pair
+ * with the kind here: `ACCEPTED.live` with the live transcription, `ACCEPTED.fixture` with the
+ * fixture's. A JSON syntax error is a `BuildError` naming the path.
+ */
+export function readRoundsInput(kind: 'live' | 'fixture'): NonNullable<CalInput['rounds']> {
+  const path = ROUNDS_JSON[kind];
+  let json: unknown;
+  try {
+    json = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    throw new BuildError(`${path}: ${(e as Error).message}`);
+  }
+  return {
+    file: parseRoundsFile(json, path),
+    ctcac: readFileSync(kind === 'live' ? CTCAC_AWARDS_CSV : FIXTURE_CTCAC_CSV, 'utf8'),
+    accepted: ACCEPTED[kind]
+  };
+}
+
+/**
+ * R1's raw sources of one kind (`readAffordableRaw` over `AFFORDABLE_ENRICHMENT[kind]`), with
+ * `projects` less those whose id starts 'AFF:': they are the builder's own output from the
+ * projects step, and left in, each record would join itself. A lock without either City list is
+ * R1's BuildError naming the fetch to run.
+ */
+export function affordableRawFor(o: {
+  lock: Lock;
+  rawDir: string;
+  byName: boolean;
+  kind: 'live' | 'fixture';
+  projects: InFlightProject[];
+}): AffordableRaw {
+  return readAffordableRaw({
+    lock: o.lock,
+    rawDir: o.rawDir,
+    byName: o.byName,
+    enrichmentDir: AFFORDABLE_ENRICHMENT[o.kind],
+    projects: o.projects.filter((p) => !p.id.startsWith('AFF:'))
+  });
 }
 
 /**
@@ -241,6 +299,15 @@ export async function writeCalibration(o: {
   const projects = parseProjectsFile(
     JSON.parse(readFileSync(join(o.outDir, PROJECTS_JSON), 'utf8'))
   );
+  const kind = o.cal.name;
+  const affordableRaw = affordableRawFor({
+    lock: o.lock,
+    rawDir: o.rawDir,
+    byName: o.byName,
+    kind,
+    projects: projects.projects
+  });
+  const rounds = readRoundsInput(kind);
   const parcels = readParcelsBin(join(o.outDir, PARCELS_BIN));
   const histories =
     o.histories ??
@@ -266,10 +333,15 @@ export async function writeCalibration(o: {
     market,
     funding,
     mohcd,
+    mohcdDay: isoOf(listDay(o.lock.sources.find((s) => s.id === MOHCD_SOURCE)!)),
+    listDay: cityListDay(o.lock),
+    phaseRecords: o.counts['projects.affordable.onPhase'],
     costIndex: readCostIndex(o.lock, o.rawDir, o.byName),
     cars: { model: o.cars ?? null, report: o.carsReport ?? [], backcast: o.carsBackcast ?? [] },
     transit: readTransitNetwork(o.outDir),
-    ...enrichment
+    ...enrichment,
+    affordableRaw,
+    rounds
   };
   const a = await calibrate(input, o.cal);
   const b = await calibrate(input, o.cal);

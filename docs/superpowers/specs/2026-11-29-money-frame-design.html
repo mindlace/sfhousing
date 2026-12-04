@@ -131,6 +131,8 @@ export interface FinanceFrame {
   programmePool: Int32Array;
   /** The pool that pays each programme whose rounds close, this month, by pool index, in the data's order; a programme no pool pays is left out. */
   closing: number[];
+  /** The pool that pays a round of pool p's programme this month, by pool index; -1 where none pays, and for every pool that holds no rounds of its own. */
+  payer: Int32Array;
 }
 
 // src/lib/sim/world/policy/round-days.ts
@@ -177,6 +179,8 @@ export function capOn(p: RoundProgramme, day: Day): Dollars | null;
         <li>A round's <code>leadDays</code> are its pool's programme's.</li>
         <li><code>closing</code> is filled every month, whether or not a round is held in it: for each programme whose rounds close, the pool a round of this month would name as its <code>pays</code>. It is read on the day of the programme's first round of the month that is held. In a month with no round day of the programme it is read on the month's first day. In a month whose round days hold no round, the programme is left out: no pool pays a round of that month.</li>
         <li>So a commitment made at the end of such a month does not count on a programme whose rounds have just stopped.</li>
+        <li><code>payer</code> is filled every month by the same rule, for every baseline pool that holds rounds of its own, the programmes whose rounds close among them: the pool a round of this month would name as its <code>pays</code>, read on the day <code>closing</code> is read, and -1 where no pool pays. So <code>closing</code> lists the <code>payer</code> of each closing programme that has one.</li>
+        <li>A programme in force is not thereby one that holds rounds. <code>state-prop-1-2026</code>'s programme has no end date, and its pool's money runs for five years: before its first arrival and from a year after its last, <code>payer</code> is -1 for it unless a pool behind it or an added State pool pays.</li>
         <li>A step reads rounds, leads and paying pools from the month's frame alone. It never reads the run's rounds model.</li>
         <li>A round's <code>odds</code> are the programme's, times the setting's multiple, times the programme's money at the round, never above 1.</li>
         <li>The programme's money at a round is the scale the policy puts that month on the baseline pool that pays, 0 when none pays, plus, for each added State pool that funds the round, its money at the round over the round's pool's recorded yearly inflow. An inference, tier 2, as M4's.</li>
@@ -252,6 +256,7 @@ export function reconcileRoundSetting(
         <li><code>programmePool</code> is built once for the timeline, as E6 says.</li>
         <li>An entry's <code>leadDays</code> is its pool's programme's, from the input's rounds model.</li>
         <li><code>closing</code> is built every month by the rule that gives a round its <code>pays</code>, for each programme with <code>closes</code> true; it is empty when none pays.</li>
+        <li><code>payer</code> is built beside it by the same rule and on the same day, for every pool that holds rounds of its own, and is -1 for every other pool. The field is optional in the type, as the frame's other round fields are, until <code>closing</code> makes them required; this unit adds it to <code>src/lib/sim/world/policy/frame.ts</code>.</li>
         <li><code>scale</code> is the pool's scale on the month's first day as today's rule gives it: the latest of its <code>scales</code> entries, its own and the <code>state</code> entry's, on or before that day (<code>runsOf</code>, <code>src/lib/sim/levers/finance.ts</code>); 1 with none.</li>
         <li>A round's <code>pays</code> is its own pool when that pays; else the first pool riding behind it that pays; else the first added State pool that funds it, in the document's order.</li>
         <li>A round whose own pool pays nothing is still held while a pool riding behind it pays or an added State pool funds it.</li>
@@ -294,6 +299,7 @@ export function reconcileRoundSetting(
     <h2>Files</h2>
     <ul>
       <li><code>src/lib/sim/world/policy/money.ts</code>, <code>src/lib/sim/world/policy/round-days.ts</code>.</li>
+      <li><code>src/lib/sim/world/policy/frame.ts</code>, for <code>payer</code> in <code>FinanceFrame</code>, and the contracts' test of the frame's shape where it lists the fields.</li>
       <li><code>src/lib/sim/levers/finance.ts</code>; <code>src/lib/sim/world/input/</code> for finance.</li>
       <li><code>src/lib/timeline/round-setting.ts</code>; the document's reconcile, <code>src/lib/timeline/reconcile4.ts</code> and <code>src/lib/sim-page/funding-reconcile.ts</code>, and its open notices, with the dropped programme's line in <code>src/lib/sim-page/funding-copy.ts</code>.</li>
     </ul>
@@ -321,6 +327,7 @@ export function reconcileRoundSetting(
       <li>A City source scaled by 2 from a day: the frame's pool has its inflows doubled from that day, its arrivals are doubled once, and its <code>scale</code> is 2 from that month.</li>
       <li><code>closing</code> leaves out a programme in a month whose round days hold no round, though its pool had money on the month's first day.</li>
       <li><code>closing</code>: the bond pool in a month with no round; empty when it is switched off or scaled to 0; equal to the <code>pays</code> of a closing round in a month that holds one.</li>
+      <li><code>payer</code>: for <code>state-prop-1-2026</code>'s shape, -1 in a July before its first run and in a July more than a year after its last, its own pool between; the pool behind while only that one has money; an added State pool once no baseline pool pays; -1 for a pool that rides and for a balance pool; equal to <code>pays</code> in a month that holds the programme's round; <code>closing</code> equal to the <code>payer</code> entries of the closing programmes that are not -1.</li>
       <li>A round entry's <code>leadDays</code> equals its programme's.</li>
       <li>With no <code>rounds</code> in the input, the track's frames equal today's on the golden policies.</li>
       <li><code>reconcileRoundSetting</code>: kept, dropped, absent, no rounds.</li>

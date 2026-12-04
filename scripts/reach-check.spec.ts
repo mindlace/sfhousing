@@ -75,6 +75,7 @@ const SHIFT: Record<PolicyKey, number> = {
   'general-revenue': 0,
   'transit-bus': 0,
   'revolving-fund': 0,
+  'regional-bond': 0,
   'federal-support': 0,
   'no-discretionary': 2,
   'public-bank': 1,

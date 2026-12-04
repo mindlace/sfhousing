@@ -34,7 +34,6 @@ const NAMES = [
   'INCLUSIONARY',
   'ASSUMED_TENURE',
   'inclusionaryUnits',
-  'DISPLACEMENT_RANGE',
   'debtService',
   'DEBT_BOUNDS',
   'validateDebt',

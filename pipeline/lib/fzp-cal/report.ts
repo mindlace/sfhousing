@@ -20,6 +20,8 @@ import {
 } from '../../../src/lib/timelapse/types';
 import { qualityRule } from '../quality';
 import { SITE_MONTHS, type AffordableReport, type FundedGroup, type SiteGroup } from './affordable';
+import { affordableRecordsReport } from '../affordable-records/report';
+import { affordableFitReport } from './affordable-fit';
 import { OUTCOMES, ajEnd } from './aalen-johansen';
 import {
   FZP_BAND,
@@ -29,7 +31,7 @@ import {
   type InitiationTermReport
 } from './initiation';
 import { bonusReport } from './bonus';
-import type { CalOutput } from './calibrate';
+import type { AffordableFitOutput, CalOutput } from './calibrate';
 import { costPartsReport } from './cost-parts';
 import { fundingReportExtra } from './funding';
 import { fundingDatesReport } from './funding-dates';
@@ -43,6 +45,7 @@ import type { FitCell, InitiationEvents, PanelResult } from './panel';
 import { sig6 } from './tail';
 import type { PurgeExit } from './purge';
 import { REVISION_EDGES, revisionReportExtra } from './revision';
+import { roundsReport } from './rounds';
 import type { CellReport, FitResult, NoFcdCell } from './transitions';
 import {
   SC_RULE_IDS,
@@ -114,6 +117,11 @@ export interface ReportInput {
   warnings: string[];
   /** The report hooks' lines (contracts spec, "Hooks this unit adds beside the rows"). */
   extra: ReportExtras;
+  /**
+   * The affordable records, the rounds and the affordable model, with the records builder's
+   * context; absent, no sections 21 to 23.
+   */
+  affordableFit?: AffordableFitOutput;
 }
 
 /**
@@ -156,6 +164,26 @@ export const HOOK_SECTIONS = {
   fundingDates: '## 20. Funding dates'
 } as const;
 
+/**
+ * The affordable fit's sections after section 20, present only with the records and the rounds:
+ * 21 the records (the records builder's own printer), 22 the rounds, 23 the affordable model.
+ */
+export const AFFORDABLE_SECTIONS = {
+  records: '## 21. Affordable project records',
+  rounds: '## 22. Rounds and City calls',
+  fit: '## 23. The affordable model and the funding record'
+} as const;
+
+/** Sections 21 to 23 when the affordable fit ran, else none. */
+function affordableSections(a: AffordableFitOutput | undefined): string[][] {
+  if (a === undefined) return [];
+  return [
+    [AFFORDABLE_SECTIONS.records, '', ...affordableRecordsReport(a.recordsReport, a.buildCtx)],
+    [AFFORDABLE_SECTIONS.rounds, '', ...roundsReport(a.file, a.rounds, a.ctx, a.ctcac)],
+    [AFFORDABLE_SECTIONS.fit, '', ...affordableFitReport(a)]
+  ];
+}
+
 /** A section with a hook's lines after a blank line; the section unchanged when there are none. */
 const withLines = (section: string[], lines: string[]): string[] =>
   lines.length > 0 ? [...section, '', ...lines] : section;
@@ -177,7 +205,7 @@ export const REPORT_SECTIONS = [
   '## 9. Method constants',
   '## 10. Data-quality rules (sc.*) and method counts',
   "## 11. Today's market",
-  '## 12. Publicly funded housing: routes, stages and baseline funding',
+  '## 12. Publicly funded housing: stages and baseline funding',
   '## 13. Where publicly funded housing starts',
   '## 14. Car ownership',
   '## 15. Car back-cast',
@@ -668,7 +696,6 @@ function provenanceIndex(c: Calibration): [string, Provenance][] {
       ['market.slope.crossChecks.provenance', c.market.slope.crossChecks.provenance]
     );
   }
-  if (c.affordableRoutes) out.push(['affordableRoutes.provenance', c.affordableRoutes.provenance]);
   if (c.choice) {
     for (const [k, p] of Object.entries(c.choice.provenance)) {
       out.push([`choice.provenance.${k}`, p]);
@@ -680,6 +707,37 @@ function provenanceIndex(c: Calibration): [string, Provenance][] {
       out.push([`baselineFunding.provenance[${i}]`, p])
     );
     out.push(['baselineFunding.check.provenance', c.baselineFunding.check.provenance]);
+  }
+  if (c.affordable) {
+    const a = c.affordable;
+    for (const s of STAGE_ORDER) {
+      if (s === 'complete' || s === 'permitIssued') continue;
+      const t = a.transitions[s];
+      if (!t) continue;
+      out.push([`affordable.transitions.${s}.provenance`, t.provenance]);
+      out.push([`affordable.transitions.${s}.tailProvenance`, t.tailProvenance]);
+    }
+    out.push(
+      ['affordable.closingDays.provenance', a.closingDays.provenance],
+      ['affordable.predevelopmentPerHome.provenance', a.predevelopmentPerHome.provenance],
+      ['affordable.acquisitionPerHome.provenance', a.acquisitionPerHome.provenance],
+      ['affordable.gapPerHome.provenance', a.gapPerHome.provenance],
+      ['affordable.yearsToConstruction.provenance', a.yearsToConstruction.provenance],
+      ['affordable.call.provenance', a.call.provenance]
+    );
+    if (a.siteDraw) out.push(['affordable.siteDraw.provenance', a.siteDraw.provenance]);
+    out.push(
+      ['affordable.own.provenance', a.own.provenance],
+      ['affordable.phaseGap.provenance', a.phaseGap.provenance]
+    );
+  }
+  if (c.rounds) {
+    c.rounds.programmes.forEach((p, i) =>
+      out.push([`rounds.programmes[${i}].provenance`, p.provenance])
+    );
+    c.rounds.settings.list.forEach((s, i) =>
+      out.push([`rounds.settings.list[${i}].provenance`, s.provenance])
+    );
   }
   return out;
 }
@@ -948,38 +1006,29 @@ export const SITE_CHOICE_SENTENCE =
   'A ratio near 1 means funded projects started on lots like those private projects chose (the draw of F9 (d)); well above 1 means they took the likeliest lots; well below 1, lots private projects pass over. No San Francisco estimate of displacement exists.';
 
 function requireFunded(c: Calibration): {
-  routes: NonNullable<Calibration['affordableRoutes']>;
   funding: NonNullable<Calibration['baselineFunding']>;
 } {
-  if (!c.affordableRoutes || !c.baselineFunding) {
-    throw new Error(
-      'calibration report: calibration.affordableRoutes or baselineFunding is missing'
-    );
+  if (!c.baselineFunding) {
+    throw new Error('calibration report: calibration.baselineFunding is missing');
   }
-  return { routes: c.affordableRoutes, funding: c.baselineFunding };
+  return { funding: c.baselineFunding };
 }
 
 /**
- * Section 12 (finance-data spec 4.7): the routes line, the pathway and stage tables by group, and
+ * Section 12 (finance-data spec 4.7): the pathway and stage tables by group, and
  * the baseline funding with its MOHCD mix and check. Ships nothing beyond `calibration.json`;
  * every number through `num`.
  */
 export function fundedSection(x: ReportInput): string[] {
-  const { routes, funding } = requireFunded(x.calibration);
+  const { funding } = requireFunded(x.calibration);
   const a = x.affordable;
   const { pathways, rows, leftOut } = a.stages;
   const f = a.funding;
   const mix = f.mix;
   const groups = Object.keys(pathways) as FundedGroup[];
   const cell = (spells: number, v: number | null) => (spells === 0 ? 'none' : num(v));
-  const routesLine =
-    `- affordableRoutes: discretionary ${num(routes.discretionary)}, streamlined ${num(routes.streamlined)}, ` +
-    `permitOnly ${num(routes.permitOnly)}; tier ${routes.provenance.tier}; n ${num(a.routes.n)}` +
-    (a.routes.fallback ? '; fallback (the pathway mix of all new projects)' : '');
   const out: string[] = [
     REPORT_SECTIONS[11],
-    '',
-    routesLine,
     '',
     `**Pathways by group** (qualifying histories first recorded ${PLANNING_START} to ${isoOf(x.calibration.asOf)}, with a Planning pair of 10 homes or more and a recorded affordable count)`,
     '',
@@ -1190,7 +1239,8 @@ export function calibrationReport(x: ReportInput): string {
     ...hookSection('costParts'),
     ...hookSection('outlooks'),
     ...hookSection('bonus'),
-    ...hookSection('fundingDates')
+    ...hookSection('fundingDates'),
+    ...affordableSections(x.affordableFit)
   ];
   return sections.map((s) => s.join('\n')).join('\n\n') + '\n';
 }

@@ -455,7 +455,7 @@
       "sites": [
         {
           "name": "Fixture site",
-          "record": null,
+          "record": "AFF:FIXTURE-AFF-WAIT",
           "acquisitionDollars": 4000000
         }
       ],

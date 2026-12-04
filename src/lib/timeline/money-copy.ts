@@ -4,10 +4,6 @@
 import { formatPercent } from '$lib/scoreboard/format';
 import type { CoverageStep } from '$lib/sim-page/funding-view';
 
-/** World-score rule 2: displaced homes count in the month their replaced start would have come. */
-export const PER_HOME_SOURCE =
-  'Displaced homes are counted in the month the start they replaced would have happened.';
-
 /** The short coverage figure; its rest is `COVERAGE_CHANCE_NOTE`, behind it. */
 export const coverageShortLine = (step: CoverageStep): string =>
   step.certain
@@ -19,21 +15,14 @@ export const COVERAGE_CHANCE_NOTE = 'They start only by chance.';
 /** In the coverage disclosure: what the forecast shows that the coverage line cannot. */
 export const COVERAGE_RUN_SENTENCE4 =
   'Whether the money lasts, and how many homes it pays for, is what the forecast shows.';
-/** In the coverage disclosure: a source switched off, one that runs short, and one that closes. */
+/**
+ * In the coverage disclosure: a source switched off, City money that runs short, and State and
+ * federal money won in rounds (money-page spec, "The Funding tab").
+ */
 export const COVERAGE_OFF_SHORT_SENTENCE4 =
-  'Switching a source off takes it out of every offer, so projects go ahead on the rest, at ' +
-  'lower odds. A source that runs short makes projects wait for its next money; once it has ' +
-  'had its last money, it closes, as if switched off.';
+  'Switching a source off takes it out of every offer. City money that runs short makes ' +
+  'projects wait for more. State and federal money is won in rounds; a project that loses ' +
+  'applies to the next.';
 
 /** Behind a tap in a fund's read-only terms. */
 export const TERMS_HINT = 'End this and add a new one to change terms.';
-
-const PER_HOME_TAIL = ', counted when the funded project completes.';
-/**
- * The per-home entry's method in rule 38's wording. `MONEY_SOURCES` (hashed) keeps its own; the
- * tail that says when a displaced home is counted is replaced at render.
- */
-export function perHomeMethod(method: string): string {
-  const at = method.indexOf(PER_HOME_TAIL);
-  return at < 0 ? method : `${method.slice(0, at)}. ${PER_HOME_SOURCE}`;
-}

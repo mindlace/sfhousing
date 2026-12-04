@@ -43,6 +43,7 @@ import { headlineAt, headlineSpoken, headlineText, scoreOfView } from './results
 import { PIPELINE_DASH } from './chart-lens';
 import { keyTally } from './key';
 import { levelSet } from './pool-level';
+import { roundsCalibration } from './test/rounds';
 import { dayPct } from './rows';
 import { scanned } from './reveal';
 import type { Lots } from './session.svelte';
@@ -170,6 +171,8 @@ type Over = Partial<{
   saveOff: boolean;
   /** The goal the page reads (a test seam; default the page's goal). */
   goal: Goal;
+  /** The calibration the page opens with (default fixture-0's). */
+  calibration: typeof cal;
   /** The page opens with its data failed (Retry shows); `reload` is what Retry brings. */
   calibrationError: boolean;
   reload: () => Promise<{ manifest: Manifest; calibration: typeof cal }>;
@@ -206,7 +209,7 @@ function setup(over: Over = {}) {
     props: {
       manifest,
       manifestError: false,
-      calibration: cal,
+      calibration: over.calibration ?? cal,
       calibrationError: over.calibrationError ?? false,
       noScenario: over.noScenario ?? false,
       datasetVersion: 'fixture-0',
@@ -552,7 +555,7 @@ describe('TimelineMode', () => {
       await edit(s, mk(protect(7)), 2);
       const calls = vi.mocked(scanned).mock.calls.length;
       emit(errorMsg(2, 'bad-request'));
-      await expect.poll(() => onundoto.mock.calls).toEqual([[before, undefined]]);
+      await expect.poll(() => onundoto.mock.calls).toEqual([[before, undefined, undefined]]);
       await tick();
       expectSearchEnded(calls);
       expect(debug().reached).toBe(MONTHS[20]);
@@ -1539,7 +1542,7 @@ describe('TimelineMode', () => {
     s.setLots({});
     await expect.poll(() => w().lastOf('setPolicy')?.rev).toBe(2);
     emit(errorMsg(2, 'bad-request'));
-    await expect.poll(() => onundoto.mock.calls).toEqual([[DEFAULT_POLICY4, undefined]]);
+    await expect.poll(() => onundoto.mock.calls).toEqual([[DEFAULT_POLICY4, undefined, undefined]]);
     await expect.element(page.getByTestId('tl-alerts')).toHaveTextContent(CHANGE_NOT_APPLIED);
   });
 
@@ -1700,7 +1703,7 @@ describe('TimelineMode', () => {
         through: LAST,
         series: chunk(from, LAST + 1 - from, { pools: ['u-bond'], base })
       });
-    setup({ initialPolicy: doc });
+    setup({ initialPolicy: doc, calibration: roundsCalibration() });
     await expect.poll(() => w()?.lastOf('openTimeline')).toBeTruthy();
     emit(compiledMsg(1, FIN));
     filledPools(1, 0);
@@ -1716,12 +1719,13 @@ describe('TimelineMode', () => {
     await expect.poll(fill).not.toBeNull();
     const builds = vi.mocked(levelSet).mock.calls.length;
     expect(builds).toBeGreaterThan(0);
-    // Across six months: the levels are not rebuilt.
+    // Across six months: the percent follows the playhead, the levels are not rebuilt.
     (slider().element() as HTMLElement).focus();
     for (let k = 1; k <= 6; k++) {
       await userEvent.keyboard('{ArrowRight}');
       await expect.poll(() => debug().day).toBeGreaterThanOrEqual(MONTHS[k]);
     }
+    await expect.poll(() => fill()!.getAttribute('data-left')).toMatch(/^\d+$/);
     expect(vi.mocked(levelSet).mock.calls.length).toBe(builds);
     // A new view rebuilds them.
     emit(refillMsg(1, 3));
@@ -1773,7 +1777,7 @@ describe('TimelineMode', () => {
         through: LAST,
         series: chunk(0, LAST + 1, { pools: ['u-bond'] })
       });
-    const s = setup({ initialPolicy: doc(500_000_000) });
+    const s = setup({ initialPolicy: doc(500_000_000), calibration: roundsCalibration() });
     await expect.poll(() => w()?.lastOf('openTimeline')).toBeTruthy();
     emit(compiledMsg(1, FIN));
     filledPools(1);
@@ -2827,7 +2831,7 @@ describe('TimelineMode', () => {
     const activity = page.getByTestId('tl-activity');
     const body = activity.getByTestId('tl-activity-body');
     const terms = () => totalsOf().map(([t]) => t);
-    const MONEY = ['All public money spent', 'Per added home'];
+    const MONEY = ['All public money spent', 'Per funded home'];
     await expect
       .poll(terms)
       .toEqual(['Approved in new projects', 'Completed', 'Stopped', 'From your policy', ...MONEY]);

@@ -15,7 +15,7 @@ import {
   ctcacCsv,
   ctcacLockProblem,
   fetchCtcacProjects,
-  parseCtcacCsv,
+  parseCtcacSites,
   readCtcacHeader,
   transcriptionDiff
 } from '../sources/ctcac';
@@ -84,7 +84,10 @@ const HEAD = [
   'Project Name',
   'Total Units',
   'Low Income Units',
-  'Total State Award'
+  'Total State Award',
+  'Placed in Service (PIS) Date ',
+  "Assessor's Parcel Number (APN)",
+  'Project Address'
 ];
 const SF: XlsxCell[][] = [
   HEAD,
@@ -130,7 +133,7 @@ describe('ctcac source', () => {
     ]);
     const h = { sha256: 'a'.repeat(64), url: CTCAC_PROJECTS_URL, retrieved: '2026-11-27' };
     const text = ctcacCsv(a, h);
-    expect(parseCtcacCsv(text)).toEqual(a);
+    expect(parseCtcacSites(text)).toEqual(a);
     expect(readCtcacHeader(text)).toEqual(h);
     expect(transcriptionDiff(a, text)).toBeNull();
     expect(transcriptionDiff([{ ...a[0], lowIncomeUnits: 117 }, a[1]], text)).toMatch(

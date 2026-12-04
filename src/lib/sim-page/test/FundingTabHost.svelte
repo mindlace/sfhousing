@@ -10,6 +10,7 @@
   import FundingTab from '../FundingTab.svelte';
   import type { SimPolicy } from '../policy';
   import { PolicyStore } from '../policy-store.svelte';
+  import type { RoundSchedule } from '../round-view';
 
   interface Props {
     policy: SimPolicy;
@@ -18,6 +19,7 @@
     only?: ComponentProps<typeof FundingTab>['only'];
     termsReadOnly?: boolean;
     priceDay?: Day;
+    schedule?: RoundSchedule | null;
   }
 
   let {
@@ -26,7 +28,8 @@
     onready = undefined,
     only = undefined,
     termsReadOnly = undefined,
-    priceDay = undefined
+    priceDay = undefined,
+    schedule = undefined
   }: Props = $props();
 
   // svelte-ignore state_referenced_locally
@@ -45,6 +48,7 @@
   {only}
   {termsReadOnly}
   {priceDay}
+  {schedule}
   announce={(m) => (announced = [...announced, m])}
 />
 

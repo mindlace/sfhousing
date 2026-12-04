@@ -24,6 +24,7 @@ function pipeline(over: Partial<ProjectCard>): ProjectCard {
     massing: 'matched',
     multiPhase: false,
     phase: null,
+    funding: null,
     localProgram: false,
     lookups: 'inFlight',
     chanceShift: null,
@@ -222,21 +223,38 @@ export const WITH_QUALITY = pipeline({
 
 export const NO_QUALITY = pipeline({ projectId: 'pr-12', quality: [] });
 
+/** The money steps of an awarded simulated card: site, ready, a bond round won and its award. */
+const AWARDED_STEPS: NonNullable<ProjectCard['funding']>['steps'] = [
+  { day: at(100), what: 'site' },
+  { day: at(400), what: 'ready' },
+  { day: at(600), what: 'round', pool: 'federal', won: true },
+  { day: at(600), what: 'award' }
+];
+
 /**
  * A funded 100% affordable start (F10): paid by today's City, state and federal grants of the
- * funding fixture (`src/lib/sim-page/test/funding.ts`), fully funded.
+ * funding fixture (`src/lib/sim-page/test/funding.ts`), awarded.
  */
 export const FUNDED_AFFORDABLE = simulated({
   projectId: 'sim-5',
   kind: 'affordable',
   funding: {
     programmes: ['city-tax-grant', 'city-gf-grant', 'state-grant', 'federal-grant'],
-    certain: true
+    backing: 'city',
+    standing: 'awarded',
+    lost: 0,
+    steps: AWARDED_STEPS
   }
 });
 
-/** A market start partly funded by one added programme, `u-prog-1`. */
+/** A start funded by one added programme, `u-prog-1`, with no kind (read as market). */
 export const FUNDED_PARTLY = simulated({
   projectId: 'sim-6',
-  funding: { programmes: ['u-prog-1'], certain: false }
+  funding: {
+    programmes: ['u-prog-1'],
+    backing: 'own',
+    standing: 'awarded',
+    lost: 0,
+    steps: AWARDED_STEPS
+  }
 });

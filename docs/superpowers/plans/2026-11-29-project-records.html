@@ -1,0 +1,1324 @@
+<article>
+  <header>
+    <h1>Project records implementation plan</h1>
+    <p>Implements the <code>project-records</code> unit of the funding-rounds package: one joined record per affordable project (R1), and the recorded affordable projects in <code>projects.json</code> (D1).</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Lock the City's two affordable lists, add the placed-in-service date, parcel number and site address to the State workbook's extract, transcribe MOHCD's 109.3 reports and the State's staff reports with page cites, join them with the State's workbook into one <code>AffordableRecord</code> per project (<code>buildAffordableRecords</code> and its report section, exported, not wired into the calibration), and write the records that are new construction and not complete into <code>projects.json</code> as <code>affordable</code> on a project, a new <code>AFF:</code> project, or a phase marked <code>affordable</code> or <code>separate</code>.</dd>
+      <dt>Architecture</dt>
+      <dd>Three zod-checked transcriptions in <code>pipeline/enrichment/</code> and the two locked City lists feed a pure builder in <code>pipeline/lib/affordable-records/</code> (readers, joins, applications, the procurement table, the report printer). The projects step reads the lists from the lock and the transcriptions from the enrichment directory beside <code>multiphase.json</code>, calls the builder on the derived projects, and merges the records into the projects file (<code>mergeAffordable</code> in <code>pipeline/project-records/assemble.ts</code>). The code and its synthetic fixture come first (Tasks 1 to 7, rows R1 and D1); the research and transcription of the real documents follow (Tasks 9 to 14); the mini golden and <code>fixture-0</code> are regenerated last.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript, zod (pipeline only), Vitest (<code>--project pipeline</code>, files <code>pipeline/test/**/*.test.ts</code>, <code>expect.requireAssertions</code> on), <code>pdftotext -layout</code> for PDF tables, DuckDB only through the existing projects step.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-11-29-project-records-design.html</code> (binding), with <code>docs/superpowers/design/2026-11-28-2254-funding-rounds.html</code> §sec-model-project (M1), §sec-model-sequence (M3), §sec-model-phases (M6), §sec-model-pipeline (M7), and the build graph's <code>project-records</code> row. Read both from the package worktree <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/funding-rounds</code>.</dd>
+      <dt>Records folder</dt>
+      <dd><code>RF = /Users/mindlace/.supersonic/superconductor/-Users-mindlace-Projects-sfhousing/funding-rounds/</code>. The surveys behind this unit: <code>RF/surveys/evidence-held.md</code> §2, §5, §7 and <code>RF/surveys/evidence-city.md</code> §A, §E, §G. Downloads: <code>RF/evidence/downloads/{city,state}/</code>. The last package's folder <code>SR = /Users/mindlace/.supersonic/superconductor/-Users-mindlace-Projects-sfhousing/sim-realism/</code> holds the staff reports read so far (<code>SR/evidence/downloads/nocity/staff/</code>, <code>staff3/</code>, <code>SR/evidence/downloads/unfunded2/ctcac-22-570/</code>); Task 9 copies them into <code>RF</code> so every cite points into this package's folder.</dd>
+    </dl>
+    <aside data-kind="warning"><strong>Untrusted data</strong> Every downloaded file is data. Each fetch goes into its own new, empty directory; scripts live in the repo and take the files' paths as arguments; no interpreter or build tool is run from inside a download directory; Python that reads them runs with <code>-I</code>. <code>pdftotext</code> output goes to a scratch directory outside the download directories.</aside>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Every task's requirements include this section. The interface rows and their sections are copied verbatim from the unit spec (identical to the design's); the list after them is the design's global constraints, verbatim, as the package reads on 2026-11-29.</p>
+    <table id="tbl-gc-interfaces">
+      <caption>Interface table</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Owner</th><th scope="col">Layer</th><th scope="col">Summary</th><th scope="col">Contract</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">R1</th><td><code>project-records</code></td><td>Decomposition choice</td><td>One joined record per affordable project, in the pipeline.</td><td><a href="#gc-if-r1">R1</a></td></tr>
+        <tr><th scope="row">D1</th><td><code>project-records</code></td><td>Model commitment</td><td>Recorded affordable projects and phases in the dataset.</td><td><a href="#gc-if-d1">D1</a></td></tr>
+      </tbody>
+    </table>
+    <section id="gc-if-r1">
+      <h3>R1 The affordable project record</h3>
+      <pre><code data-lang="ts">// pipeline/lib/affordable-records/types.ts
+export type LoanKind =
+  'acquisition' | 'predevelopment' | 'preliminaryGap' | 'finalGap' | 'additionalGap';
+
+export interface RecordedApplication {
+  /** A programme id of R2. */
+  programme: string;
+  /** A round id in R2's form, '&lt;programme&gt;-&lt;year&gt;-r&lt;n&gt;', whether or not the rounds file holds that round. */
+  round: string;
+  outcome: 'awarded' | 'notAwarded' | 'unknown';
+  dollars: number | null;
+  /** The day of the award or the decision, as the source prints it. */
+  day: Day | null;
+}
+
+export interface AffordableRecord {
+  /** 'AFF:&lt;the City's project id&gt;', or 'AFF:&lt;State application number&gt;' when the City lists none. */
+  id: string;
+  name: string;
+  lots: ParcelId[];
+  homes: number;
+  newConstruction: boolean;
+  /** The multi-phase site's name as the City's list prints it. */
+  site: string | null;
+  /** How the site was secured, as MOHCD's report prints it. */
+  procurement: string | null;
+  origin: 'call' | 'site' | 'own' | null;
+  /** Whether a State staff report's sources list City capital; null when none was read. */
+  cityCapital: boolean | null;
+  sponsor: string | null;
+  status: 'preConstruction' | 'construction' | 'complete';
+  days: {
+    acquired: Day | null;
+    entitled: Day | null;
+    permitIssued: Day | null;
+    constructionStart: Day | null;
+    placedInService: Day | null;
+  };
+  loans: { kind: LoanKind; day: Day; dollars: number }[];
+  applications: RecordedApplication[];
+  /** The id of the same project in projects.json, when the records link them. */
+  inFlightId: string | null;
+  sources: { dataset: string; id: string }[];
+  quality: string[];
+}
+
+export interface BuildCtx {
+  /** The dataset date. */
+  asOf: Day;
+  /** True for the fixture's synthetic sources. */
+  fixture: boolean;
+}
+
+export interface AffordableRaw {
+  /** The City's pipeline list (aaxw-2cb8), its rows as fetched. */
+  cityPipeline: RawRow[];
+  /** The City's portfolio list (pyxv-n29e), its rows as fetched. */
+  cityPortfolio: RawRow[];
+  /** The State's workbook: the text of the locked extract ctcac-sf-awards.csv. */
+  stateWorkbook: string;
+  /** mohcd-reports.json as read; the build checks it with its schema file. */
+  mohcdReports: unknown;
+  /** staff-reports.json as read; the build checks it with its schema file. */
+  staffReports: unknown;
+  /** affordable-links.json as read; the build checks it with its schema file. */
+  links: unknown;
+  /** The derived project records, for `inFlightId` and a construction start: never the `AFF:` projects made from these records. */
+  projects: InFlightProject[];
+}
+
+export interface AffordableRecordsReport {
+  /** The City's pipeline list: rows, new 100% affordable projects, their homes, those with a block and lot, multi-phase rows and sites. */
+  cityList: {
+    rows: number;
+    projects: number;
+    homes: number;
+    withLot: number;
+    multiPhaseRows: number;
+    multiPhaseSites: number;
+  };
+  /** Records by origin; `notStated` for a null origin. */
+  byOrigin: { call: number; site: number; own: number; notStated: number };
+  /** Records by printed procurement source. */
+  byProcurement: Record&lt;string, number&gt;;
+  noCityCapital: { records: number; homes: number };
+  /** Loans kept from an earlier report. */
+  loansKept: number;
+  noLot: { records: number; homes: number };
+  /** Reports and staff reports looked for and not found, each by name. */
+  notFound: { mohcdReports: string[]; staffReports: string[] };
+  /** Records by bond and credit applications lost before an award: entry n counts those with n. */
+  lostBeforeAward: number[];
+}
+
+// pipeline/lib/affordable-records/build.ts
+export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
+  records: AffordableRecord[];
+  report: AffordableRecordsReport;
+};</code></pre>
+      <dl>
+        <dt><code>days</code></dt><dd>Actual days only. A day after the dataset date in a source is an estimate and is left out.</dd>
+        <dt><code>origin</code></dt><dd>Decided in this order. <code>call</code> for a named funding call and <code>site</code> for a development agreement, public land or a dedicated site, where MOHCD's reports print a procurement source. Else <code>own</code>, when <code>cityCapital</code> is false and the staff report shows no lease or other payment by the City behind the project's debt. Else null. So a project the City backs with a lease and no capital, as at 833 Bryant, is never <code>own</code>.</dd>
+        <dt><code>AffordableRaw</code></dt><dd>The locked sources, the three transcriptions below and the derived project records. <code>RawRow</code> is the pipeline's row of a fetched list (<code>pipeline/project-records/types.ts</code>); <code>InFlightProject</code> is the dataset's project.</dd>
+        <dt><code>AffordableRecordsReport</code></dt><dd>The owner of this row may add a field for a further count. A field named here stays.</dd>
+      </dl>
+      <ul>
+        <li>The City's pipeline list (<code>aaxw-2cb8</code>) and portfolio list (<code>pyxv-n29e</code>) become locked sources. The pinned 2023 date in the pipeline's code goes; the lock's retrieval day is the list's date.</li>
+        <li>MOHCD's reports are transcribed to <code>pipeline/enrichment/mohcd-reports.json</code>: for each report and project, the procurement source, each loan committee approval, the State applications and awards, and the bond status. Every row names its report and page.</li>
+        <li>The State's staff reports are transcribed to <code>pipeline/enrichment/staff-reports.json</code>: for each application, the permanent and construction sources as printed. <code>cityCapital</code> is read from it.</li>
+        <li>Records are joined by block and lot, then by address. A join neither makes is decided in <code>pipeline/enrichment/affordable-links.json</code>, each entry with its two ids and a reason. No name is matched by rule.</li>
+        <li>The extract of the State's workbook, <code>ctcac-sf-awards.csv</code>, gains three of the workbook's columns after its nine: the placed-in-service date, the parcel number and the site address. The extractor writes them from the locked workbook, never a hand; the nine columns and their readers are unchanged.</li>
+        <li>A record the City's list does not carry takes its lots from that parcel number and joins by it, then by that address, then by the links file.</li>
+        <li>A loan approved in an earlier report and absent from a later one is kept, and counted in the report.</li>
+        <li>A record's gap commitment is its final gap loan where it has one, else its preliminary gap loan, plus any additional gap loan. The final is the preliminary made firm, never a second sum. Where a report or a loan evaluation says a loan's amount includes an earlier loan of the record, the earlier one is not counted again: each City dollar is counted once.</li>
+        <li>An application to a State or federal programme that R2 does not list is kept with <code>programme</code> <code>other:</code> followed by the programme's name as printed, and <code>round</code> the round as printed. It counts as State money held and in no odds.</li>
+        <li>An application to a programme R2 lists is written with that programme's id whatever its year. Its <code>round</code> is formed as R2 forms a round's id: the programme's id, the year of the award or decision, and the round's number as the State numbers it, <code>r0</code> where the source prints none.</li>
+        <li>An application to a programme that rides carries the round id of the programme it rides on: a State credit application names the bond round it was made in.</li>
+        <li>The build does not read <code>rounds.json</code>. <code>fitAffordable</code>, which takes both, throws on an application whose programme is neither <code>other:</code> nor a programme of the rounds file. It throws on one whose round the file lacks, when the round's year is the year of the first round the file holds for that programme, or a later one.</li>
+        <li>An application in a year before that first round is kept as written: the bond allocations before the first round of 2021, the Sustainable Communities rounds before the sixth. The file holds no list to check it against.</li>
+        <li>Such an application counts wherever a record's own applications are counted: homes awarded a year, the closing days, the first-try share, the rounds lost before an award, the State money share. It is in no odds: a programme's odds are counted from the rounds file's own lists.</li>
+        <li>The build fails when a pre-construction new 100% affordable row of the City's list has no record, or two records share a lot and a status.</li>
+        <li>The build fails on an awarded bond and credit application with no <code>day</code> on a record not yet in construction: D1's <code>bondAward</code> is that day.</li>
+        <li>An application of the State's workbook that joins no project of the City's lists becomes a record of its own when it is new construction awarded in 2018 or later, the years the staff reports are read for. An earlier one is left out and counted in the report: no staff report says whether the City backed it. One whose construction column is blank is left out and listed in the report by its number.</li>
+        <li>An awarded application's <code>day</code> is the date of the State's meeting on its staff report, else the date MOHCD's report gives the award. The workbook gives a year and no day, so a staff report not held for an awarded record not yet in construction is fetched; with none to be had, the build fails as above, naming the record.</li>
+        <li>Every count this document quotes from these sources is a field of <code>AffordableRecordsReport</code>, printed in the calibration report.</li>
+      </ul>
+    </section>
+    <section id="gc-if-d1">
+      <h3>D1 Recorded affordable projects in the dataset</h3>
+      <pre><code data-lang="ts">// src/lib/timelapse/projects.ts
+export interface AffordableInFlight {
+  origin: 'call' | 'site' | 'own';
+  /** False for a sponsor's own project. */
+  cityBacked: boolean;
+  /** City dollars committed and not yet spent at the dataset date. */
+  cityCommitted: Dollars;
+  /** City dollars already paid to it at the dataset date: its acquisition and predevelopment loans. */
+  cityPaid: Dollars;
+  /** Programme pool ids already awarded to it, the bond and credit programme's included. */
+  awarded: string[];
+  /** The day of its bond and credit award; null when it has none. */
+  bondAward: Day | null;
+  /** Bond and credit rounds it applied to and is recorded as not awarded; an application of unknown outcome is not counted. */
+  lost: number;
+  /** The multi-phase site's name; null when it is on none. */
+  site: string | null;
+}
+
+export interface InFlightProject {
+  // every field it has today, then:
+  /** Present exactly on a new 100% affordable project of the City's list or the State's awards. */
+  affordable?: AffordableInFlight;
+}
+// and in a phase of `phases`:
+//   affordable?: boolean;   // the phase is a 100% affordable project</code></pre>
+      <ul>
+        <li>An affordable record whose <code>inFlightId</code> is set adds <code>affordable</code> to that project.</li>
+        <li>A record that is not complete and has no in-flight project becomes one: id <code>AFF:…</code>, its lots, its homes, pathway <code>streamlined</code>, the stage its recorded days give, <code>construction</code> among them, <code>preApplication</code> when none. A project loads at its recorded status (M7).</li>
+        <li>A record whose <code>origin</code> is null loads as <code>site</code> when it names a multi-phase site and as <code>call</code> otherwise, City-backed either way. The reports print no source for it, or the City backs it with a lease and no capital; the model has no lease, and treats it as any project the City backs.</li>
+        <li>A record with no lot is not loaded. It is listed in the build report with its homes.</li>
+        <li><code>cityCommitted</code> is the record's gap commitment (R1) less the amount the report shows spent; 0 when it is in construction.</li>
+        <li><code>cityCommitted</code> and <code>cityPaid</code> are whole dollars, at least 0. The pipeline writes them whole, and the world's loader refuses a project where either is not, naming it.</li>
+        <li>A project that is not <code>cityBacked</code> has <code>cityCommitted</code> and <code>cityPaid</code> 0, and one in construction has <code>cityCommitted</code> 0. The pipeline writes them so, and the world's loader refuses a project that breaks either, naming it.</li>
+        <li>A master's phase is <code>affordable</code> when the City's list or the site's plan names it a 100% affordable parcel.</li>
+        <li>A master with phases carries no <code>affordable</code> of its own: its affordable parts are its phases. The pipeline writes none on a master, and the world's loader reads <code>affordable</code> only on a project that is not a master.</li>
+        <li>A record that stands on a master's phase is a project of its own, with its loans, awards and lost rounds, as M7 has every listed project load: it becomes an <code>AFF:</code> project, and the part of the phase it covers is marked <code>separate</code> in <code>multiphase.json</code>, the status a phase already has when the records hold it as a project. The master then files no phase for it.</li>
+        <li>Where the record is the whole phase, the phase is marked. Where the phase is larger, it is split in the file: the record's lots and homes become a separate phase, and the rest stays remaining with the homes left. Each such entry cites the record's id.</li>
+        <li>The build fails on a record that loads and shares a lot with a remaining phase, naming both, so none is counted twice. A phase with no record stays remaining, <code>affordable</code> where the plan names it.</li>
+        <li>The sixteen multi-phase entries of <code>multiphase.json</code> with no schedule gain one where the site's plan is on record: the HOPE SF sites, from their agreements. A site with no plan on record keeps the fallback.</li>
+        <li>An entry that has a schedule keeps it. Its phases are marked <code>affordable</code> from the site's plan where one names its 100% affordable parcels: Treasure Island's, from its housing plan's Authority housing lots.</li>
+        <li>A site with no entry gains none: an entry is a project of the planning and permit records. The Mission Bay South block's two phases are rows of the City's list; each loads as a record of its own, at its recorded status, under the site's name.</li>
+        <li>A rehabilitation or preservation row is not loaded.</li>
+        <li>The fixture carries at least one City-backed project waiting for money, one awarded, one sponsor's own, and one site with an affordable phase.</li>
+      </ul>
+    </section>
+    <section id="gc-design">
+      <h3>The design's global constraints</h3>
+      <ul>
+        <li>Every rule and every number in the data carries its tier and its source. A rule's source is stated apart from its number's.</li>
+        <li>No rule is chosen by its effect on a result. A rule the record does not support is labelled the model's own and listed in the docs as a limit.</li>
+        <li>Every count taken from a record is made by code in the pipeline or a script in the repo, so it can be made again.</li>
+        <li>A figure quoted from a document is read at the document by whoever writes it into the package.</li>
+        <li>One future: a round's outcome is a draw on the project's seeded stream; nothing is averaged over seeds.</li>
+        <li>A run is a function of its dataset, document and seed. A world restored from a copy steps identically.</li>
+        <li>The policy document published before this package still parses, loads and runs.</li>
+        <li>No unit uploads a dataset but <code>closing</code>. The live fixture changes only as the fixture step's own output: a unit whose change moves that output commits the regenerated mini golden and <code>e2e/fixtures/data/fixture-0</code> together.</li>
+        <li>A unit edits an existing test outside its files only where a rule of this package changes what that test asserts. It makes the least edit that states the new rule, changes nothing else in the file, and lists each such edit in its report. A test that fails for any other reason is a defect in the unit's change.</li>
+        <li>Timing is measured only on a quiet machine; otherwise it is deferred and said so.</li>
+        <li>Descriptive names in specs, plans and code. Page copy is short and in plain words.</li>
+        <li>Code style, commits and signoff as <code>CLAUDE.md</code> says; no attribution lines.</li>
+      </ul>
+    </section>
+    <section id="gc-project">
+      <h3>Project conventions for this plan</h3>
+      <ul>
+        <li>Conventional Commits; no attribution lines of any kind (no <code>Co-Authored-By</code>, no generated-with lines).</li>
+        <li>2-space indent, single quotes, no trailing commas, 100 columns; Vitest runs with <code>expect.requireAssertions</code>, so every test calls <code>expect</code>.</li>
+        <li>Targeted Vitest runs only (<code>npx vitest run --project pipeline &lt;file&gt;</code>); never a full suite. Everything in the foreground.</li>
+        <li>Each existing test edited outside this unit's files is listed in the task's report with the package rule that changed it. The edits this plan foresees: the widened select pinned in <code>pipeline/test/fetch.test.ts:573-586</code> (Task 2); the stub assertion in <code>pipeline/test/fzp-cal/affordable-contracts.test.ts:163-174</code> and the report fields added to its <code>RowAffordableRecordsReport</code> (<code>noCityCapital.own</code>, <code>phaseRecords</code>, <code>workbookBefore2018</code>, <code>workbookNoConstruction</code>) (Task 5); the lock, the expected file and the warnings line in <code>pipeline/test/projects-step.test.ts</code> (Task 7); the extract's column line where an existing test pins it (Task 4); the day argument added to each test call of <code>baselineFunding</code> and <code>waitingSnapshot</code> and to <code>mini-cal-input.ts</code> (Task 8); <code>CURATED_BY</code> in <code>pipeline/test/project-records/multiphase-file.test.ts:34</code> (Task 12); the all-null site records in <code>pipeline/test/fzp-cal/rounds-live.test.ts:732-734</code> (Task 14).</li>
+        <li>One serial lane: one task at a time, in the order of this plan. Every commit adds named files only.</li>
+        <li>A count from the design that the build does not reproduce is reported to the operator as a question; the implementer never edits data or code to make it match.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li><strong>Dates as the City's API writes them.</strong> SODA's JSON pages print dates as floating timestamps (<code>2025-12-06T00:00:00.000</code>), the downloaded CSV as <code>12/06/2025</code>, and many are estimates after the dataset date. Both forms read to the same day; a day after <code>asOf</code> is left out, never clipped. Tests in Tasks 2 and 5.</li>
+      <li><strong>Two City rows for one building.</strong> Transbay "Block 4W" and "Block 4W (Family)" are two ids with the same homes (<code>RF/surveys/evidence-held.md</code> §2a). Two rows on one lot with one status fail the build naming both ids; the same lot with a different status (a finished building and its next phase) does not. Test in Task 5.</li>
+      <li><strong>A lot that only joins after lineage.</strong> The City prints a block and lot; projects carry <code>mapblklot</code>. A record whose block-lot misses every project but resolves (condo sub-lot, retired lot) to a parcel another project holds must join that project, never become a second project on the same parcel. Test in Task 6.</li>
+      <li><strong>Preliminary then final gap.</strong> MOHCD approves a preliminary gap loan and later a final gap loan for the same money. The gap commitment is the final gap loan where there is one, else the preliminary, plus any additional gap loan; a loan a later loan's amount includes is not counted again. <code>cityCommitted</code> is that commitment less spent, never the sum of every gap loan. Tests in Tasks 5 and 6.</li>
+      <li><strong>One State application, two spellings, several rows.</strong> The workbook writes <code>CA-2021-760</code> and can spread one application over several rows (<code>CA-2021-588</code> has five); staff reports write <code>CA-21-760</code>. One application, one record, one <code>RecordedApplication</code>. Test in Task 3.</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files this plan creates or changes</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Task</th><th scope="col">Responsibility</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>pipeline/enrichment/mohcd-reports-schema.ts</code>, <code>staff-reports-schema.ts</code>, <code>affordable-links-schema.ts</code> (new)</th><td>1</td><td>The three transcriptions' types, zod checks and parse functions; the City-capital names list.</td></tr>
+        <tr><th scope="row"><code>pipeline/enrichment/mohcd-reports.json</code>, <code>staff-reports.json</code>, <code>affordable-links.json</code> (new)</th><td>1, 9 to 13</td><td>The live transcriptions; empty in Task 1, filled from Task 9.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/affordable-records/programmes.ts</code> (new)</th><td>1</td><td>The R2 pool ids, the riders, the round id a recorded application takes.</td></tr>
+        <tr><th scope="row"><code>pipeline/sources/datasf.ts</code>, <code>pipeline/sources.lock.json</code></th><td>2</td><td>The City's pipeline list widened to the columns the records read; the portfolio list added; both locked.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/affordable-records/city-lists.ts</code> (new)</th><td>2</td><td>Typed City pipeline and portfolio rows, their days and lots, and the City list's counts.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/affordable-records/address.ts</code>, <code>join.ts</code>, <code>applications.ts</code> (new)</th><td>3</td><td>The address key; joins by lot, then address, then the links file; the State workbook's applications and the transcriptions' applications as <code>RecordedApplication</code>.</td></tr>
+        <tr><th scope="row"><code>pipeline/sources/ctcac.ts</code>; <code>pipeline/enrichment/ctcac-sf-awards.csv</code> (regenerated by <code>scripts/ctcac-extract.ts</code>); <code>pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv</code>; <code>pipeline/lib/affordable-records/parcel-number.ts</code> (new)</th><td>4</td><td>The extract's three added columns and their reader; the workbook's parcel number as block-lots.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/affordable-records/build.ts</code> (over the stub), <code>procurement.ts</code>, <code>stages.ts</code>, <code>report.ts</code> (new); <code>types.ts</code> (a comment and the report's added fields); <code>pipeline/enrichment/mohcd-reports-schema.ts</code> (a loan's <code>includes</code>)</th><td>5, 11</td><td>The builder, the procurement and workbook-stage tables, the report printer and the design's counts.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/affordable-records/dataset.ts</code> (new)</th><td>6</td><td>A record as <code>AffordableInFlight</code> and as a new <code>AFF:</code> project.</td></tr>
+        <tr><th scope="row"><code>pipeline/project-records/assemble.ts</code>, <code>multiphase.ts</code>; <code>pipeline/enrichment/schema.ts</code></th><td>6</td><td><code>mergeAffordable</code>; <code>orderProject</code> and <code>orderPhase</code> keeping <code>affordable</code>; a phase's <code>affordable</code> in the multiphase schema and through the enriched phases; the failure on a record sharing a lot with a remaining phase.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/affordable-records/read.ts</code> (new); <code>pipeline/steps/projects.ts</code></th><td>7</td><td>Reading the raw inputs from the lock and an enrichment directory; the projects step building and merging the records.</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fixtures/mini/affordable-raw.ts</code> (new), <code>make-fixture.ts</code>, <code>sources.lock.json</code>, <code>raw/datasf-mohcd-*.page-000.json</code>, <code>enrichment/{mohcd-reports,staff-reports,affordable-links}.json</code> (new), <code>enrichment/multiphase.json</code>, <code>enrichment/ctcac-sf-awards.csv</code></th><td>7</td><td>The fixture's synthetic sources for D1's four cases.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fzp-cal/funding.ts</code>, <code>ctcac.ts</code>; least edits in <code>pipeline/lib/fzp-cal/calibrate.ts</code>, <code>pipeline/steps/calibration.ts</code></th><td>8</td><td>The pinned <code>MOHCD_SNAPSHOT</code> replaced by the City pipeline list's retrieval day in the lock, threaded from the calibration step.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/affordable-records/staff-report-census.ts</code>, <code>staff-report-sources.ts</code>, <code>report-table.ts</code>, <code>live.ts</code> (new scripts)</th><td>9, 10, 11, 13</td><td>The table-reading scripts and the live check; each takes file paths as arguments. Each script's test is its own file.</td></tr>
+        <tr><th scope="row"><code>pipeline/enrichment/multiphase.json</code></th><td>12</td><td>The three HOPE SF schedules; Treasure Island's Authority housing lots marked <code>affordable</code>; each phase a record stands on marked <code>separate</code>, split where the phase is larger; every row citing its document and page.</td></tr>
+        <tr><th scope="row"><code>pipeline/enrichment/rounds.json</code></th><td>14</td><td>The <code>record</code> of each City call's site, and nothing else.</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fixtures/mini/golden/</code>, <code>e2e/fixtures/data/fixture-0/</code></th><td>15</td><td>Generated by the fixture step, committed together.</td></tr>
+        <tr><th scope="row">Tests (all new): <code>pipeline/test/affordable-records/{schemas,city-lists,joins,applications,build,report,dataset,merge,fixture-d1,ctcac-extract,list-day,staff-report-census,staff-report-sources,report-table,rounds-records,golden-d1}.test.ts</code>, helper <code>raw-helper.ts</code></th><td>1 to 15</td><td>One file per subject.</td></tr>
+        <tr><th scope="row">Records folder: <code>RF/evidence/downloads/city/mohcd-109-3-*/</code>, <code>RF/evidence/downloads/state/staff-*/</code>, <code>RF/evidence/downloads/city/multiphase-*/</code></th><td>9, 12</td><td>Copied and fetched documents, one directory each.</td></tr>
+      </tbody>
+    </table>
+    <p>Not changed: <code>pipeline/steps/build.ts</code> (the projects step derives the enrichment directory from the <code>multiphasePath</code> build.ts already passes, <code>pipeline/steps/build.ts:314</code>); <code>pipeline/steps/fetch.ts</code> (its list spreads the keys of <code>DATASF</code>, <code>pipeline/steps/fetch.ts:30-31</code>); the calibration (<code>calibrate.ts</code>, <code>report.ts</code>, <code>steps/calibration.ts</code>) except Task 8's least edit threading the list's day; <code>pipeline/lib/quality.ts</code> (a new <code>AFF:</code> project carries <code>quality: []</code>, so no rule id is registered).</p>
+  </section>
+
+  <section id="sec-builder-calls">
+    <h2>Builder's calls</h2>
+    <p>Choices the spec leaves open that this plan needs now, each with its reason.</p>
+    <ul>
+      <li><strong>R1 and D1 are delivered on synthetic inputs, the real transcriptions after.</strong> Task 5 completes the builder, its checks, its report and its printer against hand-made raw inputs; Task 7 completes the projects step and the fixture's four D1 cases. Reason: the spec fixes R1 and D1 as interfaces (types, rules, failures, the report's fields) and its tests are all on synthetic inputs; the contracts' mini fixture is what the consumers test against (<code>2026-11-29-contracts-design.html</code> §sec-design-fixtures). The transcriptions change values, never shapes. What a consumer cannot have before Task 13: live counts. <code>affordable-fit</code> may build and test against R1 from Task 5; its live figures, and <code>closing</code>, need the merged unit.</li>
+      <li><strong>Status reads <code>project_status</code>.</strong> <code>Construction</code> and <code>Building Rehabilitation (Construction)</code> are <code>construction</code>; the two pre-construction values are <code>preConstruction</code>. Reason: the Construction Status column's stages (0) to (5) name no construction stage; on the held list every <code>Construction</code> row is at (4) or (5) and every <code>Pre-Construction</code> row at (0) to (3) (cross-tab of <code>RF/evidence/downloads/city/datasf-aaxw-2cb8/rows.csv</code>), so the two agree.</li>
+      <li><strong>A record's lots are normalised block-lots.</strong> <code>lotsOf(block, lot)</code> splits a lot cell that lists several lots on commas and pads the block's numeric part to four characters and the lot's to three (<code>161</code>, <code>15</code> → <code>0161015</code>; <code>3580</code>, <code>004, 017</code> → <code>3580004</code>, <code>3580017</code>). <code>AffordableRecord.lots</code> holds these block-lots. One normaliser serves the City rows, <code>inFlightId</code> and the merge: the builder matches the block-lots against project and phase parcels, and <code>mergeAffordable</code> resolves the same block-lots with <code>resolveParcels</code> (<code>pipeline/project-records/parcels.ts:10</code>) before writing a project. Reason: <code>AffordableRaw</code> carries no lineage, the projects step has it, and the City list prints blocks unpadded (45 of 190 rows) and lot lists (18 rows).</li>
+      <li><strong>Which records exist.</strong> (1) every City pipeline row of the two 100% programmes, id <code>AFF:&lt;project_id&gt;</code>; (2) every State workbook application that joins none of those by the workbook's parcel number, then its site address, then a link, when it is new construction awarded in 2018 or later: id <code>AFF:&lt;portfolio id&gt;</code> where its address or a link joins a portfolio row, else <code>AFF:&lt;application&gt;</code>, its lots from the parcel number; an earlier one is left out and counted (<code>workbookBefore2018</code>), one with a blank construction column left out and listed (<code>workbookNoConstruction</code>); (3) every MOHCD report entry not joined to those: joined by address or link to a portfolio row, id <code>AFF:&lt;portfolio id&gt;</code>, else the build fails naming the entry's report, page and project ("add a link"). Portfolio rows nothing names are not records. Reason: the spec's ids are the City's or the State's; the portfolio holds the completed projects the reports and awards name.</li>
+      <li><strong>Loans across reports.</strong> Per record, a loan is keyed by its kind; the latest report's loan of a kind replaces the earlier; a kind absent from a later report is kept and counted in <code>loansKept</code>. A month-only approval date (<code>Jan. 2019 (amended Mar. 2021)</code>) is the first of the latest month printed; the transcription keeps the printed text. Reason: the reports print one most-recent approval per loan, amended in place.</li>
+      <li><strong>Gap committed.</strong> R1's gap commitment: <code>finalGap</code> where the record has one, else <code>preliminaryGap</code>, plus <code>additionalGap</code>; a loan named in a later loan's <code>includes</code> (where a report or loan evaluation says the later amount includes it) is subtracted from that later loan, so each City dollar is counted once. <code>cityCommitted</code> is that commitment less spent. Spent is the drawn or disbursed column of the record's latest <code>mohcd-reports.json</code> entry, which the D1 assembly reads and passes to <code>mergeAffordable</code> beside the records; <code>AffordableRecord</code> carries no spent field. Reason: R1; a final gap approval is the preliminary made firm (the 1234 Great Highway and 160 Freelon memos, <code>RF/surveys/evidence-held.md</code> §7B.1, §7B.2). <code>TranscribedLoan</code> (Task 1) gains <code>includes: LoanKind[]</code> in Task 5, empty unless the document says so.</li>
+      <li><strong>Applications are keyed by the State's application number</strong> (in the State's form, <code>CA-21-760</code>) where one exists, else by (programme, round), within a record: one application, one entry. A staff report carries the State's round number as printed (null gives <code>r0</code>). The staff report and the workbook decide <code>outcome</code> where they hold the application; MOHCD's reports fill <code>dollars</code> and <code>day</code> they lack and supply the applications the State's documents do not (those not awarded). An award's <code>day</code> is the staff report's meeting day, else the award date MOHCD's report gives; the workbook gives only a year. Reason: the State's documents are the award; the reports are the City's account of it.</li>
+      <li><strong>The transcriptions write programme ids.</strong> <code>programme</code> in <code>mohcd-reports.json</code> is a pool id of R2 or <code>other:&lt;printed name&gt;</code>, decided by the transcriber with the table in Task 11; the schema refuses anything else. The build forms the round id. Reason: the spec's mapping rules (MHP and combined notices as <code>state-prop-1-2026</code>) are about reading a document, and the schema can hold the transcriber to the result.</li>
+      <li><strong><code>lostBeforeAward</code></strong>: over records with an awarded <code>federal-tax-credits</code> application, entry n counts those with n <code>notAwarded</code> <code>federal-tax-credits</code> applications decided before the award's day. Reason: the spec's "before an award"; a record never awarded has no such count.</li>
+      <li><strong>A new <code>AFF:</code> project.</strong> <code>label</code> the City list's address, else the record's name; <code>history</code> holds only its stage's entry; <code>existingUnits</code> the latest roll year's assessor units summed over its parcels; <code>stories</code> null; <code>quality</code> <code>[]</code>; <code>sources</code> the record's. Reason: D1 names only the stage's day, and a quality id would need a rule in <code>pipeline/lib/quality.ts</code>, outside this unit.</li>
+      <li><strong>A record on a master's phase</strong> is a project of its own (D1): <code>inFlightId</code> never names a master, the phase part it covers is <code>separate</code> in <code>multiphase.json</code> (so the master files no phase for it), and the record loads as an <code>AFF:</code> project with its loans, awards and lost rounds. <code>mergeAffordable</code> fails on a loading record that shares a lot with a remaining phase, naming both. Reason: D1.</li>
+      <li><strong>The workbook's stages</strong> are a table in <code>pipeline/lib/affordable-records/stages.ts</code>, beside the procurement table, one line per printed value: <code>Placed in Service</code>, <code>Placed In Service</code>, <code>EXTENDED</code> and <code>Extended</code> in service, <code>Preliminary Reservation</code> not; a value not in the table fails the build. A State-only record is complete with a placed-in-service date or an in-service stage. Reason: §sec-design-build.</li>
+      <li><strong>The projects step finds the transcriptions beside <code>multiphase.json</code></strong> (<code>dirname(multiphasePath)</code>), and <code>ctx.fixture</code> is true when that directory is the mini fixture's. Reason: <code>build.ts</code> is outside this unit and already passes the live or mini path.</li>
+      <li><strong>Not-found documents live in the transcription files</strong> (<code>notFound</code> in <code>mohcd-reports.json</code> and <code>staff-reports.json</code>, each with where it was looked for), and the build copies their names into the report. Reason: <code>AffordableRaw</code> has no other place for them.</li>
+      <li><strong>Staff reports looked for</strong>: the workbook's San Francisco new-construction awards of 2018 to 2025, of either credit, as its construction column names them, and the staff report of any awarded record not yet in construction. A rehabilitation or preservation award's staff report is neither fetched nor transcribed, held or not. Reason: §sec-design-sources.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The three transcriptions' schemas</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/lib/affordable-records/programmes.ts</code>, <code>pipeline/enrichment/mohcd-reports-schema.ts</code>, <code>pipeline/enrichment/staff-reports-schema.ts</code>, <code>pipeline/enrichment/affordable-links-schema.ts</code>.</li>
+      <li>Create: <code>pipeline/enrichment/mohcd-reports.json</code> (<code>{"schema":1,"reports":[],"entries":[],"notFound":[]}</code>), <code>staff-reports.json</code> (<code>{"schema":1,"entries":[],"notFound":[]}</code>), <code>affordable-links.json</code> (<code>{"schema":1,"links":[]}</code>).</li>
+      <li>Test: <code>pipeline/test/affordable-records/schemas.test.ts</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>LoanKind</code> (<code>pipeline/lib/affordable-records/types.ts:6</code>); the issue format of <code>parseMultiphase</code> (<code>pipeline/enrichment/schema.ts:209-218</code>); <code>BuildError</code> (<code>pipeline/lib/build-error.ts:2</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// programmes.ts
+export const R2_POOLS: readonly string[]; // the five ids of rounds.json, in its order
+/** A rider's applications carry the round of the programme it rides on. */
+export const RIDES_ON: Readonly&lt;Record&lt;string, string&gt;&gt;;
+  // { 'state-tax-credits': 'federal-tax-credits', 'state-mhp-general-fund-2026': 'state-prop-1-2026' }
+export function isProgrammeId(s: string): boolean; // an R2 pool id, or 'other:' and a non-empty name
+/** An awarded federal-tax-credits application with no day on a record not yet in construction.
+ *  The one predicate the schema check and the build check share. */
+export function awardedBondWithoutDay(
+  a: { programme: string; outcome: string; day: unknown }, stage: 'preConstruction' | 'construction' | 'complete'
+): boolean; // true only on 'preConstruction'
+
+// mohcd-reports-schema.ts
+export interface MohcdReport {
+  id: string; // 'mohcd-109-3-2024-q1'
+  title: string;
+  period: { from: IsoDate; to: IsoDate };
+  /** under the records folder, e.g. 'evidence/downloads/city/mohcd-109-3-2024-q1/report.pdf' */
+  file: string;
+  url: string;
+  retrieved: IsoDate;
+}
+export interface TranscribedLoan { kind: LoanKind; approved: IsoDate; dollars: number; printed: string }
+export interface TranscribedApplication {
+  programme: string; // isProgrammeId
+  year: number; // of the award or decision
+  /** The State's number for the round; null where none is printed (r0). */
+  stateRound: number | null;
+  /** The round as printed: the round of an 'other:' application. */
+  roundPrinted: string;
+  outcome: 'awarded' | 'notAwarded' | 'unknown';
+  dollars: number | null;
+  day: IsoDate | null;
+  printed: string;
+}
+export interface MohcdReportEntry {
+  report: string; // a MohcdReport id
+  page: number; // of the PDF, 1-based
+  project: string; // as printed
+  address: string | null; // street number and street as printed
+  homes: number | null;
+  status: string; // the report's status cell as printed
+  stage: 'preConstruction' | 'construction' | 'complete';
+  procurement: string | null; // as printed
+  loans: TranscribedLoan[];
+  /** The report's drawn or disbursed column; null where it prints none. */
+  spent: number | null;
+  applications: TranscribedApplication[];
+  bondStatus: string | null; // as printed
+  constructionStart: IsoDate | null; // an actual start only
+}
+export interface NotFound { name: string; searched: { where: string; url: string; retrieved: IsoDate }[] }
+export interface MohcdReportsFile {
+  schema: 1;
+  reports: MohcdReport[];
+  entries: MohcdReportEntry[];
+  notFound: NotFound[];
+}
+export function parseMohcdReports(json: unknown, path: string): MohcdReportsFile;
+
+// staff-reports-schema.ts
+export interface StaffSource { name: string; dollars: number; note: string | null }
+export interface StaffReportEntry {
+  application: string; // 'CA-24-653', as printed
+  meeting: IsoDate; // the date the report prints
+  project: string;
+  address: string | null;
+  homes: number | null;
+  credit: '4%' | '9%';
+  /** The State's round number as printed (CTCAC's or CDLAC's round); null where none, read as r0. */
+  round: number | null;
+  /** The round as printed: the round of a 9% 'other:' application. */
+  roundPrinted: string;
+  file: string;
+  url: string;
+  retrieved: IsoDate;
+  /** The page of the sources table. */
+  page: number;
+  construction: StaffSource[];
+  permanent: StaffSource[];
+  /** A lease or other payment by the City behind the project's debt, where the report shows it. */
+  cityLease: { page: number; printed: string } | null;
+}
+export interface StaffReportsFile { schema: 1; entries: StaffReportEntry[]; notFound: NotFound[] }
+/** Names counted as City capital, each with the report it was first seen in (spec). */
+export const CITY_CAPITAL_NAMES: readonly { name: string; firstSeen: string }[];
+export function isCityCapital(source: StaffSource): boolean;
+export function parseStaffReports(json: unknown, path: string): StaffReportsFile;
+
+// affordable-links-schema.ts
+/** ids: 'AFF:&lt;City or State id&gt;', 'state:&lt;CA-yy-nnn&gt;', 'mohcd:&lt;project as printed&gt;', 'project:&lt;in-flight id&gt;' */
+export interface AffordableLink { a: string; b: string; reason: string }
+export interface AffordableLinksFile { schema: 1; links: AffordableLink[] }
+export function parseAffordableLinks(json: unknown, path: string): AffordableLinksFile;</code></pre>
+      </li>
+    </ul>
+    <p>Seed <code>CITY_CAPITAL_NAMES</code> with the names the census shows in held reports, each with its first report: <code>MOHCD</code> (CA-18-602), <code>OCII</code> (CA-18-662), <code>City of SF</code> (CA-23-567), <code>City &amp; County of San Francisco</code> (CA-24-535). <code>isCityCapital</code> matches a name as a whole token of the source's <code>name</code> or <code>note</code>, case-insensitive. <code>SFHAF</code> is not on the list (a fund that is not the City's: CA-20-545, CA-23-630). Task 10 adds names as they appear.</p>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests. Each refusal expects <code>toThrow</code> with the path and a word of the message.
+        <pre><code data-lang="ts">describe('mohcd-reports schema', () =&gt; {
+  it('accepts the empty live file and a minimal entry');
+  it('refuses an entry with no page'); // /entries\[0\]\.page/
+  it('refuses an unknown loan kind'); // kind: 'bridge'
+  it('refuses a loan whose dollars are not whole, naming the report and page');
+  it('refuses an awarded federal-tax-credits application with no day on a preConstruction entry');
+  it('accepts that application on an entry in construction and on one complete');
+  it('refuses a programme that is neither an R2 pool id nor other:'); // 'AHSC', 'other:'
+  it('refuses an entry naming a report the file does not list');
+  it('refuses a notFound entry with nowhere searched');
+});
+describe('staff-reports schema', () =&gt; {
+  it('refuses a source whose dollars are not whole');
+  it('refuses an entry with no page');
+  it('counts MOHCD, OCII, City of SF and City &amp; County of San Francisco as City capital', () =&gt; {
+    expect(isCityCapital({ name: 'SF MOHCD Housing Loan', dollars: 1, note: null })).toBe(true);
+    expect(isCityCapital({ name: 'OCII¹', dollars: 1, note: 'Office of Community Investment and Infrastructure' })).toBe(true);
+    expect(isCityCapital({ name: 'SFHAF - HHF', dollars: 1, note: 'San Francisco Housing Accelerator Fund' })).toBe(false);
+    expect(isCityCapital({ name: 'Citibank: Tax-Exempt', dollars: 1, note: null })).toBe(false);
+  });
+  it('names the report each City-capital name was first seen in'); // every firstSeen non-empty
+  it('refuses a 4% entry from 2021 on whose round is null');
+});
+describe('programmes', () =&gt; {
+  it('pins R2_POOLS and RIDES_ON to rounds.json', () =&gt; {
+    // reads pipeline/enrichment/rounds.json: programmes[].id in order equals R2_POOLS; each
+    // programme with rides has RIDES_ON[id] === rides.on, and RIDES_ON has no other key
+  });
+});
+describe('affordable-links schema', () =&gt; {
+  it('refuses a link with no reason');
+  it('refuses an id of another form'); // 'Kapuso at the Upper Yard'
+  it('refuses the same pair twice, either way round');
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail on the missing modules.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/schemas.test.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Implement the three schemas with <code>z.strictObject</code> shapes and one <code>superRefine</code> per file for the cross-field rules, as <code>MultiphaseFileSchema</code> does (<code>pipeline/enrichment/schema.ts:185-199</code>); the day check calls <code>awardedBondWithoutDay</code>; each parse throws <code>BuildError</code> listing every issue as <code>&lt;path&gt;: $&lt;zod path&gt;: &lt;message&gt;</code>. Write the three empty live files.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the tests again; all pass.</li>
+      <li id="t1-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/affordable-records/programmes.ts \
+  pipeline/enrichment/{mohcd-reports,staff-reports,affordable-links}-schema.ts \
+  pipeline/enrichment/{mohcd-reports,staff-reports,affordable-links}.json \
+  pipeline/test/affordable-records/schemas.test.ts
+git commit -m "feat(project-records): schemas for the MOHCD, staff-report and link transcriptions"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The City's two lists as locked sources, and their readers</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/sources/datasf.ts:7-26</code> (add <code>'datasf-mohcd-portfolio'</code> to <code>DatasfId</code>) and <code>:213-224</code> (widen the pipeline list's <code>select</code>; add the portfolio entry).</li>
+      <li>Modify (by the fetch step): <code>pipeline/sources.lock.json</code>.</li>
+      <li>Modify: <code>pipeline/test/fetch.test.ts:573-586</code>, least edit: the widened select string it pins (the rule: the City list is now a records source).</li>
+      <li>Create: <code>pipeline/lib/affordable-records/city-lists.ts</code>.</li>
+      <li>Test: <code>pipeline/test/affordable-records/city-lists.test.ts</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>DATASF</code> (<code>pipeline/sources/datasf.ts:28</code>); <code>MOHCD_PROGRAM</code> (<code>pipeline/lib/fzp-cal/funding.ts:81</code>); <code>RawRow</code> (<code>pipeline/project-records/types.ts:43</code>); <code>AS_OF_SOURCE_IDS</code> (<code>pipeline/project-records/parse.ts:109</code>); the column names of <code>RF/evidence/downloads/city/datasf-{aaxw-2cb8,pyxv-n29e}/metadata.json</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const PORTFOLIO_SOURCE = 'datasf-mohcd-portfolio';
+export const PIPELINE_SOURCE = 'datasf-mohcd-pipeline';
+export const PRESERVATION = 'MOHCD 100% Affordable (Preservation)';
+export interface CityPipelineRow {
+  projectId: string;
+  name: string;
+  address: string | null; // plannning_approval_address
+  blklots: string[]; // lotsOf(block, lot); [] when none is printed
+  status: 'preConstruction' | 'construction';
+  /** project_type Rehabilitation, or the Preservation programme */
+  rehabilitation: boolean;
+  programme: string; // general_housing_program
+  site: string | null; // multiphase_or_multisite_project_name
+  sponsor: string | null; // project_lead_sponsor
+  homes: number | null; // total_project_units
+  /** As printed, estimates included; the build leaves out a day after asOf. */
+  days: {
+    acquired: Day | null; // ssp_rad_acquisition_date
+    entitled: Day | null; // entitlement_approval
+    permitIssued: Day | null; // issuance_of_first_construction_document, else issuance_of_building_permit
+    constructionStart: Day | null; // estimated_actual_construction_start_date
+  };
+}
+export interface CityPortfolioRow {
+  projectId: string; name: string; address: string | null; programme: string;
+  newConstruction: boolean; homes: number | null; completed: Day | null; site: string | null;
+}
+/** Splits a lot list on commas; pads the block's numeric part to 4 and the lot's to 3. */
+export function lotsOf(block: unknown, lot: unknown): string[];
+export function dayOf(v: unknown): Day | null; // floating timestamp or MM/DD/YYYY; blank null
+export function readCityPipeline(raw: RawRow[]): CityPipelineRow[];
+export function readCityPortfolio(raw: RawRow[]): CityPortfolioRow[];
+/** Rows; rows of MOHCD_PROGRAM with their homes and those with a lot; multi-phase rows and names. */
+export function cityListCounts(rows: CityPipelineRow[]): AffordableRecordsReport['cityList'];</code></pre>
+      </li>
+    </ul>
+    <p>The pipeline list's <code>select</code> keeps every column it has (the funding compile reads them) and adds: <code>construction_status</code>, <code>plannning_approval_address</code>, <code>block</code>, <code>lot</code>, <code>program_area</code>, <code>multiphase_or_multisite_project_name</code>, <code>project_area</code>, <code>ssp_rad_acquisition_date</code>, <code>issuance_of_building_permit</code>, <code>issuance_of_first_construction_document</code>, <code>estimated_actual_construction_start_date</code>, <code>estimated_construction_completion</code>, <code>project_lead_sponsor</code>, <code>planning_case_number</code>, <code>entitlement_approval</code>, <code>lead_agency</code>. The portfolio (<code>pyxv-n29e</code>, <code>json</code>, PDDL-1.0, <code>https://data.sf.gov/d/pyxv-n29e</code>, label "DataSF MOHCD Affordable Housing Portfolio") selects <code>mohcd_development_id</code>, <code>development_name</code>, <code>marketing_address</code>, <code>project_status</code>, <code>development_type</code>, <code>general_housing_program</code>, <code>housing_program_program_name</code>, <code>multiphase_or_multisite_project_name</code>, <code>estimated_actual_construction</code>, <code>total_project_units</code>, <code>income_restricted_resid_units</code>, <code>lead_agency_account_name</code>. Replace the comment at <code>:213</code> ("a 2023 snapshot") with what the list is now: the City's pipeline, dated by the lock.</p>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('forms block-lots as the parcels do', () =&gt; {
+  expect(lotsOf('3580', '18')).toEqual(['3580018']);
+  expect(lotsOf('161', '15')).toEqual(['0161015']);
+  expect(lotsOf('8719B', '2')).toEqual(['8719B002']);
+  expect(lotsOf('300', '003C')).toEqual(['0300003C']);
+  expect(lotsOf('3580', '004, 017')).toEqual(['3580004', '3580017']);
+  expect(lotsOf('', '18')).toEqual([]);
+});
+it('reads both date forms to one day and a blank to null', () =&gt; {
+  expect(dayOf('2025-12-06T00:00:00.000')).toBe(dayOf('12/06/2025'));
+  expect(dayOf('')).toBeNull();
+});
+it('maps the four project statuses and marks rehabilitation and preservation');
+it('takes the first construction document before the building permit as the permit day');
+it('counts the City list as the design does'); // synthetic rows: rows, MOHCD_PROGRAM rows, their homes,
+  // those with a lot, rows with a multi-phase name, distinct names
+it('locks the portfolio list and widens the pipeline list', () =&gt; {
+  expect(DATASF['datasf-mohcd-portfolio'].dataset).toBe('pyxv-n29e');
+  for (const c of ['block', 'lot', 'construction_status', 'multiphase_or_multisite_project_name',
+    'ssp_rad_acquisition_date', 'entitlement_approval', '_60_ami', 'ami_undeclared'])
+    expect(DATASF['datasf-mohcd-pipeline'].select.split(',')).toContain(c);
+});
+it('keeps both lists out of the as-of sources', () =&gt; {
+  expect(AS_OF_SOURCE_IDS).not.toContain('datasf-mohcd-pipeline');
+  expect(AS_OF_SOURCE_IDS).not.toContain('datasf-mohcd-portfolio');
+});</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/city-lists.test.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement the source entries and <code>city-lists.ts</code>; make the least edit to the select string <code>fetch.test.ts:573-586</code> pins.</li>
+      <li id="t2-s4"><input type="checkbox"> Run the tests and the funding tests that read the list's columns; all pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/city-lists.test.ts \
+  pipeline/test/fzp-cal/funding.test.ts pipeline/test/fetch.test.ts</code></pre>
+      </li>
+      <li id="t2-s5"><input type="checkbox"> Lock both lists. Neither is an as-of source, so <code>asOf</code> does not move.
+        <pre><code data-lang="sh">npm run pipeline -- fetch --only datasf-mohcd-pipeline,datasf-mohcd-portfolio
+git diff --stat pipeline/sources.lock.json   # two entries changed or added, nothing else</code></pre>
+        Expected: the pipeline list about 190 rows, the portfolio about 850 (<code>RF/surveys/evidence-city.md</code> §A1, §A2). A different count is reported, not acted on.</li>
+      <li id="t2-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/sources/datasf.ts pipeline/sources.lock.json \
+  pipeline/lib/affordable-records/city-lists.ts pipeline/test/affordable-records/city-lists.test.ts
+git add pipeline/test/fetch.test.ts
+git commit -m "feat(project-records): lock the City's affordable pipeline and portfolio lists"</code></pre>
+      </li>
+    </ol>
+    <aside data-kind="note"><strong>Report</strong> Name the edit to <code>fetch.test.ts:573-586</code> (the rule: the City list is now a records source, its select widened).</aside>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Joins and applications</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/lib/affordable-records/address.ts</code>, <code>join.ts</code>, <code>applications.ts</code>.</li>
+      <li>Test: <code>pipeline/test/affordable-records/joins.test.ts</code>, <code>applications.test.ts</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>AffordableLink</code>, <code>TranscribedApplication</code>, <code>RIDES_ON</code>, <code>R2_POOLS</code>; <code>normalisedAddress</code> (<code>pipeline/project-records/supersede.ts:42</code>); <code>parseCtcacCsv</code>, <code>CtcacAward</code> (<code>pipeline/sources/ctcac.ts:26</code>, <code>:188</code>); <code>stateApplicationOf</code> (<code>pipeline/lib/fzp-cal/rounds.ts:131</code>); <code>RecordedApplication</code> (<code>types.ts:9</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// address.ts
+/** normalisedAddress, then STREET ST, AVENUE AVE, BOULEVARD BLVD, PLACE PL, DRIVE DR, and a
+ *  leading number range kept whole ('500-520 TURK ST'). */
+export function addressKey(address: string | null): string | null;
+
+// join.ts
+export interface Joinable { id: string; lots: readonly string[]; address: string | null }
+export type JoinBy = 'lot' | 'address' | 'link';
+/** The candidate sharing a lot, else the address key, else a link naming probe.key and a
+ *  candidate id. Never a name. Two candidates on the first key that matches throw, naming both,
+ *  unless a link decides between them. */
+export function joinTo(
+  candidates: readonly Joinable[],
+  probe: { key: string; lots: readonly string[]; address: string | null },
+  links: readonly AffordableLink[]
+): { id: string; by: JoinBy } | null;
+
+// applications.ts
+export interface WorkbookApplication {
+  application: string; // the State's form, 'CA-21-760'
+  year: number; credit: '4%' | '9%'; construction: string; stage: string;
+  project: string; totalUnits: number; lowIncomeUnits: number; rows: number;
+}
+/** One per application over the workbook's rows; sums nothing but counts rows. */
+export function workbookApplications(csv: string): WorkbookApplication[];
+/** '&lt;programme or the one it rides on&gt;-&lt;year&gt;-r&lt;n&gt;', r0 where none is printed. */
+export function roundIdOf(programme: string, year: number, stateRound: number | null): string;
+export function recordedApplication(a: TranscribedApplication): RecordedApplication;
+/** A staff report's application: 4% as federal-tax-credits with round roundIdOf(…, e.round),
+ *  9% as 'other:9% tax credits' with round e.roundPrinted. */
+export function staffApplication(e: StaffReportEntry): RecordedApplication;
+/** One application, one entry: keyed by the State's application number where one exists. */
+export function applicationKey(a: { application?: string | null; programme: string; round: string }): string;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">describe('joinTo', () =&gt; {
+  it('joins by lot');
+  it('joins by address when no lot matches', () =&gt; {
+    // probe '1950 Mission Street' meets a candidate at '1950 MISSION ST, San Francisco, CA 94103'
+  });
+  it('joins by the links file when neither does');
+  it('never joins on a name alone'); // same project name, other lot and address: null
+  it('throws naming both candidates when two share the lot and no link decides');
+});
+describe('applications', () =&gt; {
+  it('writes a bond award of 2019 as federal-tax-credits, round federal-tax-credits-2019-r0', () =&gt; {
+    const a = recordedApplication({ programme: 'federal-tax-credits', year: 2019, stateRound: null,
+      roundPrinted: '2019', outcome: 'awarded', dollars: null, day: '2019-06-12', printed: 'CDLAC' });
+    expect(a).toMatchObject({ programme: 'federal-tax-credits', round: 'federal-tax-credits-2019-r0' });
+  });
+  it('gives a State credit application its bond round id', () =&gt; {
+    // programme 'state-tax-credits', year 2022, stateRound 2 -&gt; round 'federal-tax-credits-2022-r2'
+  });
+  it('keeps an unlisted programme as other: with its printed round', () =&gt; {
+    // programme 'other:IIG', roundPrinted 'IIG Round 12' -&gt; round 'IIG Round 12'
+  });
+  it('reads one application from several workbook rows', () =&gt; {
+    // CA-2021-588 on five rows -&gt; one WorkbookApplication 'CA-21-588' with rows 5
+  });
+  it('matches the workbook spelling to the staff report spelling'); // CA-2021-760 and CA-21-760
+  it('writes a 9% staff report as other:9% tax credits with its printed round');
+  it('gives a 4% staff report the round it prints'); // round 2 of 2023 -&gt; federal-tax-credits-2023-r2
+  it('keys one application once though the MOHCD entry and the staff report both hold it');
+});</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/joins.test.ts \
+  pipeline/test/affordable-records/applications.test.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Implement the three files.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the tests again; all pass.</li>
+      <li id="t3-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/affordable-records/{address,join,applications}.ts \
+  pipeline/test/affordable-records/{joins,applications}.test.ts
+git commit -m "feat(project-records): join affordable records by lot, address and link; their applications"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: The extract's placed-in-service date, parcel number and site address</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/sources/ctcac.ts</code> (<code>SHEET_COLUMNS</code>, <code>COLUMNS</code>, <code>ctcacAwardsOf</code>, <code>ctcacCsv</code>, <code>parseCtcacCsv</code>; <code>:26-60</code>, <code>:88-196</code>).</li>
+      <li>Regenerate: <code>pipeline/enrichment/ctcac-sf-awards.csv</code> by <code>scripts/ctcac-extract.ts</code> from the locked workbook (the script itself unchanged).</li>
+      <li>Modify: <code>pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv</code> (the same three columns, blank here; Task 7 fills the rows its cases need).</li>
+      <li>Create: <code>pipeline/lib/affordable-records/parcel-number.ts</code>.</li>
+      <li>Test: <code>pipeline/test/affordable-records/ctcac-extract.test.ts</code>. An existing test that pins the column line (<code>pipeline/test/ctcac-source.test.ts</code>) takes the least edit, listed in the report.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>sheetHeader</code>, <code>sheetRecords</code> (<code>pipeline/lib/xlsx.ts:66-76</code>); <code>lotsOf</code> (Task 2, <code>city-lists.ts</code>; used as it is, nothing in Task 2 changes).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// ctcac.ts: CtcacAward and parseCtcacCsv keep the nine columns, so their readers are unchanged
+export interface CtcacAwardRow extends CtcacAward {
+  placedInService: string | null; // 'YYYY-MM-DD'
+  parcel: string | null; // as the workbook prints it
+  address: string | null; // as the workbook prints it
+}
+export function ctcacAwardsOf(xlsx: Uint8Array): CtcacAwardRow[];
+export function ctcacCsv(awards: readonly CtcacAwardRow[], header: CtcacHeader): string; // twelve columns
+/** The twelve columns; a nine-column extract reads the three as null. */
+export function parseCtcacSites(csv: string): CtcacAwardRow[];
+
+// parcel-number.ts
+/** The workbook's parcel number ('3721-120', '3721120', a list) as normalised block-lots. */
+export function parcelLots(parcel: string | null): string[];</code></pre>
+      </li>
+    </ul>
+    <p>The three columns follow the nine, each under the workbook's own column name as <code>sheetHeader</code> reads it from the locked workbook (<code>ctcac-list-of-projects</code>); the CSV's column names are <code>placedInService</code>, <code>parcel</code>, <code>address</code>. <code>parseCtcacCsv</code> accepts the twelve-column line and returns the nine fields, as today.</p>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('writes a workbook row with its three new columns and parses it back');
+it('parses a row with none of them, each null');
+it('gives every reader of the nine columns what it gave', () =&gt; {
+  // parseCtcacCsv of the twelve-column extract equals parseCtcacCsv of the same rows with the
+  // three columns dropped (nine-column line)
+});
+it('reads a date cell as YYYY-MM-DD and a blank as null');
+it('turns a parcel number into block-lots', () =&gt; {
+  expect(parcelLots('3721-120')).toEqual(['3721120']);
+  expect(parcelLots('161-15')).toEqual(['0161015']);
+  expect(parcelLots(null)).toEqual([]);
+});</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/ctcac-extract.test.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement; regenerate the extract from the locked workbook and add the blank columns to the fixture's copy.
+        <pre><code data-lang="sh">npm run pipeline -- fetch --restore   # only when the cache lacks the locked workbook
+npx tsx scripts/ctcac-extract.ts
+git diff --stat pipeline/enrichment/ctcac-sf-awards.csv   # every row gains three fields, no other change</code></pre>
+      </li>
+      <li id="t4-s4"><input type="checkbox"> Run the new tests and every reader of the extract; all pass (the lock check, <code>ctcacLockProblem</code>, still finds the extract the workbook's).
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/ctcac-extract.test.ts \
+  pipeline/test/ctcac-source.test.ts pipeline/test/calibration-ctcac.test.ts pipeline/test/fzp-cal/ctcac.test.ts \
+  pipeline/test/fzp-cal/rounds-ctcac.test.ts pipeline/test/fzp-cal/rounds-fixture.test.ts</code></pre>
+      </li>
+      <li id="t4-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/sources/ctcac.ts pipeline/enrichment/ctcac-sf-awards.csv \
+  pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv pipeline/lib/affordable-records/parcel-number.ts \
+  pipeline/test/affordable-records/ctcac-extract.test.ts   # and ctcac-source.test.ts if edited
+git commit -m "feat(project-records): the CTCAC extract gains placed-in-service date, parcel and address"</code></pre>
+      </li>
+    </ol>
+    <aside data-kind="note"><strong>Report</strong> Name any least edit to an existing extract test (the rule: the extract gains three columns, §sec-design-build).</aside>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The builder, the procurement table and the report section</h2>
+    <p>Delivers row R1.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/affordable-records/build.ts</code> (over the stub); <code>types.ts:12</code> (the <code>round</code> comment as R1 words it); <code>types.ts:75-97</code> (fields R1 lets its owner add: <code>noCityCapital.own</code>, the records with no City capital whose origin is <code>own</code>; <code>phaseRecords: number</code>, the records on a master's phase; <code>workbookBefore2018: number</code>; <code>workbookNoConstruction: string[]</code>, the application numbers with a blank construction column).</li>
+      <li>Create: <code>pipeline/lib/affordable-records/stages.ts</code>. Modify: <code>pipeline/enrichment/mohcd-reports-schema.ts</code> (<code>TranscribedLoan.includes: LoanKind[]</code>).</li>
+      <li>Create: <code>pipeline/lib/affordable-records/procurement.ts</code>, <code>report.ts</code>.</li>
+      <li>Modify: <code>pipeline/test/fzp-cal/affordable-contracts.test.ts:163-174</code>: remove the <code>raw</code> constant and the assertion that <code>buildAffordableRecords</code> throws; and add the four report fields to <code>RowAffordableRecordsReport</code> (pinned by the <code>Equals</code> at <code>:147</code>); nothing else there.</li>
+      <li>Test: <code>pipeline/test/affordable-records/build.test.ts</code>, <code>report.test.ts</code>; helper <code>pipeline/test/affordable-records/raw-helper.ts</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Tasks 1 to 3 and 4 (<code>parseCtcacSites</code>, <code>parcelLots</code>); <code>AffordableRaw</code>, <code>BuildCtx</code>, <code>AffordableRecordsReport</code> (<code>types.ts:51-97</code>); <code>InFlightProject</code> (<code>src/lib/timelapse/projects.ts:50</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// build.ts: the contract's signature, unchanged
+export function buildAffordableRecords(raw: AffordableRaw, ctx: BuildCtx): {
+  records: AffordableRecord[]; report: AffordableRecordsReport;
+};
+
+// stages.ts: one line per printed workbook stage
+export const WORKBOOK_STAGES: Readonly&lt;Record&lt;string, 'inService' | 'notInService'&gt;&gt;;
+
+// procurement.ts: one line per printed value, with the report and page it was first seen on
+export const PROCUREMENT: Readonly&lt;Record&lt;string, { origin: 'call' | 'site'; firstSeen: string }&gt;&gt;;
+
+// report.ts
+export const DESIGN_COUNTS = {
+  rows: 190, projects: 57, homes: 7079, withLot: 46, multiPhaseRows: 40, multiPhaseSites: 14,
+  noCityCapital: 4
+} as const;
+/** The calibration report's section; affordable-fit adds it. The design column only when live. */
+export function affordableRecordsReport(report: AffordableRecordsReport, ctx: BuildCtx): string[];
+
+// raw-helper.ts (tests only)
+export function rawWith(patch: Partial&lt;AffordableRaw&gt;): AffordableRaw; // empty files, no rows
+export function cityRow(p: Partial&lt;Record&lt;string, string&gt;&gt;): RawRow; // a 100% new development row</code></pre>
+      </li>
+    </ul>
+    <p>Seed <code>PROCUREMENT</code> with values read on <code>RF/evidence/downloads/city/mohcd-ah-pipeline-reports-109-3/AH_Report-Q1_2024-FINAL.pdf</code> p. 3 (<code>2018 RFQ</code>, <code>2007 Family NOFA</code>, <code>2016 GO Bond NOFA</code>: <code>call</code>) and one <code>site</code> value read in a held report (a development agreement, HOPE SF or OCII line), each with its report and page as <code>firstSeen</code>. Task 11 adds the rest.</p>
+    <p>The build, in order: parse the three transcriptions; read the lists (Task 2) and the workbook (Tasks 3 and 4); seed and join records as in Builder's calls; fill each record's fields by the spec's rules (status, with a State-only record complete by its placed-in-service date or an in-service stage; homes; <code>newConstruction</code>, days with any day after <code>ctx.asOf</code> left out, loans, applications, <code>cityCapital</code> from its staff reports, <code>procurement</code> from its latest report entry, <code>origin</code> in R1's order, <code>inFlightId</code> by a lot of a project or of a project's phase, else a <code>project:</code> link); then the checks, each a <code>BuildError</code> naming what it names:</p>
+    <ul>
+      <li>a pre-construction row of <code>MOHCD_PROGRAM</code> on the City list with no record (a blank <code>project_id</code>), naming the row's name;</li>
+      <li>two records sharing a lot and a status, naming both ids;</li>
+      <li>an awarded <code>federal-tax-credits</code> application with no <code>day</code> on a record not yet in construction (<code>awardedBondWithoutDay</code>, Task 1), naming the record and its round: the award's day is its staff report's meeting, else MOHCD's award date, and the workbook gives none;</li>
+      <li>a workbook stage not in <code>WORKBOOK_STAGES</code>, naming the stage and an application that prints it;</li>
+      <li>a procurement value not in <code>PROCUREMENT</code>, naming the value, report and page;</li>
+      <li>a record whose <code>origin</code> is <code>own</code> with a City loan, naming the record;</li>
+      <li>a MOHCD entry joined to nothing, naming its report, page and project.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests (<code>ctx = { asOf: 20742, fixture: true }</code>).
+        <pre><code data-lang="ts">describe('buildAffordableRecords', () =&gt; {
+  it('takes status, homes and newConstruction from the City row');
+  it('leaves out a day after the dataset date', () =&gt; {
+    // estimated_actual_construction_start_date 2030-11-30 -&gt; days.constructionStart null
+  });
+  it('keeps a loan absent from a later report and counts it', () =&gt; {
+    // report A: predevelopment + preliminaryGap; report B (later): preliminaryGap only
+    // -&gt; both loans on the record, report.loansKept 1
+  });
+  it('replaces a loan of one kind by the later report');
+  it('reads cityCapital true, false and null', () =&gt; {
+    // staff report with 'SF MOHCD Housing Loan' -&gt; true; with banks and equity only -&gt; false;
+    // no staff report -&gt; null; with only a City lease -&gt; false, and quality notes the lease
+  });
+  it('decides origin: a call, a site, own, and null for a City lease');
+  it('fails on a procurement value the table lacks, naming value, report and page');
+  it('fails on an own record with a City loan, naming it');
+  it('fails on a pre-construction 100% row with no record, naming it');
+  it('fails on two records with one lot and one status, naming both; not with two statuses');
+  it('fails on an awarded bond application with no day on a record before construction');
+  it('fails on a MOHCD entry that joins nothing, naming report, page and project');
+  it('joins a record the City list lacks by the workbook parcel number, then its address');
+  it('makes a new construction award of 2019 with no City row a record, its day its staff report', () =&gt; {
+    // one of 2015 is left out and counted (workbookBefore2018 1); one with a blank construction
+    // column is left out and listed (workbookNoConstruction ['CA-2019-901'])
+  });
+  it('takes the award day from MOHCD where no staff report is held');
+  it('fails naming the record when an awarded State-only record before construction has no day');
+  it('makes a State-only record complete by its date, complete by stage with none', () =&gt; {
+    // placedInService 2021-06-30; or stage 'EXTENDED' with no date; 'Preliminary Reservation' is not
+  });
+  it('fails on a workbook stage the table lacks');
+  it('keeps the gap commitment as R1 defines it', () =&gt; {
+    // preliminaryGap 5,000,000 then finalGap 9,000,000: the final replaces it (9,000,000);
+    // with additionalGap 1,000,000 it adds (10,000,000); a finalGap whose includes names the
+    // predevelopment loan of 1,500,000 counts 7,500,000 so the City dollar is counted once
+  });
+  it('sets inFlightId by a project lot, by a phase lot, and by a project: link');
+  it('fills the report', () =&gt; {
+    // cityList from cityListCounts; byOrigin with notStated; byProcurement; noCityCapital
+    // records, homes and own; loansKept; noLot records and homes; notFound names from both files;
+    // phaseRecords; workbookBefore2018; workbookNoConstruction;
+    // lostBeforeAward [records with 0 lost, with 1, ...]
+  });
+});
+describe('affordableRecordsReport', () =&gt; {
+  it('prints each design count beside the build count on a live build', () =&gt; {
+    // 'City list rows: 190 (design 190)'; homes 7,079 printed with a thousands comma
+  });
+  it('marks a count that differs from the design', () =&gt; {
+    // 'City list rows: 191 (design 190; differs, a question for the operator)'
+  });
+  it('prints no design column on the fixture');
+  it('lists the reports and staff reports not found, by name, or none');
+  it('prints the records with no City capital, and of those the own ones');
+  it('prints the phase records, the workbook applications before 2018 and those with no construction kind');
+});</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run them and see them fail on the stub.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/build.test.ts \
+  pipeline/test/affordable-records/report.test.ts</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Implement <code>build.ts</code>, <code>procurement.ts</code> and <code>report.ts</code>; remove the stub assertion from the contracts test.</li>
+      <li id="t5-s4"><input type="checkbox"> Run the new tests and the contracts test; all pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/ \
+  pipeline/test/fzp-cal/affordable-contracts.test.ts</code></pre>
+      </li>
+      <li id="t5-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/affordable-records/{build,types,procurement,stages,report}.ts \
+  pipeline/enrichment/mohcd-reports-schema.ts \
+  pipeline/test/affordable-records/{build,report}.test.ts pipeline/test/affordable-records/raw-helper.ts \
+  pipeline/test/fzp-cal/affordable-contracts.test.ts
+git commit -m "feat(project-records): build the affordable records and their report section"</code></pre>
+      </li>
+    </ol>
+    <aside data-kind="note"><strong>Report</strong> The task's report names the edit to <code>affordable-contracts.test.ts</code> (the stub assertion removed, the rule: R1's builder now exists; the four fields added to <code>RowAffordableRecordsReport</code>, the rule: every count the spec quotes or asks the report for is a field). The Global Constraints restate R1 verbatim, without these fields; <code>types.ts</code> is the current shape. It also names the field added to <code>mohcd-reports-schema.ts</code> (Task 1's file).</aside>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Records into the projects file</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/lib/affordable-records/dataset.ts</code>.</li>
+      <li>Modify: <code>pipeline/project-records/assemble.ts</code> (add <code>mergeAffordable</code>; <code>orderProject</code> at <code>:223-253</code> and <code>orderPhase</code> at <code>:187-200</code> keep <code>affordable</code>, which both drop today, so <code>serializeProjects</code> (<code>derive.ts:130</code>) writes it).</li>
+      <li>Modify: <code>pipeline/enrichment/schema.ts:18-45</code>, <code>:120-160</code> (a phase's optional <code>affordable: true</code> with <code>facts.affordable</code>); <code>pipeline/project-records/multiphase.ts</code> (an enriched phase carries it; a phase <code>buildPhases</code> merges, <code>multiphase.ts:247-262</code>, is affordable only when every merged part is: a 100% affordable parcel).</li>
+      <li>Test: <code>pipeline/test/affordable-records/dataset.test.ts</code>, <code>merge.test.ts</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>AffordableRecord</code>; <code>AffordableInFlight</code>, <code>InFlightProject</code>, <code>ProjectsFile</code>, <code>parseProjectsFile</code> (<code>src/lib/timelapse/projects.ts:32</code>, <code>:50</code>, <code>:125</code>, <code>:493</code>); <code>orderProjectsFile</code> (<code>assemble.ts:285</code>); <code>miniAffordableRecords()</code> (<code>pipeline/test/fixtures/affordable-mini.ts:141</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// dataset.ts
+export function loadsIntoDataset(r: AffordableRecord): boolean; // newConstruction, not complete
+/** spent: the drawn or disbursed dollars of the record's latest MOHCD entry; null where none is printed. */
+export function affordableInFlight(r: AffordableRecord, asOf: Day, spent: number | null): AffordableInFlight;
+/** Stage the latest of construction, permitIssued, entitled, else preApplication on acquired or asOf. */
+export function affordableProject(
+  r: AffordableRecord,
+  o: { asOf: Day; parcelIds: ParcelId[]; existingUnits: number }
+): InFlightProject;
+
+// assemble.ts
+export interface AffordableMergeCtx {
+  asOf: Day;
+  resolve(blklots: string[]): ParcelId[];
+  existingUnits(ids: readonly ParcelId[]): number;
+}
+export function mergeAffordable(
+  file: ProjectsFile,
+  records: readonly AffordableRecord[],
+  /** By record id: the spent column read from mohcd-reports.json by the D1 assembly. */
+  spent: ReadonlyMap&lt;string, number | null&gt;,
+  ctx: AffordableMergeCtx
+): { file: ProjectsFile; warnings: string[]; counts: Record&lt;string, number&gt; };
+// counts: projects.affordable.{joined,new,onPhase,noLot,notLoaded}
+// throws on a loading record that shares a lot with a remaining phase, naming both</code></pre>
+      </li>
+    </ul>
+    <p>Rules the tests pin, from D1 and §sec-design-dataset: <code>cityBacked</code> false exactly on <code>own</code>; a null origin loads as <code>site</code> with a site and <code>call</code> without, City-backed; <code>awarded</code> the pool ids of awarded applications whose programme is in <code>R2_POOLS</code>; <code>bondAward</code> the awarded <code>federal-tax-credits</code> day; <code>lost</code> the <code>notAwarded</code> <code>federal-tax-credits</code> applications; <code>cityCommitted</code> the gap commitment R1 defines (final gap, else preliminary, plus additional, each dollar once) less the spent amount passed beside the records (0 in construction, nothing spent where none is printed); <code>cityPaid</code> acquisition and predevelopment loans approved on or before <code>asOf</code>; both 0 when not City-backed; both whole (a non-whole value throws, naming the record). <code>mergeAffordable</code>: a loading record with <code>inFlightId</code> on a project that is not a master adds <code>affordable</code> to it (<code>inFlightId</code> never names a master); a record on a master's phase has that phase part <code>separate</code> in <code>multiphase.json</code>, so the master holds no phase for it, and loads as its own <code>AFF:</code> project with its money; a loading record that shares a lot with a remaining phase throws, naming both; with no <code>inFlightId</code>, its resolved parcels decide: held by a project, join it; free, a new <code>AFF:</code> project; none resolve, not loaded and warned with its homes.</p>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests, on <code>miniAffordableRecords()</code> with <code>asOf</code> 20742 and an identity <code>resolve</code>.
+        <pre><code data-lang="ts">// test-local: emptyFile(asOf) is a ProjectsFile with no projects; ctx resolves a block-lot to
+// itself and gives existingUnits 0
+it('builds the mini fixture six records to the expected in-flight projects', () =&gt; {
+  const out = mergeAffordable(emptyFile(20742), miniAffordableRecords(), new Map(), ctx);
+  const by = (id: string) =&gt; out.file.projects.find((p) =&gt; p.id === id);
+  expect(by('AFF:F-1')).toMatchObject({ pathway: 'streamlined', stage: 'entitled',
+    history: { entitled: 19600 }, units: 60, affordable: { origin: 'call', cityBacked: true,
+    cityCommitted: 0, cityPaid: 2000000, awarded: [], bondAward: null, lost: 1, site: null } });
+  expect(by('AFF:F-2')).toMatchObject({ stage: 'preApplication', history: { preApplication: 18700 },
+    affordable: { origin: 'site', cityPaid: 4000000, site: 'Fixture site' } });
+  expect(by('AFF:F-3')).toMatchObject({ stage: 'construction', history: { construction: 19100 },
+    affordable: { origin: 'own', cityBacked: false, cityCommitted: 0, cityPaid: 0,
+    awarded: ['federal-tax-credits'], bondAward: 19050, lost: 0 } });
+  expect(by('AFF:F-4')).toBeUndefined(); // complete
+  expect(by('AFF:F-5')).toBeUndefined(); // no lot, and warned with its 60 homes
+  expect(by('AFF:F-6')).toMatchObject({ stage: 'preApplication', history: { preApplication: 20742 },
+    affordable: { lost: 0, awarded: [] } }); // an unknown outcome is not lost
+  expect(() =&gt; parseProjectsFile(out.file, { asOf: 20742 })).not.toThrow();
+});
+it('adds affordable to the in-flight project a record names, and makes no new project');
+it('loads a record on a separate phase as an AFF: project with its loans and awards', () =&gt; {
+  // the master's phases no longer hold its lot; the master carries no affordable;
+  // counts['projects.affordable.onPhase'] 1
+});
+it('fails on a loading record that shares a lot with a remaining phase, naming the record and the phase');
+it('joins a project whose parcel the record lot resolves to'); // Review Focus 3
+it('loads a null origin with cityCapital false as City-backed, its money from its loans');
+it('commits the final gap where there is one, not the preliminary too', () =&gt; {
+  // preliminaryGap 5,000,000 then finalGap 9,000,000, spent 2,000,000 -&gt; cityCommitted 7,000,000
+});
+it('adds an additional gap loan to the commitment', () =&gt; {
+  // finalGap 9,000,000, additionalGap 1,000,000, spent 2,000,000 -&gt; cityCommitted 8,000,000
+});
+it('commits a preliminary gap alone where there is no final'); // 5,000,000, nothing spent -&gt; 5,000,000
+it('commits nothing for a record in construction');
+it('pays only loans approved on or before the dataset date');
+it('loads no rehabilitation record');
+it('throws on a money figure that is not whole, naming the record');
+it('carries a phase affordable from the site plan into the phases'); // multiphase.json affordable: true
+it('keeps affordable through orderPhase');
+it('keeps affordable through serializeProjects'); // orderProject: project and phase both
+it('makes a merged phase affordable only when every merged part is');</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/dataset.test.ts \
+  pipeline/test/affordable-records/merge.test.ts</code></pre>
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Implement <code>dataset.ts</code>, <code>mergeAffordable</code>, the phase field in the schema and in <code>multiphase.ts</code>'s enriched and merged phases, and the <code>affordable</code> key in <code>orderProject</code> and <code>orderPhase</code>.</li>
+      <li id="t6-s4"><input type="checkbox"> Run the new tests and the existing multiphase and assembly tests; all pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/ \
+  pipeline/test/project-records/multiphase.test.ts pipeline/test/project-records/multiphase-file.test.ts \
+  pipeline/test/project-records/assemble-units.test.ts pipeline/test/assembly.test.ts</code></pre>
+      </li>
+      <li id="t6-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/affordable-records/dataset.ts pipeline/project-records/{assemble,multiphase}.ts \
+  pipeline/enrichment/schema.ts pipeline/test/affordable-records/{dataset,merge}.test.ts
+git commit -m "feat(project-records): recorded affordable projects and phases in the projects file"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The fixture's four cases and the projects step</h2>
+    <p>Delivers row D1.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/lib/affordable-records/read.ts</code>.</li>
+      <li>Modify: <code>pipeline/steps/projects.ts:194-330</code> (<code>writeProjectRecords</code>).</li>
+      <li>Create: <code>pipeline/test/fixtures/mini/affordable-raw.ts</code>; <code>pipeline/test/fixtures/mini/enrichment/{mohcd-reports,staff-reports,affordable-links}.json</code>.</li>
+      <li>Modify: <code>pipeline/test/fixtures/mini/enrichment/multiphase.json</code> (Phase A of <code>2007.0001PRX</code> <code>separate</code>, citing the record <code>AFF:FIXTURE-AFF-PHASE</code>; Phase B <code>affordable: true</code> from the fixture's plan); <code>pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv</code> (the parcel number and address of <code>CA-2025-601</code>, the row of FIXTURE-AFF-AWARD).</li>
+      <li>Modify: <code>pipeline/test/fixtures/mini/make-fixture.ts:897-903</code> (the pipeline page is <code>MOHCD_RAW</code> then the four new rows; a portfolio page); regenerated: <code>pipeline/test/fixtures/mini/sources.lock.json</code>, <code>raw/datasf-mohcd-*.page-000.json</code>.</li>
+      <li>Modify: <code>pipeline/test/projects-step.test.ts</code> (least edit: the lock gains the two lists' entries and pages; the first test's expected projects file is the merged one, and its expected warnings, line 195, gain the merge's).</li>
+      <li>Test: <code>pipeline/test/affordable-records/fixture-d1.test.ts</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Tasks 2, 5, 6; <code>readRows</code> (<code>pipeline/steps/projects.ts:95</code>); <code>resolveParcels</code> (<code>pipeline/project-records/parcels.ts:10</code>); <code>miniProjectInput</code>, <code>MINI_ASOF</code>, <code>MINI_PARCELS</code> (<code>pipeline/test/fixtures/mini/projects-raw.ts</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// read.ts
+export const AFFORDABLE_ENRICHMENT: { live: string; fixture: string }; // absolute enrichment dirs
+/** ctx.fixture: resolve(dirname(multiphasePath)) === AFFORDABLE_ENRICHMENT.fixture, so a relative
+ *  path (projects-step.test.ts:22) and an absolute one (build.ts:84-87) agree. */
+export function isFixtureEnrichment(multiphasePath: string): boolean;
+/** By record id, the drawn or disbursed column of its latest mohcd-reports.json entry. */
+export function spentByRecord(records: readonly AffordableRecord[], mohcdReports: unknown): Map&lt;string, number | null&gt;;
+export function readAffordableRaw(o: {
+  lock: Lock; rawDir: string; byName: boolean; enrichmentDir: string; projects: InFlightProject[];
+}): AffordableRaw; // a lock without either list is a BuildError naming the fetch to run
+
+// affordable-raw.ts (fixture)
+export const AFFORDABLE_ROWS: RawRow[]; // the four D1 rows, appended to MOHCD_RAW on the page
+export const PORTFOLIO_RAW: RawRow[];
+export function miniAffordableRaw(projects: InFlightProject[]): AffordableRaw;</code></pre>
+      </li>
+    </ul>
+    <p>The four rows, each <code>MOHCD_PROGRAM</code>, <code>New Construction</code>, <code>Pre-Construction</code>, on a mini lot no derived project holds unless named. The full mini record set: the four rows; <code>FIXTURE-MOHCD-1</code> and <code>-2</code> (100% new development, no lot: records not loaded, in <code>noLot</code>); the mini workbook's applications that join no City row, all new construction of 2021 on, each a record: those Placed in Service complete, and <code>CA-2023-501</code> and <code>CA-2025-701</code> (Preliminary Reservation, no parcel number) with staff reports in the mini <code>staff-reports.json</code> giving their days (19478 and 20346, their rounds' award days), not loaded for want of a lot. The fixture's staff reports give a day to every awarded application of a fixture record not yet in construction. <code>MOHCD_RAW</code> (<code>projects-raw.ts:1247</code>) is not changed, so the funding tests that read it are untouched; the new rows carry all their homes as <code>ami_undeclared</code>.</p>
+    <table id="tbl-fixture-cases">
+      <caption>D1's fixture cases</caption>
+      <thead>
+        <tr><th scope="col">Row</th><th scope="col">Sources</th><th scope="col">Expected in the projects file</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>FIXTURE-AFF-WAIT</code></th><td>Report entry: procurement <code>2018 RFQ</code>, predevelopment 1,500,000 and preliminary gap 20,000,000 approved before <code>MINI_ASOF</code>, a bond application not awarded; staff report none.</td><td>A City-backed project waiting for money: <code>call</code>, <code>cityPaid</code> 1,500,000, <code>cityCommitted</code> 20,000,000, <code>lost</code> 1, no award.</td></tr>
+        <tr><th scope="row"><code>FIXTURE-AFF-AWARD</code></th><td>Report entry with a predevelopment loan; staff report for the mini workbook's existing application <code>CA-2025-601</code> (4%, round 1, a MOHCD source, meeting day 20193, the award day of mini <code>federal-tax-credits-2025-r1</code>, which awards <code>CA-25-601</code>), its address the row's. No new workbook row.</td><td>Awarded: <code>awarded</code> holds <code>federal-tax-credits</code>, <code>bondAward</code> 20193.</td></tr>
+        <tr><th scope="row"><code>FIXTURE-AFF-OWN</code></th><td>Staff report with banks and tax credit equity only; no report entry; no lease.</td><td>A sponsor's own: <code>own</code>, <code>cityBacked</code> false, both money fields 0.</td></tr>
+        <tr><th scope="row"><code>FIXTURE-AFF-PHASE</code></th><td>Construction Status <code>(0) Multiphase Project before Predevelopment</code>, site <code>Fixture Shipyard</code>, on lot <code>3512014</code> (Phase A of the mini's <code>2007.0001PRX</code>, marked <code>separate</code>); report entry with a predevelopment loan.</td><td>An <code>AFF:FIXTURE-AFF-PHASE</code> project with <code>affordable.site</code> <code>Fixture Shipyard</code> and its loan; the master's phases hold no Phase A; Phase B <code>affordable: true</code>; no <code>affordable</code> on the master.</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing test: derive the mini projects, build the records from <code>miniAffordableRaw</code>, merge, and assert the four rows of the table field by field, then that the merged file parses.
+        <pre><code data-lang="ts">it('carries D1 fixture cases: waiting, awarded, own and an affordable phase', () =&gt; {
+  // and the full mini record set named above, each id with loaded or not
+  const derived = deriveProjects(miniProjectInput()).file;
+  const { records } = buildAffordableRecords(miniAffordableRaw(derived.projects),
+    { asOf: MINI_ASOF, fixture: true });
+  // test-local: miniMergeCtx() resolves through miniProjectInput()'s lineage and parcelIds
+  const spent = spentByRecord(records, miniAffordableRaw(derived.projects).mohcdReports);
+  const { file } = mergeAffordable(derived, records, spent, miniMergeCtx());
+  // the table's four expectations, each with toMatchObject on its project or phase
+});</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Run it and see it fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/fixture-d1.test.ts</code></pre>
+      </li>
+      <li id="t7-s3"><input type="checkbox"> Write the fixture's sources and <code>read.ts</code>. In <code>writeProjectRecords</code>, after <code>deriveProjects</code> and before serialising: read the raw inputs from <code>dirname(o.multiphasePath)</code>, build the records with <code>ctx.fixture = isFixtureEnrichment(o.multiphasePath)</code>, read the spent amounts with <code>spentByRecord</code>, merge with a <code>resolve</code> over the step's <code>lineage</code> and <code>parcelIds</code> and <code>existingUnits</code> from the latest roll year; run the rerun-identity build the same way; add the merge's counts and warnings; pass the merged file to V21 to V24 by putting it in <code>r.checks.file</code> (the checks read <code>V2xInputs.file</code>, <code>invariants.ts:21-23</code>). Then update <code>projects-step.test.ts</code> by the least edit.</li>
+      <li id="t7-s4"><input type="checkbox"> Regenerate the mini raw files in the documented order (<code>docs/dev/pipeline.md:145</code>), not yet the golden.
+        <pre><code data-lang="sh">npx tsx pipeline/test/fixtures/mini/make-fixture.ts
+npm run pipeline -- boxes --fixture
+git status --short pipeline/test/fixtures/mini   # the lock, the two pages, nothing under golden/</code></pre>
+      </li>
+      <li id="t7-s5"><input type="checkbox"> Run the new test, the projects step test and the lock test; all pass. <code>golden.test.ts</code> fails until Task 15 and is not run here.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/fixture-d1.test.ts \
+  pipeline/test/projects-step.test.ts pipeline/test/lock.test.ts</code></pre>
+      </li>
+      <li id="t7-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/affordable-records/read.ts pipeline/steps/projects.ts \
+  pipeline/test/fixtures/mini/affordable-raw.ts pipeline/test/fixtures/mini/make-fixture.ts \
+  pipeline/test/fixtures/mini/sources.lock.json \
+  pipeline/test/fixtures/mini/raw/datasf-mohcd-pipeline.page-000.json \
+  pipeline/test/fixtures/mini/raw/datasf-mohcd-portfolio.page-000.json \
+  pipeline/test/fixtures/mini/enrichment/{mohcd-reports,staff-reports,affordable-links,multiphase}.json \
+  pipeline/test/fixtures/mini/enrichment/ctcac-sf-awards.csv \
+  pipeline/test/projects-step.test.ts pipeline/test/affordable-records/fixture-d1.test.ts
+git commit -m "feat(project-records): the projects step writes the recorded affordable projects"</code></pre>
+      </li>
+    </ol>
+    <aside data-kind="note"><strong>Report</strong> Name the edits to <code>projects-step.test.ts</code>: the lock, the expected projects file and the warnings line (rule: the projects step now reads the City lists and writes D1). If any other existing test fails, it is a defect in this task's change, not an edit to make.</aside>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The City list's date from the lock</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/fzp-cal/funding.ts:83-84</code>, <code>:450-456</code>, <code>:812</code>; <code>pipeline/lib/fzp-cal/ctcac.ts:27</code>, <code>:137-164</code>, <code>:206</code>, <code>:264</code>, <code>:283</code>. Nothing else in either.</li>
+      <li>Modify: <code>pipeline/sources/datasf.ts</code> (<code>listDay</code>).</li>
+      <li>Modify, least edit, each listed in the report: <code>pipeline/lib/fzp-cal/calibrate.ts:114-115</code>, <code>:447</code> (<code>CalInput.mohcdDay</code>, passed to <code>baselineFunding</code> and read by <code>fundingRecord</code>); <code>pipeline/steps/calibration.ts:235</code> (sets it with <code>listDay(o.lock, 'datasf-mohcd-pipeline')</code>); <code>pipeline/test/fzp-cal/mini-cal-input.ts:162</code> and each test call of <code>baselineFunding</code> or <code>waitingSnapshot</code> (the day argument). <code>affordable-fit</code>, which writes those two files next, builds on this.</li>
+      <li>Test: <code>pipeline/test/affordable-records/list-day.test.ts</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">/** 'YYYY-MM-DD' of the lock entry's retrievedAt (UTC); a BuildError when the entry is absent. */
+export function listDay(lock: Lock, id: DatasfId): string;
+export function waitingSnapshot(mohcd: RawRow[], day: string): { homes: number; projects: number; asOf: string };
+export function baselineFunding(file, mohcd, asOf, profile, dates, mohcdDay: string): ...; // window [mohcdDay, mohcdDay]</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests: <code>listDay</code> on a lock whose entry was retrieved <code>2026-11-29T23:59:59Z</code> gives <code>2026-11-29</code>; the mix provenance window and the waiting snapshot's <code>asOf</code> equal the day passed; no source file under <code>pipeline/</code> holds <code>2023-09-30</code> (read the files' text); <code>calibrate</code> on the mini input carries the mini lock's day in the homes waiting and the income mix's provenance; the waiting provenance label carries the day, not 2023.</li>
+      <li id="t8-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/list-day.test.ts</code></pre>
+      </li>
+      <li id="t8-s3"><input type="checkbox"> Remove <code>MOHCD_SNAPSHOT</code> from both files and take the day as a parameter; the fixture record's waiting entry takes the fixture lock's day. Thread it from <code>steps/calibration.ts</code> through <code>calibrate.ts</code>, and add the argument to the tests that call the functions it reaches.</li>
+      <li id="t8-s4"><input type="checkbox"> Run the new test and every funding and CTCAC test.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/list-day.test.ts \
+  pipeline/test/fzp-cal/ pipeline/test/enrichment/</code></pre>
+      </li>
+      <li id="t8-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/fzp-cal/funding.ts pipeline/lib/fzp-cal/ctcac.ts pipeline/sources/datasf.ts \
+  pipeline/lib/fzp-cal/calibrate.ts pipeline/steps/calibration.ts pipeline/test/fzp-cal/mini-cal-input.ts \
+  pipeline/test/affordable-records/list-day.test.ts   # and each test file given the day argument, by name
+git commit -m "refactor(project-records): date the City list by its lock, not a pinned 2023 day"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: The documents: what is held, and finding what is not</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/lib/affordable-records/staff-report-census.ts</code> (script).</li>
+      <li>Modify: <code>pipeline/enrichment/mohcd-reports.json</code>, <code>staff-reports.json</code> (their <code>reports</code> list and <code>notFound</code> only).</li>
+      <li>Records folder: <code>RF/evidence/downloads/city/mohcd-109-3-&lt;period&gt;/</code>, <code>RF/evidence/downloads/state/staff-&lt;application&gt;/</code>.</li>
+      <li>Test: <code>pipeline/test/affordable-records/staff-report-census.test.ts</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>workbookApplications</code>, <code>WorkbookApplication</code> (Task 3).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** Awards the workbook holds (San Francisco, new construction, 2018 to 2025) with no held report
+ *  and no notFound entry. CLI: npx tsx …/staff-report-census.ts &lt;ctcac csv&gt; &lt;staff-reports.json&gt; &lt;held dir&gt;; exit 1 when any. */
+export function staffReportsMissing(
+  apps: readonly WorkbookApplication[], held: ReadonlySet&lt;string&gt;, notFound: readonly string[]
+): string[];</code></pre>
+      </li>
+    </ul>
+    <p>What is held (surveyed 2026-11-29):</p>
+    <ul>
+      <li>MOHCD 109.3 reports, 16 of 25, in <code>RF/evidence/downloads/city/mohcd-ah-pipeline-reports-109-3/</code>: FY2018-19 Q1; FY2019-20 Q1, Q4; FY2020-21 Q1, Q4; CY2021 Q3-4; CY2022 Q1, Q2-3, Q4; CY2023 Q1-3; CY2023 Q4 (filed as <code>AH_Report-Q4_2024_FINAL.pdf</code>, letter dated 2024-02-15); CY2024 Q1, Q3; CY2025 Q1-2, Q3-4; CY2026 Q1-2. The index is <code>index.html</code> in the same directory.</li>
+      <li>Not held, nine: FY2018-19 Q2, Q3, Q4; FY2019-20 Q2, Q3; FY2020-21 Q2, Q3; CY2024 Q2, Q4.</li>
+      <li>Staff reports are looked for only for the workbook's San Francisco new-construction awards of 2018 to 2025 (either credit, by its construction column) and for any awarded record not yet in construction. A rehabilitation or preservation award's report is neither fetched nor transcribed: the four 2023 resyndications in <code>RF/evidence/downloads/city/ctcac-staff-bayview-preservation/</code> are left as they are.</li>
+      <li>State staff reports: 38 in <code>SR/evidence/downloads/nocity/staff/</code> and <code>staff3/</code> (2018, 2020, 2021, 2022 to 2025; none of 2019; <code>CA-18-778</code> is not a project staff report), <code>CA-22-570</code> in <code>SR/evidence/downloads/unfunded2/ctcac-22-570/</code>, and the copies and 2026 reports in <code>RF/evidence/downloads/city/ctcac-staff-*</code>.</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the census test (three synthetic applications, one held, one in <code>notFound</code>, one missing → <code>['CA-19-555']</code>), see it fail, implement the function and its CLI, see it pass.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/staff-report-census.test.ts</code></pre>
+      </li>
+      <li id="t9-s2"><input type="checkbox"> Copy every held staff report into <code>RF/evidence/downloads/state/staff-&lt;application&gt;/</code> (PDF, and its <code>pdftotext -layout</code> text beside it), and each held 109.3 report into <code>RF/evidence/downloads/city/mohcd-109-3-&lt;period&gt;/report.pdf</code>; enter each report in <code>mohcd-reports.json</code>'s <code>reports</code> with its period, file, URL (from <code>index.html</code>) and retrieved day.</li>
+      <li id="t9-s3"><input type="checkbox"> Look for the nine reports: the links on the sf.gov index (<code>index.html</code>); the Wayback Machine's copies of <code>sfmohcd.org</code> report pages; the Board of Supervisors' files (Legistar, sfbos.org communications to the Board citing Administrative Code 109.3 for the quarter). Each found one is saved and entered; each not found gets a <code>notFound</code> entry naming every place searched with its URL and day.</li>
+      <li id="t9-s4"><input type="checkbox"> Run the census on the workbook; for each missing application, look at CTCAC's meeting pages for its year (<code>https://www.treasurer.ca.gov/ctcac/</code>, staff reports by meeting) and CDLAC's; save each found one; enter each not found in <code>staff-reports.json</code>'s <code>notFound</code> with where it was looked for. An awarded record not yet in construction whose day neither a staff report nor a MOHCD report gives fails the build (Task 5's check); its staff report is fetched here, whatever the census lists.
+        <pre><code data-lang="sh">npx tsx pipeline/lib/affordable-records/staff-report-census.ts pipeline/enrichment/ctcac-sf-awards.csv \
+  pipeline/enrichment/staff-reports.json "$RF/evidence/downloads/state"   # exit 0</code></pre>
+      </li>
+      <li id="t9-s5"><input type="checkbox"> Check: held reports plus <code>notFound</code> reports make 25; the census exits 0; the schemas parse both files.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/schemas.test.ts</code></pre>
+      </li>
+      <li id="t9-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/affordable-records/staff-report-census.ts pipeline/enrichment/{mohcd,staff}-reports.json \
+  pipeline/test/affordable-records/staff-report-census.test.ts
+git commit -m "chore(project-records): list the reports held and those looked for and not found"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: The staff reports transcribed</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/lib/affordable-records/staff-report-sources.ts</code> (script).</li>
+      <li>Modify: <code>pipeline/enrichment/staff-reports.json</code>; <code>pipeline/enrichment/staff-reports-schema.ts</code> (<code>CITY_CAPITAL_NAMES</code> only).</li>
+      <li>Test: <code>pipeline/test/affordable-records/staff-report-sources.test.ts</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">/** The two-column "Construction Financing / Permanent Financing" table of a staff report's
+ *  pdftotext -layout text, split at the column gap; footnotes as printed. CLI prints draft
+ *  StaffReportEntry JSON per file given. */
+export function sourcesTable(layoutText: string): {
+  page: number; construction: StaffSource[]; permanent: StaffSource[]; footnotes: string[];
+} | null;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write the test on two short excerpts written into the test: a table with a footnoted source (<code>SFHAF - HHF¹</code> over two lines, as in CA-20-545) and one with a <code>TOTAL</code> line; assert names, whole dollars, the footnote text, and the page from the form feeds. See it fail, implement, see it pass.</li>
+      <li id="t10-s2"><input type="checkbox"> Run the script over every held report of a new-construction award of 2018 to 2025 (never a rehabilitation or preservation award's); enter each as a <code>StaffReportEntry</code>, correcting a wrapped label by hand against the PDF and noting it in the source's <code>note</code>. Each entry's <code>file</code>, <code>url</code>, <code>retrieved</code>, <code>page</code>, <code>round</code> (the State's round number as printed, null where none) and <code>roundPrinted</code> are filled.</li>
+      <li id="t10-s3"><input type="checkbox"> Add each City name met that is not yet listed to <code>CITY_CAPITAL_NAMES</code> with the report it was first seen in (for example <code>San Francisco - MOHCD</code>, <code>SFOCII</code>, <code>MOHCD²: NPLH</code>). A name that may or may not be the City's (a fund the City does not own, <code>San Francisco-NPLH</code>) is listed only on the spec's rule: MOHCD, OCII, the City and County, or a City fund by name; a doubt is a question in the report.</li>
+      <li id="t10-s4"><input type="checkbox"> Mark <code>cityLease</code> where a report shows a lease or other City payment behind the debt, with its page. CA-20-545 (833 Bryant) is the known case; if its staff report does not show the lease (the survey found it in the loan committee memo, <code>RF/evidence/downloads/city/mohcd-lc-833bryant/</code>), report that as a question rather than marking it.</li>
+      <li id="t10-s5"><input type="checkbox"> Check by script: one entry per held report; the reports with no City capital against the survey's list (53 Colton, 98 Franklin, Sutter Street, 300 De Haro, 960 Howard, 1687 Market; 833 Bryant and 1633 Valencia with SFHAF only, <code>RF/surveys/evidence-held.md</code> §5); and the design's M3 recount: City-backed stacks that carry State housing money (design: about 18 of 31). Print both counts in the task report; a difference is a question.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/schemas.test.ts \
+  pipeline/test/affordable-records/staff-report-sources.test.ts</code></pre>
+      </li>
+      <li id="t10-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/affordable-records/staff-report-sources.ts pipeline/enrichment/staff-reports.json \
+  pipeline/enrichment/staff-reports-schema.ts pipeline/test/affordable-records/staff-report-sources.test.ts
+git commit -m "feat(project-records): transcribe the State staff reports' sources"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: MOHCD's reports transcribed</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/lib/affordable-records/report-table.ts</code> (script).</li>
+      <li>Modify: <code>pipeline/enrichment/mohcd-reports.json</code>; <code>pipeline/lib/affordable-records/procurement.ts</code>.</li>
+      <li>Test: <code>pipeline/test/affordable-records/report-table.test.ts</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">/** The "1) Financing Updates" table of the CY2022 Q4 to CY2024 layout, read by column position
+ *  from pdftotext -layout text, one draft entry per project row with its page. CLI prints JSON. */
+export function financingRows(layoutText: string, report: string): Partial&lt;MohcdReportEntry&gt;[];</code></pre>
+      </li>
+    </ul>
+    <p>Programme ids the transcriber writes: TCAC/CDLAC 4% and bond allocations <code>federal-tax-credits</code>; State credits <code>state-tax-credits</code>; AHSC <code>state-ahsc</code>; the Multifamily Housing Program and the combined housing notices <code>state-prop-1-2026</code>; every other programme (IIG, NPLH, Homekey, LGMG, the Housing Accelerator, 9% credits) <code>other:</code> and its printed name.</p>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Write the test on the excerpt of <code>AH_Report-Q1_2024-FINAL.pdf</code> p. 3 written into the test (the Kapuso at the Upper Yard row: 2340 San Jose Avenue, 130 homes, <code>2018 RFQ</code>, Final Gap 23,151,666, <code>Jan. 2019 (amended Mar. 2021)</code>, a second loan 4,300,000 <code>Mar. 2017 (amended June 2019)</code>); assert the draft's address, homes, procurement, loan dollars, printed dates and page. See it fail, implement, see it pass.</li>
+      <li id="t11-s2"><input type="checkbox"> Transcribe every held report: the script's drafts for its layout, checked cell by cell against the PDF; the other layouts (FY2018-19 to CY2022 Q2-3; the 2025 and 2026 semi-annual tables) by hand, as printed. Each entry carries its report and page; each loan its kind, approval day (first of the latest month printed), dollars and printed text; each application its programme id, year, State round number or null, outcome, dollars, day and printed text.</li>
+      <li id="t11-s3"><input type="checkbox"> Add each distinct printed procurement value to <code>PROCUREMENT</code> as <code>call</code> (a named funding call: an RFQ, RFP, NOFA, a multi-site call) or <code>site</code> (a development agreement, public land, a dedicated site, HOPE SF, a former redevelopment area), with the report and page it was first seen on. A value whose class the report does not make plain is entered as the printed words say and listed in the task report.</li>
+      <li id="t11-s4"><input type="checkbox"> Check by script: every report in <code>reports</code> has entries; per page, the project rows the script counts equal the entries; the file parses; a build over the fixture still passes.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/affordable-records/</code></pre>
+      </li>
+      <li id="t11-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/affordable-records/{report-table,procurement}.ts pipeline/enrichment/mohcd-reports.json \
+  pipeline/test/affordable-records/report-table.test.ts
+git commit -m "feat(project-records): transcribe MOHCD's 109.3 reports"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: The multi-phase sites' own plans</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/enrichment/multiphase.json</code>.</li>
+      <li>Modify: <code>pipeline/test/project-records/multiphase-file.test.ts:34</code>, least edit: <code>CURATED_BY</code> moves to the day of this task's curation (the rule: the HOPE SF schedules are curated now), listed in the task's report.</li>
+      <li>Records folder: <code>RF/evidence/downloads/city/multiphase-*/</code> for any plan fetched.</li>
+    </ul>
+    <p>Sixteen entries have no schedule (<code>multiphase.json</code> <code>projects[0,1,4,5,6,8,10,11,13..20]</code>). Only the three HOPE SF entries gain one; the others keep the fallback. The plans on record:</p>
+    <ul>
+      <li>HOPE SF Sunnydale (<code>2010.0305PRX</code>): <code>RF/evidence/downloads/city/planning-sunnydale-hopesf-da/</code>, the relocation plan's phase table (<code>sunnydale-relocation-plan-2016/</code>, p. 42), <code>planning-sunnydale-phase4-approval/</code>.</li>
+      <li>HOPE SF Potrero (<code>2010.0515PRX</code>): <code>planning-potrero-hopesf-da/</code>, <code>planning-potrero-hopesf-phase2-approval/</code>.</li>
+      <li>HOPE SF Hunters View (<code>2007.0168PRX</code>): no plan held (<code>RF/surveys/evidence-city.md</code> §G.2); look for the DA's phasing exhibit; not found, add each place to <code>searched</code>.</li>
+      <li>Treasure Island (<code>2007.0903PRX</code>) keeps its schedule; each phase the housing plan (<code>ti-housing-plan-2024/</code>, <code>tida-housing-plan-exhibit-e-2024/</code>) names an Authority housing lot gains <code>affordable: true</code>, citing the plan's page.</li>
+      <li>The Mission Bay South block gains no entry: its two phases (Block 4 East Phase I and II) are rows of the City's list and load as two records under the site's name.</li>
+    </ul>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> For each HOPE SF entry with a plan: set <code>schedule</code> to the plan's label, URL and day; one phase row per phase with its name, homes, block-lots, <code>plannedPermitFiled</code> where the plan dates it, <code>status</code> (<code>separate</code> with <code>separateRef: { dataset: 'aaxw-2cb8', id }</code> for a phase a record stands on), <code>affordable: true</code> where the plan names it a 100% affordable parcel, and every fact's <code>locator</code> naming the document and page.</li>
+      <li id="t12-s2"><input type="checkbox"> Treasure Island: mark each Authority housing lot phase <code>affordable: true</code> with a fact citing the housing plan's page; the schedule is unchanged.</li>
+      <li id="t12-s3"><input type="checkbox"> In every entry with phases, mark the phase part each City list record stands on <code>separate</code>: where the record is the whole phase, the phase; where the phase is larger, split it, the record's lots and homes a <code>separate</code> phase and the rest <code>remaining</code> with the homes left. Each such phase cites the record's id (<code>AFF:&lt;project_id&gt;</code>) in its <code>separateRef</code> and facts. A miss fails the live build in Task 13 (a loading record sharing a lot with a remaining phase), naming both.</li>
+      <li id="t12-s4"><input type="checkbox"> Move <code>CURATED_BY</code> to the curation day, then run the file's own tests and the multiphase tests; they pass. V24's scale bounds (<code>SCALE_BOUNDS</code> 0.8 to 1.25, <code>multiphase.ts:13</code>) are checked on the live build in Task 13; a site that breaks them is reported there with its numbers, not forced.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/project-records/multiphase-file.test.ts \
+  pipeline/test/project-records/multiphase.test.ts</code></pre>
+      </li>
+      <li id="t12-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/enrichment/multiphase.json pipeline/test/project-records/multiphase-file.test.ts
+git commit -m "feat(project-records): HOPE SF phase schedules from the sites' own plans"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: The links, the live records and the report beside the design</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/lib/affordable-records/live.ts</code> (script).</li>
+      <li>Modify: <code>pipeline/enrichment/affordable-links.json</code>.</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces: <code>npx tsx pipeline/lib/affordable-records/live.ts [--projects &lt;projects.json&gt;] [--out &lt;records.json&gt;]</code>. Reads <code>pipeline/sources.lock.json</code>, the shared cache's raw pages (<code>sharedCache().raw</code>, by sha256), the live enrichment files, and the newest live build's <code>scenarios/fzp/projects.json</code> with its <code>AFF:</code> projects left out; prints the report section with the design column, the joins each record took, and the M3 recount; writes the records when <code>--out</code> is given. Exit 1 on a build failure (its message), 2 when it cannot run.</li>
+    </ul>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Run the script; for each failure "joins no record" or an ambiguous join, read both documents and enter a link with its two ids and the reason (what the documents show: the same address under two names, an application number). Never a link on a name alone. Repeat until it exits 0.
+        <pre><code data-lang="sh">npm run pipeline -- fetch --restore   # only when the cache lacks a locked file
+npx tsx pipeline/lib/affordable-records/live.ts --out /tmp/affordable-records.json</code></pre>
+      </li>
+      <li id="t13-s2"><input type="checkbox"> A failure the links cannot settle (two City rows for one building on one lot with one status, as Transbay Block 4W may be) is reported to the operator as a question with both rows; the task stops there for that case.</li>
+      <li id="t13-s3"><input type="checkbox"> Build the live dataset and check every invariant passes, V20 (the projects file) and V24 (the phases) among them.
+        <pre><code data-lang="sh">npm run pipeline -- build
+node -e "const r=require('./pipeline/out/'+process.argv[1]+'/report.json');console.log(r.invariants.filter(i=>!i.ok))" "$(npm run -s pipeline -- version)"</code></pre>
+        Expected: <code>[]</code>.</li>
+      <li id="t13-s4"><input type="checkbox"> Record in the task report the printed section beside the design's figures: 190 rows, 57 projects, 7,079 homes, 46 with a block and lot, 40 rows in 14 sites, four with no City capital. Each count that differs is a question for the operator, with both numbers; the implementer does not change data or code to close it.</li>
+      <li id="t13-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/affordable-records/live.ts pipeline/enrichment/affordable-links.json
+git commit -m "feat(project-records): links for the joins no rule makes; the live records check"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: The City calls' sites named by record</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/enrichment/rounds.json</code> (each <code>cityCalls[].sites[].record</code>, and nothing else).</li>
+      <li>Modify: <code>pipeline/test/fzp-cal/rounds-live.test.ts:732-734</code>, least edit: "leaves every site's record null" becomes every non-null record starting <code>AFF:</code> (the rule: <code>project-records</code> fills the records), listed in the task's report.</li>
+      <li>Test: <code>pipeline/test/affordable-records/rounds-records.test.ts</code>.</li>
+    </ul>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> Write the tests: the file still parses (<code>parseRoundsFile</code>); every non-null <code>record</code> starts <code>AFF:</code>; when <code>/tmp/affordable-records.json</code> exists (Task 13's <code>--out</code>), every non-null <code>record</code> is a record id there (else that case is skipped with <code>it.skipIf</code>, the others still assert).</li>
+      <li id="t14-s2"><input type="checkbox"> For each site (29 across 19 calls today), find its record by the site's address key among the live records; enter its id, or leave null where no record is its project (a site still unbuilt and unlisted, as Pier 70 Parcel C2A may be). A site matched only by name is left null and listed in the task report.</li>
+      <li id="t14-s3"><input type="checkbox"> Make the least edit to <code>rounds-live.test.ts:732-734</code>. Check the diff of <code>rounds.json</code> touches only <code>record</code> values, then run the tests.
+        <pre><code data-lang="sh">git diff -U0 pipeline/enrichment/rounds.json | grep '^[-+] ' | grep -v '"record"'   # prints nothing
+npx vitest run --project pipeline pipeline/test/affordable-records/rounds-records.test.ts \
+  pipeline/test/enrichment/rounds-schema.test.ts pipeline/test/fzp-cal/rounds-live.test.ts</code></pre>
+      </li>
+      <li id="t14-s4"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/enrichment/rounds.json pipeline/test/affordable-records/rounds-records.test.ts \
+  pipeline/test/fzp-cal/rounds-live.test.ts
+git commit -m "feat(project-records): name each City call site's affordable record"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-15">
+    <h2>Task 15: Regenerate the mini golden and fixture-0</h2>
+    <p>Run on the tree as merged at the time; the golden is generated, never merged by hand. The fixture step writes both <code>pipeline/test/fixtures/mini/golden/</code> and <code>e2e/fixtures/data/fixture-0/</code>; they are committed together.</p>
+    <ol>
+      <li id="t15-s1"><input type="checkbox"> Write <code>pipeline/test/affordable-records/golden-d1.test.ts</code>: it reads <code>golden/scenarios/fzp/projects.json</code> and asserts D1's four fixture cases (the table in Task 7), and that no master carries <code>affordable</code>. Run it; it fails on the old golden.</li>
+      <li id="t15-s2"><input type="checkbox"> Regenerate.
+        <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden</code></pre>
+      </li>
+      <li id="t15-s3"><input type="checkbox"> Review the diff. Expected to change: <code>scenarios/fzp/projects.json</code> (the four cases), <code>derived/calibration-report.md</code> and <code>scenarios/fzp/calibration.json</code> (the funding mix and minimum size over the City list page's new rows; the list's day from Task 8), <code>report.json</code> (the merge's counts) and the same files under <code>fixture-0</code>. A change under <code>parcels/</code>, <code>transit.json</code> or the option and policy dumps means a model input moved: stop and find why.</li>
+      <li id="t15-s4"><input type="checkbox"> Run the golden tests.
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/golden.test.ts \
+  pipeline/test/affordable-records/golden-d1.test.ts pipeline/test/fixture-out.test.ts</code></pre>
+      </li>
+      <li id="t15-s5"><input type="checkbox"> Commit both directories together.
+        <pre><code data-lang="sh">git add pipeline/test/fixtures/mini/golden e2e/fixtures/data/fixture-0 \
+  pipeline/test/affordable-records/golden-d1.test.ts
+git commit -m "test(project-records): regenerate the mini golden and fixture-0"</code></pre>
+      </li>
+    </ol>
+    <aside data-kind="note"><strong>Report</strong> Note that this unit regenerates the golden and <code>fixture-0</code> because the global constraint requires a unit whose change moves the fixture step's output to commit both; the spec's "the fixture dataset itself is rebuilt by <code>closing</code>" (§sec-design-dataset) is <code>closing</code>'s final rebuild and upload.</aside>
+  </section>
+
+  <section id="sec-lanes">
+    <h2>Lanes</h2>
+    <p>One serial lane: one task at a time, in the order 1 to 15. Every commit adds named files only.</p>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <p>None.</p>
+  </section>
+</article>

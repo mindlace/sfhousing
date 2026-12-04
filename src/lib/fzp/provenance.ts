@@ -7,7 +7,6 @@
 import { formatCount, formatPercent } from '$lib/scoreboard/format';
 import {
   AVERAGE_DRAWN,
-  DISPLACEMENT_RANGE,
   DRAW_UP_FRONT,
   LAND_PER_HOME,
   MARKET_TERMS,
@@ -324,18 +323,14 @@ const TERM_KEYS = Object.keys(TYPED_TERM_RANGES) as TermKey[];
 
 /** MONEY_SOURCES entries the dialog names by what they are, not by their label. */
 const MONEY_SOURCE_ENTRY = new Map<Provenance, { id: string; title: string }>([
-  [PIPELINE_FUNDED, { id: 'src-money-pipeline', title: 'Projects already in the pipeline' }],
-  [
-    DISPLACEMENT_RANGE.provenance,
-    { id: 'src-money-displacement', title: 'Private homes funded projects take the place of' }
-  ]
+  [PIPELINE_FUNDED, { id: 'src-money-pipeline', title: 'Projects already in the pipeline' }]
 ]);
 
 /**
  * Public money (funding-ui 4.12): the sources of today's funding and of the finance model, with
  * the three fixed sentences. Only with a market model and baseline funding. A typed term (in
  * `terms.custom`) is listed as custom in place of its sourced entry; an unsourced term by its
- * reason. `MONEY_SOURCES` already holds `DISPLACEMENT_RANGE`'s provenance, so it appears once.
+ * reason.
  */
 function moneySection(cal: Calibration, terms: ResolvedTerms): ProvSection | null {
   const funding = cal.baselineFunding;
