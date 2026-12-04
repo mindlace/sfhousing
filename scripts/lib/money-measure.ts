@@ -48,6 +48,7 @@ import { DEFAULT_POLICY4 } from '../../src/lib/timeline/policy4';
 import { openWorlds } from '../record-check';
 import type { DataSource } from './engine-runner';
 import { stateMoneyShareOf } from './funding-checks';
+import { isCallSite } from './standing-conditions';
 
 /** One row's ask of one State programme's round, beside the programme's cap. */
 export interface StateAsk {
@@ -374,7 +375,7 @@ export function moneyCounts(run: MeasureRun, cal: Calibration, seed: number): Mo
     let homes = 0;
     for (const { e } of events) {
       if (e.kind !== 'start' || e.day !== july) continue;
-      if (p.backing[e.row] !== BACKING_CITY || p.origin[e.row] !== ORIGIN_SIM) continue;
+      if (!isCallSite(p, e.row)) continue;
       sites++;
       homes += p.units[e.row];
     }

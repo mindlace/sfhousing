@@ -20,10 +20,13 @@ import {
   main,
   openWorlds,
   RECORD_MONTHS,
+  recordCallSitesOf,
   recordExit,
+  reportText,
   simProjectsOf,
   simStats,
   stageMonthTargets,
+  standingRunOf,
   type CheckLine,
   type SimProject,
   type SimStats
@@ -50,7 +53,7 @@ import { staticsOf } from '../src/lib/sim/world/statics';
 import { miniInput } from '../src/lib/sim/world/test/mini';
 import { horizonMonth, runWorld, SEEDS } from '../src/lib/sim/world/test/run';
 import { frameOf, oneFrame } from '../src/lib/sim/world/test/timeline';
-import { NO_DAY, ORIGIN_SIM } from '../src/lib/sim/world/types';
+import { BACKING_CITY, NO_DAY, ORIGIN_SIM } from '../src/lib/sim/world/types';
 import { STAGE_ORDER } from '../src/lib/timelapse/types';
 import { pushRev } from '../src/lib/sim/world/columns';
 import { LIMIT_BUCKETS, PROJECT_MIN_HOMES } from '../pipeline/lib/building-records';
@@ -437,8 +440,11 @@ describe('the median lines: two standard errors of the difference', () => {
     start: 100,
     stories: 5,
     limit: 5,
+    row: 0,
     bonusRoom: false,
     localProgramBarred: false,
+    envelopeStories: null,
+    callSite: false,
     type: 'V',
     units: 20,
     lotAreaM2: 500,
@@ -502,10 +508,13 @@ describe('the median lines: two standard errors of the difference', () => {
 
 describe('Local Program lots in the height ÷ limit lines', () => {
   const base = {
+    row: 0,
     start: 100,
     units: 10,
     bonusRoom: false,
     localProgramBarred: false,
+    envelopeStories: null,
+    callSite: false,
     type: 'V' as const,
     lotAreaM2: 300,
     affordable: false,
@@ -612,6 +621,244 @@ describe('accepted misses', () => {
   });
 });
 
+describe('standing conditions read in code (closing-29)', () => {
+  const from = 1000;
+  const to = 5000;
+  const window: [number, number] = [from, to];
+  // A row of the run: a market start issued in the window, no bonus.
+  const row = (o: Partial<SimProject>): SimProject => ({
+    row: 0,
+    start: 1100,
+    stories: 10,
+    limit: 10,
+    bonusRoom: false,
+    localProgramBarred: false,
+    envelopeStories: null,
+    callSite: false,
+    type: 'III',
+    units: 60,
+    lotAreaM2: 500,
+    affordable: false,
+    issued: 1200,
+    construction: null,
+    complete: null,
+    exit: null,
+    ...o
+  });
+  const line = (o: Partial<CheckLine> & Pick<CheckLine, 'check'>): CheckLine => ({
+    status: 'miss',
+    sim: 1,
+    simN: 20,
+    target: 2,
+    tol: 0.1,
+    n: 50,
+    ...o
+  });
+  const textOf = (lines: CheckLine[]) => reportText(lines).join('\n');
+
+  describe('closing-27: homes per project ≤ 12 stories', () => {
+    const HPP = 'homes per project ≤ 12 stories';
+    // floor 101 − 27 = 74
+    const hpp = (o: Partial<CheckLine> = {}) =>
+      line({ check: HPP, sim: 66, simN: 22, target: 101, tol: 27, n: 54, ...o });
+    // The record's call sites with stories: 6 of 10 at 8 to 12 stories, median 131.5 there.
+    const recordSites = [
+      ...[100, 120, 130, 133, 140, 200].map((homes) => ({ stories: 10, homes })),
+      ...[80, 90, 95, 300].map((homes) => ({ stories: 5, homes }))
+    ];
+    // Market rows of the band at 60, 62 and 65 homes (median 62); a market row at 4 stories and
+    // an affordable row of the band that the market part leaves out.
+    const market = [60, 62, 65].map((units, i) => row({ row: i, units }));
+    const others = [
+      row({ row: 3, units: 300, stories: 4, limit: 4 }),
+      row({ row: 4, units: 400, affordable: true })
+    ];
+    // The run's call sites of the ten years: 1 of 4 in the band (share 0.25), and one bought
+    // after the window, which is no site of the ten years.
+    const sites = [
+      row({ row: 10, affordable: true, callSite: true, units: 90 }),
+      ...[11, 12, 13].map((r) =>
+        row({ row: r, affordable: true, callSite: true, stories: 5, limit: 5, units: 120 })
+      ),
+      row({ row: 14, affordable: true, callSite: true, units: 50, start: to + 1, issued: to + 2 })
+    ];
+    const run = (o: Partial<Parameters<typeof standingRunOf>[0]> = {}) =>
+      standingRunOf({
+        projects: [...market, ...others, ...sites],
+        window,
+        siteDraw: null,
+        recordCallSites: recordSites,
+        ...o
+      });
+
+    it('holds: the line prints accepted, with both parts read', () => {
+      const lines = acceptMisses([hpp()], ACCEPTED_MISSES, run());
+      expect(lines[0].status).toBe('accepted');
+      const text = textOf(lines);
+      expect(text).toMatch(/^accepted homes per project ≤ 12 stories: sim 66/m);
+      expect(text).toMatch(/market rows of the band: median 62 \(n 3\), under the floor 74/);
+      expect(text).toMatch(/siteDraw null/);
+      expect(text).toMatch(
+        /call sites in the band: run 1 of 4 \(0\.250\), record 6 of 10 \(0\.600\)/
+      );
+      expect(text).not.toMatch(/owner's question/);
+      expect(recordExit(lines)).toBe(0);
+    });
+
+    it("holds on the sites' median alone when their share in the band is not fewer", () => {
+      // 3 of 4 in the band (0.75 ≥ 0.6), median 90 under 131.5
+      const many = [10, 11, 12].map((r) =>
+        row({ row: r, affordable: true, callSite: true, units: 90 })
+      );
+      const r = run({ projects: [...market, ...many, sites[3]] });
+      expect(acceptMisses([hpp()], ACCEPTED_MISSES, r)[0].status).toBe('accepted');
+    });
+
+    it('the market part fails: a miss with the question note', () => {
+      const big = [80, 82, 85].map((units, i) => row({ row: i, units }));
+      const lines = acceptMisses([hpp()], ACCEPTED_MISSES, run({ projects: [...big, ...sites] }));
+      expect(lines[0].status).toBe('miss');
+      const text = textOf(lines);
+      expect(text).toMatch(/^miss {5}homes per project ≤ 12 stories/m);
+      expect(text).toMatch(/needs an owner's question \(closing-27\): the market part fails/);
+      expect(recordExit(lines)).toBe(1);
+    });
+
+    it('the City part fails on a fitted site draw: a miss with the question note', () => {
+      const fitted = { terms: [], provenance: { tier: 2, source: 'fit' } } as never;
+      const lines = acceptMisses([hpp()], ACCEPTED_MISSES, run({ siteDraw: fitted }));
+      expect(lines[0].status).toBe('miss');
+      expect(textOf(lines)).toMatch(
+        /needs an owner's question \(closing-27\): the City part fails/
+      );
+    });
+
+    it("the City part fails when the run's sites are neither fewer nor smaller in the band", () => {
+      const big = [10, 11, 12].map((r) =>
+        row({ row: r, affordable: true, callSite: true, units: 150 })
+      );
+      const lines = acceptMisses([hpp()], ACCEPTED_MISSES, run({ projects: [...market, ...big] }));
+      expect(lines[0].status).toBe('miss');
+      expect(textOf(lines)).toMatch(/the City part fails/);
+    });
+
+    it('a line that misses long is no shortfall: a miss with the question note', () => {
+      const lines = acceptMisses([hpp({ sim: 140 })], ACCEPTED_MISSES, run());
+      expect(lines[0].status).toBe('miss');
+      expect(textOf(lines)).toMatch(/needs an owner's question \(closing-27\): .*not short/);
+    });
+
+    it('the line passes: it prints the "now passes" note', () => {
+      const lines = acceptMisses([hpp({ status: 'pass', sim: 90 })], ACCEPTED_MISSES, run());
+      expect(lines[0].status).toBe('pass');
+      expect(textOf(lines)).toMatch(/^accepted miss now passes: homes per project ≤ 12 stories$/m);
+    });
+  });
+
+  describe('closing-28: over limit ≤ 4: median stories ÷ limit', () => {
+    const MEDIAN = 'over limit ≤ 4: median stories ÷ limit';
+    const SHARE = 'over limit ≤ 4: share of starts';
+    const med = (o: Partial<CheckLine> = {}) =>
+      line({ check: MEDIAN, sim: 1.333, simN: 9, target: 1.5, tol: 0.1, n: 40, ...o });
+    const share = (status: CheckLine['status'] = 'pass') =>
+      line({ check: SHARE, status, sim: 0.3, target: 0.3 });
+    // Bonus starts of the bucket (limit 4, bonus room): market rows at 6 of 6 and 5 of 5, an
+    // affordable row at 5 of a 7-story envelope (ratio 1.25, under the median).
+    const bonus = (o: Partial<SimProject>) =>
+      row({ limit: 4, bonusRoom: true, stories: 6, envelopeStories: 6, ...o });
+    const marketRows = [bonus({ row: 1 }), bonus({ row: 2, stories: 5, envelopeStories: 5 })];
+    const under = bonus({ row: 518, affordable: true, stories: 5, envelopeStories: 7 });
+    const run = (projects: SimProject[]) =>
+      standingRunOf({ projects, window, siteDraw: null, recordCallSites: [] });
+
+    it('holds: the line prints accepted, naming the row under its envelope', () => {
+      const lines = acceptMisses([med(), share()], ACCEPTED_MISSES, run([...marketRows, under]));
+      expect(lines[0].status).toBe('accepted');
+      const text = textOf(lines);
+      expect(text).toMatch(/^accepted over limit ≤ 4: median stories ÷ limit/m);
+      expect(text).toMatch(/row 518: 5 of a 7-story envelope/);
+      expect(text).not.toMatch(/owner's question/);
+    });
+
+    it('holds with the share line a report', () => {
+      const lines = acceptMisses(
+        [med(), share('report')],
+        ACCEPTED_MISSES,
+        run([...marketRows, under])
+      );
+      expect(lines[0].status).toBe('accepted');
+    });
+
+    it('no affordable row under its envelope at or under the median: a question', () => {
+      // at the top of its envelope; and one under it but above the median (7 of 4 = 1.75)
+      const top = bonus({ row: 576, affordable: true, stories: 5, envelopeStories: 5 });
+      const above = bonus({ row: 600, affordable: true, stories: 7, envelopeStories: 8 });
+      const lines = acceptMisses(
+        [med(), share()],
+        ACCEPTED_MISSES,
+        run([...marketRows, top, above])
+      );
+      expect(lines[0].status).toBe('miss');
+      expect(textOf(lines)).toMatch(
+        /needs an owner's question \(closing-28\): no affordable row of the bucket/
+      );
+    });
+
+    it("the bucket's share line misses: a question", () => {
+      const lines = acceptMisses(
+        [med(), share('miss')],
+        ACCEPTED_MISSES,
+        run([...marketRows, under])
+      );
+      expect(lines[0].status).toBe('miss');
+      expect(textOf(lines)).toMatch(/needs an owner's question \(closing-28\): .*share of starts/);
+    });
+
+    it('a bonus start above its envelope: a question', () => {
+      const tall = bonus({ row: 9, limit: 6, stories: 9, envelopeStories: 8 });
+      const lines = acceptMisses(
+        [med(), share()],
+        ACCEPTED_MISSES,
+        run([...marketRows, under, tall])
+      );
+      expect(lines[0].status).toBe('miss');
+      expect(textOf(lines)).toMatch(/1 bonus start above its envelope's stories/);
+    });
+
+    it('the line passes: it prints the "now passes" note', () => {
+      const lines = acceptMisses(
+        [med({ status: 'pass', sim: 1.45 }), share()],
+        ACCEPTED_MISSES,
+        run([...marketRows, under])
+      );
+      expect(lines[0].status).toBe('pass');
+      expect(textOf(lines)).toMatch(
+        /^accepted miss now passes: over limit ≤ 4: median stories ÷ limit$/m
+      );
+    });
+  });
+
+  it('a condition with no run to read keeps the line a miss, with the question note', () => {
+    const l = line({ check: 'homes per project ≤ 12 stories', sim: 60, target: 101, tol: 27 });
+    const [out] = acceptMisses([l], ACCEPTED_MISSES);
+    expect(out.status).toBe('miss');
+    expect(textOf([out])).toMatch(/needs an owner's question \(closing-27\): no run/);
+  });
+
+  it('reads the record call sites of projects.json with stories on record', () => {
+    const p = (id: string, origin: string | null, stories: number | null, units: number) =>
+      ({ id, stories, units, ...(origin ? { affordable: { origin } } : {}) }) as never;
+    expect(
+      recordCallSitesOf([
+        p('a', 'call', 10, 130),
+        p('b', 'call', null, 90),
+        p('c', 'site', 9, 50),
+        p('d', null, 9, 50)
+      ])
+    ).toEqual([{ stories: 10, homes: 130 }]);
+  });
+});
+
 describe('the accepted list and the money lines', () => {
   it('names no money line', () => {
     expect(ACCEPTED_MISSES.filter((m) => m.check.startsWith('funding:'))).toEqual([]);
@@ -705,8 +952,11 @@ describe('simStats', () => {
     start: 1100,
     stories: 5,
     limit: 5,
+    row: 0,
     bonusRoom: false,
     localProgramBarred: false,
+    envelopeStories: null,
+    callSite: false,
     type: 'V',
     units: 20,
     lotAreaM2: 500,
@@ -1146,6 +1396,9 @@ describe('simProjectsOf', () => {
         const nearEnv = envelopeOf(3);
         expect(sims[k].affordable).toBe(true);
         expect(sims[k].bonusRoom).toBe(nearEnv !== null);
+        expect(sims[k].envelopeStories).toBe(nearEnv?.stories ?? null);
+        expect(sims[k].row).toBe(r);
+        expect(sims[k].callSite).toBe(p.backing[r] === BACKING_CITY);
         expect(offSims[k].bonusRoom).toBe(envelopeOf(null) !== null);
         if (envelopeOf(null) === null && nearEnv !== null) {
           expect(offSims[k].bonusRoom).toBe(false);
