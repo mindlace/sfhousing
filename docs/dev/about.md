@@ -133,7 +133,7 @@ TIGER/Line, relationship files), 2000–2024": the kinds present, then the years
 every `ca-dmv-*` source, and each GTFS operator (`gtfs-<op>` with its `gtfs-<op>-<year>`
 archives: the current feed's label, then the years; operators stay apart, as their licences
 differ). A family row links census.gov (else its first member's page), lists each licence once and
-shows the latest retrieval. Any other source, and a family of one, keeps its own row.
+shows the latest retrieval. Any other source, and a family of one, keeps its own row. MOHCD's reports under Administrative Code 109.3 are not in the lock, so the table has no row for them; the assumptions' `src-money-pipeline` entry links them.
 
 ## `/attribution`
 

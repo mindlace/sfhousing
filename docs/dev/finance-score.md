@@ -256,8 +256,8 @@ convention above); existing homes (tier 2); the baseline. **Builder's call:** en
 dataset's own `rhnaCompletedNet.provenance` and `tierBaselineLabel(since)` are rendered beside it
 by the page.
 
-`MONEY_SOURCES` (the page's "Money details"), in order: the engine's `PIPELINE_FUNDED` (tier 4,
-imported from `rules/funding.ts`); "Public money per funded home" (tier 2: money spent, grants paid
+`MONEY_SOURCES` (the page's "Money details"), in order: the engine's `PIPELINE_RECORDED` (tier 0,
+imported from `rules/funding.ts`; About's "Projects already in the pipeline"); "Public money per funded home" (tier 2: money spent, grants paid
 and loans and guarantees lost, over the homes funded projects have completed); repayment owed (tier
 2: level yearly payments, the Budget Analyst's Exhibit 40 method, nominal dollars). The limit
 statements carry their own provenance.
