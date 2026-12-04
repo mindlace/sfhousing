@@ -8,11 +8,7 @@
 // over the limit (on lots open to the bonus) passes or is a report line and no bonus start stands
 // above its envelope's stories. An entry with a `standing` condition has it read in code
 // (`scripts/lib/standing-conditions.ts`).
-import {
-  affordableUnderEnvelope,
-  homesPerProjectParts,
-  type StandingCondition
-} from './lib/standing-conditions';
+import { affordableUnderEnvelope, type StandingCondition } from './lib/standing-conditions';
 
 export interface AcceptedMiss {
   /** The check's line key (`CheckLine.check`). */
@@ -83,26 +79,6 @@ const closing16 = (check: string): AcceptedMiss => ({
 });
 
 /**
- * Ruling closing-27, on dataset 2026-12-04-fd00b53d, its condition as ruling closing-29 states it
- * (closing spec, § sec-design-checks): `homes per project ≤ 12 stories` stays only while the line
- * misses short and both parts hold, each read in code (`homesPerProjectParts`). The market part:
- * the run's market rows of the band, alone, have a median of homes under the line's floor. The City
- * part: the calibration fits no site draw, and the run's call sites of the ten years are fewer in
- * the band than the record's by share, or smaller there by median homes.
- */
-const closing27 = (check: string): AcceptedMiss => ({
-  check,
-  ruling: '2026-12-04',
-  ids: ['closing-27'],
-  dataset: '2026-12-04-fd00b53d',
-  reason:
-    "The market rows' homes in the band come from the building choice, which is older than " +
-    "this package; the City's sites are too few and smaller in the band, because the site draw " +
-    'is even over the admitted lots (tier 4)',
-  standing: homesPerProjectParts(12)
-});
-
-/**
  * Ruling closing-28, on dataset 2026-12-04-fd00b53d, its condition as ruling closing-29 states it:
  * `over limit ≤ 4: median stories ÷ limit` stays only while the line misses short and an
  * affordable row of the bucket, at or under the run's median, stands under the top of its lot's
@@ -135,6 +111,5 @@ export const ACCEPTED_MISSES: readonly AcceptedMiss[] = [
   closing16('height ÷ limit above 12: share ≥ 0.9'),
   closing28('over limit ≤ 4: median stories ÷ limit'),
   closing21('over limit ≤ 6: median stories ÷ limit', BEYOND),
-  closing27('homes per project ≤ 12 stories'),
   closing29('Type I share 8 to 12 stories', 'Type III at 8 stories')
 ];
