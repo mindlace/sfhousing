@@ -1,11 +1,16 @@
 import type { SimInput } from '$lib/sim/world/input/types';
 import type { Day } from '$lib/timelapse/time';
-import { STAGE_ORDER, type AffordableModel, type Stage } from '$lib/timelapse/types';
+import {
+  STAGE_ORDER,
+  type AffordableModel,
+  type RoundsModel,
+  type Stage
+} from '$lib/timelapse/types';
 import { addProject, emptyWorld, ensureLot, lotRow } from '../../columns';
 import { dayOf } from '../../dates';
 import { FIXTURE_PROVENANCE, miniAffordableModel } from '../../fixtures/money-mini';
-import { monthFirstDay, monthOfDay } from '../../months';
-import type { FinanceFrame, PolicyFrame, PolicyTimeline } from '../../policy/frame';
+import { monthFirstDay, monthLastDay, monthOfDay } from '../../months';
+import type { FinanceFrame, FrameRound, PolicyFrame, PolicyTimeline } from '../../policy/frame';
 import type { Statics } from '../../statics';
 import type { Recorder } from '../../test/run';
 import { frameOf } from '../../test/timeline';
@@ -27,6 +32,7 @@ import {
 } from '../../types';
 import { commitGaps, holdSiteCall, lendPredevelopment, settleGaps } from '../city';
 import { arrive, initPools, moneyOnEvent } from '../pools';
+import { holdRounds } from '../rounds';
 import { affordableRow, asOf, ctxOf, frameWith, input, statics as handStatics } from './hand';
 
 // The City fixture of the money units' specs: test values (tier 4), never dataset figures.
@@ -230,6 +236,62 @@ export function cityMoney(): MoneySystem {
       commitGaps(ctx);
       settleGaps(ctx);
     }
+  };
+}
+
+/**
+ * A test-only money system for whole runs with the rounds held: as `cityMoney()`, but month calls
+ * holdSiteCall, lendPredevelopment, holdRounds(ctx, false), holdRounds(ctx, true), settleGaps,
+ * commitGaps, in that order. The order is this test's own: the money system's
+ * (`createMoneySystem`, system.ts) less its sponsors' own projects and its releases.
+ */
+export function cityRoundsMoney(): MoneySystem {
+  return {
+    ...cityMoney(),
+    month(ctx) {
+      holdSiteCall(ctx);
+      lendPredevelopment(ctx);
+      holdRounds(ctx, false);
+      holdRounds(ctx, true);
+      settleGaps(ctx);
+      commitGaps(ctx);
+    }
+  };
+}
+
+/**
+ * cityTimeline(input, fin)'s frames with `calibration.rounds` set to `rounds` and, in each month,
+ * `finance.rounds` set to `roundsIn(firstDay, lastDay)` of that month: one frame object per month,
+ * made once, all id 0.
+ */
+export function cityRoundsTimeline(
+  input: SimInput,
+  fin: FinanceFrame,
+  rounds: RoundsModel,
+  roundsIn: (firstDay: Day, lastDay: Day) => FrameRound[]
+): PolicyTimeline {
+  const frames = new Map<number, PolicyFrame>();
+  const frameAt = (month: number): PolicyFrame => {
+    const m = Math.max(month, 1);
+    let frame = frames.get(m);
+    if (!frame) {
+      const made = frameOf(input, {
+        finance: {
+          ...fin,
+          arrivals: m === 1 ? fin.arrivals : [],
+          rounds: roundsIn(monthFirstDay(input.asOf, m), monthLastDay(input.asOf, m))
+        }
+      });
+      frame = { ...made, calibration: { ...made.calibration, rounds } };
+      frames.set(m, frame);
+    }
+    return frame;
+  };
+  return {
+    frameAt,
+    changes: () => [],
+    touched: () => new Int32Array(0),
+    readyThrough: () => Number.MAX_SAFE_INTEGER
   };
 }
 
