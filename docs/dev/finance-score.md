@@ -208,30 +208,24 @@ as the forecast fills; debt terms live in `ScoreStatics.debts`.
 
 ## The first ten years
 
-Current law at the end of model month 120 (`scripts/ten-year-homes.ts`, outlook `controller-low`),
-each run on its own dataset and code:
+Current law at the end of model month 120 (`scripts/ten-year-homes.ts`, outlook `controller-low`).
+An affordable row's income tiers are filed by its programmes, whatever its origin (closing-34).
 
-<!-- pending: closing-34 rerun -->
+On `2026-12-04-fd00b53d`, month 120 ending 2036-12-31:
 
-| Run                                         | Month 120 ends | Very low | Low   | Moderate | Funded homes |
-| ------------------------------------------- | -------------- | -------- | ----- | -------- | ------------ |
-| `2026-12-04-fd00b53d`, this tree            | 2036-12-31     | 863      | 1,223 | 242      | 4,093        |
-| `2026-11-28-ecffeb9a`, `main` at `bfa1440b` | 2036-11-30     | 1,879    | 2,059 | 381      | 3,633        |
+| Rows                                    | Very low | Low   | Moderate | Funded homes |
+| --------------------------------------- | -------- | ----- | -------- | ------------ |
+| Simulated affordable (15 projects)      | 863      | 775   | 136      | 1,786        |
+| Recorded affordable (36 rows, 18 close) | 2,391    | 2,143 | 377      | 2,307        |
+| Inclusionary on market rows             | 0        | 448   | 106      | none         |
+| Total                                   | 3,254    | 3,366 | 619      | 4,093        |
 
-The three tiers below market are completed homes by income tier, filed by their programmes for an
-affordable project of any origin; this tree's figures are read again under that rule. Like with like
-is the simulated affordable projects: on `main`'s, 15 rows, 3,885 homes (sizes 108 to 505, median
-220), very low 1,879, low 1,683, moderate 296; here, 15 rows, 1,786 homes (36 to 238, median 135),
-863, 775 and 136. `main` filed a recorded affordable project as a market project in the pipeline, so
-none of its homes was in a tier below market.
+Funded homes take in no project already in construction on the dataset date; of the 36 recorded
+rows, 18 close in the window.
 
-Month 120 ends a month later here: the dataset dates differ (2026-12-04 against 2026-11-27). Three
-market rows of 516 homes complete in December 2036, inside this run's ten years and after `main`'s,
-and add 72 low and 21 moderate inclusionary homes.
-
-Beside the funded homes, what each count takes in: on this dataset, no project already in
-construction on the dataset date (the simulated rows' 1,786 homes and 2,307 of recorded projects
-that close in the run); on `main`'s, the awards of the funding line (3,885 homes less 252 existing).
+`main` at `bfa1440b` (`2026-11-28-ecffeb9a`, month 120 ending 2036-11-30): 1,879, 2,059 and 381;
+3,633 funded homes. Its count takes in the awards of the funding line, and its recorded rows file
+no tiers.
 
 ## The limit statements
 

@@ -435,7 +435,7 @@ first ten years), and the record check's money lines hold its awards to the reco
 **Money monotonicity, a report.** `npx tsx scripts/money-monotone.ts <datasetDir>` is run and its
 last line recorded; its exit 1 blocks nothing, the effect audit lists each drop as a `money-drop`
 flag ([policy-effects.md](policy-effects.md)), and realism, not monotonicity, is the bar for levers.
-On `2026-12-04-fd00b53d`: `Not monotone: 656 drops on 93 edges` (64 sets, cars on).
+On `2026-12-04-fd00b53d`: `Not monotone: 651 drops on 92 edges` (64 sets, cars on).
 
 ### Fixture mode
 
