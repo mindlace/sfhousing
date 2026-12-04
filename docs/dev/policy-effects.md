@@ -67,7 +67,7 @@ put to the owner by a question of its own.
 | The order of the City's commitments                      | A row is committed when the pot holds its whole gap, in order of the day it was ready, and a row the pot cannot cover does not stop those behind it; added money that lets other rows commit sooner can leave a large row, or one ready later, waiting for a later July                                                                                      |
 | The State caps                                           | A State housing programme added to a run shuts out fewer buildings, so a site can take a larger size; the larger site can be over a call's budget and wait a July, and the two runs' queues then hold other lots                                                                                                                                             |
 
-On `2026-12-04-fd00b53d` <!-- pending: closing-36 -->:
+On `2026-12-04-fd00b53d`:
 
 | Class                               | Flags | Worst                                                                                                                         | Example                                                                                                                  |
 | ----------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -75,19 +75,19 @@ On `2026-12-04-fd00b53d` <!-- pending: closing-36 -->:
 | The order of the City's commitments | 99    | -421, `money:general-revenue+public-bank>federal-support:money-drop:funded-2035`                                              | `federal-support:below-comparison:2035-12`, -37: site n12 committed July 2032 against October 2031                       |
 | The State caps                      | 257   | -1,033, `money:housing-bond+general-revenue+public-bank+state-bond-next+regional-bond>federal-support:money-drop:funded-2060` | `money:>state-bond-next:money-drop:net-2045`, -93: site n1 takes lot 3780007A (195 homes), bought July 2028 against 2027 |
 
-The order's 99 <!-- pending: closing-36 --> hold Potrero's phase 4 at December 2030 under general revenue, the
-SB 423 clock and round 1. The audit reads 658 flags <!-- pending: closing-36 -->: 1 by a verdict, 657 by a stated
-limit, none held. 217 of them <!-- pending: closing-36 --> are `affordable` keys, read under the tiers' rule
+The order's 99 hold Potrero's phase 4 at December 2030 under general revenue, the
+SB 423 clock and round 1. The audit reads 658 flags: 1 by a verdict, 657 by a stated
+limit, none held. 217 of them are `affordable` keys, read under the tiers' rule
 (closing-34): the yearly call 100, the order 31, the State caps 86 (worst -771, -418 and -1,026).
 A follow-up package takes up the three classes (closing-30).
 
 ## Flags on the dataset
 
-On `2026-12-04-fd00b53d` <!-- pending: closing-36 -->: 658 flags, 651 `money-drop` and 7
+On `2026-12-04-fd00b53d`: 658 flags, 651 `money-drop` and 7
 `below-comparison`, no `no-effect`, `kept-fall` or `off-differs`. The 651 are the money-monotone
 report's drops on 92 edges of the 64 preset sets (`Not monotone: 651 drops on 92 edges`), at the
 readings `net`, `funded` and `affordable` of December 2035, 2040, 2045, 2055 and 2060. The 7
-`below-comparison` flags <!-- pending: closing-36 -->:
+`below-comparison` flags:
 
 | Flag                                        | Homes | Held by                  |
 | ------------------------------------------- | ----- | ------------------------ |
@@ -136,4 +136,4 @@ On `2026-12-04-fd00b53d`:
   - SB 9: near-zero uptake against 700k "feasible" (Terner, "SB 9 Turns One").
 - Each money subject's funded and net homes at November 2066: housing bond +410 funded, +317 net;
   general revenue +3,292, +3,199; regional bond +2,333, +2,240; federal support -86, -86; public bank
-  +85, +85; second state housing bond +87, +87. The longest run: <!-- pending: Task 12 timing -->.
+  +85, +85; second state housing bond +87, +87. The longest run: current law, 3.6 s.

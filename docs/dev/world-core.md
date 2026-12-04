@@ -306,7 +306,7 @@ of every world and is printed apart. The asserted median excludes it by design: 
 ordinary month. The bench also prints the one-frame median and, with a live city, `createWorld`
 plus `planDue` through month 480 for one world and one live month for 48 worlds (no bars).
 
-Beside `main`'s under the money system: <!-- pending: Task 12 timing -->.
+Beside `main`'s under the money system, 2026-12-04, 48 worlds median (bar 3 ms): 3.175 ms on this tree, 3.005 ms on `main` 50601298, 3.073 ms on `main` bfa1440b. All three miss the bar; the miss is `main`'s (ensemble-runner.md, Speed waiver).
 
 Measured 2026-11-13, quiet (measurement lock held), two runs each. The bench's 48 worlds are its own set; the simulation runs one world per side.
 

@@ -574,7 +574,7 @@ To judge:
 Filled in <s> s (cars on)
 ```
 
-<!-- pending: Task 12 timing -->
+On `2026-12-04-fd00b53d` the host case fills the window in 8.5 s, `main`'s 3.4 s (ensemble-runner.md, Speed on 2026-12-04-fd00b53d).
 
 The rounds' money policies are Housing bond (round 1), General revenue (round 2), the Regional housing bond
 and Federal support (round 3), and Public bank and the Second state housing bond (round 4); each

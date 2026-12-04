@@ -115,7 +115,7 @@ What money and tiers read, from the money system ([world-funding.md](world-fundi
 
 ## Timing
 
-Bench `synthCity`, quiet machine, lock held, 2026-11-13. Unfunded, 96 worlds: median 0.728 ms, p90 0.897 ms per month (bar 1 ms, read at the median). `chunk.perf.spec.ts` labels a run quiet only with `SFH_PERF_QUIET=1`: set it when holding the lock. `npm run test:perf`, not in signoff. Money worlds under rounds: <!-- pending: Task 12 timing -->.
+Bench `synthCity`, quiet machine, lock held, 2026-11-13. Unfunded, 96 worlds: median 0.728 ms, p90 0.897 ms per month (bar 1 ms, read at the median). `chunk.perf.spec.ts` labels a run quiet only with `SFH_PERF_QUIET=1`: set it when holding the lock. `npm run test:perf`, not in signoff. Money worlds under rounds: the funded world-month's bars and figures are in [world-funding.md](world-funding.md) (Cost).
 
 `viewOf` (`view.perf.spec.ts`, no bar): bench `synthCity`, 4 worlds with money, a full 480-month window in 480 one-month chunks, 1000 calls, quiet machine, lock held, 2026-11-14: median 0.208 ms, p90 0.324 ms per call.
 

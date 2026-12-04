@@ -192,11 +192,11 @@ npx vitest --run --project perf src/lib/sim/world/money/funded-month.perf.spec.t
 One heavy funded world-month on the 150k-lot bench city holding 400 recorded affordable rows, seeds 1
 to 8: the month of the first bond and credit round, in which every recorded row applies to a round,
 the City's site call is held at its cap of 255 sites, a sponsor's own project arrives and the City
-commits a gap. Bar: mean at most 250 µs per world-month. Untimed `guard:` cases prove the month holds
+commits a gap. Two bars: the heaviest month, no world's step over 50 ms; and the quiet months 10 to 20 after it (no site call, no affordable start, rows still seeking money), mean at most 250 µs per world-month. Untimed `guard:` cases prove the month holds
 what it claims on every seed; the timed cases run only on a quiet machine (`npm run test:perf`). p50,
 p90, max and each money hook's share are printed, unasserted.
 
-Measured beside `main`'s funded month: <!-- pending: Task 12 timing -->.
+Measured 2026-12-04 on this tree (quiet reruns, load 1.7 to 1.8, two runs): the heaviest month passes, max 46.1 and 46.5 ms against 50 (52.3 ms at load about 7). The quiet months do not: mean 670.6 and 669.5 µs (p50 731 to 735, max 947) against 250. The quiet-months bar is waived (ruling checks-3; Speed waiver in [ensemble-runner.md](ensemble-runner.md)); the earlier profile put about 70% in `commitGaps`, the latest did not confirm that share. `main`'s funded month is another test (`funding/funded-month.perf.spec.ts`: bench city, baseline money, no recorded rows): mean 227.1 µs against 250.
 
 ## Tests
 

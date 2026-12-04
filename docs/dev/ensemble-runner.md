@@ -169,12 +169,35 @@ machine, Apple M5 Pro, Node 24.2.0; `ensemble-measure.ts`, two runs each; this t
 | Peak heap + buffers, filled with copies (`--case ensemble`) | 446.5 MB     | 406.1 MB |
 | Heap + buffers at baseline (`--case ensemble`)              | 349.3 MB     | 348.5 MB |
 
-The fill is 3.6 times `main`'s, over the 1.5 times rule, which the owner waived for this package;
+The fill is 3.6 times `main`'s, over the 1.5 times rule, which the owner waived for this package (see Speed waiver below);
 the peak memory is 1.10 times `main`'s, under it.
 Profile (money-limited-engine's funding profile, rough figures; `ensemble-measure.ts`'s per-month
 step sums both worlds): about nine tenths of the step with money on is the whole city planned again
 when the frame changes, in the months a pool closes and at the yearly market steps (18 of 958
 world-months), and serving the line is about a twentieth. Speed is the next package's.
+
+### Speed on 2026-12-04-fd00b53d
+
+Three trees, host case, Apple M5 Pro, Node 24.2.0, each at load 1.95 to 2.40 (`ensemble-measure.ts`, one host and first pair per tree): this tree on `2026-12-04-fd00b53d`, `main` 50601298 on `2026-11-27-247eaa0b`, `main` bfa1440b on `2026-11-28-ecffeb9a`.
+
+| Measure           | This tree  | `main` 50601298 | `main` bfa1440b | This tree / 50601298 |
+| ----------------- | ---------- | --------------- | --------------- | -------------------- |
+| Whole-window fill | 8,479.8 ms | 3,390.7 ms      | 12,431.5 ms     | 2.50×                |
+| First filled      | 5,222.3 ms | 1,356.7 ms      | 5,196.6 ms      | 3.85×                |
+| Edit settled      | 5,313.3 ms | 2,365.1 ms      | 9,987.6 ms      | 2.25×                |
+| First cells       | 2,032.1 ms | 1,267.4 ms      | 1,987.3 ms      | 1.60×                |
+
+bfa1440b is as slow as this tree or slower, so the slowdown arrived on `main` between 50601298 and bfa1440b and predates this package. `npm run test:perf` (vitest stage) fails on all three trees, so its e2e stage does not run: this tree 7 tests, 50601298 4, bfa1440b 3.
+
+### Speed waiver
+
+The 1.5 times bar is waived for what remains after the sponsor speed round (ruling closing-36). Each item goes to a later speed package.
+
+- **The three bars over 1.5 times `main`'s** (closing-36): whole-window fill 2.50×, first filled 3.85×, edit settled 2.25×.
+- **Host perf, two failures** (conductor-11, under closing-36): host first cells 3,010 ms against 3,000; host whole-window fill 7,080 ms against 4,320.
+- **Funded month, quiet months** (checks-3): mean 670 µs against 250 µs; the heaviest month passes, about 46 ms against 50 ([world-funding.md](world-funding.md), Cost). The earlier profile put about 70% in `commitGaps`; the latest did not confirm that share.
+
+Three failures are `main`'s, not waived here: `world.bench` (3.175 ms against 3; 3.005 on 50601298, 3.073 on bfa1440b), compile step(20) (251.4 ms against 50; 221.0, 223.3) and the swap install cadence (433.3 ms against 50; 408.5, 396.4). They fail on `main` at 50601298 and at bfa1440b.
 
 ## Known limits
 

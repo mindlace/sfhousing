@@ -131,7 +131,7 @@ is the same site in two runs when it has the same number in the queue, whichever
 stands on and whichever July buys it. A flag is of this class when the two runs' queues hold the same
 size at every number bought by the horizon in either, and its drop is carried by sites bought in
 another July, standing on another lot of their size, or not yet bought. On `2026-12-04-fd00b53d`: 301
-flags <!-- pending: closing-36 -->, worst -777 homes
+flags, worst -777 homes
 (`money:public-bank+regional-bond>federal-support:money-drop:funded-2060`); the public bank alone
 moves site n61 (lot 0659066, 173 homes) from July 2041 to July 2042, -173 homes at December 2045;
 with the second State bond it buys site n50 in July 2039 on lot 3513207, complete in 2048, against
@@ -149,7 +149,7 @@ site's size, and the site draws again. The check is made once per call, for the 
 **The State caps, a stated limit** (tier 4, the owner's ruling closing-30). A State housing
 programme added to a run shuts out fewer buildings, so a site can take a larger size with it. The
 larger site can be over a call's budget and wait a July, and the two runs' queues then hold other
-lots. On `2026-12-04-fd00b53d`: 257 flags <!-- pending: closing-36 -->, worst -1,033 homes;
+lots. On `2026-12-04-fd00b53d`: 257 flags, worst -1,033 homes;
 without the second State bond site n1 cannot take lot 3780007A (195 homes; Sustainable Communities
 ask $38.5 million, cap $35 million), with it n1 takes that lot, is over July 2027's budget and is
 bought July 2028: -93 homes at December 2045. A follow-up package takes up this class (closing-30).
@@ -220,7 +220,7 @@ passed over 35 rows in 80 months.
 when the pot holds its whole gap, in order of the day it was ready, and a row the pot cannot cover
 does not stop those behind it. So added money that lets other rows be committed sooner can leave a
 large row, or one that became ready later, waiting for a later July. On `2026-12-04-fd00b53d`: 99
-flags <!-- pending: closing-36 -->, worst -421 homes, three of them Potrero's phase 4 at
+flags, worst -421 homes, three of them Potrero's phase 4 at
 December 2030 (general revenue -66, the SB 423 clock -42, round 1 -27); federal support alone
 commits site n12 (lot 4991707, 37 homes) in July 2032 against October 2031, -37 homes at December 2035. A follow-up package takes up this class (closing-30).
 
