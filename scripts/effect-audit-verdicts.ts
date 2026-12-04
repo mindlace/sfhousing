@@ -66,23 +66,26 @@ const GROUPS: readonly VerdictGroup[] = [
     dataset: '2026-12-04-fd00b53d',
     keys: ['no-discretionary:below-comparison:2030-12']
   },
-  // Ruling closing-30, the yearly call: 241 flags on 2026-12-04-fd00b53d, worst -777 homes
-  // (money:public-bank+regional-bond>federal-support:money-drop:funded-2060). The test (closing
-  // spec, sec-design-checks): the two runs' queues hold the same size at every site number bought
-  // by the horizon, and the sites bought in a later July with more money, or not yet bought, carry
-  // the drop. 60 of the keys also have a part in the order of commitments; each key is listed under
-  // the class carrying most of its drop.
+  // Rulings closing-30 and closing-33, the yearly call: 306 flags on 2026-12-04-fd00b53d, worst
+  // -777 homes (money:public-bank+regional-bond>federal-support:money-drop:funded-2060). A site is
+  // its number in the queue, on any lot of its size, bought in the same July or another; the drop is
+  // carried by such sites bought later or not yet, or on another lot of their size that completes
+  // later. Of the 72 flags closing-33 adds, 68 are here and 4 under the order, which carries most
+  // of their drop. 68 of the keys also have a part in the order of commitments; each key is listed
+  // under the class carrying most of its drop.
   {
     mechanism:
       "The City's site call, once a year, stops at the first site over its budget, a share of " +
-      'the July pot; money that leaves that pot lower by July stops it a site sooner, and that ' +
-      'site (its number in the queue, on whichever lot of its size is first then) is bought a ' +
-      'July later and completes after the December read.',
+      'the July pot; money that moves the pot moves which July a site (its number in the queue) ' +
+      'is bought in and so which lot of its size it stands on, and a site bought later, or on a ' +
+      'lot whose project takes longer, completes after the December read.',
     evidence:
       "the owner's ruling closing-30 (2026-12-04), the rule 'accept lumpy-year and line-order " +
-      "effects' extended to this class: 241 flags, worst -777 homes; e.g. the public bank alone " +
-      'at December 2045 (-173): site n61, lot 0659066, 173 homes, bought July 2042 against ' +
-      'July 2041, completes July 2047 against July 2045.',
+      "effects' extended to this class, and ruling closing-33, a site on any lot of its size: 306 " +
+      'flags, worst -777 homes; e.g. the public bank alone at December 2045 (-173): site n61, ' +
+      'lot 0659066, 173 homes, bought July 2042 against July 2041; with the second State bond, ' +
+      'the public bank buys site n50 in July 2039 on lot 3513207, which completes in 2048, ' +
+      'against lot 8954006 in July 2040, complete in 2044 (-151 at December 2045).',
     tier: 4,
     limit: true,
     ruled: '2026-12-04',
@@ -133,42 +136,67 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:general-revenue+public-bank+state-bond-next>federal-support:money-drop:affordable-2060',
       'money:general-revenue+public-bank+state-bond-next>federal-support:money-drop:funded-2040',
       'money:general-revenue+public-bank+state-bond-next>federal-support:money-drop:funded-2045',
+      'money:general-revenue+public-bank+state-bond-next>federal-support:money-drop:funded-2060',
       'money:general-revenue+public-bank+state-bond-next>federal-support:money-drop:net-2040',
       'money:general-revenue+public-bank+state-bond-next>federal-support:money-drop:net-2045',
       'money:general-revenue+public-bank+state-bond-next>federal-support:money-drop:net-2060',
+      'money:general-revenue+public-bank+state-bond-next>housing-bond:money-drop:affordable-2040',
+      'money:general-revenue+public-bank+state-bond-next>housing-bond:money-drop:funded-2040',
+      'money:general-revenue+public-bank+state-bond-next>housing-bond:money-drop:net-2040',
       'money:general-revenue+regional-bond>federal-support:money-drop:affordable-2035',
       'money:general-revenue+regional-bond>federal-support:money-drop:affordable-2040',
       'money:general-revenue+regional-bond>federal-support:money-drop:affordable-2055',
+      'money:general-revenue+regional-bond>federal-support:money-drop:affordable-2060',
       'money:general-revenue+regional-bond>federal-support:money-drop:funded-2035',
       'money:general-revenue+regional-bond>federal-support:money-drop:funded-2040',
       'money:general-revenue+regional-bond>federal-support:money-drop:funded-2055',
+      'money:general-revenue+regional-bond>federal-support:money-drop:funded-2060',
       'money:general-revenue+regional-bond>federal-support:money-drop:net-2035',
       'money:general-revenue+regional-bond>federal-support:money-drop:net-2040',
       'money:general-revenue+regional-bond>federal-support:money-drop:net-2055',
+      'money:general-revenue+regional-bond>federal-support:money-drop:net-2060',
       'money:general-revenue+regional-bond>public-bank:money-drop:affordable-2040',
       'money:general-revenue+regional-bond>public-bank:money-drop:funded-2040',
       'money:general-revenue+regional-bond>public-bank:money-drop:net-2040',
       'money:general-revenue+state-bond-next+regional-bond>federal-support:money-drop:affordable-2040',
+      'money:general-revenue+state-bond-next+regional-bond>federal-support:money-drop:affordable-2060',
       'money:general-revenue+state-bond-next+regional-bond>federal-support:money-drop:funded-2040',
+      'money:general-revenue+state-bond-next+regional-bond>federal-support:money-drop:funded-2060',
       'money:general-revenue+state-bond-next+regional-bond>federal-support:money-drop:net-2040',
+      'money:general-revenue+state-bond-next+regional-bond>federal-support:money-drop:net-2060',
+      'money:general-revenue+state-bond-next+regional-bond>public-bank:money-drop:affordable-2060',
+      'money:general-revenue+state-bond-next+regional-bond>public-bank:money-drop:funded-2060',
+      'money:general-revenue+state-bond-next+regional-bond>public-bank:money-drop:net-2060',
       'money:general-revenue+state-bond-next>federal-support:money-drop:affordable-2040',
       'money:general-revenue+state-bond-next>federal-support:money-drop:affordable-2045',
-      'money:general-revenue+state-bond-next>federal-support:money-drop:affordable-2055',
       'money:general-revenue+state-bond-next>federal-support:money-drop:funded-2040',
       'money:general-revenue+state-bond-next>federal-support:money-drop:funded-2045',
-      'money:general-revenue+state-bond-next>federal-support:money-drop:funded-2055',
       'money:general-revenue+state-bond-next>federal-support:money-drop:net-2040',
       'money:general-revenue+state-bond-next>federal-support:money-drop:net-2045',
-      'money:general-revenue+state-bond-next>federal-support:money-drop:net-2055',
+      'money:general-revenue+state-bond-next>housing-bond:money-drop:affordable-2040',
+      'money:general-revenue+state-bond-next>housing-bond:money-drop:funded-2040',
+      'money:general-revenue+state-bond-next>housing-bond:money-drop:net-2040',
       'money:general-revenue>federal-support:money-drop:affordable-2055',
       'money:general-revenue>federal-support:money-drop:affordable-2060',
       'money:general-revenue>federal-support:money-drop:funded-2055',
       'money:general-revenue>federal-support:money-drop:funded-2060',
       'money:general-revenue>federal-support:money-drop:net-2055',
       'money:general-revenue>federal-support:money-drop:net-2060',
+      'money:general-revenue>housing-bond:money-drop:affordable-2040',
+      'money:general-revenue>housing-bond:money-drop:funded-2040',
+      'money:general-revenue>housing-bond:money-drop:net-2040',
       'money:general-revenue>public-bank:money-drop:affordable-2045',
+      'money:general-revenue>public-bank:money-drop:affordable-2055',
+      'money:general-revenue>public-bank:money-drop:affordable-2060',
       'money:general-revenue>public-bank:money-drop:funded-2045',
+      'money:general-revenue>public-bank:money-drop:funded-2055',
+      'money:general-revenue>public-bank:money-drop:funded-2060',
       'money:general-revenue>public-bank:money-drop:net-2045',
+      'money:general-revenue>public-bank:money-drop:net-2055',
+      'money:general-revenue>public-bank:money-drop:net-2060',
+      'money:housing-bond+federal-support>public-bank:money-drop:affordable-2060',
+      'money:housing-bond+federal-support>public-bank:money-drop:funded-2060',
+      'money:housing-bond+federal-support>public-bank:money-drop:net-2060',
       'money:housing-bond+general-revenue+federal-support>public-bank:money-drop:affordable-2055',
       'money:housing-bond+general-revenue+federal-support>public-bank:money-drop:affordable-2060',
       'money:housing-bond+general-revenue+federal-support>public-bank:money-drop:funded-2055',
@@ -182,8 +210,11 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:housing-bond+general-revenue+public-bank+state-bond-next>federal-support:money-drop:net-2045',
       'money:housing-bond+general-revenue+public-bank+state-bond-next>federal-support:money-drop:net-2060',
       'money:housing-bond+general-revenue+public-bank>federal-support:money-drop:affordable-2035',
+      'money:housing-bond+general-revenue+public-bank>federal-support:money-drop:affordable-2060',
       'money:housing-bond+general-revenue+public-bank>federal-support:money-drop:funded-2035',
+      'money:housing-bond+general-revenue+public-bank>federal-support:money-drop:funded-2060',
       'money:housing-bond+general-revenue+public-bank>federal-support:money-drop:net-2035',
+      'money:housing-bond+general-revenue+public-bank>federal-support:money-drop:net-2060',
       'money:housing-bond+general-revenue+state-bond-next+federal-support>public-bank:money-drop:affordable-2060',
       'money:housing-bond+general-revenue+state-bond-next+federal-support>public-bank:money-drop:funded-2060',
       'money:housing-bond+general-revenue+state-bond-next+federal-support>public-bank:money-drop:net-2060',
@@ -201,12 +232,18 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:housing-bond+general-revenue>federal-support:money-drop:net-2060',
       'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:affordable-2035',
       'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:affordable-2040',
+      'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:affordable-2045',
+      'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:affordable-2055',
       'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:affordable-2060',
       'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:funded-2035',
       'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:funded-2040',
+      'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:funded-2045',
+      'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:funded-2055',
       'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:funded-2060',
       'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:net-2035',
       'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:net-2040',
+      'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:net-2045',
+      'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:net-2055',
       'money:housing-bond+public-bank+regional-bond>federal-support:money-drop:net-2060',
       'money:housing-bond+public-bank+state-bond-next+regional-bond>federal-support:money-drop:affordable-2040',
       'money:housing-bond+public-bank+state-bond-next+regional-bond>federal-support:money-drop:funded-2040',
@@ -224,20 +261,32 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:housing-bond+public-bank+state-bond-next>federal-support:money-drop:net-2055',
       'money:housing-bond+public-bank+state-bond-next>federal-support:money-drop:net-2060',
       'money:housing-bond+public-bank>federal-support:money-drop:affordable-2045',
+      'money:housing-bond+public-bank>federal-support:money-drop:affordable-2060',
       'money:housing-bond+public-bank>federal-support:money-drop:funded-2045',
+      'money:housing-bond+public-bank>federal-support:money-drop:funded-2060',
       'money:housing-bond+public-bank>federal-support:money-drop:net-2045',
+      'money:housing-bond+public-bank>federal-support:money-drop:net-2060',
       'money:housing-bond+regional-bond>federal-support:money-drop:affordable-2035',
       'money:housing-bond+regional-bond>federal-support:money-drop:funded-2035',
       'money:housing-bond+regional-bond>federal-support:money-drop:net-2035',
       'money:housing-bond+regional-bond>public-bank:money-drop:affordable-2040',
       'money:housing-bond+regional-bond>public-bank:money-drop:funded-2040',
       'money:housing-bond+regional-bond>public-bank:money-drop:net-2040',
+      'money:housing-bond+state-bond-next+federal-support+regional-bond>public-bank:money-drop:affordable-2055',
+      'money:housing-bond+state-bond-next+federal-support+regional-bond>public-bank:money-drop:funded-2055',
+      'money:housing-bond+state-bond-next+federal-support+regional-bond>public-bank:money-drop:net-2055',
       'money:housing-bond+state-bond-next+regional-bond>federal-support:money-drop:affordable-2040',
       'money:housing-bond+state-bond-next+regional-bond>federal-support:money-drop:affordable-2060',
       'money:housing-bond+state-bond-next+regional-bond>federal-support:money-drop:funded-2040',
       'money:housing-bond+state-bond-next+regional-bond>federal-support:money-drop:funded-2060',
       'money:housing-bond+state-bond-next+regional-bond>federal-support:money-drop:net-2040',
       'money:housing-bond+state-bond-next+regional-bond>federal-support:money-drop:net-2060',
+      'money:housing-bond+state-bond-next+regional-bond>public-bank:money-drop:affordable-2055',
+      'money:housing-bond+state-bond-next+regional-bond>public-bank:money-drop:affordable-2060',
+      'money:housing-bond+state-bond-next+regional-bond>public-bank:money-drop:funded-2055',
+      'money:housing-bond+state-bond-next+regional-bond>public-bank:money-drop:funded-2060',
+      'money:housing-bond+state-bond-next+regional-bond>public-bank:money-drop:net-2055',
+      'money:housing-bond+state-bond-next+regional-bond>public-bank:money-drop:net-2060',
       'money:housing-bond+state-bond-next>federal-support:money-drop:affordable-2045',
       'money:housing-bond+state-bond-next>federal-support:money-drop:affordable-2060',
       'money:housing-bond+state-bond-next>federal-support:money-drop:funded-2045',
@@ -253,9 +302,15 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:housing-bond>federal-support:money-drop:net-2045',
       'money:housing-bond>federal-support:money-drop:net-2055',
       'money:housing-bond>federal-support:money-drop:net-2060',
+      'money:housing-bond>general-revenue:money-drop:affordable-2040',
+      'money:housing-bond>general-revenue:money-drop:funded-2040',
+      'money:housing-bond>general-revenue:money-drop:net-2040',
       'money:public-bank+federal-support>general-revenue:money-drop:affordable-2035',
       'money:public-bank+federal-support>general-revenue:money-drop:funded-2035',
       'money:public-bank+federal-support>general-revenue:money-drop:net-2035',
+      'money:public-bank+federal-support>housing-bond:money-drop:affordable-2060',
+      'money:public-bank+federal-support>housing-bond:money-drop:funded-2060',
+      'money:public-bank+federal-support>housing-bond:money-drop:net-2060',
       'money:public-bank+regional-bond>federal-support:money-drop:affordable-2040',
       'money:public-bank+regional-bond>federal-support:money-drop:affordable-2045',
       'money:public-bank+regional-bond>federal-support:money-drop:affordable-2055',
@@ -286,6 +341,9 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:public-bank+state-bond-next+regional-bond>federal-support:money-drop:net-2045',
       'money:public-bank+state-bond-next+regional-bond>federal-support:money-drop:net-2055',
       'money:public-bank+state-bond-next+regional-bond>federal-support:money-drop:net-2060',
+      'money:public-bank+state-bond-next+regional-bond>housing-bond:money-drop:affordable-2055',
+      'money:public-bank+state-bond-next+regional-bond>housing-bond:money-drop:funded-2055',
+      'money:public-bank+state-bond-next+regional-bond>housing-bond:money-drop:net-2055',
       'money:public-bank+state-bond-next>federal-support:money-drop:affordable-2040',
       'money:public-bank+state-bond-next>federal-support:money-drop:funded-2040',
       'money:public-bank+state-bond-next>federal-support:money-drop:net-2040',
@@ -297,15 +355,22 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:regional-bond>federal-support:money-drop:funded-2060',
       'money:regional-bond>federal-support:money-drop:net-2040',
       'money:regional-bond>federal-support:money-drop:net-2060',
+      'money:state-bond-next+federal-support>housing-bond:money-drop:affordable-2045',
       'money:state-bond-next+federal-support>housing-bond:money-drop:affordable-2055',
       'money:state-bond-next+federal-support>housing-bond:money-drop:affordable-2060',
+      'money:state-bond-next+federal-support>housing-bond:money-drop:funded-2045',
       'money:state-bond-next+federal-support>housing-bond:money-drop:funded-2055',
       'money:state-bond-next+federal-support>housing-bond:money-drop:funded-2060',
+      'money:state-bond-next+federal-support>housing-bond:money-drop:net-2045',
       'money:state-bond-next+federal-support>housing-bond:money-drop:net-2055',
       'money:state-bond-next+federal-support>housing-bond:money-drop:net-2060',
+      'money:state-bond-next+federal-support>public-bank:money-drop:affordable-2045',
       'money:state-bond-next+federal-support>public-bank:money-drop:affordable-2055',
       'money:state-bond-next+federal-support>public-bank:money-drop:affordable-2060',
+      'money:state-bond-next+federal-support>public-bank:money-drop:funded-2045',
       'money:state-bond-next+federal-support>public-bank:money-drop:funded-2055',
+      'money:state-bond-next+federal-support>public-bank:money-drop:funded-2060',
+      'money:state-bond-next+federal-support>public-bank:money-drop:net-2045',
       'money:state-bond-next+federal-support>public-bank:money-drop:net-2055',
       'money:state-bond-next+federal-support>public-bank:money-drop:net-2060',
       'money:state-bond-next+regional-bond>federal-support:money-drop:affordable-2040',
@@ -323,17 +388,20 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:state-bond-next+regional-bond>public-bank:money-drop:affordable-2060',
       'money:state-bond-next+regional-bond>public-bank:money-drop:funded-2060',
       'money:state-bond-next+regional-bond>public-bank:money-drop:net-2060',
+      'money:state-bond-next>public-bank:money-drop:affordable-2045',
       'money:state-bond-next>public-bank:money-drop:affordable-2055',
       'money:state-bond-next>public-bank:money-drop:affordable-2060',
+      'money:state-bond-next>public-bank:money-drop:funded-2045',
       'money:state-bond-next>public-bank:money-drop:funded-2055',
       'money:state-bond-next>public-bank:money-drop:funded-2060',
+      'money:state-bond-next>public-bank:money-drop:net-2045',
       'money:state-bond-next>public-bank:money-drop:net-2055',
       'money:state-bond-next>public-bank:money-drop:net-2060'
     ]
   },
-  // Ruling closing-30, the order of the City's commitments: 88 flags on 2026-12-04-fd00b53d, worst
+  // Ruling closing-30, the order of the City's commitments: 95 flags on 2026-12-04-fd00b53d, worst
   // -421 homes (money:general-revenue+public-bank>federal-support:money-drop:funded-2035). Its
-  // parts: a City-backed row committed later with more money. 27 keys also have a part in the
+  // parts: a City-backed row committed later with more money. 29 keys also have a part in the
   // yearly call. With the three flags at 2030-12 where Potrero's phase 4 (CASE:2010.0515PRX:phase:3)
   // waits: general revenue's money commits PRJ:2025-005115PRJ first; under the SB 423 clock and
   // round 1, AFF:2020-015 is ready first.
@@ -344,7 +412,7 @@ const GROUPS: readonly VerdictGroup[] = [
       'first leaves a row waiting for a later July.',
     evidence:
       "the owner's ruling closing-30 (2026-12-04), the rule 'accept lumpy-year and line-order " +
-      "effects' extended to this class: 88 flags, worst -421 homes; e.g. federal support alone at " +
+      "effects' extended to this class: 95 flags, worst -421 homes; e.g. federal support alone at " +
       'December 2035 (-37): site n12, lot 4991707, 37 homes, committed July 2032 against October ' +
       '2031, completes January 2036 against May 2035.',
     tier: 4,
@@ -372,6 +440,7 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:federal-support>public-bank:money-drop:funded-2055',
       'money:federal-support>public-bank:money-drop:net-2040',
       'money:general-revenue+public-bank+state-bond-next>federal-support:money-drop:affordable-2055',
+      'money:general-revenue+public-bank+state-bond-next>federal-support:money-drop:funded-2055',
       'money:general-revenue+public-bank+state-bond-next>federal-support:money-drop:net-2055',
       'money:general-revenue+public-bank+state-bond-next>housing-bond:money-drop:affordable-2055',
       'money:general-revenue+public-bank+state-bond-next>housing-bond:money-drop:funded-2055',
@@ -385,6 +454,9 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:general-revenue+state-bond-next+regional-bond>public-bank:money-drop:affordable-2055',
       'money:general-revenue+state-bond-next+regional-bond>public-bank:money-drop:funded-2055',
       'money:general-revenue+state-bond-next+regional-bond>public-bank:money-drop:net-2055',
+      'money:general-revenue+state-bond-next>federal-support:money-drop:affordable-2055',
+      'money:general-revenue+state-bond-next>federal-support:money-drop:funded-2055',
+      'money:general-revenue+state-bond-next>federal-support:money-drop:net-2055',
       'money:general-revenue>federal-support:money-drop:affordable-2035',
       'money:general-revenue>federal-support:money-drop:funded-2035',
       'money:general-revenue>federal-support:money-drop:net-2035',
@@ -409,8 +481,11 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:housing-bond+state-bond-next>federal-support:money-drop:funded-2055',
       'money:housing-bond+state-bond-next>federal-support:money-drop:net-2055',
       'money:housing-bond>public-bank:money-drop:affordable-2055',
+      'money:housing-bond>public-bank:money-drop:affordable-2060',
       'money:housing-bond>public-bank:money-drop:funded-2055',
+      'money:housing-bond>public-bank:money-drop:funded-2060',
       'money:housing-bond>public-bank:money-drop:net-2055',
+      'money:housing-bond>public-bank:money-drop:net-2060',
       'money:housing-bond>state-bond-next:money-drop:funded-2035',
       'money:housing-bond>state-bond-next:money-drop:net-2035',
       'money:public-bank+state-bond-next>federal-support:money-drop:affordable-2055',

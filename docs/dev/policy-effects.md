@@ -54,22 +54,21 @@ the owner's ruling as its citation, tier 4, the day, the dataset and the exact k
 ## Stated limits
 
 The owner's ruling closing-30 (2026-12-04) extends the rule "accept lumpy-year and line-order
-effects" to three classes. Each is tier 4 and a group in the verdicts file. A flag is classed by the
+effects" to three classes; ruling closing-33 widens the yearly call to a site on any lot of its
+size. Each is tier 4 and a group in the verdicts file. A flag is classed by the
 rows that carry its drop, a City site by its number in the queue on whichever lot of its size; a flag
 with parts in more than one class is covered when each part is in one, and listed under the class
 carrying most. On `2026-12-04-fd00b53d` (flags, worst, an example):
 
-| Class                                                    | Mechanism                                                                                                                                             | Flags | Worst                                                                                                                         | Example                                                                                                                  |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| The yearly call ([finance-engine.md](finance-engine.md)) | Money leaves the July pot lower; the call stops a site sooner and that site is bought a July later. The two queues hold the same size at every number | 241   | -777, `money:public-bank+regional-bond>federal-support:money-drop:funded-2060`                                                | `money:>public-bank:money-drop:net-2045`, -173: site n61 (173 homes) bought July 2042 against July 2041                  |
-| The order of the City's commitments                      | Earliest ready first, passing over a row the pot cannot cover; a change that lets other rows commit first leaves a row waiting a July                 | 88    | -421, `money:general-revenue+public-bank>federal-support:money-drop:funded-2035`                                              | `federal-support:below-comparison:2035-12`, -37: site n12 committed July 2032 against October 2031                       |
-| The State caps                                           | Money that brings a building's State ask under the cap lets a site take a larger lot, over that July's budget; the queues then hold other lots        | 261   | -1,033, `money:housing-bond+general-revenue+public-bank+state-bond-next+regional-bond>federal-support:money-drop:funded-2060` | `money:>state-bond-next:money-drop:net-2045`, -93: site n1 takes lot 3780007A (195 homes), bought July 2028 against 2027 |
+| Class                                                    | Mechanism                                                                                                                                                                                    | Flags | Worst                                                                                                                         | Example                                                                                                                  |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| The yearly call ([finance-engine.md](finance-engine.md)) | Money moves the July pot, so a site (its number in the queue) is bought in another July and on any lot of its size; bought later, or on a lot whose project takes longer, it completes later | 306   | -777, `money:public-bank+regional-bond>federal-support:money-drop:funded-2060`                                                | `money:>public-bank:money-drop:net-2045`, -173: site n61 (173 homes) bought July 2042 against July 2041                  |
+| The order of the City's commitments                      | Earliest ready first, passing over a row the pot cannot cover; a change that lets other rows commit first leaves a row waiting a July                                                        | 95    | -421, `money:general-revenue+public-bank>federal-support:money-drop:funded-2035`                                              | `federal-support:below-comparison:2035-12`, -37: site n12 committed July 2032 against October 2031                       |
+| The State caps                                           | Money that brings a building's State ask under the cap lets a site take a larger lot, over that July's budget; the queues then hold other lots                                               | 261   | -1,033, `money:housing-bond+general-revenue+public-bank+state-bond-next+regional-bond>federal-support:money-drop:funded-2060` | `money:>state-bond-next:money-drop:net-2045`, -93: site n1 takes lot 3780007A (195 homes), bought July 2028 against 2027 |
 
-The order's 88 hold Potrero's phase 4 at December 2030 under general revenue, the SB 423 clock and
-round 1. On `2026-12-04-fd00b53d` the audit reads 663 flags: 1 by a verdict, 590 by a stated limit,
-72 held. The 72 are carried by a City site of the same number on another lot of its size, bought in
-the same or an earlier July, that completes later; they are with the owner. A follow-up package
-takes up the three classes (closing-30).
+The order's 95 hold Potrero's phase 4 at December 2030 under general revenue, the SB 423 clock and
+round 1. On `2026-12-04-fd00b53d` the audit reads 663 flags: 1 by a verdict, 662 by a stated limit,
+none held. A follow-up package takes up the three classes (closing-30).
 
 ## Flags on the draft build
 

@@ -116,14 +116,16 @@ not be fitted from: 5 in the fit, under the 30 a fit needs; of the 22 call recor
 out as complete, 3 as not hostable and 3 as outside the call's sizes <!-- refresh: 178b51f5 -->.
 A follow-up package takes up the City's site heights and draw (closing-27, closing-28).
 
-**The yearly call, a stated limit** (tier 4, the owner's ruling closing-30). A call stops at the first
-site over its budget, a share of the July pot. Money that leaves that pot lower by July, committed to
-gaps before it, stops the call a site sooner; that site (its number in the queue, on whichever lot of
-its size is first then) is bought a July later and can complete after a December the effect audit
-reads. On `2026-12-04-fd00b53d`: 241 flags, worst -777 homes
+**The yearly call, a stated limit** (tier 4, the owner's rulings closing-30 and closing-33). A call
+stops at the first site over its budget, a share of the July pot. Money that moves the pot moves the
+July a site (its number in the queue) is bought in, and so the lot of its size it stands on; a site
+bought later, or on a lot whose project takes longer, can complete after a December the effect audit
+reads. On `2026-12-04-fd00b53d`: 306 flags, worst -777 homes
 (`money:public-bank+regional-bond>federal-support:money-drop:funded-2060`); the public bank alone
-moves site n61 (lot 0659066, 173 homes) from July 2041 to July 2042, -173 homes at December 2045. A
-follow-up package takes up this class (closing-30).
+moves site n61 (lot 0659066, 173 homes) from July 2041 to July 2042, -173 homes at December 2045;
+with the second State bond it buys site n50 in July 2039 on lot 3513207, complete in 2048, against
+lot 8954006 in July 2040, complete in 2044, -151 homes at December 2045. A follow-up package takes
+up this class (closing-30).
 
 <!-- verify after merge: closing-19 -->
 
@@ -208,7 +210,7 @@ passed over 106 rows in 57 months <!-- refresh: 178b51f5 -->.
 
 **The order's effect, a stated limit** (tier 4, the owner's ruling closing-30). A change that lets
 other rows commit first, added money or an earlier ready day, leaves a row waiting for a later July.
-On `2026-12-04-fd00b53d`: 88 flags, worst -421 homes, three of them Potrero's phase 4 at December
+On `2026-12-04-fd00b53d`: 95 flags, worst -421 homes, three of them Potrero's phase 4 at December
 2030 (general revenue -66, the SB 423 clock -42, round 1 -27); federal support alone commits site n12
 (lot 4991707, 37 homes) in July 2032 against October 2031, -37 homes at December 2035. A follow-up
 package takes up this class (closing-30).
