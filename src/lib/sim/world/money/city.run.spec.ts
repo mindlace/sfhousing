@@ -25,6 +25,7 @@ import {
   type World
 } from '../types';
 import { withMoney } from '../world';
+import { lotRow } from '../columns';
 import {
   CALL,
   JULY,
@@ -71,8 +72,8 @@ function doubledCityInflows(fin: FinanceFrame): FinanceFrame['pools'] {
 /** The sizes a call draws on the mini city in the call.homes run: test values, tier 4. */
 const SIZES = [5, 11, 78];
 const AMPLE = cityFinance(100_000_000);
-const LOW = cityFinance(1_000_000);
-const HIGH = cityFinance(2_000_000, { pools: doubledCityInflows(roundFinance()) });
+const LOW = cityFinance(2_000_000);
+const HIGH = cityFinance(4_000_000, { pools: doubledCityInflows(roundFinance()) });
 
 const runner = () => withMoney(cityMoney());
 
@@ -215,7 +216,7 @@ describe('the City over whole runs', () => {
     // At the low pot each call buys what the money holds; with no call.homes and no cap every
     // call takes its admitted lots greatest key first, and the keys hold over the run.
     let both = 0;
-    for (const seed of [1, 2, 3, 4, 5]) {
+    for (let seed = 1; seed <= 10; seed++) {
       const sites = citySites(...run(seed, LOW, CALL + 12));
       const first = sites.filter((s) => s.month === CALL).map((s) => s.lot);
       const next = sites.filter((s) => s.month === CALL + 12).map((s) => s.lot);
@@ -294,6 +295,55 @@ describe('the City over whole runs', () => {
     expect(passedByProp1).toBeGreaterThan(0);
   });
 
+  it('over a whole run no row a call started stands on a lot that held a home at its start, and none takes a home off net homes at construction', () => {
+    const through = CALL + 72;
+    // Each month, just before the City's month: each lot's existing homes in the month's view,
+    // whether its lot row is marked demolished; and in the first call's month, the free lots
+    // holding a home whose affordable building is of the call's sizes (the call would admit them
+    // but for their homes).
+    const at = new Map<number, { homes: number[]; demolished: boolean[] }>();
+    let heldOut = 0;
+    const base = cityMoney();
+    const money: MoneySystem = {
+      ...base,
+      month(ctx) {
+        const l = ctx.world.lots;
+        const existing = ctx.frame.view.parcels.existingUnits;
+        const homes: number[] = [];
+        const demolished: boolean[] = [];
+        for (let lot = 0; lot < ctx.statics.parcelId.length; lot++) {
+          const row = lotRow(l, lot);
+          homes.push(existing[lot]);
+          demolished.push(row >= 0 && l.demolished[row] === 1);
+          if (ctx.month !== CALL || homes[lot] === 0 || demolished[lot]) continue;
+          const b = affordableBuilding(ctx, lot);
+          if (b && b.units >= WIDE.call.minHomes && b.units <= WIDE.call.maxHomes) heldOut++;
+        }
+        at.set(ctx.month, { homes, demolished });
+        base.month!(ctx);
+      }
+    };
+    const [world, rec] = run(1, AMPLE, through, { money });
+
+    const p = world.projects;
+    const rows = rec.events.filter(
+      (e) =>
+        e.kind === 'start' && p.origin[e.row] === ORIGIN_SIM && p.backing[e.row] === BACKING_CITY
+    );
+    expect(rows.length).toBeGreaterThan(0); // guard: the run's calls start rows
+    expect(heldOut).toBeGreaterThan(0); // guard: a free lot with homes the sizes would admit
+    for (const e of rows) {
+      const lot = p.src[e.row];
+      const seen = at.get(e.month)!;
+      expect(seen.homes[lot] === 0 || seen.demolished[lot], `lot ${lot} in month ${e.month}`).toBe(
+        true
+      );
+      // The homes a row takes off net homes when it enters construction (score/series.ts: its
+      // 'enter' of construction counts -existing), whenever it gets there.
+      expect(p.existing[e.row], `row ${e.row}`).toBe(0);
+    }
+  });
+
   it("with call.homes every site a call bought is its lot's own building in the call's month", () => {
     const sizedInput = affordableInput({
       model: cityModel({ call: { ...WIDE.call, homes: SIZES } })
@@ -315,7 +365,7 @@ describe('the City over whole runs', () => {
     const { createWorld, step, planDue } = withMoney(money);
     const rec = new Recorder();
     const timeline = cityTimeline(sizedInput, LOW);
-    const world = runWorld(staticsOf(sizedInput), timeline, 1, CALL + 24, rec, {
+    const world = runWorld(staticsOf(sizedInput), timeline, 2, CALL + 24, rec, {
       create: createWorld,
       step,
       plan: planDue
