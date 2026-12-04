@@ -1372,6 +1372,7 @@ export interface FundingRecord {
         <li>The City's list is as old as its last change. A project that began construction between that day and the dataset date loads as not yet begun, and one the list gives as in construction with no start day begins its construction on the dataset date. Tier 4.</li>
         <li>A parcel of a recorded multi-phase site with no phase on record, and public land with no listed project, are not in the forecast.</li>
         <li>A multi-phase site's affordable blocks that share a lot with its market blocks load as market homes and need no public money: the later phases of Potrero and Sunnydale. With the homes, by site.</li>
+        <li>A pair of Planning records that may be one project filed again, and that no current review covers, is treated as unrelated: both records stand as the records give them (<code>docs/dev/bonus.md</code>, "Re-filed projects"). No review is owed before an upload. A review changes the dataset, so such pairs are labelled in the next build that changes it for another reason, and before this upload if the dataset is built again for any cause.</li>
       </ul>
       <p>The count each limit carries is the count of what it touched in the live run of current law, or of the record it rests on. A limit that touches nothing countable says "no count" and why; no number is made up to fill the place.</p>
       <ul>
@@ -1392,6 +1393,7 @@ export interface FundingRecord {
         <li>Records with no lot: the records and their homes, from the build's report.</li>
         <li>The City's list's age: the list's date beside the dataset date, the days left out as after it, and the records in construction with no start day, with their homes, from the build's report.</li>
         <li>Parcels and public land the record does not name: no count. They are what no record lists.</li>
+        <li>Pairs with no current review: the build's <code>refiles.unreviewed</code>, each pair named, with the homes in flight a review could take off.</li>
       </ul>
     </section>
   </section>
