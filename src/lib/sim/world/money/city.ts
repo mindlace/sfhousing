@@ -6,7 +6,7 @@ import { exp, log } from '$lib/timelapse/math';
 import { binIndex } from '$lib/timelapse/model';
 import type { Day } from '$lib/timelapse/time';
 import { STAGE_ORDER, type AffordableModel, type Dollars } from '$lib/timelapse/types';
-import { affordableBuilding, affordableUpTo, type AffordableBuilding } from '../affordable';
+import { affordableBuilding, type AffordableBuilding } from '../affordable';
 import { dayOf } from '../dates';
 import type { FinanceFrame } from '../policy/frame';
 import { capOn } from '../policy/round-days';
@@ -265,7 +265,7 @@ const CALL_DAY = 1;
 
 /**
  * The most draws one call makes. Tier 4, the model's own (city-money spec, "The site call"): the
- * k-th draw takes its homes from the City's stream at index k, and `drawOn`'s index holds 0 to
+ * k-th draw takes its size from the City's stream at index k, and `drawOn`'s index holds 0 to
  * 255. What a call cannot buy a later year's call buys, the pipeline being still below target.
  */
 const MAX_DRAWS_PER_CALL = 255;
@@ -403,6 +403,21 @@ function overEveryCap(
 }
 
 /**
+ * The size of `sizes` (ascending) a lot whose own affordable building has `units` homes is of: the
+ * value nearest `units`, the smaller of two equally near.
+ *
+ * Tier 4, the model's own join of a recorded size to a lot (city-money spec, E4 "The site call"
+ * and its rules: "Each admitted lot's size is found once per call").
+ */
+function sizeOf(sizes: readonly number[], units: number): number {
+  let best = sizes[0];
+  for (const size of sizes) {
+    if (Math.abs(size - units) < Math.abs(best - units)) best = size;
+  }
+  return best;
+}
+
+/**
  * The admitted lots in the call's order: greatest key first, the lower lot first on a tie. A lot's
  * key is `P.SITE` at index 0 on its own stream at attempt 0 (`lotEntity`, k 0), raised to the power
  * of one over its weight: fixed by the seed and the lot alone, whatever its count of attempts, so
@@ -435,14 +450,16 @@ function keyOrder(ctx: StepCtx, lots: number[], weights: number[]): number[] {
  * `call.minHomes` to `call.maxHomes` homes and its weight (`siteWeight`, 1 with no `siteDraw`) is
  * a finite number above 0. The admitted lots are ordered once by their keys (`keyOrder`).
  *
- * With `call.homes`, the k-th draw takes its homes from it, evenly, by `P.SITE` at index k on the
- * City's stream (`streamOf(seedHash(seed), CITY_ENTITY, year)`), and its lot is the first in the
- * order not yet taken that can hold them: its `affordableBuilding` has at least those homes, and
- * `affordableUpTo` for them gives at least `call.minHomes`, the site's building. With no
- * `call.homes` the call reads nothing from the City's stream and a draw takes the first lot not
- * yet taken, with its own building. Either way a lot whose building is over every one of the State caps
- * (`stateCaps`, `overEveryCap`) is passed over. Homes no lot can hold buy nothing and the call draws
- * again; with no `call.homes` no lot left ends the call.
+ * With `call.homes`, each admitted lot's size is found once per call (`sizeOf`): the value of
+ * `call.homes` nearest the homes of its `affordableBuilding`, the smaller of two equally near. The
+ * k-th draw takes its size from `call.homes`, evenly, by `P.SITE` at index k on the City's stream
+ * (`streamOf(seedHash(seed), CITY_ENTITY, year)`), and its lot is the first in the order not yet
+ * taken that is of that size. With no `call.homes` the call reads nothing from the City's stream
+ * and a draw takes the first lot not yet taken. Either way the site's building is its lot's own
+ * `affordableBuilding`, its homes and stories as they are (above the lot's limit where the lot's
+ * bonus takes it), and a lot whose building is over every one of the State caps (`stateCaps`,
+ * `overEveryCap`, checked only for the lots a draw reaches) is passed over. A size no lot left is
+ * of buys nothing and the call draws again; with no `call.homes` no lot left ends the call.
  *
  * A site drawn costs its acquisition and its predevelopment loan (`projectDollars` of each per
  * home). The call keeps the loans due this month: at its start those of `loanRows`, then each
@@ -453,7 +470,8 @@ function keyOrder(ctx: StepCtx, lots: number[], weights: number[]): number[] {
  *
  * Tiers: the pipeline rule tier 1 (sites report pp. 41-42, design M5); the admission by size tier
  * 0 (the calls' printed terms); the predevelopment paid when a site is bought tier 0 (M5); the
- * sizes drawn from `call.homes` the record's (C1, with its provenance), the drawing of them tier 4;
+ * sizes drawn from `call.homes` the record's (C1, with its provenance), the drawing of them and
+ * their join to a lot (`sizeOf`) tier 4;
  * the order of keys, the weight's form and the caps rule tier 4, the model's own (city-money spec,
  * "The site call"), the fitted terms' provenance C1's and the caps' the round model's; the cap of
  * 255 draws tier 4 (`MAX_DRAWS_PER_CALL`).
@@ -501,6 +519,7 @@ export function holdSiteCall(ctx: StepCtx): void {
   }
 
   const sizes = model.call.homes && model.call.homes.length > 0 ? model.call.homes : null;
+  const sizeOfLot = sizes ? buildings.map((b) => sizeOf(sizes, b.units)) : null;
   const stream = streamOf(seedHash(ctx.seed), CITY_ENTITY, yearOf(july));
   const taken = new Uint8Array(lots.length);
   let left = lots.length;
@@ -510,32 +529,27 @@ export function holdSiteCall(ctx: StepCtx): void {
   let homes = 0;
   for (let k = 0; k < MAX_DRAWS_PER_CALL && homes < need && left > 0; k++) {
     let pick = -1;
-    let building: AffordableBuilding | null = null;
-    if (sizes) {
+    if (sizes && sizeOfLot) {
       const want = sizes[Math.floor(drawOn(stream, P.SITE, k) * sizes.length)];
       for (const i of order) {
-        if (taken[i] === 1 || buildings[i].units < want) continue;
-        const fit = affordableUpTo(ctx, lots[i], want);
-        if (fit === null || fit.units < minHomes) continue;
-        if (overEveryCap(ctx, fin, caps, lots[i], fit)) continue;
+        if (taken[i] === 1 || sizeOfLot[i] !== want) continue;
+        if (overEveryCap(ctx, fin, caps, lots[i], buildings[i])) continue;
         pick = i;
-        building = fit;
         break;
       }
-      // Homes no lot can hold buy nothing; the call draws again.
+      // A size no lot left is of buys nothing; the call draws again.
       if (pick < 0) continue;
     } else {
       for (; cursor < order.length; cursor++) {
         const i = order[cursor];
         if (taken[i] === 1 || overEveryCap(ctx, fin, caps, lots[i], buildings[i])) continue;
         pick = i;
-        building = buildings[i];
         break;
       }
       if (pick < 0) return;
     }
     const lot = lots[pick];
-    const site = building!;
+    const site = buildings[pick];
     const acquire = projectDollars(model.acquisitionPerHome.dollars, site.units);
     const loan = projectDollars(model.predevelopmentPerHome.dollars, site.units);
     if (cityPot(ctx) - due < acquire + loan) return;
