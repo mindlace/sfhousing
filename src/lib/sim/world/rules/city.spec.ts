@@ -4,7 +4,7 @@ import type { Day } from '$lib/timelapse/time';
 import type { Inflow, Pool, PoolKind, Programme } from '$lib/timelapse/types';
 import type { FinanceFrame } from '../policy/frame';
 import { dayOf } from '../dates';
-import { callHomes, fundedPerYear, pooledGapPerHome } from './city';
+import { callHomes, fundedPerYear, pooledGapPerHome, siteShare } from './city';
 
 // Local, not money/test/hand.ts: that file builds statics, and these specs need only a frame.
 // The debt rule is hand.ts's: a bond or COP carries debt, every other kind none.
@@ -174,5 +174,26 @@ describe('pooledGapPerHome', () => {
     expect(got).toBeCloseTo((44 * RECORD) / 47, 6);
     expect(got).toBeLessThan(RECORD);
     expect(got).toBeGreaterThan(0);
+  });
+});
+
+describe("The sites' share", () => {
+  it("is a home's acquisition and predevelopment over the gap per home", () => {
+    expect(siteShare(50_000, 20_000, 150_000)).toBeCloseTo(70_000 / 150_000, 12);
+  });
+  it("with a run's figure that halves the gap per home the share is twice as large", () => {
+    const record = 150_000;
+    // one commitment of the run at 0 dollars a home, no n: the record counts as one project
+    const halved = pooledGapPerHome(record, undefined, 1, 0, 6);
+    expect(halved).toBe(record / 2); // guard
+    expect(siteShare(50_000, 20_000, halved)).toBeCloseTo(
+      2 * siteShare(50_000, 20_000, record),
+      12
+    );
+  });
+  it('a share above 1 is 1', () => {
+    expect(siteShare(50_000, 20_000, 35_000)).toBe(1);
+    expect(siteShare(50_000, 20_000, 70_000)).toBe(1);
+    expect(siteShare(50_000, 20_000, 70_001)).toBeLessThan(1);
   });
 });
