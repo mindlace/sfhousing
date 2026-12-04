@@ -35,8 +35,7 @@ import { applyOutlook } from '../src/lib/sim/world/input/outlook';
 import { DEFAULT_POLICY4 } from '../src/lib/timeline/policy4';
 import { fundingPresets } from '../src/lib/sim-page/funding-presets';
 import { docFor } from './money-monotone';
-import { ACCEPTED_MISSES, type AcceptedMiss } from './record-check-accepted';
-import { homesPerProjectParts } from './lib/standing-conditions';
+import { ACCEPTED_MISSES } from './record-check-accepted';
 import { cpSync } from 'node:fs';
 import { beforeAll } from 'vitest';
 import { readFile } from 'node:fs/promises';
@@ -623,18 +622,6 @@ describe('accepted misses', () => {
 });
 
 describe('standing conditions read in code (closing-29)', () => {
-  // The closing-27 entry is out of ACCEPTED_MISSES (its line passes on the built dataset); its
-  // condition stays read in code for a later dataset, so these tests list it themselves.
-  const CLOSING_27: readonly AcceptedMiss[] = [
-    {
-      check: 'homes per project ≤ 12 stories',
-      ruling: '2026-12-04',
-      ids: ['closing-27'],
-      dataset: '2026-12-04-fd00b53d',
-      reason: 'test entry',
-      standing: homesPerProjectParts(12)
-    }
-  ];
   const from = 1000;
   const to = 5000;
   const window: [number, number] = [from, to];
@@ -705,7 +692,7 @@ describe('standing conditions read in code (closing-29)', () => {
       });
 
     it('holds: the line prints accepted, with both parts read', () => {
-      const lines = acceptMisses([hpp()], CLOSING_27, run());
+      const lines = acceptMisses([hpp()], ACCEPTED_MISSES, run());
       expect(lines[0].status).toBe('accepted');
       const text = textOf(lines);
       expect(text).toMatch(/^accepted homes per project ≤ 12 stories: sim 66/m);
@@ -724,25 +711,27 @@ describe('standing conditions read in code (closing-29)', () => {
         row({ row: r, affordable: true, callSite: true, units: 90 })
       );
       const r = run({ projects: [...market, ...many, sites[3]] });
-      expect(acceptMisses([hpp()], CLOSING_27, r)[0].status).toBe('accepted');
+      expect(acceptMisses([hpp()], ACCEPTED_MISSES, r)[0].status).toBe('accepted');
     });
 
     it('the market part fails: a miss with the question note', () => {
       const big = [80, 82, 85].map((units, i) => row({ row: i, units }));
-      const lines = acceptMisses([hpp()], CLOSING_27, run({ projects: [...big, ...sites] }));
+      const lines = acceptMisses([hpp()], ACCEPTED_MISSES, run({ projects: [...big, ...sites] }));
       expect(lines[0].status).toBe('miss');
       const text = textOf(lines);
       expect(text).toMatch(/^miss {5}homes per project ≤ 12 stories/m);
-      expect(text).toMatch(/needs an owner's question \(closing-27\): the market part fails/);
+      expect(text).toMatch(
+        /needs an owner's question \(closing-27, closing-32\): the market part fails/
+      );
       expect(recordExit(lines)).toBe(1);
     });
 
     it('the City part fails on a fitted site draw: a miss with the question note', () => {
       const fitted = { terms: [], provenance: { tier: 2, source: 'fit' } } as never;
-      const lines = acceptMisses([hpp()], CLOSING_27, run({ siteDraw: fitted }));
+      const lines = acceptMisses([hpp()], ACCEPTED_MISSES, run({ siteDraw: fitted }));
       expect(lines[0].status).toBe('miss');
       expect(textOf(lines)).toMatch(
-        /needs an owner's question \(closing-27\): the City part fails/
+        /needs an owner's question \(closing-27, closing-32\): the City part fails/
       );
     });
 
@@ -750,7 +739,7 @@ describe('standing conditions read in code (closing-29)', () => {
       const big = [10, 11, 12].map((r) =>
         row({ row: r, affordable: true, callSite: true, units: 150 })
       );
-      const lines = acceptMisses([hpp()], CLOSING_27, run({ projects: [...market, ...big] }));
+      const lines = acceptMisses([hpp()], ACCEPTED_MISSES, run({ projects: [...market, ...big] }));
       expect(lines[0].status).toBe('miss');
       expect(textOf(lines)).toMatch(/the City part fails/);
     });
@@ -758,14 +747,14 @@ describe('standing conditions read in code (closing-29)', () => {
     it('no call site issued in the ten years: the City part fails and says so', () => {
       const lines = acceptMisses(
         [hpp()],
-        CLOSING_27,
+        ACCEPTED_MISSES,
         run({ projects: [...market, ...others, sites[4]] })
       );
       expect(lines[0].status).toBe('miss');
       const text = textOf(lines);
       expect(text).toMatch(/call sites in the band: run none issued in the window/);
       expect(text).toMatch(
-        /needs an owner's question \(closing-27\): the City part fails: no call site in the ten/
+        /needs an owner's question \(closing-27, closing-32\): the City part fails: no call site in the ten/
       );
     });
 
@@ -784,24 +773,24 @@ describe('standing conditions read in code (closing-29)', () => {
       });
       const lines = acceptMisses(
         [hpp()],
-        CLOSING_27,
+        ACCEPTED_MISSES,
         run({ projects: [...market, ...others, ...sites, late, early] })
       );
       expect(textOf(lines)).toMatch(/call sites in the band: run 1 of 5 \(0\.200\)/);
     });
 
     it('a line that misses long is no shortfall: a miss with the question note', () => {
-      const lines = acceptMisses([hpp({ sim: 140 })], CLOSING_27, run());
+      const lines = acceptMisses([hpp({ sim: 140 })], ACCEPTED_MISSES, run());
       expect(lines[0].status).toBe('miss');
-      expect(textOf(lines)).toMatch(/needs an owner's question \(closing-27\): .*not short/);
+      expect(textOf(lines)).toMatch(
+        /needs an owner's question \(closing-27, closing-32\): .*not short/
+      );
     });
 
     it('the line passes: it prints the "now passes" note', () => {
-      const lines = acceptMisses([hpp({ status: 'pass', sim: 90 })], CLOSING_27, run());
+      const lines = acceptMisses([hpp({ status: 'pass', sim: 90 })], ACCEPTED_MISSES, run());
       expect(lines[0].status).toBe('pass');
-      expect(reportText(lines, CLOSING_27).join('\n')).toMatch(
-        /^accepted miss now passes: homes per project ≤ 12 stories$/m
-      );
+      expect(textOf(lines)).toMatch(/^accepted miss now passes: homes per project ≤ 12 stories$/m);
     });
   });
 
@@ -913,9 +902,9 @@ describe('standing conditions read in code (closing-29)', () => {
 
   it('a condition with no run to read keeps the line a miss, with the question note', () => {
     const l = line({ check: 'homes per project ≤ 12 stories', sim: 60, target: 101, tol: 27 });
-    const [out] = acceptMisses([l], CLOSING_27);
+    const [out] = acceptMisses([l], ACCEPTED_MISSES);
     expect(out.status).toBe('miss');
-    expect(textOf([out])).toMatch(/needs an owner's question \(closing-27\): no run/);
+    expect(textOf([out])).toMatch(/needs an owner's question \(closing-27, closing-32\): no run/);
   });
 
   it('reads the record call sites of projects.json with stories on record', () => {
