@@ -35,9 +35,9 @@ function frameOn(doc: SimPolicy4, day: Day, finance: Finance = fin) {
       round: frame.round!,
       rounds: frame.rounds!,
       scale: frame.scale!,
-      programmePool: frame.programmePool!,
+      programmePool: frame.programmePool,
       closing: frame.closing!,
-      payer: frame.payer!
+      payer: frame.payer
     }
   };
 }
@@ -704,7 +704,7 @@ describe('the money frame under rounds', () => {
       let held = 0;
       for (let k = 1; k <= MONTHS; k++) {
         const { frame } = t.month(k, moneyLeversOf(inForceAt(doc, monthFirstDay(AS_OF, k))))!;
-        const payer = frame.payer!;
+        const payer = frame.payer;
         for (const r of frame.rounds!) {
           // a holder's first round of the month that is held
           if (frame.rounds!.find((x) => x.pool === r.pool) !== r) continue;

@@ -1,12 +1,9 @@
 // The worker carries the round setting (money-system E2): the runner puts it in the input in force
 // after the world setting, answers another setting as a changed world, the setting in force as an
 // ordinary edit, and refuses a setting the data does not list at `rounds` while the timelines in
-// use keep filling; the host passes `rounds` on openTimeline and setPolicy. Fixture-0 with the
-// test rounds overlay (`datasetFetch`), a fake clock.
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+// use keep filling; the host passes `rounds` on openTimeline and setPolicy. Fixture-0 with its own
+// rounds model, a fake clock.
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ParcelId } from '$lib/data/parcel';
 import { generate, generateForUnits, type GeneratedBuilding } from '$lib/generator';
 import { createLru } from '$lib/sim/lru';
@@ -36,10 +33,6 @@ vi.mock('./runner/runner', async (importOriginal) => {
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0';
 const MONTHS = 40;
-const temps: string[] = [];
-afterAll(() => {
-  for (const dir of temps) rmSync(dir, { recursive: true, force: true });
-});
 const CRUNCH = 'crunch-2021';
 const FEDERAL = 'federal-tax-credits';
 
@@ -255,9 +248,29 @@ describe('the runner and the round setting', () => {
 
 // --- the host ---
 
-/** A host on fixture-0 (with the rounds overlay unless `rounds` is false) and its posts. */
-function makeHost(opts: { rounds?: boolean; dir?: string } = {}) {
-  const f = datasetFetch(opts.dir ?? FIXTURE, opts);
+/** A host on fixture-0 and its posts. */
+function makeHost() {
+  return hostOn(datasetFetch(FIXTURE));
+}
+
+/** fixture-0's fetches with `rounds` and `affordable` deleted from its calibration as served. */
+function withoutRounds(f: ReturnType<typeof datasetFetch>): ReturnType<typeof datasetFetch> {
+  const calibration = `/data/${f.manifest.datasetVersion}/scenarios/fzp/calibration.json`;
+  return {
+    ...f,
+    fetch: async (url) => {
+      const r = await f.fetch(url);
+      if (url !== calibration || !r.ok) return r;
+      const json = (await r.json()) as Record<string, unknown>;
+      delete json.rounds;
+      delete json.affordable;
+      return { ok: r.ok, status: r.status, json: async () => json };
+    }
+  };
+}
+
+/** A host on the dataset `f` serves and its posts. */
+function hostOn(f: ReturnType<typeof datasetFetch>) {
   const clock = fakeClock();
   const posts: Msg[] = [];
   made.runners.length = 0;
@@ -329,16 +342,8 @@ describe('the host and the round setting', () => {
   });
 
   it('a setting on an input with no rounds model is bad-request', async () => {
-    // fixture-0 carries its own rounds model: a copy without it (and the affordable model it needs)
-    const dir = mkdtempSync(join(tmpdir(), 'host-rounds-none-'));
-    temps.push(dir);
-    cpSync(FIXTURE, dir, { recursive: true });
-    const cal = join(dir, 'scenarios/fzp/calibration.json');
-    const json = JSON.parse(readFileSync(cal, 'utf8'));
-    delete json.rounds;
-    delete json.affordable;
-    writeFileSync(cal, JSON.stringify(json));
-    const h = makeHost({ rounds: false, dir });
+    // fixture-0 carries its own rounds model: served without it (and the affordable model it needs)
+    const h = hostOn(withoutRounds(datasetFetch(FIXTURE)));
     h.open('today-holds');
     await h.untilError(1);
     expect(h.errors()).toHaveLength(1);

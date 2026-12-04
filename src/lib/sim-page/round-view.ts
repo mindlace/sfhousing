@@ -56,8 +56,7 @@ export function pageFinance(
   if (!cal.market || !bf || model === undefined) return null;
   const money = withoutMarket(bf.pools, bf.programmes);
   return {
-    // A pool's `lapse` and `holdYears` stay in the calibration: no engine reads them.
-    pools: money.pools.map(({ lapse: _lapse, holdYears: _holdYears, ...p }) => structuredClone(p)),
+    pools: structuredClone(money.pools),
     programmes: structuredClone(money.programmes),
     off: [],
     terms: resolveTerms(MARKET_TERMS),

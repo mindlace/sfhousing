@@ -1,7 +1,8 @@
 // The simulation's pool levels (the open game at `/`; timeline-ui, "A pool's bar shows its level"): with A housing bond added, its
 // bar in the open Public money kind is full until its money is used and drains after Play, and
 // "General revenue, yearly" drains too (a yearly payment never refills it); the bar's name carries
-// ", N% left" at the playhead's month. axe on the rows, light and dark.
+// ", N% left" at the playhead's month. A State source's money is won in rounds: its bar shows no
+// level. axe on the rows, light and dark.
 // fixture-0, the VITE_E2E build's debug hooks, never pixels. Below md the kind is a sheet over an
 // inert timeline, so the playhead moves with the sheet closed.
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -131,6 +132,31 @@ test('general revenue, yearly: after Play its bar has drawn down', async ({ page
   expect(Number(left)).toBeLessThan(100);
   // The name starts with the words on the bar (WCAG 2.5.3): the setting, then the level.
   await expect(bar).toHaveAttribute('aria-label', new RegExp(`^[^,]+, ${left}% left, `));
+});
+
+test('a State source: its bar shows no level, at today or at the end', async ({
+  page,
+  isMobile
+}) => {
+  await gotoSim(page);
+  await addMeasure(page, 'Second state housing bond');
+  let bar = await bondBar(page);
+  const kind = await page.evaluate(() => {
+    const w = (window as FzpWin).__sfhFzp!.policy.kinds.money[0].spans[0].what;
+    return w.tag === 'fund' ? w.pool?.kind : null;
+  });
+  expect(kind).toBe('state');
+  await expect(bar.getByTestId('tl-level')).toHaveCount(0);
+  await expect(bar).not.toHaveAttribute('aria-label', /left/);
+  await closeSheet(page, isMobile);
+  const ruler = slider(page);
+  const edge = await ruler.getAttribute('aria-valuemax');
+  await ruler.focus();
+  await page.keyboard.press('End');
+  await expect(ruler).toHaveAttribute('aria-valuenow', edge!);
+  bar = await bondBar(page);
+  await expect(bar.getByTestId('tl-level')).toHaveCount(0);
+  await expect(bar).not.toHaveAttribute('aria-label', /left/);
 });
 
 test("forced colours: the bond's level is drawn in a system colour", async ({ page }) => {

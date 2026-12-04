@@ -1,6 +1,6 @@
 # Funding levers: `FinanceLevers` and `buildFinance`
 
-The funding part of the lever document, and how it compiles onto the dataset's baseline funding for the plan. Source: `src/lib/sim/levers/finance.ts` (parser, limits, `buildFinance`), `types.ts` (`FinanceLevers`, schema 3), `apply.ts` (`planOf`, `bare()`, `twinInput`), and the timeline host (`src/lib/sim/world/host.ts`, the worker's guard). Spec: `docs/superpowers/specs/2026-11-09-finance-levers-design.md` (sections 4.1 and 4.4). Everything here is worker-safe and pure except the host. The page side (the policy, the schema-3 loader, presets) is in [sim-funding.md](sim-funding.md) and [plan-sharing.md](plan-sharing.md); the engine that consumes the result is in [finance-engine.md](finance-engine.md).
+The funding part of the lever document, and how it compiles onto the dataset's baseline funding for the plan. Source: `src/lib/sim/levers/finance.ts` (parser, limits, `buildFinance`), `types.ts` (`FinanceLevers`, schema 3), `apply.ts` (`planOf`, `bare()`, `twinInput`), and the timeline host (`src/lib/sim/world/host.ts`, the worker's guard). Spec: `docs/superpowers/specs/2026-11-09-finance-levers-design.md` (sections 4.1 and 4.4). Everything here is worker-safe and pure except the host. The page side (the policy, the schema-3 loader, presets) is in [sim-funding.md](sim-funding.md) and [plan-sharing.md](plan-sharing.md); the engine that consumes the result is in [finance-engine.md](finance-engine.md) and [world-funding.md](world-funding.md).
 
 ## The document
 
@@ -33,13 +33,13 @@ interface FinanceLevers {
 `planOf` sets `finance: buildFinance(base.finance, levers.finance, base.asOf)` on the plan, and leaves the key out when the result is undefined, so a run without public money is unchanged. The steps, in order:
 
 1. **No model.** `base` undefined (the dataset has no `baselineFunding` or `market`, so `buildSimInput` set none): return undefined whatever `f` holds. The funding stays in the policy but is not used, and the loader reports it as `unusable`. Without a market model there is no slope, so no programme can be priced; refusing the levers instead would leave a policy from a newer dataset unable to run on an older one.
-2. **Identity.** `f` with no scale entry, no added pool, no added programme and no typed term returns `base` itself (the same object), so a run with no funding changes has an input identical to the twin's, and the memoised precompute is shared. This is exact: `base.terms` is `resolveTerms(MARKET_TERMS)`.
+2. **Identity.** `f` with no scale entry, no added pool, no added programme and no typed term returns `base` itself (the same object), or `base` with the round setting given where it differs, so a run with no funding changes has an input identical to the twin's, and the memoised precompute is shared. This is exact: `base.terms` is `resolveTerms(MARKET_TERMS)`.
 3. **The id check**, throwing `LeverFormatError`: `finance.baselineScale[i].pool` and then `finance.programmes[i].pool` (not starting `u-`) with `no baseline pool <id> in this data`.
 4. **Terms and the missing-term guard.** `terms = resolveTerms(MARKET_TERMS, f.terms)`. Every programme, baseline and added, whose `missingTerms(instrument, terms)` is non-empty throws at `finance.programmes[i].instrument` (a baseline one at `base.programmes[i].instrument`) with `<kind> needs <key>, which is not sourced`. The page drops such programmes on load and never sends one.
 5. **Scaling.** A baseline pool with no entry keeps its object. For one with entries, the entries cut time into runs from `asOf` (run 0 up to the day before the first entry, then one run from each entry's `from`, the last open). Arrivals always come from `inflowArrivals(inflow, lo, hi)` (the engine's own function, `lo` never below `asOf`, `hi` the run's last day or `LAST_DAY`), so the plan gets exactly the arrivals the engine would, and none before `asOf`.
    - Every baseline pool is scaled this way, the federal pool included. A pool's `once` inflow becomes a `once` of `round(dollars × scale)` on its arrival day, dropped at 0. A `yearly` inflow becomes, per bounded run at a scale above 0, one `once` per arrival; for the open run, a `yearly` inflow restarted at `a`, the first arrival that falls on the inflow's own month and day (so a 29 February inflow never restarts from a 28 February), with earlier arrivals of the run as `once`s. New inflows are in day order.
    - **Off spans** (below).
-6. **Order.** Pools are the baseline's in dataset order, then the added ones in document order; programmes likewise; `off` is `base.off` then the new spans by baseline pool order and then `from`; `slope` is `base.slope`; `terms` is step 4's. Added pools pass as written (the engine's `inflowArrivals` clips an inflow dated before `asOf`). The result is a new object; `base` is never mutated.
+6. **Order.** Pools are the baseline's in dataset order, then the added ones in document order; programmes likewise; `off` is `base.off` then the new spans by baseline pool order and then `from`; `terms` is step 4's. Added pools pass as written (the engine's `inflowArrivals` clips an inflow dated before `asOf`). Under rounds the result also carries `rounds` and `roundSetting`, and leaves out every programme of reach `market` and an added pool it leaves with no programme (`withoutMarket`). The result is a new object; `base` is never mutated.
 
 ### Off spans (F7)
 
@@ -49,40 +49,48 @@ The test that pins it is `'scale 0 then 1 on a pool: one off span, no arrival in
 
 ## What the engine does with added money
 
-- **Added pools are dropped when short.** The award rule tells a baseline pool from an added one by
-  its `u-` id: an added pool of any kind, like every City-tier pool, is left out of a set when
-  short, as is a state stream's pool, while a short baseline federal pool keeps an affordable
-  application waiting and a short baseline bank pool waits when it holds a grant of the set
-  (`poolRuleOf`). An added state grant is a state award like a stream's: an application takes at
-  most one, trying the dataset's streams first, then a policy's added state grants. An added grant
-  on a City-tier pool joins the City tier and share-fills the gap left with the baseline's City
-  grants, never above `CITY_GAP_CEILING` a home, and the City tier never pays the part of a
-  baseline required grant the set lacks ([finance-engine.md](finance-engine.md), "The award rule").
-- **Only the dataset's pools lapse.** An added pool takes no `lapse` key (the parser rejects it). A
-  baseline pool with `lapse: 'yearly'` loses its unspent money above `holdYears − 1` times the
-  arrival on the dataset's own yearly arrival days, unscaled and whatever `baselineScale` or an off
-  span does to its inflows; what it keeps scales with the arrival as the policy in force scales it
-  ([finance-engine.md](finance-engine.md), "The federal lapse").
-- **No expiry.** A waiting application keeps its place for as long as it waits, whatever money it
-  waits for ([finance-engine.md](finance-engine.md), Waiting).
-- **The roster is the dataset's.** `rosterHomes` reaches every frame from the input's baseline
-  (`policy/money.ts`); no lever sets it. The size rule reads what the federal pool can hold under
-  the month's policy, `holdYears` times its largest arrival, so scaling the federal pool moves it
-  ([finance-engine.md](finance-engine.md), Joining).
-- **The state group.** A `baselineScale` entry whose `pool` is `state` applies to every state
-  stream's pool, and so does the off span a scale of 0 makes, so a policy or a game that holds a
-  retired preset (`state-double`, `state-off`) runs as it reads. Nothing on the page writes such an
-  entry.
+Under rounds (the dataset's `calibration.rounds`, [affordable-records.md](affordable-records.md)) a
+policy's money reaches the engine by the pool it names or adds:
+
+- **A scale on a round pool** (a State or federal source) scales its programme's odds from its day; a
+  scale of 0 switches the source off, and the programme's rounds stop when no pool pays them. **A
+  scale on a balance pool** (a City source) scales its arrivals. The entry `state` names every State
+  round pool.
+- **An added pool of kind `state`** adds money to a State programme, `addedState`'s or, for a renewal
+  (`u-renew-<pool>-<n>`), the programme of the pool it renews. It holds no balance and no round of its
+  own; its programme's odds rise in proportion to its dollars.
+- **An added pool of kind `federal`** raises the bond and credit programme's odds in proportion to its
+  dollars and pays no project itself.
+- **An added pool of any other kind** is a balance pool the City commits from. A grant on it joins the
+  City tier; a `bank` pool lends at the commitment ([finance-engine.md](finance-engine.md), The City's
+  commitment).
+- **A programme of reach `market`** is dropped on reconcile and left out of the input: public money
+  funds affordable homes only. A fund policy left with no programme in any span is dropped with its pool
+  ([sim-funding.md](sim-funding.md), Notices on load).
+- **Money keeps.** A balance pool keeps what it has; past its last arrival with nothing left it has
+  nothing. A round pool past its last arrival holds no round once its twelve months run out.
+
+**The twelve-month money rule.** A pool's money at a round is its inflows dated in the twelve months
+ending on the round's day, a baseline pool's and an added pool's alike; a pool pays a round only with
+money above 0 then. So a source that ends holds its last round within twelve months of its last
+arrival, and a renewal dated a year after it carries the rounds on with no gap. An inference from the
+data's own dates, tier 2 ([world-funding.md](world-funding.md), The money frame).
+
+**Odds scale with money** (tier 2, an inference, a stated limit). A round's odds are the programme's,
+times the setting's multiple, times the programme's money at the round, never above 1: the scale on
+the paying pool plus each added State pool's money over the pool's recorded yearly inflow. A source the
+size of the recorded yearly inflow doubles the odds. An added federal pool multiplies the bond odds by
+1 plus its money over the bond pool's recorded yearly inflow. Added money moves nothing for a pool with
+no recorded inflow. No count: neither rule is in play under current law; each is a rule of a policy a
+reader adds.
+
 - **Dates.** The baseline's inflows arrive on the dated arrivals of `funding-dates.json`, with an
   opening on the dataset date where a source has one ([funding-dates.md](funding-dates.md));
   `baselineScale` scales those arrivals as they fall.
-- **The bonus on a funded size.** A funded latent's size is drawn as an ordinary start's, and where
-  the density bonus is open (`bonusArgOf`, `bonusOpenOn`) the same draw and `P.BONUS` may give a
-  bonus size (`sizeIn` → `pickBonus`); the largest a funded lot can take is the bonus envelope's
-  cap (`largestFundedSize`, with the larger of the C and D rooms). Its income tiers: a funded
-  affordable project takes its paying programmes' tiers whatever its size; a funded market bonus
-  project takes `inclusionaryUnits` of its base, the rest above moderate
-  ([finance-score.md](finance-score.md), [bonus.md](bonus.md)).
+- **The bonus on an affordable building.** An affordable start's building comes from the lot's options
+  under the month's view, the bonus envelope's where the density bonus opens the lot (`affordableBuilding`,
+  `affordableUpTo`; [bonus.md](bonus.md)). Its income tiers are its programmes' in force in its award
+  month ([finance-score.md](finance-score.md)).
 
 ## The twin and `bare()`
 
@@ -92,11 +100,11 @@ The test that pins it is `'scale 0 then 1 on a pool: one off span, no arrival in
 
 ## The worker
 
-A policy document reaches the engine through `openTimeline` and `setPolicy` ([ensemble-runner.md](ensemble-runner.md)); a schema-2 or malformed `finance` is a `bad-request` with `levers <path>: <message>`. The baseline check runs where the baseline is known, at the compile. On a `LeverFormatError` (the only error it catches; any other is `'timeline'`) the host posts `{ type: 'error', rev, code: 'bad-request', message: 'levers ' + message }` and keeps the previous revision in force.
+A policy document reaches the engine through `openTimeline` and `setPolicy` ([ensemble-runner.md](ensemble-runner.md)); a schema-2 or malformed `finance` is a `bad-request` with `levers <path>: <message>`. Both messages carry the document's round setting as `rounds` (absent for the dataset's default); a `rounds` that is not a string is refused. The runner puts it in the input after the world setting: `buildFinance(base, f, asOf, roundSetting)` sets the input's `finance.roundSetting`, and refuses an id the rounds model does not list (`no round setting <id> in this data`, rooted at `rounds`). A changed setting is a changed input; an equal one changes nothing. The scripts' engine runner runs the dataset's default. The baseline check runs where the baseline is known, at the compile. On a `LeverFormatError` (the only error it catches; any other is `'timeline'`) the host posts `{ type: 'error', rev, code: 'bad-request', message: 'levers ' + message }` and keeps the previous revision in force.
 
 ## The bench levers
 
-`benchFundingLevers(asOf)` in `world/fixtures/bench-finance.ts` is `benchFunding(asOf)` with every pool and programme id prefixed `u-` (and programme `pool` references following), no baseline scale and no terms. `world/funding/test/fixtures.ts` puts it on a world as a schema 4 document.
+`benchFundingLevers(asOf)` in `world/fixtures/bench-finance.ts` is `benchFunding(asOf)` with every pool and programme id prefixed `u-` (and programme `pool` references following), no baseline scale and no terms.
 
 ## Tests
 

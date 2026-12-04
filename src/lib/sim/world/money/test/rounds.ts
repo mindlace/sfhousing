@@ -73,6 +73,7 @@ export function roundFinance(
     rounds: [],
     scale: new Float64Array(pools.length).fill(1),
     closing: [FED],
+    payer: new Int32Array(pools.length).fill(-1),
     ...over
   };
 }

@@ -91,23 +91,23 @@ export interface FinanceFrame {
   offered: Uint8Array;
   terms: ResolvedTerms;
   /** 1 for a pool awarded by rounds, 0 for a balance pool; by pool index. */
-  round?: Uint8Array;
+  round: Uint8Array;
   /** Money reaching each pool on a day of this month (month 1 also holds the dataset date); the step reads inflows only from here. */
   arrivals: { pool: number; day: Day; dollars: number }[];
   /** The rounds held this month, ascending by day then pool. */
-  rounds?: FrameRound[];
+  rounds: FrameRound[];
   /** The policy's scale on each pool this month, by pool index; 1 for none. */
-  scale?: Float64Array;
+  scale: Float64Array;
   /**
    * The pool whose programme pool p is a source of, by pool index: p itself for a baseline round
    * pool that rides behind none, the pool it rides behind, the pool an added State pool adds to;
    * -1 for a balance pool and an added federal pool. The same in every frame of one timeline.
    */
-  programmePool?: Int32Array;
+  programmePool: Int32Array;
   /** The pool that pays each programme whose rounds close, this month, by pool index, in the data's order; a programme no pool pays is left out. */
-  closing?: number[];
+  closing: number[];
   /** The pool that pays a round of pool p's programme this month, by pool index; -1 where none pays, and for every pool that holds no rounds of its own. */
-  payer?: Int32Array;
+  payer: Int32Array;
 }
 
 /** The policy frames of one run, month by month. */

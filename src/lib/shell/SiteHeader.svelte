@@ -35,7 +35,8 @@
     status,
     user = null,
     signInAvailable = true,
-    routeId = null
+    routeId = null,
+    heldRound = null
   }: {
     actions?: Snippet;
     pinned?: Snippet;
@@ -47,6 +48,8 @@
     /** Whether any sign-in method is in effect; without one a signed-out visitor sees no Sign in. */
     signInAvailable?: boolean;
     routeId?: string | null;
+    /** The round's words a page holds over the game's (the header-actions slot's `round`). */
+    heldRound?: string | null;
   } = $props();
 
   const WIDE = '(min-width: 1024px)';
@@ -75,7 +78,7 @@
    */
   const round = $derived(
     mounted && routeId === '/' && !game.open && game.state.phase === 'runs'
-      ? roundName(game.state.round, game.state.finished)
+      ? (heldRound ?? roundName(game.state.round, game.state.finished))
       : null
   );
   const account = $derived(user ?? (mounted ? game.sync.account : null));

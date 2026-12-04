@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
+import HeldRoundHost from './test/HeldRoundHost.svelte';
 import Host from './test/Host.svelte';
 
 describe('header actions slot', () => {
@@ -90,5 +91,22 @@ describe('header status slot', () => {
     await expect.element(page.getByTestId('status')).toBeEmptyDOMElement();
     await rerender({ showA: false, showB: true, statusA: 'Saved' });
     await expect.element(page.getByTestId('status')).toBeEmptyDOMElement();
+  });
+});
+
+describe('header held round', () => {
+  it('shows the held round while its page is mounted and clears it on unmount', async () => {
+    const { rerender } = await render(HeldRoundHost);
+    await expect.element(page.getByTestId('round')).toHaveTextContent('Round A');
+    await rerender({ showA: false });
+    await expect.element(page.getByTestId('round')).toHaveTextContent('none');
+  });
+
+  it("an older instance's destroy keeps a newer instance's held round", async () => {
+    const { rerender } = await render(HeldRoundHost);
+    await rerender({ showA: true, showB: true });
+    await expect.element(page.getByTestId('round')).toHaveTextContent('Round B');
+    await rerender({ showA: false, showB: true });
+    await expect.element(page.getByTestId('round')).toHaveTextContent('Round B');
   });
 });

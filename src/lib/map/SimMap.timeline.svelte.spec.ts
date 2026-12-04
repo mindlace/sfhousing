@@ -14,6 +14,7 @@ import { DAYS, SLOT, timelineSmall } from './fixtures/timeline-small';
 import { timelineLookups } from './fixtures/timeline-lookups';
 import { packTimedCell } from './pack-timed';
 import { encodeParts } from './timelapse/encode';
+import type { TimelineClock } from './timelapse/types';
 import { TIMELINE_PART_LAYER } from './timeline-controller';
 import {
   SLOT_FLAG,
@@ -334,6 +335,28 @@ describe('SimMap timeline mode', { timeout: 60_000 }, () => {
     await converged(map);
     expect(barLayer(map)!.props.far).toBe(true);
     expect(dbg().timelineSnapshot()!.barMode).toBe('far');
+    expect(errors).toEqual([]);
+  });
+
+  it('pulseBuilt before the timeline controller exists is not kept; after, it pulses', async () => {
+    const clock = (map: MapLibreMap) => {
+      const solid = ((deckOf(map).props.layers ?? []) as Layer[]).find((l) =>
+        l.id.startsWith('timeline-solid-')
+      )!;
+      return (solid.props.extensions[0] as unknown as { opts: { clock: TimelineClock } }).opts
+        .clock;
+    };
+    const { handle, ready } = await mount();
+    handle.pulseBuilt({ centre: [-122.42, 37.77], durationMs: 1000 });
+    handle.setTimelineLookups(timelineLookups);
+    handle.applyTimeline(timelineSmall);
+    const h = await ready;
+    const map = h.getMap()!;
+    await converged(map);
+    expect(clock(map).pulse).toBeNull();
+    const c = map.getCenter();
+    dbg().pulseBuilt({ centre: [c.lng, c.lat], durationMs: 1000 }); // through to the handle
+    expect(clock(map).pulse).toMatchObject({ centre: [c.lng, c.lat], durationMs: 1000 });
     expect(errors).toEqual([]);
   });
 

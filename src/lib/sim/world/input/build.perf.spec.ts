@@ -2,12 +2,7 @@
 // perf (`npm run test:perf`), idle machine only, never in signoff.
 import { performance } from 'node:perf_hooks';
 import { beforeAll, describe, expect, it } from 'vitest';
-import {
-  benchBaseline,
-  benchBaselineFunding,
-  benchMarket,
-  benchRoutes
-} from '../fixtures/bench-finance';
+import { benchBaseline, benchBaselineFunding, benchMarket } from '../fixtures/bench-finance';
 import { synthCity } from '../fixtures/synth-city';
 import { monthFirstDay } from '../months';
 import { builtOf, buildSimInput, precomputeOf, type ChoiceStepColumns } from './build';
@@ -43,7 +38,6 @@ describe('a cost step on the bench city', () => {
       ...b,
       calibration: {
         ...b.calibration,
-        affordableRoutes: benchRoutes(),
         baselineFunding: benchBaselineFunding(b.asOf),
         market: benchMarket()
       },

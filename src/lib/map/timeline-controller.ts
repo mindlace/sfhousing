@@ -52,6 +52,8 @@ export interface TimelineDeps extends PumpDeps {
   HaloLayer: typeof HaloLayer;
   repaint(): void; // map.triggerRepaint()
   onResyncNeeded(): void;
+  /** The pulse's clock in ms (default `performance.now`). */
+  now?(): number;
   /** The map's camera, read by `debugSnapshot` only; absent or null: no map to count against. */
   debugView?(): DebugView | null;
 }
@@ -173,6 +175,8 @@ export class TimelineController {
   private installs = 0;
   private overlay: Layer[] = [];
   private rafHandle: number | null = null;
+  /** The pulse's frame loop (`pulseBuilt`), apart from the slice queue's. */
+  private pulseHandle: number | null = null;
   private current: Layer[] = [];
   private destroyed = false;
   private readonly clock: TimelineClock;
@@ -222,7 +226,7 @@ export class TimelineController {
     private theme: Theme,
     private labelBeforeId?: string
   ) {
-    this.clock = { day: 0, theme };
+    this.clock = { day: 0, theme, pulse: null };
     this.ext = new deps.TimelapseExtension({ clock: this.clock });
     this.pump = new DemolishPump(deps);
   }
@@ -274,6 +278,38 @@ export class TimelineController {
     this.pump.setTarget(day);
     this.deps.repaint();
   }
+
+  /**
+   * The win's pulse (docs/dev/map-interfaces.md "The win pulse"): the built parts rise and settle
+   * as a sweep out from `centre` over `durationMs`. Uniforms only: each frame sets the clock's
+   * `nowMs` and repaints; no layer is rebuilt. A second call restarts it.
+   */
+  pulseBuilt(o: { centre: [number, number]; durationMs: number }): void {
+    const [lng, lat] = o.centre;
+    if (!Number.isFinite(lng) || !Number.isFinite(lat))
+      throw new RangeError(`pulseBuilt: centre must be finite, got ${o.centre}`);
+    if (!(o.durationMs > 0) || !Number.isFinite(o.durationMs))
+      throw new RangeError(`pulseBuilt: durationMs must be positive, got ${o.durationMs}`);
+    if (this.destroyed) return;
+    const now = this.now();
+    this.clock.pulse = { centre: [lng, lat], startMs: now, durationMs: o.durationMs, nowMs: now };
+    this.deps.repaint();
+    if (this.pulseHandle === null) this.pulseHandle = this.deps.raf(this.pulseFrame);
+  }
+
+  private now(): number {
+    return this.deps.now ? this.deps.now() : performance.now();
+  }
+
+  private pulseFrame = (): void => {
+    this.pulseHandle = null;
+    const pulse = this.clock.pulse;
+    if (this.destroyed || !pulse) return;
+    pulse.nowMs = this.now();
+    if (pulse.nowMs >= pulse.startMs + pulse.durationMs) this.clock.pulse = null;
+    else this.pulseHandle = this.deps.raf(this.pulseFrame);
+    this.deps.repaint();
+  };
 
   /**
    * Stores the lookups and packs a new chance texture. Every installed cell's tlC (typical
@@ -452,6 +488,9 @@ export class TimelineController {
   destroy(): void {
     this.destroyed = true;
     this.cancelFrame();
+    if (this.pulseHandle !== null) this.deps.cancelRaf(this.pulseHandle);
+    this.pulseHandle = null;
+    this.clock.pulse = null;
     this.pump.destroy();
     this.queue = [];
     this.cells.clear();

@@ -36,6 +36,9 @@ import {
   smallText
 } from './helpers/sharing';
 
+// The win's beats and the reward dialog without motion: every wait is a state.
+test.use({ reducedMotion: 'reduce' });
+
 test('a new visitor paints once, presses Start, and the simulation opens at /', async ({
   page,
   isMobile
@@ -127,7 +130,7 @@ test('/p/<id> opens in full with no Remix and links Your game to /', async ({ pa
 
 // ---- the round's header at phone width (Review Focus 5) ----------------------------------------
 
-// Current law reaches FIXTURE_AMOUNT in Jun 2038: a target of Jan 2045 is beaten, Jan 2035 is not.
+// Current law reaches FIXTURE_AMOUNT in Nov 2040: a target of Jan 2045 is beaten, Jan 2035 is not.
 const ROUND: Record<'pending' | 'win' | 'late', Partial<GameState>> = {
   pending: { phase: 'runs', round: 1, target: monthDay(2045, 1) },
   win: { phase: 'runs', round: 1, target: monthDay(2045, 1) },

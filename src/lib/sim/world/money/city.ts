@@ -104,7 +104,7 @@ export function lendPredevelopment(ctx: StepCtx): void {
 
 /** Whether frame pool `q` is a balance pool outside the City tier (a bank pool). */
 function outsideCity(fin: FinanceFrame, q: number): boolean {
-  return fin.round?.[q] !== 1 && !isCityTier(fin.pools[q].kind);
+  return fin.round[q] !== 1 && !isCityTier(fin.pools[q].kind);
 }
 
 /** The frame pool index of programme `g`'s pool. */
@@ -144,7 +144,7 @@ function seekingRows(ctx: StepCtx): number[] {
 function commitBundle(ctx: StepCtx, fin: FinanceFrame, row: number): number[] {
   const set = new Set([...closingOf(fin), ...heldOf(ctx, row)]);
   for (let q = 0; q < fin.pools.length; q++) {
-    if (fin.round?.[q] !== 1) for (const g of offeredOf(fin, q)) set.add(g);
+    if (fin.round[q] !== 1) for (const g of offeredOf(fin, q)) set.add(g);
   }
   return [...set].sort((a, b) => a - b);
 }
@@ -203,7 +203,7 @@ export function commitGaps(ctx: StepCtx): void {
     for (const part of price.parts) {
       const q = poolOf(fin, part.programme);
       if (outsideCity(fin, q)) outside.push(part);
-      else if (fin.round?.[q] !== 1) city += part.granted;
+      else if (fin.round[q] !== 1) city += part.granted;
     }
     const gap = Math.max(0, city - p.paid[row]);
     if (!price.covered || cityPot(ctx) < gap) continue;
@@ -233,7 +233,7 @@ export function settleGaps(ctx: StepCtx): void {
   const p = ctx.world.projects;
   const cityPools: number[] = [];
   for (let q = 0; q < fin.pools.length; q++) {
-    if (fin.round?.[q] !== 1 && isCityTier(fin.pools[q].kind)) cityPools.push(q);
+    if (fin.round[q] !== 1 && isCityTier(fin.pools[q].kind)) cityPools.push(q);
   }
   for (let row = 0; row < p.n; row++) {
     if (p.backing[row] !== BACKING_CITY) continue;

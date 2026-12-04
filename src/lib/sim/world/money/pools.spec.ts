@@ -70,7 +70,7 @@ describe('initPools and moneyOf', () => {
   });
   it('a frame with no round flags makes every pool a balance pool', () => {
     const world = emptyWorld(0);
-    initPools(world, statics, frameWith(handFinance({ round: undefined })), NOWHERE);
+    initPools(world, statics, frameWith(handFinance({ round: new Uint8Array(7) })), NOWHERE);
     expect(moneyOf(world).n).toBe(7);
   });
   it('a frame with no finance makes no pools', () => {

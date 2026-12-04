@@ -15,7 +15,9 @@ import { formatShortMonthYear } from '$lib/fzp/format';
 import { callsOf, stub } from '$lib/fzp/test/sim-map-stub';
 import type { CameraFrame } from '$lib/map/types';
 import { dayFromUtc, utcParts } from '$lib/fzp/time';
+import { GiftReveal } from '$lib/game/reveal/gift-reveal.svelte';
 import { PENDING } from '$lib/game/rounds';
+import { PULSE_MS } from '$lib/map/timelapse/constants';
 import type { GameStore } from '$lib/game/store.svelte';
 import { pinnedWords, type PinnedCtx } from '$lib/game/ui/round-words';
 import { TODAY, defaultGoal } from '$lib/goal/goal';
@@ -91,7 +93,8 @@ type Over = Partial<{
   onstarter: (choice: AddChoice, label: string) => void;
   withInspector: boolean;
   inspectorOpen: boolean;
-  ongift: (w: { goalMonth: Day | null }) => boolean;
+  ongift: (w: { goalMonth: Day | null; name: string }) => boolean;
+  gift: GiftReveal;
 }>;
 
 let workers: FakeTimelineWorker[];
@@ -131,6 +134,7 @@ function setup(over: Over = {}) {
       ...(over.initialFrame ? { initialFrame: over.initialFrame } : {}),
       ...(over.onstarter ? { onstarter: over.onstarter } : {}),
       ...(over.ongift ? { ongift: over.ongift } : {}),
+      ...(over.gift ? { gift: over.gift } : {}),
       ...(over.withInspector !== undefined ? { withInspector: over.withInspector } : {}),
       ...(over.inspectorOpen !== undefined ? { inspectorOpen: over.inspectorOpen } : {})
     }
@@ -398,6 +402,47 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
     await expect.element(gift()).toBeVisible();
   });
 
+  /** The page's motion preference (the client project's context defaults to reduce). */
+  const motion = (value: 'reduce' | 'no-preference') =>
+    cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value }]
+    });
+
+  it("the win's arrival pulses the map once, from its centre; not at mount", async () => {
+    await motion('no-preference');
+    try {
+      await opened({ game: game0(), goalAmount: amount }, LONG);
+      await keysTo(K - 1);
+      expect(callsOf('pulseBuilt')).toEqual([]);
+      // Played into the win: the pulse comes with it and playback runs on.
+      await page.getByTestId('tl-play').click();
+      await expect.poll(state).toBe('win');
+      await expect.poll(() => callsOf('pulseBuilt')).toHaveLength(1);
+      expect(debug().playing).toBe(true);
+      const { lng, lat } = stub.map.getCenter();
+      expect(callsOf('pulseBuilt')).toEqual([[{ centre: [lng, lat], durationMs: PULSE_MS }]]);
+      await page.getByTestId('tl-play').click();
+      await expect.poll(() => debug().playing).toBe(false);
+      // The win is sticky: back to today and forward again, no second pulse.
+      (slider().element() as HTMLElement).focus();
+      await userEvent.keyboard('{Home}');
+      await expect.poll(() => debug().day).toBe(asOf);
+      await keysTo(K);
+      expect(callsOf('pulseBuilt')).toHaveLength(1);
+    } finally {
+      await motion('reduce');
+    }
+  });
+
+  it('under reduced motion the win does not pulse the map', async () => {
+    await motion('reduce');
+    await opened({ game: game0(), goalAmount: amount }, LONG);
+    await keysTo(K);
+    await expect.poll(state).toBe('win');
+    expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true);
+    expect(callsOf('pulseBuilt')).toEqual([]);
+  });
+
   it('while the numbers are stale, passing the goal month leaves pending', async () => {
     const s = await opened(
       { game: game0(), goalAmount: amount, initialPolicy: mk(from(start(2), false)) },
@@ -505,7 +550,10 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
     );
     await keysTo(K);
     await gift().click();
-    expect(ongift).toHaveBeenCalledWith({ goalMonth: M[K] });
+    expect(ongift).toHaveBeenCalledWith({
+      goalMonth: M[K],
+      name: 'Open the gift: 3 new policies'
+    });
     await expect.poll(state).toBe('pending');
     await toEnd();
     await keysTo(K);
@@ -515,6 +563,102 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
     await answer(2);
     await keysTo(K);
     await expect.poll(state).toBe('win');
+  });
+
+  it('a gift reveal holds the win and the target flag until it settles', async () => {
+    const game = game0();
+    const gift0 = new GiftReveal({ name: 'gift', cards: [], landings: [], motion: 'reduced' });
+    const ongift = vi.fn(
+      (w: { goalMonth: Day | null }) =>
+        game.takeWin({ goalMonth: w.goalMonth, on: new Set(), datasetVersion: 'fixture-0' }).ok
+    );
+    await opened({ game, goalAmount: amount, ongift, gift: gift0 }, LONG);
+    await keysTo(K);
+    await expect.poll(state).toBe('win');
+    const flag = () => page.getByTestId('tl-goal-flag');
+    const timeline = () => page.getByTestId('tl-timeline');
+    const before = flag().element().textContent;
+    await expect.element(timeline()).toHaveAttribute('data-phase', 'accept');
+    await gift().click();
+    expect(game.state.target).toBe(M[K]);
+    await tick();
+    // The game has moved on; the header and the ruler keep the win until the settle.
+    expect(state()).toBe('win');
+    expect(flag().element().textContent).toBe(before);
+    expect(before).not.toBe(`Target ${fmt(M[K])}`);
+    // The gift stays drawn while it is opened, disabled, still named.
+    await expect.element(gift()).toBeDisabled();
+    await expect.element(gift()).toHaveAccessibleName('Open the gift: 3 new policies');
+    gift0.settle();
+    await expect.poll(state).toBe('pending');
+    await expect.element(gift()).not.toBeInTheDocument();
+    await expect.element(flag()).toHaveTextContent(`Target ${fmt(M[K])}`);
+    await expect.element(timeline()).toHaveAttribute('data-phase', 'settled');
+  });
+
+  describe('the settle slide of the target flag', () => {
+    /** Settles a reveal after the win's gift, with the page's motion set to `pref`; returns the
+     *  animations that were started on the goal flag. */
+    async function settleWith(
+      motion: 'full' | 'reduced',
+      pref: 'reduce' | 'no-preference'
+    ): Promise<Animation[]> {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-motion', value: pref }]
+      });
+      const game = game0();
+      const gift0 = new GiftReveal({ name: 'gift', cards: [], landings: [], motion });
+      const ongift = vi.fn(
+        (w: { goalMonth: Day | null }) =>
+          game.takeWin({ goalMonth: w.goalMonth, on: new Set(), datasetVersion: 'fixture-0' }).ok
+      );
+      await opened({ game, goalAmount: amount, ongift, gift: gift0 }, LONG);
+      await keysTo(K);
+      await expect.poll(state).toBe('win');
+      await gift().click();
+      const started: Animation[] = [];
+      const animate = Element.prototype.animate;
+      const spy = vi.spyOn(Element.prototype, 'animate').mockImplementation(function (
+        this: Element,
+        ...args: Parameters<Element['animate']>
+      ) {
+        const a = animate.apply(this, args);
+        if (this.getAttribute('data-testid') === 'tl-goal-flag') started.push(a);
+        return a;
+      });
+      try {
+        gift0.settle();
+        await expect.poll(state).toBe('pending');
+        await expect
+          .element(page.getByTestId('tl-goal-flag'))
+          .toHaveTextContent(`Target ${fmt(M[K])}`);
+        // The slide starts a tick after the settle; wait for the page to be idle on it.
+        await tick();
+        await new Promise<void>((done) => requestAnimationFrame(() => done()));
+        return started;
+      } finally {
+        spy.mockRestore();
+        await cdp().send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }]
+        });
+      }
+    }
+
+    it('with full motion the flag slides once, by one animation', async () => {
+      const started = await settleWith('full', 'no-preference');
+      expect(started).toHaveLength(1);
+      expect(['running', 'finished']).toContain(started[0].playState);
+    });
+
+    it('a full reveal under a reduced-motion preference does not slide the flag', async () => {
+      const started = await settleWith('full', 'reduce');
+      expect(started).toHaveLength(0);
+    });
+
+    it('with reduced motion the flag does not slide', async () => {
+      const started = await settleWith('reduced', 'reduce');
+      expect(started).toHaveLength(0);
+    });
   });
 
   it('a gift ongift declines leaves the win standing', async () => {

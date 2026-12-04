@@ -127,7 +127,7 @@ Slicing: a unit (a recompute step, `applyLevers`, `precomputeOf`) runs whole, so
 
 ## The comparison
 
-`firstDifference(a, b)` (`compare.ts`): the first month whose frames have different ids or different arrivals (compared as pool id, day, dollars), else null. If nothing differs over the months both have, but they are ready through different months, it returns the smaller `readyThrough()` plus one: a runner never keeps a month it has not compared.
+`firstDifference(a, b)` (`compare.ts`): 1 when the two timelines' frames of month 1 list different balance pools, by id and in order; else the first month whose frames have different ids or different arrivals (compared as pool id, day, dollars), else null. A world's balance pools are made from month 1's frame, and a frame's id holds only the programmes on offer, so adding or removing a policy that adds or removes a pool costs one whole-window run, and a change to a policy already in the document keeps its months ([world-funding.md](world-funding.md)). If nothing differs over the months both have, but they are ready through different months, it returns the smaller `readyThrough()` plus one: a runner never keeps a month it has not compared.
 
 `comparisonOf(doc)`: nothing in force gives `{ doc, base: 'preFzp' }` (today's `twinInput(..., 'preFzp')`); anything in force gives `{ doc: DEFAULT_POLICY4, base: 'plan' }`. Policies that are off do not change the answer.
 

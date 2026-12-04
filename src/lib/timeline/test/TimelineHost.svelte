@@ -19,6 +19,9 @@
     outlook?: ComponentProps<typeof Timeline>['outlook'];
   } = $props();
   let pinHeight = $state(0);
+  let timeline = $state<ReturnType<typeof Timeline>>();
+  /** The Timeline's exports, for the spec to call. */
+  export const view = () => timeline!;
 </script>
 
 <div
@@ -28,6 +31,7 @@
   data-pin-height={pinHeight}
 >
   <Timeline
+    bind:this={timeline}
     {...props}
     outlook={outlook ?? outlookViewOf(props.calibration, props.asOf, undefined, false)}
     goalShown={false}

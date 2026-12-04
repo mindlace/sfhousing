@@ -424,9 +424,11 @@ test('a phase of a multi-phase project reads "Phase n of m" once the playhead re
   expect(SHIPYARD.multiPhase).toBe(true);
   const label = SHIPYARD.label!;
   await gotoFzp(page);
-  // Both phase lots in one view: centred between them, wide enough for a 375 px map.
+  // Every phase lot in one view (one lot since the rebuilt fixture): centred on them, wide enough
+  // for a 375 px map.
   const points = SHIPYARD.parcelIds.map((id) => LABELS.get(id)!);
-  await frameOn(page, [(points[0][0] + points[1][0]) / 2, points[0][1]], 17);
+  const mid = (k: 0 | 1) => points.reduce((sum, p) => sum + p[k], 0) / points.length;
+  await frameOn(page, [mid(0), mid(1)], 17);
 
   const phase = new RegExp(`^Phase (\\d+) of (\\d+), ${label}$`);
   const shipyard = card(page, label);

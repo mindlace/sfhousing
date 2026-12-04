@@ -74,10 +74,10 @@ import { MARKET_TERMS, resolveTerms } from '../src/lib/sim/finance';
 import {
   benchBaselineFunding,
   benchFundingLevers,
-  benchMarket,
-  benchRoutes
+  benchMarket
 } from '../src/lib/sim/world/fixtures/bench-finance';
 import type { Day } from '../src/lib/timelapse/time';
+import { miniAffordableModel } from '../src/lib/sim/world/fixtures/money-mini';
 import { createMoneySystem } from '../src/lib/sim/world/money/system';
 import { withMoney } from '../src/lib/sim/world/world';
 import { createTimelineHost } from '../src/lib/sim/world/host';
@@ -86,25 +86,44 @@ import type { TimelineHostRequest, TimelineHostResponse } from '../src/lib/sim/t
 
 /**
  * The bench city with the bench baseline as money (as `compile.perf.spec.ts` builds the bench
- * calibration): `benchRoutes`, `benchBaselineFunding(asOf)` as `baselineFunding` and the
- * `finance`, `benchMarket` and no market steps. `base` is `benchInput()`.
+ * calibration): the bench baseline's six City pools and programmes, the dataset's rounds model
+ * (`base`'s) with each of its State and federal pools named exactly once (C2), as the dataset's
+ * baseline funding names them (the recorded awards of the dataset's projects name those pools),
+ * in place of the bench baseline's own `state` and `federal`; the affordable model (the mini's);
+ * and the `finance` with the rounds' default setting, `benchMarket` and no market steps. `base`
+ * is the dataset's input (`live.funded`).
  */
 function benchMoney(base: SimInput): SimInput {
-  const baseline = benchBaselineFunding(base.asOf);
+  const bench = benchBaselineFunding(base.asOf);
+  const rounds = base.calibration.rounds;
+  const own = base.calibration.baselineFunding;
+  if (!rounds || !own) throw new Error('benchMoney: the dataset has no rounds model or baseline');
+  const roundPools = new Set(rounds.programmes.map((g) => g.pool));
+  const keep = bench.pools.filter((p) => p.id !== 'state' && p.id !== 'federal');
+  const pools = [...keep, ...own.pools.filter((p) => roundPools.has(p.id))];
+  const inPools = new Set(pools.map((p) => p.id));
+  const programmes = [
+    ...bench.programmes.filter((g) => inPools.has(g.pool)),
+    ...own.programmes.filter((g) => roundPools.has(g.pool))
+  ];
+  const baseline = { ...bench, pools, programmes };
   return {
     ...base,
     calibration: {
       ...base.calibration,
-      affordableRoutes: benchRoutes(),
       baselineFunding: baseline,
+      affordable: miniAffordableModel(),
+      rounds,
       market: benchMarket()
     },
     market: [],
     finance: {
-      pools: baseline.pools,
-      programmes: baseline.programmes,
+      pools,
+      programmes,
       off: [],
-      terms: resolveTerms(MARKET_TERMS)
+      terms: resolveTerms(MARKET_TERMS),
+      rounds,
+      roundSetting: rounds.settings.default
     }
   };
 }
@@ -415,6 +434,9 @@ interface Copy {
   ledgerLength: number;
 }
 
+/** Round events world 1 of the plan sent (the speed check reads that rounds are held). */
+const roundEvents = { count: 0 };
+
 interface Session {
   input: SimInput;
   statics: Statics;
@@ -476,7 +498,13 @@ function createSession(
       const buf: WorldEvent[] = [];
       const sink: StepSink =
         name === 'plan' && seed === 1
-          ? { event: (e) => buf.push(e), ledger: (e) => ledger.push(e) }
+          ? {
+              event: (e) => {
+                if (e.kind === 'round') roundEvents.count++;
+                buf.push(e);
+              },
+              ledger: (e) => ledger.push(e)
+            }
           : { event: (e) => buf.push(e) };
       const t = now();
       const world = core.createWorld(statics, timeline, seed, sink);
@@ -706,6 +734,7 @@ function caseEnsemble(c: Common) {
       },
       copiesKept: copies.map((x) => x.month),
       ledgerEvents: s.ledger.length,
+      roundEvents: roundEvents.count,
       gate300: heapFull.total - heapBase.total > 300 ? 'TRIPPED' : 'ok'
     },
     fill: {

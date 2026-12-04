@@ -21,7 +21,7 @@ function sameArrivals(a: FinanceFrame | null, b: FinanceFrame | null): boolean {
 function balancePools(f: FinanceFrame | null): string[] {
   if (f === null) return [];
   const ids: string[] = [];
-  for (let p = 0; p < f.pools.length; p++) if (f.round?.[p] !== 1) ids.push(f.pools[p].id);
+  for (let p = 0; p < f.pools.length; p++) if (f.round[p] !== 1) ids.push(f.pools[p].id);
   return ids;
 }
 

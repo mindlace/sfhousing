@@ -173,8 +173,7 @@ export function withStateBond(bf: BaselineFunding): BaselineFunding {
       { kind: 'once', day: dayOf(2033, 7, 1), dollars: 0 }
     ],
     debt: null,
-    leverage: 1,
-    lapse: 'yearly'
+    leverage: 1
   };
   const prog: Programme = {
     ...structuredClone(bf.programmes.find((g) => g.pool === 'state')!),

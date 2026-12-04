@@ -142,6 +142,12 @@ export interface SimMapHandle {
    */
   setBarMode(mode: BarMode): void;
   /**
+   * The win's pulse: the homes built in the run rise by a third and settle, as a sweep out from
+   * `centre` over `durationMs` (docs/dev/map-interfaces.md "The win pulse"). A no-op before the
+   * timeline controller exists; not kept for a later one, unlike setTime.
+   */
+  pulseBuilt(o: { centre: [lng: number, lat: number]; durationMs: number }): void;
+  /**
    * Collapse the credit now, opened by hand or not, unless focus is inside it (Paint's strip
    * appearing); a no-op before the map.
    */

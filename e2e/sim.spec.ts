@@ -750,9 +750,9 @@ test('a tap on a built lot with no project selects the plan that sets its limit'
 }) => {
   test.skip(!isMobile, 'a touch tap; the desktop click never opened a building card');
   await gotoSim(page);
-  // 3512014: fixture-0's 60 m, 40-unit building (map.spec E4 taps its card on the editor). FZP
-  // allows it 65 stories, so FZP sets its limit.
-  const lot: [number, number] = [-122.4179679, 37.7601348];
+  // 3512022: a fixture-0 lot with a building and no project on it (3512014's 40-unit building is
+  // now the site of an affordable project). Current law sets its limit.
+  const lot: [number, number] = [-122.4188303, 37.7604188];
   await jumpAndIdle(page, { center: lot, zoom: 17, pitch: 0, bearing: 0 });
   const [x, y] = await projectToPage(page, lot);
   await page.touchscreen.tap(x, y);
@@ -1697,12 +1697,14 @@ test('hovering a building shows its allowed and buildable stories', async ({ isM
   // Hover tooltips need a mouse; the phone's tap card carries the same text.
   test.skip(isMobile, 'chromium project only');
   await gotoSim(page);
-  // 3512014: fixture-0's 60 m, 40-unit building (map.spec E3 hovers it on the editor)
-  const lot: [number, number] = [-122.4179679, 37.7601348];
+  // The middle of 3512002's 3-unit building, which stands at today (3512014's 40-unit building is
+  // now the site of an affordable project, whose part a hover finds instead; the one other lot with
+  // a building and no project, 3512022, is not eligible, so it has no limit to show)
+  const lot: [number, number] = [-122.419329, 37.760047];
   await jumpAndIdle(page, { center: lot, zoom: 16, pitch: 0, bearing: 0 });
   const [x, y] = await projectToPage(page, lot);
   await page.mouse.move(x, y, { steps: 5 });
   const tip = page.getByTestId('map-root').getByRole('tooltip');
-  await expect(tip).toContainText('Parcel 3512014');
+  await expect(tip).toContainText('Parcel 3512002');
   await expect(tip).toContainText(/Allowed: \d+( · (Buildable here: \d+|Protected))?/);
 });

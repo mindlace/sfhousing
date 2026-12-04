@@ -43,7 +43,8 @@ function financeOf(pools: Pool[], o: FrameOptions = {}): FinanceFrame {
     rounds: [],
     scale: Float64Array.from(o.scale ?? pools.map(() => 1)),
     programmePool: Int32Array.from(round.map((r, q) => (r === 1 ? q : -1))),
-    closing: []
+    closing: [],
+    payer: new Int32Array(pools.length).fill(-1)
   };
 }
 

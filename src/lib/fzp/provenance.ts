@@ -412,15 +412,6 @@ function moneySection(cal: Calibration, terms: ResolvedTerms): ProvSection | nul
   );
   if (cal.affordable) entries.push(...affordableEntries(cal.affordable));
   if (cal.rounds) entries.push(...roundsEntries(cal.rounds));
-  if (cal.affordableRoutes) {
-    entries.push(
-      entry(
-        'src-money-routes',
-        'How fully funded affordable projects are approved',
-        cal.affordableRoutes.provenance
-      )
-    );
-  }
   const short = 'What a building is short';
   for (const p of PROTOTYPES) {
     entries.push(entry(`src-money-prototype-${p.id}`, `${short}: prototype ${p.id}`, p.provenance));

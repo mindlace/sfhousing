@@ -974,23 +974,16 @@ function checkInflow(v: unknown, path: string): void {
 
 /**
  * F5: shape, id pattern, kind, label, inflows, debt exactly for goBond and cop (validateDebt's
- * bounds), leverage, lapse, holdYears (finite, at least 1). Not the `u-` prefix: the caller's rule.
- * A pool has no `uncapped` key: an older document's is dropped before this runs
- * (`parseCalibration`, the lever parsers).
+ * bounds), leverage. Not the `u-` prefix: the caller's rule. A pool has no `uncapped` key and no
+ * retired key: an older document's are dropped before this runs (`parseCalibration`, the lever
+ * parsers).
  */
 export function checkPool(v: unknown, path: string): void {
   const p = record(v, path);
   for (const k of ['id', 'kind', 'label', 'inflows', 'debt', 'leverage']) {
     if (p[k] === undefined) fail(`${path}.${k}`, 'missing');
   }
-  checkKeys(p, path, ['id', 'kind', 'label', 'inflows', 'debt', 'leverage', 'lapse', 'holdYears']);
-  if (p.lapse !== undefined && p.lapse !== 'yearly') {
-    fail(`${path}.lapse`, `expected yearly, got ${String(p.lapse)}`);
-  }
-  if (p.holdYears !== undefined) {
-    const holdYears = finite(p.holdYears, `${path}.holdYears`);
-    if (!(holdYears >= 1)) fail(`${path}.holdYears`, `expected at least 1, got ${holdYears}`);
-  }
+  checkKeys(p, path, ['id', 'kind', 'label', 'inflows', 'debt', 'leverage']);
   checkId(p.id, `${path}.id`);
   const kind = p.kind as PoolKind;
   if (!POOL_KINDS.includes(kind)) fail(`${path}.kind`, `expected a pool kind, got ${String(kind)}`);
@@ -1150,7 +1143,7 @@ function checkBaselineFunding(v: unknown): void {
   for (const k of ['pools', 'programmes', 'provenance', 'check']) {
     if (b[k] === undefined) fail(`${path}.${k}`, 'missing');
   }
-  checkKeys(b, path, ['pools', 'programmes', 'provenance', 'check', 'roster']);
+  checkKeys(b, path, ['pools', 'programmes', 'provenance', 'check']);
   const pools = array(b.pools, `${path}.pools`);
   if (pools.length === 0) fail(`${path}.pools`, 'expected at least one pool');
   const poolIds = new Set<string>();
@@ -1208,30 +1201,6 @@ function checkBaselineFunding(v: unknown): void {
     }
   }
   checkProvenance(c.provenance, `${path}.check.provenance`);
-  if (b.roster !== undefined) checkFundingRoster(b.roster, `${path}.roster`);
-}
-
-/** The City's roster (ruling conductor-17): whole homes and developments, the day of the count. */
-function checkFundingRoster(v: unknown, path: string): void {
-  const r = record(v, path);
-  checkKeys(r, path, ['homes', 'developments', 'asOf', 'provenance']);
-  for (const k of ['homes', 'developments'] as const) {
-    const x = r[k];
-    if (typeof x !== 'number' || !Number.isInteger(x) || x <= 0) {
-      fail(`${path}.${k}`, `expected a positive integer, got ${String(x)}`);
-    }
-  }
-  const asOf = r.asOf;
-  const ms = typeof asOf === 'string' ? Date.parse(`${asOf}T00:00:00Z`) : NaN;
-  if (
-    typeof asOf !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(asOf) ||
-    !Number.isFinite(ms) ||
-    new Date(ms).toISOString().slice(0, 10) !== asOf
-  ) {
-    fail(`${path}.asOf`, `expected an ISO date, got ${String(asOf)}`);
-  }
-  checkProvenance(r.provenance, `${path}.provenance`);
 }
 
 /**
@@ -1241,10 +1210,11 @@ function checkFundingRoster(v: unknown, path: string): void {
  * dropped (an `uncapped: true` pool with no inflows gains one yearly inflow of
  * `LEGACY_UNCAPPED_DOLLARS` from `asOf`, no end), and a key an older dataset lacks reads
  * neutrally (`withNeutralReads`). The input is never mutated. A `size` key (the fill-level size
- * model, retired by building-choice) is not read.
+ * model, retired by building-choice) is not read, and the keys of `RETIRED_CALIBRATION_KEYS` are
+ * dropped unread before any check.
  */
 export function parseCalibration(json: unknown): Calibration {
-  const c = record(json, '$');
+  const c = dropRetiredKeys(record(json, '$'));
   if (c.schema !== 1) fail('schema', `expected 1, got ${String(c.schema)}`);
   integer(c.asOf, 'asOf');
   checkTransitions(c.transitions);
@@ -1256,8 +1226,6 @@ export function parseCalibration(json: unknown): Calibration {
   checkProvenance(c.streamlinedForLocalProgram, 'streamlinedForLocalProgram');
   checkPhaseGap(c.phaseGap);
   if (c.market !== undefined) checkMarket(c.market);
-  if (c.affordableRoutes !== undefined)
-    checkPathwayMap(c.affordableRoutes, 'affordableRoutes', true);
   if (c.cars !== undefined) checkCars(c.cars);
   const asOf = c.asOf as number;
   if (c.choice !== undefined) checkChoice(c.choice, asOf);
@@ -1961,6 +1929,47 @@ export const LEGACY_UNCAPPED_DOLLARS = 10_000_000_000_000;
 /** True when a yearly amount is an older dataset's federal pool: dollars >= LEGACY_UNCAPPED_DOLLARS. */
 export function isNoCeiling(dollars: number): boolean {
   return dollars >= LEGACY_UNCAPPED_DOLLARS;
+}
+
+/**
+ * The keys an older dataset's calibration may carry that no engine reads any more (closing
+ * unit): the top level's `affordableRoutes`, each baseline pool's `lapse` and `holdYears`, and
+ * `baselineFunding.roster`. `parseCalibration` drops them unread; the calibration invariant
+ * refuses them in a built calibration.
+ */
+export const RETIRED_CALIBRATION_KEYS = {
+  calibration: ['affordableRoutes'],
+  baselineFunding: ['roster'],
+  pool: ['lapse', 'holdYears']
+} as const;
+
+/** `obj` without `keys`; `obj` itself when it has none of them. */
+function without(obj: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  if (!keys.some((k) => k in obj)) return obj;
+  const out = { ...obj };
+  for (const k of keys) delete out[k];
+  return out;
+}
+
+/**
+ * `c` without the keys of `RETIRED_CALIBRATION_KEYS`, copied only where one is dropped: `c`
+ * itself when it carries none. The input is never mutated.
+ */
+function dropRetiredKeys(c: Record<string, unknown>): Record<string, unknown> {
+  let out = without(c, RETIRED_CALIBRATION_KEYS.calibration);
+  const bf = out.baselineFunding;
+  if (!isRecord(bf)) return out;
+  let funding = without(bf, RETIRED_CALIBRATION_KEYS.baselineFunding);
+  if (Array.isArray(funding.pools)) {
+    const pools = funding.pools.map((p) =>
+      isRecord(p) ? without(p, RETIRED_CALIBRATION_KEYS.pool) : p
+    );
+    if (pools.some((p, i) => p !== (funding.pools as unknown[])[i])) {
+      funding = { ...funding, pools };
+    }
+  }
+  if (funding !== bf) out = { ...out, baselineFunding: funding };
+  return out;
 }
 
 /**

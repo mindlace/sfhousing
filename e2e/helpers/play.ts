@@ -8,7 +8,7 @@ import { SAVES_KEY, saveKey } from '../../src/lib/game/saves';
 import type { GameState } from '../../src/lib/game/state';
 import type { Day } from '../../src/lib/timelapse/time';
 import { seedGame, seedGoalAmount } from './game';
-import { holdPolicy, openKind } from './run';
+import { holdPolicy, openKind, slider } from './run';
 import { FRAME, jumpAndIdle, openHeaderMenu, type Win } from './sharing';
 
 /** The first day of a calendar month, as a `Day` (whole days since 1970-01-01, UTC). */
@@ -18,15 +18,16 @@ export const monthDay = (year: number, month: number): Day =>
 // The probe (a scratch script over `openEngine({ dir: 'e2e/fixtures/data/fixture-0' })` and
 // `catalogueDoc`, not committed) measured the goal month of current law and of each round-1 policy
 // alone at every amount up to current law's 471 homes at the window's end; today is 10 Oct 2026.
-// Re-run on the money-limited engine (2026-11-28; a 6-home affordable row fully funded under the
-// City's scale-up brings current law to Feb 2033 up to 443 homes): from 450 to 452 homes current
-// law reaches the goal in Jun 2038 and the rail rule alone in Jul 2033, 59 months earlier; the SB
-// 423 clock and the housing bond change nothing there. 451 sits in the middle of that window. At
-// 444 to 449 the rail rule also wins (Jul 2033 against Jan 2036) but so does the SB 423 clock; up
-// to 443 it is no earlier than current law; from 461 it wins again, but each play from today is
-// longer at 3x, which a 30 s test cannot spare. Branch A: the rail rule switched on wins.
+// Re-run on the rebuilt fixture with its rounds and affordable projects (2026-11-30): from 446 to
+// 455 homes current law reaches the goal in Nov 2040 and the rail rule alone in Mar 2039, 20 months
+// earlier; the SB 423 clock and the housing bond change nothing there. 451 sits in the middle of
+// that window. From 325 to 445 only the SB 423 clock wins (Oct 2033 against Jul 2034); from 300
+// to 324 no round 1 policy is earlier than current law. From 456 the rail rule wins again (with
+// the SB 423 clock at 458 to 463), but current law's month moves to 2043 and later, so each play
+// from today is longer at 3x, which a 30 s test cannot spare. Branch A: the rail rule switched on
+// wins.
 
-/** The goal's amount the round journeys play at (the probe: the rail rule wins from 450 to 452). */
+/** The goal's amount the round journeys play at (the probe: the rail rule wins from 446 to 455). */
 export const FIXTURE_AMOUNT = 451;
 /** 'switch': a round-1 policy switched on wins (branch A). 'edit': the rail rule edited to 12
  *  stories and 1,200 m wins in a seeded round-2 game (branch B). */
@@ -34,10 +35,10 @@ export const FIXTURE_ROUTE: 'switch' | 'edit' = 'switch';
 /** Branch B only: the seeded target, the goal month with the rail rule on at its fixed values
  *  (first day of the month); null for branch A. */
 export const FIXTURE_TARGET: Day | null = null;
-/** Current law's goal month at FIXTURE_AMOUNT (the probe): Jun 2038. */
-export const FIXTURE_LAW_MONTH: Day = monthDay(2038, 6);
-/** The rail rule's goal month at FIXTURE_AMOUNT, at its fixed values (the probe): Jul 2033. */
-export const FIXTURE_RAIL_MONTH: Day = monthDay(2033, 7);
+/** Current law's goal month at FIXTURE_AMOUNT (the probe): Nov 2040. */
+export const FIXTURE_LAW_MONTH: Day = monthDay(2040, 11);
+/** The rail rule's goal month at FIXTURE_AMOUNT, at its fixed values (the probe): Mar 2039. */
+export const FIXTURE_RAIL_MONTH: Day = monthDay(2039, 3);
 
 /**
  * Before the first load: the goal amount (default 1) and a game seeded with `state` (default: in
@@ -111,6 +112,15 @@ export async function frameMap(page: Page): Promise<void> {
   await jumpAndIdle(page, FRAME);
 }
 
+/** The game as a round-0 game in its runs, the state the journeys of the first win seed. */
+export const ROUND_0_RUNS: Partial<GameState> = { phase: 'runs', round: 0 };
+
+/** The ruler's End: the playhead at the window's last month, every month seen. */
+export async function toEnd(page: Page): Promise<void> {
+  await slider(page).focus();
+  await page.keyboard.press('End');
+}
+
 /** The pinned goal (`GoalHeadline`'s root, which carries `data-state`). */
 export const goal = (page: Page): Locator => page.getByTestId('goal-headline');
 
@@ -152,7 +162,11 @@ async function pausePlayback(page: Page): Promise<void> {
   await expect(play).not.toHaveAccessibleName('Pause');
 }
 
-/** Presses the gift and Accept through every explainer; returns the titles seen. */
+/**
+ * Presses the gift, waits for the reward dialog at Accept (reduced motion opens there), reads the
+ * cards' titles, presses Accept and waits for the dialog to leave the page and the timeline to
+ * settle; returns the titles.
+ */
 export async function takeGift(page: Page, by: 'pointer' | 'keys'): Promise<string[]> {
   const gift = page.getByTestId('goal-gift');
   if (by === 'pointer') await gift.click();
@@ -161,21 +175,18 @@ export async function takeGift(page: Page, by: 'pointer' | 'keys'): Promise<stri
     await tabBackTo(page, gift);
     await page.keyboard.press('Enter');
   }
-  const dialog = page.getByTestId('gift-dialog');
-  await expect(dialog).toBeVisible();
-  const step = dialog.getByTestId('gift-step');
-  const count = Number(/ of (\d+)$/.exec((await step.textContent()) ?? '')?.[1]);
-  if (!Number.isSafeInteger(count) || count < 1) throw new Error('takeGift: no step count');
-  const titles: string[] = [];
-  const accept = dialog.getByTestId('gift-accept');
-  for (let i = 1; i <= count; i++) {
-    await expect(step).toHaveText(`${i} of ${count}`);
-    titles.push(((await dialog.getByRole('heading', { level: 2 }).textContent()) ?? '').trim());
-    await expect(accept).toBeFocused();
-    if (by === 'pointer') await accept.click();
-    else await page.keyboard.press('Enter');
-  }
+  const dialog = page.getByTestId('reward-dialog');
+  await expect(dialog).toHaveAttribute('data-phase', 'accept');
+  const accept = dialog.getByTestId('reward-accept');
+  // Focused once the dialog is open (after its fonts): its cards are on show from then.
+  await expect(accept).toBeFocused();
+  const titles = (await dialog.getByRole('heading', { level: 2 }).allTextContents()).map((t) =>
+    t.trim()
+  );
+  if (by === 'pointer') await accept.click();
+  else await page.keyboard.press('Enter');
   await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('tl-timeline')).toHaveAttribute('data-phase', 'settled');
   return titles;
 }
 

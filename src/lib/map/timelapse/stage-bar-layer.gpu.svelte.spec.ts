@@ -169,7 +169,7 @@ describe('StageBarLayer on the GPU', () => {
   let deck: Deck<MapView>;
   let gl: WebGL2RenderingContext;
   const errors: Error[] = [];
-  const clock: TimelineClock = { day: E1, theme: 'light' };
+  const clock: TimelineClock = { day: E1, theme: 'light', pulse: null };
 
   function bars(data: BarAttrs[], chance: ChanceTexture = TEX, far?: boolean): StageBarLayer {
     return new StageBarLayer({ data, chance, clock, ...(far === undefined ? {} : { far }) });

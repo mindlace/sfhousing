@@ -13,8 +13,17 @@ import { SIM_KEY, gotoHydrated, openPublish, type Win } from './helpers/sharing'
 type FzpWin = Win & { __sfhFzp?: SfhFzpDebug };
 
 const DEFAULT_LABEL = "Today's costs hold";
-const LOW = 'controller-low';
 const LOW_LABEL = 'Controller, low growth';
+/**
+ * The outlook under which current law's forecast moves on fixture-0 (ruling closing-11). A scratch
+ * run of the engine (not committed) stepped current law under each of the fixture's four outlooks:
+ * only tariffs-end changes it: beside the value path the controller outlooks share, its materials
+ * cost falls to 0.943 from January 2028. A commitment is priced at its month's cost step, so the
+ * public money current law spends falls from month 24 on, and completed net homes differ in months
+ * 169, 267, 294, 295 and 335 (the end is equal, 467). Value alone leaves current law unchanged.
+ */
+const TARIFFS = 'tariffs-end';
+const TARIFFS_LABEL = 'Tariffs end';
 /** today-holds' one change, in words, with its size's and date's sources. */
 const DEFAULT_LINE = "Today's slowdown held";
 
@@ -120,21 +129,21 @@ test('in the open game another outlook changes the forecast and survives a reloa
   const before = await forecast(page);
   await openOutlook(page);
   await expect(select(page)).toHaveValue('today-holds');
-  await chooseOutlook(page, LOW_LABEL);
-  await expect(bar(page)).toContainText(LOW_LABEL);
-  // On fixture-0 the low-growth values move completions in the 2040s (the window's end is the same).
+  await chooseOutlook(page, TARIFFS_LABEL);
+  await expect(bar(page)).toContainText(TARIFFS_LABEL);
+  // On fixture-0 cheaper materials move current law's completions in some months (TARIFFS).
   const after = await forecast(page);
   expect(after).toHaveLength(before.length);
   expect(after).not.toEqual(before);
-  await expect.poll(() => storedWorld(page)).toEqual({ kind: 'named', outlook: LOW });
+  await expect.poll(() => storedWorld(page)).toEqual({ kind: 'named', outlook: TARIFFS });
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
   await page.waitForFunction(() => (window as FzpWin).__sfhFzp?.phase === 'ready');
   await waitFilled(page);
-  await expect(bar(page)).toContainText(LOW_LABEL);
+  await expect(bar(page)).toContainText(TARIFFS_LABEL);
   await openOutlook(page);
-  await expect(select(page)).toHaveValue(LOW);
+  await expect(select(page)).toHaveValue(TARIFFS);
 });
 
 test('a finished game offers the outlook choice', async ({ page }) => {
@@ -195,6 +204,13 @@ test('each outlook state passes the accessibility check', async ({ page }) => {
   await expect(removes).toHaveCount(had + 1);
   await expectNoA11yViolations(page);
   // The reset notice: an autosave whose outlook the dataset lacks opens on the default, noticed.
+  // The custom change's own autosave lands first: written later, it would replace the edit below.
+  await expect
+    .poll(async () => {
+      const w = (await storedWorld(page)) as { kind?: string; changes?: unknown[] } | undefined;
+      return w?.kind === 'custom' ? (w.changes?.length ?? 0) : -1;
+    })
+    .toBe(had + 1);
   await page.evaluate((k) => {
     const rec = JSON.parse(localStorage.getItem(k)!) as { plan: string };
     const doc = JSON.parse(rec.plan) as Record<string, unknown>;

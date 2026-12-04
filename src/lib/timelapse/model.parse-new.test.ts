@@ -347,27 +347,7 @@ const CASES: [string, (c: any) => void, string][] = [
     'market.persistence.yearly'
   ],
   ['slope not a number', (c) => (c.market.slope.perCostShare = 'x'), 'market.slope.perCostShare'],
-  ['lag 6', (c) => (c.initiation.valueLagMonths = 6), 'initiation.valueLagMonths'],
-  [
-    'lapse monthly',
-    (c) => (c.baselineFunding.pools[0].lapse = 'monthly'),
-    'baselineFunding.pools[0].lapse'
-  ],
-  [
-    'holdYears 0.9',
-    (c) => (c.baselineFunding.pools[0].holdYears = 0.9),
-    'baselineFunding.pools[0].holdYears'
-  ],
-  [
-    'holdYears not a number',
-    (c) => (c.baselineFunding.pools[0].holdYears = '1.5'),
-    'baselineFunding.pools[0].holdYears'
-  ],
-  [
-    'holdYears infinite',
-    (c) => (c.baselineFunding.pools[0].holdYears = Infinity),
-    'baselineFunding.pools[0].holdYears'
-  ]
+  ['lag 6', (c) => (c.initiation.valueLagMonths = 6), 'initiation.valueLagMonths']
 ];
 
 describe('parseCalibration: the new keys', () => {
@@ -407,22 +387,10 @@ describe('parseCalibration: the new keys', () => {
   it('an old market and an old pool parse: the new keys are optional', () => {
     const c = base();
     expect(parseCalibration(c).market!.today.all).toBe(c.market.today.all);
-    expect(c.baselineFunding.pools[0].lapse).toBeUndefined();
   });
 
-  it('a calibration with holdYears parses, and one without parses and has none', () => {
+  it('accepts a record on the check, and the full four parts', () => {
     const c = base();
-    c.baselineFunding.pools[0].lapse = 'yearly';
-    expect(parseCalibration(c).baselineFunding!.pools[0].holdYears).toBeUndefined();
-    c.baselineFunding.pools[0].holdYears = 1.7289;
-    expect(parseCalibration(c).baselineFunding!.pools[0].holdYears).toBe(1.7289);
-    c.baselineFunding.pools[0].holdYears = 1;
-    expect(parseCalibration(c).baselineFunding!.pools[0].holdYears).toBe(1);
-  });
-
-  it('accepts lapse yearly, a record on the check, and the full four parts', () => {
-    const c = base();
-    c.baselineFunding.pools[0].lapse = 'yearly';
     c.baselineFunding.check.record = {
       federalHomesPerYear: 120,
       federalHomesThreeYearRange: [90, 150],
@@ -433,7 +401,6 @@ describe('parseCalibration: the new keys', () => {
     c.outlooks = setWith(c.asOf, {});
     c.bonus = bonusWith({});
     const cal = parseCalibration(c);
-    expect(cal.baselineFunding!.pools[0].lapse).toBe('yearly');
     expect(cal.choice!.parts.parts).toHaveLength(8);
     expect(cal.bonus!.room.market.A).toBe(0.5);
     expect(cal.bonus!.storyRoom).toEqual(STORY_ROOM);

@@ -72,7 +72,7 @@ export function initPools(world: World, statics: Statics, frame: PolicyFrame, ou
   const ids: string[] = [];
   if (fin) {
     for (let p = 0; p < fin.pools.length; p++) {
-      if (fin.round?.[p] !== 1) ids.push(fin.pools[p].id);
+      if (fin.round[p] !== 1) ids.push(fin.pools[p].id);
     }
   }
   const n = ids.length;
@@ -161,7 +161,7 @@ function inForceOf(fin: FinanceFrame, q: number, day: Day): number[] {
 function cityTierPools(fin: FinanceFrame): number[] {
   const out: number[] = [];
   for (let q = 0; q < fin.pools.length; q++) {
-    if (fin.round?.[q] !== 1 && isCityTier(fin.pools[q].kind)) out.push(q);
+    if (fin.round[q] !== 1 && isCityTier(fin.pools[q].kind)) out.push(q);
   }
   return out;
 }
@@ -235,7 +235,7 @@ function holdRecorded(world: World, statics: Statics, frame: PolicyFrame, out: S
       if (q === undefined) {
         throw new Error(`initPools: row ${row}'s award names pool ${id}, which the frame lacks`);
       }
-      if (fin.round?.[q] !== 1) {
+      if (fin.round[q] !== 1) {
         throw new Error(`initPools: row ${row}'s award names pool ${id}, a balance pool`);
       }
       progs.push(...inForceOf(fin, q, day));
@@ -323,7 +323,7 @@ export function cityWeights(
 ): { pool: number; weight: number; progs: number[] }[] {
   const out: { pool: number; weight: number; progs: number[] }[] = [];
   for (let p = 0; p < fin.pools.length; p++) {
-    if (fin.round?.[p] === 1 || !isCityTier(fin.pools[p].kind)) continue;
+    if (fin.round[p] === 1 || !isCityTier(fin.pools[p].kind)) continue;
     const progs: number[] = [];
     let weight = 0;
     for (const g of offeredOf(fin, p)) {
@@ -677,7 +677,7 @@ export function bookPart(ctx: StepCtx, row: number, day: Day, part: Part): void 
   const prog = fin.programmes[part.programme];
   const p = fin.pools.findIndex((d) => d.id === prog.pool);
   if (p < 0) throw new Error(`bookPart: programme ${prog.id} names no pool of the frame`);
-  if (fin.round?.[p] === 1) throw new Error(`bookPart: ${prog.id} is a round pool's programme`);
+  if (fin.round[p] === 1) throw new Error(`bookPart: ${prog.id} is a round pool's programme`);
   if (isCityTier(fin.pools[p].kind)) {
     throw new Error(`bookPart: ${prog.id} is the City tier's (commitCity books it)`);
   }
@@ -694,7 +694,7 @@ export function bookRound(ctx: StepCtx, row: number, day: Day, part: Part): void
   const fin = ctx.frame.finance!;
   const prog = fin.programmes[part.programme];
   const p = fin.pools.findIndex((d) => d.id === prog.pool);
-  if (p < 0 || fin.round?.[p] !== 1) {
+  if (p < 0 || fin.round[p] !== 1) {
     throw new Error(`bookRound: ${prog.id} is not a round pool's programme`);
   }
   book(ctx, row, day, part.programme, part, -1);

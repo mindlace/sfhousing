@@ -302,12 +302,12 @@ describe('funding-rounds rows', () => {
               'round' | 'rounds' | 'scale' | 'programmePool' | 'closing' | 'payer'
             >,
             {
-              round?: Uint8Array;
-              rounds?: FrameRound[];
-              scale?: Float64Array;
-              programmePool?: Int32Array;
-              closing?: number[];
-              payer?: Int32Array;
+              round: Uint8Array;
+              rounds: FrameRound[];
+              scale: Float64Array;
+              programmePool: Int32Array;
+              closing: number[];
+              payer: Int32Array;
             }
           > extends true
           ? Equals<

@@ -53,6 +53,7 @@
     actions={headerActions.current ?? undefined}
     pinned={headerActions.pinned ?? undefined}
     status={headerActions.status ?? undefined}
+    heldRound={headerActions.round}
     user={currentUser.overlay(page.data.user)}
     signInAvailable={page.data.signInAvailable ?? true}
     routeId={page.route.id}

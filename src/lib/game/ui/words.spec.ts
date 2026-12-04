@@ -29,7 +29,13 @@ it('the game panel', () => {
 });
 it('the durations', () => {
   expect(m.JIGGLE_MS).toBe(4000);
-  expect(Object.keys(m)).toEqual(['JIGGLE_MS']);
+  // Every motion constant is a duration, a count, a scale or an easing (countUp is the one
+  // function).
+  for (const [name, value] of Object.entries(m)) {
+    if (typeof value === 'function') expect(name).toBe('countUp');
+    else if (name.startsWith('EASE_')) expect(typeof value, name).toBe('string');
+    else expect(value, name).toBeGreaterThanOrEqual(0);
+  }
 });
 describe('wording', () => {
   it('no text has 12 words or more', () => {

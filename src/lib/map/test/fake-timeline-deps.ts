@@ -28,6 +28,8 @@ export interface FakeTimelineDeps extends TimelineDeps {
   view: DebugView | null;
   /** Calls of `debugView` (the controller reads the view only for its debug snapshot). */
   viewReads: number;
+  /** What `now` returns (0 until a test sets it). */
+  nowMs: number;
   /** Callbacks waiting for the next frame. */
   pendingFrames(): number;
   /** Runs the callbacks queued before this call. */
@@ -58,6 +60,8 @@ export function makeFakeTimelineDeps(): FakeTimelineDeps {
     haloLayers: [],
     view: null,
     viewReads: 0,
+    nowMs: 0,
+    now: () => f.nowMs,
     SolidPolygonLayer,
     TimelapseExtension,
     StageBarLayer,
