@@ -27,6 +27,7 @@ If you see type errors about `worker-configuration`, run `npm run types`.
 
 Fetch the file when working in the relevant area:
 
+- **The model's state (what it claims, how it is checked, where it departs from the record, the record and back-cast to build next); read before any change to the simulation's rules** — [docs/model.md](docs/model.md)
 - **Accounts (identity model, anonymous accounts made at the first win, `AUTH_METHODS` and the method switch, session gate, JSON-route origin check, mail log mode, accounts and their deletion, e2e seams)** — [docs/dev/auth.md](docs/dev/auth.md)
 - **Developer workflow (setup, `.dev.vars`, `data:fixture`/`data:local`, migrations, header actions)** — [docs/dev/developing.md](docs/dev/developing.md)
 - **Deployment (environments, release flow, datasets ship with their code, sign-in mail, bootstrap checklist)** — [docs/dev/deploy.md](docs/dev/deploy.md)

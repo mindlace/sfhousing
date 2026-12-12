@@ -1,0 +1,228 @@
+<article>
+  <header>
+    <h1>The stage back-cast</h1>
+    <p>One command that runs the engine's stage rules from a past day on the projects then in flight, and prints by calendar year what the model says they did beside what they did.</p>
+  </header>
+
+  <aside data-kind="warning"><strong>Warning</strong> Parked on 11 December 2026, not approved and not to be built as written. The record comes first: see <code>docs/superpowers/specs/2026-12-11-reference-record-design.html</code>. When this is taken up again, three things change. The sample is every project from its own entry and rolling origins, not one past day. The cohort rule that needs a record after the origin looks ahead (it drops 94 projects at 2019 and 313 at 2024) and goes. The scored record is the reference's synthesized history, read through its observables by way of an adapter from the engine's run, not the histories as they are today.</aside>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>The goal of the project is a simulation that behaves like the city. Today no check compares a dated simulated outcome with a dated record (<code>docs/model.md</code>, "How we know it is right"). The record check compares the simulated next decade with the recorded last decade, on tables fitted to those same records. So a change to a rule cannot be shown to move the model toward what happened or away from it.</p>
+    <p>This is the first slice of the back-cast: the instrument, and one mechanism scored with it. The mechanism is <strong>stage timing and drop-out</strong>: how long a project takes from filing to construction to completion, and how many never finish. Every policy's effect on "homes by month M" passes through it.</p>
+    <p>It follows the car back-cast (<code>pipeline/lib/cars/backcast.ts</code>, <code>docs/dev/cars.md</code>, "The back-cast"): one mechanism, started from a recorded past state, given the record for everything it does not decide, and run a second time with its tables fitted only on what was known then.</p>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals, non-goals and anti-goals</h2>
+    <ul>
+      <li><strong>Goal:</strong> <code>npx tsx scripts/back-cast.ts &lt;datasetDir&gt;</code> prints, for each calendar year after the origin day, homes and projects entering construction, completed and dropped: recorded, and simulated over many seeds.</li>
+      <li><strong>Goal:</strong> two readings side by side. <em>Shipped</em> uses the dataset's stage tables, which were fitted on records up to today. <em>Held out</em> uses tables fitted only on records up to the origin day. Every printed number says which it is.</li>
+      <li><strong>Goal:</strong> one committed baseline, and a comparison that says for each line whether a change moved it toward the record or away.</li>
+      <li><strong>Goal:</strong> the first numbers go into <code>docs/model.md</code>, in the table of where the model departs from the record.</li>
+      <li><strong>Non-goal:</strong> scoring market starts. That is the next slice but one (<a href="#sec-after">After this</a>).</li>
+      <li><strong>Non-goal:</strong> projects that started after the origin day, citywide totals, affordable projects and public money, changes of size after filing.</li>
+      <li><strong>Non-goal:</strong> changing any rule of the model, or tuning anything to make these numbers better. This slice measures.</li>
+      <li><strong>Non-goal:</strong> anything on the page of the app.</li>
+      <li><strong>Anti-goal:</strong> a gate with a list of accepted misses. The record check's list went 10, 9, 11 and the effect audit's verdicts 188 to 658 while the gates stayed green. This command has no pass, no miss and no list.</li>
+      <li><strong>Anti-goal:</strong> a number fitted on the years it is scored on, printed as if it were a test.</li>
+      <li><strong>Anti-goal:</strong> a new dataset version. The branch touches no file the version hashes.</li>
+    </ul>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <aside data-kind="decision"><strong>Decision</strong> A is my pick, not yet the owner's. It reverses what I said before the code was read, which was to start with market starts (B).</aside>
+    <ul>
+      <li><strong>A. Stage timing of the projects in flight on a past day, as a script (picked).</strong> The engine runs from any day (<code>src/lib/sim/world/months.ts:11</code>). The 4,685 project histories give the state on that day and what happened after. The stage fits already take a cut-off day (<code>buildSpells(norm, asOf)</code>, <code>fitTransitions(…, asOf, …)</code>, <code>fitHeightTime(…, window, asOf)</code>). Nothing under <code>pipeline/</code> changes, so the dataset version stays. It scores the engine's own code, as the car back-cast does.</li>
+      <li><strong>B. Market starts per year with a rolling hold-out.</strong> The series is the cheapest to state and the dearest to build. The fit's years are constants (<code>pipeline/lib/fzp-cal/initiation.ts:85-90</code>), the fit runs only inside <code>build</code>, and its input cells are never written to disk. The existing hold-out keeps the full sample's bins, price lag and choice spread, so an honest one refits those for each origin year. Every edit is under <code>pipeline/</code>, which gives a new dataset version: build, three checks, upload, verify. It also scores the pipeline's fit, not the engine's start rule, which differs from it in six ways (no basis term, today's lots and prices, today's market shift and its fade, the parking shift, one drawn seed, two copies of the odds). Second after A's follow-up, on a branch that changes the dataset anyway.</li>
+      <li><strong>C. Affordable awards and starts from 31 December 2020</strong>, as designed on branch <code>superconductor/verifiable-sim</code> (<code>2026-12-05-back-cast-design.html</code>). It needs a built file of each year's money and projects, and a switch in the input types, which is in the version hash. Six years of a handful of awards a year. Later.</li>
+      <li><strong>D. The whole city from a past day.</strong> No past input exists: lots, prices and the market level of a past year are in the build and not shipped, and past height limits are in no source. Not possible yet.</li>
+    </ul>
+    <p>On how a line is judged, I looked at two ways. A band around the record (the unmerged design used the record less and plus 25%, a figure it chose) gives pass and miss, and then a list of accepted misses. The other way prints the error and the spread of the seeds and keeps a baseline to compare with. I picked the second: the question each later slice asks is "did this move toward the record", and a baseline answers it without a threshold anybody had to invent.</p>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 760 250" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">From the project histories to the back-cast's lines</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node external" id="n-hist"><rect x="10" y="100" width="130" height="48"/><text x="75" y="124">project histories</text></g>
+        <g class="node" id="n-clip"><rect x="180" y="20" width="150" height="48"/><text x="255" y="44">records up to D</text></g>
+        <g class="node" id="n-after"><rect x="180" y="180" width="150" height="48"/><text x="255" y="204">what happened after D</text></g>
+        <g class="node" id="n-cohort"><rect x="370" y="20" width="150" height="48"/><text x="445" y="44">projects in flight on D</text></g>
+        <g class="node" id="n-fit"><rect x="370" y="100" width="150" height="48"/><text x="445" y="124">stage tables to D</text></g>
+        <g class="node" id="n-world"><rect x="560" y="60" width="150" height="48"/><text x="635" y="84">engine, no new starts</text></g>
+        <g class="node result" id="n-lines"><rect x="560" y="180" width="150" height="48"/><text x="635" y="204">lines by year</text></g>
+        <g class="edge" data-from="n-hist" data-to="n-clip"><path d="M140 112L178 56"/></g>
+        <g class="edge" data-from="n-hist" data-to="n-after"><path d="M140 136L178 192"/></g>
+        <g class="edge" data-from="n-clip" data-to="n-cohort"><path d="M330 44H368"/></g>
+        <g class="edge" data-from="n-clip" data-to="n-fit"><path d="M330 56L368 112"/></g>
+        <g class="edge" data-from="n-cohort" data-to="n-world"><path d="M520 44L558 72"/></g>
+        <g class="edge" data-from="n-fit" data-to="n-world"><path d="M520 124L558 96"/><text x="548" y="128">held out</text></g>
+        <g class="edge" data-from="n-world" data-to="n-lines"><path d="M635 108V178"/><text x="668" y="146">simulated</text></g>
+        <g class="edge" data-from="n-after" data-to="n-lines"><path d="M330 204H558"/><text x="444" y="196">recorded</text></g>
+      </svg>
+      <figcaption>Figure 1. The engine sees only what the records showed on the origin day D. What happened after D is used once, to score.</figcaption>
+    </figure>
+
+    <section id="sec-origin">
+      <h3>The origin day and the window</h3>
+      <ul>
+        <li>The origin day <code>D</code> is a 31 December. The scored window is the full calendar years after it, to the last full year before the histories' own date. On today's dataset (histories to 4 December 2026) that ends with 2025.</li>
+        <li>The default is <code>D</code> = 31 December 2019: Planning's records are dense from 2015, so this leaves five years to fit on and six to score (2020 to 2025). <code>--origin YYYY-12-31</code> gives another, and may repeat.</li>
+        <li>The baseline holds two origins: 2019 and 2021. The first window opens on the pandemic year. The second (2022 to 2025) shows whether a miss is that one shock.</li>
+      </ul>
+    </section>
+
+    <section id="sec-cohort">
+      <h3>The projects in flight on D</h3>
+      <p>A pure function over <code>ProjectHistory[]</code> (<code>src/lib/timelapse/types.ts:226-248</code>) gives the cohort and each project's state on <code>D</code>. The build's own <code>deriveProjects</code> cannot be run for a past day: it needs the whole build and reads today's status fields.</p>
+      <ul>
+        <li><strong>In the cohort:</strong> a qualifying history (<code>qualifies</code>, as the stage fit uses) whose first stage day is on or before <code>D</code>, and which either ended after <code>D</code> or is open with a record dated after <code>D</code>.</li>
+        <li><strong>Its state on D:</strong> the stage days on or before <code>D</code>; its stage, the last of those; its pathway, lots, stories and existing homes as the history has them. A history with no pathway loads as discretionary, as the build loads it (<code>pipeline/project-records/derive.ts:2019</code>), and the header counts these.</li>
+        <li><strong>Its homes and stories:</strong> the history's homes for the latest stage it has (<code>unitsAt</code>) and its proposed stories. The histories hold today's figures, not the figures on <code>D</code>, so both are already what the project became. The same homes weight the project on both sides, and the engine's change of size is switched off (<a href="#sec-sim">The simulated side</a>).</li>
+        <li><strong>Left out, and counted in the header:</strong> affordable projects, by <code>startCohort</code> on the history's Planning figures (<code>pipeline/lib/affordable-cohort.ts</code>; they wait on money in the engine, and with no money they would run on the market's tables); open histories with no record after <code>D</code> (the record cannot say what they did); rows the engine's load rule skips (<code>src/lib/sim/world/rules/stages.ts:55-60</code>; none on today's histories).</li>
+        <li><strong>Kept, and counted in the header:</strong> a project the affordable rule cannot place, because it has no Planning record or its figures are missing. It runs as market-rate.</li>
+      </ul>
+      <table id="tbl-cohort">
+        <caption>The cohort on today's histories (measured 8 December 2026, dataset 2026-12-04-fd00b53d)</caption>
+        <thead>
+          <tr><th scope="col">Origin</th><th scope="col">In flight</th><th scope="col">Affordable, left out</th><th scope="col">Scored</th><th scope="col">Of those: no pathway</th><th scope="col">Of those: rule cannot place</th><th scope="col">No record after the origin</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">31 December 2019</th><td>682 projects, 41,356 homes</td><td>33</td><td>649 projects, 37,488 homes</td><td>15</td><td>171</td><td>94</td></tr>
+          <tr><th scope="row">31 December 2021</th><td>614 projects, 41,758 homes</td><td>33</td><td>581 projects, 37,951 homes</td><td>14</td><td>112</td><td>131</td></tr>
+        </tbody>
+      </table>
+      <p>The yearly record is small in projects. From the 2019 origin, six years hold about 130 entries to construction, 190 completions and 160 exits; entries to construction fall from 34 projects in 2020 to 7 in 2025. So a single year's miss in projects means little by itself; the window's total and the seeds' range carry the reading.</p>
+    </section>
+
+    <section id="sec-record">
+      <h3>The recorded side</h3>
+      <p>For each cohort project, from its full history: the year it entered construction, the year it completed, the year it left (cancelled, expired, withdrawn or disapproved). Summed by calendar year in projects and in homes.</p>
+      <ul>
+        <li>Some recorded days are set by a rule of the build and not by a source. <code>ProjectHistory.quality</code> names the rules that touched a history, not the day each set, so the header counts, for each series, the events of a history that carries a rule able to set that series' day: for a drop, expiry by statute and inferred lapse; for completion, complete from evidence; for construction, verified construction. From the 2019 origin that is about a third of the drops (49 of 156), 8 of 193 completions and 3 of 128 entries to construction.</li>
+        <li>Homes by year are led by a few large projects. So each series is printed in projects as well, and the summary gives both.</li>
+        <li><strong>Exits in a records purge are not drops.</strong> The stage fit reads a long-open project closed in one of the City's purges as still open on that day (<code>pipeline/lib/fzp-cal/purge.ts:86-128</code>), so no table can produce it. The recorded side runs the same function. Such a project is counted on its own header line, in projects and homes, with the year of the purge; it is in neither the dropped series nor what is left on the last day. Today's histories have one purge, in 1996, so the line reads zero.</li>
+        <li><strong>A project that completed with no construction day on record</strong> is left out of the construction series on both sides and counted in the header. It stays in the other two.</li>
+      </ul>
+      <aside data-kind="warning"><strong>Warning</strong> The histories date a project's completion later than the City counts it. A project is complete on the day its <em>last</em> permit has its first certificate (<code>pipeline/project-records/stages.ts:170-173</code>). DataSF's Housing Production rows, which match the Housing Inventory, date each permit by itself. For new construction in 2020 to 2025 the histories hold 14,179 completed homes and Housing Production 17,166; for 2023 alone, 546 against 2,033 (measured 8 December 2026). One 657-home row of 2023 has no permit in the records at all.</aside>
+      <aside data-kind="decision"><strong>Decision</strong> This slice scores against the histories on all three series. The stage tables are fitted on the histories' days, so this is the claim the tables make, and it tests timing like for like. Entering construction is the lead series: its recorded day does not depend on the rule above. The header prints the histories' completed homes for each year of the window beside the Housing Inventory's for the years the build holds (2023 to 2025, <code>pipeline/config.ts:209</code>), so nobody reads the completion series as the City's count. Scoring completions against Housing Production permit by permit goes with the citywide totals (<a href="#sec-after">After this</a>, 1). The dating rule itself is the model's departure, and it goes into <code>docs/model.md</code> now.</aside>
+    </section>
+
+    <section id="sec-sim">
+      <h3>The simulated side</h3>
+      <ul>
+        <li>A whole world, through the engine's public functions, as <code>scripts/record-check.ts</code> builds one (<code>openWorlds</code>, lines 377 to 476). No stage function can be driven alone: <code>leaveStage</code> and <code>endRow</code> are private to <code>pipeline.ts</code> and need the world's state.</li>
+        <li>The input is the dataset's, with these replaced: the date (<code>D</code>), the projects (the cohort's state on <code>D</code>), the change-of-size table and, for the held-out reading, the stage tables. Lots, options and everything else stay today's.</li>
+        <li><strong>No change of size, in both readings.</strong> The engine's change of size on entering a stage also changes the stories (<code>src/lib/sim/world/stage.ts:229-236</code>), and the stories set the height band that scales the time in a stage (<code>stage.ts:63-67</code>). The histories' homes and stories are already the changed figures, and the shipped table is fitted through today. So the table is replaced by one under which nothing changes. With that, no rule here reads today's lots for a loaded project.</li>
+        <li>No new project starts. The market term is set so the start odds are zero, as <code>map-stream.rewind.spec.ts:83</code> does. No switch is added to the input types.</li>
+        <li>No money and no cars: the bare world (<code>createWorld</code>, <code>planDue</code>, <code>step</code> of <code>world.ts</code>). The record check's setup always steps the core with money and cars (<code>scripts/record-check.ts:447</code>), so the shared setup takes either.</li>
+        <li>The engine draws each loaded project's time left in its stage given the days it has already been there (<code>createPipelineRow</code>, <code>pipeline.ts:405-444</code>). That is the rule under test, and it is used as it is.</li>
+        <li>Current law, with no permitting measure. The run applies one pooled table to every year; that is the model's claim.</li>
+        <li>32 seeds, 1 to 32. A line's simulated value is the mean. Its range is the 5th to the 95th percentile over the seeds.</li>
+        <li>Read per project from the world's columns: the day it entered construction, the day it completed, the day and kind of its end. <code>simProjectsOf</code> in the record check reads only the model's own starts; this needs the same for loaded rows.</li>
+      </ul>
+    </section>
+
+    <section id="sec-heldout">
+      <h3>The held-out tables</h3>
+      <ul>
+        <li>Each history is cut at <code>D</code>: stage days after <code>D</code> are removed; an end after <code>D</code> becomes open, last seen on <code>D</code>. The fits' own cut-off does not do this (an end after the cut-off still counts), so the cut comes first.</li>
+        <li>The stage tables and the height table are then fitted on the cut histories with <code>D</code> as the date, by the calls the build makes (<code>pipeline/lib/fzp-cal/calibrate.ts:461-474</code>, <code>shipped-step.ts:42-52</code>). The script imports these and changes none.</li>
+        <li>A cell with too few records falls to the pooled table, then to the pooled table scaled to its pathway, then to the literature's figure, as in the build. The header prints how many of the 16 cells came from each, beside the shipped tables' count.</li>
+        <li>The fit uses the build's own profile, guards included. <strong>Measured:</strong> it runs unchanged for every 31 December from 2014 to 2025, in under 30 ms. At 2019 and at 2021 the cells are 2 of their own, 5 pooled, 9 pooled and scaled, none from the literature; the shipped tables are 3, 4, 9, none. The height table has two bands, not three.</li>
+        <li>If the fit of an origin does throw on a later dataset (<code>pipeline/lib/fzp-cal/window.ts:125</code>, <code>transitions.ts:437-439</code>), that origin prints its shipped reading, and in place of the held-out one the line "held-out tables could not be fitted" with the fit's message. No relaxed profile is written to get past a guard.</li>
+        <li><strong>Stated limit:</strong> a project that ended after <code>D</code> is known to have been alive on <code>D</code>, which nobody knew on <code>D</code>. The same holds for which projects are in the cohort. Both lean the held-out reading toward the record, slightly.</li>
+      </ul>
+    </section>
+
+    <section id="sec-output">
+      <h3>What it prints</h3>
+      <p>For each origin: a header, then one table for each of the three series, in homes and in projects. The figures below are placeholders for the layout; none is measured.</p>
+      <pre><code data-lang="text">Back-cast from 2019-12-31 to 2025-12-31, dataset 2026-12-04-fd00b53d, 32 seeds
+In flight: NNN market-rate projects, NN,NNN homes.
+Left out: NN affordable, NN with no record after the origin, NN the engine does not load.
+Run as market-rate: NN the affordable rule cannot place. Loaded as discretionary: NN with no pathway.
+Held-out tables: N cells of their own, N pooled, N pooled and scaled, N from the literature (shipped: N, N, N, N).
+Recorded days a rule of the build can have set: construction NN of NNN, complete NN of NNN, dropped NN of NNN.
+Closed in a records purge, not counted as dropped: NN projects, N,NNN homes (2021: NN, ...).
+Completed with no construction day, not in the construction series: NN.
+Completed homes, all histories against the Housing Inventory: 2023 NNN / N,NNN, 2024 ..., 2025 ...
+
+Homes entering construction
+year    recorded    shipped (5% to 95%)      held out (5% to 95%)
+2020       N,NNN    N,NNN (N,NNN to N,NNN)   N,NNN (N,NNN to N,NNN)
+...
+2025       N,NNN    N,NNN (N,NNN to N,NNN)   N,NNN (N,NNN to N,NNN)
+total     NN,NNN   NN,NNN  +NN%             NN,NNN  +NN%
+miss a year                 NN%                      NN%
+years inside the range      N of 6                   N of 6</code></pre>
+      <ul>
+        <li><strong>total</strong> is the window's sum and its difference from the record's.</li>
+        <li><strong>miss a year</strong> is the sum over the years of the absolute difference, divided by the record's total. It is the one figure for a series and a reading, and the one that goes into <code>docs/model.md</code>.</li>
+        <li><strong>years inside the range</strong> counts the years whose recorded value lies inside the seeds' range.</li>
+        <li>After the three series: what is left on the last day, in homes and projects, recorded and simulated: still before construction, in construction.</li>
+        <li><code>--json</code> prints the same as one object: schema, dataset version, origins, seeds, the header counts and the lines. A line holds its origin, series, unit, year, recorded value and, for each reading, mean, low and high.</li>
+        <li>Exit 0 when it ran, 2 when it could not (no dataset, no histories, histories of another build), with the reason on stderr as <code>back-cast: reason</code>. There is no exit 1.</li>
+      </ul>
+    </section>
+
+    <section id="sec-baseline">
+      <h3>The baseline and the comparison</h3>
+      <ul>
+        <li><code>scripts/back-cast-baseline.json</code> is the <code>--json</code> output of the two origins on the published dataset, committed.</li>
+        <li><code>--against &lt;file&gt;</code> prints, after the tables, each summary figure that moved and each line that moved by more than its own range, with "toward the record" or "away from it".</li>
+        <li>The rule that goes into <code>docs/model.md</code> and <code>CLAUDE.md</code>: a change to a stage rule, a stage table or the records behind them runs the back-cast against the baseline, says in its pull request what moved, and commits the new baseline. A line that got worse is reported as that. Nothing fails.</li>
+        <li>Only the held-out reading is evidence about the model's forecast. The shipped reading shows what the engine does with tables that have seen the answer. If shipped misses too, the fault is in the rule's shape (one table for every year), not in the fit.</li>
+      </ul>
+    </section>
+
+    <section id="sec-where">
+      <h3>Where it lives and what it reads</h3>
+      <ul>
+        <li><code>scripts/back-cast.ts</code>, with its parts in <code>scripts/lib/</code> and tests beside them, as the record check has. The name <code>scoreboard</code> is taken: <code>src/lib/scoreboard/</code> is the score in the header of the app.</li>
+        <li>It reads the dataset at <code>&lt;datasetDir&gt;</code> and <code>project-histories.json</code> at <code>pipeline/.cache/derived/&lt;version&gt;/</code>, or at <code>--histories &lt;path&gt;</code>, as the record check does (<code>scripts/record-check.ts:1411-1415</code>). It refuses histories whose date is not the dataset's.</li>
+        <li>It needs a built dataset on the machine. A build on this branch gives the published version, <code>2026-12-04-fd00b53d</code>, because no hashed file changes.</li>
+        <li><strong>Constraint:</strong> nothing under <code>pipeline/</code>, <code>src/lib/timelapse/</code>, <code>src/lib/sim/world/input/types.ts</code> or any other path in <code>pipeline/lib/version.ts</code>'s list is edited or added. <code>npx tsx scripts/dataset-version.ts</code> prints the same version before and after. Engine files outside that list (<code>pipeline.ts</code>, <code>world.ts</code>) may gain an export if the readout needs one; no rule in them changes, and the model goldens stay byte-identical.</li>
+        <li>The record check's world setup is shared, not copied: it gains a way to take a replaced date, projects and tables, and its own output does not change.</li>
+      </ul>
+    </section>
+
+    <section id="sec-tests">
+      <h3>Tests</h3>
+      <ul>
+        <li>The pure parts on hand-built histories: who is in flight on a day, and why each other is left out; the state on that day; the cut for the fit; the yearly counts; the summary figures; the comparison's "toward" and "away".</li>
+        <li>One run on the fixture dataset with hand-built histories, as <code>scripts/record-check.spec.ts</code> does: no project starts, a loaded project's recorded days before the origin are kept, the same seed gives the same lines.</li>
+        <li>A project whose stage tables say "always advances in one month" enters the next stage in the first year: the readout is wired to the right columns.</li>
+        <li>The dataset version is unchanged (the existing <code>scripts/dataset-version.spec.ts</code> guards the list; the plan states the check).</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-after">
+    <h2>After this</h2>
+    <p>In order, each its own slice. The numbers from this one may reorder them.</p>
+    <ol>
+      <li><strong>Projects that started after the origin</strong>, each entered on its recorded day (a new entry point in the engine, since a loaded project's days are cut at the world's date). That gives citywide homes entering construction and completed per year, and scores the tables on every project of the window. Completions are then scored against the Housing Production rows, joined by permit, as well as against the histories.</li>
+      <li><strong>Market starts</strong> (approach B), on a branch that changes the dataset: the fit's years become an argument, the cells are written to the build's cache, and the per-year table is written as data. The same command prints it.</li>
+      <li><strong>The car back-cast's table</strong> written as data by the build, so this command prints it too. Today it exists only as text in the calibration report.</li>
+      <li><strong>Affordable projects and money</strong> (approach C).</li>
+    </ol>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>The names of the functions and files under <code>scripts/lib/</code>, and how the record check's world setup is opened to a replaced input.</li>
+      <li>How the market term is set to zero odds through the policy the world compiles.</li>
+      <li>Gross or net homes, as long as one figure weights a project on both sides and the header says which.</li>
+      <li>The exact text layout, within the sketch above and the repo's plain-language rules for printed lines.</li>
+      <li>A short page <code>docs/dev/back-cast.md</code> (what it runs, the readings, the limits, the baseline rule), linked from <code>CLAUDE.md</code> with a row in its command table; and <code>docs/model.md</code>: the section "Next: the scoreboard" becomes "The back-cast", with the first figures and the list in <a href="#sec-after">After this</a>.</li>
+    </ul>
+    <aside data-kind="note"><strong>Note</strong> These calls were mine, not the owner's: stage timing before market starts; no bands, no pass or miss, no accepted list; market-rate projects only; homes fixed at the history's figure and no change of size; purge exits counted apart from drops; the histories, not Housing Production, as the scored record for completions; no relaxed profile when a held-out fit throws; 32 seeds and a 5% to 95% range; the two origins 2019 and 2021; the name <code>back-cast</code>; "miss a year" as the one summary figure.</aside>
+  </section>
+</article>

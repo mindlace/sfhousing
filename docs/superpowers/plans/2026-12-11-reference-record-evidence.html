@@ -1,0 +1,1284 @@
+<article>
+  <header>
+    <h1>Reference record, session 1: the evidence</h1>
+    <p>Implements the first of the five sessions in the reference record spec: the claim form, a reader for every source, the record's own lock and key, and a count of what the evidence covers.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>A new top-level <code>reference/</code> folder that turns every source's raw rows into claims of one form, chooses nothing and repairs nothing, writes them to the shared cache under a key, and ends with a command that prints what the evidence covers, run on the real sources and written into <code>docs/dev/reference-record.md</code>.</dd>
+      <dt>Architecture</dt>
+      <dd>One claim form (<code>reference/lib/claim.ts</code>, a zod schema) that already admits derived items. A catalogue (<code>reference/sources.json</code>) names every source, where its bytes are held (the build's lock, the record's own lock, or a committed hand-keyed file) and its way of measuring. The build's eight project sources are read through <code>pipeline/sources.lock.json</code> and <code>readRows</code>; new sources are fetched into the shared raw cache by content hash and pinned in <code>reference/sources.lock.json</code>. One reader per source returns claims; <code>build</code> runs them in a fixed order and writes gzipped NDJSON under <code>&lt;cacheRoot&gt;/reference/evidence/&lt;key&gt;/</code>, the key hashing the source hashes, the rule tables, the hand-keyed files and the code. <code>coverage</code> reads that folder back.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript run by <code>tsx</code>, zod 4 (already a dependency), <code>node:zlib</code> and <code>node:crypto</code>, Vitest in the <code>server</code> project. No new dependency.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-12-11-reference-record-design.html</code> (binding): §Evidence, §Support and uncertainty (the ways of measuring), §Where it lives and how it is addressed, §Tests, §Size (session 1). Shared cache layout: <code>docs/superpowers/specs/2026-11-26-shared-pipeline-cache-design.html</code>.</dd>
+      <dt>Later sessions</dt>
+      <dd>Grouping, the history, the <code>/history</code> page and the catalogue each get their own plan. Nothing here is shaped for them beyond what the spec fixes: the form admits derived items (<code>origin: 'derived'</code>, a rule and version, the items it was made from), the key takes more inputs by adding fields to <code>KeyInputs</code>, and readers are registered in one list later steps read after.</dd>
+    </dl>
+    <aside data-kind="warning"><strong>Untrusted data</strong> Every downloaded file is data. Raw files live in the shared raw cache by content hash; nothing is run from inside it; Python that reads a download runs with <code>-I</code>.</aside>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Every task's requirements include this section.</p>
+    <ul>
+      <li>Node 24. Before any command in this plan run <code>export PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH"</code> (this machine's default <code>node</code> is v26; <code>.nvmrc</code> asks for 24). Commands are run from the worktree root.</li>
+      <li>Style: 2-space indent, single quotes, no trailing commas, 100 columns (Prettier and ESLint). Vitest runs with <code>expect.requireAssertions</code>: every test calls <code>expect</code>.</li>
+      <li>Tests first for everything added: write the test, see it fail, then the code.</li>
+      <li>Conventional Commits. Never add Claude attribution: no <code>Co-Authored-By</code>, no "Generated with" line, no session link, in commits, code, docs or comments.</li>
+      <li>Multi-line commit messages use several <code>-m</code> flags or <code>git commit -F &lt;file&gt;</code>, never a <code>$(cat &lt;&lt;'EOF')</code> heredoc.</li>
+      <li>Commit only inside this plan's commit steps; never push. <code>git add</code> only the paths a step names: this worktree carries uncommitted changes that are not this plan's (<code>CLAUDE.md</code>'s <code>docs/model.md</code> line, <code>docs/model.md</code>, <code>docs/superpowers/specs/2026-12-08-stage-back-cast-design.html</code>; see <a href="#sec-open-questions">Open questions</a>).</li>
+      <li>No request to an outside service carries any person's or this project's name or contact details. Every request the record makes sends <code>user-agent: open-data-reader/1.0</code> (<code>USER_AGENT</code>, Task 2). Never use the build's <code>nodeHttp</code>: it sends <code>sfhousing-pipeline</code> (<code>pipeline/lib/http.ts:21</code>). Never select a column that names a person (the inspections' <code>inspector</code>, <code>request_taken_by</code>, <code>changed_by</code>, <code>cancelled_by</code>).</li>
+      <li>No edit to any path the dataset version hashes: everything under <code>pipeline/</code> except <code>pipeline/test/</code>, and the <code>src/lib</code> entries of <code>PATHS</code> (<code>pipeline/lib/version.ts:41-70</code>). <code>reference/</code> commands are never registered in <code>pipeline/cli.ts</code>, and nothing is added to <code>pipeline/lib/cache-root.ts</code>. <code>npx tsx scripts/dataset-version.ts</code> prints <code>2026-12-04-fd00b53d</code> before and after (measured on this tree, 11 December 2026).</li>
+      <li>Imports: a non-spec file under <code>reference/</code> imports from <code>pipeline/</code> only the files in <code>PLUMBING</code> (Task 1) and nothing from <code>src/lib/sim/</code>. A spec file may also import <code>pipeline/lib/version.ts</code>.</li>
+      <li>Nothing built is committed. Evidence lives under <code>&lt;cacheRoot&gt;/reference/evidence/&lt;key&gt;/</code>. Committed: <code>reference/sources.json</code>, <code>reference/sources.lock.json</code>, <code>reference/rules/*.json</code>, <code>reference/hand/*.json</code>, code, tests and fixtures.</li>
+      <li>Readers choose nothing and repair nothing. Every row yields at least one claim carrying its row reference, or is counted under a named reason in <code>skipped</code>. Duplicates are kept. A day is never moved; a day that cannot be right is kept and marked <code>implausible</code>. Readers never call the build's parsers (<code>pipeline/project-records/**</code>).</li>
+      <li>Exit codes for <code>reference/cli.ts</code>: 0 ran, 1 a fetch failed, 2 could not run (missing input, unreadable file, bad catalogue).</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <p>Inputs the spec implies that are most likely to hurt a person running this, most likely first. Each has its test in the task named.</p>
+    <ol>
+      <li>A State file record whose quoted field holds a newline, a comma or a doubled quote (Table A's <code>STREET_ADDRESS</code> spans lines): the row index counts records, not lines, so every row reference points at the right record. Task 2, <code>counts a quoted newline as one record</code>.</li>
+      <li>A fetch that fails part way (a network error on page 3, a download cut short): the source's lock entry is not changed and no temporary file is left in the raw cache. Task 2, <code>leaves the lock alone when a page fails</code>.</li>
+      <li>A build-held raw page missing from the shared cache or not a JSON array: <code>build</code> exits 2 naming the source, and no evidence folder exists for the key. Task 3, <code>writes nothing when an input is missing</code>.</li>
+      <li>Day text with a time part, surrounding spaces, an impossible calendar day (<code>2023-02-30</code>) or a non-ISO form (<code>10/07/2019</code>): the raw text is kept, a real day is read, and the rest is marked unparseable, never guessed. Task 1, <code>readDay</code> tests.</li>
+      <li>The same inputs built twice: the same key and nothing rewritten; any edit to a rule table or hand-keyed file gives a new key. Task 3, <code>reuses the folder for the same key</code> and <code>moves the key when a rule file changes</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File structure</h2>
+    <table id="tbl-files">
+      <caption>Files this plan creates or changes</caption>
+      <thead>
+        <tr><th scope="col">Path</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>reference/lib/claim.ts</code></th><td>The claim form, the derived-item form, ids, subjects, figure and value helpers</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/lib/days.ts</code>, <code>reference/rules/days.json</code></th><td>Reading a day and marking it implausible, by a committed rule table</td><td>1, 8</td></tr>
+        <tr><th scope="row"><code>reference/lib/plumbing.ts</code>, <code>reference/lib/cannot-run.ts</code></th><td>The pipeline files the record may import; the exit-2 error</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/boundary.spec.ts</code></th><td>Import boundary and dataset-version boundary</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/sources.json</code>, <code>reference/lib/catalogue.ts</code></th><td>Every source: where it is held, its way of measuring, how it is fetched</td><td>2, 4 to 10</td></tr>
+        <tr><th scope="row"><code>reference/sources.lock.json</code></th><td>The record's own lock (same shape as the build's)</td><td>7 to 10</td></tr>
+        <tr><th scope="row"><code>reference/lib/http.ts</code>, <code>fetch.ts</code>, <code>csv.ts</code></th><td>Requests with a generic client name, Socrata paging and plain files into the raw cache, streaming CSV</td><td>2</td></tr>
+        <tr><th scope="row"><code>reference/cli.ts</code></th><td><code>fetch</code>, <code>build</code>, <code>key</code>, <code>coverage</code></td><td>2, 3, 11</td></tr>
+        <tr><th scope="row"><code>reference/lib/pages.ts</code>, <code>reader.ts</code>, <code>registry.ts</code></th><td>Locked JSON pages through <code>readRows</code>; the reader contract; the ordered reader list</td><td>3</td></tr>
+        <tr><th scope="row"><code>reference/lib/key.ts</code>, <code>store.ts</code>, <code>build.ts</code></th><td>The key; NDJSON.gz evidence and its manifest; running the readers</td><td>3</td></tr>
+        <tr><th scope="row"><code>reference/readers/*.ts</code></th><td>One reader per source family</td><td>4 to 10</td></tr>
+        <tr><th scope="row"><code>reference/hand/*.json</code></th><td>Housing Inventory Table 2; documents for the buildings the City did not permit</td><td>10</td></tr>
+        <tr><th scope="row"><code>reference/lib/coverage.ts</code></th><td>What the evidence covers</td><td>11</td></tr>
+        <tr><th scope="row"><code>reference/test/fixture.ts</code>, <code>reference/test/pick-rows.ts</code>, <code>reference/test/fixtures/**</code></th><td>Test helpers and committed source rows</td><td>3, 4 to 10</td></tr>
+        <tr><th scope="row"><code>vite.config.ts</code>, <code>tsconfig.json</code>, <code>chreode.config.ts</code></th><td>Tests, type-check and signoff find <code>reference/</code></td><td>1</td></tr>
+        <tr><th scope="row"><code>docs/dev/reference-record.md</code>, <code>CLAUDE.md</code></th><td>The page and its links</td><td>11</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions the spec left to the builder</h2>
+    <p>Each is marked builder's call, with its reason. The owner may overrule any of them.</p>
+    <ul>
+      <li><strong>Storage: gzipped NDJSON, one file per source</strong> (builder's call). About a million claims at a few hundred bytes each; <code>node:zlib</code> streams it with no new dependency, any tool reads it, and <code>coverage</code> streams it without holding it in memory. DuckDB is a devDependency but would tie the record to a binary format and a native module for no gain at this size.</li>
+      <li><strong>A row id is the locked file's sha256 and the row's index in it</strong> (<code>RowRef { source, file, row, key }</code>), with the source's own natural id in <code>key</code> where it has one (<code>permit_number</code>, <code>record_id</code>, <code>bpa</code>, the inspections' Socrata <code>:id</code>, the Census <code>6-Digit ID</code>, <code>YEAR:JURS_TRACKING_ID</code> for the State's file). Builder's call: most sources have no unique id (permit numbers repeat once per address; the State's file has none), and the file hash plus index is exact and reproducible.</li>
+      <li><strong>Inspections: the raw cache holds every permit inspection; claims are made only for permits that appear in the two permit extracts</strong>, and the rest are counted under <code>skipped['permit-not-in-extracts']</code>. Builder's call: the extracts define which permits are housing permits; the other inspections (re-roofs, repairs) say nothing about housing, would make about 400,000 claims more, and are still in the raw cache for a later rule. Complaint and address inspections are not fetched (<code>reference_number_type='permit'</code>, 633,777 of 718,343 rows on 11 December).</li>
+      <li><strong>The State's file: the whole file is kept raw; claims only for <code>JURIS_NAME</code> exactly <code>SAN FRANCISCO</code></strong>, the rest counted under <code>skipped['other-jurisdiction']</code> (the spec's rule).</li>
+      <li><strong>Every row yields one row claim</strong> carrying the row's figures and values, plus one claim per dated column and one link claim per link. Builder's call: it makes "every row kept" a countable property and keeps row-level figures (proposed homes, stories) off the event claims.</li>
+      <li><strong>Implausible is decided per row, by <code>reference/rules/days.json</code></strong>: unparseable text, a day before 1900-01-01, a day after the source was read, and listed placeholders (the State's 2023-02-01). A day that is wrong only against another source's row (the 2002 certificate for a permit filed in 2015) is not marked here: it is a conflict for the history's rules in session 3. Builder's call: marking it needs a join, which is resolution work.</li>
+      <li><strong>Statuses stay text.</strong> A withdrawal, expiry or cancellation the permit desk records arrives as a <code>status</code> claim whose <code>values.status</code> is the source's word; mapping words to endings is a rule table for session 3. Builder's call: the readers choose nothing.</li>
+      <li><strong>Tests live in the <code>server</code> Vitest project</strong> (<code>reference/**/*.spec.ts</code>), so <code>npm run test:unit</code> and signoff run them; a chreode rule gives <code>reference/**</code> lint, check and unit. Builder's call: no new project or script, and <code>package.json</code> stays untouched (it matches no chreode rule and would run every step).</li>
+      <li><strong>The Housing Inventory PDF is a locked source</strong> (<code>claims: false</code>) so its 100 keyed figures sit on a hashed document; owners' documents are cited by address, date and quoted line only (the Port's site refuses automated fetches).</li>
+      <li><strong>Generic client name</strong> <code>open-data-reader/1.0</code> for every request.</li>
+    </ul>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <ul>
+      <li><strong>Settled: three of the seven buildings are confirmed.</strong> The College's 2018 request for qualifications (Academe 198) and the Port's 2023 letter, which covers both Mission Rock buildings ("the Port has building permit issuance authority over Port property"). Key all three as confirmed with their quotes; the other four say "not confirmed". The spec has been corrected to say three.</li>
+      <li><strong>Settled, as the plan author's call: the State's placeholder days are listed by hand.</strong> Four San Francisco rows of report year 2023 carry 2023-02-01; three are the buildings the City did not permit (Academe 198, 201910073782, 201910073784), one (351 Friedell St, 201910083919) has a DBI permit. The rule file lists the three, each citing the source rows that show no City issue. It is a reviewer's reading of named rows, and the day stays in the evidence, marked.</li>
+      <li><strong>For the owner, before execution: the uncommitted work in this worktree.</strong> <code>CLAUDE.md</code> carries an uncommitted line linking <code>docs/model.md</code>. Task 11 edits <code>CLAUDE.md</code>; committing it would carry that line. Either the model-doc work is committed first, or this plan runs in a fresh worktree from <code>main</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The claim form, days and the boundaries</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/lib/claim.ts</code>, <code>reference/lib/claim.spec.ts</code></li>
+      <li>Create: <code>reference/lib/days.ts</code>, <code>reference/lib/days.spec.ts</code>, <code>reference/rules/days.json</code></li>
+      <li>Create: <code>reference/lib/plumbing.ts</code>, <code>reference/lib/cannot-run.ts</code>, <code>reference/boundary.spec.ts</code></li>
+      <li>Modify: <code>vite.config.ts</code> (server project <code>include</code>), <code>tsconfig.json</code> (<code>include</code>), <code>chreode.config.ts</code> (a rule and the burn-in <code>server</code> runner's <code>match</code>)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>PATHS</code> from <code>pipeline/lib/version.ts:41</code> (spec only).</li>
+      <li>Produces (every later task uses these names):</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/lib/claim.ts
+export type SubjectType = 'permit' | 'case' | 'building' | 'lot' | 'city';
+export interface Subject { type: SubjectType; id: string }
+export const EVENT_KINDS = [
+  'filed', 'created', 'decided', 'entitled', 'issued', 'first-construction-document',
+  'inspection', 'certificate', 'completed', 'closed', 'activity', 'milestone', 'status',
+  'authority', 'year-built', 'yearly-total', 'link'
+] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+export const MEASURES = [
+  'permit-desk', 'planning-cases', 'inspection-schedule', 'assessor', 'frozen-report',
+  'own-document', 'reviewer'
+] as const;
+export type Measure = (typeof MEASURES)[number];
+export type When = { day: string } | { year: number };
+export interface Implausible { rule: string; reason: string }
+/** `file`: sha256 of the locked file (or of the committed hand file); `row`: 0-based index. */
+export interface RowRef { source: string; file: string; row: number; key: string | null }
+interface ItemBase {
+  id: string;
+  about: Subject;
+  event: EventKind;
+  when: When | null;
+  rawWhen: string | null;
+  implausible: Implausible | null;
+  figures: Record&lt;string, number&gt;;
+  values: Record&lt;string, string&gt;;
+  link: Subject | null;
+}
+export interface SourceClaim extends ItemBase {
+  origin: 'source'; row: RowRef; field: string | null; measure: Measure;
+}
+export interface DerivedItem extends ItemBase {
+  origin: 'derived'; rule: { id: string; version: number }; from: string[];
+}
+export type Evidence = SourceClaim | DerivedItem;
+export const evidenceSchema: z.ZodType&lt;Evidence&gt;;
+export function claimId(row: RowRef, tag: string): string;
+export function subjectOfId(text: string): Subject | null;
+export function lotOf(block: unknown, lot: unknown): Subject | null;
+export function lotOfText(blklot: unknown): Subject | null;
+export function figuresOf(row: Record&lt;string, unknown&gt;, map: Record&lt;string, string&gt;): Record&lt;string, number&gt;;
+export function valuesOf(row: Record&lt;string, unknown&gt;, map: Record&lt;string, string&gt;): Record&lt;string, string&gt;;
+export interface ClaimInput {
+  row: RowRef; tag: string; about: Subject; event: EventKind; day: DayRead | null;
+  field: string | null; measure: Measure;
+  figures?: Record&lt;string, number&gt;; values?: Record&lt;string, string&gt;; link?: Subject | null;
+}
+export function sourceClaim(c: ClaimInput): SourceClaim;
+
+// reference/lib/days.ts
+export interface Placeholder {
+  source: string; field: string; day: string; match: Record&lt;string, string&gt;;
+  reason: string; evidence: string;
+}
+export interface DayRules { version: number; earliest: string; placeholders: Placeholder[] }
+export const DAY_RULES_PATH = 'reference/rules/days.json';
+export function readDayRules(repoRoot: string): DayRules;
+export interface DayRead { when: When | null; rawWhen: string; implausible: Implausible | null }
+export interface DayContext {
+  source: string; field: string; row: Record&lt;string, unknown&gt;; retrievedDay: string;
+}
+export function readDay(raw: unknown, ctx: DayContext, rules: DayRules): DayRead | null;
+
+// reference/lib/plumbing.ts
+export const PLUMBING: readonly string[] = [
+  'pipeline/lib/atomic.ts', 'pipeline/lib/cache-root.ts', 'pipeline/lib/http.ts',
+  'pipeline/lib/lock.ts', 'pipeline/lib/raw-rows.ts', 'pipeline/lib/raw.ts'
+];
+
+// reference/lib/cannot-run.ts
+export class CannotRun extends Error {}</code></pre>
+    <table id="tbl-t1-rules">
+      <caption>Rules the form and the day reader fix</caption>
+      <thead>
+        <tr><th scope="col">Rule</th><th scope="col">Value</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>claimId</code></th><td><code>`${row.source}#${row.file.slice(0, 8)}:${row.row}:${tag}`</code>. <code>tag</code> is the raw column for a dated claim, the row claim's column, or <code>link:&lt;what&gt;</code></td></tr>
+        <tr><th scope="row"><code>subjectOfId</code></th><td>trimmed text; <code>/^(\d{12})(?!\d)/</code> gives <code>permit</code> with the 12 digits (so <code>201412234418_100%</code> is permit <code>201412234418</code>); <code>/^\d{4}[-.]\d+[A-Z]*$/</code> gives <code>case</code> with the whole text; anything else, or empty, gives <code>null</code></td></tr>
+        <tr><th scope="row"><code>lotOf</code>, <code>lotOfText</code></th><td>trimmed <code>block + lot</code> (or the one trimmed text), no other change; <code>null</code> when either part is empty</td></tr>
+        <tr><th scope="row"><code>figuresOf</code></th><td>for each <code>name: column</code>, <code>Number(text.trim())</code>; empty or <code>NaN</code> leaves the name out</td></tr>
+        <tr><th scope="row"><code>valuesOf</code></th><td>for each <code>name: column</code>, the trimmed text; empty leaves the name out</td></tr>
+        <tr><th scope="row"><code>readDay</code> returns <code>null</code></th><td>when the raw value is absent, not a string, or empty after trimming: no claim is made for that column</td></tr>
+        <tr><th scope="row">A day</th><td><code>/^(\d{4})-(\d{2})-(\d{2})(T[\d:.]+Z?)?$/</code> on the trimmed text, and a real calendar day; <code>when = { day: 'YYYY-MM-DD' }</code>, <code>rawWhen</code> the untrimmed text</td></tr>
+        <tr><th scope="row">Implausible rules, first match wins</th><td><code>days/v&lt;version&gt;/unparseable</code> (<code>when</code> null), <code>days/v&lt;version&gt;/placeholder</code> (the entry's <code>reason</code>), <code>days/v&lt;version&gt;/before-earliest</code>, <code>days/v&lt;version&gt;/after-retrieved</code> (day after <code>retrievedDay</code>)</td></tr>
+        <tr><th scope="row">A placeholder matches</th><td>same <code>source</code>, <code>field</code> and <code>day</code>, and every <code>match</code> column equals the row's trimmed text</td></tr>
+        <tr><th scope="row"><code>evidenceSchema</code></th><td>strict objects; <code>day</code> matches <code>/^\d{4}-\d{2}-\d{2}$/</code>; <code>year</code> an integer; a source claim has <code>row</code>, <code>field</code>, <code>measure</code> and no <code>rule</code>/<code>from</code>; a derived item has <code>rule</code> and a non-empty <code>from</code> and no <code>row</code>/<code>measure</code>; <code>event: 'link'</code> needs a non-null <code>link</code></td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Record the dataset version before any change, and keep the line for Task 11.
+        <pre><code data-lang="sh">npx tsx scripts/dataset-version.ts
+# expect: 2026-12-04-fd00b53d</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Wire the folder in: add <code>'reference/**/*.spec.ts'</code> to the <code>server</code> project's <code>include</code> in <code>vite.config.ts</code>; add <code>"reference/**/*.ts"</code> to <code>tsconfig.json</code>'s <code>include</code>; in <code>chreode.config.ts</code> add <code>{ match: ['reference/**'], triggers: ['lint', 'check', 'unit'] }</code> before the <code>**/*.md</code> rule, with a one-line comment (outside the dataset version; its specs run in the server project), and add <code>'reference/**/*.spec.ts'</code> to the burn-in <code>server</code> runner's <code>match</code>.</li>
+      <li id="t1-s3"><input type="checkbox"> Write the failing tests: <code>reference/lib/claim.spec.ts</code>, <code>reference/lib/days.spec.ts</code>, <code>reference/boundary.spec.ts</code>.
+        <pre><code data-lang="ts">// claim.spec.ts
+const row = { source: 'datasf-permits-newcon', file: 'ab12cd34'.padEnd(64, '0'), row: 7, key: 'x' };
+it('names a claim by source, file, row and tag', () =&gt; {
+  expect(claimId(row, 'filed_date')).toBe('datasf-permits-newcon#ab12cd34:7:filed_date');
+});
+it('accepts a source claim and a derived item naming its rule and inputs', () =&gt; {
+  expect(evidenceSchema.safeParse(aSourceClaim).success).toBe(true);
+  expect(evidenceSchema.safeParse({ ...aDerivedItem, rule: { id: 'group/permit-case', version: 1 },
+    from: [aSourceClaim.id] }).success).toBe(true);
+});
+it('rejects a derived item with no inputs, a source claim with no row, a bad day', () =&gt; {
+  expect(evidenceSchema.safeParse({ ...aDerivedItem, from: [] }).success).toBe(false);
+  expect(evidenceSchema.safeParse({ ...aSourceClaim, row: undefined }).success).toBe(false);
+  expect(evidenceSchema.safeParse({ ...aSourceClaim, when: { day: '2023-2-1' } }).success).toBe(false);
+});
+it('reads ids without changing them', () =&gt; {
+  expect(subjectOfId('201910073782')).toEqual({ type: 'permit', id: '201910073782' });
+  expect(subjectOfId('201412234418_100%')).toEqual({ type: 'permit', id: '201412234418' });
+  expect(subjectOfId('2015-000453PRJ')).toEqual({ type: 'case', id: '2015-000453PRJ' });
+  expect(subjectOfId('2004.0055E')).toEqual({ type: 'case', id: '2004.0055E' });
+  expect(subjectOfId('Academe 198')).toBeNull();
+  expect(lotOf(' 8719B', '002 ')).toEqual({ type: 'lot', id: '8719B002' });
+});
+it('keeps only numbers as figures', () =&gt; {
+  expect(figuresOf({ proposed_units: '283.0', stories: 'x' },
+    { proposedHomes: 'proposed_units', stories: 'stories', existingHomes: 'existing_units' }))
+    .toEqual({ proposedHomes: 283 });
+});
+
+// days.spec.ts
+const rules: DayRules = { version: 1, earliest: '1900-01-01', placeholders: [{ source: 's',
+  field: 'F', day: '2023-02-01', match: { ID: 'A' }, reason: 'r', evidence: 'e' }] };
+const ctx = (row = {}) =&gt; ({ source: 's', field: 'F', row, retrievedDay: '2026-12-04' });
+it('reads a day with a time part and keeps the raw text', () =&gt; {
+  expect(readDay('2019-10-07T15:23:39.000', ctx(), rules)).toEqual({
+    when: { day: '2019-10-07' }, rawWhen: '2019-10-07T15:23:39.000', implausible: null });
+  expect(readDay(' 2019-10-07 ', ctx(), rules)?.when).toEqual({ day: '2019-10-07' });
+});
+it('makes no claim for an empty column', () =&gt; {
+  expect(readDay('', ctx(), rules)).toBeNull();
+  expect(readDay(undefined, ctx(), rules)).toBeNull();
+});
+it('marks what it cannot read and never guesses', () =&gt; {
+  for (const t of ['2023-02-30', '10/07/2019']) {
+    const d = readDay(t, ctx(), rules);
+    expect(d?.when).toBeNull();
+    expect(d?.rawWhen).toBe(t);
+    expect(d?.implausible?.rule).toBe('days/v1/unparseable');
+  }
+});
+it('keeps a day out of range and marks it', () =&gt; {
+  expect(readDay('1899-12-31', ctx(), rules)).toMatchObject({ when: { day: '1899-12-31' },
+    implausible: { rule: 'days/v1/before-earliest' } });
+  expect(readDay('2026-12-05', ctx(), rules)?.implausible?.rule).toBe('days/v1/after-retrieved');
+});
+it('marks a listed placeholder only on the row it names', () =&gt; {
+  expect(readDay('2023-02-01', ctx({ ID: 'A' }), rules)?.implausible)
+    .toEqual({ rule: 'days/v1/placeholder', reason: 'r' });
+  expect(readDay('2023-02-01', ctx({ ID: 'B' }), rules)?.implausible).toBeNull();
+});
+it('loads the committed rule table', () =&gt; {
+  expect(readDayRules(repoRoot).earliest).toBe('1900-01-01');
+});
+
+// boundary.spec.ts: scan import and export specifiers (static and dynamic) of every .ts file
+it('imports nothing from src/lib/sim/ and from pipeline/ only the plumbing', () =&gt; {
+  expect(offending(reference files)).toEqual([]);   // specs may also import pipeline/lib/version.ts
+});
+it('stays outside the dataset version', () =&gt; {
+  expect(PATHS.filter((p) =&gt; p === 'reference' || p.startsWith('reference/'))).toEqual([]);
+  expect(filesUnder(['pipeline', 'src']).filter(importsReference)).toEqual([]);
+});</code></pre>
+      </li>
+      <li id="t1-s4"><input type="checkbox"> Run them and see them fail on the missing modules.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/</code></pre>
+      </li>
+      <li id="t1-s5"><input type="checkbox"> Implement <code>claim.ts</code>, <code>days.ts</code>, <code>plumbing.ts</code>, <code>cannot-run.ts</code> to the interfaces and the rules table, and write <code>reference/rules/days.json</code> as <code>{ "version": 1, "earliest": "1900-01-01", "placeholders": [] }</code>. <code>readDayRules</code> parses the file with a zod schema and throws <code>CannotRun</code> naming the file on any problem. The boundary spec resolves each specifier against its file, then normalises to a repo-relative path.</li>
+      <li id="t1-s6"><input type="checkbox"> Run the tests, lint and type-check.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/
+npx eslint reference vite.config.ts chreode.config.ts
+npm run check
+# expect: all pass; check reports 0 errors</code></pre>
+      </li>
+      <li id="t1-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference vite.config.ts tsconfig.json chreode.config.ts
+git commit -m "feat(reference): the claim form, days and the record's boundaries"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The catalogue, the record's lock and fetching</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/sources.json</code>, <code>reference/lib/catalogue.ts</code> (+ <code>.spec.ts</code>)</li>
+      <li>Create: <code>reference/lib/http.ts</code>, <code>reference/lib/csv.ts</code> (+ <code>.spec.ts</code>), <code>reference/lib/fetch.ts</code> (+ <code>.spec.ts</code>)</li>
+      <li>Create: <code>reference/cli.ts</code> (the <code>fetch</code> command)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Measure</code>, <code>EventKind</code>, <code>MEASURES</code>, <code>EVENT_KINDS</code>, <code>CannotRun</code> (Task 1); <code>Lock</code>, <code>LockEntry</code>, <code>readLock</code>, <code>writeLock</code>, <code>sha256File</code>, <code>rawPath</code> (<code>pipeline/lib/lock.ts:26,54,59,66,77</code>); <code>storeBytes</code>, <code>storeFile</code> (<code>pipeline/lib/raw.ts:8,17</code>); <code>tempSibling</code> (<code>pipeline/lib/atomic.ts:5</code>); <code>Http</code>, <code>HttpResponse</code> (<code>pipeline/lib/http.ts:1-10</code>); <code>sharedCache().raw</code> (<code>pipeline/lib/cache-root.ts:33</code>).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/lib/catalogue.ts
+export interface MeasureSpec { default: Measure; byEvent?: Partial&lt;Record&lt;EventKind, Measure&gt;&gt; }
+export interface SocrataFetch {
+  type: 'socrata'; domain: string; dataset: string; select: string; where?: string;
+}
+export interface FilesFetch {
+  type: 'files'; files: { name: string; url: string }[]; headerRows?: number;
+}
+export type Held = 'build' | 'reference' | 'hand';
+export interface SourceSpec {
+  id: string; label: string; held: Held; measure: MeasureSpec;
+  license?: string; homepage?: string; fetch?: SocrataFetch | FilesFetch;
+  /** Repo-relative path of a hand-keyed file. */
+  path?: string;
+  /** false: locked for its bytes only (a document behind a hand file); no reader. */
+  claims?: boolean;
+}
+export interface Catalogue { sources: SourceSpec[] }
+export const CATALOGUE_PATH = 'reference/sources.json';
+export const BUILD_LOCK_PATH = 'pipeline/sources.lock.json';
+export const REFERENCE_LOCK_PATH = 'reference/sources.lock.json';
+export function parseCatalogue(json: unknown, buildLock: Lock): Catalogue; // CannotRun, every problem listed
+export function readCatalogue(repoRoot: string, buildLock: Lock): Catalogue;
+export function measureOf(spec: MeasureSpec, event: EventKind): Measure;
+export function readReferenceLock(repoRoot: string): Lock; // { sources: [] } when the file is absent
+export function locate(spec: SourceSpec, buildLock: Lock, refLock: Lock): LockEntry; // CannotRun
+
+// reference/lib/http.ts
+export const USER_AGENT = 'open-data-reader/1.0';
+export interface Fetcher extends Http {
+  /** Streams the body to `dest`; follows redirects; retries 429, 5xx and network errors 3 times. */
+  download(url: string, dest: string): Promise&lt;{ status: number; headers: Headers }&gt;;
+}
+export const nodeFetcher: Fetcher;
+
+// reference/lib/csv.ts (RFC 4180: quoted fields may hold commas, newlines and "")
+export function parseCsvText(text: string): string[][];
+/** Calls `each` for every record (header records included) in file order; resolves to the count. */
+export function streamCsv(path: string, each: (fields: string[], index: number) =&gt; void): Promise&lt;number&gt;;
+
+// reference/lib/fetch.ts
+export const PAGE_SIZE = 50_000;
+export function fetchSocrata(spec: SourceSpec, rawDir: string, http: Fetcher, pageSize?: number): Promise&lt;LockEntry&gt;;
+export function fetchFiles(spec: SourceSpec, rawDir: string, http: Fetcher): Promise&lt;LockEntry&gt;;
+export function fetchCommand(o: {
+  repoRoot: string; ids: string[]; rawDir: string; http: Fetcher;
+  out: (l: string) =&gt; void; err: (l: string) =&gt; void; now?: () =&gt; Date;
+}): Promise&lt;number&gt;;
+
+// reference/cli.ts:  npx tsx reference/cli.ts fetch [&lt;id&gt;...]</code></pre>
+    <table id="tbl-t2-catalogue">
+      <caption>The catalogue this task writes: the build's eight project sources (<code>pipeline/project-records/types.ts:20-29</code>)</caption>
+      <thead>
+        <tr><th scope="col">id</th><th scope="col">Dataset</th><th scope="col">held</th><th scope="col">measure</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>datasf-permits-newcon</code></th><td><code>i98e-djp9</code>, types 1 and 2</td><td>build</td><td><code>{ default: 'permit-desk' }</code></td></tr>
+        <tr><th scope="row"><code>datasf-permits-named</code></th><td><code>i98e-djp9</code>, types 3 and 8 adding homes</td><td>build</td><td><code>{ default: 'permit-desk' }</code></td></tr>
+        <tr><th scope="row"><code>datasf-planning-projects</code></th><td><code>qvu5-m3a2</code></td><td>build</td><td><code>{ default: 'planning-cases' }</code></td></tr>
+        <tr><th scope="row"><code>datasf-planning-records</code></th><td><code>y673-d69b</code></td><td>build</td><td><code>{ default: 'planning-cases' }</code></td></tr>
+        <tr><th scope="row"><code>datasf-planning-review</code></th><td><code>d4jk-jw33</code></td><td>build</td><td><code>{ default: 'planning-cases' }</code></td></tr>
+        <tr><th scope="row"><code>datasf-dev-pipeline</code></th><td><code>6jgi-cpb4</code></td><td>build</td><td><code>{ default: 'permit-desk', byEvent: { entitled: 'planning-cases' } }</code></td></tr>
+        <tr><th scope="row"><code>datasf-unit-completions</code></th><td><code>j67f-aayr</code></td><td>build</td><td><code>{ default: 'permit-desk' }</code></td></tr>
+        <tr><th scope="row"><code>datasf-housing-production</code></th><td><code>xdht-4php</code></td><td>build</td><td><code>{ default: 'permit-desk' }</code></td></tr>
+      </tbody>
+    </table>
+    <p>Catalogue rules <code>parseCatalogue</code> enforces: ids unique; <code>held: 'build'</code> needs an entry of that id in the build lock and has no <code>fetch</code>, <code>path</code> or <code>license</code>; <code>held: 'reference'</code> needs <code>fetch</code>, <code>license</code> and <code>homepage</code>, and its id must not be a build lock id; <code>held: 'hand'</code> needs <code>path</code> and nothing else of those; measures and event names come from Task 1's lists. Each entry also carries a <code>label</code>.</p>
+    <p>Fetching: <code>fetchSocrata</code> pages <code>https://&lt;domain&gt;/resource/&lt;dataset&gt;.json</code> with <code>$select</code>, <code>$where</code>, <code>$order=:id</code>, <code>$limit</code>, <code>$offset</code> until a page comes back short, each page stored with <code>storeBytes</code> as <code>&lt;id&gt;.page-NNN.json</code>, a trailing empty page not locked, <code>upstreamVersion</code> from <code>X-SODA2-Truth-Last-Modified</code>, else <code>ETag</code>, else <code>'unknown'</code> (as the build does, <code>pipeline/sources/datasf.ts:281-335</code>). <code>fetchFiles</code> downloads each file to a <code>tempSibling</code> inside the raw dir, then <code>storeFile</code>; <code>rowCount</code> is the sum of <code>streamCsv</code> counts minus <code>headerRows</code> per file when <code>headerRows</code> is set, else 0; <code>upstreamVersion</code> from <code>Last-Modified</code>, else <code>ETag</code>, else <code>'unknown'</code>. <code>fetchCommand</code> fetches the named reference-held sources (all of them when none is named; an unknown or non-reference id exits 2), replaces each fetched entry in the record's lock and writes it with <code>writeLock</code> after each source succeeds; a source that fails leaves its old entry, the others go on, and the command exits 1.</p>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// catalogue.spec.ts
+it('reads the committed catalogue against the build lock', () =&gt; {
+  const cat = readCatalogue(repoRoot, readLock(join(repoRoot, BUILD_LOCK_PATH)));
+  expect(cat.sources.filter((s) =&gt; s.held === 'build').map((s) =&gt; s.id).sort()).toEqual([
+    'datasf-dev-pipeline', 'datasf-housing-production', 'datasf-permits-named',
+    'datasf-permits-newcon', 'datasf-planning-projects', 'datasf-planning-records',
+    'datasf-planning-review', 'datasf-unit-completions']);
+});
+it('lists every problem at once', () =&gt; {
+  expect(() =&gt; parseCatalogue({ sources: [
+    { id: 'a', label: 'A', held: 'reference', measure: { default: 'permit-desk' } },
+    { id: 'datasf-parcels', label: 'P', held: 'reference', measure: { default: 'x' } }
+  ] }, buildLock)).toThrow(/a: .*fetch[\s\S]*datasf-parcels: .*build lock[\s\S]*measure/);
+});
+it('takes the measure for an event, else the default', () =&gt; {
+  const m = { default: 'permit-desk', byEvent: { entitled: 'planning-cases' } } as const;
+  expect(measureOf(m, 'entitled')).toBe('planning-cases');
+  expect(measureOf(m, 'status')).toBe('permit-desk');
+});
+it('finds a source in the lock that holds it, or says how to fetch it', () =&gt; {
+  expect(locate(newcon, buildLock, { sources: [] }).id).toBe('datasf-permits-newcon');
+  expect(() =&gt; locate(inspections, buildLock, { sources: [] }))
+    .toThrow('npx tsx reference/cli.ts fetch datasf-inspections');
+});
+
+// csv.spec.ts
+it('counts a quoted newline as one record', async () =&gt; {
+  const p = tmpFile('A,B\n1,"x\ny, ""q"""\n2,z\n');
+  const seen: [string[], number][] = [];
+  expect(await streamCsv(p, (f, i) =&gt; seen.push([f, i]))).toBe(3);
+  expect(seen[1]).toEqual([['1', 'x\ny, "q"'], 1]);
+  expect(seen[2]).toEqual([['2', 'z'], 2]);
+});
+it('reads CRLF lines and a missing final newline', () =&gt; {
+  expect(parseCsvText('a,b\r\n1,2')).toEqual([['a', 'b'], ['1', '2']]);
+});
+it('splits a record across stream chunks', async () =&gt; { /* a 200 KB quoted field */ });
+
+// fetch.spec.ts, with a fake Fetcher recording every URL and user-agent
+it('pages a Socrata dataset and stores each page by hash', async () =&gt; {
+  const e = await fetchSocrata(spec, rawDir, fake, 2);   // pages of 2,2,1 rows
+  expect(e.files.map((f) =&gt; f.name)).toEqual(['x.page-000.json', 'x.page-001.json', 'x.page-002.json']);
+  expect(e.rowCount).toBe(5);
+  expect(fake.urls[0]).toContain('%24order=%3Aid');
+  expect(existsSync(join(rawDir, e.files[0].sha256))).toBe(true);
+});
+it('does not lock a trailing empty page', async () =&gt; { /* 2,2,0 rows: two files */ });
+it('downloads files and counts their records past the header', async () =&gt; { /* rowCount */ });
+it('leaves the lock alone when a page fails', async () =&gt; {
+  // fake throws on page 2: exit 1, lock file unchanged, no *.tmp-* file left in rawDir
+});
+it('sends only the generic client name', () =&gt; {
+  expect(USER_AGENT).toBe('open-data-reader/1.0');
+});</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/lib/catalogue.spec.ts reference/lib/csv.spec.ts reference/lib/fetch.spec.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Write <code>reference/sources.json</code> with the eight entries of the table (labels from <code>DATASF[id].label</code>, <code>pipeline/sources/datasf.ts</code>), and implement <code>catalogue.ts</code>, <code>http.ts</code> (global <code>fetch</code> with <code>{ headers: { 'user-agent': USER_AGENT } }</code>; <code>download</code> pipes <code>Readable.fromWeb(res.body)</code> into a write stream), <code>csv.ts</code> (a byte-level state machine over a read stream; no dependency), <code>fetch.ts</code>, and <code>reference/cli.ts</code> with <code>fetch</code> (raw dir <code>sharedCache().raw</code>; <code>main(argv)</code> returns the exit code; usage on stderr with exit 2 for an unknown command).</li>
+      <li id="t2-s4"><input type="checkbox"> Run the tests and lint.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/
+npx eslint reference
+npx tsx reference/cli.ts fetch nothing-of-the-kind; echo $?
+# expect: tests pass; the last prints an unknown-source message and 2</code></pre>
+      </li>
+      <li id="t2-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference
+git commit -m "feat(reference): the source catalogue, the record's lock and fetching"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The key, the store and the build</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/lib/pages.ts</code>, <code>reference/lib/reader.ts</code>, <code>reference/lib/registry.ts</code></li>
+      <li>Create: <code>reference/lib/key.ts</code>, <code>reference/lib/store.ts</code>, <code>reference/lib/build.ts</code>, each with a <code>.spec.ts</code></li>
+      <li>Create: <code>reference/test/fixture.ts</code></li>
+      <li>Modify: <code>reference/cli.ts</code> (<code>build</code>, <code>key</code>)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Task 1's form and days; Task 2's catalogue and <code>locate</code>; <code>readRows</code> (<code>pipeline/lib/raw-rows.ts:9</code>, takes <code>(lock, rawDir, byName, id)</code>, reads every file of the entry, throws <code>BuildError</code> on an unreadable page); <code>verifyRaw</code>, <code>canonicalJson</code> (<code>pipeline/lib/lock.ts:82,45</code>); <code>cacheRoot</code> (<code>pipeline/lib/cache-root.ts:13</code>); <code>tempSibling</code>, <code>moveIntoPlace</code>, <code>writeFileAtomic</code> (<code>pipeline/lib/atomic.ts</code>); <code>storeBytes</code> (test helper).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/lib/pages.ts
+export type RawRow = Record&lt;string, unknown&gt;;
+export interface Page { file: string; rows: RawRow[] }  // file: the page's sha256
+/** One readRows call per locked file (a one-file copy of the entry), so each row keeps its file. */
+export function pagesOf(entry: LockEntry, rawDir: string): Page[];
+
+// reference/lib/reader.ts
+export interface ReadContext {
+  source: string; retrievedDay: string; days: DayRules; measure: MeasureSpec;
+}
+export interface Scope { permits: ReadonlySet&lt;string&gt; }
+export interface ReadInput {
+  spec: SourceSpec; entry: LockEntry | null; rawDir: string; repoRoot: string;
+  ctx: ReadContext; scope: Scope;
+}
+/** rows: every row read; skipped: rows that made no claim, by reason. */
+export interface ReadResult { claims: SourceClaim[]; rows: number; skipped: Record&lt;string, number&gt; }
+export interface ReaderEntry { id: string; read(input: ReadInput): Promise&lt;ReadResult&gt; }
+
+// reference/lib/registry.ts
+export const PERMIT_SOURCES = ['datasf-permits-newcon', 'datasf-permits-named'] as const;
+/** Run in this order; the permit readers come first because they fill Scope.permits. */
+export const READERS: ReaderEntry[] = [];
+
+// reference/lib/key.ts
+export interface KeyInputs {
+  sources: { id: string; files: string[] }[];   // each source's locked sha256s, sorted by id
+  files: { path: string; sha256: string }[];     // sorted by path
+}
+/** Every file under reference/ but *.spec.ts, reference/test/** and the lock; then PLUMBING. */
+export function codeFiles(repoRoot: string): { path: string; sha256: string }[];
+export function keyInputs(repoRoot: string, sources: { id: string; entry: LockEntry | null }[]): KeyInputs;
+/** First 16 hex of sha256(canonicalJson(inputs)). */
+export function referenceKey(inputs: KeyInputs): string;
+
+// reference/lib/store.ts
+export function evidenceRoot(root?: string): string;   // join(root ?? cacheRoot(), 'reference', 'evidence')
+export function evidenceDir(key: string, root?: string): string;
+export interface SourceCount { id: string; rows: number; claims: number; skipped: Record&lt;string, number&gt; }
+export interface EvidenceManifest { key: string; inputs: KeyInputs; sources: SourceCount[]; builtAt: string }
+export function writeEvidence(dir: string, source: string, items: Evidence[]): Promise&lt;void&gt;; // &lt;source&gt;.ndjson.gz
+export function readEvidence(dir: string, source: string): AsyncIterable&lt;Evidence&gt;;
+export function writeManifest(dir: string, m: EvidenceManifest): void;
+export function readManifest(dir: string): EvidenceManifest | null;
+
+// reference/lib/build.ts
+export interface Inputs { catalogue: Catalogue; buildLock: Lock; refLock: Lock; days: DayRules }
+export function loadInputs(repoRoot: string): Inputs;
+export function currentKey(repoRoot: string, inputs: Inputs, readers: ReaderEntry[]): string;
+export interface BuildOptions {
+  repoRoot: string; cacheRoot: string; rawDir: string; inputs: Inputs; readers: ReaderEntry[];
+  force?: boolean; out: (l: string) =&gt; void; today?: () =&gt; string;
+}
+export function buildEvidence(o: BuildOptions): Promise&lt;{
+  key: string; dir: string; manifest: EvidenceManifest; reused: boolean;
+}&gt;;
+
+// reference/test/fixture.ts
+/**
+ * Stores each body (JSON page, CSV or text file) in a temp raw dir by hash, builds a LockEntry
+ * naming them in order, and returns a ReadInput for catalogue source `id`.
+ */
+export function fixtureInput(id: string, pages: { name: string; body: string }[],
+  over?: Partial&lt;Pick&lt;ReadInput, 'scope'&gt;&gt;): ReadInput;
+/** A ReadInput for a hand-held catalogue source: entry null, the real repoRoot. */
+export function handInput(id: string): ReadInput;
+export const repoRoot: string;
+
+// reference/cli.ts:  build [--force] | key</code></pre>
+    <p>Build order: load inputs; the sources read are the readers whose id is a catalogue source with <code>claims !== false</code>; <code>locate</code> each non-hand source and run <code>verifyRaw</code> on a lock of just those entries (any message is a <code>CannotRun</code> naming the source); compute the key over every catalogue source (hand sources with <code>entry: null</code>, documents with <code>claims: false</code> included); if <code>manifest.json</code> exists in the key's folder and not <code>force</code>, print <code>evidence &lt;key&gt; is up to date</code> and return <code>reused: true</code>. Otherwise write into a <code>tempSibling</code> of the folder: for each reader in order, build its <code>ReadContext</code> (<code>retrievedDay</code> is the lock entry's <code>retrievedAt.slice(0, 10)</code>, or <code>today()</code> for a hand source), read, write its file, print <code>&lt;id&gt; rows &lt;n&gt; claims &lt;n&gt; skipped &lt;reason&gt;=&lt;n&gt;...</code>; after each <code>PERMIT_SOURCES</code> reader add every claim's <code>about.id</code> with <code>about.type === 'permit'</code> to <code>scope.permits</code>. Write the manifest last, then <code>moveIntoPlace</code> the temp folder onto the key's folder. Any throw removes the temp folder; a <code>BuildError</code> from <code>readRows</code> becomes <code>CannotRun</code>. The CLI maps <code>CannotRun</code> to exit 2, prints the key on its last line, and passes <code>READERS</code>, <code>cacheRoot()</code> and <code>sharedCache().raw</code>.</p>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// pages.spec.ts
+it('keeps each row with the file it came from', () =&gt; {
+  const input = fixtureInput('datasf-unit-completions', [
+    { name: 'p0.json', body: '[{"a":1},{"a":2}]' }, { name: 'p1.json', body: '[{"a":3}]' }]);
+  const pages = pagesOf(input.entry!, input.rawDir);
+  expect(pages.map((p) =&gt; p.rows.length)).toEqual([2, 1]);
+  expect(pages[1].file).toBe(input.entry!.files[1].sha256);
+});
+
+// key.spec.ts
+it('moves the key when a rule file changes', () =&gt; {
+  const a = keyInputs(repoRoot, sources);
+  expect(referenceKey(a)).toBe(referenceKey(structuredClone(a)));
+  const b = { ...a, files: a.files.map((f) =&gt; f.path === 'reference/rules/days.json'
+    ? { ...f, sha256: '0'.repeat(64) } : f) };
+  expect(referenceKey(b)).not.toBe(referenceKey(a));
+});
+it('hashes the code and the plumbing, not specs, fixtures or the lock', () =&gt; {
+  const paths = codeFiles(repoRoot).map((f) =&gt; f.path);
+  expect(paths).toEqual(expect.arrayContaining(['reference/lib/claim.ts',
+    'reference/rules/days.json', 'reference/sources.json', ...PLUMBING]));
+  expect(paths.filter((p) =&gt; p.endsWith('.spec.ts') || p.startsWith('reference/test/')
+    || p === 'reference/sources.lock.json')).toEqual([]);
+});
+it('moves when a source hash moves', () =&gt; { /* change one files[] entry */ });
+
+// store.spec.ts
+it('writes and reads back evidence in order', async () =&gt; {
+  await writeEvidence(dir, 's', [c1, c2]);
+  const back = []; for await (const e of readEvidence(dir, 's')) back.push(e);
+  expect(back).toEqual([c1, c2]);
+});
+it('refuses to write an item the form rejects', async () =&gt; {
+  await expect(writeEvidence(dir, 's', [{ ...c1, when: { day: 'x' } }])).rejects.toThrow(c1.id);
+});
+
+// build.spec.ts: real repoRoot, temp cacheRoot, an injected catalogue with one hand source
+// 'fake' and a fake reader returning two claims
+it('writes each source and the manifest under the key', async () =&gt; {
+  const r = await buildEvidence(opts);
+  expect(r.reused).toBe(false);
+  expect(readManifest(r.dir)?.sources).toEqual([{ id: 'fake', rows: 2, claims: 2, skipped: {} }]);
+  expect(existsSync(join(r.dir, 'fake.ndjson.gz'))).toBe(true);
+});
+it('reuses the folder for the same key', async () =&gt; {
+  await buildEvidence(opts);
+  const r = await buildEvidence(opts);
+  expect(r.reused).toBe(true);
+  expect(fakeReader.calls).toBe(1);
+});
+it('writes nothing when an input is missing', async () =&gt; {
+  // a build-held source whose raw file is absent: rejects with CannotRun naming the source,
+  // and evidenceRoot(cache) holds no folder
+});
+it('writes nothing when a reader throws', async () =&gt; { /* no folder, no temp left */ });
+it('fills the permit scope before later readers run', async () =&gt; {
+  // a fake reader registered as 'datasf-permits-newcon' claims permit 'P1'; the next reader sees
+  // scope.permits containing 'P1'
+});</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/lib/</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Implement the six modules, <code>fixture.ts</code> (temp dirs under <code>os.tmpdir()</code>; the context takes the committed day rules and the catalogue's measure for <code>id</code>; <code>retrievedDay</code> <code>2026-12-04</code>; scope empty unless given) and the two commands. <code>writeEvidence</code> validates each item with <code>evidenceSchema</code> before writing (the error names the item's id) and streams lines through <code>createGzip</code> into a <code>tempSibling</code> that is renamed into place. <code>pagesOf</code> passes <code>entry.id</code> to <code>readRows</code> as <code>Parameters&lt;typeof readRows&gt;[3]</code> (its parameter type is the build's id union).</li>
+      <li id="t3-s4"><input type="checkbox"> Run the tests, lint, and the commands on the real tree (no readers yet).
+        <pre><code data-lang="sh">npx vitest --run --project server reference/
+npx eslint reference
+npx tsx reference/cli.ts key
+npx tsx reference/cli.ts build
+# expect: tests pass; key prints 16 hex; build prints the key and no source lines</code></pre>
+      </li>
+      <li id="t3-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference
+git commit -m "feat(reference): evidence written under its key in the shared cache"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Building permits</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/readers/permits.ts</code>, <code>reference/readers/permits.spec.ts</code></li>
+      <li>Create: <code>reference/test/pick-rows.ts</code>, <code>reference/test/fixtures/datasf-permits-newcon.json</code>, <code>reference/test/fixtures/datasf-permits-named.json</code></li>
+      <li>Modify: <code>reference/lib/registry.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>sourceClaim</code>, <code>claimId</code>, <code>figuresOf</code>, <code>valuesOf</code>, <code>lotOf</code>, <code>readDay</code>, <code>measureOf</code>, <code>pagesOf</code>, <code>ReaderEntry</code>, <code>fixtureInput</code>.</li>
+      <li>Produces: <code>export const permitsReader: (id: 'datasf-permits-newcon' | 'datasf-permits-named') =&gt; ReaderEntry</code>; both entries first in <code>READERS</code>. <code>reference/test/pick-rows.ts &lt;sourceId&gt; &lt;column&gt; &lt;value&gt;...</code> prints, as a JSON array in file order, every row of a locked JSON source whose trimmed <code>column</code> equals one of the values (Tasks 5 to 7 use it).</li>
+    </ul>
+    <table id="tbl-t4-map">
+      <caption>A permit row's claims. About: <code>{ type: 'permit', id: permit_number }</code>; <code>RowRef.key</code>: <code>permit_number</code>; measure: <code>permit-desk</code></caption>
+      <thead>
+        <tr><th scope="col">Claim</th><th scope="col">From</th><th scope="col">Figures and values</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">row claim, <code>status</code> (always made; <code>when</code> null when the day is empty)</th><td><code>status_date</code></td><td>figures <code>proposedHomes</code> ← <code>proposed_units</code>, <code>existingHomes</code> ← <code>existing_units</code>, <code>stories</code> ← <code>number_of_proposed_stories</code>, <code>estimatedCost</code> ← <code>estimated_cost</code>, <code>revisedCost</code> ← <code>revised_cost</code>; values <code>status</code>, <code>permitType</code> ← <code>permit_type</code>, <code>constructionType</code> ← <code>proposed_construction_type</code>, <code>sitePermit</code> ← <code>site_permit</code>, <code>primaryAddress</code> ← <code>primary_address_flag</code>, <code>streetNumber</code>, <code>streetName</code>, <code>streetSuffix</code></td></tr>
+        <tr><th scope="row"><code>filed</code></th><td><code>filed_date</code></td><td>none</td></tr>
+        <tr><th scope="row"><code>created</code></th><td><code>permit_creation_date</code></td><td>none</td></tr>
+        <tr><th scope="row"><code>issued</code></th><td><code>issued_date</code></td><td>none</td></tr>
+        <tr><th scope="row"><code>first-construction-document</code></th><td><code>first_construction_document_date</code></td><td>none</td></tr>
+        <tr><th scope="row"><code>completed</code></th><td><code>completed_date</code></td><td>none</td></tr>
+        <tr><th scope="row"><code>activity</code></th><td><code>last_permit_activity_date</code></td><td>none</td></tr>
+        <tr><th scope="row"><code>link</code>, tag <code>link:lot</code></th><td><code>lotOf(block, lot)</code></td><td>none</td></tr>
+      </tbody>
+    </table>
+    <p>A row with an empty <code>permit_number</code> is counted under <code>skipped['no-id']</code>. Rows that repeat a permit (one per address) are each read.</p>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write <code>pick-rows.ts</code> and make the fixtures from the build's locked pages (every row of each permit, in file order):
+        <pre><code data-lang="sh">npx tsx reference/test/pick-rows.ts datasf-permits-newcon permit_number 201511021443 201910073782 201912038490 &gt; reference/test/fixtures/datasf-permits-newcon.json
+npx tsx reference/test/pick-rows.ts datasf-permits-named permit_number 200205317949 &gt; reference/test/fixtures/datasf-permits-named.json
+# expect: 5 rows (88 Arkansas; Mission Rock's 1011 and 1023 3rd St; 65 and 99 Ocean Av), and 2 rows (1011 and 1019 Howard St)</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Write the failing test.
+        <pre><code data-lang="ts">const read = (id, file) =&gt; permitsReader(id).read(fixtureInput(id, [{ name: 'p.json', body: file }]));
+it('makes one row claim per row, duplicates kept', async () =&gt; {
+  const r = await read('datasf-permits-newcon', newconFixture);
+  const rows = r.claims.filter((c) =&gt; c.event === 'status');
+  expect(r.rows).toBe(5);
+  expect(rows.map((c) =&gt; c.row.row)).toEqual([0, 1, 2, 3, 4]);
+  expect(new Set(r.claims.map((c) =&gt; c.id)).size).toBe(r.claims.length);
+});
+it('claims only what the row says: Mission Rock was approved and never issued', async () =&gt; {
+  const mr = (await read(...)).claims.filter((c) =&gt; c.about.id === '201910073782');
+  expect(mr.filter((c) =&gt; ['issued', 'first-construction-document', 'completed'].includes(c.event))).toEqual([]);
+  expect(mr.find((c) =&gt; c.event === 'status')).toMatchObject({ when: { day: '2020-10-26' },
+    values: { status: 'approved' }, figures: { proposedHomes: 283, stories: 24 }, measure: 'permit-desk' });
+  expect(mr.find((c) =&gt; c.event === 'filed')?.rawWhen).toBe('2019-10-07T15:23:39.000');
+  expect(mr.filter((c) =&gt; c.event === 'link').map((c) =&gt; c.link)).toEqual([
+    { type: 'lot', id: '8719B002' }, { type: 'lot', id: '8719B002' }]);
+});
+it('keeps the first construction document on its own day', async () =&gt; {
+  // 201511021443: first-construction-document 2018-01-17, issued 2016-11-09, no completed claim
+});
+it('reads an alteration with existing homes', async () =&gt; {
+  // 200205317949: figures { proposedHomes: 89, existingHomes: 58, stories: 4 }, status 'expired' on 2007-09-21
+});</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Run it and see it fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/readers/permits.spec.ts</code></pre>
+      </li>
+      <li id="t4-s4"><input type="checkbox"> Implement <code>permitsReader</code> to the table and register both entries first in <code>READERS</code>.</li>
+      <li id="t4-s5"><input type="checkbox"> Run the tests, lint and the real build.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/
+npx eslint reference
+npx tsx reference/cli.ts build
+# expect: "datasf-permits-newcon rows 15679 ..." and "datasf-permits-named rows 17285 ..."
+# (the build lock's rowCount for each), no skipped reasons</code></pre>
+      </li>
+      <li id="t4-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference
+git commit -m "feat(reference): claims from building permits"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Planning's cases and the development pipeline</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/readers/planning.ts</code>, <code>reference/readers/planning.spec.ts</code>, <code>reference/readers/dev-pipeline.ts</code>, <code>reference/readers/dev-pipeline.spec.ts</code></li>
+      <li>Create: <code>reference/test/fixtures/datasf-planning-projects.json</code>, <code>datasf-planning-records.json</code>, <code>datasf-planning-review.json</code>, <code>datasf-dev-pipeline.json</code></li>
+      <li>Modify: <code>reference/lib/registry.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: as Task 4, and <code>subjectOfId</code>, <code>lotOfText</code>, <code>pick-rows.ts</code>.</li>
+      <li>Produces: <code>export const planningProjectsReader: ReaderEntry</code>, <code>planningRecordsReader</code>, <code>planningReviewReader</code> (in <code>planning.ts</code>), <code>devPipelineReader</code> (in <code>dev-pipeline.ts</code>), registered after the permit readers.</li>
+    </ul>
+    <table id="tbl-t5-map">
+      <caption>Claims from Planning's sources (measure <code>planning-cases</code>) and the development pipeline</caption>
+      <thead>
+        <tr><th scope="col">Source</th><th scope="col">About; key</th><th scope="col">Row claim</th><th scope="col">Other claims</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>datasf-planning-projects</code></th><td><code>{ case, record_id }</code>; <code>record_id</code></td><td><code>status</code>, <code>when</code> null, tag <code>record_status</code>; values <code>status</code> ← <code>record_status</code>, <code>decision</code> ← <code>project_decision</code>, <code>address</code> ← <code>project_address</code>, <code>buildingPermits</code> ← <code>building_permits</code>, <code>newConstruction</code> ← <code>new_construction</code>, <code>sb35</code>, <code>housingSustainabilityDist</code> ← <code>housing_sustainability_dist</code>, <code>ab2162</code>, <code>description</code>; figures <code>proposedHomes</code> ← <code>number_of_units_prop</code>, <code>existingHomes</code> ← <code>number_of_units_exist</code>, <code>affordableHomes</code> ← <code>number_affordable_units_prop</code></td><td><code>filed</code> ← <code>open_date</code>; <code>closed</code> ← <code>close_date</code> (values <code>status</code>); <code>decided</code> ← <code>project_decision_date</code> (values <code>decision</code>); <code>link</code> to each permit in <code>building_permits</code> split on <code>/[,;\s]+/</code>, tag <code>link:permit:&lt;n&gt;</code>; <code>link</code> to <code>lotOf(block, lot)</code></td></tr>
+        <tr><th scope="row"><code>datasf-planning-records</code></th><td><code>{ case, record_id }</code>; <code>record_id</code></td><td><code>status</code>, <code>when</code> null; values <code>recordType</code> ← <code>record_type</code>, <code>status</code> ← <code>record_status</code>, <code>parentId</code> ← <code>parent_id</code></td><td><code>filed</code> ← <code>open_date</code>; <code>closed</code> ← <code>close_date</code> (values <code>status</code>); <code>link</code> to case <code>parent_id</code>, tag <code>link:parent</code>; <code>link</code> to the lot</td></tr>
+        <tr><th scope="row"><code>datasf-planning-review</code></th><td><code>{ case, b1_alt_id }</code>; <code>b1_alt_id</code></td><td><code>milestone</code> ← <code>start_event_date</code>, values <code>milestone</code> ← <code>start_event_type</code></td><td><code>milestone</code> ← <code>end_event_date</code>, values <code>milestone</code> ← <code>end_event_type</code></td></tr>
+        <tr><th scope="row"><code>datasf-dev-pipeline</code></th><td><code>{ case, case_no }</code>, else <code>{ permit, bpa_no }</code>, else <code>lotOfText(blklot)</code>; <code>case_no ?? bpa_no ?? blklot</code></td><td><code>status</code> ← <code>current_status_date</code>; values <code>status</code> ← <code>current_status</code>, <code>name</code> ← <code>nameaddr</code>, <code>caseNo</code>, <code>bpaNo</code>, <code>description</code> ← <code>description_planning</code>, <code>da</code>; figures <code>newHomes</code> ← <code>new_pipeline_units</code>, <code>existingHomes</code> ← <code>existing_units</code>, <code>proposedHomes</code> ← <code>proposed_units</code>, <code>completedNewHomes</code> ← <code>completed_new_units</code>, <code>netHomes</code> ← <code>net_pipeline_units</code></td><td><code>entitled</code> ← <code>approved_date_planning</code> (measure from <code>byEvent</code>: <code>planning-cases</code>); <code>link</code> to permit <code>bpa_no</code> unless it is the subject; <code>link</code> to <code>lotOfText(blklot)</code> unless it is the subject</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Make the fixtures with <code>pick-rows.ts</code>: projects <code>record_id</code> <code>2015-000453PRJ</code> (88 Arkansas, three permits) and <code>2025-012220PRJ</code> (a decision with no decision day); records <code>record_id</code> <code>2025-011783ENV</code>; review <code>b1_alt_id</code> <code>2021-000987PRJ</code> (both events) and <code>2021-000906PRJ</code> (no end event); dev pipeline <code>blklot</code> <code>0044002A</code> (740 Francisco St).</li>
+      <li id="t5-s2"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('links a case to each permit it names and to its lot', async () =&gt; {
+  const c = (await projects()).claims.filter((x) =&gt; x.about.id === '2015-000453PRJ');
+  expect(c.filter((x) =&gt; x.event === 'link').map((x) =&gt; x.link)).toEqual([
+    { type: 'permit', id: '201511021443' }, { type: 'permit', id: '201606018846' },
+    { type: 'permit', id: '201606018851' }, { type: 'lot', id: '3953002' }]);
+  expect(c.find((x) =&gt; x.event === 'filed')?.when).toEqual({ day: '2015-01-14' });
+  expect(c.find((x) =&gt; x.event === 'closed')).toMatchObject({ when: { day: '2016-10-05' },
+    values: { status: 'Closed' } });
+  expect(c.find((x) =&gt; x.event === 'status')?.figures).toEqual({ proposedHomes: 127,
+    existingHomes: 0, affordableHomes: 25 });
+});
+it('keeps a decision with no day in the row claim and makes no decided claim', async () =&gt; {
+  const c = (await projects()).claims.filter((x) =&gt; x.about.id === '2025-012220PRJ');
+  expect(c.some((x) =&gt; x.event === 'decided')).toBe(false);
+  expect(c.find((x) =&gt; x.event === 'status')?.values.decision).toBe('Approved');
+});
+it('links a record to its parent case', async () =&gt; { /* 2025-011783ENV -&gt; case 2025-011783PRJ */ });
+it('keeps both review milestones, and the row with none at the end', async () =&gt; {
+  // 2021-000987PRJ: milestones accepted_date 2021-02-09 and approval 2022-02-08;
+  // 2021-000906PRJ: one milestone; rows 2, one row claim each
+});
+it('reads the pipeline row about its case, with the entitlement from Planning', async () =&gt; {
+  // about { case, '2020-001009PRJ' }; status 'BP Issued' on 2023-11-29;
+  // entitled 2022-10-18 with measure 'planning-cases'; links to permit 201912311059 and lot 0044002A;
+  // figures { newHomes: 1, existingHomes: 1, proposedHomes: 2, completedNewHomes: 0, netHomes: 1 }
+});</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/readers/</code></pre>
+      </li>
+      <li id="t5-s4"><input type="checkbox"> Implement the four readers to the table and register them after the permit readers.</li>
+      <li id="t5-s5"><input type="checkbox"> Run the tests, lint and the real build.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/
+npx eslint reference
+npx tsx reference/cli.ts build
+# expect: rows 54779, 49819, 16226 and 1920 for the four sources (the build lock's rowCount)</code></pre>
+      </li>
+      <li id="t5-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference
+git commit -m "feat(reference): claims from Planning's cases and the development pipeline"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Housing Production and unit completions</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/readers/completions.ts</code>, <code>reference/readers/completions.spec.ts</code></li>
+      <li>Create: <code>reference/test/fixtures/datasf-housing-production.json</code>, <code>datasf-unit-completions.json</code></li>
+      <li>Modify: <code>reference/lib/registry.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: as Task 5.</li>
+      <li>Produces: <code>export const housingProductionReader: ReaderEntry</code>, <code>unitCompletionsReader: ReaderEntry</code>, registered after Task 5's.</li>
+    </ul>
+    <table id="tbl-t6-map">
+      <caption>Claims from the City's completion records (measure <code>permit-desk</code>)</caption>
+      <thead>
+        <tr><th scope="col">Source</th><th scope="col">About; key</th><th scope="col">Row claim</th><th scope="col">Other claims</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>datasf-unit-completions</code> (<code>j67f-aayr</code>)</th><td><code>{ permit, building_permit_application }</code>; the same</td><td><code>certificate</code> ← <code>date_issued</code>; values <code>documentType</code> ← <code>document_type</code>; figures <code>homes</code> ← <code>number_of_units_certified</code></td><td>none</td></tr>
+        <tr><th scope="row"><code>datasf-housing-production</code> (<code>xdht-4php</code>)</th><td><code>subjectOfId(bpa)</code>, else <code>{ building, bpa }</code>; <code>bpa</code></td><td><code>completed</code> ← <code>first_completion_date</code>; values <code>bpa</code> (raw), <code>form</code> ← <code>form_no</code>; figures <code>netHomes</code> ← <code>net_units_completed</code>, <code>extremelyLow</code> ← <code>extremely_low_income</code>, <code>veryLow</code> ← <code>very_low_income</code>, <code>low</code> ← <code>low_income</code>, <code>moderate</code> ← <code>moderate_income</code>, <code>affordable</code> ← <code>affordable_units</code></td><td><code>link</code> to <code>lotOfText(blocklot)</code></td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Make the fixtures: unit completions <code>building_permit_application</code> <code>201511021443</code> (an Initial TCO dated 2002-04-01) and <code>201404304554</code>; Housing Production <code>bpa</code> <code>Academe 198</code>, <code>1801Wedemeyer</code>, <code>201412234418</code> and <code>201412234418_100%</code>.</li>
+      <li id="t6-s2"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('keeps a certificate dated 2002 for a 2015 permit as the source gives it', async () =&gt; {
+  const c = (await completions()).claims.find((x) =&gt; x.about.id === '201511021443');
+  expect(c).toMatchObject({ event: 'certificate', when: { day: '2002-04-01' }, implausible: null,
+    values: { documentType: 'Initial TCO' }, figures: { homes: 127 } });
+});
+it('reads a named building the City did not permit', async () =&gt; {
+  const c = (await production()).claims.filter((x) =&gt; x.about.id === 'Academe 198');
+  expect(c.find((x) =&gt; x.event === 'completed')).toMatchObject({
+    about: { type: 'building', id: 'Academe 198' }, when: { day: '2023-08-15' },
+    figures: { netHomes: 657, affordable: 0 } });
+  expect(c.find((x) =&gt; x.event === 'link')?.link).toEqual({ type: 'lot', id: '0348009' });
+});
+it('keeps the affordable part listed apart as its own claim about the same permit', async () =&gt; {
+  const c = (await production()).claims.filter((x) =&gt; x.event === 'completed'
+    &amp;&amp; x.about.id === '201412234418');
+  expect(c.map((x) =&gt; [x.values.bpa, x.figures.netHomes])).toEqual([
+    ['201412234418', 466], ['201412234418_100%', 80]]);
+});
+it('reads the Presidio row as a building, form 3', async () =&gt; { /* 1801Wedemeyer, 154, 2010-06-30 */ });</code></pre>
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/readers/completions.spec.ts</code></pre>
+      </li>
+      <li id="t6-s4"><input type="checkbox"> Implement both readers and register them.</li>
+      <li id="t6-s5"><input type="checkbox"> Run the tests, lint and the real build.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/
+npx eslint reference
+npx tsx reference/cli.ts build
+# expect: datasf-housing-production rows 6172, datasf-unit-completions rows 2574</code></pre>
+      </li>
+      <li id="t6-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference
+git commit -m "feat(reference): claims from Housing Production and unit completions"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Building inspections</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/readers/inspections.ts</code>, <code>reference/readers/inspections.spec.ts</code>, <code>reference/test/fixtures/datasf-inspections.json</code></li>
+      <li>Modify: <code>reference/sources.json</code>, <code>reference/sources.lock.json</code> (created by <code>fetch</code>), <code>reference/lib/registry.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>fetchCommand</code> (Task 2); <code>Scope.permits</code> filled by the permit readers (Task 3's build order).</li>
+      <li>Produces: <code>export const inspectionsReader: ReaderEntry</code>, registered after every Task 4 to 6 reader.</li>
+    </ul>
+    <pre><code data-lang="json">{
+  "id": "datasf-inspections",
+  "label": "DataSF Building Inspections (permit inspections)",
+  "held": "reference",
+  "measure": { "default": "inspection-schedule" },
+  "license": "PDDL-1.0",
+  "homepage": "https://data.sf.gov/d/vckc-dh2h",
+  "fetch": {
+    "type": "socrata",
+    "domain": "data.sf.gov",
+    "dataset": "vckc-dh2h",
+    "select": ":id,reference_number,reference_number_type,block,lot,scheduled_date,rescheduled_date,appointment_date,request_date,code,inspection_description,result,data_as_of",
+    "where": "reference_number_type='permit'"
+  }
+}</code></pre>
+    <p>The dataset is DBI's inspections, nightly, scheduled days from 2014-10-02; on 11 December 2026 it held 718,343 rows, 633,777 of them permit inspections. Each row's claim: about <code>{ permit, reference_number }</code>; key <code>:id</code>; row claim <code>inspection</code> ← <code>scheduled_date</code>; values <code>kind</code> ← <code>inspection_description</code>, <code>code</code>, <code>result</code>, <code>rescheduledDate</code> ← <code>rescheduled_date</code>, <code>appointmentDate</code> ← <code>appointment_date</code>, <code>requestDate</code> ← <code>request_date</code>, <code>block</code>, <code>lot</code> (the other days are kept as text, not claimed: they are when it was asked and booked, not when it happened). A row whose permit is not in <code>scope.permits</code> makes no claim and counts under <code>skipped['permit-not-in-extracts']</code>.</p>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Add the entry to <code>reference/sources.json</code> and fetch it (13 pages of 50,000; a few minutes).
+        <pre><code data-lang="sh">npx tsx reference/cli.ts fetch datasf-inspections
+# expect: about 633,777 rows (more by the day you run it); reference/sources.lock.json now has the entry</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Make the fixture: <code>pick-rows.ts datasf-inspections reference_number 201912038490</code> (65 Ocean Av: about 120 rows; keep the first three in file order by <code>scheduled_date</code>, 2021-08-06 reinforcing steel passed, 2021-08-13 failed, 2021-08-16 passed) and one row of a permit number that is in neither permit extract (pick any; note its <code>:id</code> in the test).</li>
+      <li id="t7-s3"><input type="checkbox"> Write the failing test.
+        <pre><code data-lang="ts">it('dates each inspection of a housing permit and counts the rest', async () =&gt; {
+  const r = await inspectionsReader.read(fixtureInput('datasf-inspections', [page],
+    { scope: { permits: new Set(['201912038490']) } }));
+  expect(r.rows).toBe(4);
+  expect(r.skipped).toEqual({ 'permit-not-in-extracts': 1 });
+  expect(r.claims.map((c) =&gt; [c.when, c.values.kind, c.values.result, c.measure])).toEqual([
+    [{ day: '2021-08-06' }, 'REINFORCING STEEL', 'PASSED', 'inspection-schedule'],
+    [{ day: '2021-08-13' }, 'REINFORCING STEEL', 'FAILED', 'inspection-schedule'],
+    [{ day: '2021-08-16' }, 'REINFORCING STEEL', 'PASSED', 'inspection-schedule']]);
+  expect(r.claims[0].row.key).toMatch(/^row-/);
+});
+it('makes no claim when the scope is empty', async () =&gt; { /* all four skipped */ });</code></pre>
+      </li>
+      <li id="t7-s4"><input type="checkbox"> Run it and see it fail; implement the reader and register it after the Task 6 readers.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/readers/inspections.spec.ts</code></pre>
+      </li>
+      <li id="t7-s5"><input type="checkbox"> Run the tests, lint and the real build.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/
+npx eslint reference
+npx tsx reference/cli.ts build
+# expect: datasf-inspections rows equal to the lock's rowCount; claims + permit-not-in-extracts = rows</code></pre>
+      </li>
+      <li id="t7-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference
+git commit -m "feat(reference): building inspections, the first sign that work began"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The State's housing file, Tables A and A2</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/readers/state.ts</code>, <code>reference/readers/state.spec.ts</code>, <code>reference/test/fixtures/hcd-apr-table-a2.csv</code>, <code>reference/test/fixtures/hcd-apr-table-a.csv</code></li>
+      <li>Modify: <code>reference/sources.json</code>, <code>reference/sources.lock.json</code>, <code>reference/rules/days.json</code>, <code>reference/lib/registry.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>streamCsv</code>, <code>rawPath</code>, <code>subjectOfId</code>, <code>lotOfText</code>, <code>readDay</code> with placeholders.</li>
+      <li>Produces: <code>export const stateA2Reader: ReaderEntry</code>, <code>stateAReader: ReaderEntry</code>, registered after the inspections reader.</li>
+    </ul>
+    <table id="tbl-t8-sources">
+      <caption>The two catalogue entries (both <code>held: 'reference'</code>, licence <code>CC0-1.0</code>, homepage <code>https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year</code>, <code>headerRows: 1</code>)</caption>
+      <thead>
+        <tr><th scope="col">id</th><th scope="col">File and address</th><th scope="col">measure</th><th scope="col">On 11 December 2026</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>hcd-apr-table-a2</code></th><td><code>tablea2.csv</code>, <code>https://publish.data.ca.gov/dataset/81b0841f-2802-403e-b48e-2ef4b751f77c/resource/fe505d9b-8c36-42ba-ba30-08bc4f34e022/download/tablea2.csv</code></td><td><code>{ default: 'permit-desk', byEvent: { entitled: 'planning-cases' } }</code></td><td>296 MB, 928,878 rows, 534 jurisdictions; San Francisco 5,899 rows, report years 2018 to 2025</td></tr>
+        <tr><th scope="row"><code>hcd-apr-table-a</code></th><td><code>tablea.csv</code>, <code>https://publish.data.ca.gov/dataset/81b0841f-2802-403e-b48e-2ef4b751f77c/resource/c78b769d-cc02-4050-91ef-79ded665b5a8/download/tablea.csv</code></td><td><code>{ default: 'planning-cases' }</code></td><td>92 MB, 358,715 rows; San Francisco 3,130</td></tr>
+      </tbody>
+    </table>
+    <p>Reading: stream the locked file; record 0 is the header (columns by name); a record whose <code>JURIS_NAME</code> is not exactly <code>SAN FRANCISCO</code> counts under <code>skipped['other-jurisdiction']</code> (<code>SOUTH SAN FRANCISCO</code> is another city). <code>RowRef.row</code> is the record index (the first data record is 1); <code>key</code> is <code>`${YEAR}:${JURS_TRACKING_ID}`</code>. About: <code>subjectOfId(JURS_TRACKING_ID)</code>, else <code>{ building, JURS_TRACKING_ID }</code> when it is not empty, else <code>lotOfText(APN)</code>, else <code>{ building, STREET_ADDRESS }</code>. A <code>link</code> to <code>lotOfText(APN)</code> unless the lot is the subject.</p>
+    <table id="tbl-t8-map">
+      <caption>Claims per San Francisco row. Tier columns are named in camelCase of the column (<code>BP_VLOW_INCOME_DR</code> becomes <code>vlowIncomeDr</code> once the prefix is dropped) and <code>homes</code> is their sum</caption>
+      <thead>
+        <tr><th scope="col">Table</th><th scope="col">Row claim</th><th scope="col">Dated claims</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">A2</th><td><code>status</code>, <code>when: { year: Number(YEAR) }</code>, tag <code>YEAR</code>; values <code>unitCategory</code> ← <code>UNIT_CAT</code>, <code>tenure</code> ← <code>TENURE</code>, <code>apn</code> ← <code>APN</code>, <code>priorApn</code> ← <code>PRIOR_APN</code>, <code>address</code> ← <code>STREET_ADDRESS</code>, <code>projectName</code> ← <code>PROJECT_NAME</code>, <code>trackingId</code> ← <code>JURS_TRACKING_ID</code>, <code>sb35</code> ← <code>APPROVE_SB35</code>, <code>notes</code> ← <code>NOTES</code>; figures <code>demolished</code> ← <code>DEM_DES_UNITS</code>, <code>densityBonus</code> ← <code>DENSITY_BONUS_TOTAL</code></td><td><code>entitled</code> ← <code>ENT_APPROVE_DT1</code> with the eleven entitlement tier columns (<code>ACUTELY_LOW_INCOME_DR</code> to <code>ABOVE_MOD_INCOME</code>); <code>issued</code> ← <code>BP_ISSUE_DT1</code> with the <code>BP_</code> tiers; <code>certificate</code> ← <code>CO_ISSUE_DT1</code> with the <code>CO_</code> tiers</td></tr>
+        <tr><th scope="row">A</th><td><code>status</code>, <code>when: { year }</code>; values <code>applicationStatus</code> ← <code>APPLICATION_STATUS</code>, <code>projectType</code> ← <code>PROJECT_TYPE</code>, <code>sb35</code> ← <code>APP_SUBMITTED_SB35</code>, <code>densityBonusReceived</code>, <code>densityBonusApproved</code>, <code>unitCategory</code>, <code>tenure</code>, <code>apn</code>, <code>address</code>, <code>trackingId</code>, <code>notes</code>; figures <code>proposedHomes</code> ← <code>TOT_PROPOSED_UNITS</code>, <code>approvedHomes</code> ← <code>TOT_APPROVED_UNITS</code>, <code>disapprovedHomes</code> ← <code>TOT_DISAPPROVED_UNITS</code> and the eleven tier columns</td><td><code>filed</code> ← <code>APP_SUBMIT_DT</code></td></tr>
+      </tbody>
+    </table>
+    <pre><code data-lang="json">"placeholders": [
+  { "source": "hcd-apr-table-a2", "field": "BP_ISSUE_DT1", "day": "2023-02-01",
+    "match": { "YEAR": "2023", "JURS_TRACKING_ID": "Academe 198" },
+    "reason": "a placeholder permit day for a building the City did not permit",
+    "evidence": "xdht-4php row bpa 'Academe 198' names no permit; the College's 2018 request for qualifications says the City has no jurisdiction" },
+  { "source": "hcd-apr-table-a2", "field": "BP_ISSUE_DT1", "day": "2023-02-01",
+    "match": { "YEAR": "2023", "JURS_TRACKING_ID": "201910073782" },
+    "reason": "a placeholder permit day for a building the Port permitted",
+    "evidence": "i98e-djp9 permit 201910073782: status approved, no issued, first construction document or completed day" },
+  { "source": "hcd-apr-table-a2", "field": "BP_ISSUE_DT1", "day": "2023-02-01",
+    "match": { "YEAR": "2023", "JURS_TRACKING_ID": "201910073784" },
+    "reason": "a placeholder permit day for a building the Port permitted",
+    "evidence": "i98e-djp9 permit 201910073784: status approved, no issued, first construction document or completed day" }
+]</code></pre>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Add both entries to <code>reference/sources.json</code> and fetch them.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts fetch hcd-apr-table-a2 hcd-apr-table-a
+# expect: rowCount 928,878 and 358,715 if the State has not republished since 11 December</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Make the two fixtures with Python's csv module (<code>python3 -I</code>, reading the locked raw files by their sha256 from <code>~/.cache/sfhousing/raw</code>, writing with <code>csv.writer</code>): A2, the header plus the four San Francisco rows of report year 2023 whose <code>BP_ISSUE_DT1</code> is 2023-02-01 (Academe 198 at 198 McAllister St; 201910073782 at 1011 3rd St; 201910073784 at 1070 Bridgeview Wy; 201910083919 at 351 Friedell St) and the first <code>STANISLAUS COUNTY</code> row; A, the header plus two San Francisco rows and one Petaluma row whose <code>STREET_ADDRESS</code> spans lines.</li>
+      <li id="t8-s3"><input type="checkbox"> Add the three placeholder entries to <code>reference/rules/days.json</code> and write the failing tests.
+        <pre><code data-lang="ts">it('reads San Francisco rows only, counting the rest', async () =&gt; {
+  const r = await stateA2Reader.read(fixtureInput('hcd-apr-table-a2',
+    [{ name: 'tablea2.csv', body: a2Fixture }]));
+  expect(r.rows).toBe(5);
+  expect(r.skipped).toEqual({ 'other-jurisdiction': 1 });
+});
+it('marks the placeholder permit day and keeps it', async () =&gt; {
+  const issued = (await a2()).claims.filter((c) =&gt; c.event === 'issued');
+  expect(issued.map((c) =&gt; [c.about.id, c.when, c.implausible?.rule ?? null])).toEqual([
+    ['Academe 198', { day: '2023-02-01' }, 'days/v1/placeholder'],
+    ['201910073782', { day: '2023-02-01' }, 'days/v1/placeholder'],
+    ['201910073784', { day: '2023-02-01' }, 'days/v1/placeholder'],
+    ['201910083919', { day: '2023-02-01' }, null]]);
+});
+it('reads a building the City did not permit, its homes and its lot', async () =&gt; {
+  const c = (await a2()).claims.filter((x) =&gt; x.about.id === 'Academe 198');
+  expect(c.find((x) =&gt; x.event === 'certificate')).toMatchObject({
+    about: { type: 'building' }, when: { day: '2023-08-15' }, figures: { homes: 657 } });
+  expect(c.find((x) =&gt; x.event === 'link')?.link).toEqual({ type: 'lot', id: '0347017' });
+});
+it('reads Table A with a record that spans lines, rows counted by record', async () =&gt; {
+  // rows 3, skipped { 'other-jurisdiction': 1 }; each SF row has a filed claim on APP_SUBMIT_DT
+  // and a status claim with when { year }; row indexes 1 and 2
+});</code></pre>
+      </li>
+      <li id="t8-s4"><input type="checkbox"> Run them and see them fail; implement both readers (each streams <code>rawPath(rawDir, entry.files[0])</code>) and register them.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/readers/state.spec.ts</code></pre>
+      </li>
+      <li id="t8-s5"><input type="checkbox"> Run the tests, lint and the real build.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/
+npx eslint reference
+npx tsx reference/cli.ts build
+# expect: hcd-apr-table-a2 rows 928878, skipped other-jurisdiction 922979 (5,899 read);
+#         hcd-apr-table-a rows 358715, skipped other-jurisdiction 355585 (3,130 read)</code></pre>
+      </li>
+      <li id="t8-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference
+git commit -m "feat(reference): the State's housing file, Tables A and A2"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: The Census Building Permits Survey</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/readers/census.ts</code>, <code>reference/readers/census.spec.ts</code>, <code>reference/test/fixtures/we2024a.txt</code></li>
+      <li>Modify: <code>reference/sources.json</code>, <code>reference/sources.lock.json</code>, <code>reference/lib/registry.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>parseCsvText</code>, <code>rawPath</code>, <code>CannotRun</code>.</li>
+      <li>Produces: <code>export const censusReader: ReaderEntry</code>; <code>export const LAYOUT_2007: readonly [string[], string[]]</code> (the two header records), registered after Task 8's.</li>
+    </ul>
+    <p>Entry <code>census-bps-place-annual</code>: label "Census Building Permits Survey, West Region place files, annual", <code>held: 'reference'</code>, measure <code>{ default: 'frozen-report' }</code>, licence <code>public-domain</code>, homepage <code>https://www.census.gov/construction/bps/</code>, fetch <code>files</code> with <code>headerRows: 3</code> and nineteen files <code>weYYYYa.txt</code> at <code>https://www2.census.gov/econ/bps/Place/West%20Region/weYYYYa.txt</code> for YYYY 2007 to 2025. All nineteen share the 2007 column layout (compared on 11 December; 2017 on differ only in line endings): 17 identifying columns, then (buildings, homes, value) for 1-unit, 2-units, 3-4 units and 5+ units, then the same four for reported rows only. The third record is a single space.</p>
+    <table id="tbl-t9-map">
+      <caption>Claims per San Francisco record (<code>State</code> <code>06</code>, <code>County</code> <code>075</code>, <code>Place Name</code> <code>San Francisco</code>, after trimming); every other record counts under <code>skipped['other-place']</code></caption>
+      <thead>
+        <tr><th scope="col">Field</th><th scope="col">Value</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Claims</th><td>four <code>yearly-total</code> claims, one per size class <code>k</code> = 0 to 3 (<code>1-unit</code>, <code>2-units</code>, <code>3-4 units</code>, <code>5+ units</code>), tag <code>size:&lt;class&gt;</code>; the first is the row claim</td></tr>
+        <tr><th scope="row">About, when, key</th><td><code>{ city, 'san-francisco' }</code>; <code>{ year }</code> from column 0, which must equal the year in the file's name (else <code>CannotRun</code>); key column 2 (<code>6-Digit ID</code>, <code>389000</code>)</td></tr>
+        <tr><th scope="row">Figures</th><td><code>buildings</code>, <code>homes</code>, <code>value</code> from columns 17+3k to 19+3k; <code>reportedBuildings</code>, <code>reportedHomes</code>, <code>reportedValue</code> from 29+3k to 31+3k</td></tr>
+        <tr><th scope="row">Values</th><td><code>definition</code> <code>census-bps-new-private-authorised</code>, <code>sizeClass</code>, <code>monthsReported</code> ← column 15</td></tr>
+        <tr><th scope="row">Layout guard</th><td>records 0 and 1, each field trimmed, must equal <code>LAYOUT_2007</code>, else <code>CannotRun</code> naming the file</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Add the entry and fetch it; make the fixture from the locked <code>we2024a.txt</code>: its three header records, the San Francisco record and the South San Francisco record, bytes as they are.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts fetch census-bps-place-annual
+# expect: 19 files</code></pre>
+      </li>
+      <li id="t9-s2"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('reads San Francisco by size class', async () =&gt; {
+  const r = await censusReader.read(fixtureInput('census-bps-place-annual',
+    [{ name: 'we2024a.txt', body: fixture }]));
+  expect(r.skipped).toEqual({ 'other-place': 1 });
+  expect(r.claims.map((c) =&gt; [c.values.sizeClass, c.figures.buildings, c.figures.homes])).toEqual([
+    ['1-unit', 27, 27], ['2-units', 13, 26], ['3-4 units', 4, 12], ['5+ units', 10, 705]]);
+  expect(r.claims[3]).toMatchObject({ when: { year: 2024 }, about: { type: 'city', id: 'san-francisco' },
+    figures: { value: 387780646, reportedHomes: 705 }, measure: 'frozen-report' });
+});
+it('refuses a file whose header is not the 2007 layout', async () =&gt; { /* CannotRun names the file */ });
+it('refuses a file whose year column differs from its name', async () =&gt; { /* we2023a.txt name */ });</code></pre>
+      </li>
+      <li id="t9-s3"><input type="checkbox"> Run them and see them fail; implement the reader and register it.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/readers/census.spec.ts</code></pre>
+      </li>
+      <li id="t9-s4"><input type="checkbox"> Run the tests, lint and the real build.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/
+npx eslint reference
+npx tsx reference/cli.ts build
+# expect: census-bps-place-annual claims 76 (19 years x 4)</code></pre>
+      </li>
+      <li id="t9-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference
+git commit -m "feat(reference): the Census Building Permits Survey, 2007 to 2025"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: The hand-keyed files</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/hand/housing-inventory-2025-table2.json</code>, <code>reference/hand/outside-permits.json</code></li>
+      <li>Create: <code>reference/readers/hand.ts</code>, <code>reference/readers/hand.spec.ts</code></li>
+      <li>Modify: <code>reference/sources.json</code>, <code>reference/sources.lock.json</code>, <code>reference/lib/registry.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: the catalogue's <code>path</code> for hand sources; <code>RowRef.file</code> is the sha256 of the committed file's bytes.</li>
+      <li>Produces: <code>export const housingInventoryReader: ReaderEntry</code>, <code>outsidePermitsReader: ReaderEntry</code>, <code>export const housingInventorySchema</code>, <code>outsidePermitsSchema</code> (zod), registered last.</li>
+    </ul>
+    <table id="tbl-t10-sources">
+      <caption>Three catalogue entries</caption>
+      <thead>
+        <tr><th scope="col">id</th><th scope="col">held</th><th scope="col">Detail</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>sfplanning-housing-inventory-2025</code></th><td>reference, <code>claims: false</code></td><td>files <code>2025_Housing_Inventory.pdf</code> at <code>https://sfplanning.org/sites/default/files/resources/2026-04/2025_Housing_Inventory.pdf</code> (8.6 MB); licence <code>Public record (San Francisco Planning Department)</code>; homepage <code>https://sfplanning.org/project/housing-inventory</code>; measure <code>frozen-report</code></td></tr>
+        <tr><th scope="row"><code>hand-housing-inventory-2025-table2</code></th><td>hand</td><td>path <code>reference/hand/housing-inventory-2025-table2.json</code>; measure <code>frozen-report</code></td></tr>
+        <tr><th scope="row"><code>hand-outside-permits</code></th><td>hand</td><td>path <code>reference/hand/outside-permits.json</code>; measure <code>own-document</code></td></tr>
+      </tbody>
+    </table>
+    <p>The Housing Inventory file: <code>document</code> <code>{ source: 'sfplanning-housing-inventory-2025', title: 'San Francisco Housing Inventory 2025', table: 'Table 2. San Francisco Housing Trends, 2006–2025', page: 17, pdfPage: 25 }</code>, <code>keyed</code> (a day), <code>columns</code> naming each key's printed heading, and <code>rows</code> as below. Its reader makes five <code>yearly-total</code> claims per row about <code>{ city, 'san-francisco' }</code>, <code>when: { year }</code>, figures <code>homes</code> (the printed number), values <code>definition</code> (<code>hi-net-authorized</code>, <code>hi-completed-new</code>, <code>hi-demolished</code>, <code>hi-altered</code>, <code>hi-net-change</code>), <code>column</code> (the printed heading) and <code>page</code> <code>17</code>.</p>
+    <table id="tbl-t10-hi">
+      <caption>Table 2 as printed on page 17 (read 11 December 2026 from the PDF's text; the implementer checks each figure against the page before committing)</caption>
+      <thead>
+        <tr><th scope="col">Year</th><th scope="col">authorized</th><th scope="col">completed</th><th scope="col">demolished</th><th scope="col">altered</th><th scope="col">netChange</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">2006</th><td>4275</td><td>1358</td><td>45</td><td>285</td><td>1598</td></tr>
+        <tr><th scope="row">2007</th><td>3133</td><td>2084</td><td>37</td><td>472</td><td>2519</td></tr>
+        <tr><th scope="row">2008</th><td>2355</td><td>2142</td><td>60</td><td>188</td><td>2270</td></tr>
+        <tr><th scope="row">2009</th><td>288</td><td>2639</td><td>31</td><td>469</td><td>3077</td></tr>
+        <tr><th scope="row">2010</th><td>314</td><td>2737</td><td>56</td><td>282</td><td>2963</td></tr>
+        <tr><th scope="row">2011</th><td>2412</td><td>809</td><td>33</td><td>-7</td><td>769</td></tr>
+        <tr><th scope="row">2012</th><td>2500</td><td>289</td><td>141</td><td>345</td><td>493</td></tr>
+        <tr><th scope="row">2013</th><td>3221</td><td>1859</td><td>431</td><td>240</td><td>1668</td></tr>
+        <tr><th scope="row">2014</th><td>5176</td><td>2533</td><td>95</td><td>100</td><td>2538</td></tr>
+        <tr><th scope="row">2015</th><td>3605</td><td>2497</td><td>26</td><td>131</td><td>2602</td></tr>
+        <tr><th scope="row">2016</th><td>2606</td><td>2169</td><td>23</td><td>814</td><td>2960</td></tr>
+        <tr><th scope="row">2017</th><td>4560</td><td>4972</td><td>24</td><td>376</td><td>5324</td></tr>
+        <tr><th scope="row">2018</th><td>4343</td><td>3678</td><td>50</td><td>340</td><td>3968</td></tr>
+        <tr><th scope="row">2019</th><td>3975</td><td>4449</td><td>142</td><td>363</td><td>4670</td></tr>
+        <tr><th scope="row">2020</th><td>3102</td><td>4996</td><td>352</td><td>439</td><td>5083</td></tr>
+        <tr><th scope="row">2021</th><td>1835</td><td>4165</td><td>12</td><td>468</td><td>4621</td></tr>
+        <tr><th scope="row">2022</th><td>2898</td><td>2244</td><td>98</td><td>635</td><td>2781</td></tr>
+        <tr><th scope="row">2023</th><td>2997</td><td>2059</td><td>13</td><td>498</td><td>2544</td></tr>
+        <tr><th scope="row">2024</th><td>1031</td><td>1457</td><td>132</td><td>278</td><td>1603</td></tr>
+        <tr><th scope="row">2025</th><td>1900</td><td>2406</td><td>6</td><td>269</td><td>2669</td></tr>
+      </tbody>
+    </table>
+    <p>The outside-permits file: <code>keyed</code>, and <code>buildings</code>, seven entries, each <code>{ name, about: Subject, address, homes, firstCompletion, record, permittedBy, status: 'confirmed' | 'not confirmed', document: { title, url, dated, page? } | null, quote: string | null, note?: string }</code>. A confirmed entry has a document with an <code>https</code> address and a quote that appears in that document; a not-confirmed entry has <code>quote: null</code> and a <code>note</code> saying what is believed and why it is not confirmed. Its reader makes one <code>authority</code> claim per confirmed entry about <code>about</code>, <code>when</code> the document's day, values <code>permittedBy</code>, <code>documentTitle</code>, <code>url</code>, <code>quote</code>, <code>page</code>, figures <code>homes</code>; a not-confirmed entry makes no claim and counts under <code>skipped['not-confirmed']</code>.</p>
+    <table id="tbl-t10-outside">
+      <caption>The seven buildings (2,116 homes; Housing Production rows, the State's file and the Port's letter)</caption>
+      <thead>
+        <tr><th scope="col">name; about</th><th scope="col">Address; homes; first completion</th><th scope="col">Permitted by</th><th scope="col">Document and quote</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Academe 198; building <code>Academe 198</code></th><td>198 McAllister St (HP lot 0348009; the State's APN 0347017); 657; 2023-08-15</td><td>UC Law San Francisco (then UC Hastings College of the Law), a State entity</td><td>The College's request for qualifications, "Campus Housing: Academic and Mixed-Use Development Opportunity", issued 20 February 2018: "not subject to the jurisdiction of the City and County of San Francisco for development building regulations". Address: see step <a href="#t10-s1">t10-s1</a></td></tr>
+        <tr><th scope="row">Mission Rock, 1011 3rd St; permit <code>201910073782</code></th><td>1011 and 1023 3rd St, lot 8719B002; 283; 2023-06-15</td><td>Port of San Francisco</td><td>Port letter to the Mayor's office, 1 May 2023, <code>https://www.sf.gov/sites/default/files/2023-05/Port.PAIP_.initial.letter.050123.pdf</code>: "While the Port has building permit issuance authority over Port property, the Port has outsourced review and recommended approval of new construction (excluding tenant improvements) to DBI."</td></tr>
+        <tr><th scope="row">Mission Rock, 1070 Bridgeview Way; permit <code>201910073784</code></th><td>lot 8719C001; 258; 2024-05-08</td><td>Port of San Francisco</td><td>The same letter and line</td></tr>
+        <tr><th scope="row">600 Minnesota St; building <code>600Minnesota</code></th><td>lot 4042006; 318; 2019-11-01</td><td>UCSF (the Regents), believed</td><td>not confirmed</td></tr>
+        <tr><th scope="row">590 Minnesota St; building <code>590Minnesota</code></th><td>lot 3997003; 277; 2019-11-01</td><td>UCSF (the Regents), believed</td><td>not confirmed</td></tr>
+        <tr><th scope="row">Manzanita Square, 2 Varela Ave; building <code>Manzanita_Sq</code></th><td>lot 7314001; 169; 2020-08-15</td><td>San Francisco State University (the California State University), believed</td><td>not confirmed</td></tr>
+        <tr><th scope="row">1801 Wedemeyer St; building <code>1801Wedemeyer</code></th><td>lot 1300001; 154; 2010-06-30 (form 3)</td><td>the Presidio Trust, believed</td><td>not confirmed</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Find the address of the College's 2018 request for qualifications. Search by title only (no person's name): "UC Hastings" "Campus Housing" "Request for Qualifications" 2018, on the College's site (<code>uclawsf.edu</code>, formerly <code>uchastings.edu</code>) and in the Internet Archive. Fetch the candidate and confirm the quoted line is in it. If no address is found, the Academe entry is "not confirmed", with a note that the document was read on 11 December 2026 and its address not recorded; say so in the task report.</li>
+      <li id="t10-s2"><input type="checkbox"> Add the three catalogue entries; fetch the Housing Inventory; check Table 2 against printed page 17 (PDF page 25), figure by figure.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts fetch sfplanning-housing-inventory-2025
+pdftotext -layout -f 25 -l 25 ~/.cache/sfhousing/raw/&lt;sha256 from the lock&gt; - | sed -n '/TABLE 2/,$p'</code></pre>
+      </li>
+      <li id="t10-s3"><input type="checkbox"> Write the two hand files to the tables above, and the failing tests.
+        <pre><code data-lang="ts">it('keys every year of Table 2 once, and its columns add up as the report's do', () =&gt; {
+  const t = housingInventorySchema.parse(readJson('reference/hand/housing-inventory-2025-table2.json'));
+  expect(t.rows.map((r) =&gt; r.year)).toEqual(range(2006, 2025));
+  expect(t.rows.filter((r) =&gt; r.completed - r.demolished + r.altered !== r.netChange)).toEqual([]);
+  expect(t.document).toMatchObject({ page: 17 });
+  expect(readReferenceLock(repoRoot).sources.map((s) =&gt; s.id)).toContain(t.document.source);
+});
+it('gives every building a document and a quoted line, or says not confirmed', () =&gt; {
+  const f = outsidePermitsSchema.parse(readJson('reference/hand/outside-permits.json'));
+  expect(f.buildings).toHaveLength(7);
+  expect(f.buildings.reduce((s, b) =&gt; s + b.homes, 0)).toBe(2116);
+  for (const b of f.buildings) {
+    if (b.status === 'confirmed') {
+      expect(b.document?.url).toMatch(/^https:\/\//);
+      expect(b.quote?.length).toBeGreaterThan(20);
+    } else {
+      expect([b.quote, b.note?.length &gt; 0]).toEqual([null, true]);
+    }
+  }
+});
+it('refuses an entry with a quote and no document', () =&gt; {
+  expect(outsidePermitsSchema.safeParse(withBadEntry).success).toBe(false);
+});
+it('makes five yearly totals per year', async () =&gt; {
+  const r = await housingInventoryReader.read(handInput('hand-housing-inventory-2025-table2'));
+  expect(r.claims).toHaveLength(100);
+  expect(r.claims.find((c) =&gt; c.when?.year === 2025 &amp;&amp; c.values.definition === 'hi-net-authorized')
+    ?.figures.homes).toBe(1900);
+});
+it('claims who permitted each confirmed building and counts the rest', async () =&gt; {
+  const r = await outsidePermitsReader.read(handInput('hand-outside-permits'));
+  expect(r.claims.every((c) =&gt; c.event === 'authority' &amp;&amp; c.measure === 'own-document')).toBe(true);
+  expect(r.claims.length + (r.skipped['not-confirmed'] ?? 0)).toBe(7);
+});</code></pre>
+      </li>
+      <li id="t10-s4"><input type="checkbox"> Run them and see them fail; implement the schemas and both readers and register them last.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/readers/hand.spec.ts</code></pre>
+      </li>
+      <li id="t10-s5"><input type="checkbox"> Run the tests, lint and the real build.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/
+npx eslint reference
+npx tsx reference/cli.ts build
+# expect: hand-housing-inventory-2025-table2 claims 100; hand-outside-permits claims 3 skipped not-confirmed=4
+#         (or 2 and 5 if step t10-s1 found no address)</code></pre>
+      </li>
+      <li id="t10-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference
+git commit -m "feat(reference): Housing Inventory Table 2 and the buildings the City did not permit"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: What the evidence covers</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/lib/coverage.ts</code>, <code>reference/lib/coverage.spec.ts</code></li>
+      <li>Modify: <code>reference/cli.ts</code> (<code>coverage</code>)</li>
+      <li>Create: <code>docs/dev/reference-record.md</code></li>
+      <li>Modify: <code>CLAUDE.md</code> (a link in "Scoped reference docs" and rows in the command table)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>loadInputs</code>, <code>currentKey</code>, <code>READERS</code>, <code>evidenceDir</code>, <code>readManifest</code>, <code>readEvidence</code>.</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/lib/coverage.ts
+export interface CoverageRow {
+  event: EventKind; year: number | null; claims: number; things: number;
+  bySource: Record&lt;string, number&gt;; byMeasure: Record&lt;string, number&gt;; implausible: number;
+}
+export interface ImplausibleRow {
+  source: string; field: string | null; rule: string; count: number; examples: string[];
+}
+export interface TotalRow { definition: string; year: number; homes: number; claims: number }
+export class CoverageAccumulator {
+  add(e: Evidence): void;
+  rows(): CoverageRow[];            // sorted by event (EVENT_KINDS order), then year, null last
+  implausible(): ImplausibleRow[];  // sorted by source, field, rule; at most 3 examples each
+  totals(): TotalRow[];             // yearly-total claims: figures.homes summed by definition and year
+}
+export function formatCoverage(c: {
+  key: string; manifest: EvidenceManifest; rows: CoverageRow[];
+  implausible: ImplausibleRow[]; totals: TotalRow[];
+}, o: { markdown: boolean }): string;
+export function coverageCommand(o: {
+  repoRoot: string; cacheRoot: string; markdown: boolean;
+  out: (l: string) =&gt; void; err: (l: string) =&gt; void;
+}): Promise&lt;number&gt;;
+
+// reference/cli.ts:  coverage [--markdown]</code></pre>
+    <p>Counting rules: a claim's year is its day's year or its <code>when.year</code>, <code>null</code> when undated; <code>things</code> counts distinct <code>`${about.type}:${about.id}`</code>; <code>byMeasure</code> uses the claim's measure, or <code>derived</code> for a derived item; an example is <code>`${row.key ?? row.row}: ${rawWhen}`</code>. The printout has four parts in order: the key and, per source from the manifest, rows, claims and every skipped reason; the event-by-year table; the yearly totals by definition; the implausible days. <code>coverageCommand</code> exits 2 with <code>evidence &lt;key&gt; is not built: run npx tsx reference/cli.ts build</code> when the key's manifest is absent.</p>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Write the failing test.
+        <pre><code data-lang="ts">it('counts claims and things by event and year, by source and by measure', () =&gt; {
+  const a = new CoverageAccumulator();
+  [permitFiled2019, permitIssued2021, sameCaseFiled2019, caseFiled2019, undatedStatus].forEach((e) =&gt; a.add(e));
+  expect(a.rows().find((r) =&gt; r.event === 'filed' &amp;&amp; r.year === 2019)).toEqual({ event: 'filed',
+    year: 2019, claims: 3, things: 2, bySource: { 'datasf-permits-newcon': 1,
+    'datasf-planning-projects': 2 }, byMeasure: { 'permit-desk': 1, 'planning-cases': 2 },
+    implausible: 0 });
+  expect(a.rows().at(-1)).toMatchObject({ event: 'status', year: null, claims: 1 });
+});
+it('lists implausible days by source, field and rule with examples', () =&gt; {
+  // three placeholder claims: one row { rule: 'days/v1/placeholder', count: 3, examples.length: 3 }
+});
+it('sums yearly totals by definition', () =&gt; {
+  // four Census size classes for 2024 (27, 26, 12, 705): { definition:
+  // 'census-bps-new-private-authorised', year: 2024, homes: 770, claims: 4 }
+});
+it('counts a derived item under derived', () =&gt; { /* byMeasure { derived: 1 } */ });
+it('says to build first when the evidence is absent', async () =&gt; {
+  expect(await coverageCommand({ ...opts, cacheRoot: emptyTmp })).toBe(2);
+  expect(errLines.join('\n')).toContain('run npx tsx reference/cli.ts build');
+});</code></pre>
+      </li>
+      <li id="t11-s2"><input type="checkbox"> Run it and see it fail; implement <code>coverage.ts</code> and the command.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/lib/coverage.spec.ts</code></pre>
+      </li>
+      <li id="t11-s3"><input type="checkbox"> Run the whole chain on the real sources and check it against the known figures.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts build
+npx tsx reference/cli.ts coverage --markdown &gt; "$TMPDIR/reference-coverage.md"
+# expect, in the yearly totals: census-bps-new-private-authorised 2015 to 2025 =
+#   3665, 4087, 4034, 5178, 3200, 2004, 2519, 2014, 1136, 770, 1444
+# and hi-net-authorized 2025 = 1900; hi-completed-new 2015 to 2025 sums to 35092</code></pre>
+      </li>
+      <li id="t11-s4"><input type="checkbox"> Write <code>docs/dev/reference-record.md</code>: what <code>reference/</code> is and is not (outside the dataset version; the build never imports it yet); the three commands with their exit codes; the sources table (id, dataset or address, held, way of measuring, licence, rows on the day fetched, what is skipped and why); the claim form, row ids and the derived form; the day rules and placeholders; the key and where evidence lives (<code>&lt;cacheRoot&gt;/reference/evidence/&lt;key&gt;/</code>, safe to delete); the hand-keyed files and how to add an entry; and "What the evidence covers", the figures from step <a href="#t11-s3">t11-s3</a> with the key and day they were measured. Then link it from <code>CLAUDE.md</code>'s "Scoped reference docs" list (one line, in the list's style) and add command-table rows for <code>npx tsx reference/cli.ts fetch [&lt;id&gt;...]</code>, <code>build [--force]</code> and <code>coverage [--markdown]</code>.</li>
+      <li id="t11-s5"><input type="checkbox"> Prove the boundaries and run everything signoff will.
+        <pre><code data-lang="sh">npx tsx scripts/dataset-version.ts
+# expect: 2026-12-04-fd00b53d, the line recorded in t1-s1
+git diff --stat "$(git merge-base HEAD main)" -- pipeline src
+# expect: no output
+npx prettier --check reference docs/dev/reference-record.md CLAUDE.md vite.config.ts chreode.config.ts tsconfig.json
+npm run lint
+npm run check
+npm run test:unit
+# expect: all pass; scripts/docs-index.spec.ts passes with the new page linked</code></pre>
+      </li>
+      <li id="t11-s6"><input type="checkbox"> Commit, staging only this task's paths (see <a href="#sec-open-questions">Open questions</a> on <code>CLAUDE.md</code>).
+        <pre><code data-lang="sh">git add reference docs/dev/reference-record.md CLAUDE.md
+git commit -m "feat(reference): what the evidence covers" -m "Adds the coverage command, docs/dev/reference-record.md with the figures of the first run, and its links from CLAUDE.md."</code></pre>
+      </li>
+    </ol>
+  </section>
+</article>
