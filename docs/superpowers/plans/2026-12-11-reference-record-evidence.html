@@ -31,7 +31,7 @@
       <li>Tests first for everything added: write the test, see it fail, then the code.</li>
       <li>Conventional Commits. Never add Claude attribution: no <code>Co-Authored-By</code>, no "Generated with" line, no session link, in commits, code, docs or comments.</li>
       <li>Multi-line commit messages use several <code>-m</code> flags or <code>git commit -F &lt;file&gt;</code>, never a <code>$(cat &lt;&lt;'EOF')</code> heredoc.</li>
-      <li>Commit only inside this plan's commit steps; never push. <code>git add</code> only the paths a step names: this worktree carries uncommitted changes that are not this plan's (<code>CLAUDE.md</code>'s <code>docs/model.md</code> line, <code>docs/model.md</code>, <code>docs/superpowers/specs/2026-12-08-stage-back-cast-design.html</code>; see <a href="#sec-open-questions">Open questions</a>).</li>
+      <li>Commit only inside this plan's commit steps; never push. <code>git add</code> only the paths a step names.</li>
       <li>No request to an outside service carries any person's or this project's name or contact details. Every request the record makes sends <code>user-agent: open-data-reader/1.0</code> (<code>USER_AGENT</code>, Task 2). Never use the build's <code>nodeHttp</code>: it sends <code>sfhousing-pipeline</code> (<code>pipeline/lib/http.ts:21</code>). Never select a column that names a person (the inspections' <code>inspector</code>, <code>request_taken_by</code>, <code>changed_by</code>, <code>cancelled_by</code>).</li>
       <li>No edit to any path the dataset version hashes: everything under <code>pipeline/</code> except <code>pipeline/test/</code>, and the <code>src/lib</code> entries of <code>PATHS</code> (<code>pipeline/lib/version.ts:41-70</code>). <code>reference/</code> commands are never registered in <code>pipeline/cli.ts</code>, and nothing is added to <code>pipeline/lib/cache-root.ts</code>. <code>npx tsx scripts/dataset-version.ts</code> prints <code>2026-12-04-fd00b53d</code> before and after (measured on this tree, 11 December 2026).</li>
       <li>Imports: a non-spec file under <code>reference/</code> imports from <code>pipeline/</code> only the files in <code>PLUMBING</code> (Task 1) and nothing from <code>src/lib/sim/</code>. A spec file may also import <code>pipeline/lib/version.ts</code>.</li>
@@ -95,6 +95,8 @@
       <li><strong>Tests live in the <code>server</code> Vitest project</strong> (<code>reference/**/*.spec.ts</code>), so <code>npm run test:unit</code> and signoff run them; a chreode rule gives <code>reference/**</code> lint, check and unit. Builder's call: no new project or script, and <code>package.json</code> stays untouched (it matches no chreode rule and would run every step).</li>
       <li><strong>The Housing Inventory PDF is a locked source</strong> (<code>claims: false</code>) so its 100 keyed figures sit on a hashed document; owners' documents are cited by address, date and quoted line only (the Port's site refuses automated fetches).</li>
       <li><strong>Generic client name</strong> <code>open-data-reader/1.0</code> for every request.</li>
+      <li><strong>Two rows of the spec's source table have no reader here.</strong> The assessor's year built is read from a built dataset's derived folder (the spec's backward seam, <code>--derived</code>), which grouping and the history use from session 2 on; the rulings file is session 2's. Neither is fetched or read in this session.</li>
+      <li><strong>Test code in this plan is sometimes a sketch</strong> (a body that is only a comment, a fixture or helper named but not defined, such as <code>repoRoot</code>, <code>aSourceClaim</code>, <code>readJson</code>). The implementer writes each as a real test of the behaviour the surrounding text states, defining helpers in the spec file or in <code>reference/test/fixture.ts</code> once Task 3 has made it. No test is left without an assertion. Walks of <code>pipeline/</code> and <code>src/</code> in the boundary spec skip <code>node_modules</code>, <code>pipeline/.cache</code> and <code>pipeline/out</code>.</li>
     </ul>
   </section>
 
@@ -103,7 +105,7 @@
     <ul>
       <li><strong>Settled: three of the seven buildings are confirmed.</strong> The College's 2018 request for qualifications (Academe 198) and the Port's 2023 letter, which covers both Mission Rock buildings ("the Port has building permit issuance authority over Port property"). Key all three as confirmed with their quotes; the other four say "not confirmed". The spec has been corrected to say three.</li>
       <li><strong>Settled, as the plan author's call: the State's placeholder days are listed by hand.</strong> Four San Francisco rows of report year 2023 carry 2023-02-01; three are the buildings the City did not permit (Academe 198, 201910073782, 201910073784), one (351 Friedell St, 201910083919) has a DBI permit. The rule file lists the three, each citing the source rows that show no City issue. It is a reviewer's reading of named rows, and the day stays in the evidence, marked.</li>
-      <li><strong>For the owner, before execution: the uncommitted work in this worktree.</strong> <code>CLAUDE.md</code> carries an uncommitted line linking <code>docs/model.md</code>. Task 11 edits <code>CLAUDE.md</code>; committing it would carry that line. Either the model-doc work is committed first, or this plan runs in a fresh worktree from <code>main</code>.</li>
+      <li><strong>Settled: the model-doc work was committed</strong> (<code>98c61ebf</code>) before execution; the worktree starts clean.</li>
     </ul>
   </section>
 
@@ -187,8 +189,8 @@ export function readDay(raw: unknown, ctx: DayContext, rules: DayRules): DayRead
 
 // reference/lib/plumbing.ts
 export const PLUMBING: readonly string[] = [
-  'pipeline/lib/atomic.ts', 'pipeline/lib/cache-root.ts', 'pipeline/lib/http.ts',
-  'pipeline/lib/lock.ts', 'pipeline/lib/raw-rows.ts', 'pipeline/lib/raw.ts'
+  'pipeline/lib/atomic.ts', 'pipeline/lib/build-error.ts', 'pipeline/lib/cache-root.ts',
+  'pipeline/lib/http.ts', 'pipeline/lib/lock.ts', 'pipeline/lib/raw-rows.ts', 'pipeline/lib/raw.ts'
 ];
 
 // reference/lib/cannot-run.ts
@@ -438,7 +440,7 @@ it('pages a Socrata dataset and stores each page by hash', async () =&gt; {
   expect(existsSync(join(rawDir, e.files[0].sha256))).toBe(true);
 });
 it('does not lock a trailing empty page', async () =&gt; { /* 2,2,0 rows: two files */ });
-it('downloads files and counts their records past the header', async () =&gt; { /* rowCount */ });
+it('downloads files and counts their records past the header', async () =&gt; { /* two CSV files of 1 header + 3 records and 1 header + 2 records, headerRows 1: rowCount 5, two files locked by sha256 */ });
 it('leaves the lock alone when a page fails', async () =&gt; {
   // fake throws on page 2: exit 1, lock file unchanged, no *.tmp-* file left in rawDir
 });
@@ -516,7 +518,7 @@ export interface KeyInputs {
   sources: { id: string; files: string[] }[];   // each source's locked sha256s, sorted by id
   files: { path: string; sha256: string }[];     // sorted by path
 }
-/** Every file under reference/ but *.spec.ts, reference/test/** and the lock; then PLUMBING. */
+/** Every *.ts and *.json file under reference/ but *.spec.ts, reference/test/** and the lock; then PLUMBING. */
 export function codeFiles(repoRoot: string): { path: string; sha256: string }[];
 export function keyInputs(repoRoot: string, sources: { id: string; entry: LockEntry | null }[]): KeyInputs;
 /** First 16 hex of sha256(canonicalJson(inputs)). */
@@ -556,7 +558,7 @@ export function handInput(id: string): ReadInput;
 export const repoRoot: string;
 
 // reference/cli.ts:  build [--force] | key</code></pre>
-    <p>Build order: load inputs; the sources read are the readers whose id is a catalogue source with <code>claims !== false</code>; <code>locate</code> each non-hand source and run <code>verifyRaw</code> on a lock of just those entries (any message is a <code>CannotRun</code> naming the source); compute the key over every catalogue source (hand sources with <code>entry: null</code>, documents with <code>claims: false</code> included); if <code>manifest.json</code> exists in the key's folder and not <code>force</code>, print <code>evidence &lt;key&gt; is up to date</code> and return <code>reused: true</code>. Otherwise write into a <code>tempSibling</code> of the folder: for each reader in order, build its <code>ReadContext</code> (<code>retrievedDay</code> is the lock entry's <code>retrievedAt.slice(0, 10)</code>, or <code>today()</code> for a hand source), read, write its file, print <code>&lt;id&gt; rows &lt;n&gt; claims &lt;n&gt; skipped &lt;reason&gt;=&lt;n&gt;...</code>; after each <code>PERMIT_SOURCES</code> reader add every claim's <code>about.id</code> with <code>about.type === 'permit'</code> to <code>scope.permits</code>. Write the manifest last, then <code>moveIntoPlace</code> the temp folder onto the key's folder. Any throw removes the temp folder; a <code>BuildError</code> from <code>readRows</code> becomes <code>CannotRun</code>. The CLI maps <code>CannotRun</code> to exit 2, prints the key on its last line, and passes <code>READERS</code>, <code>cacheRoot()</code> and <code>sharedCache().raw</code>.</p>
+    <p>Build order: load inputs; the sources read are the readers whose id is a catalogue source with <code>claims !== false</code>; <code>locate</code> each non-hand source and run <code>verifyRaw</code> on a lock of just those entries (any message is a <code>CannotRun</code> naming the source); compute the key over every catalogue source (hand sources with <code>entry: null</code>, documents with <code>claims: false</code> included); if <code>manifest.json</code> exists in the key's folder and not <code>force</code>, print <code>evidence &lt;key&gt; is up to date</code> and return <code>reused: true</code>. Otherwise write into a <code>tempSibling</code> of the folder: for each reader in order, build its <code>ReadContext</code> (<code>retrievedDay</code> is the lock entry's <code>retrievedAt.slice(0, 10)</code>, or <code>today()</code> for a hand source), read, write its file, print <code>&lt;id&gt; rows &lt;n&gt; claims &lt;n&gt; skipped &lt;reason&gt;=&lt;n&gt;...</code>; after each <code>PERMIT_SOURCES</code> reader add every claim's <code>about.id</code> with <code>about.type === 'permit'</code> to <code>scope.permits</code>. Write the manifest last; under <code>force</code>, remove the key's existing folder (<code>rmSync</code>, recursive) just before the move; then <code>moveIntoPlace</code> the temp folder onto the key's folder. Any throw removes the temp folder; a <code>BuildError</code> from <code>readRows</code> becomes <code>CannotRun</code>. The CLI maps <code>CannotRun</code> to exit 2, prints the key on its last line, and passes <code>READERS</code>, <code>cacheRoot()</code> and <code>sharedCache().raw</code>.</p>
     <ol>
       <li id="t3-s1"><input type="checkbox"> Write the failing tests.
         <pre><code data-lang="ts">// pages.spec.ts
@@ -613,7 +615,7 @@ it('writes nothing when an input is missing', async () =&gt; {
   // a build-held source whose raw file is absent: rejects with CannotRun naming the source,
   // and evidenceRoot(cache) holds no folder
 });
-it('writes nothing when a reader throws', async () =&gt; { /* no folder, no temp left */ });
+it('writes nothing when a reader throws', async () =&gt; { /* an injected reader whose read() throws: buildEvidence rejects, the key's folder does not exist, and evidenceRoot holds no temp folder */ });
 it('fills the permit scope before later readers run', async () =&gt; {
   // a fake reader registered as 'datasf-permits-newcon' claims permit 'P1'; the next reader sees
   // scope.permits containing 'P1'
@@ -648,7 +650,7 @@ git commit -m "feat(reference): evidence written under its key in the shared cac
     <p><strong>Interfaces</strong></p>
     <ul>
       <li>Consumes: <code>sourceClaim</code>, <code>claimId</code>, <code>figuresOf</code>, <code>valuesOf</code>, <code>lotOf</code>, <code>readDay</code>, <code>measureOf</code>, <code>pagesOf</code>, <code>ReaderEntry</code>, <code>fixtureInput</code>.</li>
-      <li>Produces: <code>export const permitsReader: (id: 'datasf-permits-newcon' | 'datasf-permits-named') =&gt; ReaderEntry</code>; both entries first in <code>READERS</code>. <code>reference/test/pick-rows.ts &lt;sourceId&gt; &lt;column&gt; &lt;value&gt;...</code> prints, as a JSON array in file order, every row of a locked JSON source whose trimmed <code>column</code> equals one of the values (Tasks 5 to 7 use it).</li>
+      <li>Produces: <code>export const permitsReader: (id: 'datasf-permits-newcon' | 'datasf-permits-named') =&gt; ReaderEntry</code>; both entries first in <code>READERS</code>. <code>reference/test/pick-rows.ts &lt;sourceId&gt; &lt;column&gt; &lt;value&gt;...</code> prints, as a JSON array in file order, every row of a locked JSON source whose trimmed <code>column</code> equals one of the values (Tasks 5 to 7 use it). It finds the source through <code>readCatalogue</code> and <code>locate</code> (so a source in either lock works, the record's own included) and reads its pages with <code>pagesOf</code> from the shared raw cache.</li>
     </ul>
     <table id="tbl-t4-map">
       <caption>A permit row's claims. About: <code>{ type: 'permit', id: permit_number }</code>; <code>RowRef.key</code>: <code>permit_number</code>; measure: <code>permit-desk</code></caption>
@@ -674,7 +676,7 @@ npx tsx reference/test/pick-rows.ts datasf-permits-named permit_number 200205317
 # expect: 5 rows (88 Arkansas; Mission Rock's 1011 and 1023 3rd St; 65 and 99 Ocean Av), and 2 rows (1011 and 1019 Howard St)</code></pre>
       </li>
       <li id="t4-s2"><input type="checkbox"> Write the failing test.
-        <pre><code data-lang="ts">const read = (id, file) =&gt; permitsReader(id).read(fixtureInput(id, [{ name: 'p.json', body: file }]));
+        <pre><code data-lang="ts">const read = (id: 'datasf-permits-newcon' | 'datasf-permits-named', file: string) =&gt; permitsReader(id).read(fixtureInput(id, [{ name: 'p.json', body: file }]));
 it('makes one row claim per row, duplicates kept', async () =&gt; {
   const r = await read('datasf-permits-newcon', newconFixture);
   const rows = r.claims.filter((c) =&gt; c.event === 'status');
@@ -884,7 +886,7 @@ git commit -m "feat(reference): claims from Housing Production and unit completi
         <pre><code data-lang="sh">npx tsx reference/cli.ts fetch datasf-inspections
 # expect: about 633,777 rows (more by the day you run it); reference/sources.lock.json now has the entry</code></pre>
       </li>
-      <li id="t7-s2"><input type="checkbox"> Make the fixture: <code>pick-rows.ts datasf-inspections reference_number 201912038490</code> (65 Ocean Av: about 120 rows; keep the first three in file order by <code>scheduled_date</code>, 2021-08-06 reinforcing steel passed, 2021-08-13 failed, 2021-08-16 passed) and one row of a permit number that is in neither permit extract (pick any; note its <code>:id</code> in the test).</li>
+      <li id="t7-s2"><input type="checkbox"> Make the fixture: <code>pick-rows.ts datasf-inspections reference_number 201912038490</code> (65 Ocean Av: about 120 rows; keep the three with the earliest <code>scheduled_date</code>, in the order the file holds them, 2021-08-06 reinforcing steel passed, 2021-08-13 failed, 2021-08-16 passed) and one row of a permit number that is in neither permit extract (pick any; note its <code>:id</code> in the test).</li>
       <li id="t7-s3"><input type="checkbox"> Write the failing test.
         <pre><code data-lang="ts">it('dates each inspection of a housing permit and counts the rest', async () =&gt; {
   const r = await inspectionsReader.read(fixtureInput('datasf-inspections', [page],
@@ -1090,9 +1092,9 @@ git commit -m "feat(reference): the Census Building Permits Survey, 2007 to 2025
         <tr><th scope="col">id</th><th scope="col">held</th><th scope="col">Detail</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row"><code>sfplanning-housing-inventory-2025</code></th><td>reference, <code>claims: false</code></td><td>files <code>2025_Housing_Inventory.pdf</code> at <code>https://sfplanning.org/sites/default/files/resources/2026-04/2025_Housing_Inventory.pdf</code> (8.6 MB); licence <code>Public record (San Francisco Planning Department)</code>; homepage <code>https://sfplanning.org/project/housing-inventory</code>; measure <code>frozen-report</code></td></tr>
-        <tr><th scope="row"><code>hand-housing-inventory-2025-table2</code></th><td>hand</td><td>path <code>reference/hand/housing-inventory-2025-table2.json</code>; measure <code>frozen-report</code></td></tr>
-        <tr><th scope="row"><code>hand-outside-permits</code></th><td>hand</td><td>path <code>reference/hand/outside-permits.json</code>; measure <code>own-document</code></td></tr>
+        <tr><th scope="row"><code>sfplanning-housing-inventory-2025</code></th><td>reference, <code>claims: false</code></td><td>files <code>2025_Housing_Inventory.pdf</code> at <code>https://sfplanning.org/sites/default/files/resources/2026-04/2025_Housing_Inventory.pdf</code> (8.6 MB); licence <code>Public record (San Francisco Planning Department)</code>; homepage <code>https://sfplanning.org/project/housing-inventory</code>; measure <code>{ default: 'frozen-report' }</code></td></tr>
+        <tr><th scope="row"><code>hand-housing-inventory-2025-table2</code></th><td>hand</td><td>path <code>reference/hand/housing-inventory-2025-table2.json</code>; measure <code>{ default: 'frozen-report' }</code></td></tr>
+        <tr><th scope="row"><code>hand-outside-permits</code></th><td>hand</td><td>path <code>reference/hand/outside-permits.json</code>; measure <code>{ default: 'own-document' }</code></td></tr>
       </tbody>
     </table>
     <p>The Housing Inventory file: <code>document</code> <code>{ source: 'sfplanning-housing-inventory-2025', title: 'San Francisco Housing Inventory 2025', table: 'Table 2. San Francisco Housing Trends, 2006–2025', page: 17, pdfPage: 25 }</code>, <code>keyed</code> (a day), <code>columns</code> naming each key's printed heading, and <code>rows</code> as below. Its reader makes five <code>yearly-total</code> claims per row about <code>{ city, 'san-francisco' }</code>, <code>when: { year }</code>, figures <code>homes</code> (the printed number), values <code>definition</code> (<code>hi-net-authorized</code>, <code>hi-completed-new</code>, <code>hi-demolished</code>, <code>hi-altered</code>, <code>hi-net-change</code>), <code>column</code> (the printed heading) and <code>page</code> <code>17</code>.</p>
@@ -1163,7 +1165,7 @@ it('gives every building a document and a quoted line, or says not confirmed', (
       expect(b.document?.url).toMatch(/^https:\/\//);
       expect(b.quote?.length).toBeGreaterThan(20);
     } else {
-      expect([b.quote, b.note?.length &gt; 0]).toEqual([null, true]);
+      expect([b.quote, (b.note ?? '').length &gt; 0]).toEqual([null, true]);
     }
   }
 });
@@ -1173,7 +1175,7 @@ it('refuses an entry with a quote and no document', () =&gt; {
 it('makes five yearly totals per year', async () =&gt; {
   const r = await housingInventoryReader.read(handInput('hand-housing-inventory-2025-table2'));
   expect(r.claims).toHaveLength(100);
-  expect(r.claims.find((c) =&gt; c.when?.year === 2025 &amp;&amp; c.values.definition === 'hi-net-authorized')
+  expect(r.claims.find((c) =&gt; c.when !== null &amp;&amp; 'year' in c.when &amp;&amp; c.when.year === 2025 &amp;&amp; c.values.definition === 'hi-net-authorized')
     ?.figures.homes).toBe(1900);
 });
 it('claims who permitted each confirmed building and counts the rest', async () =&gt; {
