@@ -90,6 +90,27 @@ describe('planningRecordsReader', () => {
   });
 });
 
+describe('planningRecordsReader parents', () => {
+  // A fixture row with parent_id set to a form the real extract has (10211_ENF on 1994.633C etc.).
+  const withParent = (parent: string) => {
+    const rows = JSON.parse(fixture('datasf-planning-records.json')) as Record<string, string>[];
+    return run(planningRecordsReader, JSON.stringify([{ ...rows[0], parent_id: parent }]));
+  };
+
+  it('links a parent id no case form reads, as written', async () => {
+    const r = await withParent(' 10211_ENF ');
+    const link = r.claims.find((x) => tagOf(x.id) === 'link:parent');
+    expect(link?.link).toEqual({ type: 'case', id: '10211_ENF' });
+    expect(link?.event).toBe('link');
+    expect(r.claims.find((x) => x.event === 'status')?.values.parentId).toBe('10211_ENF');
+  });
+
+  it('makes no parent link when parent_id is empty', async () => {
+    const r = await withParent('  ');
+    expect(r.claims.some((x) => tagOf(x.id) === 'link:parent')).toBe(false);
+  });
+});
+
 describe('planningReviewReader', () => {
   it('keeps both review milestones, and the row with none at the end', async () => {
     const r = await review();

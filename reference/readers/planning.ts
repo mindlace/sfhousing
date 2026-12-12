@@ -156,7 +156,9 @@ export const planningRecordsReader: ReaderEntry = caseReader('datasf-planning-re
     { event: 'closed', field: 'close_date', values: { status: 'record_status' } }
   ],
   links(row) {
-    const parent = subjectOfId(text(row.parent_id));
+    // The reader does not choose which parents exist: one the case form cannot read is kept as written.
+    const raw = text(row.parent_id);
+    const parent = raw === '' ? null : (subjectOfId(raw) ?? { type: 'case' as const, id: raw });
     return [
       ...(parent ? [{ tag: 'link:parent', field: 'parent_id', link: parent }] : []),
       ...lotLink(row)
