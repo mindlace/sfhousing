@@ -188,6 +188,38 @@
         ],
         "headerRows": 3
       }
+    },
+    {
+      "id": "sfplanning-housing-inventory-2025",
+      "label": "San Francisco Housing Inventory 2025 (PDF), held for its Table 2",
+      "held": "reference",
+      "claims": false,
+      "measure": { "default": "frozen-report" },
+      "license": "Public record (San Francisco Planning Department)",
+      "homepage": "https://sfplanning.org/project/housing-inventory",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "2025_Housing_Inventory.pdf",
+            "url": "https://sfplanning.org/sites/default/files/resources/2026-04/2025_Housing_Inventory.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hand-housing-inventory-2025-table2",
+      "label": "Housing Inventory 2025, Table 2, keyed by hand",
+      "held": "hand",
+      "path": "reference/hand/housing-inventory-2025-table2.json",
+      "measure": { "default": "frozen-report" }
+    },
+    {
+      "id": "hand-outside-permits",
+      "label": "Buildings the City did not permit, keyed by hand from published documents",
+      "held": "hand",
+      "path": "reference/hand/outside-permits.json",
+      "measure": { "default": "own-document" }
     }
   ]
 }

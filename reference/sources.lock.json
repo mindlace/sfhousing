@@ -281,6 +281,24 @@
       "retrievedAt": "2026-12-12T20:38:11.522Z",
       "rowCount": 928878,
       "upstreamVersion": "Fri, 11 Dec 2026 16:54:28 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/ecffb7d79b5fba2ced88a8c05b88d9f789af48e740d5a8c842b9d1fc1d4ee605.pdf",
+          "bytes": 8608754,
+          "name": "2025_Housing_Inventory.pdf",
+          "sha256": "ecffb7d79b5fba2ced88a8c05b88d9f789af48e740d5a8c842b9d1fc1d4ee605",
+          "url": "https://sfplanning.org/sites/default/files/resources/2026-04/2025_Housing_Inventory.pdf"
+        }
+      ],
+      "homepage": "https://sfplanning.org/project/housing-inventory",
+      "id": "sfplanning-housing-inventory-2025",
+      "label": "San Francisco Housing Inventory 2025 (PDF), held for its Table 2",
+      "license": "Public record (San Francisco Planning Department)",
+      "retrievedAt": "2026-12-12T20:54:12.616Z",
+      "rowCount": 0,
+      "upstreamVersion": "Thu, 02 Apr 2026 01:00:50 GMT"
     }
   ]
 }

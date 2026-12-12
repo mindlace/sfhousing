@@ -1,0 +1,179 @@
+{
+  "keyed": "2026-12-11",
+  "document": {
+    "source": "sfplanning-housing-inventory-2025",
+    "title": "San Francisco Housing Inventory 2025",
+    "table": "Table 2. San Francisco Housing Trends, 2006–2025",
+    "page": 17,
+    "pdfPage": 25
+  },
+  "columns": {
+    "authorized": "Net Units Authorized for Construction",
+    "completed": "Units Completed from New Construction",
+    "demolished": "Units Demolished",
+    "altered": "Units Gained or Lost from Alterations",
+    "netChange": "Net Change in Number of Units"
+  },
+  "rows": [
+    {
+      "year": 2006,
+      "authorized": 4275,
+      "completed": 1358,
+      "demolished": 45,
+      "altered": 285,
+      "netChange": 1598
+    },
+    {
+      "year": 2007,
+      "authorized": 3133,
+      "completed": 2084,
+      "demolished": 37,
+      "altered": 472,
+      "netChange": 2519
+    },
+    {
+      "year": 2008,
+      "authorized": 2355,
+      "completed": 2142,
+      "demolished": 60,
+      "altered": 188,
+      "netChange": 2270
+    },
+    {
+      "year": 2009,
+      "authorized": 288,
+      "completed": 2639,
+      "demolished": 31,
+      "altered": 469,
+      "netChange": 3077
+    },
+    {
+      "year": 2010,
+      "authorized": 314,
+      "completed": 2737,
+      "demolished": 56,
+      "altered": 282,
+      "netChange": 2963
+    },
+    {
+      "year": 2011,
+      "authorized": 2412,
+      "completed": 809,
+      "demolished": 33,
+      "altered": -7,
+      "netChange": 769
+    },
+    {
+      "year": 2012,
+      "authorized": 2500,
+      "completed": 289,
+      "demolished": 141,
+      "altered": 345,
+      "netChange": 493
+    },
+    {
+      "year": 2013,
+      "authorized": 3221,
+      "completed": 1859,
+      "demolished": 431,
+      "altered": 240,
+      "netChange": 1668
+    },
+    {
+      "year": 2014,
+      "authorized": 5176,
+      "completed": 2533,
+      "demolished": 95,
+      "altered": 100,
+      "netChange": 2538
+    },
+    {
+      "year": 2015,
+      "authorized": 3605,
+      "completed": 2497,
+      "demolished": 26,
+      "altered": 131,
+      "netChange": 2602
+    },
+    {
+      "year": 2016,
+      "authorized": 2606,
+      "completed": 2169,
+      "demolished": 23,
+      "altered": 814,
+      "netChange": 2960
+    },
+    {
+      "year": 2017,
+      "authorized": 4560,
+      "completed": 4972,
+      "demolished": 24,
+      "altered": 376,
+      "netChange": 5324
+    },
+    {
+      "year": 2018,
+      "authorized": 4343,
+      "completed": 3678,
+      "demolished": 50,
+      "altered": 340,
+      "netChange": 3968
+    },
+    {
+      "year": 2019,
+      "authorized": 3975,
+      "completed": 4449,
+      "demolished": 142,
+      "altered": 363,
+      "netChange": 4670
+    },
+    {
+      "year": 2020,
+      "authorized": 3102,
+      "completed": 4996,
+      "demolished": 352,
+      "altered": 439,
+      "netChange": 5083
+    },
+    {
+      "year": 2021,
+      "authorized": 1835,
+      "completed": 4165,
+      "demolished": 12,
+      "altered": 468,
+      "netChange": 4621
+    },
+    {
+      "year": 2022,
+      "authorized": 2898,
+      "completed": 2244,
+      "demolished": 98,
+      "altered": 635,
+      "netChange": 2781
+    },
+    {
+      "year": 2023,
+      "authorized": 2997,
+      "completed": 2059,
+      "demolished": 13,
+      "altered": 498,
+      "netChange": 2544
+    },
+    {
+      "year": 2024,
+      "authorized": 1031,
+      "completed": 1457,
+      "demolished": 132,
+      "altered": 278,
+      "netChange": 1603
+    },
+    {
+      "year": 2025,
+      "authorized": 1900,
+      "completed": 2406,
+      "demolished": 6,
+      "altered": 269,
+      "netChange": 2669
+    }
+  ]
+}
