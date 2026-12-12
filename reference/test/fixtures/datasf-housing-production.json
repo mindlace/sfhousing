@@ -1,0 +1,50 @@
+[
+  {
+    "bpa": "1801Wedemeyer",
+    "blocklot": "1300001",
+    "form_no": "3",
+    "net_units_completed": "154",
+    "first_completion_date": "2010-06-30T00:00:00.000",
+    "extremely_low_income": "0",
+    "very_low_income": "0",
+    "low_income": "0",
+    "moderate_income": "0",
+    "affordable_units": "0"
+  },
+  {
+    "bpa": "201412234418",
+    "blocklot": "3737012",
+    "form_no": "1",
+    "net_units_completed": "466",
+    "first_completion_date": "2019-04-04T00:00:00.000",
+    "extremely_low_income": "0",
+    "very_low_income": "70",
+    "low_income": "0",
+    "moderate_income": "0",
+    "affordable_units": "70"
+  },
+  {
+    "bpa": "201412234418_100%",
+    "blocklot": "3737012",
+    "form_no": "1",
+    "net_units_completed": "80",
+    "first_completion_date": "2019-08-01T00:00:00.000",
+    "extremely_low_income": "0",
+    "very_low_income": "79",
+    "low_income": "0",
+    "moderate_income": "0",
+    "affordable_units": "79"
+  },
+  {
+    "bpa": "Academe 198",
+    "blocklot": "0348009",
+    "form_no": "1",
+    "net_units_completed": "657",
+    "first_completion_date": "2023-08-15T00:00:00.000",
+    "extremely_low_income": "0",
+    "very_low_income": "0",
+    "low_income": "0",
+    "moderate_income": "0",
+    "affordable_units": "0"
+  }
+]
