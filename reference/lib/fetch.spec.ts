@@ -176,6 +176,15 @@ describe('fetchFiles', () => {
     expect(readdirSync(rawDir).filter((n) => n.includes('.tmp-'))).toEqual([]);
   });
 
+  it('fails a download that ends inside a quoted field, naming the file', async () => {
+    const rawDir = tmp();
+    const files = { ...fileBodies, 'https://example.org/two.csv': 'A,B\n4,"u\n5,v\n' };
+    await expect(fetchFiles(filesSpec, rawDir, fake({ files }))).rejects.toThrow(
+      /two\.csv.*ends inside a quoted field/
+    );
+    expect(readdirSync(rawDir).filter((n) => n.includes('.tmp-'))).toEqual([]);
+  });
+
   it('counts no rows when headerRows is not set', async () => {
     const spec = {
       ...filesSpec,

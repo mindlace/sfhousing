@@ -3,7 +3,7 @@ import { measureOf } from '../lib/catalogue';
 import { CannotRun } from '../lib/cannot-run';
 import type { RowRef, SourceClaim } from '../lib/claim';
 import { figuresOf, sourceClaim, valuesOf } from '../lib/claim';
-import { streamCsv } from '../lib/csv';
+import { csvCannotRun, streamCsv } from '../lib/csv';
 import type { ReaderEntry, ReadInput, ReadResult } from '../lib/reader';
 import { entryOf } from '../lib/reader';
 
@@ -180,7 +180,7 @@ async function read(input: ReadInput): Promise<ReadResult> {
           })
         );
       });
-    });
+    }).catch(csvCannotRun(ctx.source, file.name));
     if (found !== 1) {
       throw new CannotRun(
         `${ctx.source}: ${file.name} has ${found} San Francisco records, not one`

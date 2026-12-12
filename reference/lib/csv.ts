@@ -1,9 +1,11 @@
 import { createReadStream } from 'node:fs';
+import { CannotRun } from './cannot-run';
 
 /**
  * RFC 4180 reader as a byte-level state machine: quoted fields may hold commas, newlines and "".
  * The bytes of ",", quote, CR and LF never occur inside a UTF-8 multi-byte character, so a field's
- * bytes are collected and decoded whole. A final record with no newline still counts.
+ * bytes are collected and decoded whole. A final record with no newline still counts; input that
+ * ends inside a quoted field is an error (a stray quote or a cut download), never one long field.
  */
 class CsvMachine {
   private field: number[] = [];
@@ -68,10 +70,26 @@ class CsvMachine {
 
   finish(): number {
     if (this.quoted && this.pendingQuote) this.quoted = false;
+    if (this.quoted) throw new CsvError(`ends inside a quoted field (record ${this.index})`);
     if (this.started || this.field.length > 0 || this.fields.length > 0) this.endRecord();
     return this.index;
   }
 }
+
+/** The input cannot be read as CSV. */
+export class CsvError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'CsvError';
+  }
+}
+
+/** For a reader's `.catch`: a file that is not CSV means the record cannot run (exit 2). */
+export const csvCannotRun =
+  (source: string, name: string) =>
+  (e: unknown): never => {
+    throw e instanceof CsvError ? new CannotRun(`${source}: ${name} ${e.message}`) : e;
+  };
 
 /** Calls `each` for every record (header records included) in file order; resolves to the count. */
 export async function streamCsv(

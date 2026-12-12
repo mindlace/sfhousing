@@ -18,7 +18,7 @@ import {
   type SourceSpec
 } from './catalogue';
 import { CannotRun } from './cannot-run';
-import { streamCsv } from './csv';
+import { CsvError, streamCsv } from './csv';
 import type { Fetcher } from './http';
 
 export const PAGE_SIZE = 50_000;
@@ -113,7 +113,13 @@ export async function fetchFiles(
         upstreamVersion = res.headers.get('Last-Modified') ?? res.headers.get('ETag') ?? 'unknown';
       }
       if (f.headerRows !== undefined) {
-        const records = await streamCsv(tmp, () => {});
+        let records: number;
+        try {
+          records = await streamCsv(tmp, () => {});
+        } catch (e) {
+          if (e instanceof CsvError) throw new Error(`${file.name}: ${e.message}`, { cause: e });
+          throw e;
+        }
         rowCount += Math.max(0, records - f.headerRows);
       }
       files.push(await storeFile(rawDir, file.name, file.url, tmp));

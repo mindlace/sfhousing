@@ -13,6 +13,12 @@ const read = (body = fixture, name = 'we2024a.txt') =>
 const lines = fixture.split(/(?<=\n)/);
 
 describe('censusReader', () => {
+  it('cannot run on a file that ends inside a quoted field, and names it', async () => {
+    const p = read(`${fixture}"2024,06,075\n`);
+    await expect(p).rejects.toBeInstanceOf(CannotRun);
+    await expect(p).rejects.toThrow(/we2024a\.txt.*ends inside a quoted field/);
+  });
+
   it('reads San Francisco by size class', async () => {
     const r = await read();
     expect(r.rows).toBe(2);

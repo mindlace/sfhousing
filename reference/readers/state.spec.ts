@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CannotRun } from '../lib/cannot-run';
 import { parseCsvText } from '../lib/csv';
 import { fixtureInput } from '../test/fixture';
 import { stateAReader, stateA2Reader } from './state';
@@ -17,6 +18,12 @@ const readA = (body = aFixture) =>
 const a2 = () => readA2();
 
 describe('stateA2Reader', () => {
+  it('cannot run on a file that ends inside a quoted field, and names it', async () => {
+    const p = readA2(`${a2Fixture}"SAN FRANCISCO,2024\n`);
+    await expect(p).rejects.toBeInstanceOf(CannotRun);
+    await expect(p).rejects.toThrow(/tablea2\.csv.*ends inside a quoted field/);
+  });
+
   it('reads San Francisco rows only, counting the rest', async () => {
     const r = await a2();
     expect(r.rows).toBe(5);

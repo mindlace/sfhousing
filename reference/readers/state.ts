@@ -3,7 +3,7 @@ import { measureOf } from '../lib/catalogue';
 import { CannotRun } from '../lib/cannot-run';
 import type { EventKind, RowRef, SourceClaim, Subject } from '../lib/claim';
 import { figuresOf, lotOfText, sourceClaim, subjectOfId, valuesOf } from '../lib/claim';
-import { streamCsv } from '../lib/csv';
+import { csvCannotRun, streamCsv } from '../lib/csv';
 import { readDay } from '../lib/days';
 import type { DayRead } from '../lib/days';
 import type { ReaderEntry, ReadInput, ReadResult } from '../lib/reader';
@@ -178,7 +178,7 @@ function stateReader(spec: Spec): ReaderEntry {
             })
           );
         }
-      });
+      }).catch(csvCannotRun(ctx.source, file.name));
     }
     return { claims, rows, skipped };
   }
