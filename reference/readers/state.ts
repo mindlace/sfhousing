@@ -120,7 +120,8 @@ function stateReader(spec: Spec): ReaderEntry {
           row: index,
           key: `${text(row.YEAR)}:${text(row.JURS_TRACKING_ID)}`
         };
-        const year = Number(text(row.YEAR));
+        // An empty YEAR is no year (as an empty date column is no day), never year 0.
+        const year = text(row.YEAR) === '' ? NaN : Number(text(row.YEAR));
         const when: DayRead | null = Number.isInteger(year)
           ? { when: { year }, rawWhen: row.YEAR, implausible: null }
           : null;

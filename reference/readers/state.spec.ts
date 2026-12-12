@@ -26,8 +26,10 @@ describe('stateA2Reader', () => {
 
   it('reads San Francisco rows only, counting the rest', async () => {
     const r = await a2();
-    expect(r.rows).toBe(5);
-    expect(r.skipped).toEqual({ 'other-jurisdiction': 1 });
+    expect(r.rows).toBe(6);
+    // Stanislaus County and South San Francisco (whose name holds the City's) are both other places.
+    expect(r.skipped).toEqual({ 'other-jurisdiction': 2 });
+    expect(r.claims.some((c) => c.values.address === '111 MANOR DR')).toBe(false);
   });
 
   it('marks the placeholder permit day and keeps it', async () => {
@@ -117,8 +119,8 @@ describe('stateA2Reader', () => {
     const lines = a2Fixture.trimEnd().split('\n');
     const body = [lines[0], '', ...lines.slice(1)].join('\n') + '\n';
     const r = await readA2(body);
-    expect(r.rows).toBe(6);
-    expect(r.skipped).toEqual({ blank: 1, 'other-jurisdiction': 1 });
+    expect(r.rows).toBe(7);
+    expect(r.skipped).toEqual({ blank: 1, 'other-jurisdiction': 2 });
     expect(
       r.claims.find((c) => c.about.id === 'Academe 198' && c.event === 'status')?.row.row
     ).toBe(2);
@@ -204,6 +206,17 @@ describe('state readers keep what a changed file says', () => {
     // Same row with its tier cells emptied (one cell changed each): still none.
     const cleared = edited('201910073784', { CO_ABOVE_MOD_INCOME: '', CO_MOD_INCOME_DR: '' });
     expect(none(await readA2(cleared))).toBe(false);
+  });
+
+  it('reads an empty YEAR as no year, never year 0, and keeps the row', async () => {
+    // Real row with one cell changed: the YEAR of 201910073782 emptied.
+    const r = await readA2(edited('201910073782', { YEAR: '' }));
+    const status = r.claims.filter((c) => c.event === 'status' && c.about.id === '201910073782');
+    expect(status.map((c) => [c.when, c.rawWhen])).toEqual([[null, null]]);
+    expect(r.claims.some((c) => c.when !== null && 'year' in c.when && c.when.year === 0)).toBe(
+      false
+    );
+    expect(r.skipped).toEqual({ 'other-jurisdiction': 2 });
   });
 
   it('throws naming the source and every missing column', async () => {
