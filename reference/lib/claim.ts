@@ -130,10 +130,15 @@ export function claimId(row: RowRef, tag: string): string {
 
 const text = (v: unknown): string => (v == null ? '' : String(v).trim());
 
+/**
+ * A permit (12 digits, or the desk's older forms: 7 digits with or without one capital letter,
+ * or 11 digits, each the whole id) or a Planning case; anything else is null.
+ */
 export function subjectOfId(raw: string): Subject | null {
   const t = text(raw);
   const permit = /^(\d{12})(?!\d)/.exec(t);
   if (permit) return { type: 'permit', id: permit[1] };
+  if (/^(\d{7}[A-Z]?|\d{11})$/.test(t)) return { type: 'permit', id: t };
   if (/^\d{4}[-.]\d+[A-Z]*$/.test(t)) return { type: 'case', id: t };
   return null;
 }

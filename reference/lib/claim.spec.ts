@@ -96,6 +96,21 @@ describe('claim form', () => {
     expect(subjectOfId(' 201910073782 ')).toEqual({ type: 'permit', id: '201910073782' });
     expect(subjectOfId('Academe 198')).toBeNull();
     expect(subjectOfId('')).toBeNull();
+  });
+
+  it("reads the permit desk's older forms as permits, anchored whole", () => {
+    for (const id of ['8706635', '9005216S', '20000109571']) {
+      expect(subjectOfId(id)).toEqual({ type: 'permit', id });
+    }
+    for (const id of ['600Minnesota', 'Academe 198', 'Manzanita_Sq', '1801Wedemeyer']) {
+      expect(subjectOfId(id)).toBeNull();
+    }
+    for (const id of ['870663', '87066351', '9005216SS', '9005216s', '2000010957']) {
+      expect(subjectOfId(id)).toBeNull();
+    }
+  });
+
+  it('reads lots as written', () => {
     expect(lotOf(' 8719B', '002 ')).toEqual({ type: 'lot', id: '8719B002' });
     expect(lotOf('8719B', '')).toBeNull();
     expect(lotOfText(' 8719B002 ')).toEqual({ type: 'lot', id: '8719B002' });
