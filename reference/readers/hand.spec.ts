@@ -93,7 +93,8 @@ describe('the hand-keyed files', () => {
     expect(r.rows).toBe(7);
     const academe = r.claims.find((c) => c.about.id === 'Academe 198');
     expect(academe?.when).toEqual({ day: '2018-02-20' });
-    expect(academe?.figures).toEqual({ homes: 657 });
+    // The documents name no home count: the entry's homes stay in the file as context only.
+    expect(r.claims.map((c) => c.figures)).toEqual([{}, {}, {}]);
     expect(academe?.values.quote).toContain('not subject to the jurisdiction');
   });
 });

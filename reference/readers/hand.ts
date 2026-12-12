@@ -160,7 +160,7 @@ async function readOutside(input: ReadInput): Promise<ReadResult> {
         day: { when: { day: b.document.dated }, rawWhen: b.document.dated, implausible: null },
         field: 'quote',
         measure: measureOf(ctx.measure, 'authority'),
-        figures: { homes: b.homes },
+        // No figures: the documents name no home count; the entry's homes are context only.
         values: {
           permittedBy: b.permittedBy,
           documentTitle: b.document.title,
