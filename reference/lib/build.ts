@@ -176,6 +176,14 @@ export async function buildEvidence(o: BuildOptions): Promise<{
         if (e instanceof BuildError) throw new CannotRun(e.message);
         throw e;
       }
+      // Every row read is a claim or a counted skip (the first global constraint).
+      const claimed = new Set(result.claims.map((c) => `${c.row.file}:${c.row.row}`)).size;
+      const skippedRows = Object.values(result.skipped).reduce((a, b) => a + b, 0);
+      if (claimed + skippedRows !== result.rows) {
+        throw new CannotRun(
+          `${spec.id}: ${claimed} rows with a claim + ${skippedRows} skipped != ${result.rows} rows read`
+        );
+      }
       await writeEvidence(tmp, spec.id, result.claims);
       counts.push({
         id: spec.id,

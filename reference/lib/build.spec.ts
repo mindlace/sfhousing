@@ -224,6 +224,21 @@ describe('buildEvidence', () => {
     expect(existsSync(join(r.dir, 'stray.txt'))).toBe(false);
   });
 
+  it('stops when a reader has a row that is neither a claim nor a counted skip', async () => {
+    const short: ReaderEntry = {
+      id: 'fake',
+      async read(input) {
+        // Two claims on one row, one row skipped, one row unaccounted for.
+        const [a, b] = claimsFor(input, ['P1', 'P2']);
+        return { claims: [a, { ...b, row: a.row, id: `${a.id}:2` }], rows: 3, skipped: { x: 1 } };
+      }
+    };
+    const p = buildEvidence(opts([short], [hand('fake')]));
+    await expect(p).rejects.toBeInstanceOf(CannotRun);
+    await expect(p).rejects.toThrow('fake: 1 rows with a claim + 1 skipped != 3 rows read');
+    expect(existsSync(evidenceRoot(cache)) ? readdirSync(evidenceRoot(cache)) : []).toEqual([]);
+  });
+
   it('writes nothing when an input is missing', async () => {
     const lock = lockWith('datasf-permits-newcon');
     rmSync(join(rawDir, lock.sources[0].files[0].sha256));
