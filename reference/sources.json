@@ -62,6 +62,42 @@
         "select": ":id,reference_number,reference_number_type,block,lot,scheduled_date,rescheduled_date,appointment_date,request_date,code,inspection_description,result,data_as_of",
         "where": "reference_number_type='permit'"
       }
+    },
+    {
+      "id": "hcd-apr-table-a2",
+      "label": "State housing department annual progress report, Table A2 (projects, permits and completions)",
+      "held": "reference",
+      "measure": { "default": "permit-desk", "byEvent": { "entitled": "planning-cases" } },
+      "license": "CC0-1.0",
+      "homepage": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "tablea2.csv",
+            "url": "https://publish.data.ca.gov/dataset/81b0841f-2802-403e-b48e-2ef4b751f77c/resource/fe505d9b-8c36-42ba-ba30-08bc4f34e022/download/tablea2.csv"
+          }
+        ],
+        "headerRows": 1
+      }
+    },
+    {
+      "id": "hcd-apr-table-a",
+      "label": "State housing department annual progress report, Table A (applications)",
+      "held": "reference",
+      "measure": { "default": "planning-cases" },
+      "license": "CC0-1.0",
+      "homepage": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "tablea.csv",
+            "url": "https://publish.data.ca.gov/dataset/81b0841f-2802-403e-b48e-2ef4b751f77c/resource/c78b769d-cc02-4050-91ef-79ded665b5a8/download/tablea.csv"
+          }
+        ],
+        "headerRows": 1
+      }
     }
   ]
 }

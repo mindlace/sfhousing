@@ -7,6 +7,7 @@ import {
   planningRecordsReader,
   planningReviewReader
 } from '../readers/planning';
+import { stateA2Reader, stateAReader } from '../readers/state';
 import type { ReaderEntry } from './reader';
 
 export const PERMIT_SOURCES = ['datasf-permits-newcon', 'datasf-permits-named'] as const;
@@ -21,5 +22,7 @@ export const READERS: ReaderEntry[] = [
   devPipelineReader,
   unitCompletionsReader,
   housingProductionReader,
-  inspectionsReader
+  inspectionsReader,
+  stateA2Reader,
+  stateAReader
 ];

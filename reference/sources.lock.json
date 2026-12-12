@@ -101,6 +101,42 @@
       "retrievedAt": "2026-12-12T20:33:58.614Z",
       "rowCount": 633777,
       "upstreamVersion": "Sat, 12 Dec 2026 13:48:17 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/05ec1511f08aea4b89bace53dd9067d5498e439eacbfbed8a8222bd00de7cd5d.csv",
+          "bytes": 91709238,
+          "name": "tablea.csv",
+          "sha256": "05ec1511f08aea4b89bace53dd9067d5498e439eacbfbed8a8222bd00de7cd5d",
+          "url": "https://publish.data.ca.gov/dataset/81b0841f-2802-403e-b48e-2ef4b751f77c/resource/c78b769d-cc02-4050-91ef-79ded665b5a8/download/tablea.csv"
+        }
+      ],
+      "homepage": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
+      "id": "hcd-apr-table-a",
+      "label": "State housing department annual progress report, Table A (applications)",
+      "license": "CC0-1.0",
+      "retrievedAt": "2026-12-12T20:38:14.351Z",
+      "rowCount": 358715,
+      "upstreamVersion": "Fri, 11 Dec 2026 16:54:44 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/9de50678d040b13af99a4bcd6ab02943a8b33ebc0b2173a1140adfc27e742c84.csv",
+          "bytes": 296102860,
+          "name": "tablea2.csv",
+          "sha256": "9de50678d040b13af99a4bcd6ab02943a8b33ebc0b2173a1140adfc27e742c84",
+          "url": "https://publish.data.ca.gov/dataset/81b0841f-2802-403e-b48e-2ef4b751f77c/resource/fe505d9b-8c36-42ba-ba30-08bc4f34e022/download/tablea2.csv"
+        }
+      ],
+      "homepage": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
+      "id": "hcd-apr-table-a2",
+      "label": "State housing department annual progress report, Table A2 (projects, permits and completions)",
+      "license": "CC0-1.0",
+      "retrievedAt": "2026-12-12T20:38:11.522Z",
+      "rowCount": 928878,
+      "upstreamVersion": "Fri, 11 Dec 2026 16:54:28 GMT"
     }
   ]
 }
