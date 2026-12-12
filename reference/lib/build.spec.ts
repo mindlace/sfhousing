@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -10,7 +18,8 @@ import { CannotRun } from './cannot-run';
 import type { Catalogue, SourceSpec } from './catalogue';
 import { sourceClaim } from './claim';
 import type { ReaderEntry, ReadInput, ReadResult } from './reader';
-import { evidenceDir, evidenceRoot, readManifest } from './store';
+import { READERS } from './registry';
+import { evidenceDir, evidenceRoot, readEvidence, readManifest } from './store';
 
 const hand = (id: string): SourceSpec => ({
   id,
@@ -216,5 +225,45 @@ describe('buildEvidence', () => {
     const r = await buildEvidence(opts([reader], [{ ...hand('fake'), claims: false }]));
     expect(reader.calls).toBe(0);
     expect(readManifest(r.dir)?.sources).toEqual([]);
+  });
+
+  it('keeps the inspections of a permit some claim is about, not of one only a link names', async () => {
+    // 200312122242 is the subject of a Housing Production row only; 200102222744 is named only
+    // in a Planning project's permit list. Each has one inspection in the fixture.
+    const ids = ['datasf-planning-projects', 'datasf-housing-production', 'datasf-inspections'];
+    const fixture = (name: string): Buffer =>
+      readFileSync(join(repoRoot, 'reference/test/fixtures', name));
+    const entryOf = (id: string, name: string) => ({
+      ...lockWith(id).sources[0],
+      files: [storeBytes(rawDir, 'p.json', 'u', fixture(name))]
+    });
+    const sources = ids.map((id) => {
+      const spec = base.catalogue.sources.find((s) => s.id === id);
+      if (!spec) throw new Error(id);
+      return spec;
+    });
+    const r = await buildEvidence({
+      ...opts(
+        READERS.filter((x) => ids.includes(x.id)),
+        sources
+      ),
+      inputs: {
+        ...base,
+        catalogue: { sources },
+        buildLock: {
+          sources: [
+            entryOf('datasf-planning-projects', 'scope-planning-projects.json'),
+            entryOf('datasf-housing-production', 'scope-housing-production.json')
+          ]
+        },
+        refLock: { sources: [entryOf('datasf-inspections', 'scope-inspections.json')] }
+      }
+    });
+    const inspections = [];
+    for await (const c of readEvidence(r.dir, 'datasf-inspections')) inspections.push(c);
+    expect(inspections.map((c) => c.about)).toEqual([{ type: 'permit', id: '200312122242' }]);
+    expect(r.manifest.sources.find((s) => s.id === 'datasf-inspections')?.skipped).toEqual({
+      'permit-not-in-evidence': 1
+    });
   });
 });

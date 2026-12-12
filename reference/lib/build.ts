@@ -15,7 +15,6 @@ import { CannotRun } from './cannot-run';
 import { readDayRules, type DayRules } from './days';
 import { keyInputs, referenceKey } from './key';
 import type { ReaderEntry, ReadInput } from './reader';
-import { PERMIT_SOURCES } from './registry';
 import {
   evidenceDir,
   writeEvidence,
@@ -160,9 +159,8 @@ export async function buildEvidence(o: BuildOptions): Promise<{
       o.out(
         `${spec.id} rows ${result.rows} claims ${result.claims.length}${skipped ? ` skipped ${skipped}` : ''}`
       );
-      if ((PERMIT_SOURCES as readonly string[]).includes(spec.id)) {
-        for (const c of result.claims) if (c.about.type === 'permit') permits.add(c.about.id);
-      }
+      // Every permit some claim is about, from any reader; a permit only a link names is not.
+      for (const c of result.claims) if (c.about.type === 'permit') permits.add(c.about.id);
     }
     const manifest: EvidenceManifest = {
       key,

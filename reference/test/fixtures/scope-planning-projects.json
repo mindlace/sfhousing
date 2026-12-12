@@ -1,0 +1,15 @@
+[
+  {
+    "record_id": "2001.0825",
+    "record_status": "Closed",
+    "project_address": "1080 HAIGHT ST, SAN FRANCISCO, CA 94117",
+    "block": "1236",
+    "lot": "018",
+    "open_date": "2001-08-28T00:00:00.000",
+    "building_permits": "200102222744, 200102222745",
+    "number_of_units_prop": "3",
+    "number_of_units_exist": "0",
+    "number_affordable_units_prop": "0",
+    "description": "Rear yard variance to allow intensification of garage located within required rear yard"
+  }
+]

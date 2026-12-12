@@ -12,9 +12,11 @@ import { housingInventoryReader, outsidePermitsReader } from '../readers/hand';
 import { stateA2Reader, stateAReader } from '../readers/state';
 import type { ReaderEntry } from './reader';
 
-export const PERMIT_SOURCES = ['datasf-permits-newcon', 'datasf-permits-named'] as const;
-
-/** Run in this order; the permit readers come first because they fill Scope.permits. */
+/**
+ * Run in this order. Every reader's claims about a permit fill Scope.permits, and inspections
+ * are kept only for those permits, so the inspections reader runs last, after every reader that
+ * can make a claim about a permit (the hand readers included).
+ */
 export const READERS: ReaderEntry[] = [
   permitsReader('datasf-permits-newcon'),
   permitsReader('datasf-permits-named'),
@@ -24,10 +26,10 @@ export const READERS: ReaderEntry[] = [
   devPipelineReader,
   unitCompletionsReader,
   housingProductionReader,
-  inspectionsReader,
   stateA2Reader,
   stateAReader,
   censusReader,
   housingInventoryReader,
-  outsidePermitsReader
+  outsidePermitsReader,
+  inspectionsReader
 ];

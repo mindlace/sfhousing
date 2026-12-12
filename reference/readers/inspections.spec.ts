@@ -19,8 +19,8 @@ describe('inspectionsReader', () => {
   it('dates each inspection of a housing permit and counts the rest', async () => {
     const r = await run(['201912038490']);
     expect(r.rows).toBe(4);
-    // row-yvq4~dabm.rwug is permit 201701137119, in neither permit extract.
-    expect(r.skipped).toEqual({ 'permit-not-in-extracts': 1 });
+    // row-yvq4~dabm.rwug is permit 201701137119, outside the scope given.
+    expect(r.skipped).toEqual({ 'permit-not-in-evidence': 1 });
     // The file holds the three inspections latest first.
     expect(r.claims.map((c) => [c.when, c.values.kind, c.values.result, c.measure])).toEqual([
       [{ day: '2021-08-16' }, 'REINFORCING STEEL', 'PASSED', 'inspection-schedule'],
@@ -45,6 +45,6 @@ describe('inspectionsReader', () => {
     const r = await run([]);
     expect(r.rows).toBe(4);
     expect(r.claims).toEqual([]);
-    expect(r.skipped).toEqual({ 'permit-not-in-extracts': 4 });
+    expect(r.skipped).toEqual({ 'permit-not-in-evidence': 4 });
   });
 });

@@ -20,7 +20,8 @@ const VALUES = {
 };
 
 /**
- * One claim per inspection of a permit the permit readers read: the day it was scheduled.
+ * One claim per inspection of a permit some claim in the evidence is about (Scope.permits, from
+ * every reader that runs before this one): the day it was scheduled.
  * The other days are kept as text; they are when it was asked and booked, not when it happened.
  */
 async function read(input: ReadInput): Promise<ReadResult> {
@@ -41,7 +42,7 @@ async function read(input: ReadInput): Promise<ReadResult> {
           return;
         }
         if (!scope.permits.has(permit)) {
-          skipped['permit-not-in-extracts'] = (skipped['permit-not-in-extracts'] ?? 0) + 1;
+          skipped['permit-not-in-evidence'] = (skipped['permit-not-in-evidence'] ?? 0) + 1;
           return;
         }
         const ref: RowRef = { source: ctx.source, file: page.file, row: index, key };
