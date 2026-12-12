@@ -1,0 +1,52 @@
+{
+  "sources": [
+    {
+      "id": "datasf-permits-newcon",
+      "label": "DataSF Building Permits (new construction)",
+      "held": "build",
+      "measure": { "default": "permit-desk" }
+    },
+    {
+      "id": "datasf-permits-named",
+      "label": "DataSF Building Permits (unit-adding alterations)",
+      "held": "build",
+      "measure": { "default": "permit-desk" }
+    },
+    {
+      "id": "datasf-planning-projects",
+      "label": "DataSF Planning Projects",
+      "held": "build",
+      "measure": { "default": "planning-cases" }
+    },
+    {
+      "id": "datasf-planning-records",
+      "label": "DataSF Planning Records",
+      "held": "build",
+      "measure": { "default": "planning-cases" }
+    },
+    {
+      "id": "datasf-planning-review",
+      "label": "DataSF Planning Review Time Metrics",
+      "held": "build",
+      "measure": { "default": "planning-cases" }
+    },
+    {
+      "id": "datasf-dev-pipeline",
+      "label": "DataSF SF Development Pipeline",
+      "held": "build",
+      "measure": { "default": "permit-desk", "byEvent": { "entitled": "planning-cases" } }
+    },
+    {
+      "id": "datasf-unit-completions",
+      "label": "DataSF Dwelling Unit Completions",
+      "held": "build",
+      "measure": { "default": "permit-desk" }
+    },
+    {
+      "id": "datasf-housing-production",
+      "label": "DataSF Housing Production",
+      "held": "build",
+      "measure": { "default": "permit-desk" }
+    }
+  ]
+}
