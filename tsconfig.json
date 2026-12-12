@@ -19,6 +19,7 @@
     "scripts/**/*.ts",
     "e2e/**/*.ts",
     "pipeline/**/*.ts",
+    "reference/**/*.ts",
     "*.config.ts"
   ]
 }

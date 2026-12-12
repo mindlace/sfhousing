@@ -67,6 +67,9 @@ export default defineConfig({
       match: ['pipeline/**'],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'dataset']
     },
+    // reference/ is outside the dataset version (pipeline/lib/version.ts PATHS); its specs run in the
+    // server project. Before the **/*.md rule: the first matching rule wins.
+    { match: ['reference/**'], triggers: ['lint', 'check', 'unit'] },
     // Any other markdown is format-only. After the code-hash rules (a .md under pipeline/ or src/lib/data
     // is in the dataset code hash and needs the dataset step): the first matching rule wins.
     { match: ['**/*.md'], triggers: ['format'] },
@@ -159,7 +162,7 @@ export default defineConfig({
       },
       {
         name: 'server',
-        match: ['src/**/*.{test,spec}.ts', 'scripts/**/*.spec.ts'],
+        match: ['src/**/*.{test,spec}.ts', 'scripts/**/*.spec.ts', 'reference/**/*.spec.ts'],
         // Wall-clock budgets measure the machine as much as the code: they live in the perf
         // projects (`npm run test:perf`, run by hand on an idle machine), not in signoff.
         ignore: [
