@@ -81,12 +81,13 @@ export default defineConfig({
     // wrangler.jsonc: bindings and vars (no dataset version: the build computes it).
     // `wrangler types` (prepare, after the merge) feeds check; scripts/wrangler-config.spec.ts
     // (unit) parses it and asserts PUBLIC_DATASET_VERSION is absent.
-    // chreode.config.ts: this file; check type-checks it.
     // A binding change, or a config change that should prove itself on every step, uses `-- --full`.
-    { match: ['wrangler.jsonc', 'chreode.config.ts'], triggers: ['format', 'check', 'unit'] },
-    // Read only by the release-please workflow.
+    { match: ['wrangler.jsonc'], triggers: ['format', 'check', 'unit'] },
+    // This file: check type-checks it, and no test reads it.
+    { match: ['chreode.config.ts'], triggers: ['format', 'check'] },
+    // Read only by the release-please workflow and by uptodate.
     {
-      match: ['.release-please-manifest.json', 'release-please-config.json'],
+      match: ['.release-please-manifest.json', 'release-please-config.json', '.uptodate.json'],
       triggers: ['format']
     },
     // Nothing in signoff reads these (the pre-commit hook runs on commit, not in signoff).
@@ -104,9 +105,16 @@ export default defineConfig({
     },
     { match: ['playwright.config.ts'], triggers: ['lint', 'check', 'e2e'] },
     // The vitest client project.
-    { match: ['vite.config.client-test.ts'], triggers: ['lint', 'check', 'unit'] }
-    // Everything else (migrations/, package*.json, .npmrc, .nvmrc, tsconfig.json,
-    // vite.config.ts, svelte.config.js) matches no rule and runs every step, dataset included.
+    { match: ['vite.config.client-test.ts'], triggers: ['lint', 'check', 'unit'] },
+    { match: ['tsconfig.json'], triggers: ['lint', 'check', 'unit'] },
+    // The adapter and the CSP, which only e2e proves; eslint.config.js imports it. The pipeline
+    // runs outside SvelteKit.
+    { match: ['svelte.config.js'], triggers: ['lint', 'check', 'unit', 'e2e'] },
+    // Builds the app and defines the vitest projects, pipeline included. Not in the dataset
+    // version, so no dataset step.
+    { match: ['vite.config.ts'], triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline'] }
+    // Everything else (migrations/, package*.json, .npmrc, .nvmrc) matches no rule and runs every
+    // step, dataset included.
   ],
   // A package.json / package-lock.json change that only bumps the version (release-please) runs
   // prettier alone: neither file feeds the dataset code hash (pipeline/lib/version.ts).
