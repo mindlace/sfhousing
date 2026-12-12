@@ -19,7 +19,7 @@ Requests send `user-agent: open-data-reader/1.0` and nothing that names a person
 
 ## The sources
 
-Fourteen are in the catalogue (`reference/sources.json`, read with `readCatalogue`). `held` says whose lock pins the bytes: `build` is the dataset build's `pipeline/sources.lock.json` (the record reads the same files the build does), `reference` is `reference/sources.lock.json`, `hand` is a file committed under `reference/hand/`. Rows are the source's rows on 12 December 2026 (the day of the build below), claims what the reader made of them.
+Fifteen are in the catalogue (`reference/sources.json`, read with `readCatalogue`). `held` says whose lock pins the bytes: `build` is the dataset build's `pipeline/sources.lock.json` (the record reads the same files the build does), `reference` is `reference/sources.lock.json`, `hand` is a file committed under `reference/hand/`. Rows are the source's rows on 12 December 2026 (the day of the build below), claims what the reader made of them.
 
 | Id                                   | Dataset or address                                                                     | Held      | Measured as                                    | Licence       | Rows    | Claims  | Skipped, and why                                                                                                                               |
 | ------------------------------------ | -------------------------------------------------------------------------------------- | --------- | ---------------------------------------------- | ------------- | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -92,11 +92,11 @@ To add an entry: add the object to `buildings` with the document and the exact q
 
 ## What the evidence covers
 
-Measured with `npx tsx reference/cli.ts build` then `coverage --markdown` on 12 December 2026, the key `ad126c3152f87b60`: 805,285 claims from the fourteen sources (thirteen read; the PDF is held only). Every source was already in the shared raw cache, so `fetch` printed `cached` for the five sources the record holds. The key changes with any change to `reference/`, so a later build prints a different one.
+Measured with `npx tsx reference/cli.ts build` then `coverage --markdown` on 12 December 2026, the key `ad126c3152f87b60`: 805,285 claims from the fifteen sources (fourteen read; the PDF is held only). Every source was already in the shared raw cache, so `fetch` printed `cached` for the five sources the record holds. The key changes with any change to `reference/`, so a later build prints a different one.
 
 `coverage` prints four parts, in this order: the key and, per source, rows, claims and every skipped reason; for each event and year the claims, the things (distinct subjects, as `type:id`), the days marked `implausible`, and the claims by source and by way of measuring; the yearly totals by definition (`figures.homes` of `yearly-total` claims, summed by definition and year); and the days that cannot be right, by source, field and rule, with up to three examples each (the row key and the day as written). `--markdown` prints the same as tables, for pasting into a page like this one. It streams the evidence and keeps counters, so it holds no claim in memory.
 
-Claims by event, over all years (the full table by event and year has 549 rows; run the command for it):
+Claims by event, over all years (the full table by event and year has 548 rows; run the command for it):
 
 | Event                         | Claims  | First year | Last year | Days marked |
 | ----------------------------- | ------- | ---------- | --------- | ----------- |
