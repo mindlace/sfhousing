@@ -36,12 +36,19 @@ async function withRetries<T extends { status: number }>(
   throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }
 
-const request = (url: string) => fetch(url, { headers: { 'user-agent': USER_AGENT } });
+/** A page of rows: the whole request, body included. */
+export const GET_TIMEOUT_MS = 120_000;
+/** A file download (the largest is 296 MB): the whole request, body included. */
+export const DOWNLOAD_TIMEOUT_MS = 30 * 60_000;
+
+/** A timeout aborts the request and throws, so `withRetries` tries it again like a network error. */
+const request = (url: string, timeoutMs: number) =>
+  fetch(url, { headers: { 'user-agent': USER_AGENT }, signal: AbortSignal.timeout(timeoutMs) });
 
 export const nodeFetcher: Fetcher = {
   get: (url) =>
     withRetries(url, async () => {
-      const res = await request(url);
+      const res = await request(url, GET_TIMEOUT_MS);
       return {
         status: res.status,
         headers: res.headers,
@@ -50,7 +57,7 @@ export const nodeFetcher: Fetcher = {
     }),
   download: (url, dest) =>
     withRetries(url, async () => {
-      const res = await request(url);
+      const res = await request(url, DOWNLOAD_TIMEOUT_MS);
       if (res.status === 429 || res.status >= 500) {
         await res.body?.cancel();
         return { status: res.status, headers: res.headers };

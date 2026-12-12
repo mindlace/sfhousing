@@ -42,6 +42,9 @@ export const CATALOGUE_PATH = 'reference/sources.json';
 export const BUILD_LOCK_PATH = 'pipeline/sources.lock.json';
 export const REFERENCE_LOCK_PATH = 'reference/sources.lock.json';
 
+/** A file name that stays inside the raw dir: no separators, no leading dot. */
+const PLAIN_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === 'string' && v !== '';
@@ -85,6 +88,9 @@ function fetchProblems(f: unknown): string[] {
         if (!isObj(x) || !isStr(x.name) || !isStr(x.url)) {
           out.push('fetch.files entries need a name and a url');
           break;
+        }
+        if (!PLAIN_NAME.test(x.name)) {
+          out.push(`fetch.files name ${JSON.stringify(x.name)} is not a plain file name`);
         }
       }
     }

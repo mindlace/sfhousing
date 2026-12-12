@@ -94,6 +94,25 @@ describe('catalogue', () => {
     expect(() => parseCatalogue({ nothing: 1 }, buildLock)).toThrow(/sources/);
   });
 
+  it('refuses a fetch file name that is not a plain file name', () => {
+    const withName = (name: string) => () =>
+      parseCatalogue(
+        {
+          sources: [
+            {
+              ...inspections,
+              fetch: { type: 'files', files: [{ name, url: 'https://example.org/a' }] }
+            }
+          ]
+        },
+        buildLock
+      );
+    for (const name of ['', '../x.csv', 'a/b.csv', 'a\\b.csv', '..', '.hidden', 'a b.csv']) {
+      expect(withName(name), name).toThrow(/datasf-inspections: .*name/);
+    }
+    expect(withName('acs-2019_b.csv')).not.toThrow();
+  });
+
   it('accepts a valid mixed catalogue', () => {
     const cat = parseCatalogue(
       {

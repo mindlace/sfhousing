@@ -13,8 +13,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Lock } from '../../pipeline/lib/lock';
 import type { SourceSpec } from './catalogue';
-import { fetchCommand, fetchFiles, fetchSocrata } from './fetch';
-import { nodeFetcher, USER_AGENT, type Fetcher } from './http';
+import { fetchCommand, fetchFiles, fetchSocrata, MAX_PAGES } from './fetch';
+import { DOWNLOAD_TIMEOUT_MS, GET_TIMEOUT_MS, nodeFetcher, USER_AGENT, type Fetcher } from './http';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -60,7 +60,8 @@ function fake(o: {
   return f;
 }
 
-const rows = (n: number) => JSON.stringify(Array.from({ length: n }, (_, i) => ({ a: String(i) })));
+const rows = (n: number, from = 0) =>
+  JSON.stringify(Array.from({ length: n }, (_, i) => ({ a: String(from + i) })));
 const social: SourceSpec = {
   id: 'x',
   label: 'X',
@@ -102,7 +103,7 @@ const tmp = () => mkdtempSync(join(tmpdir(), 'ref-fetch-'));
 describe('fetchSocrata', () => {
   it('pages a Socrata dataset and stores each page by hash', async () => {
     const rawDir = tmp();
-    const f = fake({ pages: [rows(2), rows(2), rows(1)] });
+    const f = fake({ pages: [rows(2), rows(2, 2), rows(1, 4)] });
     const e = await fetchSocrata(social, rawDir, f, 2);
     expect(e.files.map((x) => x.name)).toEqual([
       'x.page-000.json',
@@ -122,7 +123,7 @@ describe('fetchSocrata', () => {
   });
 
   it('does not lock a trailing empty page', async () => {
-    const e = await fetchSocrata(social, tmp(), fake({ pages: [rows(2), rows(2), '[]'] }), 2);
+    const e = await fetchSocrata(social, tmp(), fake({ pages: [rows(2), rows(2, 2), '[]'] }), 2);
     expect(e.files.map((x) => x.name)).toEqual(['x.page-000.json', 'x.page-001.json']);
     expect(e.rowCount).toBe(4);
   });
@@ -137,6 +138,25 @@ describe('fetchSocrata', () => {
     expect(etag.upstreamVersion).toBe('e1');
     const none = await fetchSocrata(social, tmp(), fake({ pages: [rows(1)], headers: {} }), 2);
     expect(none.upstreamVersion).toBe('unknown');
+  });
+
+  it('refuses a page size below 1', async () => {
+    const f = fake({ pages: [rows(2)] });
+    await expect(fetchSocrata(social, tmp(), f, 0)).rejects.toThrow(/pageSize/);
+    expect(f.calls).toBe(0);
+  });
+
+  it('stops when a full page repeats the one before it', async () => {
+    const f = fake({ pages: Array.from({ length: 10 }, () => rows(2)) });
+    await expect(fetchSocrata(social, tmp(), f, 2)).rejects.toThrow(/repeat/);
+    expect(f.calls).toBe(2);
+  });
+
+  it('stops past the page cap', async () => {
+    const pages = Array.from({ length: MAX_PAGES + 5 }, (_, i) => JSON.stringify([{ a: i }]));
+    const f = fake({ pages, pageSize: 1 });
+    await expect(fetchSocrata(social, tmp(), f, 1)).rejects.toThrow(/pages/);
+    expect(f.calls).toBe(MAX_PAGES);
   });
 
   it('refuses a source that is not a Socrata fetch', async () => {
@@ -258,16 +278,22 @@ describe('fetchCommand', () => {
     expect(readdirSync(s.rawDir).filter((n) => n.includes('.tmp-'))).toEqual([]);
   });
 
-  it('keeps the old entry when a page fails', async () => {
+  it('keeps the old entry when page 2 fails after page 1 is stored', async () => {
     const s = setup([social]);
     await fetchCommand({ ...s.opts, http: fake({ pages: [rows(1)], pageSize: 50_000 }) });
     const before = readFileSync(s.lockPath, 'utf8');
+    const full = rows(50_000);
     const code = await fetchCommand({
       ...s.opts,
       refresh: true,
-      http: fake({ failOn: () => true })
+      http: fake({
+        pages: [full],
+        pageSize: 50_000,
+        failOn: (u) => new URL(u).searchParams.get('$offset') === '50000'
+      })
     });
     expect(code).toBe(1);
+    expect(existsSync(join(s.rawDir, sha(full)))).toBe(true);
     expect(readFileSync(s.lockPath, 'utf8')).toBe(before);
     expect(readdirSync(s.rawDir).filter((n) => n.includes('.tmp-'))).toEqual([]);
   });
@@ -321,5 +347,25 @@ describe('the client name', () => {
     expect(dl.status).toBe(200);
     expect(readFileSync(dest, 'utf8')).toBe('A,B\n1,2\n');
     expect(seen).toEqual([{ 'user-agent': USER_AGENT }, { 'user-agent': USER_AGENT }]);
+  });
+
+  it('gives every request a timeout signal', () => {
+    expect(GET_TIMEOUT_MS).toBe(120_000);
+    expect(DOWNLOAD_TIMEOUT_MS).toBe(30 * 60_000);
+  });
+
+  it('passes an abort signal to get and download', async () => {
+    const signals: (AbortSignal | null | undefined)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        signals.push(init?.signal);
+        return new Response('x', { status: 200 });
+      })
+    );
+    await nodeFetcher.get('https://example.org/a');
+    await nodeFetcher.download('https://example.org/a', join(tmp(), 'd.csv'));
+    expect(signals).toHaveLength(2);
+    for (const s of signals) expect(s).toBeInstanceOf(AbortSignal);
   });
 });

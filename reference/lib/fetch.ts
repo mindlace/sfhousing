@@ -22,6 +22,8 @@ import { streamCsv } from './csv';
 import type { Fetcher } from './http';
 
 export const PAGE_SIZE = 50_000;
+/** A dataset longer than this many pages is a server that never stops; the fetch gives up. */
+export const MAX_PAGES = 1000;
 
 function entryOf(
   spec: SourceSpec,
@@ -53,7 +55,10 @@ export async function fetchSocrata(
   const files: LockFile[] = [];
   let rowCount = 0;
   let upstreamVersion = '';
-  for (let page = 0; ; page++) {
+  if (!(Number.isInteger(pageSize) && pageSize >= 1)) {
+    throw new Error(`${spec.id}: pageSize must be a whole number of at least 1`);
+  }
+  for (let page = 0; page < MAX_PAGES; page++) {
     const params = new URLSearchParams();
     params.set('$select', f.select);
     if (f.where) params.set('$where', f.where);
@@ -73,12 +78,18 @@ export async function fetchSocrata(
     // A trailing empty page (a row count that is an exact multiple of the page size) is not locked.
     if (n > 0 || page === 0) {
       const name = `${spec.id}.page-${String(page).padStart(3, '0')}.json`;
-      files.push(storeBytes(rawDir, name, url, res.body));
+      const stored = storeBytes(rawDir, name, url, res.body);
+      if (n >= pageSize && stored.sha256 === files.at(-1)?.sha256) {
+        throw new Error(
+          `${spec.id}: page ${page} repeats page ${page - 1}; the server ignores $offset`
+        );
+      }
+      files.push(stored);
       rowCount += n;
     }
-    if (n < pageSize) break;
+    if (n < pageSize) return entryOf(spec, files, upstreamVersion, rowCount);
   }
-  return entryOf(spec, files, upstreamVersion, rowCount);
+  throw new Error(`${spec.id}: more than ${MAX_PAGES} pages; stopped`);
 }
 
 /** Downloads each file beside the raw dir's own files, then stores it by hash. */
