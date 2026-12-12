@@ -6,7 +6,8 @@ import type { DayRules } from './days';
 
 export interface ReadContext {
   source: string;
-  retrievedDay: string;
+  /** The lock entry's retrieval day; null for a hand source, which has none. */
+  retrievedDay: string | null;
   days: DayRules;
   measure: MeasureSpec;
 }

@@ -59,6 +59,11 @@ describe('readDay', () => {
     expect(readDay('2026-12-04', ctx(), rules)?.implausible).toBeNull();
   });
 
+  it('marks no day after retrieval for a source with no retrieval day', () => {
+    const c = { ...ctx(), retrievedDay: null };
+    expect(readDay('2099-01-01', c, rules)?.implausible).toBeNull();
+  });
+
   it('marks a listed placeholder only on the row it names', () => {
     expect(readDay('2023-02-01', ctx({ ID: 'A' }), rules)?.implausible).toEqual({
       rule: 'days/v1/placeholder',

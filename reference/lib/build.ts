@@ -13,7 +13,7 @@ import {
 } from './catalogue';
 import { CannotRun } from './cannot-run';
 import { readDayRules, type DayRules } from './days';
-import { keyInputs, referenceKey } from './key';
+import { keyInputs, referenceKey, retrievedDayOf } from './key';
 import type { ReaderEntry, ReadInput } from './reader';
 import {
   evidenceDir,
@@ -79,7 +79,6 @@ export interface BuildOptions {
   readers: ReaderEntry[];
   force?: boolean;
   out: (l: string) => void;
-  today?: () => string;
 }
 
 const skippedText = (skipped: Record<string, number>): string =>
@@ -94,7 +93,6 @@ export async function buildEvidence(o: BuildOptions): Promise<{
   reused: boolean;
 }> {
   const { inputs } = o;
-  const today = o.today ?? (() => new Date().toISOString().slice(0, 10));
   const reading = readSources(inputs, o.readers);
 
   // Every locked source that is read must be on disk and match its lock.
@@ -135,7 +133,8 @@ export async function buildEvidence(o: BuildOptions): Promise<{
         repoRoot: o.repoRoot,
         ctx: {
           source: spec.id,
-          retrievedDay: entry ? entry.retrievedAt.slice(0, 10) : today(),
+          // A hand source has no retrieval day: no value from the clock reaches a reader.
+          retrievedDay: retrievedDayOf(entry),
           days: inputs.days,
           measure: spec.measure
         },

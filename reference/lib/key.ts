@@ -6,8 +6,11 @@ import { REFERENCE_LOCK_PATH } from './catalogue';
 import { PLUMBING } from './plumbing';
 
 export interface KeyInputs {
-  /** Each source's locked sha256s, sorted by id. */
-  sources: { id: string; files: string[] }[];
+  /**
+   * Each source's locked sha256s and the day it was retrieved (a reader marks a day after it),
+   * sorted by id; a source with no lock entry has no files and no day.
+   */
+  sources: { id: string; files: string[]; retrievedDay: string | null }[];
   /** Sorted by path. */
   files: { path: string; sha256: string }[];
 }
@@ -39,13 +42,22 @@ export function codeFiles(repoRoot: string): { path: string; sha256: string }[] 
   return paths.map((path) => ({ path, sha256: sha256(readFileSync(join(repoRoot, path))) }));
 }
 
+/** The day a source was retrieved, as a reader is given it; null for a source with no entry. */
+export function retrievedDayOf(entry: LockEntry | null): string | null {
+  return entry ? entry.retrievedAt.slice(0, 10) : null;
+}
+
 export function keyInputs(
   repoRoot: string,
   sources: { id: string; entry: LockEntry | null }[]
 ): KeyInputs {
   return {
     sources: sources
-      .map((s) => ({ id: s.id, files: s.entry ? s.entry.files.map((f) => f.sha256) : [] }))
+      .map((s) => ({
+        id: s.id,
+        files: s.entry ? s.entry.files.map((f) => f.sha256) : [],
+        retrievedDay: retrievedDayOf(s.entry)
+      }))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
     files: codeFiles(repoRoot)
   };

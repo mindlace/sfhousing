@@ -110,7 +110,6 @@ function opts(
     inputs: { ...base, catalogue, buildLock, refLock: { sources: [] } },
     readers,
     out: () => {},
-    today: () => '2026-12-12',
     ...over
   };
 }
@@ -141,7 +140,7 @@ describe('buildEvidence', () => {
     expect(lines).toContain('fake rows 3 claims 0 skipped no-day=2 no-id=1');
   });
 
-  it('uses today for a hand source and the lock day for a locked one', async () => {
+  it('gives a hand source no retrieval day and a locked one its lock day', async () => {
     const h = fakeReader('fake');
     const l = fakeReader('datasf-permits-newcon');
     await buildEvidence(
@@ -152,7 +151,7 @@ describe('buildEvidence', () => {
         lockWith('datasf-permits-newcon')
       )
     );
-    expect(h.seen[0].ctx.retrievedDay).toBe('2026-12-12');
+    expect(h.seen[0].ctx.retrievedDay).toBeNull();
     expect(l.seen[0].ctx.retrievedDay).toBe('2026-11-30');
     expect(l.seen[0].entry?.id).toBe('datasf-permits-newcon');
     expect(h.seen[0].entry).toBeNull();

@@ -67,7 +67,8 @@ export interface DayContext {
   source: string;
   field: string;
   row: Record<string, unknown>;
-  retrievedDay: string;
+  /** null: the source has no retrieval day (a hand source), so no day is after it. */
+  retrievedDay: string | null;
 }
 
 const DAY_TEXT = /^(\d{4})-(\d{2})-(\d{2})(T[\d:.]+Z?)?$/;
@@ -110,7 +111,7 @@ export function readDay(raw: unknown, ctx: DayContext, rules: DayRules): DayRead
   if (placeholder) implausible = { rule: rule('placeholder'), reason: placeholder.reason };
   else if (day < rules.earliest)
     implausible = { rule: rule('before-earliest'), reason: `before ${rules.earliest}` };
-  else if (day > ctx.retrievedDay)
+  else if (ctx.retrievedDay !== null && day > ctx.retrievedDay)
     implausible = { rule: rule('after-retrieved'), reason: `after ${ctx.retrievedDay}` };
   return { when: { day }, rawWhen: raw, implausible };
 }

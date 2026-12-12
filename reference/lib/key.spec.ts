@@ -76,10 +76,31 @@ describe('the key', () => {
     expect(referenceKey(keyInputs(repoRoot, moved))).not.toBe(referenceKey(a));
   });
 
+  it("moves when a source's retrieval day moves and its bytes do not", () => {
+    const a = keyInputs(repoRoot, sources);
+    const later = sources.map((s) =>
+      s.id === 'b' && s.entry
+        ? { id: 'b', entry: { ...s.entry, retrievedAt: '2026-12-05T00:00:00Z' } }
+        : s
+    );
+    const sameDay = sources.map((s) =>
+      s.id === 'b' && s.entry
+        ? { id: 'b', entry: { ...s.entry, retrievedAt: '2026-12-04T23:59:59Z' } }
+        : s
+    );
+    expect(keyInputs(repoRoot, later).sources.find((s) => s.id === 'b')?.files).toEqual(
+      a.sources.find((s) => s.id === 'b')?.files
+    );
+    expect(referenceKey(keyInputs(repoRoot, later))).not.toBe(referenceKey(a));
+    // The day is what a reader sees; the time of day does not move the key.
+    expect(referenceKey(keyInputs(repoRoot, sameDay))).toBe(referenceKey(a));
+  });
+
   it('sorts sources by id and lists a hand source with no files', () => {
     const a = keyInputs(repoRoot, sources);
     expect(a.sources.map((s) => s.id)).toEqual(['a', 'b', 'h']);
     expect(a.sources[2].files).toEqual([]);
+    expect(a.sources[2].retrievedDay).toBeNull();
     expect(referenceKey(keyInputs(repoRoot, [...sources].reverse()))).toBe(referenceKey(a));
   });
 
