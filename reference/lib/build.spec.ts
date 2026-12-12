@@ -180,6 +180,50 @@ describe('buildEvidence', () => {
     expect(readdirSync(evidenceRoot(cache))).toEqual([r.key]);
   });
 
+  it('reports a folder another build of the same key finished first as reused', async () => {
+    const other = fakeReader('fake');
+    let raced = false;
+    const racing: ReaderEntry = {
+      id: 'fake',
+      async read(input) {
+        // Another run of the same key finishes while this one is still reading.
+        if (!raced) {
+          raced = true;
+          await buildEvidence(opts([other], [hand('fake')]));
+        }
+        return other.read(input);
+      }
+    };
+    const lines: string[] = [];
+    const r = await buildEvidence(opts([racing], [hand('fake')], { out: (l) => lines.push(l) }));
+    expect(r.reused).toBe(true);
+    expect(lines).toContain(`evidence ${r.key} is up to date`);
+    expect(readManifest(r.dir)?.sources).toEqual([{ id: 'fake', rows: 2, claims: 2, skipped: {} }]);
+    expect(readdirSync(evidenceRoot(cache))).toEqual([r.key]);
+  });
+
+  it('rebuilds a folder whose manifest names a file that is missing', async () => {
+    const reader = fakeReader('fake');
+    const first = await buildEvidence(opts([reader], [hand('fake')]));
+    rmSync(join(first.dir, 'fake.ndjson.gz'));
+    const r = await buildEvidence(opts([reader], [hand('fake')]));
+    expect(r.reused).toBe(false);
+    expect(reader.calls).toBe(2);
+    expect(existsSync(join(r.dir, 'fake.ndjson.gz'))).toBe(true);
+  });
+
+  it('rebuilds a key folder that has no manifest', async () => {
+    const reader = fakeReader('fake');
+    const first = await buildEvidence(opts([reader], [hand('fake')]));
+    rmSync(join(first.dir, 'manifest.json'));
+    writeFileSync(join(first.dir, 'stray.txt'), 'left by a crash');
+    const r = await buildEvidence(opts([reader], [hand('fake')]));
+    expect(r.reused).toBe(false);
+    expect(reader.calls).toBe(2);
+    expect(readManifest(r.dir)?.key).toBe(r.key);
+    expect(existsSync(join(r.dir, 'stray.txt'))).toBe(false);
+  });
+
   it('writes nothing when an input is missing', async () => {
     const lock = lockWith('datasf-permits-newcon');
     rmSync(join(rawDir, lock.sources[0].files[0].sha256));

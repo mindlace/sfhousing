@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { moveIntoPlace, tempSibling } from '../../pipeline/lib/atomic';
 import { BuildError } from '../../pipeline/lib/build-error';
@@ -95,6 +95,13 @@ export interface BuildOptions {
   out: (l: string) => void;
 }
 
+/** A key folder's manifest when every source file it names is there; null otherwise. */
+function trusted(dir: string): EvidenceManifest | null {
+  const m = readManifest(dir);
+  if (!m) return null;
+  return m.sources.every((s) => existsSync(join(dir, `${s.id}.ndjson.gz`))) ? m : null;
+}
+
 const skippedText = (skipped: Record<string, number>): string =>
   Object.entries(skipped)
     .map(([reason, n]) => `${reason}=${n}`)
@@ -130,11 +137,13 @@ export async function buildEvidence(o: BuildOptions): Promise<{
   const key = referenceKey(keyIn);
   const dir = evidenceDir(key, o.cacheRoot);
 
-  const existing = readManifest(dir);
+  const existing = trusted(dir);
   if (existing && !o.force) {
     o.out(`evidence ${key} is up to date`);
     return { key, dir, manifest: existing, reused: true };
   }
+  // A key folder with no manifest, or with a file its manifest names missing, is rebuilt.
+  const replace = o.force === true || existsSync(dir);
 
   mkdirSync(dirname(dir), { recursive: true });
   const tmp = tempSibling(dir);
@@ -188,8 +197,16 @@ export async function buildEvidence(o: BuildOptions): Promise<{
       builtAt: new Date().toISOString()
     };
     writeManifest(tmp, manifest);
-    if (o.force) rmSync(dir, { recursive: true, force: true });
-    moveIntoPlace(tmp, dir);
+    if (replace) rmSync(dir, { recursive: true, force: true });
+    try {
+      moveIntoPlace(tmp, dir);
+    } catch (e) {
+      // Another build of the same key finished first: its folder is the evidence.
+      const other = replace ? null : trusted(dir);
+      if (!other) throw e;
+      o.out(`evidence ${key} is up to date`);
+      return { key, dir, manifest: other, reused: true };
+    }
     return { key, dir, manifest, reused: false };
   } finally {
     rmSync(tmp, { recursive: true, force: true });
