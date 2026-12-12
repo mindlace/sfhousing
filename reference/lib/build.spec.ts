@@ -1,0 +1,220 @@
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Lock } from '../../pipeline/lib/lock';
+import { storeBytes } from '../../pipeline/lib/raw';
+import { repoRoot } from '../test/fixture';
+import { buildEvidence, loadInputs, type BuildOptions, type Inputs } from './build';
+import { CannotRun } from './cannot-run';
+import type { Catalogue, SourceSpec } from './catalogue';
+import { sourceClaim } from './claim';
+import type { ReaderEntry, ReadInput, ReadResult } from './reader';
+import { evidenceDir, evidenceRoot, readManifest } from './store';
+
+const hand = (id: string): SourceSpec => ({
+  id,
+  label: id,
+  held: 'hand',
+  path: 'reference/sources.json',
+  measure: { default: 'permit-desk' }
+});
+const locked = (id: string): SourceSpec => ({
+  id,
+  label: id,
+  held: 'build',
+  measure: { default: 'permit-desk' }
+});
+
+function claimsFor(input: ReadInput, ids: string[]) {
+  return ids.map((p, i) =>
+    sourceClaim({
+      row: { source: input.spec.id, file: 'f'.repeat(64), row: i, key: null },
+      tag: 'filed',
+      about: { type: 'permit', id: p },
+      event: 'filed',
+      day: null,
+      field: null,
+      measure: 'permit-desk'
+    })
+  );
+}
+
+interface Fake extends ReaderEntry {
+  calls: number;
+  seen: ReadInput[];
+}
+function fakeReader(id: string, permits: string[] = ['P1', 'P2']): Fake {
+  const r: Fake = {
+    id,
+    calls: 0,
+    seen: [],
+    async read(input): Promise<ReadResult> {
+      r.calls++;
+      r.seen.push({ ...input, scope: { permits: new Set(input.scope.permits) } });
+      return { claims: claimsFor(input, permits), rows: permits.length, skipped: {} };
+    }
+  };
+  return r;
+}
+
+let cache: string;
+let rawDir: string;
+let base: Inputs;
+beforeEach(() => {
+  cache = mkdtempSync(join(tmpdir(), 'build-cache-'));
+  rawDir = join(cache, 'raw');
+  mkdirSync(rawDir);
+  base = loadInputs(repoRoot);
+});
+afterEach(() => rmSync(cache, { recursive: true, force: true }));
+
+/** A lock holding one empty JSON page for `id`, stored in the temp raw dir. */
+function lockWith(id: string): Lock {
+  const f = storeBytes(rawDir, 'p.json', 'u', Buffer.from('[]'));
+  return {
+    sources: [
+      {
+        id,
+        files: [f],
+        retrievedAt: '2026-11-30T12:00:00Z',
+        upstreamVersion: '',
+        rowCount: 0,
+        license: '',
+        homepage: ''
+      }
+    ]
+  };
+}
+
+function opts(
+  readers: ReaderEntry[],
+  sources: SourceSpec[],
+  over: Partial<BuildOptions> = {},
+  buildLock: Lock = { sources: [] }
+): BuildOptions {
+  const catalogue: Catalogue = { sources };
+  return {
+    repoRoot,
+    cacheRoot: cache,
+    rawDir,
+    inputs: { ...base, catalogue, buildLock, refLock: { sources: [] } },
+    readers,
+    out: () => {},
+    today: () => '2026-12-12',
+    ...over
+  };
+}
+
+describe('buildEvidence', () => {
+  it('writes each source and the manifest under the key', async () => {
+    const lines: string[] = [];
+    const r = await buildEvidence(
+      opts([fakeReader('fake')], [hand('fake')], { out: (l) => lines.push(l) })
+    );
+    expect(r.reused).toBe(false);
+    expect(r.dir).toBe(evidenceDir(r.key, cache));
+    expect(readManifest(r.dir)?.sources).toEqual([{ id: 'fake', rows: 2, claims: 2, skipped: {} }]);
+    expect(readManifest(r.dir)?.key).toBe(r.key);
+    expect(existsSync(join(r.dir, 'fake.ndjson.gz'))).toBe(true);
+    expect(lines).toContain('fake rows 2 claims 2');
+  });
+
+  it('prints skipped reasons', async () => {
+    const lines: string[] = [];
+    const reader: ReaderEntry = {
+      id: 'fake',
+      async read() {
+        return { claims: [], rows: 3, skipped: { 'no-day': 2, 'no-id': 1 } };
+      }
+    };
+    await buildEvidence(opts([reader], [hand('fake')], { out: (l) => lines.push(l) }));
+    expect(lines).toContain('fake rows 3 claims 0 skipped no-day=2 no-id=1');
+  });
+
+  it('uses today for a hand source and the lock day for a locked one', async () => {
+    const h = fakeReader('fake');
+    const l = fakeReader('datasf-permits-newcon');
+    await buildEvidence(
+      opts(
+        [h, l],
+        [hand('fake'), locked('datasf-permits-newcon')],
+        {},
+        lockWith('datasf-permits-newcon')
+      )
+    );
+    expect(h.seen[0].ctx.retrievedDay).toBe('2026-12-12');
+    expect(l.seen[0].ctx.retrievedDay).toBe('2026-11-30');
+    expect(l.seen[0].entry?.id).toBe('datasf-permits-newcon');
+    expect(h.seen[0].entry).toBeNull();
+  });
+
+  it('reuses the folder for the same key', async () => {
+    const reader = fakeReader('fake');
+    await buildEvidence(opts([reader], [hand('fake')]));
+    const lines: string[] = [];
+    const r = await buildEvidence(opts([reader], [hand('fake')], { out: (l) => lines.push(l) }));
+    expect(r.reused).toBe(true);
+    expect(reader.calls).toBe(1);
+    expect(lines).toContain(`evidence ${r.key} is up to date`);
+  });
+
+  it('rebuilds over an existing folder under force', async () => {
+    const reader = fakeReader('fake');
+    const first = await buildEvidence(opts([reader], [hand('fake')]));
+    writeFileSync(join(first.dir, 'stale.txt'), 'old');
+    const r = await buildEvidence(opts([reader], [hand('fake')], { force: true }));
+    expect(r.reused).toBe(false);
+    expect(r.key).toBe(first.key);
+    expect(reader.calls).toBe(2);
+    expect(existsSync(join(r.dir, 'stale.txt'))).toBe(false);
+    expect(existsSync(join(r.dir, 'manifest.json'))).toBe(true);
+    expect(readdirSync(evidenceRoot(cache))).toEqual([r.key]);
+  });
+
+  it('writes nothing when an input is missing', async () => {
+    const lock = lockWith('datasf-permits-newcon');
+    rmSync(join(rawDir, lock.sources[0].files[0].sha256));
+    const reader = fakeReader('datasf-permits-newcon');
+    const p = buildEvidence(opts([reader], [locked('datasf-permits-newcon')], {}, lock));
+    await expect(p).rejects.toBeInstanceOf(CannotRun);
+    await expect(p).rejects.toThrow('datasf-permits-newcon');
+    expect(reader.calls).toBe(0);
+    expect(existsSync(evidenceRoot(cache))).toBe(false);
+  });
+
+  it('writes nothing when a reader throws', async () => {
+    const boom: ReaderEntry = {
+      id: 'fake',
+      async read() {
+        throw new Error('boom');
+      }
+    };
+    const o = opts([boom], [hand('fake')]);
+    await expect(buildEvidence(o)).rejects.toThrow('boom');
+    const root = evidenceRoot(cache);
+    expect(existsSync(root) ? readdirSync(root) : []).toEqual([]);
+  });
+
+  it('fills the permit scope before later readers run', async () => {
+    const permits = fakeReader('datasf-permits-newcon', ['P1']);
+    const later = fakeReader('later');
+    await buildEvidence(
+      opts(
+        [permits, later],
+        [locked('datasf-permits-newcon'), hand('later')],
+        {},
+        lockWith('datasf-permits-newcon')
+      )
+    );
+    expect([...permits.seen[0].scope.permits]).toEqual([]);
+    expect([...later.seen[0].scope.permits]).toEqual(['P1']);
+  });
+
+  it('does not run a reader whose source is a document (claims: false)', async () => {
+    const reader = fakeReader('fake');
+    const r = await buildEvidence(opts([reader], [{ ...hand('fake'), claims: false }]));
+    expect(reader.calls).toBe(0);
+    expect(readManifest(r.dir)?.sources).toEqual([]);
+  });
+});
