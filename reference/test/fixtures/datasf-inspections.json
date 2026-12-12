@@ -1,0 +1,58 @@
+[
+  {
+    ":id": "row-s9pc_b4mh_cu6e",
+    "reference_number": "201912038490",
+    "reference_number_type": "permit",
+    "block": "6954",
+    "lot": "018",
+    "scheduled_date": "2021-08-16T00:00:00.000",
+    "appointment_date": "2021-08-16T00:00:00.000",
+    "request_date": "2021-08-16T00:00:00.000",
+    "code": "122",
+    "inspection_description": "REINFORCING STEEL",
+    "result": "PASSED",
+    "data_as_of": "2026-12-11T00:30:18.000"
+  },
+  {
+    ":id": "row-n59q.695v~mfmz",
+    "reference_number": "201912038490",
+    "reference_number_type": "permit",
+    "block": "6954",
+    "lot": "018",
+    "scheduled_date": "2021-08-13T00:00:00.000",
+    "appointment_date": "2021-08-13T00:00:00.000",
+    "request_date": "2021-08-13T00:00:00.000",
+    "code": "122",
+    "inspection_description": "REINFORCING STEEL",
+    "result": "FAILED",
+    "data_as_of": "2026-12-11T00:30:18.000"
+  },
+  {
+    ":id": "row-a4fr-jb8i_5b7r",
+    "reference_number": "201912038490",
+    "reference_number_type": "permit",
+    "block": "6954",
+    "lot": "018",
+    "scheduled_date": "2021-08-06T00:00:00.000",
+    "appointment_date": "2021-08-06T00:00:00.000",
+    "request_date": "2021-08-06T00:00:00.000",
+    "code": "122",
+    "inspection_description": "REINFORCING STEEL",
+    "result": "PASSED",
+    "data_as_of": "2026-12-11T00:30:18.000"
+  },
+  {
+    ":id": "row-yvq4~dabm.rwug",
+    "reference_number": "201701137119",
+    "reference_number_type": "permit",
+    "block": "0804",
+    "lot": "002",
+    "scheduled_date": "2017-01-24T00:00:00.000",
+    "appointment_date": "2017-01-24T00:00:00.000",
+    "request_date": "2017-01-24T00:00:00.000",
+    "code": "123",
+    "inspection_description": "OK TO POUR",
+    "result": "PASSED",
+    "data_as_of": "2026-12-11T00:30:18.000"
+  }
+]

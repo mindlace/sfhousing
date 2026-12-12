@@ -47,6 +47,21 @@
       "label": "DataSF Housing Production",
       "held": "build",
       "measure": { "default": "permit-desk" }
+    },
+    {
+      "id": "datasf-inspections",
+      "label": "DataSF Building Inspections (permit inspections)",
+      "held": "reference",
+      "measure": { "default": "inspection-schedule" },
+      "license": "PDDL-1.0",
+      "homepage": "https://data.sf.gov/d/vckc-dh2h",
+      "fetch": {
+        "type": "socrata",
+        "domain": "data.sf.gov",
+        "dataset": "vckc-dh2h",
+        "select": ":id,reference_number,reference_number_type,block,lot,scheduled_date,rescheduled_date,appointment_date,request_date,code,inspection_description,result,data_as_of",
+        "where": "reference_number_type='permit'"
+      }
     }
   ]
 }

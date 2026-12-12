@@ -1,0 +1,106 @@
+{
+  "sources": [
+    {
+      "files": [
+        {
+          "archiveKey": "sources/d4bfee7cad813ef0284158f9405fc3c31346dab4444192eea96d62dc3fb26f40.json",
+          "bytes": 18369342,
+          "name": "datasf-inspections.page-000.json",
+          "sha256": "d4bfee7cad813ef0284158f9405fc3c31346dab4444192eea96d62dc3fb26f40",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=0"
+        },
+        {
+          "archiveKey": "sources/6f0e8c915015a76a38a905e35bba884773d1df29c8efbfb41a20fc9445403433.json",
+          "bytes": 18366943,
+          "name": "datasf-inspections.page-001.json",
+          "sha256": "6f0e8c915015a76a38a905e35bba884773d1df29c8efbfb41a20fc9445403433",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=50000"
+        },
+        {
+          "archiveKey": "sources/73be86d0ced7681a0af04aa6ad3a27738a27f251134e621d0bdad847515a1793.json",
+          "bytes": 18368463,
+          "name": "datasf-inspections.page-002.json",
+          "sha256": "73be86d0ced7681a0af04aa6ad3a27738a27f251134e621d0bdad847515a1793",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=100000"
+        },
+        {
+          "archiveKey": "sources/6c82e1a8cda1956040008594557e96db21744e37987b15d77b15b019b9c122f5.json",
+          "bytes": 18369417,
+          "name": "datasf-inspections.page-003.json",
+          "sha256": "6c82e1a8cda1956040008594557e96db21744e37987b15d77b15b019b9c122f5",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=150000"
+        },
+        {
+          "archiveKey": "sources/3a3e822fb22a28a7eef9f37c9fe064e9e50e697638a48ab8786cbedc27239a5a.json",
+          "bytes": 18369805,
+          "name": "datasf-inspections.page-004.json",
+          "sha256": "3a3e822fb22a28a7eef9f37c9fe064e9e50e697638a48ab8786cbedc27239a5a",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=200000"
+        },
+        {
+          "archiveKey": "sources/585d545743f2ffab2cc9ebe928f5c1bd8b13b25fc51ecddd06565f04a71bc405.json",
+          "bytes": 18368779,
+          "name": "datasf-inspections.page-005.json",
+          "sha256": "585d545743f2ffab2cc9ebe928f5c1bd8b13b25fc51ecddd06565f04a71bc405",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=250000"
+        },
+        {
+          "archiveKey": "sources/46c9be6aa9ce14767e8c9b70ba50419f563f6a69b7aaee4c0608e9e68d3df867.json",
+          "bytes": 18372746,
+          "name": "datasf-inspections.page-006.json",
+          "sha256": "46c9be6aa9ce14767e8c9b70ba50419f563f6a69b7aaee4c0608e9e68d3df867",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=300000"
+        },
+        {
+          "archiveKey": "sources/f6cb124ca84e4c10833883ab60ca453c38da56b01904da149e8713b51cecc574.json",
+          "bytes": 18369018,
+          "name": "datasf-inspections.page-007.json",
+          "sha256": "f6cb124ca84e4c10833883ab60ca453c38da56b01904da149e8713b51cecc574",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=350000"
+        },
+        {
+          "archiveKey": "sources/6a71db723293f389f24db1de557bcca9faa06e19e3cee450e8f23598ef046bff.json",
+          "bytes": 18369060,
+          "name": "datasf-inspections.page-008.json",
+          "sha256": "6a71db723293f389f24db1de557bcca9faa06e19e3cee450e8f23598ef046bff",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=400000"
+        },
+        {
+          "archiveKey": "sources/82b6ec41d7184f89c67befb67e344ce35bfdfffea412586fc58f8329a2b7c6bb.json",
+          "bytes": 18366973,
+          "name": "datasf-inspections.page-009.json",
+          "sha256": "82b6ec41d7184f89c67befb67e344ce35bfdfffea412586fc58f8329a2b7c6bb",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=450000"
+        },
+        {
+          "archiveKey": "sources/c9df71ea3a896fecd0ec9b27803d4107ba96c1c3ef275fb14b788700b5291b90.json",
+          "bytes": 18368264,
+          "name": "datasf-inspections.page-010.json",
+          "sha256": "c9df71ea3a896fecd0ec9b27803d4107ba96c1c3ef275fb14b788700b5291b90",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=500000"
+        },
+        {
+          "archiveKey": "sources/9460f47009ee64c610999e4a9c304f432c64ecbf1508c9231f98f3b2c51373cb.json",
+          "bytes": 18370130,
+          "name": "datasf-inspections.page-011.json",
+          "sha256": "9460f47009ee64c610999e4a9c304f432c64ecbf1508c9231f98f3b2c51373cb",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=550000"
+        },
+        {
+          "archiveKey": "sources/fd98b4f2b16676e8a494e387f43eaebe30e4a5e7ae312a8efcbd3bbc36133800.json",
+          "bytes": 12407719,
+          "name": "datasf-inspections.page-012.json",
+          "sha256": "fd98b4f2b16676e8a494e387f43eaebe30e4a5e7ae312a8efcbd3bbc36133800",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=600000"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/vckc-dh2h",
+      "id": "datasf-inspections",
+      "label": "DataSF Building Inspections (permit inspections)",
+      "license": "PDDL-1.0",
+      "retrievedAt": "2026-12-12T20:33:58.614Z",
+      "rowCount": 633777,
+      "upstreamVersion": "Sat, 12 Dec 2026 13:48:17 GMT"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { housingProductionReader, unitCompletionsReader } from '../readers/completions';
 import { devPipelineReader } from '../readers/dev-pipeline';
+import { inspectionsReader } from '../readers/inspections';
 import { permitsReader } from '../readers/permits';
 import {
   planningProjectsReader,
@@ -19,5 +20,6 @@ export const READERS: ReaderEntry[] = [
   planningReviewReader,
   devPipelineReader,
   unitCompletionsReader,
-  housingProductionReader
+  housingProductionReader,
+  inspectionsReader
 ];
