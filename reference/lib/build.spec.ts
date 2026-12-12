@@ -114,6 +114,47 @@ function opts(
   };
 }
 
+const fixtureFile = (name: string): Buffer =>
+  readFileSync(join(repoRoot, 'reference/test/fixtures', name));
+
+/** Planning project 2001.0825, Housing Production 200312122242, an inspection of each permit. */
+const SCOPE_FIXTURE: Record<string, Buffer | null> = {
+  'datasf-planning-projects': fixtureFile('scope-planning-projects.json'),
+  'datasf-housing-production': fixtureFile('scope-housing-production.json'),
+  'datasf-inspections': fixtureFile('scope-inspections.json')
+};
+
+/**
+ * Options for a build of the real readers on committed catalogue sources: each locked source's
+ * one page is the body given; a hand source (null) reads its committed file.
+ */
+function realOpts(pages: Record<string, Buffer | null>, over: Partial<BuildOptions> = {}) {
+  const ids = Object.keys(pages);
+  const sources = base.catalogue.sources.filter((s) => ids.includes(s.id));
+  const entries = sources.flatMap((spec) => {
+    const body = pages[spec.id];
+    if (body === null) return [];
+    return [
+      {
+        spec,
+        entry: { ...lockWith(spec.id).sources[0], files: [storeBytes(rawDir, 'p.json', 'u', body)] }
+      }
+    ];
+  });
+  const lockOf = (held: string): Lock => ({
+    sources: entries.filter((e) => e.spec.held === held).map((e) => e.entry)
+  });
+  const o = opts(
+    READERS.filter((r) => ids.includes(r.id)),
+    sources,
+    over
+  );
+  return {
+    ...o,
+    inputs: { ...o.inputs, buildLock: lockOf('build'), refLock: lockOf('reference') }
+  };
+}
+
 describe('buildEvidence', () => {
   it('writes each source and the manifest under the key', async () => {
     const lines: string[] = [];
@@ -288,41 +329,42 @@ describe('buildEvidence', () => {
   it('keeps the inspections of a permit some claim is about, not of one only a link names', async () => {
     // 200312122242 is the subject of a Housing Production row only; 200102222744 is named only
     // in a Planning project's permit list. Each has one inspection in the fixture.
-    const ids = ['datasf-planning-projects', 'datasf-housing-production', 'datasf-inspections'];
-    const fixture = (name: string): Buffer =>
-      readFileSync(join(repoRoot, 'reference/test/fixtures', name));
-    const entryOf = (id: string, name: string) => ({
-      ...lockWith(id).sources[0],
-      files: [storeBytes(rawDir, 'p.json', 'u', fixture(name))]
-    });
-    const sources = ids.map((id) => {
-      const spec = base.catalogue.sources.find((s) => s.id === id);
-      if (!spec) throw new Error(id);
-      return spec;
-    });
-    const r = await buildEvidence({
-      ...opts(
-        READERS.filter((x) => ids.includes(x.id)),
-        sources
-      ),
-      inputs: {
-        ...base,
-        catalogue: { sources },
-        buildLock: {
-          sources: [
-            entryOf('datasf-planning-projects', 'scope-planning-projects.json'),
-            entryOf('datasf-housing-production', 'scope-housing-production.json')
-          ]
-        },
-        refLock: { sources: [entryOf('datasf-inspections', 'scope-inspections.json')] }
-      }
-    });
+    const r = await buildEvidence(realOpts(SCOPE_FIXTURE));
     const inspections = [];
     for await (const c of readEvidence(r.dir, 'datasf-inspections')) inspections.push(c);
     expect(inspections.map((c) => c.about)).toEqual([{ type: 'permit', id: '200312122242' }]);
     expect(r.manifest.sources.find((s) => s.id === 'datasf-inspections')?.skipped).toEqual({
       'permit-not-in-evidence': 1
     });
+  });
+
+  it('writes the same bytes when one fixture is built twice into two cache roots', async () => {
+    const other = mkdtempSync(join(tmpdir(), 'build-cache-'));
+    try {
+      const files = { ...SCOPE_FIXTURE, 'hand-outside-permits': null };
+      const a = await buildEvidence(realOpts(files));
+      const b = await buildEvidence(realOpts(files, { cacheRoot: other }));
+      expect(b.key).toBe(a.key);
+      expect(b.dir).not.toBe(a.dir);
+      const names = readdirSync(a.dir).sort();
+      expect(readdirSync(b.dir).sort()).toEqual(names);
+      expect(names).toContain('hand-outside-permits.ndjson.gz');
+      for (const name of names.filter((n) => n !== 'manifest.json')) {
+        expect(readFileSync(join(b.dir, name)).equals(readFileSync(join(a.dir, name)))).toBe(true);
+      }
+      const { builtAt: _a, ...ma } = readManifest(a.dir) ?? { builtAt: '' };
+      const { builtAt: _b, ...mb } = readManifest(b.dir) ?? { builtAt: '' };
+      expect(mb).toEqual(ma);
+    } finally {
+      rmSync(other, { recursive: true, force: true });
+    }
+  });
+
+  it('cannot run when a page is not a JSON array', async () => {
+    const p = buildEvidence(realOpts({ 'datasf-housing-production': Buffer.from('{"rows": []}') }));
+    await expect(p).rejects.toBeInstanceOf(CannotRun);
+    await expect(p).rejects.toThrow('datasf-housing-production');
+    expect(existsSync(evidenceRoot(cache)) ? readdirSync(evidenceRoot(cache)) : []).toEqual([]);
   });
 
   it('stops when a source has no reader or a reader no source', async () => {
