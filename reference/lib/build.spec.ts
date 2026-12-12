@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Lock } from '../../pipeline/lib/lock';
 import { storeBytes } from '../../pipeline/lib/raw';
 import { repoRoot } from '../test/fixture';
-import { buildEvidence, loadInputs, type BuildOptions, type Inputs } from './build';
+import { buildEvidence, loadInputs, unmatched, type BuildOptions, type Inputs } from './build';
 import { CannotRun } from './cannot-run';
 import type { Catalogue, SourceSpec } from './catalogue';
 import { sourceClaim } from './claim';
@@ -264,5 +264,20 @@ describe('buildEvidence', () => {
     expect(r.manifest.sources.find((s) => s.id === 'datasf-inspections')?.skipped).toEqual({
       'permit-not-in-evidence': 1
     });
+  });
+
+  it('stops when a source has no reader or a reader no source', async () => {
+    const reader = fakeReader('fake');
+    const p = buildEvidence(opts([reader, fakeReader('stray')], [hand('fake'), hand('orphan')]));
+    await expect(p).rejects.toBeInstanceOf(CannotRun);
+    await expect(p).rejects.toThrow(/orphan[\s\S]*stray|stray[\s\S]*orphan/);
+    expect(reader.calls).toBe(0);
+    expect(existsSync(evidenceRoot(cache))).toBe(false);
+  });
+});
+
+describe('the committed catalogue and READERS', () => {
+  it('match: every source that makes claims has a reader and every reader a source', () => {
+    expect(unmatched(base.catalogue, READERS)).toEqual([]);
   });
 });

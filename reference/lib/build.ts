@@ -58,6 +58,20 @@ function readSources(inputs: Inputs, readers: ReaderEntry[]): SourceSpec[] {
   );
 }
 
+/**
+ * Each catalogue source that makes claims and has no reader, and each reader with no catalogue
+ * source, as one line apiece; [] when they match.
+ */
+export function unmatched(catalogue: Catalogue, readers: ReaderEntry[]): string[] {
+  const noReader = catalogue.sources
+    .filter((s) => s.claims !== false && !readers.some((r) => r.id === s.id))
+    .map((s) => `${s.id}: a source with no reader`);
+  const noSource = readers
+    .filter((r) => !catalogue.sources.some((s) => s.id === r.id))
+    .map((r) => `${r.id}: a reader with no catalogue source`);
+  return [...noReader, ...noSource];
+}
+
 /** Every catalogue source with its lock entry; one not yet fetched (or a hand source) has none. */
 function lockedSources(inputs: Inputs): { id: string; entry: LockEntry | null }[] {
   return inputs.catalogue.sources.map((spec) => {
@@ -93,6 +107,12 @@ export async function buildEvidence(o: BuildOptions): Promise<{
   reused: boolean;
 }> {
   const { inputs } = o;
+  const mismatch = unmatched(inputs.catalogue, o.readers);
+  if (mismatch.length > 0) {
+    throw new CannotRun(
+      `the catalogue and the readers do not match:\n${mismatch.map((m) => `  ${m}`).join('\n')}`
+    );
+  }
   const reading = readSources(inputs, o.readers);
 
   // Every locked source that is read must be on disk and match its lock.
