@@ -4,6 +4,7 @@ import { figuresOf, lotOf, sourceClaim, valuesOf } from '../lib/claim';
 import { readDay } from '../lib/days';
 import { pagesOf } from '../lib/pages';
 import type { ReaderEntry, ReadInput, ReadResult } from '../lib/reader';
+import { entryOf } from '../lib/reader';
 
 type PermitSource = 'datasf-permits-newcon' | 'datasf-permits-named';
 
@@ -35,12 +36,12 @@ const DAYS: [EventKind, string][] = [
 ];
 
 async function read(input: ReadInput): Promise<ReadResult> {
-  if (!input.entry) throw new Error(`${input.spec.id}: no lock entry`);
+  const entry = entryOf(input);
   const { ctx } = input;
   const claims: SourceClaim[] = [];
   const skipped: Record<string, number> = {};
   let rows = 0;
-  for (const page of pagesOf(input.entry, input.rawDir)) {
+  for (const page of pagesOf(entry, input.rawDir)) {
     page.rows.forEach((row, index) => {
       rows++;
       const id = String(row.permit_number ?? '').trim();

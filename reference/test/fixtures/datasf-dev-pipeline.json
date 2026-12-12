@@ -1,0 +1,17 @@
+[
+  {
+    "blklot": "0044002A",
+    "nameaddr": "740 Francisco Street",
+    "current_status": "BP Issued",
+    "current_status_date": "2023-11-29T00:00:00.000",
+    "approved_date_planning": "2022-10-18T00:00:00.000",
+    "case_no": "2020-001009PRJ",
+    "bpa_no": "201912311059",
+    "new_pipeline_units": "1",
+    "existing_units": "1",
+    "proposed_units": "2",
+    "completed_new_units": "0",
+    "net_pipeline_units": "1",
+    "description_planning": "The project proposes to add a second unit and a third story to the existing two-story single-family residence. The project includes a rear horizontal addition and would excavate for two new floors below the existing ground floor. Facade alterations are proposed."
+  }
+]

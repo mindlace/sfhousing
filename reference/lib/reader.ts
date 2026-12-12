@@ -1,3 +1,4 @@
+import { CannotRun } from './cannot-run';
 import type { LockEntry } from '../../pipeline/lib/lock';
 import type { MeasureSpec, SourceSpec } from './catalogue';
 import type { SourceClaim } from './claim';
@@ -29,4 +30,10 @@ export interface ReadResult {
 export interface ReaderEntry {
   id: string;
   read(input: ReadInput): Promise<ReadResult>;
+}
+
+/** The input's lock entry; a locked source's reader cannot run without one (exit 2). */
+export function entryOf(input: ReadInput): LockEntry {
+  if (!input.entry) throw new CannotRun(`${input.spec.id}: no lock entry`);
+  return input.entry;
 }

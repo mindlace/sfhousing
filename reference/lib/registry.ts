@@ -1,4 +1,10 @@
+import { devPipelineReader } from '../readers/dev-pipeline';
 import { permitsReader } from '../readers/permits';
+import {
+  planningProjectsReader,
+  planningRecordsReader,
+  planningReviewReader
+} from '../readers/planning';
 import type { ReaderEntry } from './reader';
 
 export const PERMIT_SOURCES = ['datasf-permits-newcon', 'datasf-permits-named'] as const;
@@ -6,5 +12,9 @@ export const PERMIT_SOURCES = ['datasf-permits-newcon', 'datasf-permits-named'] 
 /** Run in this order; the permit readers come first because they fill Scope.permits. */
 export const READERS: ReaderEntry[] = [
   permitsReader('datasf-permits-newcon'),
-  permitsReader('datasf-permits-named')
+  permitsReader('datasf-permits-named'),
+  planningProjectsReader,
+  planningRecordsReader,
+  planningReviewReader,
+  devPipelineReader
 ];
