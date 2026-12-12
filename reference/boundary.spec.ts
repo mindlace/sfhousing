@@ -34,6 +34,10 @@ function importsOf(rel: string, text?: string): string[] {
   const out: string[] = [];
   for (const m of source.matchAll(SPECIFIER)) {
     const spec = m[2];
+    if (spec === '$lib' || spec.startsWith('$lib/')) {
+      out.push('src/lib' + spec.slice('$lib'.length));
+      continue;
+    }
     if (!spec.startsWith('.')) continue;
     out.push(posix(relative(repoRoot, resolve(dirname(join(repoRoot, rel)), spec))));
   }
@@ -48,11 +52,11 @@ function allowedFromPipeline(target: string, isSpec: boolean): boolean {
   return isSpec && sameFile(target, 'pipeline/lib/version.ts');
 }
 
-function offending(files: string[]): string[] {
+function offending(files: string[], text?: string): string[] {
   const bad: string[] = [];
   for (const f of files) {
     const isSpec = f.endsWith('.spec.ts');
-    for (const t of importsOf(f)) {
+    for (const t of importsOf(f, text)) {
       if (t === 'src/lib/sim' || t.startsWith('src/lib/sim/')) bad.push(`${f} -> ${t}`);
       else if ((t === 'pipeline' || t.startsWith('pipeline/')) && !allowedFromPipeline(t, isSpec))
         bad.push(`${f} -> ${t}`);
@@ -89,6 +93,12 @@ describe("the record's boundaries", () => {
       'pipeline/lib/raw'
     ]);
     expect(importsOf(f, 'import { z } from ' + q('zod'))).toEqual([]);
+    expect(importsOf(f, 'import { a } from ' + q('$lib/sim/world/step'))).toEqual([
+      'src/lib/sim/world/step'
+    ]);
+    expect(offending(['reference/x.ts'], 'import { a } from ' + q('$lib/sim/world/step'))).toEqual([
+      'reference/x.ts -> src/lib/sim/world/step'
+    ]);
     expect(allowedFromPipeline('pipeline/lib/version', false)).toBe(false);
     expect(allowedFromPipeline('pipeline/lib/version', true)).toBe(true);
     expect(allowedFromPipeline('pipeline/lib/raw', false)).toBe(true);

@@ -42,6 +42,14 @@ describe('readDay', () => {
     }
   });
 
+  it('reads a real day before year 100 and marks it before the earliest', () => {
+    expect(readDay('0001-01-01', ctx(), rules)).toMatchObject({
+      when: { day: '0001-01-01' },
+      implausible: { rule: 'days/v1/before-earliest' }
+    });
+    expect(readDay('0000-02-30', ctx(), rules)?.implausible?.rule).toBe('days/v1/unparseable');
+  });
+
   it('keeps a day out of range and marks it', () => {
     expect(readDay('1899-12-31', ctx(), rules)).toMatchObject({
       when: { day: '1899-12-31' },
