@@ -366,11 +366,11 @@ export const PAGE_SIZE = 50_000;
 export function fetchSocrata(spec: SourceSpec, rawDir: string, http: Fetcher, pageSize?: number): Promise&lt;LockEntry&gt;;
 export function fetchFiles(spec: SourceSpec, rawDir: string, http: Fetcher): Promise&lt;LockEntry&gt;;
 export function fetchCommand(o: {
-  repoRoot: string; ids: string[]; rawDir: string; http: Fetcher;
+  repoRoot: string; ids: string[]; rawDir: string; http: Fetcher; refresh?: boolean;
   out: (l: string) =&gt; void; err: (l: string) =&gt; void; now?: () =&gt; Date;
 }): Promise&lt;number&gt;;
 
-// reference/cli.ts:  npx tsx reference/cli.ts fetch [&lt;id&gt;...]</code></pre>
+// reference/cli.ts:  npx tsx reference/cli.ts fetch [--refresh] [&lt;id&gt;...]</code></pre>
     <table id="tbl-t2-catalogue">
       <caption>The catalogue this task writes: the build's eight project sources (<code>pipeline/project-records/types.ts:20-29</code>)</caption>
       <thead>
@@ -388,7 +388,7 @@ export function fetchCommand(o: {
       </tbody>
     </table>
     <p>Catalogue rules <code>parseCatalogue</code> enforces: ids unique; <code>held: 'build'</code> needs an entry of that id in the build lock and has no <code>fetch</code>, <code>path</code> or <code>license</code>; <code>held: 'reference'</code> needs <code>fetch</code>, <code>license</code> and <code>homepage</code>, and its id must not be a build lock id; <code>held: 'hand'</code> needs <code>path</code> and nothing else of those; measures and event names come from Task 1's lists. Each entry also carries a <code>label</code>.</p>
-    <p>Fetching: <code>fetchSocrata</code> pages <code>https://&lt;domain&gt;/resource/&lt;dataset&gt;.json</code> with <code>$select</code>, <code>$where</code>, <code>$order=:id</code>, <code>$limit</code>, <code>$offset</code> until a page comes back short, each page stored with <code>storeBytes</code> as <code>&lt;id&gt;.page-NNN.json</code>, a trailing empty page not locked, <code>upstreamVersion</code> from <code>X-SODA2-Truth-Last-Modified</code>, else <code>ETag</code>, else <code>'unknown'</code> (as the build does, <code>pipeline/sources/datasf.ts:281-335</code>). <code>fetchFiles</code> downloads each file to a <code>tempSibling</code> inside the raw dir, then <code>storeFile</code>; <code>rowCount</code> is the sum of <code>streamCsv</code> counts minus <code>headerRows</code> per file when <code>headerRows</code> is set, else 0; <code>upstreamVersion</code> from <code>Last-Modified</code>, else <code>ETag</code>, else <code>'unknown'</code>. <code>fetchCommand</code> fetches the named reference-held sources (all of them when none is named; an unknown or non-reference id exits 2), replaces each fetched entry in the record's lock and writes it with <code>writeLock</code> after each source succeeds; a source that fails leaves its old entry, the others go on, and the command exits 1.</p>
+    <p>Fetching: <code>fetchSocrata</code> pages <code>https://&lt;domain&gt;/resource/&lt;dataset&gt;.json</code> with <code>$select</code>, <code>$where</code>, <code>$order=:id</code>, <code>$limit</code>, <code>$offset</code> until a page comes back short, each page stored with <code>storeBytes</code> as <code>&lt;id&gt;.page-NNN.json</code>, a trailing empty page not locked, <code>upstreamVersion</code> from <code>X-SODA2-Truth-Last-Modified</code>, else <code>ETag</code>, else <code>'unknown'</code> (as the build does, <code>pipeline/sources/datasf.ts:281-335</code>). <code>fetchFiles</code> downloads each file to a <code>tempSibling</code> inside the raw dir, then <code>storeFile</code>; <code>rowCount</code> is the sum of <code>streamCsv</code> counts minus <code>headerRows</code> per file when <code>headerRows</code> is set, else 0; <code>upstreamVersion</code> from <code>Last-Modified</code>, else <code>ETag</code>, else <code>'unknown'</code>. <code>fetchCommand</code> fetches the named reference-held sources (all of them when none is named; an unknown or non-reference id exits 2), replaces each fetched entry in the record's lock and writes it with <code>writeLock</code> after each source succeeds; a source that fails leaves its old entry, the others go on, and the command exits 1. The shared cache is reused: a source whose lock entry exists and whose every file is already in <code>rawDir</code> under its sha256 is not requested at all and prints <code>&lt;id&gt;: cached</code>, unless <code>refresh</code> is set (<code>--refresh</code>), which fetches it again and moves its lock entry. A locked source with a file missing from <code>rawDir</code> is fetched; if the bytes that arrive do not hash to the locked sha256 the new entry is written and the line says <code>&lt;id&gt;: changed upstream</code>. Build-held sources are never fetched here: they are read from the same <code>rawDir</code> through the build's lock, and a missing file is the build's <code>npm run pipeline -- fetch</code> to fill.</p>
     <ol>
       <li id="t2-s1"><input type="checkbox"> Write the failing tests.
         <pre><code data-lang="ts">// catalogue.spec.ts
@@ -441,6 +441,16 @@ it('does not lock a trailing empty page', async () =&gt; { /* 2,2,0 rows: two fi
 it('downloads files and counts their records past the header', async () =&gt; { /* rowCount */ });
 it('leaves the lock alone when a page fails', async () =&gt; {
   // fake throws on page 2: exit 1, lock file unchanged, no *.tmp-* file left in rawDir
+});
+it('makes no request for a source that is locked and in the cache', async () =&gt; {
+  // lock entry present, its file present in rawDir; a fake Fetcher that throws on any call
+  expect(await fetchCommand({ ...opts, ids: [] })).toBe(0);
+  expect(lines).toContain('fixture-socrata: cached');
+  expect(readFileSync(lockPath, 'utf8')).toBe(lockBefore);
+});
+it('fetches again with refresh', async () =&gt; {
+  expect(await fetchCommand({ ...opts, ids: [], refresh: true, http: counting })).toBe(0);
+  expect(counting.calls).toBeGreaterThan(0);
 });
 it('sends only the generic client name', () =&gt; {
   expect(USER_AGENT).toBe('open-data-reader/1.0');
