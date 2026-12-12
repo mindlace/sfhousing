@@ -54,7 +54,7 @@ describe('housingProductionReader', () => {
       about: { type: 'building', id: 'Academe 198' },
       when: { day: '2023-08-15' },
       values: { bpa: 'Academe 198', form: '1' },
-      figures: { netHomes: 657, affordable: 0 }
+      figures: { netHomes: 657, affordableHomes: 0 }
     });
     expect(c.find((x) => x.event === 'link')?.link).toEqual({ type: 'lot', id: '0348009' });
   });
@@ -68,7 +68,7 @@ describe('housingProductionReader', () => {
       ['201412234418_100%', 80]
     ]);
     expect(c.every((x) => x.about.type === 'permit')).toBe(true);
-    expect(c[0].figures).toMatchObject({ veryLow: 70, affordable: 70, extremelyLow: 0 });
+    expect(c[0].figures).toMatchObject({ veryLow: 70, affordableHomes: 70, extremelyLow: 0 });
   });
 
   it('reads the Presidio row as a building, form 3', async () => {

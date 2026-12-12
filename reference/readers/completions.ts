@@ -91,7 +91,7 @@ export const housingProductionReader: ReaderEntry = completionReader(
           veryLow: 'very_low_income',
           low: 'low_income',
           moderate: 'moderate_income',
-          affordable: 'affordable_units'
+          affordableHomes: 'affordable_units'
         }),
         values: valuesOf(row, { bpa: 'bpa', form: 'form_no' })
       })
