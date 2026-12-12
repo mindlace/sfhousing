@@ -98,6 +98,96 @@
         ],
         "headerRows": 1
       }
+    },
+    {
+      "id": "census-bps-place-annual",
+      "label": "Census Building Permits Survey, West Region place files, annual",
+      "held": "reference",
+      "measure": { "default": "frozen-report" },
+      "license": "public-domain",
+      "homepage": "https://www.census.gov/construction/bps/",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "we2007a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2007a.txt"
+          },
+          {
+            "name": "we2008a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2008a.txt"
+          },
+          {
+            "name": "we2009a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2009a.txt"
+          },
+          {
+            "name": "we2010a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2010a.txt"
+          },
+          {
+            "name": "we2011a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2011a.txt"
+          },
+          {
+            "name": "we2012a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2012a.txt"
+          },
+          {
+            "name": "we2013a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2013a.txt"
+          },
+          {
+            "name": "we2014a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2014a.txt"
+          },
+          {
+            "name": "we2015a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2015a.txt"
+          },
+          {
+            "name": "we2016a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2016a.txt"
+          },
+          {
+            "name": "we2017a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2017a.txt"
+          },
+          {
+            "name": "we2018a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2018a.txt"
+          },
+          {
+            "name": "we2019a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2019a.txt"
+          },
+          {
+            "name": "we2020a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2020a.txt"
+          },
+          {
+            "name": "we2021a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2021a.txt"
+          },
+          {
+            "name": "we2022a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2022a.txt"
+          },
+          {
+            "name": "we2023a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2023a.txt"
+          },
+          {
+            "name": "we2024a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2024a.txt"
+          },
+          {
+            "name": "we2025a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2025a.txt"
+          }
+        ],
+        "headerRows": 3
+      }
     }
   ]
 }

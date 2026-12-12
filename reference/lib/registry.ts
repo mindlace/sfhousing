@@ -7,6 +7,7 @@ import {
   planningRecordsReader,
   planningReviewReader
 } from '../readers/planning';
+import { censusReader } from '../readers/census';
 import { stateA2Reader, stateAReader } from '../readers/state';
 import type { ReaderEntry } from './reader';
 
@@ -24,5 +25,6 @@ export const READERS: ReaderEntry[] = [
   housingProductionReader,
   inspectionsReader,
   stateA2Reader,
-  stateAReader
+  stateAReader,
+  censusReader
 ];

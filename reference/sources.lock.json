@@ -3,6 +3,150 @@
     {
       "files": [
         {
+          "archiveKey": "sources/21929d3214f23127e21e4af191170d63785aa18707db9a76ab2bcd6839779593.txt",
+          "bytes": 330248,
+          "name": "we2007a.txt",
+          "sha256": "21929d3214f23127e21e4af191170d63785aa18707db9a76ab2bcd6839779593",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2007a.txt"
+        },
+        {
+          "archiveKey": "sources/6498d02f0b8769636dbabb15d3d2391dacc44589635502896f3775b3a98c8363.txt",
+          "bytes": 325691,
+          "name": "we2008a.txt",
+          "sha256": "6498d02f0b8769636dbabb15d3d2391dacc44589635502896f3775b3a98c8363",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2008a.txt"
+        },
+        {
+          "archiveKey": "sources/f2b6246d2c064a56eaa00885a7ccdbb553699214bb5c3c4e95c6cfd41433c3b3.txt",
+          "bytes": 320570,
+          "name": "we2009a.txt",
+          "sha256": "f2b6246d2c064a56eaa00885a7ccdbb553699214bb5c3c4e95c6cfd41433c3b3",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2009a.txt"
+        },
+        {
+          "archiveKey": "sources/4d072c05ac0d53df0fef43874e8760e618840aaead511ca29b628410bac32476.txt",
+          "bytes": 321111,
+          "name": "we2010a.txt",
+          "sha256": "4d072c05ac0d53df0fef43874e8760e618840aaead511ca29b628410bac32476",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2010a.txt"
+        },
+        {
+          "archiveKey": "sources/1090ad802a0d3262f94b7adaed9ea8aa53e1a5d8d3af3a35ae2ec1305ab78e1a.txt",
+          "bytes": 322111,
+          "name": "we2011a.txt",
+          "sha256": "1090ad802a0d3262f94b7adaed9ea8aa53e1a5d8d3af3a35ae2ec1305ab78e1a",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2011a.txt"
+        },
+        {
+          "archiveKey": "sources/f6eed3864b2dc5ceed58f62861fb5954d5cfdbb8a992f472dc79424ff9e5d120.txt",
+          "bytes": 328347,
+          "name": "we2012a.txt",
+          "sha256": "f6eed3864b2dc5ceed58f62861fb5954d5cfdbb8a992f472dc79424ff9e5d120",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2012a.txt"
+        },
+        {
+          "archiveKey": "sources/ac76746cbcbca583f90b656069d1f6407bec3ac7905715735051729fbb8bb97c.txt",
+          "bytes": 340244,
+          "name": "we2013a.txt",
+          "sha256": "ac76746cbcbca583f90b656069d1f6407bec3ac7905715735051729fbb8bb97c",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2013a.txt"
+        },
+        {
+          "archiveKey": "sources/562f1a5b23dad005a6ca731c1b5c4e5b33a8ff7c7e2223fc91fb9313f5325ae1.txt",
+          "bytes": 340725,
+          "name": "we2014a.txt",
+          "sha256": "562f1a5b23dad005a6ca731c1b5c4e5b33a8ff7c7e2223fc91fb9313f5325ae1",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2014a.txt"
+        },
+        {
+          "archiveKey": "sources/dea64da02bd9586d76315bffb88220e9197593b00ca29d8c81bde60e357f432e.txt",
+          "bytes": 326174,
+          "name": "we2015a.txt",
+          "sha256": "dea64da02bd9586d76315bffb88220e9197593b00ca29d8c81bde60e357f432e",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2015a.txt"
+        },
+        {
+          "archiveKey": "sources/ff6934aba507bb4986ef6dedd8747fa4fbffcc966b8a07a6592eb747fe97695a.txt",
+          "bytes": 327553,
+          "name": "we2016a.txt",
+          "sha256": "ff6934aba507bb4986ef6dedd8747fa4fbffcc966b8a07a6592eb747fe97695a",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2016a.txt"
+        },
+        {
+          "archiveKey": "sources/840ecc89b7504407ed8b6fbf3a3bfe97c11ecffcb7e9fe44af8d5bfb26c21495.txt",
+          "bytes": 326523,
+          "name": "we2017a.txt",
+          "sha256": "840ecc89b7504407ed8b6fbf3a3bfe97c11ecffcb7e9fe44af8d5bfb26c21495",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2017a.txt"
+        },
+        {
+          "archiveKey": "sources/0560f24e51197bc5bad07d0e2434ec42ac15a215e322cb8888a6781e432732b3.txt",
+          "bytes": 328137,
+          "name": "we2018a.txt",
+          "sha256": "0560f24e51197bc5bad07d0e2434ec42ac15a215e322cb8888a6781e432732b3",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2018a.txt"
+        },
+        {
+          "archiveKey": "sources/e3e3dcffb655dd3300203528fcd2913032d65f8118d724add27b9c76c651d4bb.txt",
+          "bytes": 327196,
+          "name": "we2019a.txt",
+          "sha256": "e3e3dcffb655dd3300203528fcd2913032d65f8118d724add27b9c76c651d4bb",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2019a.txt"
+        },
+        {
+          "archiveKey": "sources/86fdb0ef030a681126d6581ac2c7984d73f9505da471c56b5059117c4ae98848.txt",
+          "bytes": 326896,
+          "name": "we2020a.txt",
+          "sha256": "86fdb0ef030a681126d6581ac2c7984d73f9505da471c56b5059117c4ae98848",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2020a.txt"
+        },
+        {
+          "archiveKey": "sources/893ce2c9393cff2dd005baf43ed692ef3e1d039b8d483f2780094afd50b369fe.txt",
+          "bytes": 327360,
+          "name": "we2021a.txt",
+          "sha256": "893ce2c9393cff2dd005baf43ed692ef3e1d039b8d483f2780094afd50b369fe",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2021a.txt"
+        },
+        {
+          "archiveKey": "sources/ed5114263009d8fd2dbb95a22676f3de2cce980ca045b764fdecd761b8e013fe.txt",
+          "bytes": 324590,
+          "name": "we2022a.txt",
+          "sha256": "ed5114263009d8fd2dbb95a22676f3de2cce980ca045b764fdecd761b8e013fe",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2022a.txt"
+        },
+        {
+          "archiveKey": "sources/c5bcdabe0f3c960dfaa143d8c23873264614b9025eff6a385b406bf8bbd3f576.txt",
+          "bytes": 321580,
+          "name": "we2023a.txt",
+          "sha256": "c5bcdabe0f3c960dfaa143d8c23873264614b9025eff6a385b406bf8bbd3f576",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2023a.txt"
+        },
+        {
+          "archiveKey": "sources/52ab04745122f7383e4ce274af3b4166a42f8c2556788f839306071b8117d864.txt",
+          "bytes": 322399,
+          "name": "we2024a.txt",
+          "sha256": "52ab04745122f7383e4ce274af3b4166a42f8c2556788f839306071b8117d864",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2024a.txt"
+        },
+        {
+          "archiveKey": "sources/c8208d2708ad75003c7c890e201dd522816e503a5fc1150f85b272b725f9d8c5.txt",
+          "bytes": 322164,
+          "name": "we2025a.txt",
+          "sha256": "c8208d2708ad75003c7c890e201dd522816e503a5fc1150f85b272b725f9d8c5",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2025a.txt"
+        }
+      ],
+      "homepage": "https://www.census.gov/construction/bps/",
+      "id": "census-bps-place-annual",
+      "label": "Census Building Permits Survey, West Region place files, annual",
+      "license": "public-domain",
+      "retrievedAt": "2026-12-12T20:48:36.342Z",
+      "rowCount": 39257,
+      "upstreamVersion": "Fri, 30 Sep 2016 20:14:26 GMT"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/d4bfee7cad813ef0284158f9405fc3c31346dab4444192eea96d62dc3fb26f40.json",
           "bytes": 18369342,
           "name": "datasf-inspections.page-000.json",
