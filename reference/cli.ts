@@ -3,11 +3,13 @@ import { pathToFileURL } from 'node:url';
 import { cacheRoot, sharedCache } from '../pipeline/lib/cache-root';
 import { buildEvidence, currentKey, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
+import { coverageCommand } from './lib/coverage';
 import { fetchCommand } from './lib/fetch';
 import { nodeFetcher } from './lib/http';
 import { READERS } from './lib/registry';
 
-const USAGE = 'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force] | key';
+const USAGE =
+  'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force] | coverage [--markdown] | key';
 
 /** Runs one command and returns the exit code: 0 ran, 1 a fetch failed, 2 could not run. */
 export async function main(argv: string[]): Promise<number> {
@@ -48,6 +50,15 @@ export async function main(argv: string[]): Promise<number> {
       console.error(e.message);
       return 2;
     }
+  }
+  if (command === 'coverage') {
+    return coverageCommand({
+      repoRoot: resolve(import.meta.dirname, '..'),
+      cacheRoot: cacheRoot(),
+      markdown: rest.includes('--markdown'),
+      out: (l) => console.log(l),
+      err: (l) => console.error(l)
+    });
   }
   console.error(command ? `unknown command: ${command}\n${USAGE}` : USAGE);
   return 2;

@@ -153,6 +153,7 @@ The record leads and the engine follows: nothing in the record is shaped by toda
    nothing chosen or repaired); a synthesized history derived from it in its own vocabulary, each
    value traceable to source rows; a `/history` page that replays it on the map; and a catalogue
    of the observables it supports, with the record's own range. The dataset does not change.
+   The evidence, its first part, is built: see [dev/reference-record.md](dev/reference-record.md).
 2. Past states: the 41 archived quarterly pipeline snapshots, 2012 to mid-2022, as evidence.
 3. Today's engine measured: an adapter maps its run into the history's form, and every observable
    it can supply is read against the record. The spec of 2026-12-08 is parked.
