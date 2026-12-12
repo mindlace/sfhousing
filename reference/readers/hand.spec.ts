@@ -32,6 +32,11 @@ describe('the hand-keyed files', () => {
     const f = outsidePermitsSchema.parse(readJson('reference/hand/outside-permits.json'));
     expect(f.buildings).toHaveLength(7);
     expect(f.buildings.reduce((s, b) => s + b.homes, 0)).toBe(2116);
+    // The Port letter's heading as printed, with no section number before it.
+    const port = f.buildings.filter((b) => (b.note ?? '').includes('Post-Construction'));
+    expect(port.map((b) => b.note)).toEqual([
+      expect.stringContaining("under 'Vertical Construction and Post-Construction'")
+    ]);
     for (const b of f.buildings) {
       if (b.status === 'confirmed') {
         expect(b.document?.url).toMatch(/^https:\/\//);
