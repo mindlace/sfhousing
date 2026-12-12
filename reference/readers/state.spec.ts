@@ -165,3 +165,48 @@ describe('stateAReader', () => {
     expect(r.claims.every((c) => c.row.row <= 2)).toBe(true);
   });
 });
+
+describe('state readers keep what a changed file says', () => {
+  const quote = (v: string) => `"${v.replaceAll('"', '""')}"`;
+  const text = (table: string[][]) => table.map((x) => x.map(quote).join(',')).join('\n') + '\n';
+  /** Real fixture text with one cell of one record changed. */
+  const edited = (id: string, changes: Record<string, string>) => {
+    const [head, ...rows] = parseCsvText(a2Fixture);
+    const row = rows.find((x) => x[head.indexOf('JURS_TRACKING_ID')] === id)!;
+    for (const [column, value] of Object.entries(changes)) row[head.indexOf(column)] = value;
+    return text([head, ...rows]);
+  };
+
+  it('gives Table A a status claim with homes, the sum of the tiers', async () => {
+    const [s] = (await readA()).claims.filter((c) => c.event === 'status');
+    expect(s.figures.homes).toBe(98);
+  });
+
+  it('makes a claim with no day when the row says homes and gives no day', async () => {
+    // Real row with one cell changed: the certificate day of 201910073782 emptied.
+    const r = await readA2(edited('201910073782', { CO_ISSUE_DT1: '' }));
+    const cert = r.claims.find((c) => c.event === 'certificate' && c.about.id === '201910073782');
+    expect(cert).toMatchObject({ when: null, rawWhen: null, figures: { homes: 283 } });
+  });
+
+  it('makes no claim when the day is empty and every tier is zero or absent', async () => {
+    const none = (r: Awaited<ReturnType<typeof readA2>>) =>
+      r.claims.some((c) => c.event === 'certificate' && c.about.id === '201910073784');
+    // 201910073784 has no certificate day and zero tiers in the file.
+    expect(none(await a2())).toBe(false);
+    // Same row with its tier cells emptied (one cell changed each): still none.
+    const cleared = edited('201910073784', { CO_ABOVE_MOD_INCOME: '', CO_MOD_INCOME_DR: '' });
+    expect(none(await readA2(cleared))).toBe(false);
+  });
+
+  it('throws naming the source and every missing column', async () => {
+    const [head, ...rows] = parseCsvText(a2Fixture);
+    const keep = head.map((h, i) => (['YEAR', 'BP_ISSUE_DT1'].includes(h) ? -1 : i));
+    const table = [head, ...rows].map((x) => x.filter((_, i) => keep[i] >= 0));
+    const err = await readA2(text(table)).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toContain('hcd-apr-table-a2');
+    expect((err as Error).message).toContain('YEAR');
+    expect((err as Error).message).toContain('BP_ISSUE_DT1');
+  });
+});

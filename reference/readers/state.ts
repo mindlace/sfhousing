@@ -63,10 +63,31 @@ interface Spec {
   id: string;
   /** Column to claim name, per dated claim: event, the date column, and the figure prefix. */
   dated: { event: EventKind; column: string; tiers?: string }[];
-  status: { values: Record<string, string>; figures: (row: Row) => Record<string, number> };
+  status: {
+    values: Record<string, string>;
+    /** Figure name to column. */
+    figures: Record<string, string>;
+    /** The tier columns' prefix on the status claim, when the row's own homes are tiers. */
+    tiers?: string;
+  };
+}
+
+/** Every column the reader reads, so a renamed one stops the build instead of reading empty. */
+function columnsOf(spec: Spec): string[] {
+  const out = new Set(['JURIS_NAME', 'YEAR', 'JURS_TRACKING_ID', 'APN', 'STREET_ADDRESS']);
+  const add = (cols: string[]) => cols.forEach((c) => out.add(c));
+  add(Object.values(spec.status.values));
+  add(Object.values(spec.status.figures));
+  if (spec.status.tiers !== undefined) add(Object.values(tierColumns(spec.status.tiers)));
+  for (const d of spec.dated) {
+    out.add(d.column);
+    if (d.tiers !== undefined) add(Object.values(tierColumns(d.tiers)));
+  }
+  return [...out];
 }
 
 function stateReader(spec: Spec): ReaderEntry {
+  const required = columnsOf(spec);
   async function read(input: ReadInput): Promise<ReadResult> {
     const entry = entryOf(input);
     const { ctx } = input;
@@ -79,8 +100,9 @@ function stateReader(spec: Spec): ReaderEntry {
       await streamCsv(rawPath(input.rawDir, file), (fields, index) => {
         if (index === 0) {
           header = fields;
-          if (!header.includes('JURIS_NAME')) {
-            throw new CannotRun(`${ctx.source}: ${file.name} has no JURIS_NAME column`);
+          const missing = required.filter((c) => !header.includes(c));
+          if (missing.length > 0) {
+            throw new CannotRun(`${ctx.source}: ${file.name} lacks column ${missing.join(', ')}`);
           }
           return;
         }
@@ -111,7 +133,10 @@ function stateReader(spec: Spec): ReaderEntry {
             day: when,
             field: 'YEAR',
             measure: measureOf(ctx.measure, 'status'),
-            figures: spec.status.figures(row),
+            figures: {
+              ...figuresOf(row, spec.status.figures),
+              ...(spec.status.tiers === undefined ? {} : tierFigures(row, spec.status.tiers))
+            },
             values: valuesOf(row, spec.status.values)
           })
         );
@@ -121,7 +146,10 @@ function stateReader(spec: Spec): ReaderEntry {
             { source: ctx.source, field: d.column, row, retrievedDay: ctx.retrievedDay },
             ctx.days
           );
-          if (!day) continue;
+          const figures = d.tiers === undefined ? {} : tierFigures(row, d.tiers);
+          // No day but homes at this stage: the row says it, so the claim is kept, undated.
+          const homes = Object.entries(figures).some(([k, v]) => k !== 'homes' && v !== 0);
+          if (!day && !homes) continue;
           claims.push(
             sourceClaim({
               row: ref,
@@ -131,7 +159,7 @@ function stateReader(spec: Spec): ReaderEntry {
               day,
               field: d.column,
               measure: measureOf(ctx.measure, d.event),
-              figures: d.tiers === undefined ? {} : tierFigures(row, d.tiers)
+              figures
             })
           );
         }
@@ -176,8 +204,7 @@ export const stateA2Reader: ReaderEntry = stateReader({
       sb35: 'APPROVE_SB35',
       notes: 'NOTES'
     },
-    figures: (row) =>
-      figuresOf(row, { demolished: 'DEM_DES_UNITS', densityBonus: 'DENSITY_BONUS_TOTAL' })
+    figures: { demolished: 'DEM_DES_UNITS', densityBonus: 'DENSITY_BONUS_TOTAL' }
   }
 });
 
@@ -198,13 +225,11 @@ export const stateAReader: ReaderEntry = stateReader({
       trackingId: 'JURS_TRACKING_ID',
       notes: 'NOTES'
     },
-    figures: (row) => ({
-      ...figuresOf(row, {
-        proposedHomes: 'TOT_PROPOSED_UNITS',
-        approvedHomes: 'TOT_APPROVED_UNITS',
-        disapprovedHomes: 'TOT_DISAPPROVED_UNITS'
-      }),
-      ...figuresOf(row, tierColumns(''))
-    })
+    figures: {
+      proposedHomes: 'TOT_PROPOSED_UNITS',
+      approvedHomes: 'TOT_APPROVED_UNITS',
+      disapprovedHomes: 'TOT_DISAPPROVED_UNITS'
+    },
+    tiers: ''
   }
 });
