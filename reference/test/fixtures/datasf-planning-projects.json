@@ -1,0 +1,32 @@
+[
+  {
+    "record_id": "2025-012220PRJ",
+    "record_status": "Closed - Approval Ltr Issued",
+    "project_address": "21 05TH AVE 94118",
+    "block": "1353",
+    "lot": "003",
+    "open_date": "2025-12-31T00:00:00.000",
+    "close_date": "2026-04-01T00:00:00.000",
+    "building_permits": "202604229887, 202610139344",
+    "project_decision": "Approved",
+    "number_of_units_prop": "1",
+    "number_of_units_exist": "1",
+    "number_affordable_units_prop": "0",
+    "description": "A horizontal addition and renovations are proposed to the existing three-story, single-family residence. Excavation of approximately 219 cubic yards at the first floor and foundation replacement as required."
+  },
+  {
+    "record_id": "2015-000453PRJ",
+    "record_status": "Closed",
+    "project_address": "88 ARKANSAS ST 94107",
+    "block": "3953",
+    "lot": "002",
+    "open_date": "2015-01-14T00:00:00.000",
+    "close_date": "2016-10-05T00:00:00.000",
+    "building_permits": "201511021443, 201606018846, 201606018851",
+    "number_of_units_prop": "127",
+    "number_of_units_exist": "0",
+    "number_affordable_units_prop": "25",
+    "new_construction": "CHECKED",
+    "description": "The proposed project at 88 Arkansas Street proposes to demolish two existing single-story buildings on separate lots in order to build a new five story 127-unit Type 1 residential apartment building with two partial levels of below grade parking and storage.  The project will also have two street level commercial/retail spaces. The project will have 20% (25 units) on-site affordable dwelling units."
+  }
+]

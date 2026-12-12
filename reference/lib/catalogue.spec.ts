@@ -1,0 +1,163 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { readLock, type Lock, type LockEntry } from '../../pipeline/lib/lock';
+import {
+  BUILD_LOCK_PATH,
+  locate,
+  measureOf,
+  parseCatalogue,
+  readCatalogue,
+  readReferenceLock,
+  type SourceSpec
+} from './catalogue';
+
+const repoRoot = resolve(__dirname, '../..');
+const entry = (id: string): LockEntry => ({
+  id,
+  files: [],
+  retrievedAt: '2026-12-01T00:00:00.000Z',
+  upstreamVersion: 'v',
+  rowCount: 0,
+  license: 'l',
+  homepage: 'h'
+});
+const buildLock: Lock = { sources: [entry('datasf-permits-newcon'), entry('datasf-parcels')] };
+const m = { default: 'permit-desk' };
+const newcon: SourceSpec = {
+  id: 'datasf-permits-newcon',
+  label: 'N',
+  held: 'build',
+  measure: { default: 'permit-desk' }
+};
+const inspections: SourceSpec = {
+  id: 'datasf-inspections',
+  label: 'I',
+  held: 'reference',
+  measure: { default: 'permit-desk' },
+  license: 'PDDL',
+  homepage: 'https://example.org',
+  fetch: { type: 'socrata', domain: 'd', dataset: 'x', select: 'a' }
+};
+
+describe('catalogue', () => {
+  it('reads the committed catalogue against the build lock', () => {
+    const cat = readCatalogue(repoRoot, readLock(join(repoRoot, BUILD_LOCK_PATH)));
+    expect(
+      cat.sources
+        .filter((s) => s.held === 'build')
+        .map((s) => s.id)
+        .sort()
+    ).toEqual([
+      'datasf-dev-pipeline',
+      'datasf-housing-production',
+      'datasf-permits-named',
+      'datasf-permits-newcon',
+      'datasf-planning-projects',
+      'datasf-planning-records',
+      'datasf-planning-review',
+      'datasf-unit-completions'
+    ]);
+  });
+
+  it('lists every problem at once', () => {
+    expect(() =>
+      parseCatalogue(
+        {
+          sources: [
+            { id: 'a', label: 'A', held: 'reference', measure: { default: 'permit-desk' } },
+            { id: 'datasf-parcels', label: 'P', held: 'reference', measure: { default: 'x' } }
+          ]
+        },
+        buildLock
+      )
+    ).toThrow(/a: .*fetch[\s\S]*datasf-parcels: .*build lock[\s\S]*measure/);
+  });
+
+  it('refuses duplicates, unlocked build sources and fields a kind may not carry', () => {
+    const bad = (s: object[]) => () => parseCatalogue({ sources: s }, buildLock);
+    const hand = { id: 'b', label: 'B', held: 'hand', path: 'p', measure: m };
+    expect(bad([hand, hand])).toThrow(/duplicate id b/);
+    expect(bad([{ id: 'nope', label: 'N', held: 'build', measure: m }])).toThrow(
+      /nope: .*build lock/
+    );
+    expect(
+      bad([{ id: 'datasf-parcels', label: 'P', held: 'build', measure: m, path: 'x' }])
+    ).toThrow(/datasf-parcels: .*path/);
+    expect(bad([{ id: 'h', label: 'H', held: 'hand', measure: m }])).toThrow(/h: .*path/);
+    expect(
+      bad([
+        { ...hand, id: 'e', measure: { default: 'permit-desk', byEvent: { nope: 'permit-desk' } } }
+      ])
+    ).toThrow(/e: .*event/);
+    expect(() => parseCatalogue({ nothing: 1 }, buildLock)).toThrow(/sources/);
+  });
+
+  it('refuses a fetch file name that is not a plain file name', () => {
+    const withName = (name: string) => () =>
+      parseCatalogue(
+        {
+          sources: [
+            {
+              ...inspections,
+              fetch: { type: 'files', files: [{ name, url: 'https://example.org/a' }] }
+            }
+          ]
+        },
+        buildLock
+      );
+    for (const name of ['', '../x.csv', 'a/b.csv', 'a\\b.csv', '..', '.hidden', 'a b.csv']) {
+      expect(withName(name), name).toThrow(/datasf-inspections: .*name/);
+    }
+    expect(withName('acs-2019_b.csv')).not.toThrow();
+  });
+
+  it('accepts a valid mixed catalogue', () => {
+    const cat = parseCatalogue(
+      {
+        sources: [
+          { id: 'datasf-parcels', label: 'P', held: 'build', measure: m },
+          inspections,
+          {
+            id: 'h',
+            label: 'H',
+            held: 'hand',
+            path: 'reference/hand/h.json',
+            claims: false,
+            measure: m
+          }
+        ]
+      },
+      buildLock
+    );
+    expect(cat.sources.map((s) => s.id)).toEqual(['datasf-parcels', 'datasf-inspections', 'h']);
+  });
+
+  it('takes the measure for an event, else the default', () => {
+    const spec = { default: 'permit-desk', byEvent: { entitled: 'planning-cases' } } as const;
+    expect(measureOf(spec, 'entitled')).toBe('planning-cases');
+    expect(measureOf(spec, 'status')).toBe('permit-desk');
+  });
+
+  it('finds a source in the lock that holds it, or says how to fetch it', () => {
+    expect(locate(newcon, buildLock, { sources: [] }).id).toBe('datasf-permits-newcon');
+    expect(() => locate(inspections, buildLock, { sources: [] })).toThrow(
+      'npx tsx reference/cli.ts fetch datasf-inspections'
+    );
+    expect(locate(inspections, buildLock, { sources: [entry('datasf-inspections')] }).id).toBe(
+      'datasf-inspections'
+    );
+  });
+
+  it('reads an absent reference lock as empty, and a present one', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ref-cat-'));
+    expect(readReferenceLock(dir)).toEqual({ sources: [] });
+    mkdirSync(join(dir, 'reference'));
+    writeFileSync(
+      join(dir, 'reference/sources.lock.json'),
+      JSON.stringify({ sources: [entry('z')] })
+    );
+    expect(readReferenceLock(dir).sources.map((s) => s.id)).toEqual(['z']);
+  });
+});

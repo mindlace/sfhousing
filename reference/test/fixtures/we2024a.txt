@@ -1,0 +1,5 @@
+Survey,State,6-Digit,County,Census Place,FIPS Place,FIPS MCD,Pop,CSA,CBSA,Footnote,Central,Zip,Region,Division,Number of,Place,,1-unit,,,2-units,,,3-4 units,,,5+ units,,,1-unit rep,,,2-units rep,,,3-4 units rep,,,5+ units rep
+Date,Code,ID,Code,Code,Code,Code,  ,Code,Code,Code,City,Code,Code,Code,Months Rep,Name,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value
+ 
+2024,06,389000,075,2485,67000 ,00000 ,866606 ,488,41860, ,1,94103      ,4,9,12,San Francisco,27,27,21818814,13,26,17348825,4,12,6900000,10,705,387780646,27,27,21818814,13,26,17348825,4,12,6900000,10,705,387780646
+2024,06,448000,081,2765,73262 ,00000 ,66558 ,488,41860, ,1,94080      ,4,9,12,South San Francisco,57,57,8760796,0,0,0,0,0,0,0,0,0,57,57,8760796,0,0,0,0,0,0,0,0,0

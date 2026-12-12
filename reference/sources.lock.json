@@ -1,0 +1,304 @@
+{
+  "sources": [
+    {
+      "files": [
+        {
+          "archiveKey": "sources/21929d3214f23127e21e4af191170d63785aa18707db9a76ab2bcd6839779593.txt",
+          "bytes": 330248,
+          "name": "we2007a.txt",
+          "sha256": "21929d3214f23127e21e4af191170d63785aa18707db9a76ab2bcd6839779593",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2007a.txt"
+        },
+        {
+          "archiveKey": "sources/6498d02f0b8769636dbabb15d3d2391dacc44589635502896f3775b3a98c8363.txt",
+          "bytes": 325691,
+          "name": "we2008a.txt",
+          "sha256": "6498d02f0b8769636dbabb15d3d2391dacc44589635502896f3775b3a98c8363",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2008a.txt"
+        },
+        {
+          "archiveKey": "sources/f2b6246d2c064a56eaa00885a7ccdbb553699214bb5c3c4e95c6cfd41433c3b3.txt",
+          "bytes": 320570,
+          "name": "we2009a.txt",
+          "sha256": "f2b6246d2c064a56eaa00885a7ccdbb553699214bb5c3c4e95c6cfd41433c3b3",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2009a.txt"
+        },
+        {
+          "archiveKey": "sources/4d072c05ac0d53df0fef43874e8760e618840aaead511ca29b628410bac32476.txt",
+          "bytes": 321111,
+          "name": "we2010a.txt",
+          "sha256": "4d072c05ac0d53df0fef43874e8760e618840aaead511ca29b628410bac32476",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2010a.txt"
+        },
+        {
+          "archiveKey": "sources/1090ad802a0d3262f94b7adaed9ea8aa53e1a5d8d3af3a35ae2ec1305ab78e1a.txt",
+          "bytes": 322111,
+          "name": "we2011a.txt",
+          "sha256": "1090ad802a0d3262f94b7adaed9ea8aa53e1a5d8d3af3a35ae2ec1305ab78e1a",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2011a.txt"
+        },
+        {
+          "archiveKey": "sources/f6eed3864b2dc5ceed58f62861fb5954d5cfdbb8a992f472dc79424ff9e5d120.txt",
+          "bytes": 328347,
+          "name": "we2012a.txt",
+          "sha256": "f6eed3864b2dc5ceed58f62861fb5954d5cfdbb8a992f472dc79424ff9e5d120",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2012a.txt"
+        },
+        {
+          "archiveKey": "sources/ac76746cbcbca583f90b656069d1f6407bec3ac7905715735051729fbb8bb97c.txt",
+          "bytes": 340244,
+          "name": "we2013a.txt",
+          "sha256": "ac76746cbcbca583f90b656069d1f6407bec3ac7905715735051729fbb8bb97c",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2013a.txt"
+        },
+        {
+          "archiveKey": "sources/562f1a5b23dad005a6ca731c1b5c4e5b33a8ff7c7e2223fc91fb9313f5325ae1.txt",
+          "bytes": 340725,
+          "name": "we2014a.txt",
+          "sha256": "562f1a5b23dad005a6ca731c1b5c4e5b33a8ff7c7e2223fc91fb9313f5325ae1",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2014a.txt"
+        },
+        {
+          "archiveKey": "sources/dea64da02bd9586d76315bffb88220e9197593b00ca29d8c81bde60e357f432e.txt",
+          "bytes": 326174,
+          "name": "we2015a.txt",
+          "sha256": "dea64da02bd9586d76315bffb88220e9197593b00ca29d8c81bde60e357f432e",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2015a.txt"
+        },
+        {
+          "archiveKey": "sources/ff6934aba507bb4986ef6dedd8747fa4fbffcc966b8a07a6592eb747fe97695a.txt",
+          "bytes": 327553,
+          "name": "we2016a.txt",
+          "sha256": "ff6934aba507bb4986ef6dedd8747fa4fbffcc966b8a07a6592eb747fe97695a",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2016a.txt"
+        },
+        {
+          "archiveKey": "sources/840ecc89b7504407ed8b6fbf3a3bfe97c11ecffcb7e9fe44af8d5bfb26c21495.txt",
+          "bytes": 326523,
+          "name": "we2017a.txt",
+          "sha256": "840ecc89b7504407ed8b6fbf3a3bfe97c11ecffcb7e9fe44af8d5bfb26c21495",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2017a.txt"
+        },
+        {
+          "archiveKey": "sources/0560f24e51197bc5bad07d0e2434ec42ac15a215e322cb8888a6781e432732b3.txt",
+          "bytes": 328137,
+          "name": "we2018a.txt",
+          "sha256": "0560f24e51197bc5bad07d0e2434ec42ac15a215e322cb8888a6781e432732b3",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2018a.txt"
+        },
+        {
+          "archiveKey": "sources/e3e3dcffb655dd3300203528fcd2913032d65f8118d724add27b9c76c651d4bb.txt",
+          "bytes": 327196,
+          "name": "we2019a.txt",
+          "sha256": "e3e3dcffb655dd3300203528fcd2913032d65f8118d724add27b9c76c651d4bb",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2019a.txt"
+        },
+        {
+          "archiveKey": "sources/86fdb0ef030a681126d6581ac2c7984d73f9505da471c56b5059117c4ae98848.txt",
+          "bytes": 326896,
+          "name": "we2020a.txt",
+          "sha256": "86fdb0ef030a681126d6581ac2c7984d73f9505da471c56b5059117c4ae98848",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2020a.txt"
+        },
+        {
+          "archiveKey": "sources/893ce2c9393cff2dd005baf43ed692ef3e1d039b8d483f2780094afd50b369fe.txt",
+          "bytes": 327360,
+          "name": "we2021a.txt",
+          "sha256": "893ce2c9393cff2dd005baf43ed692ef3e1d039b8d483f2780094afd50b369fe",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2021a.txt"
+        },
+        {
+          "archiveKey": "sources/ed5114263009d8fd2dbb95a22676f3de2cce980ca045b764fdecd761b8e013fe.txt",
+          "bytes": 324590,
+          "name": "we2022a.txt",
+          "sha256": "ed5114263009d8fd2dbb95a22676f3de2cce980ca045b764fdecd761b8e013fe",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2022a.txt"
+        },
+        {
+          "archiveKey": "sources/c5bcdabe0f3c960dfaa143d8c23873264614b9025eff6a385b406bf8bbd3f576.txt",
+          "bytes": 321580,
+          "name": "we2023a.txt",
+          "sha256": "c5bcdabe0f3c960dfaa143d8c23873264614b9025eff6a385b406bf8bbd3f576",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2023a.txt"
+        },
+        {
+          "archiveKey": "sources/52ab04745122f7383e4ce274af3b4166a42f8c2556788f839306071b8117d864.txt",
+          "bytes": 322399,
+          "name": "we2024a.txt",
+          "sha256": "52ab04745122f7383e4ce274af3b4166a42f8c2556788f839306071b8117d864",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2024a.txt"
+        },
+        {
+          "archiveKey": "sources/c8208d2708ad75003c7c890e201dd522816e503a5fc1150f85b272b725f9d8c5.txt",
+          "bytes": 322164,
+          "name": "we2025a.txt",
+          "sha256": "c8208d2708ad75003c7c890e201dd522816e503a5fc1150f85b272b725f9d8c5",
+          "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2025a.txt"
+        }
+      ],
+      "homepage": "https://www.census.gov/construction/bps/",
+      "id": "census-bps-place-annual",
+      "label": "Census Building Permits Survey, West Region place files, annual",
+      "license": "public-domain",
+      "retrievedAt": "2026-12-12T20:48:36.342Z",
+      "rowCount": 39257,
+      "upstreamVersion": "Fri, 30 Sep 2016 20:14:26 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/d4bfee7cad813ef0284158f9405fc3c31346dab4444192eea96d62dc3fb26f40.json",
+          "bytes": 18369342,
+          "name": "datasf-inspections.page-000.json",
+          "sha256": "d4bfee7cad813ef0284158f9405fc3c31346dab4444192eea96d62dc3fb26f40",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=0"
+        },
+        {
+          "archiveKey": "sources/6f0e8c915015a76a38a905e35bba884773d1df29c8efbfb41a20fc9445403433.json",
+          "bytes": 18366943,
+          "name": "datasf-inspections.page-001.json",
+          "sha256": "6f0e8c915015a76a38a905e35bba884773d1df29c8efbfb41a20fc9445403433",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=50000"
+        },
+        {
+          "archiveKey": "sources/73be86d0ced7681a0af04aa6ad3a27738a27f251134e621d0bdad847515a1793.json",
+          "bytes": 18368463,
+          "name": "datasf-inspections.page-002.json",
+          "sha256": "73be86d0ced7681a0af04aa6ad3a27738a27f251134e621d0bdad847515a1793",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=100000"
+        },
+        {
+          "archiveKey": "sources/6c82e1a8cda1956040008594557e96db21744e37987b15d77b15b019b9c122f5.json",
+          "bytes": 18369417,
+          "name": "datasf-inspections.page-003.json",
+          "sha256": "6c82e1a8cda1956040008594557e96db21744e37987b15d77b15b019b9c122f5",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=150000"
+        },
+        {
+          "archiveKey": "sources/3a3e822fb22a28a7eef9f37c9fe064e9e50e697638a48ab8786cbedc27239a5a.json",
+          "bytes": 18369805,
+          "name": "datasf-inspections.page-004.json",
+          "sha256": "3a3e822fb22a28a7eef9f37c9fe064e9e50e697638a48ab8786cbedc27239a5a",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=200000"
+        },
+        {
+          "archiveKey": "sources/585d545743f2ffab2cc9ebe928f5c1bd8b13b25fc51ecddd06565f04a71bc405.json",
+          "bytes": 18368779,
+          "name": "datasf-inspections.page-005.json",
+          "sha256": "585d545743f2ffab2cc9ebe928f5c1bd8b13b25fc51ecddd06565f04a71bc405",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=250000"
+        },
+        {
+          "archiveKey": "sources/46c9be6aa9ce14767e8c9b70ba50419f563f6a69b7aaee4c0608e9e68d3df867.json",
+          "bytes": 18372746,
+          "name": "datasf-inspections.page-006.json",
+          "sha256": "46c9be6aa9ce14767e8c9b70ba50419f563f6a69b7aaee4c0608e9e68d3df867",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=300000"
+        },
+        {
+          "archiveKey": "sources/f6cb124ca84e4c10833883ab60ca453c38da56b01904da149e8713b51cecc574.json",
+          "bytes": 18369018,
+          "name": "datasf-inspections.page-007.json",
+          "sha256": "f6cb124ca84e4c10833883ab60ca453c38da56b01904da149e8713b51cecc574",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=350000"
+        },
+        {
+          "archiveKey": "sources/6a71db723293f389f24db1de557bcca9faa06e19e3cee450e8f23598ef046bff.json",
+          "bytes": 18369060,
+          "name": "datasf-inspections.page-008.json",
+          "sha256": "6a71db723293f389f24db1de557bcca9faa06e19e3cee450e8f23598ef046bff",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=400000"
+        },
+        {
+          "archiveKey": "sources/82b6ec41d7184f89c67befb67e344ce35bfdfffea412586fc58f8329a2b7c6bb.json",
+          "bytes": 18366973,
+          "name": "datasf-inspections.page-009.json",
+          "sha256": "82b6ec41d7184f89c67befb67e344ce35bfdfffea412586fc58f8329a2b7c6bb",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=450000"
+        },
+        {
+          "archiveKey": "sources/c9df71ea3a896fecd0ec9b27803d4107ba96c1c3ef275fb14b788700b5291b90.json",
+          "bytes": 18368264,
+          "name": "datasf-inspections.page-010.json",
+          "sha256": "c9df71ea3a896fecd0ec9b27803d4107ba96c1c3ef275fb14b788700b5291b90",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=500000"
+        },
+        {
+          "archiveKey": "sources/9460f47009ee64c610999e4a9c304f432c64ecbf1508c9231f98f3b2c51373cb.json",
+          "bytes": 18370130,
+          "name": "datasf-inspections.page-011.json",
+          "sha256": "9460f47009ee64c610999e4a9c304f432c64ecbf1508c9231f98f3b2c51373cb",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=550000"
+        },
+        {
+          "archiveKey": "sources/fd98b4f2b16676e8a494e387f43eaebe30e4a5e7ae312a8efcbd3bbc36133800.json",
+          "bytes": 12407719,
+          "name": "datasf-inspections.page-012.json",
+          "sha256": "fd98b4f2b16676e8a494e387f43eaebe30e4a5e7ae312a8efcbd3bbc36133800",
+          "url": "https://data.sf.gov/resource/vckc-dh2h.json?%24select=%3Aid%2Creference_number%2Creference_number_type%2Cblock%2Clot%2Cscheduled_date%2Crescheduled_date%2Cappointment_date%2Crequest_date%2Ccode%2Cinspection_description%2Cresult%2Cdata_as_of&%24where=reference_number_type%3D%27permit%27&%24order=%3Aid&%24limit=50000&%24offset=600000"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/vckc-dh2h",
+      "id": "datasf-inspections",
+      "label": "DataSF Building Inspections (permit inspections)",
+      "license": "PDDL-1.0",
+      "retrievedAt": "2026-12-12T20:33:58.614Z",
+      "rowCount": 633777,
+      "upstreamVersion": "Sat, 12 Dec 2026 13:48:17 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/05ec1511f08aea4b89bace53dd9067d5498e439eacbfbed8a8222bd00de7cd5d.csv",
+          "bytes": 91709238,
+          "name": "tablea.csv",
+          "sha256": "05ec1511f08aea4b89bace53dd9067d5498e439eacbfbed8a8222bd00de7cd5d",
+          "url": "https://publish.data.ca.gov/dataset/81b0841f-2802-403e-b48e-2ef4b751f77c/resource/c78b769d-cc02-4050-91ef-79ded665b5a8/download/tablea.csv"
+        }
+      ],
+      "homepage": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
+      "id": "hcd-apr-table-a",
+      "label": "State housing department annual progress report, Table A (applications)",
+      "license": "CC0-1.0",
+      "retrievedAt": "2026-12-12T20:38:14.351Z",
+      "rowCount": 358715,
+      "upstreamVersion": "Fri, 11 Dec 2026 16:54:44 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/9de50678d040b13af99a4bcd6ab02943a8b33ebc0b2173a1140adfc27e742c84.csv",
+          "bytes": 296102860,
+          "name": "tablea2.csv",
+          "sha256": "9de50678d040b13af99a4bcd6ab02943a8b33ebc0b2173a1140adfc27e742c84",
+          "url": "https://publish.data.ca.gov/dataset/81b0841f-2802-403e-b48e-2ef4b751f77c/resource/fe505d9b-8c36-42ba-ba30-08bc4f34e022/download/tablea2.csv"
+        }
+      ],
+      "homepage": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
+      "id": "hcd-apr-table-a2",
+      "label": "State housing department annual progress report, Table A2 (projects, permits and completions)",
+      "license": "CC0-1.0",
+      "retrievedAt": "2026-12-12T20:38:11.522Z",
+      "rowCount": 928878,
+      "upstreamVersion": "Fri, 11 Dec 2026 16:54:28 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/ecffb7d79b5fba2ced88a8c05b88d9f789af48e740d5a8c842b9d1fc1d4ee605.pdf",
+          "bytes": 8608754,
+          "name": "2025_Housing_Inventory.pdf",
+          "sha256": "ecffb7d79b5fba2ced88a8c05b88d9f789af48e740d5a8c842b9d1fc1d4ee605",
+          "url": "https://sfplanning.org/sites/default/files/resources/2026-04/2025_Housing_Inventory.pdf"
+        }
+      ],
+      "homepage": "https://sfplanning.org/project/housing-inventory",
+      "id": "sfplanning-housing-inventory-2025",
+      "label": "San Francisco Housing Inventory 2025 (PDF), held for its Table 2",
+      "license": "Public record (San Francisco Planning Department)",
+      "retrievedAt": "2026-12-12T20:54:12.616Z",
+      "rowCount": 0,
+      "upstreamVersion": "Thu, 02 Apr 2026 01:00:50 GMT"
+    }
+  ]
+}

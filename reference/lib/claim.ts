@@ -1,0 +1,212 @@
+import { z } from 'zod';
+import type { DayRead } from './days';
+
+export type SubjectType = 'permit' | 'case' | 'building' | 'lot' | 'city';
+export interface Subject {
+  type: SubjectType;
+  id: string;
+}
+
+export const EVENT_KINDS = [
+  'filed',
+  'created',
+  'decided',
+  'entitled',
+  'issued',
+  'first-construction-document',
+  'inspection',
+  'certificate',
+  'completed',
+  'closed',
+  'activity',
+  'milestone',
+  'status',
+  'authority',
+  'year-built',
+  'yearly-total',
+  'link'
+] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+
+export const MEASURES = [
+  'permit-desk',
+  'planning-cases',
+  'inspection-schedule',
+  'assessor',
+  'frozen-report',
+  'own-document',
+  'reviewer'
+] as const;
+export type Measure = (typeof MEASURES)[number];
+
+export type When = { day: string } | { year: number };
+export interface Implausible {
+  rule: string;
+  reason: string;
+}
+/** `file`: sha256 of the locked file (or of the committed hand file); `row`: 0-based index. */
+export interface RowRef {
+  source: string;
+  file: string;
+  row: number;
+  key: string | null;
+}
+
+interface ItemBase {
+  id: string;
+  about: Subject;
+  event: EventKind;
+  when: When | null;
+  rawWhen: string | null;
+  implausible: Implausible | null;
+  figures: Record<string, number>;
+  values: Record<string, string>;
+  link: Subject | null;
+}
+export interface SourceClaim extends ItemBase {
+  origin: 'source';
+  row: RowRef;
+  field: string | null;
+  measure: Measure;
+}
+export interface DerivedItem extends ItemBase {
+  origin: 'derived';
+  rule: { id: string; version: number };
+  from: string[];
+}
+export type Evidence = SourceClaim | DerivedItem;
+
+const subjectSchema = z.strictObject({
+  type: z.enum(['permit', 'case', 'building', 'lot', 'city']),
+  id: z.string().min(1)
+});
+
+const base = {
+  id: z.string().min(1),
+  about: subjectSchema,
+  event: z.enum(EVENT_KINDS),
+  when: z
+    .union([
+      z.strictObject({ day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+      z.strictObject({ year: z.number().int() })
+    ])
+    .nullable(),
+  rawWhen: z.string().nullable(),
+  implausible: z.strictObject({ rule: z.string(), reason: z.string() }).nullable(),
+  figures: z.record(z.string(), z.number()),
+  values: z.record(z.string(), z.string()),
+  link: subjectSchema.nullable()
+};
+
+const sourceSchema = z.strictObject({
+  ...base,
+  origin: z.literal('source'),
+  row: z.strictObject({
+    source: z.string().min(1),
+    file: z.string().min(1),
+    row: z.number().int().nonnegative(),
+    key: z.string().nullable()
+  }),
+  field: z.string().nullable(),
+  measure: z.enum(MEASURES)
+});
+
+const derivedSchema = z.strictObject({
+  ...base,
+  origin: z.literal('derived'),
+  rule: z.strictObject({ id: z.string().min(1), version: z.number().int() }),
+  from: z.array(z.string().min(1)).min(1)
+});
+
+export const evidenceSchema: z.ZodType<Evidence> = z
+  .discriminatedUnion('origin', [sourceSchema, derivedSchema])
+  .refine((e) => e.event !== 'link' || e.link !== null, {
+    message: 'a link event needs a link'
+  });
+
+export function claimId(row: RowRef, tag: string): string {
+  return `${row.source}#${row.file.slice(0, 8)}:${row.row}:${tag}`;
+}
+
+const text = (v: unknown): string => (v == null ? '' : String(v).trim());
+
+/**
+ * A permit (12 digits, or the desk's older forms: 7 digits with or without one capital letter,
+ * or 11 digits, each the whole id) or a Planning case; anything else is null.
+ */
+export function subjectOfId(raw: string): Subject | null {
+  const t = text(raw);
+  const permit = /^(\d{12})(?!\d)/.exec(t);
+  if (permit) return { type: 'permit', id: permit[1] };
+  if (/^(\d{7}[A-Z]?|\d{11})$/.test(t)) return { type: 'permit', id: t };
+  if (/^\d{4}[-.]\d+[A-Z]*$/.test(t)) return { type: 'case', id: t };
+  return null;
+}
+
+export function lotOf(block: unknown, lot: unknown): Subject | null {
+  const b = text(block);
+  const l = text(lot);
+  return b && l ? { type: 'lot', id: b + l } : null;
+}
+
+export function lotOfText(blklot: unknown): Subject | null {
+  const t = text(blklot);
+  return t ? { type: 'lot', id: t } : null;
+}
+
+export function figuresOf(
+  row: Record<string, unknown>,
+  map: Record<string, string>
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [name, column] of Object.entries(map)) {
+    const t = text(row[column]);
+    if (t === '') continue;
+    const n = Number(t);
+    if (!Number.isNaN(n)) out[name] = n;
+  }
+  return out;
+}
+
+export function valuesOf(
+  row: Record<string, unknown>,
+  map: Record<string, string>
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [name, column] of Object.entries(map)) {
+    const t = text(row[column]);
+    if (t !== '') out[name] = t;
+  }
+  return out;
+}
+
+export interface ClaimInput {
+  row: RowRef;
+  tag: string;
+  about: Subject;
+  event: EventKind;
+  day: DayRead | null;
+  field: string | null;
+  measure: Measure;
+  figures?: Record<string, number>;
+  values?: Record<string, string>;
+  link?: Subject | null;
+}
+
+export function sourceClaim(c: ClaimInput): SourceClaim {
+  return {
+    id: claimId(c.row, c.tag),
+    origin: 'source',
+    about: c.about,
+    event: c.event,
+    when: c.day?.when ?? null,
+    rawWhen: c.day?.rawWhen ?? null,
+    implausible: c.day?.implausible ?? null,
+    figures: c.figures ?? {},
+    values: c.values ?? {},
+    link: c.link ?? null,
+    row: c.row,
+    field: c.field,
+    measure: c.measure
+  };
+}

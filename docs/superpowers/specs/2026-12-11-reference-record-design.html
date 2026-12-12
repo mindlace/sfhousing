@@ -1,0 +1,336 @@
+<article>
+  <header>
+    <h1>The reference record</h1>
+    <p>One record of what happened to housing in San Francisco, built as a product of its own from every source we can get: the evidence, a synthesized history derived from it, a <code>/history</code> page that replays that history on the map, and the observables the history supports. A simulation is then built against what the page and the observables need.</p>
+  </header>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>The simulation's stage tables are fitted on 4,685 project histories that the dataset build derives from City permit and planning records. Nothing yet compares a simulated run with a dated record, and the checks of 11 December 2026 say the histories are not ready to be that record.</p>
+    <ul>
+      <li><strong>They misdate completions.</strong> Against the City's Housing Production rows for new construction, 2015 to 2025 (35,439 homes), the yearly gaps sum to 5,890 homes.</li>
+      <li><strong>The build's date repair moves real events.</strong> It touched 1,045 of the 4,685 histories (39,144 homes). For 79 of them (6,009 homes) it put permit days on a late entitlement day, a median of 537 days late (<code>pipeline/project-records/stages.ts:184</code>). Among market-rate projects entering 2005 to 2019, 931 of 4,642 stage advances have zero length.</li>
+      <li><strong>Some housing never passes the City's permit desk</strong>: seven buildings, 2,116 homes, built under the State's, the Port's or a federal body's authority.</li>
+      <li><strong>Nothing the build holds dates the start of work</strong>, and one past day gives too small a sample to score on (about 500 events in six years).</li>
+    </ul>
+    <p>Several of these are not errors of record-keeping. They are the shape of today's engine pressed onto the record: a project that completes once, stages entered in one order. The owner's rulings set the direction.</p>
+    <ul>
+      <li><strong>Evidence first.</strong> A sound baseline before any fit or score against a thin one, with other places' records brought in where San Francisco's stay thin.</li>
+      <li><strong>One record, not two.</strong> The build today mixes the record of history, the lots it happened on, and the data the simulation needs to run. A second record beside it, limited to "other" sources, would keep that mixture.</li>
+      <li><strong>No reference testing a reference.</strong> An agency's total and our rows mostly come out of the same City systems; agreement between them is bookkeeping.</li>
+      <li><strong>The record leads and the engine follows.</strong> The path from evidence to synthesized history is not bent or limited by the engine that exists today. We aggregate what observables the data supports, then build the engine, anew if need be, to produce similar ones.</li>
+    </ul>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals, non-goals and anti-goals</h2>
+    <p><strong>Goals.</strong></p>
+    <ul>
+      <li><strong>Evidence</strong>: every dated claim any source makes, in one form, with nothing chosen and nothing repaired.</li>
+      <li><strong>The synthesized history</strong>: one resolved account of each project, its buildings and its lots, with every event on its true day, made from the evidence by stated rules. Its vocabulary is what the evidence supports. Every value says how well it is supported.</li>
+      <li><strong>A check that the derivation is sound</strong>: every resolved value traces to the claims behind it, and any one project can be printed with its evidence for a reader to spot-check.</li>
+      <li><strong>A <code>/history</code> page</strong> that replays the history on the map with a timeline and Play. It is the test that the history holds enough for a view like the simulation's, and what it needs from the history is the contract a simulation is later built against.</li>
+      <li><strong>A catalogue of observables</strong>: every yearly count, stock, duration and survival share the history can support, each defined in terms of the world, with its coverage and the record's own uncertainty.</li>
+      <li><strong>A way for any engine to be read the same way</strong>: an engine supplies an adapter from its run to the history's form, and the observables then read both.</li>
+      <li>A product of its own that owns its logic: addressed by its own inputs, readable from any worktree, and dependent on nothing downstream of it. The flow is one way: data, then the synthesized history, then whatever a simulation makes of it.</li>
+    </ul>
+    <p><strong>Non-goals.</strong></p>
+    <ul>
+      <li>Any change to the engine, the fits or the dataset build. The dataset version does not change.</li>
+      <li>Scoring today's engine. Its adapter is written only as far as one test needs.</li>
+      <li>The archived pipeline snapshots and other cities' records, beyond having the State's file on disk.</li>
+      <li>Any change to the game or the simulation page. The past and the forecast on one timeline is not attempted.</li>
+      <li>Deciding whether the dataset build takes the history whole, or what a simulation adds to it.</li>
+    </ul>
+    <p><strong>Anti-goals.</strong></p>
+    <ul>
+      <li>Any shaping of the evidence or the history by today's engine: its types, its one order of stages, its project that completes once, its meaning of "construction".</li>
+      <li>The record reading anything the dataset build or an engine produced. The build may import the record's products; never the other way.</li>
+      <li>A step that discards how it got from its inputs to its output, or a heuristic that cannot be overruled by a documented fact from outside the data.</li>
+      <li>A day moved, or an event dropped, to make the record tidy.</li>
+      <li>A check that sets one compilation from the City's permit system against another and calls the result a test.</li>
+      <li>A blended series where sources differ by definition.</li>
+      <li>A gate with a list of accepted misses, or a hand-entered fact with no document behind it.</li>
+    </ul>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <aside data-kind="decision"><strong>Decision</strong> C, the owner's. The first draft of this spec was A and the second was B; the owner turned both down. The end state, confirmed on 11 December: evidence; a synthesized history derived from it and spot-checked against it; observables aggregated from it; and an engine reworked or rebuilt, step by step, until it produces similar observables. Leaving the dataset build alone in this slice is accepted; its record-making parts are backed out later. When the dust settles the flow is one way: data, then the synthesized history, then what a simulation makes of it. The build may import products derived from the history; the history takes its shape from the data and owns its logic. Grouping permits into projects is part of that logic: a heuristic, and so synthesized history, kept traceable from source rows to link. A simulation's run is a different thing from the history: it extrapolates from recorded history, as the chosen policies bend it.</aside>
+    <ul>
+      <li><strong>A. A second record beside the histories, from sources the build does not use, checked against the agencies' totals.</strong> It left the build's mixture alone, called an arbitrary limit on sources "independence", and made its main check self-referential.</li>
+      <li><strong>B. The history expressed in the engine's types</strong> (a recorded project holding the engine's <code>Schedule</code>, with real days moved into the engine's stage order and marked). Comparison would have been free, but the record would have been cut to fit the engine it is meant to judge.</li>
+      <li><strong>C. The history in its own vocabulary; the engine adapts to it.</strong> Observables are defined on the history. An engine is compared by mapping its run into the history's form. What an engine cannot express shows as an observable it does not produce.</li>
+      <li><strong>D. Replay inside the engine</strong>, driving the world with recorded events. It puts recorded history inside the files that state the model and inherits every limit of B.</li>
+      <li><strong>E. Fix the histories in place.</strong> Every try costs a build of 8 to 10 minutes and three checks, and the repairs stay baked into the only copy.</li>
+    </ul>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+    <figure id="fig-products">
+      <svg class="diagram" viewBox="0 0 760 250" role="img" aria-labelledby="fig-products-t">
+        <title id="fig-products-t">Data becomes evidence, then a synthesized history; the build and the engine take from the history; observables read the history and an engine's run</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node external" id="n-src"><rect x="10" y="30" width="100" height="48"/><text x="60" y="54">data</text></g>
+        <g class="node" id="n-ev"><rect x="150" y="30" width="110" height="48"/><text x="205" y="54">evidence</text></g>
+        <g class="node" id="n-hist"><rect x="300" y="30" width="150" height="48"/><text x="375" y="54">synthesized history</text></g>
+        <g class="node external" id="n-build"><rect x="150" y="170" width="110" height="48"/><text x="205" y="194">dataset build</text></g>
+        <g class="node external" id="n-eng"><rect x="300" y="170" width="130" height="48"/><text x="365" y="194">an engine's run</text></g>
+        <g class="node" id="n-same"><rect x="470" y="170" width="120" height="48"/><text x="530" y="194">the same form</text></g>
+        <g class="node result" id="n-page"><rect x="620" y="20" width="130" height="48"/><text x="685" y="44">/history page</text></g>
+        <g class="node result" id="n-obs"><rect x="620" y="100" width="130" height="48"/><text x="685" y="124">observables</text></g>
+        <g class="edge" data-from="n-hist" data-to="n-page"><path d="M450 44H618"/><text x="534" y="36">replayed</text></g>
+        <g class="edge" data-from="n-src" data-to="n-ev"><path d="M110 54H148"/></g>
+        <g class="edge" data-from="n-ev" data-to="n-hist"><path d="M260 54H298"/><text x="279" y="46">rules</text></g>
+        <g class="edge" data-from="n-hist" data-to="n-build"><path d="M330 78L240 168"/><text x="232" y="122">products, later</text></g>
+        <g class="edge" data-from="n-build" data-to="n-eng"><path d="M260 194H298"/></g>
+        <g class="edge" data-from="n-eng" data-to="n-same"><path d="M430 194H468"/><text x="449" y="186">adapter</text></g>
+        <g class="edge" data-from="n-hist" data-to="n-obs"><path d="M450 66L618 114"/><text x="518" y="110">recorded</text></g>
+        <g class="edge" data-from="n-same" data-to="n-obs"><path d="M590 186L636 150"/><text x="650" y="176">simulated</text></g>
+      </svg>
+      <figcaption>Dependence runs one way. The top row is this slice and reads nothing from the bottom row. The build and whichever engine is being judged take from the history.</figcaption>
+    </figure>
+
+    <section id="sec-evidence">
+      <h3>Evidence</h3>
+      <p>One claim has one form: what it is about (a permit, a Planning case, a named building, a lot, or the whole city), what happened (filed, approved, issued, first construction document, an inspection on site, a certificate, a completion, a withdrawal or expiry, a status on a day, a year built, or a yearly total under a named definition), the day or the year, the homes and other figures where the source gives them, and the source and row it came from. Links between things (this permit belongs to that case, on these lots) are claims too. Nothing is chosen between and nothing is moved. An agency's yearly total is a claim like any other, at a coarser grain.</p>
+      <table id="tbl-sources">
+        <caption>Sources of evidence. Counts and addresses were checked on 11 December 2026.</caption>
+        <thead>
+          <tr><th scope="col">Source</th><th scope="col">Claims it makes</th><th scope="col">Way of measuring</th><th scope="col">Held today</th><th scope="col">Caution</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Building permits, Planning's cases and records, and the development pipeline (six of the eight City project sources the build reads; the next row holds the other two)</th><td>Filing, approval, issue, first construction document, completion and status days; homes and stories; which permits and lots belong to a case</td><td>The permit desk; Planning's case system</td><td>yes</td><td>A status is today's, and can be stale: 19 permits a project holds (1,215 homes) show a completion elsewhere and none here</td></tr>
+          <tr><th scope="row">Housing Production, DataSF <code>xdht-4php</code>, and unit completions, <code>j67f-aayr</code></th><td>Each building's first completion day and net homes; each permit's certificates; alterations and demolitions</td><td>The permit desk, compiled by Planning</td><td>yes</td><td>Some certificates come years after occupation: 18 rows, 1,168 homes</td></tr>
+          <tr><th scope="row">Building inspections, DataSF <code>vckc-dh2h</code></th><td>Every inspection by permit, kind and day: the only public sign that work began</td><td>The inspection schedule</td><td>no</td><td>From October 2014. No rows says nothing</td></tr>
+          <tr><th scope="row">The assessor's roll</th><td>Year built</td><td>The assessor</td><td>yes, in the lot panel</td><td>Year only</td></tr>
+          <tr><th scope="row">State housing file, Tables A and A2</th><td>Per project and year: homes entitled, permitted and completed, by income level, with days; applications, their route and their status</td><td>The permit desk and Planning, compiled a second time</td><td>no</td><td>2018 to 2025. No id across years. Three projects carry a placeholder day. It does list what the City never permitted</td></tr>
+          <tr><th scope="row">Census Building Permits Survey</th><td>Homes authorised by year and building size</td><td>The permit desk, reported at the time and never revised</td><td>no</td><td>2007 to 2025 in this slice. A narrower definition than the City's</td></tr>
+          <tr><th scope="row">Housing Inventory 2025, Table 2</th><td>Net homes authorised, completed, demolished and altered by year, 2006 to 2025</td><td>Planning's printed tally</td><td>three figures</td><td>A PDF, keyed by hand with the page cited</td></tr>
+          <tr><th scope="row">Owners' and agencies' documents</th><td>Who permitted a building the City did not</td><td>The body's own statement</td><td>no</td><td>Keyed by hand, the line quoted. Three of seven buildings confirmed so far (Academe at 198 and both Mission Rock buildings)</td></tr>
+          <tr><th scope="row">Rulings from outside the data (starting from the build's reviewed files of phased and re-filed projects)</th><td>Which permits make one project, where the records are ambiguous</td><td>A reviewer's reading of a named document</td><td>partly</td><td>An entry enters only if it cites what it rests on</td></tr>
+        </tbody>
+      </table>
+      <p>The evidence layer reads raw rows itself (<code>readRows</code>, <code>pipeline/lib/raw-rows.ts:9</code>) and keeps each row's id. It does not use the build's parsers, because they already choose: they drop days outside 1970 to today, keep one row per permit, merge two filing dates and drop permits no Planning record names (<code>pipeline/project-records/parse.ts:47</code>, <code>:270</code>, <code>:279</code>, <code>:351</code>). A day that cannot be right stays as a claim, marked implausible, and is never used. The build's file of construction verdicts (<code>pipeline/enrichment/construction-verified.json</code>) is not evidence: its 55 entries carry no day and no document, and it is left out.</p>
+    </section>
+
+    <section id="sec-history">
+      <h3>The synthesized history</h3>
+      <p>Its vocabulary comes from the evidence, and from nothing else.</p>
+      <ul>
+        <li><strong>Things.</strong> A <em>project</em>: what an applicant put forward as one undertaking, made of Planning cases and building permits on one or more lots. Its <em>buildings</em>: one per permit for a new building, or a named building where the City issued no permit. Its <em>lots</em>. Alterations that add homes and demolitions are things of their own kind.</li>
+        <li><strong>Events, each on its true day.</strong> On a project's Planning side: application filed, entitlement approved, withdrawn or disapproved. On each building's permit side: permit filed, permit issued, first construction document (the City's "authorised"), work began (the first inspection on site), first certificate with its homes, final certificate, expired, cancelled or withdrawn. The two sides run beside each other. Their order is whatever the days say: a permit filed 500 days before the entitlement is recorded as that.</li>
+        <li><strong>Figures.</strong> Homes at each event where a source gives them, so a change of size has a day; existing homes; homes by income level; stories; building size class; the route to approval as the sources state it; who permitted it. Figures are resolved from the sources' own numbers by the same kind of rule table as days, and carry support in the same way. The build's figures are not inherited: they hold repairs of their own (capacity caps, site parts, split filings).</li>
+        <li><strong>State on any day</strong> is derived: which events had happened by then.</li>
+      </ul>
+      <p>Each event is resolved from the evidence by a committed table of rules: which claims speak to which event, and in what order of preference. Different real events are kept apart: a first certificate, a final certificate and a permit's completed day are three events, not three claims about one. Each resolved value carries its support and its sources (<a href="#sec-support">Support and uncertainty</a>).</p>
+      <p>Where no claim dates an event, it is absent; it is not filled in. A building the State permitted has a completion and no permit events. The same holds for endings. A project has ended only when a source says so: a withdrawal, a disapproval, a cancellation, an expiry recorded by the permit desk. The build's rules that infer an ending (expiry by statute, lapse, a stale record) are not carried over. A project with no recorded ending is open and was last heard of on a day; how long it has been silent is something an observable reports.</p>
+      <p>Where claims contradict each other about what happened, not when (a permit marked expired that has certificates, as at 160 Folsom Street), the rule table says which kind of claim wins, and the case is counted as contradicted.</p>
+      <p>Hotels filed as homes are left out by a rule and counted (11 by a text match, 1,622 "homes").</p>
+      <p><strong>Grouping.</strong> Which permits and cases make one project is not in the data. It is decided by heuristics, so it is synthesized history and belongs here, as a step of its own between the evidence and the resolving of events. The build's linking logic is the starting point: it is copied into the record, not called from the build, and from then on the record's copy is the one that evolves. The step is kept traceable:</p>
+      <ul>
+        <li>Its output is a list of links, each naming the rule that made it and everything it rests on, and each link it considered and turned down, with the reason.</li>
+        <li>A committed file of rulings overrules the heuristics, one entry per case, each citing the document it rests on: an answer from outside the data to an ambiguity in it. A ruling that keeps being needed is a sign the rule should change.</li>
+        <li>The report counts links by rule, and the worked cases include projects whose grouping is hard.</li>
+      </ul>
+      <p><strong>Nothing is discarded on the way.</strong> Every step's output is derived evidence: a link, a resolved day, a resolved figure. It is kept beside the claims, in the same form, naming the rule and the rule's version that made it and the items it was made from. Any step may read all of the evidence and all of the derived evidence before it; grouping can look at days and figures, and resolving an event can look at how the project was grouped. The history is the one account that comes out, and every value in it can be walked back to source rows. When a grouping rule is being debugged, the path from the rows to the link is there to read.</p>
+    </section>
+
+    <section id="sec-sound">
+      <h3>Is the derivation sound</h3>
+      <p>Three checks, because no one of them is enough.</p>
+      <ul>
+        <li><strong>The trace</strong>, over every project: each resolved day and figure equals a claim's; every claim about a project was either used or is listed as unused with the reason; homes by building sum to the project's homes or the difference is listed. A count other than zero under "unexplained" is a fault. This proves the bookkeeping. It cannot catch a wrong rule.</li>
+        <li><strong>Worked cases</strong>: a committed set of projects read by hand from the sources, with the events a careful reader would write down, held as a test. It starts with the ones the audit examined: 65 Ocean Avenue, 160 Folsom Street, 201 Folsom Street, 399 Fremont Street, Mission Rock's two buildings, Academe at 198, and a project of several buildings finished years apart. A wrong rule shows here.</li>
+        <li><strong>By eye</strong>: the command prints one project by id, or a random handful under a seed: each event, the day chosen, its support, and every claim behind it with its source row.</li>
+      </ul>
+    </section>
+
+    <section id="sec-page">
+      <h3>The /history page</h3>
+      <p>A page that replays the synthesized history and nothing else: no engine, no worker, no policies, no game. Its purpose is to show that the history holds enough to drive a view like the simulation's, and to put the history in front of a person's eyes.</p>
+      <figure id="fig-page">
+        <svg class="diagram" viewBox="0 0 760 330" role="img" aria-labelledby="fig-page-t">
+          <title id="fig-page-t">The history page: a headline, the map, a panel for one project, and a ruler of past years with Play</title>
+          <g class="node" id="p-head"><rect x="10" y="10" width="740" height="44"/><text x="380" y="36">SF Housing · June 2017 · 2,340 homes delivered this year · 21,800 under way</text></g>
+          <g class="node" id="p-map"><rect x="10" y="64" width="500" height="196"/><text x="260" y="150">the map in 3D: proposed buildings as ghosts,</text><text x="260" y="172">delivered ones solid, from the day each is recorded</text></g>
+          <g class="node" id="p-panel"><rect x="520" y="64" width="230" height="196"/><text x="635" y="92">one project, when pressed</text><text x="635" y="122">filed 2013-04-02 · corroborated</text><text x="635" y="144">entitled 2014-11-20 · single</text><text x="635" y="166">permit issued 2015-06-09 · single</text><text x="635" y="188">work began 2015-09-14 · single</text><text x="635" y="210">delivered 2017-05-11 · conflicting</text><text x="635" y="240">sources named for each</text></g>
+          <g class="node" id="p-ruler"><rect x="10" y="270" width="740" height="50"/><text x="380" y="300">▶ Play · 2005 ──────── 2010 ──────── 2015 ──●── 2020 ──────── 2025</text></g>
+        </svg>
+        <figcaption>A sketch of the layout, not of the look. The map and the ruler are the simulation's own parts.</figcaption>
+      </figure>
+      <p>The check of 11 December found the map takes any feed and any day, past days included, and that two producers other than the engine drive it already (<code>src/lib/map/types.ts:89-155</code>). The screen above the map is tied to the engine and the game, apart from the ruler, so the page has a thin shell of its own. A reduced page with a year slider and counts is not needed.</p>
+      <table id="tbl-view">
+        <caption>What the view needs, and where the history has it</caption>
+        <thead>
+          <tr><th scope="col">The view needs</th><th scope="col">From the history</th><th scope="col">Not shown at first</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Where</th><td>Each building's lots, as the City's block-and-lot ids, which are the map's own</td><td>A lot that no longer exists under that id</td></tr>
+          <tr><th scope="row">How big</th><td>Homes and stories. The massing is the map's generator at the recorded stories; from the day a building is delivered, the surveyed building the map already holds takes its place</td><td>A building's true shape as it rises; a building since demolished</td></tr>
+          <tr><th scope="row">When</th><td>The day each building was first heard of, permitted, authorised, begun and delivered, and the day it ended otherwise</td><td>The Planning side and the permit side as two tracks: the map has one colour per building</td></tr>
+          <tr><th scope="row">How sure</th><td>Each event's support and the names of its sources, in the project's panel</td><td>The full trace to source rows, which stays with the record's command</td></tr>
+          <tr><th scope="row">Citywide</th><td>For the headline: homes delivered in the year to the playhead, and homes under way on that day</td><td>The catalogue's other observables, until they exist</td></tr>
+          <tr><th scope="row">Time</th><td>A ruler from the first year the evidence covers well to the record's date</td><td>The past and the forecast on one ruler; alterations and demolitions as events</td></tr>
+        </tbody>
+      </table>
+      <p>The left column, made exact, is the contract: what any source must supply to be shown this way. The history is the first to supply it. A simulation built later supplies the same and is shown by the same view. Where the map's feed still carries fields that belong to today's engine (pathway, cohort, flags), the page sends constants and the plan lists them, so the contract does not inherit them.</p>
+      <p><strong>How it reaches the browser.</strong> The page's file is a product of the history: a compact form holding what the table lists, a few megabytes. It is published under the record's own key at a prefix of its own beside the datasets, served by a sibling of the data route, and named by a committed pointer. Published keys are never overwritten. The mapping from the history to the map's feed is the view's code, under <code>src/</code>, and the record does not know of it. None of this touches a path in the dataset version. The new sources are credited on the About page.</p>
+      <p>Pressing a building opens its project: every event with its day, its support and its sources. This is the spot check by eye, in the place a person will actually look.</p>
+    </section>
+
+    <section id="sec-observables">
+      <h3>Observables</h3>
+      <p>An observable is a named quantity about the world, computed by a pure function from a history. The catalogue is as wide as the evidence allows. The first session of this work ends with a measured statement, per observable, of the years it covers and how well it is supported; an observable the evidence cannot carry is listed as such and not computed.</p>
+      <table id="tbl-observables">
+        <caption>The catalogue's families</caption>
+        <thead>
+          <tr><th scope="col">Family</th><th scope="col">Members</th><th scope="col">Published claims of the same quantity</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Flows, by year, and by month where days allow</th><td>Homes in applications filed; entitled; in permits filed; in permits issued; authorised, gross and net; whose work began; delivered, by building, gross and net; added by alteration; lost to demolition; net change; withdrawn, disapproved, expired or cancelled, by the last event reached</td><td>Housing Inventory (authorised, completed, net change); the State file (entitled, permitted, completed); the Census (authorised at issue)</td></tr>
+          <tr><th scope="row">Stocks, on a day</th><td>Homes awaiting entitlement; entitled with no permit issued; authorised with work not begun; under construction</td><td>The archived pipeline snapshots, when loaded</td></tr>
+          <tr><th scope="row">Durations</th><td>Between each pair of events the evidence dates: application to entitlement; entitlement to authorised; permit filed to issued; authorised to work began; work began to delivery. As distributions, with projects still under way counted as such</td><td>Published studies; the State file for other cities</td></tr>
+          <tr><th scope="row">Survival</th><td>Of homes reaching an event in year Y, the share authorised, delivered or gone within 1, 2, 5 and 10 years</td><td>None published for San Francisco</td></tr>
+          <tr><th scope="row">Overlap</th><td>How far the permit side runs ahead of or behind the Planning side</td><td>None</td></tr>
+        </tbody>
+      </table>
+      <p>Each is broken down as far as the evidence supports: by building size class, height, route to approval, income level, who permitted it, and place.</p>
+      <p>An agency's series is never the target an engine is held to. It is a claim, printed beside the history's value of the same quantity; the difference is the record's bookkeeping residual and goes into its uncertainty.</p>
+    </section>
+
+    <section id="sec-support">
+      <h3>Support and uncertainty</h3>
+      <p>Sources are grouped by way of measuring, as in the sources table: the permit desk, Planning's case system, the inspection schedule, the assessor, reports frozen at the time, a body's own documents, a reviewer's reading. Two compilations from the permit desk agreeing is one way of measuring, counted once.</p>
+      <p>Every resolved day has one of three kinds of support:</p>
+      <ul>
+        <li><strong>Conflicting</strong>: two claims about the same event disagree by more than 31 days, whichever ways of measuring they come from. Every claimed day is kept.</li>
+        <li><strong>Corroborated</strong>: no conflict, and two ways of measuring agree, on the day within 31 days or on the year where one of them gives only a year.</li>
+        <li><strong>Single</strong>: no conflict, and one way of measuring.</li>
+      </ul>
+      <p>The record's range is stated per observable. For a yearly flow, each year has the value under the rules' picks, the homes that another claim would move out of that year, and the homes another claim would move into it; the value less the first and plus the second are its low and high. For a duration, the distribution is given under the picks, with the share of cases that have a conflicting end. Beside each value the report prints the homes under each kind of support, the count of contradicted cases, and the agencies' claims. An engine's miss that is smaller than the record's own range is not a finding.</p>
+    </section>
+
+    <section id="sec-engine">
+      <h3>How an engine is read</h3>
+      <p>The observables take the history's form and nothing else. An engine is compared by supplying an adapter: a function from one of its runs to that form, with a project's events on their simulated days. The adapter lives with the engine. Whether the dataset build takes the history whole, and what a simulation adds that the history does not hold (states between recorded events, for one), are not decided here. Nothing under <code>reference/</code> imports from the simulation or from the dataset build's stages, and a test holds that.</p>
+      <p>This slice writes the adapter for today's engine only as far as one test needs: the projects of a stepped fixture world, mapped and read by one observable. From its types (<code>src/lib/sim/world/types.ts:84-227</code>), this is what today's engine could and could not supply.</p>
+      <table id="tbl-engine">
+        <caption>Today's engine against the catalogue</caption>
+        <thead>
+          <tr><th scope="col">Observable</th><th scope="col">Today's engine</th><th scope="col">Size in the record</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Homes filed, entitled, issued and authorised, by year</th><td>Yes, from its stage days</td><td></td></tr>
+          <tr><th scope="row">Overlap of the permit and Planning sides</th><td>No. Stages are entered in one order</td><td>79 projects, 6,009 homes with permit days far from where one order puts them</td></tr>
+          <tr><th scope="row">Homes whose work began; authorised to work began</th><td>No. One construction day, which is the authorised day</td><td>not measured</td></tr>
+          <tr><th scope="row">Homes delivered, by building</th><td>No. A project completes once</td><td>65 buildings, 1,588 homes delivered in another year than their project's last</td></tr>
+          <tr><th scope="row">Added by alteration; lost to demolition; net change</th><td>No alterations. A lost home is dated at construction</td><td>4,608 and −874 homes, 2015 to 2025</td></tr>
+          <tr><th scope="row">Buildings the City did not permit</th><td>No. Every project passes the City's stages</td><td>7 buildings, 2,116 homes</td></tr>
+          <tr><th scope="row">Leaving without completing</th><td>Yes, by stage</td><td>A third of the endings in today's histories are inferred by a rule; the record keeps only the ones a source states</td></tr>
+          <tr><th scope="row">Durations and survival</th><td>Yes, between its own stages</td><td></td></tr>
+        </tbody>
+      </table>
+      <p>These rows are work for the engine. They are not reasons to change the record.</p>
+    </section>
+
+    <section id="sec-report">
+      <h3>The report and its baseline</h3>
+      <p>One command prints four things.</p>
+      <ul>
+        <li><strong>Whether the derivation is sound</strong>, as above.</li>
+        <li><strong>The catalogue.</strong> Each observable with its range, the homes under each kind of support, the years it covers, and the agencies' claims beside it.</li>
+        <li><strong>Against today's histories</strong>, which are what the fits now read: events whose day differs by more than 31 days, by event and by the build rule that set the old day; homes completed by year, old and new; projects whose ending differs. The audit's figures are the expectation here (28,299 homes in the same completion year, 4,160 in another, 687 open, 405 exited, of 35,439), and a difference from them is explained.</li>
+        <li><strong>Against a baseline.</strong> The catalogue's headline figures are committed with the record's key. Run against the baseline, the report says what moved. Nothing fails: it exits 0 when it ran and 2 when it could not.</li>
+      </ul>
+    </section>
+
+    <section id="sec-where">
+      <h3>Where it lives and how it is addressed</h3>
+      <ul>
+        <li>A new top-level folder, <code>reference/</code>, with its own lock file of sources. It is outside every path the dataset version hashes, and stays so only while its commands are not registered in <code>pipeline/cli.ts</code> and it adds nothing to <code>pipeline/lib/cache-root.ts</code>. <code>npx tsx scripts/dataset-version.ts</code> prints the same version before and after.</li>
+        <li>Downloads go to the shared raw cache by content hash; sources the build holds are read from there through the build's lock.</li>
+        <li>Evidence and the history are written to the shared cache under a key: a hash of the source hashes, the rule tables and the code. Nothing built is committed. The lock, the rule tables, the hand-keyed files and the baseline are.</li>
+        <li>From <code>pipeline/</code> the record imports only the shared plumbing for fetching and the raw cache (the row reader, the cache root, the lock reader). The copied linking logic lives under <code>reference/</code>; the build keeps its own copy until it imports the record's.</li>
+        <li><strong>The seam that stays for now.</strong> Two things the record needs are made today only inside the dataset build: how a lot's identity carries through splits and mergers, which grouping uses, and the assessor's year built by lot. Both are read from one built dataset's derived folder (<code>--derived &lt;dir&gt;</code>, or this tree's). This is the one place the flow runs backwards, and the report says so on its first line. It ends when lot lineage is made from the raw lot sources ahead of both products. Only a worktree that ran the build has one; one exists in the <code>verifiable-sim-seed-checks</code> worktree. The key includes that dataset's version. The seam goes when the build's record-making is backed out.</li>
+      </ul>
+    </section>
+
+    <section id="sec-tests">
+      <h3>Tests</h3>
+      <ul>
+        <li>Each source's claims from a few committed rows.</li>
+        <li>Resolution on hand-built evidence: one case per kind of support, a conflict with every claimed day kept, a contradiction settled by the table, an event with no claim left absent, a project with no stated ending left open.</li>
+        <li>A project whose permit side runs ahead of its Planning side keeps both sets of days as claimed.</li>
+        <li>The trace: it passes on a sound history and names the project when a day with no claim behind it is planted. The worked cases, each as a test.</li>
+        <li>The trace: any value in a hand-built history walks back to its source rows through the derived items, and a link turned down is kept with its reason.</li>
+        <li>The page: the mapping from a hand-built history to the map's feed; the page on a committed fixture history in the browser tests; Playwright on the route, with the accessibility check the other pages have; the page works with no worker and no dataset calibration loaded.</li>
+        <li>Each observable on a hand-built history; one observable on a stepped fixture world through the adapter.</li>
+        <li>Grouping: each rule on hand-built evidence; a ruling overrules a rule and the link says so; the copied logic groups the current evidence as the build's does, or each difference is listed.</li>
+        <li>Nothing under <code>reference/</code> imports from <code>src/lib/sim/</code>, or from <code>pipeline/</code> beyond the named plumbing.</li>
+        <li>The key; the hand-keyed files (every entry has a document and a quoted line or says "not confirmed"); the dataset version unchanged.</li>
+      </ul>
+    </section>
+
+    <section id="sec-size">
+      <h3>Size</h3>
+      <p>This is five working sessions. Each has a plan of its own, written only when the one before is built, because each depends on what the last one found.</p>
+      <ol>
+        <li><strong>The evidence</strong>: the claim form, the readers for every source, the lock and the key, ending with what the evidence covers.</li>
+        <li><strong>Grouping</strong>: the copied logic made to read evidence and to give links with their trace, and the rulings file.</li>
+        <li><strong>The history</strong>: days, figures and endings resolved, with the trace and the worked cases.</li>
+        <li><strong>The <code>/history</code> page</strong>: the contract and the page's file, the mapping to the map's feed, the route with its headline, ruler and project panel, serving, and the page's tests. The check of 11 December put this at nine to eleven tasks.</li>
+        <li><strong>The catalogue</strong>, the proof of an adapter and the report. If it overruns, survival shares and the breakdown by place are dropped first.</li>
+      </ol>
+    </section>
+  </section>
+
+  <section id="sec-build">
+    <h2>What the build should and should not do</h2>
+    <p>The owner asked which of the build's work could be done at run time and which artifacts deserve to be built at all. The inventory of 11 December answers it. Nothing here is done in this slice, and if the engine is rebuilt the fits in this table change with it.</p>
+    <table id="tbl-build">
+      <caption>The build's parts, from three timed runs of the current version</caption>
+      <thead>
+        <tr><th scope="col">Part</th><th scope="col">Seconds</th><th scope="col">Needs</th><th scope="col">Verdict</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Lots, candidate buildings and the lot panel</th><td>269 to 374</td><td>Lot and zoning sources. Reads no fit and no project record</td><td>Built, only when its own inputs change</td></tr>
+        <tr><th scope="row">Tiles, boxes and map tables</th><td>about 85</td><td>Geometry</td><td>Built, only when its own inputs change</td></tr>
+        <tr><th scope="row">Project records</th><td>8 to 12</td><td>Eight City sources and the lot panel</td><td>Not the dataset build's work: the record's, consumed by the build under its key</td></tr>
+        <tr><th scope="row">Fits from the record alone: stage times, height and time, revision, phase gap, prices</th><td>under 1</td><td>3 MB of records</td><td>On demand, from a script or the build. Not at app load: every browser would refit the same tables</td></tr>
+        <tr><th scope="row">Fits that need the lot panel: market starts, today's market, choice spread, bonus take-up</th><td>about 40 to 55, inferred</td><td>A 33 MB panel and a cost index that may not be shipped</td><td>Built, or run from a script against the cached panel (the start fit already runs that way in 29 s)</td></tr>
+        <tr><th scope="row">The second calibration run</th><td>about 40 to 55, inferred</td><td>The same inputs again, to prove the result is the same</td><td>A test, not part of every build</td></tr>
+        <tr><th scope="row">Outlooks, rounds, bonus law, baseline funding</th><td>none</td><td>Committed files, copied in</td><td>Source, not a build product</td></tr>
+        <tr><th scope="row">Derived files nothing reads</th><td>none</td><td>89 MB of 131.6 MB</td><td>Not written</td></tr>
+      </tbody>
+    </table>
+    <p>Two faults make every change cost a whole build. No stage is keyed by its own inputs, so an edit to a fit rebuilds the lots and tiles, which are 70% of the time. And the dataset version hashes all of <code>pipeline/</code> plus every file an import reaches, type-only imports included, so seven files of the app's header score change the dataset.</p>
+  </section>
+
+  <section id="sec-after">
+    <h2>After this</h2>
+    <ol>
+      <li><strong>Past states.</strong> The Internet Archive holds 41 quarterly pipeline snapshots, 2012 to mid-2022: each project's stage as recorded on the day. They enter as evidence from a new way of measuring, corroborate the stocks, and show projects leaving without a completion.</li>
+      <li><strong>Today's engine, measured.</strong> Its adapter is finished and every observable it can supply is read against the history, with the seeds' range beside the record's. The result is the distance to cover and the list of observables it does not produce. Earlier throwaway runs suggest where it will be weak: the start rule's yearly count was off by 54% on average, no better than the mean of the last three years, though it ranked lots well (the top 5% by predicted odds held 37% to 66% of the next three years' starts). Those runs have not been reproduced. The spec of 8 December is parked.</li>
+      <li><strong>The engine, reworked or rebuilt against the contract and toward the observables.</strong> It supplies what the <code>/history</code> view needs, so the same view shows it, and the history is the baseline. Each step is run through the catalogue and kept when it moves the simulated observables toward the record without moving others away. Whatever fits the engine then needs read the history, and the dataset build imports the record's products under its key: its own record-making and its copy of the linking logic are deleted, lot lineage is made ahead of both products so the last backward seam closes, its stages are keyed by their own inputs and the version hash is narrowed.</li>
+      <li><strong>Other places, where San Francisco stays thin.</strong> They enter as evidence about a behaviour, not as part of San Francisco's record. Three gaps are visible already: time from permit to completion for larger buildings (104 linked projects here, 1,672 in the State's file); how construction time grows with height (Los Angeles, about 2,500 apartment permits with all three days); when projects drop out (Seattle, the only open source found that dates withdrawal, cancellation and expiry).</li>
+    </ol>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>Names, file layout and formats; the exact fields of a claim, a project, a building and an event.</li>
+      <li>The first draft of the rule tables (which claims date which event, in what order; which inspection kinds are on site), each committed as data the owner can edit.</li>
+      <li>How State rows are joined to projects, with the share joined reported.</li>
+      <li>How the inspections are fetched.</li>
+      <li>How the tests, ESLint and <code>chreode.config.ts</code> find the new folder.</li>
+      <li>The page's look within the app's shared parts, its wording, and which constants stand in for the map feed's engine fields.</li>
+      <li>The prefix, the sibling route, the upload command and the local loader for the page's file; credits for the new sources in <code>src/lib/attribution.ts</code>. Publishing to production waits for the owner's word.</li>
+      <li>The address of the College's 2018 request for qualifications for 198 McAllister Street, which the survey quoted and did not record.</li>
+      <li>A page <code>docs/dev/reference-record.md</code>, linked from <code>CLAUDE.md</code> with rows in its command table; <code>docs/model.md</code> updated with the catalogue's coverage and the table of what today's engine does not produce.</li>
+    </ul>
+    <aside data-kind="note"><strong>Note</strong> These calls were mine, not the owner's: the things and events listed as the history's vocabulary; copying the build's linking logic as the grouping step's starting point, and the form of its trace (links that name their rule and what they rest on, links turned down kept, a rulings file); lot lineage and year built read from a built dataset for now, as the one backward seam; the evidence layer reading raw rows with its own readers; figures resolved afresh like days; an absent event left absent and no inferred endings; the build's construction verdicts left out; hotels left out by a rule; the five families of observables and their breakdowns; three kinds of support, a 31-day tolerance, and ways of measuring counted once each; the record's range as homes that could move in or out of a year; agencies' totals as claims and never as targets; worked cases as the test of the rules; adapters living with the engine, and only a proof of one in this slice; a top-level <code>reference/</code> folder and built files in the shared cache; the page as a thin shell of its own over the simulation's map and ruler, with a project panel and a two-figure headline; the page before the catalogue; the page's file published under the record's own key at its own prefix; five sessions, each planned after the one before; survival shares and place dropped first if the last overruns.</aside>
+  </section>
+</article>

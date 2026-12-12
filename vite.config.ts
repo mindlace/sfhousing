@@ -56,7 +56,7 @@ export default defineConfig({
         test: {
           name: 'server',
           environment: 'node',
-          include: ['src/**/*.{test,spec}.ts', 'scripts/**/*.spec.ts'],
+          include: ['src/**/*.{test,spec}.ts', 'scripts/**/*.spec.ts', 'reference/**/*.spec.ts'],
           exclude: ['src/**/*.svelte.{test,spec}.ts', ...SERVER_PERF_SPECS]
         }
       },

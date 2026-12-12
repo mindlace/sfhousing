@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "earliest": "1900-01-01",
+  "placeholders": [
+    {
+      "source": "hcd-apr-table-a2",
+      "field": "BP_ISSUE_DT1",
+      "day": "2023-02-01",
+      "match": { "YEAR": "2023", "JURS_TRACKING_ID": "Academe 198" },
+      "reason": "a placeholder permit day for a building the City did not permit",
+      "evidence": "xdht-4php row bpa 'Academe 198' names no permit; the College's 2018 request for qualifications says the City has no jurisdiction"
+    },
+    {
+      "source": "hcd-apr-table-a2",
+      "field": "BP_ISSUE_DT1",
+      "day": "2023-02-01",
+      "match": { "YEAR": "2023", "JURS_TRACKING_ID": "201910073782" },
+      "reason": "a placeholder permit day for a building the Port permitted",
+      "evidence": "i98e-djp9 permit 201910073782: status approved, no issued, first construction document or completed day"
+    },
+    {
+      "source": "hcd-apr-table-a2",
+      "field": "BP_ISSUE_DT1",
+      "day": "2023-02-01",
+      "match": { "YEAR": "2023", "JURS_TRACKING_ID": "201910073784" },
+      "reason": "a placeholder permit day for a building the Port permitted",
+      "evidence": "i98e-djp9 permit 201910073784: status approved, no issued, first construction document or completed day"
+    }
+  ]
+}

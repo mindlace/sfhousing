@@ -1,0 +1,20 @@
+[
+  {
+    "building_permit_application": "201404304554",
+    "date_issued": "2018-01-11T00:00:00.000",
+    "document_type": "Amended TCO",
+    "number_of_units_certified": "68"
+  },
+  {
+    "building_permit_application": "201404304554",
+    "date_issued": "2019-02-13T00:00:00.000",
+    "document_type": "Amended TCO",
+    "number_of_units_certified": "16"
+  },
+  {
+    "building_permit_application": "201511021443",
+    "date_issued": "2002-04-01T00:00:00.000",
+    "document_type": "Initial TCO",
+    "number_of_units_certified": "127"
+  }
+]

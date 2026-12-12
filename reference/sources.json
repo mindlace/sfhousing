@@ -1,0 +1,225 @@
+{
+  "sources": [
+    {
+      "id": "datasf-permits-newcon",
+      "label": "DataSF Building Permits (new construction)",
+      "held": "build",
+      "measure": { "default": "permit-desk" }
+    },
+    {
+      "id": "datasf-permits-named",
+      "label": "DataSF Building Permits (unit-adding alterations)",
+      "held": "build",
+      "measure": { "default": "permit-desk" }
+    },
+    {
+      "id": "datasf-planning-projects",
+      "label": "DataSF Planning Projects",
+      "held": "build",
+      "measure": { "default": "planning-cases" }
+    },
+    {
+      "id": "datasf-planning-records",
+      "label": "DataSF Planning Records",
+      "held": "build",
+      "measure": { "default": "planning-cases" }
+    },
+    {
+      "id": "datasf-planning-review",
+      "label": "DataSF Planning Review Time Metrics",
+      "held": "build",
+      "measure": { "default": "planning-cases" }
+    },
+    {
+      "id": "datasf-dev-pipeline",
+      "label": "DataSF SF Development Pipeline",
+      "held": "build",
+      "measure": { "default": "permit-desk", "byEvent": { "entitled": "planning-cases" } }
+    },
+    {
+      "id": "datasf-unit-completions",
+      "label": "DataSF Dwelling Unit Completions",
+      "held": "build",
+      "measure": { "default": "permit-desk" }
+    },
+    {
+      "id": "datasf-housing-production",
+      "label": "DataSF Housing Production",
+      "held": "build",
+      "measure": { "default": "permit-desk" }
+    },
+    {
+      "id": "datasf-inspections",
+      "label": "DataSF Building Inspections (permit inspections)",
+      "held": "reference",
+      "measure": { "default": "inspection-schedule" },
+      "license": "PDDL-1.0",
+      "homepage": "https://data.sf.gov/d/vckc-dh2h",
+      "fetch": {
+        "type": "socrata",
+        "domain": "data.sf.gov",
+        "dataset": "vckc-dh2h",
+        "select": ":id,reference_number,reference_number_type,block,lot,scheduled_date,rescheduled_date,appointment_date,request_date,code,inspection_description,result,data_as_of",
+        "where": "reference_number_type='permit'"
+      }
+    },
+    {
+      "id": "hcd-apr-table-a2",
+      "label": "State housing department annual progress report, Table A2 (projects, permits and completions)",
+      "held": "reference",
+      "measure": { "default": "permit-desk", "byEvent": { "entitled": "planning-cases" } },
+      "license": "CC0-1.0",
+      "homepage": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "tablea2.csv",
+            "url": "https://publish.data.ca.gov/dataset/81b0841f-2802-403e-b48e-2ef4b751f77c/resource/fe505d9b-8c36-42ba-ba30-08bc4f34e022/download/tablea2.csv"
+          }
+        ],
+        "headerRows": 1
+      }
+    },
+    {
+      "id": "hcd-apr-table-a",
+      "label": "State housing department annual progress report, Table A (applications)",
+      "held": "reference",
+      "measure": { "default": "planning-cases" },
+      "license": "CC0-1.0",
+      "homepage": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "tablea.csv",
+            "url": "https://publish.data.ca.gov/dataset/81b0841f-2802-403e-b48e-2ef4b751f77c/resource/c78b769d-cc02-4050-91ef-79ded665b5a8/download/tablea.csv"
+          }
+        ],
+        "headerRows": 1
+      }
+    },
+    {
+      "id": "census-bps-place-annual",
+      "label": "Census Building Permits Survey, West Region place files, annual",
+      "held": "reference",
+      "measure": { "default": "frozen-report" },
+      "license": "public-domain",
+      "homepage": "https://www.census.gov/construction/bps/",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "we2007a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2007a.txt"
+          },
+          {
+            "name": "we2008a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2008a.txt"
+          },
+          {
+            "name": "we2009a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2009a.txt"
+          },
+          {
+            "name": "we2010a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2010a.txt"
+          },
+          {
+            "name": "we2011a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2011a.txt"
+          },
+          {
+            "name": "we2012a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2012a.txt"
+          },
+          {
+            "name": "we2013a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2013a.txt"
+          },
+          {
+            "name": "we2014a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2014a.txt"
+          },
+          {
+            "name": "we2015a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2015a.txt"
+          },
+          {
+            "name": "we2016a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2016a.txt"
+          },
+          {
+            "name": "we2017a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2017a.txt"
+          },
+          {
+            "name": "we2018a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2018a.txt"
+          },
+          {
+            "name": "we2019a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2019a.txt"
+          },
+          {
+            "name": "we2020a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2020a.txt"
+          },
+          {
+            "name": "we2021a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2021a.txt"
+          },
+          {
+            "name": "we2022a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2022a.txt"
+          },
+          {
+            "name": "we2023a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2023a.txt"
+          },
+          {
+            "name": "we2024a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2024a.txt"
+          },
+          {
+            "name": "we2025a.txt",
+            "url": "https://www2.census.gov/econ/bps/Place/West%20Region/we2025a.txt"
+          }
+        ],
+        "headerRows": 3
+      }
+    },
+    {
+      "id": "sfplanning-housing-inventory-2025",
+      "label": "San Francisco Housing Inventory 2025 (PDF), held for its Table 2",
+      "held": "reference",
+      "claims": false,
+      "measure": { "default": "frozen-report" },
+      "license": "Public record (San Francisco Planning Department)",
+      "homepage": "https://sfplanning.org/project/housing-inventory",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "2025_Housing_Inventory.pdf",
+            "url": "https://sfplanning.org/sites/default/files/resources/2026-04/2025_Housing_Inventory.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hand-housing-inventory-2025-table2",
+      "label": "Housing Inventory 2025, Table 2, keyed by hand",
+      "held": "hand",
+      "path": "reference/hand/housing-inventory-2025-table2.json",
+      "measure": { "default": "frozen-report" }
+    },
+    {
+      "id": "hand-outside-permits",
+      "label": "Buildings the City did not permit, keyed by hand from published documents",
+      "held": "hand",
+      "path": "reference/hand/outside-permits.json",
+      "measure": { "default": "own-document" }
+    }
+  ]
+}

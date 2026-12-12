@@ -1,0 +1,111 @@
+{
+  "keyed": "2026-12-12",
+  "buildings": [
+    {
+      "name": "Academe 198",
+      "about": { "type": "building", "id": "Academe 198" },
+      "address": "198 McAllister St (Housing Production lot 0348009; the State's APN 0347017)",
+      "homes": 657,
+      "firstCompletion": "2023-08-15",
+      "record": "Housing Production rows and the State's file",
+      "permittedBy": "UC Law San Francisco (then UC Hastings College of the Law), a State entity",
+      "status": "confirmed",
+      "document": {
+        "title": "UC Hastings College of the Law, Campus Housing, Request for Qualifications, Academic and Mixed-Use Development Opportunity",
+        "url": "https://sites.uclawsf.edu/purchasing/files/2018/02/171134_RFQ_UCHastings_2018_02_20_FINAL-2823htt.pdf",
+        "dated": "2018-02-20",
+        "page": 9
+      },
+      "quote": "not subject to the jurisdiction of the City and County of San Francisco for development building regulations",
+      "note": "Read on 12 December 2026 at this address. The cover prints 'RFQ Issued: February 20, 2018'. Printed page 9 (PDF page 11), under 'UC Hastings Seismic Policy', where the sentence begins 'UC Hastings is a California Constructional entity.' The document speaks of the College's own building regulations; it does not name this building."
+    },
+    {
+      "name": "Mission Rock, 1011 3rd St",
+      "about": { "type": "permit", "id": "201910073782" },
+      "address": "1011 and 1023 3rd St, lot 8719B002",
+      "homes": 283,
+      "firstCompletion": "2023-06-15",
+      "record": "Housing Production rows",
+      "permittedBy": "Port of San Francisco",
+      "status": "confirmed",
+      "document": {
+        "title": "Port of San Francisco, letter to the Mayor with the Housing Delivery Performance Assessment and Improvement Plan",
+        "url": "https://www.sf.gov/sites/default/files/2023-05/Port.PAIP_.initial.letter.050123.pdf",
+        "dated": "2023-04-26",
+        "page": 3
+      },
+      "quote": "While the Port has building permit issuance authority over Port property, the Port has outsourced review and recommended approval of new construction (excluding tenant improvements) to DBI.",
+      "note": "Read on 12 December 2026 at this address. The letter prints 'April 26, 2023' (the address carries 050123, 1 May 2023). Printed page 3 (PDF page 4), under 'Vertical Construction and Post-Construction'. The sentence says the Port holds issuance authority over Port property and that the City's Department of Building Inspection reviews new construction for it."
+    },
+    {
+      "name": "Mission Rock, 1070 Bridgeview Way",
+      "about": { "type": "permit", "id": "201910073784" },
+      "address": "1070 Bridgeview Way, lot 8719C001",
+      "homes": 258,
+      "firstCompletion": "2024-05-08",
+      "record": "Housing Production rows",
+      "permittedBy": "Port of San Francisco",
+      "status": "confirmed",
+      "document": {
+        "title": "Port of San Francisco, letter to the Mayor with the Housing Delivery Performance Assessment and Improvement Plan",
+        "url": "https://www.sf.gov/sites/default/files/2023-05/Port.PAIP_.initial.letter.050123.pdf",
+        "dated": "2023-04-26",
+        "page": 3
+      },
+      "quote": "While the Port has building permit issuance authority over Port property, the Port has outsourced review and recommended approval of new construction (excluding tenant improvements) to DBI.",
+      "note": "The same letter and line as the entry for 1011 3rd St, read the same day."
+    },
+    {
+      "name": "600 Minnesota St",
+      "about": { "type": "building", "id": "600Minnesota" },
+      "address": "600 Minnesota St, lot 4042006",
+      "homes": 318,
+      "firstCompletion": "2019-11-01",
+      "record": "Housing Production rows",
+      "permittedBy": "UCSF (the Regents), believed",
+      "status": "not confirmed",
+      "document": null,
+      "quote": null,
+      "note": "Believed to be a University of California (UCSF) building, outside the City's permit desk. No document was read for it, so nothing is claimed."
+    },
+    {
+      "name": "590 Minnesota St",
+      "about": { "type": "building", "id": "590Minnesota" },
+      "address": "590 Minnesota St, lot 3997003",
+      "homes": 277,
+      "firstCompletion": "2019-11-01",
+      "record": "Housing Production rows",
+      "permittedBy": "UCSF (the Regents), believed",
+      "status": "not confirmed",
+      "document": null,
+      "quote": null,
+      "note": "Believed to be a University of California (UCSF) building, outside the City's permit desk. No document was read for it, so nothing is claimed."
+    },
+    {
+      "name": "Manzanita Square, 2 Varela Ave",
+      "about": { "type": "building", "id": "Manzanita_Sq" },
+      "address": "2 Varela Ave, lot 7314001",
+      "homes": 169,
+      "firstCompletion": "2020-08-15",
+      "record": "Housing Production rows",
+      "permittedBy": "San Francisco State University (the California State University), believed",
+      "status": "not confirmed",
+      "document": null,
+      "quote": null,
+      "note": "Believed to be a California State University building on the campus, outside the City's permit desk. No document was read for it, so nothing is claimed."
+    },
+    {
+      "name": "1801 Wedemeyer St",
+      "about": { "type": "building", "id": "1801Wedemeyer" },
+      "address": "1801 Wedemeyer St, lot 1300001",
+      "homes": 154,
+      "firstCompletion": "2010-06-30",
+      "record": "Housing Production rows (form 3)",
+      "permittedBy": "the Presidio Trust, believed",
+      "status": "not confirmed",
+      "document": null,
+      "quote": null,
+      "note": "Believed to stand in the Presidio, under the Presidio Trust, outside the City's permit desk. No document was read for it, so nothing is claimed."
+    }
+  ]
+}
