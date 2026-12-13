@@ -8,6 +8,7 @@ import { fetchCommand } from './lib/fetch';
 import { nodeFetcher } from './lib/http';
 import { READERS } from './lib/registry';
 import { dataDir } from './lib/store';
+import { lotsCommand, lotsKeyCommand } from './lots/run';
 
 const USAGE =
   'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force]' +
@@ -33,11 +34,15 @@ export async function main(argv: string[]): Promise<number> {
   }
   if (command === 'key') {
     const files = rest[0] === '--files';
-    if (files && rest[1] !== 'evidence') {
-      console.error(`key --files takes evidence\n${USAGE}`);
+    if (files && rest[1] !== 'evidence' && rest[1] !== 'lots') {
+      console.error(`key --files takes evidence or lots\n${USAGE}`);
       return 2;
     }
-    return keyCommand({ repoRoot, dataDir: dataDir(repoRoot), files, ...io });
+    const at = { repoRoot, dataDir: dataDir(repoRoot) };
+    if (files && rest[1] === 'lots') return lotsKeyCommand({ ...at, files, ...io });
+    const code = await keyCommand({ ...at, files, ...io });
+    // The lots line follows the evidence's, except when only the evidence's files are asked for.
+    return code === 0 && !files ? lotsKeyCommand({ ...at, files: false, ...io }) : code;
   }
   if (command === 'build') {
     try {
@@ -57,6 +62,15 @@ export async function main(argv: string[]): Promise<number> {
       console.error(e.message);
       return 2;
     }
+  }
+  if (command === 'lots') {
+    return lotsCommand({
+      repoRoot,
+      dataDir: dataDir(repoRoot),
+      rawDir: sharedCache().raw,
+      force: rest.includes('--force'),
+      ...io
+    });
   }
   if (command === 'coverage') {
     return coverageCommand({
