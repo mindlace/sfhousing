@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { judgeCommand } from './group/judge';
+import { knownCommand } from './group/known';
 import { buildEvidence, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
 import { claimsCommand, coverageCommand, keyCommand } from './lib/coverage';
@@ -14,7 +15,7 @@ import { lotsCommand, lotsKeyCommand } from './lots/run';
 const USAGE =
   'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force]' +
   ' | key [--files evidence] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
-  ' | judge [--dry-run] [--limit <n>] [--concurrency <n>]';
+  ' | judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>] | known [import-refiles]';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -84,6 +85,9 @@ export async function main(argv: string[]): Promise<number> {
       today: new Date().toISOString().slice(0, 10),
       ...io
     });
+  }
+  if (command === 'known') {
+    return knownCommand({ repoRoot, dataDir: dataDir(repoRoot), args: rest, ...io });
   }
   if (command === 'coverage') {
     return coverageCommand({

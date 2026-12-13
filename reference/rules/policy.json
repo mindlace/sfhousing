@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "yes": 0.7,
+  "no": 0.3,
+  "recordsSay": 0.5,
+  "relation": 0.7,
+  "refiling": 0.7,
+  "sameBuilding": { "resumed": 0.75, "replaced": 0.25 },
+  "supports": 0.7,
+  "ownerNeedsSupport": false
+}

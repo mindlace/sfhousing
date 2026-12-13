@@ -4,11 +4,21 @@ import { allClaims, readEvidenceManifest } from '../lib/evidence';
 import { readLots } from '../lots/run';
 import { candidates, readCandidateRules, type Pair } from './candidates';
 import { JevError, jevAsk, type Ask } from './jev';
-import { BadReply, judgmentItem, readAnswers, readJudgments, writeJudgments } from './judgments';
+import {
+  BadReply,
+  judgmentItem,
+  readAnswers,
+  readJudgments,
+  readRepeats,
+  writeJudgments,
+  writeRepeats
+} from './judgments';
+import { knownWanted, refilePairs, statedHidden } from './known';
 import { pairRequest, readQuestions, type JevRequest, type Questions } from './questions';
 import { pairState, stateHash } from './state';
 import { stated, type Stated } from './stated';
 import { buildIndex, type Index } from './things';
+import { readWorked, workedPairs } from './worked';
 
 export interface Wanted {
   hash: string;
@@ -133,13 +143,22 @@ export async function judge(o: {
 }
 
 const NO_KEY = 'no key: run jev with-key -- npx tsx reference/cli.ts judge';
-const USAGE = 'usage: npx tsx reference/cli.ts judge [--dry-run] [--limit <n>] [--concurrency <n>]';
+const USAGE =
+  'usage: npx tsx reference/cli.ts judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>]';
 
-function parseArgs(args: string[]): { dryRun: boolean; limit?: number; concurrency?: number } {
-  const out: { dryRun: boolean; limit?: number; concurrency?: number } = { dryRun: false };
+interface Args {
+  dryRun: boolean;
+  repeat: boolean;
+  limit?: number;
+  concurrency?: number;
+}
+
+function parseArgs(args: string[]): Args {
+  const out: Args = { dryRun: false, repeat: false };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--dry-run') out.dryRun = true;
+    else if (a === '--repeat') out.repeat = true;
     else if (a === '--limit' || a === '--concurrency') {
       const v = args[++i];
       if (v === undefined || !/^[1-9]\d*$/.test(v))
@@ -151,7 +170,14 @@ function parseArgs(args: string[]): { dryRun: boolean; limit?: number; concurren
   return out;
 }
 
-/** `judge`: 0 ran, 1 the service failed (after writing what it has), 2 could not run. */
+/**
+ * `judge`: asks about every candidate pair and every known pair (stated-hidden, the copied
+ * reviews, the worked cases) it holds no judgment for. A known pair that is also a candidate has
+ * the same hash and is asked once, unless its statement is hidden. `--repeat` asks again the first
+ * `repeatSample` candidate pairs by hash that have a judgment and writes them apart, to
+ * `reference/data/repeats/`. 0 ran, 1 the service failed (after writing what it has), 2 could
+ * not run.
+ */
 export async function judgeCommand(o: {
   repoRoot: string;
   dataDir: string;
@@ -170,16 +196,36 @@ export async function judgeCommand(o: {
     const index = buildIndex(allClaims(o.dataDir), readLots(o.dataDir));
     const s = stated(index);
     const { pairs } = candidates(index, s, rules);
-    const wanted = wantedPairs(index, s, pairs, q);
-    const have = readJudgments(o.dataDir);
-    const missing = wanted.filter((w) => !have.has(w.hash));
+    const candidatesWanted = wantedPairs(index, s, pairs, q);
+    const judged = readJudgments(o.dataDir);
+    let wanted: Wanted[];
+    let have: ReadonlyMap<string, DerivedItem>;
+    if (args.repeat) {
+      const seen = new Set<string>();
+      wanted = candidatesWanted
+        .filter((w) => judged.has(w.hash) && !seen.has(w.hash) && seen.add(w.hash))
+        .sort((x, y) => (x.hash < y.hash ? -1 : x.hash > y.hash ? 1 : 0))
+        .slice(0, rules.repeatSample);
+      have = readRepeats(o.dataDir);
+    } else {
+      const known = [
+        ...statedHidden(index, s, rules.statedHiddenSample),
+        ...refilePairs(o.repoRoot),
+        ...workedPairs(readWorked(o.repoRoot))
+      ];
+      wanted = [...candidatesWanted, ...knownWanted(index, s, known, q)];
+      have = judged;
+    }
+    const distinct = new Map(wanted.map((w) => [w.hash, w]));
+    const missing = [...distinct.values()].filter((w) => !have.has(w.hash));
     const open = args.limit === undefined ? missing : missing.slice(0, args.limit);
-    const had = wanted.length - missing.length;
+    const had = distinct.size - missing.length;
+    const prefix = args.repeat ? 'repeat ' : '';
 
     if (args.dryRun) {
       const chars = open.reduce((n, w) => n + JSON.stringify(w.request).length, 0);
       o.out(
-        `wanted ${wanted.length} had ${had} to ask ${open.length} about ${Math.round(chars / 4)} tokens`
+        `${prefix}wanted ${distinct.size} had ${had} to ask ${open.length} about ${Math.round(chars / 4)} tokens`
       );
       return 0;
     }
@@ -203,10 +249,11 @@ export async function judgeCommand(o: {
       today: o.today,
       concurrency: args.concurrency,
       limit: args.limit,
-      save: (items) => writeJudgments(o.dataDir, items)
+      save: (items) =>
+        args.repeat ? writeRepeats(o.dataDir, items) : writeJudgments(o.dataDir, items)
     });
     o.out(
-      `asked ${r.asked} had ${r.had} removed ${r.removed} unread ${r.unread} tokens ${r.tokens}`
+      `${prefix}asked ${r.asked} had ${r.had} removed ${r.removed} unread ${r.unread} tokens ${r.tokens}`
     );
     if (r.failed !== null) {
       o.err(r.failed);

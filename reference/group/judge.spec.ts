@@ -1,18 +1,18 @@
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Claim, DerivedItem, Subject } from '../lib/claim';
-import { evidenceDir, MANIFEST } from '../lib/evidence';
-import { writeBuckets, writeJson } from '../lib/store';
 import { repoRoot } from '../test/fixture';
 import { CANDIDATE_RULES_PATH, candidates, readCandidateRules } from './candidates';
 import { claim, kase, linkClaim, lot, permit } from './fixture';
 import { JevError, type Ask, type JevReply } from './jev';
 import { judge, judgeCommand, wantedPairs, type Wanted } from './judge';
-import { judgmentItem, readAnswers, readJudgments } from './judgments';
-import { QUESTIONS_PATH, readQuestions, type JevRequest } from './questions';
+import { judgmentItem, readAnswers, readJudgments, readRepeats } from './judgments';
+import { readQuestions, type JevRequest } from './questions';
+import { pairState, stateHash, type PairState } from './state';
 import { stated } from './stated';
+import { writeRepo } from './test-repo';
 import { buildIndex } from './things';
 
 const dirs: string[] = [];
@@ -330,29 +330,7 @@ function world() {
 }
 function repo(): { root: string; dataDir: string } {
   const root = temp();
-  mkdirSync(join(root, 'reference/rules'), { recursive: true });
-  for (const p of [CANDIDATE_RULES_PATH, QUESTIONS_PATH])
-    copyFileSync(join(repoRoot, p), join(root, p));
-  const dataDir = join(root, 'reference/data');
-  const byClaim = new Map<string, Claim[]>();
-  for (const c of claims()) {
-    const list = byClaim.get(c.row.source) ?? [];
-    list.push(c);
-    byClaim.set(c.row.source, list);
-  }
-  const sources = [...byClaim].map(([id, cs]) => ({
-    id,
-    rows: cs.length,
-    claims: cs.length,
-    skipped: {},
-    redacted: {},
-    notes: {},
-    raw: [],
-    files: writeBuckets(join(evidenceDir(dataDir), id), new Map([['all', cs]]), [])
-  }));
-  writeJson(join(evidenceDir(dataDir), MANIFEST), { form: 2, key: 'k', inputs: {}, sources });
-  writeJson(join(dataDir, 'lots', 'manifest.json'), { form: 1, key: 'k', files: [] });
-  return { root, dataDir };
+  return { root, dataDir: writeRepo(root, claims()) };
 }
 const io = () => {
   const out: string[] = [];
@@ -530,5 +508,135 @@ describe('judgeCommand', () => {
       })
     ).toBe(2);
     expect(u.err[0]).toMatch(/no evidence/);
+  });
+
+  it('asks a calibration pair with its statement hidden under its own hash', async () => {
+    const C2 = '2016-000001PRJ';
+    const cs: Claim[] = [
+      ...claims().filter((c) => c.about.id !== '201910073783'),
+      linkClaim(PRJ, kase('2015-000453PRJ'), permit('201910073782'), 'building_permits'),
+      claim(PRJ, kase(C2), 'filed', { day: '2016-01-01', values: { description: 'Shops' } }),
+      linkClaim(PRJ, kase(C2), lot('0001001'), 'blklot')
+    ];
+    const index = buildIndex(cs, new Map());
+    const s = stated(index);
+    const { pairs } = candidates(index, s, readCandidateRules(repoRoot));
+    expect(pairs.length).toBeGreaterThan(0);
+    const candidate = pairs[0];
+    const refiles = {
+      source: 'pipeline/enrichment/refiles.json',
+      sha256: '0',
+      pairs: [
+        {
+          a: index.things.get(candidate.a)!.subject,
+          b: index.things.get(candidate.b)!.subject,
+          label: 'unrelated',
+          confidence: 'high'
+        }
+      ],
+      unmatched: []
+    };
+    const root = temp();
+    const dataDir = writeRepo(root, cs, { refiles });
+    const jev = standIn();
+    const t = io();
+    expect(
+      await judgeCommand({
+        repoRoot: root,
+        dataDir,
+        args: [],
+        env: KEYED,
+        today: DAY,
+        ask: jev.ask,
+        ...t.o
+      })
+    ).toBe(0);
+    const P = 'permit:201910073782';
+    const hide = { permit: P, cases: ['case:2015-000453PRJ'] };
+    const hidden = stateHash(pairState(index, s, P, 'case:2015-000453PRJ', hide), Q);
+    const shown = stateHash(pairState(index, s, P, 'case:2015-000453PRJ'), Q);
+    const other = stateHash(pairState(index, s, P, `case:${C2}`, hide), Q);
+    const held = readJudgments(dataDir);
+    expect(held.has(hidden)).toBe(true);
+    expect(held.has(other)).toBe(true);
+    expect(held.has(shown)).toBe(false);
+    // The candidate that is also a review is asked once: every request is a distinct state.
+    const states = jev.requests.map((r) => JSON.stringify(r.state));
+    expect(new Set(states).size).toBe(states.length);
+    expect(jev.requests).toHaveLength(pairs.length + 2);
+    const asked = jev.requests
+      .map((r) => r.state as PairState)
+      .find((st) => stateHash(st, Q) === hidden)!;
+    const permitSide = asked.earlier.id === '201910073782' ? asked.earlier : asked.later;
+    expect(permitSide.with).toEqual([]);
+    expect(permitSide.descriptions).toEqual(['Erect a building, permit [permit]']);
+  });
+
+  it('asks the repeats again and writes them apart, leaving the judgments as they were', async () => {
+    const root = temp();
+    const rules = { ...readCandidateRules(repoRoot), repeatSample: 2 };
+    const dataDir = writeRepo(root, claims(), { rules: { [CANDIDATE_RULES_PATH]: rules } });
+    const jev = standIn();
+    await judgeCommand({
+      repoRoot: root,
+      dataDir,
+      args: [],
+      env: KEYED,
+      today: DAY,
+      ask: jev.ask,
+      ...io().o
+    });
+    const held = readJudgments(dataDir);
+    const judgmentsDir = join(dataDir, 'judgments');
+    const bytes = () =>
+      readdirSync(judgmentsDir)
+        .sort()
+        .map((f) => `${f}:${readFileSync(join(judgmentsDir, f)).toString('base64')}`);
+    const before = bytes();
+    const n = jev.requests.length;
+
+    const t = io();
+    const code = await judgeCommand({
+      repoRoot: root,
+      dataDir,
+      args: ['--repeat'],
+      env: KEYED,
+      today: '2026-12-14',
+      ask: jev.ask,
+      ...t.o
+    });
+    expect(code).toBe(0);
+    expect(t.out).toEqual(['repeat asked 2 had 0 removed 0 unread 0 tokens 200']);
+    expect(jev.requests).toHaveLength(n + 2);
+    const firstTwo = [...held.keys()].sort().slice(0, 2);
+    expect(
+      jev.requests
+        .slice(n)
+        .map((r) => stateHash(r.state as PairState, Q))
+        .sort()
+    ).toEqual(firstTwo);
+    expect(bytes()).toEqual(before);
+    expect(existsSync(join(dataDir, 'repeats', 'all.ndjson.br'))).toBe(true);
+    expect(existsSync(join(dataDir, 'repeats', 'manifest.json'))).toBe(true);
+    const repeats = readRepeats(dataDir);
+    expect([...repeats.keys()].sort()).toEqual(firstTwo);
+    for (const [hash, item] of repeats) {
+      expect(item.id).toBe(`repeat#${hash.slice(0, 16)}`);
+      expect(item.when).toEqual({ day: '2026-12-14' });
+    }
+
+    const again = io();
+    await judgeCommand({
+      repoRoot: root,
+      dataDir,
+      args: ['--repeat'],
+      env: KEYED,
+      today: DAY,
+      ask: jev.ask,
+      ...again.o
+    });
+    expect(again.out).toEqual(['repeat asked 0 had 2 removed 0 unread 0 tokens 0']);
+    expect(jev.requests).toHaveLength(n + 2);
+    expect(bytes()).toEqual(before);
   });
 });

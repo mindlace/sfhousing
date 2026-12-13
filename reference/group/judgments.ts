@@ -215,3 +215,24 @@ export function writeJudgments(dataDir: string, items: DerivedItem[]): void {
   const manifest: JudgmentsManifest = { form: 1, files };
   writeJson(join(dir, MANIFEST), manifest);
 }
+
+const repeatsDir = (dataDir: string): string => join(dataDir, 'repeats');
+
+/** The pairs asked a second time (`reference/data/repeats/`), by `values.state`; empty when none. */
+export function readRepeats(dataDir: string): Map<string, DerivedItem> {
+  const dir = repeatsDir(dataDir);
+  const m = readJson<JudgmentsManifest>(join(dir, MANIFEST));
+  const out = new Map<string, DerivedItem>();
+  if (!m) return out;
+  for (const i of readBuckets(dir, m.files)) out.set(i.values.state, i as DerivedItem);
+  return out;
+}
+
+/** Writes `<dataDir>/repeats/all.ndjson.br` and its manifest; ids are `repeat#<16 hex>`. */
+export function writeRepeats(dataDir: string, items: DerivedItem[]): void {
+  const dir = repeatsDir(dataDir);
+  const renamed = items.map((i) => ({ ...i, id: `repeat#${i.values.state.slice(0, 16)}` }));
+  const before = readJson<JudgmentsManifest>(join(dir, MANIFEST))?.files ?? [];
+  const files = writeBuckets(dir, new Map([['all', renamed]]), before);
+  writeJson(join(dir, MANIFEST), { form: 1, files } satisfies JudgmentsManifest);
+}
