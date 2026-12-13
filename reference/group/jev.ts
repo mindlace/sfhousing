@@ -45,33 +45,55 @@ function retryAfter(res: Response): number | null {
   return Math.min(MAX_WAIT_MS, Math.round(Number(v) * 1000));
 }
 
+/** The most of one field of the service's answer, or of a plain body, a refusal prints. */
+const FIELD_CUT = 120;
+const TOP_FIELDS = ['error', 'message', 'code', 'type'] as const;
+
+/** Whether a field named `input` or `loc` is anywhere in v. */
+function echoes(v: unknown): boolean {
+  if (Array.isArray(v)) return v.some(echoes);
+  if (v === null || typeof v !== 'object') return false;
+  return Object.entries(v).some(([k, x]) => k === 'input' || k === 'loc' || echoes(x));
+}
+
 /**
  * What a refusal may print of the service's error body, which can echo the request (a passage
  * included): `detail` when it is a string; when it is an object or a list of objects, only each
- * one's `type` and `msg` (or `message`) where they are strings; otherwise only the body's length.
- * Never a field named `input`, never the raw body.
+ * one's `type` and `msg` (or `message`) where they are strings; the body's top-level string fields
+ * `error`, `message`, `code` and `type`, each cut at 120 characters. With none of those, the body
+ * itself when it is at most 120 characters and holds no field named `input` or `loc`; otherwise
+ * only its length.
  */
 function detailOf(text: string): string {
-  const length = `body of ${text.length} characters`;
+  const fallback = (body: unknown): string =>
+    text.length <= FIELD_CUT && !echoes(body) ? text : `body of ${text.length} characters`;
   let body: unknown;
   try {
     body = JSON.parse(text);
   } catch {
-    return length;
+    return fallback(null);
   }
-  const d = (body as { detail?: unknown } | null)?.detail;
-  if (typeof d === 'string') return d;
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return fallback(body);
+  const o = body as Record<string, unknown>;
+  const said: string[] = [];
+  const d = o.detail;
+  if (typeof d === 'string') said.push(d);
   const items = Array.isArray(d) ? d : d && typeof d === 'object' ? [d] : [];
-  const said = items
-    .map((e: unknown) => {
-      if (!e || typeof e !== 'object') return '';
-      const o = e as { type?: unknown; msg?: unknown; message?: unknown };
-      const msg =
-        typeof o.msg === 'string' ? o.msg : typeof o.message === 'string' ? o.message : null;
-      return [typeof o.type === 'string' ? o.type : null, msg].filter((x) => x !== null).join(': ');
-    })
-    .filter((x) => x !== '');
-  return said.length > 0 ? said.join('; ') : length;
+  for (const e of items) {
+    if (!e || typeof e !== 'object') continue;
+    const x = e as { type?: unknown; msg?: unknown; message?: unknown };
+    const msg =
+      typeof x.msg === 'string' ? x.msg : typeof x.message === 'string' ? x.message : null;
+    const line = [typeof x.type === 'string' ? x.type : null, msg]
+      .filter((y) => y !== null)
+      .join(': ');
+    if (line !== '') said.push(line);
+  }
+  for (const k of TOP_FIELDS) {
+    const v = o[k];
+    if (typeof v === 'string') said.push(`${k}: ${v.slice(0, FIELD_CUT)}`);
+  }
+  return said.length > 0 ? said.join('; ') : fallback(body);
 }
 
 /** Plain HTTP. 429, 529 and a network error are tried 5 times, waiting 1, 2, 4, 8 seconds or what

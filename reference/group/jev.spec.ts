@@ -165,16 +165,44 @@ describe('jevAsk', () => {
     expect(listed.message).not.toContain(MARK);
     const one = await refuse(json(400, { detail: { message: 'Too large', input: MARK } }));
     expect(one.message).toBe('Jev answered 400: Too large');
-    const other = await refuse(json(400, { error: MARK }));
-    expect(other.message).not.toContain(MARK);
-    expect(other.message).toContain(`body of ${JSON.stringify({ error: MARK }).length} characters`);
-    const raw = `<html>${MARK}</html>`;
+    // A short JSON body that names an input is still only its length.
+    const echoed = await refuse(json(400, { input: MARK }));
+    expect(echoed.message).toBe(
+      `Jev answered 400: body of ${JSON.stringify({ input: MARK }).length} characters`
+    );
+    const nested = await refuse(json(400, { x: { loc: [MARK] } }));
+    expect(nested.message).not.toContain(MARK);
+    const raw = `<html>${MARK}${'y'.repeat(500)}</html>`;
     const html = await refuse(new Response(raw, { status: 502 }));
     expect(html.message).toBe(`Jev answered 502: body of ${raw.length} characters`);
     const text = await refuse(json(403, { detail: 'Forbidden' }));
     expect(text.message).toBe('Jev answered 403: Forbidden');
     const long = await refuse(json(422, { detail: [{ type: 't', msg: 'm'.repeat(400) }] }));
     expect(long.message.length).toBeLessThanOrEqual(300);
+  });
+
+  it("lets the service's own short answer through: a short plain body, and its top-level fields", async () => {
+    const refuse = async (res: Response) =>
+      (await jevAsk({ key: KEY, fetch: fakeFetch([res]).fetch, sleep: sleeper().sleep })(REQ).catch(
+        (x: unknown) => x
+      )) as JevError;
+    const plain = 'Request exceeds the model context window limits';
+    expect(plain).toHaveLength(47);
+    const p = await refuse(new Response(plain, { status: 400 }));
+    expect(p.message).toBe(`Jev answered 400: ${plain}`);
+    const e = await refuse(json(400, { error: 'context_length_exceeded', input: 'MARK' }));
+    expect(e.message).toBe('Jev answered 400: error: context_length_exceeded');
+    const all = await refuse(
+      json(400, { error: 'e', message: 'm', code: 'c', type: 't', detail: 'd', other: 'MARK' })
+    );
+    expect(all.message).toBe('Jev answered 400: d; error: e; message: m; code: c; type: t');
+    const cut = await refuse(json(400, { error: 'z'.repeat(200) }));
+    expect(cut.message).toBe(`Jev answered 400: error: ${'z'.repeat(120)}`);
+    const marker = 'A MARKER IN A LONG BODY';
+    const long = `${marker} ${'w'.repeat(500 - marker.length - 1)}`;
+    expect(long).toHaveLength(500);
+    const l = await refuse(new Response(long, { status: 400 }));
+    expect(l.message).toBe('Jev answered 400: body of 500 characters');
   });
 
   it('stops on a 200 that is not JSON, saying so without the key', async () => {
