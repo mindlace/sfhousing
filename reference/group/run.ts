@@ -28,7 +28,7 @@ import {
   type ListFile
 } from './assemble';
 import { candidates, readCandidateRules, type Pair } from './candidates';
-import { readChecks, readFindings, rulings } from './findings';
+import { currentCheck, readChecks, readFindings, rulings } from './findings';
 import { readJudgments } from './judgments';
 import { groupInputs, type GroupInputs } from './key';
 import { readPolicy } from './policy';
@@ -82,7 +82,13 @@ export function load(repoRoot: string, dataDir: string): Loaded {
   const s = stated(index);
   const { pairs, overLimit } = candidates(index, s, rules);
   const judgments = readJudgments(dataDir);
-  const r = rulings(findings, readChecks(dataDir), (k) => index.things.has(k), policy);
+  const r = rulings(
+    findings,
+    readChecks(dataDir),
+    (k) => index.things.has(k),
+    policy,
+    currentCheck(index, q)
+  );
   return {
     input: {
       index,

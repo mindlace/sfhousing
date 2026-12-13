@@ -103,6 +103,11 @@ const ALL = held('case:2015-000453PRJ', 'permit:201910073782', 'permit:202001010
 
 const checksOf = (items: DerivedItem[]): Map<string, DerivedItem> =>
   new Map(items.map((i) => [i.id.slice('check#'.length), i]));
+/** What a check must have been made for now: the supports version and a request per finding. */
+const NOW = {
+  supportsVersion: Q.supportsVersion,
+  requestOf: (f: Finding): string => sha(`request ${findingHash(f)}`)
+};
 
 describe('readFindings', () => {
   it('refuses a finding with no document, and one with no quoted line, and reads the rest', () => {
@@ -301,21 +306,21 @@ describe('findingHash and checkItem', () => {
 
 describe('rulings', () => {
   const passed = (f: Finding, supports: number | null = 0.9) =>
-    checkItem({ finding: f, text: 'found', supports, q: Q, day: DAY });
+    checkItem({ finding: f, text: 'found', supports, q: Q, day: DAY, request: NOW.requestOf(f) });
 
   it('gives a finding whose line is not in its document the standing text-not-found; it rules nothing', () => {
     const f = finding();
     const checks = checksOf([
       checkItem({ finding: f, text: 'not-found', supports: null, q: Q, day: DAY })
     ]);
-    const r = rulings([f], checks, ALL, policy);
+    const r = rulings([f], checks, ALL, policy, NOW);
     expect(r.rulings).toEqual([]);
     expect(r.standings.map((s) => s.status)).toEqual(['text-not-found']);
   });
 
   it('lets a finding that passes both checks rule each pair of its records', () => {
     const f = finding({ records: [C1, P1, P2], relation: 'part' });
-    const r = rulings([f], checksOf([passed(f)]), ALL, policy);
+    const r = rulings([f], checksOf([passed(f)]), ALL, policy, NOW);
     expect(r.standings).toEqual([
       { finding: 'pass-1-a-1', status: 'counts', note: expect.any(String) }
     ]);
@@ -330,23 +335,23 @@ describe('rulings', () => {
     const owner = finding({ id: 'owner-1', by: 'owner' });
     const agent = finding({ id: 'agent-1', by: 'agent', records: [C1, P2] });
     const checks = checksOf([passed(owner, null), passed(agent, null)]);
-    const r = rulings([owner, agent], checks, ALL, policy);
+    const r = rulings([owner, agent], checks, ALL, policy, NOW);
     expect(r.standings.map((s) => [s.finding, s.status])).toEqual([
       ['agent-1', 'not-supported'],
       ['owner-1', 'counts']
     ]);
     expect(r.rulings.map((x) => x.finding)).toEqual(['owner-1']);
     // With ownerNeedsSupport the owner's ruling needs it too; below the floor is not supported.
-    const strict = rulings([owner], checks, ALL, { ...policy, ownerNeedsSupport: true });
+    const strict = rulings([owner], checks, ALL, { ...policy, ownerNeedsSupport: true }, NOW);
     expect(strict.standings.map((s) => s.status)).toEqual(['not-supported']);
-    const low = rulings([agent], checksOf([passed(agent, 0.69)]), ALL, policy);
+    const low = rulings([agent], checksOf([passed(agent, 0.69)]), ALL, policy, NOW);
     expect(low.standings.map((s) => s.status)).toEqual(['not-supported']);
   });
 
   it('lets neither of two findings that disagree decide', () => {
     const f1 = finding({ id: 'f1', relation: 'resumed' });
     const f2 = finding({ id: 'f2', relation: 'replaced', records: [C1, P1, P2] });
-    const r = rulings([f2, f1], checksOf([passed(f1), passed(f2)]), ALL, policy);
+    const r = rulings([f2, f1], checksOf([passed(f1), passed(f2)]), ALL, policy, NOW);
     expect(r.rulings).toEqual([]);
     expect(r.standings.map((s) => s.status)).toEqual(['conflict', 'conflict']);
   });
@@ -354,7 +359,7 @@ describe('rulings', () => {
   it('rules a pair once, by the smallest id, when findings agree', () => {
     const f1 = finding({ id: 'b-1' });
     const f2 = finding({ id: 'a-1' });
-    const r = rulings([f1, f2], checksOf([passed(f1), passed(f2)]), ALL, policy);
+    const r = rulings([f1, f2], checksOf([passed(f1), passed(f2)]), ALL, policy, NOW);
     expect(r.rulings).toEqual([
       { a: 'case:2015-000453PRJ', b: 'permit:201910073782', relation: 'same', finding: 'a-1' }
     ]);
@@ -363,7 +368,7 @@ describe('rulings', () => {
 
   it('lists a finding about a record the evidence does not hold, and rules nothing from it', () => {
     const f = finding();
-    const r = rulings([f], checksOf([passed(f)]), held('case:2015-000453PRJ'), policy);
+    const r = rulings([f], checksOf([passed(f)]), held('case:2015-000453PRJ'), policy, NOW);
     expect(r.rulings).toEqual([]);
     expect(r.standings).toEqual([
       {
@@ -377,8 +382,8 @@ describe('rulings', () => {
   it('holds a finding unchecked when it has no check, or its check is of another form of it', () => {
     const f = finding();
     const stale = passed(finding({ quote: 'the project would replace' }));
-    expect(rulings([f], new Map(), ALL, policy).standings[0].status).toBe('unchecked');
-    expect(rulings([f], checksOf([stale]), ALL, policy).standings[0].status).toBe('unchecked');
+    expect(rulings([f], new Map(), ALL, policy, NOW).standings[0].status).toBe('unchecked');
+    expect(rulings([f], checksOf([stale]), ALL, policy, NOW).standings[0].status).toBe('unchecked');
   });
 
   it("lets no owner's, agent's or worked finding rule when its document's bytes were not at hand", () => {
@@ -391,7 +396,8 @@ describe('rulings', () => {
       [owner, agent, worked],
       checksOf([bare(owner, null), bare(agent, 0.9), bare(worked, 0.9)]),
       ALL,
-      policy
+      policy,
+      NOW
     );
     expect(r.rulings).toEqual([]);
     expect(r.standings.map((s) => [s.finding, s.status])).toEqual([
@@ -399,7 +405,7 @@ describe('rulings', () => {
       ['owner-1', 'unchecked'],
       ['worked-1', 'unchecked']
     ]);
-    const noCheck = rulings([owner], new Map(), ALL, policy).standings[0].note;
+    const noCheck = rulings([owner], new Map(), ALL, policy, NOW).standings[0].note;
     for (const s of r.standings) {
       expect(s.note).toMatch(/bytes/);
       expect(s.note).not.toBe(noCheck);
@@ -412,17 +418,78 @@ describe('rulings', () => {
     const r = rulings(
       [mp, agent],
       checksOf([
-        checkItem({ finding: mp, text: 'no-bytes', supports: 0.9, q: Q, day: DAY }),
+        checkItem({
+          finding: mp,
+          text: 'no-bytes',
+          supports: 0.9,
+          q: Q,
+          day: DAY,
+          request: NOW.requestOf(mp)
+        }),
         passed(agent, 0.9)
       ]),
       ALL,
-      policy
+      policy,
+      NOW
     );
     expect(r.standings.map((s) => [s.finding, s.status])).toEqual([
       ['agent-1', 'counts'],
       ['mp-1', 'counts']
     ]);
     expect(r.rulings.map((x) => x.finding)).toEqual(['mp-1', 'agent-1']);
+  });
+  it('holds a finding unchecked when its check was made under another supports version', () => {
+    const f = finding();
+    const older = checkItem({
+      finding: f,
+      text: 'found',
+      supports: 0.9,
+      q: { ...Q, supportsVersion: Q.supportsVersion - 1 },
+      day: DAY,
+      request: NOW.requestOf(f)
+    });
+    const r = rulings([f], checksOf([older]), ALL, policy, NOW);
+    expect(r.rulings).toEqual([]);
+    expect(r.standings.map((s) => s.status)).toEqual(['unchecked']);
+  });
+
+  it('holds a finding unchecked when its check was made for another request', () => {
+    const f = finding();
+    const other = checkItem({
+      finding: f,
+      text: 'found',
+      supports: 0.9,
+      q: Q,
+      day: DAY,
+      request: 'c'.repeat(64)
+    });
+    const r = rulings([f], checksOf([other]), ALL, policy, NOW);
+    expect(r.rulings).toEqual([]);
+    expect(r.standings.map((s) => s.status)).toEqual(['unchecked']);
+  });
+
+  it("lets an owner's finding count on its text check alone, whatever version or request its check had", () => {
+    const owner = finding({ id: 'owner-1', by: 'owner' });
+    const older = checkItem({
+      finding: owner,
+      text: 'found',
+      supports: null,
+      q: { ...Q, supportsVersion: Q.supportsVersion - 1 },
+      day: DAY,
+      request: 'c'.repeat(64)
+    });
+    const r = rulings([owner], checksOf([older]), ALL, policy, NOW);
+    expect(r.standings.map((s) => s.status)).toEqual(['counts']);
+    expect(r.rulings.map((x) => x.finding)).toEqual(['owner-1']);
+    // When the policy asks support of the owner too, the version and the request apply to it.
+    const strict = rulings(
+      [owner],
+      checksOf([older]),
+      ALL,
+      { ...policy, ownerNeedsSupport: true },
+      NOW
+    );
+    expect(strict.standings.map((s) => s.status)).toEqual(['unchecked']);
   });
 });
 

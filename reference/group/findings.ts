@@ -17,6 +17,7 @@ import { readPolicy, type Policy } from './policy';
 import {
   RELATIONS,
   SUPPORT_QUESTION,
+  readQuestions,
   type JevRequest,
   type Questions,
   type Relation
@@ -509,18 +510,35 @@ function pairsOf(f: Finding): [string, string][] {
   return out;
 }
 
+/** What a finding's `supports` answer must have been given for now: the question's version and,
+ *  per finding, the hash of the request that would be sent (`supportRequestHash`). */
+export interface CurrentCheck {
+  supportsVersion: number;
+  requestOf: (f: Finding) => string;
+}
+
+/** The current check of the committed questions and records, as `planChecks` keeps one. */
+export function currentCheck(index: Index, q: Questions): CurrentCheck {
+  return { supportsVersion: q.supportsVersion, requestOf: (f) => supportRequestHash(f, index, q) };
+}
+
 /**
  * What each finding stands as, in order: a record no claim is about; no check of its current
  * hash; its line not in its document; its line not looked for, the bytes not at hand (except a
- * phased-project finding, which has no hash by its form); not supported (unless an owner's and
- * the policy does not ask it of the owner); a conflict with another that passed; otherwise it counts, and gives its
- * relation to every pair of its records (the smallest id when several agree).
+ * phased-project finding, which has no hash by its form); unchecked when its `supports` answer
+ * was given under another version of the question or for another request than the one that would
+ * be sent now (as `planChecks` would ask it again); not supported; a conflict with another that
+ * passed; otherwise it counts, and gives its relation to every pair of its records (the smallest
+ * id when several agree). An owner's finding, when the policy does not ask support of the owner,
+ * needs no `supports` answer: the version and the request do not apply to it, its text check
+ * alone does.
  */
 export function rulings(
   findings: Finding[],
   checks: ReadonlyMap<string, DerivedItem>,
   held: (key: string) => boolean,
-  p: Policy
+  p: Policy,
+  now: CurrentCheck
 ): { rulings: Ruling[]; standings: Standing[] } {
   const sorted = [...findings].sort((a, b) => cmp(a.id, b.id));
   const standing = new Map<string, Standing>();
@@ -549,6 +567,13 @@ export function rulings(
     }
     const supports = c.figures.supports;
     const excused = f.by === 'owner' && !p.ownerNeedsSupport;
+    if (
+      !excused &&
+      (c.rule.version !== now.supportsVersion || c.values.request !== now.requestOf(f))
+    ) {
+      set('unchecked', 'its supports answer was given for another question or request');
+      continue;
+    }
     if (!excused && (supports === undefined || supports < p.supports)) {
       set(
         'not-supported',
@@ -752,7 +777,13 @@ export async function findingsCommand(o: {
       const policy = readPolicy(o.repoRoot);
       readEvidenceManifest(o.dataDir);
       const index = buildIndex(allClaims(o.dataDir), readLots(o.dataDir));
-      const r = rulings(findings, readChecks(o.dataDir), (k) => index.things.has(k), policy);
+      const r = rulings(
+        findings,
+        readChecks(o.dataDir),
+        (k) => index.things.has(k),
+        policy,
+        currentCheck(index, readQuestions(o.repoRoot))
+      );
       for (const s of r.standings) o.out(`${s.finding} ${s.status} ${s.note}`);
       for (const x of refused) o.out(`refused ${x.file} ${x.id ?? '-'}: ${x.why}`);
       o.out(`searches ${searches.length}`);
