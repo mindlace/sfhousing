@@ -1,3 +1,4 @@
+import { CannotRun } from '../lib/cannot-run';
 import type { DerivedItem, Subject } from '../lib/claim';
 import type { CandidateRules, OverLimit, Pair } from './candidates';
 import type { Finding, Refused, Ruling, Search, Standing } from './findings';
@@ -135,7 +136,7 @@ export function assemble(input: GroupInput): GroupOutput {
   const things = index.things;
   const held = (key: string, what: string): Thing => {
     const t = things.get(key);
-    if (!t) throw new Error(`assemble: ${what} names ${key}, which is not held`);
+    if (!t) throw new CannotRun(`assemble: ${what} names ${key}, which is not held`);
     return t;
   };
 

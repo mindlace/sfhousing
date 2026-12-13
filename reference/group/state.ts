@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '../../pipeline/lib/lock';
+import { CannotRun } from '../lib/cannot-run';
 import type { Questions } from './questions';
 import type { Stated } from './stated';
 import {
@@ -197,7 +198,7 @@ function sideOf(
 export function pairState(index: Index, _s: Stated, a: string, b: string, hide?: Hide): PairState {
   const ta = index.things.get(a);
   const tb = index.things.get(b);
-  if (!ta || !tb) throw new Error(`pairState: no such thing ${ta ? b : a}`);
+  if (!ta || !tb) throw new CannotRun(`pairState: no such thing ${ta ? b : a}`);
   const da = firstDay(ta);
   const db = firstDay(tb);
   let first = ta;

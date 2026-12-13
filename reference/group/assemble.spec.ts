@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CannotRun } from '../lib/cannot-run';
 import { evidenceSchema, type Claim, type DerivedItem } from '../lib/claim';
 import { assemble, projectHomes, type GroupInput, type GroupOutput } from './assemble';
 import { candidates, type CandidateRules } from './candidates';
@@ -455,6 +456,11 @@ describe('assemble', () => {
     });
     expect(link.from).toEqual([`judgment#${fakeHash(p(P1), p(P2)).slice(0, 16)}`]);
     expect(out.counts.links).toEqual({ 'policy unrelated turned-down': 1 });
+  });
+
+  it('cannot run on a ruling of a record not held', () => {
+    const ruling: Ruling = { a: k(K1), b: k('2015-000009PRJ'), relation: 'same', finding: 'f-1' };
+    expect(() => assemble(input({ claims: project(K1), rulings: [ruling] }))).toThrow(CannotRun);
   });
 
   it('keeps a statement of a record not held as a dangling link', () => {

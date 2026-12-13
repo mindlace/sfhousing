@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CannotRun } from '../lib/cannot-run';
 import type { Claim } from '../lib/claim';
 import { claim, kase, linkClaim, lot, permit } from './fixture';
 import type { Questions } from './questions';
@@ -46,6 +47,10 @@ describe('stateHash', () => {
     expect(stateHash(pairState(index, s, PK, CK), Q)).toBe(
       stateHash(pairState(index, s, CK, PK), Q)
     );
+  });
+
+  it('cannot run on a pair with a side not held', () => {
+    expect(() => state(base(), PK, 'permit:202001010001')).toThrow(CannotRun);
   });
 
   it('gives another hash for a changed description, a new questions version or another model', () => {
