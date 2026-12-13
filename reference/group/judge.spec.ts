@@ -85,7 +85,8 @@ function standIn(table: Record<number, How> = {}, o: { onRequest?: number } = {}
     inFlight++;
     maxInFlight = Math.max(maxInFlight, inFlight);
     try {
-      for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
+      // Yields to the other workers, so requests overlap as they do against the service.
+      for (let i = 0; i < 3; i++) await Promise.resolve();
       const n = (req.state as { n: number }).n;
       const how = o.onRequest === requests.indexOf(req) + 1 ? 'fail' : (table[n] ?? 'ok');
       if (how === 'fail') throw new JevError(503, 'Jev answered 503: unavailable');
