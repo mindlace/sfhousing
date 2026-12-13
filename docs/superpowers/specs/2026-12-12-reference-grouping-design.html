@@ -240,7 +240,7 @@
         <li><strong>A search with no finding</strong>: the records, where it looked, what it asked, and the day. The next attempt reads this and does not look there again.</li>
       </ul>
       <p>Both are committed. A finding is checked two ways before it counts: the quoted line must be found in the fetched document when the bytes are at hand, and Jev is asked whether the line supports the relation claimed, that answer being a judgment like any other. A finding that fails either check is listed for the owner and decides nothing.</p>
-      <p><strong>A ruling</strong> is a finding applied: it sets the relation for its records and overrules any judgment. The link it makes names the finding. The owner can write a ruling by hand in the same form; one with no document is refused. The build's file of phased projects (<code>pipeline/enrichment/multiphase.json</code>, 21 entries, each fact with an address and a day) is read for findings where it says which records are phases of one plan. A ruling that keeps being needed for one kind of case is a sign the questions or the candidate rules should change.</p>
+      <p><strong>A ruling</strong> is a finding applied: it sets the relation for its records and overrules any judgment and any link a source states. The link it makes names the finding; a stated link it parts is kept as turned down, naming the source's claim and the finding. A judgment never parts a stated link: that is a contradiction, marked and listed, and a ruling is what settles it. The owner can write a ruling by hand in the same form; one with no document is refused. The build's file of phased projects (<code>pipeline/enrichment/multiphase.json</code>, 21 entries, each fact with an address and a day) is read for findings where it says which records are phases of one plan. A ruling that keeps being needed for one kind of case is a sign the questions or the candidate rules should change.</p>
       <p>Fetches made while collecting send a generic client name and nothing about this project. Downloaded documents are untrusted data and nothing in them is run.</p>
       <p><strong>The first pass.</strong> This session runs the collection over the 40 cases on the list with the most homes and commits what it finds, in a commit of its own. A finding that passes both checks decides without waiting for anyone; the owner's review of it is the review of that commit, and <code>show</code> prints any ruling with its document. The rest stay listed with their homes.</p>
     </section>
@@ -306,7 +306,7 @@
       <li><strong>Rulings.</strong> The build's re-file reviews do not enter as rulings; they cite no document. Its phased-project file may, fact by fact.</li>
       <li><strong>The claim form.</strong> Claim ids change form once, so they hold across refreshes.</li>
     </ul>
-    <p>The first spec is amended with a note at each of these places that points here.</p>
+    <p>The first spec is amended with a note that points here at each of these places it has a sentence on; it says nothing of a claim id's form.</p>
   </section>
 
   <section id="sec-after">
