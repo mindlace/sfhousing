@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "model": "jev-1.14.0",
+  "questions": {
+    "relation": {
+      "type": "choice",
+      "instructions": "`earlier` and `later` are two records of building work in San Francisco: building permits and Planning cases, each with what its sources say of it, and in `with` the records its source ties to it. `shared_sites` lists the lots both records stand on. When it is empty, the two were put together because a record in `with` on one side stands on a lot of the other side, or because a source names one beside the other. A project is what an applicant put forward as one undertaking. Choose how `later` stands to `earlier`. Go by the descriptions, the kinds of record, the homes and stories in `figures`, the lots in `sites`, and the order of `days` and `statuses`. A Planning case and the building permit that carries it out are the same work.",
+      "criteria": {
+        "same": "Both record the same work: the permit carries out the case; a site permit and its addenda; a revision or a further filing of one application for one building.",
+        "part": "Separate buildings or phases of one larger undertaking, such as the buildings of one master plan or one development agreement.",
+        "resumed": "The same undertaking, stopped and started again: the earlier application or permit lapsed, expired, was cancelled or withdrawn, and the later one is filed for what is in substance the same building.",
+        "replaced": "A new proposal on the lots of an earlier one that stalled and was not built: a different building, not the earlier one taken up again.",
+        "unrelated": "Different work that belongs to no common undertaking: an alteration, repair or addition to a standing building against a new building; a later building after the earlier one was finished; or work on different lots with nothing that ties the two together."
+      }
+    },
+    "records_say": {
+      "type": "noul",
+      "instructions": "Do `earlier` and `later` say enough to tell how the two are related? Answer no when a side has no description and nothing else that tells what work it is, or when on what is shown the two could as well be one project as two."
+    },
+    "same_work": {
+      "type": "noul",
+      "instructions": "Do `earlier` and `later` record the same building or the same work, as an application and the permit that carries it out do, or two filings of one design? Answer no for two different buildings, and no for separate buildings of one larger plan."
+    },
+    "takes_place": {
+      "type": "noul",
+      "instructions": "Does `later` take the place of `earlier`: was it filed for the same lots after `earlier` had stopped, in its stead? Answer no when `later` carries `earlier` out or adds to it, and no when both went ahead."
+    },
+    "same_building": {
+      "type": "score",
+      "instructions": "Suppose `later` was filed in the place of `earlier`. How close is what `later` proposes to what `earlier` proposed, by the homes and stories in `figures`, the use, and the descriptions?",
+      "criteria": [
+        "A different building: the homes, the height or the use differ by much, or the descriptions describe different designs.",
+        "The records shown do not say: figures or descriptions are missing on one side, or they are close in one respect and far in another.",
+        "In substance the same building taken up again: about the same homes, the same height and the same use."
+      ]
+    },
+    "earlier_built": {
+      "type": "noul",
+      "instructions": "Was the work in `earlier` built? Answer yes when its `days` or `statuses` show it completed or a certificate issued; no when they show it withdrawn, cancelled, expired or disapproved, or show no start."
+    },
+    "earlier_stopped": {
+      "type": "noul",
+      "instructions": "Had `earlier` stopped before `later` was filed? Answer yes when the `days` and `statuses` of `earlier` show it withdrawn, cancelled, expired, closed or disapproved on a day before the first day of `later`."
+    },
+    "supports": {
+      "type": "noul",
+      "instructions": "`quote` is a line from the document named in `document`. `records` are records of building work in San Francisco, and `claimed` says how they are related, with what that relation means in `meaning`. Does the line, read with nothing added, support that these records stand in that relation? Answer no when the line is about other records or another site, or does not speak to the relation."
+    }
+  }
+}
