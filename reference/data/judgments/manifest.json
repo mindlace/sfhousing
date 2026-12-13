@@ -1,0 +1,100 @@
+{
+  "files": [
+    {
+      "bucket": "1975",
+      "items": 2,
+      "sha256": "abe4436d708b1ddc8c48103366542742431ddc5d4e449c696a080a70a580f154"
+    },
+    {
+      "bucket": "1976",
+      "items": 6,
+      "sha256": "baee872e4bf83982d48bb520d5fa11165b024fdb0b1f2e682c5e2230cd4d8517"
+    },
+    {
+      "bucket": "1977",
+      "items": 2,
+      "sha256": "7740c934e86d0ee3391d36957f99802493fc842902fea9797332ade2c74c9d17"
+    },
+    {
+      "bucket": "1978",
+      "items": 1,
+      "sha256": "76c88e4f5083ad6112dc367189a599d159f6813bff05477b6e395cfa38d57a56"
+    },
+    {
+      "bucket": "1981",
+      "items": 1,
+      "sha256": "4f87a1a8d4ed5c3741ba040ea74e81adf4923f616f75857efa691e8b1b199469"
+    },
+    {
+      "bucket": "1986",
+      "items": 3,
+      "sha256": "c22942c893497e64b1f5fd2013d4c4e91f8fe307886c35d2d60159c31cd4a42f"
+    },
+    {
+      "bucket": "1987",
+      "items": 4,
+      "sha256": "2a7f9fca37dd0e3a5aac2ac47ddd72c439cd5e67c04734d252c02ed4771b4d8b"
+    },
+    {
+      "bucket": "1988",
+      "items": 2,
+      "sha256": "b6ffdd5f82047c5aec0a52886790aaea4a79f831ad5db369a0e4723efc8681ef"
+    },
+    {
+      "bucket": "2000",
+      "items": 1,
+      "sha256": "c2ee4392e5c7aff708b21ca215c50dc54067def87cca52219ab042234b66310c"
+    },
+    {
+      "bucket": "2001",
+      "items": 2,
+      "sha256": "6b49dd5111c27f24fc712b4351c6da54750e872b268c3b487e2b78fffae4e8c2"
+    },
+    {
+      "bucket": "2002",
+      "items": 5,
+      "sha256": "3c88aafd376d4e297006e0f3d410076aa2881c164623ab9275d567e159c9d391"
+    },
+    {
+      "bucket": "2003",
+      "items": 1,
+      "sha256": "fa2e7a4bc22a7a3f76382db06099a091cba943c9f710aef8a73b83344457dd31"
+    },
+    {
+      "bucket": "2004",
+      "items": 1,
+      "sha256": "e3decfd3e6174b38b7532ab895e8a083bbee9868a8ede521d9a1ce7fc9f85308"
+    },
+    {
+      "bucket": "2005",
+      "items": 1,
+      "sha256": "07b40183f38040149f11f4884b953119b9fca8d563eb3b6fc8bc261a7753a69a"
+    },
+    {
+      "bucket": "2006",
+      "items": 2,
+      "sha256": "7f16e1b21abea1399b013a114bcf7dcf5f5ad2d56145e8fb8238189af0304d68"
+    },
+    {
+      "bucket": "2007",
+      "items": 1,
+      "sha256": "c6b94385920cb4c01bb81660dba81ff0fa809162b7b96945c411c599896c4e1a"
+    },
+    {
+      "bucket": "2012",
+      "items": 2,
+      "sha256": "d707637509ed7a5c330ef6324ed898bdf3b946e35b59f3a2856d44e121f7c89b"
+    },
+    {
+      "bucket": "2019",
+      "items": 2,
+      "sha256": "85df782c2f6db74db5e2620b8dc2b1ce3172ac59e8ca82a2aa7d6db2bc9e5ed3"
+    },
+    {
+      "bucket": "2021",
+      "items": 1,
+      "sha256": "496d2f5990edfd2620b5519c5a07b266aab391fbc2b75928b7c6acf878a98d4f"
+    }
+  ],
+  "form": 1
+}
