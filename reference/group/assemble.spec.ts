@@ -31,6 +31,7 @@ interface Over {
   searches?: Search[];
   findings?: Finding[];
   rules?: Partial<CandidateRules>;
+  pairLimit?: number;
 }
 
 /** A GroupInput from hand-built claims through buildIndex, stated and candidates. */
@@ -38,7 +39,7 @@ function input(over: Over): GroupInput {
   const index = buildIndex(over.claims, NO_LOTS);
   const s = stated(index);
   const rules = { ...RULES, ...over.rules };
-  const { pairs, overLimit } = candidates(index, s, rules);
+  const { pairs, overLimit } = candidates(index, s, rules, { pairLimit: over.pairLimit });
   const judgments = new Map<string, DerivedItem>();
   for (const [x, y, said] of over.judged ?? []) {
     const [a, b] = x < y ? [x, y] : [y, x];
@@ -380,7 +381,7 @@ describe('assemble', () => {
           ...newPermit(P3, 'L1'),
           ...newPermit(P5, 'L5', 10)
         ],
-        rules: { pairLimit: 2 }
+        pairLimit: 2
       })
     );
     expect(out.counts.notAsked).toBe(0);
@@ -421,7 +422,7 @@ describe('assemble', () => {
           ...newPermit(P9, 'L4')
         ],
         judged: [[p(P1), p(P9), 'unclear']],
-        rules: { pairLimit: 2 }
+        pairLimit: 2
       })
     );
     expect(out.list.entries.map((e) => [e.id, e.reasons, e.projects])).toEqual([

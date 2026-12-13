@@ -108,7 +108,11 @@ function prefixes(id: string): string {
 const firstDay = (t: Thing): string | null => {
   let best: string | null = null;
   for (const d of t.days)
-    if ((d.event === 'filed' || d.event === 'created') && (best === null || d.day < best))
+    if (
+      !d.year_only &&
+      (d.event === 'filed' || d.event === 'created') &&
+      (best === null || d.day < best)
+    )
       best = d.day;
   return best;
 };
@@ -147,7 +151,9 @@ function briefs(
       id: t.subject.id,
       kind: t.kind,
       tie,
-      description: t.descriptions[0] ? scrub(t.descriptions[0]).slice(0, BRIEF_DESCRIPTION) : null,
+      description: t.descriptions[0]
+        ? scrub(t.descriptions[0].text).slice(0, BRIEF_DESCRIPTION)
+        : null,
       homes: homes > 0 ? homes : null,
       days: t.days.slice(0, BRIEF_DAYS),
       sites: t.sites.slice(0, BRIEF_SITES)
@@ -180,7 +186,7 @@ function sideOf(
     kind: t.kind,
     record_type: t.recordType,
     sources: t.sources,
-    descriptions: t.descriptions.map(scrub),
+    descriptions: t.descriptions.map((d) => scrub(d.text)),
     address: t.address,
     sites: t.sites,
     figures: t.figures,

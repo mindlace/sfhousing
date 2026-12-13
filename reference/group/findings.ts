@@ -299,7 +299,7 @@ export function supportRequest(f: Finding, index: Index, q: Questions): JevReque
           id: key,
           kind: t?.kind ?? null,
           address: t?.address ?? null,
-          description: t?.descriptions[0] ?? null
+          description: t?.descriptions[0]?.text ?? null
         };
       })
     },

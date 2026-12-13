@@ -7,13 +7,13 @@ import { writeJson } from '../lib/store';
 import { repoRoot } from '../test/fixture';
 import { candidates, readCandidateRules } from './candidates';
 import { checkItem, writeChecks, type Finding } from './findings';
-import { kase, permit } from './fixture';
+import { claim, kase, permit } from './fixture';
 import { groupRepo } from './group-repo';
 import { answersFor, DAY, newPermit, parentOf, project, type Said } from './grouping-fixture';
 import { judgmentItem, writeJudgments } from './judgments';
 import { readQuestions } from './questions';
 import { groupCommand } from './run';
-import { showCommand } from './show';
+import { showCommand, thingLines } from './show';
 import { pairState, stateHash } from './state';
 import { stated } from './stated';
 import { buildIndex } from './things';
@@ -106,6 +106,33 @@ function run(root: string, dataDir: string, args: string[]) {
   });
   return { code, text: out.join('\n'), err: err.join('\n') };
 }
+
+describe('thingLines', () => {
+  it('prints the first text and only the days of a stage', () => {
+    const p = permit('201901010009');
+    const t = buildIndex(
+      [
+        claim('datasf-permits-cited', p, 'filed', {
+          day: '2019-01-01',
+          values: { description: 'Erect a building' }
+        }),
+        claim('datasf-inspections', p, 'inspection', {
+          day: '2020-01-01',
+          values: { kind: 'final', result: 'approved' }
+        }),
+        claim('datasf-permits-cited', p, 'activity', { day: '2020-02-01' }),
+        claim('datasf-permits-cited', p, 'completed', { day: '2021-01-02' })
+      ],
+      new Map()
+    ).things.get('permit:201901010009')!;
+    expect(t.days).toHaveLength(4);
+    expect(thingLines(t, 3)).toEqual([
+      '  permit:201901010009  permit  -  homes 3',
+      '    Erect a building',
+      '    filed 2019-01-01, completed 2021-01-02'
+    ]);
+  });
+});
 
 describe('show', () => {
   it("prints a project's members and every link with its reason, the turned-down ones too", () => {

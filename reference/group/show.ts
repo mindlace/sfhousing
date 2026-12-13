@@ -18,7 +18,7 @@ import {
   readList
 } from './run';
 import { pairState, stateHash } from './state';
-import { thingKey, type Thing } from './things';
+import { STAGES, thingKey, type Thing } from './things';
 
 const USAGE =
   'usage: npx tsx reference/cli.ts show <project id | type:id> | show <type:id> <type:id>';
@@ -57,10 +57,13 @@ export function outcomeLine(o: Outcome): string {
 
 /** One thing: key, kind, address, homes, the first description and the days. */
 export function thingLines(t: Thing, homes: number): string[] {
-  const days = t.days.map((d) => `${d.event} ${d.day}`).join(', ');
+  const days = t.days
+    .filter((d) => STAGES.has(d.event))
+    .map((d) => `${d.event} ${d.day}`)
+    .join(', ');
   return [
     `  ${t.key}  ${t.kind}  ${t.address ?? '-'}  homes ${homes}`,
-    `    ${t.descriptions[0] ?? '(no description)'}`,
+    `    ${t.descriptions[0]?.text ?? '(no description)'}`,
     `    ${days || '(no days)'}`
   ];
 }

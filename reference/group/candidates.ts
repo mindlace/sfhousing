@@ -9,7 +9,6 @@ export const CANDIDATE_RULES_PATH = 'reference/rules/candidates.json';
 
 export interface CandidateRules {
   version: number;
-  pairLimit: number;
   homesFloor: number;
   preliminaryTypes: string[];
   statedHiddenSample: number;
@@ -18,7 +17,6 @@ export interface CandidateRules {
 
 const rulesSchema = z.strictObject({
   version: z.number().int().positive(),
-  pairLimit: z.number().int().min(1),
   homesFloor: z.number().int().min(0),
   preliminaryTypes: z.array(z.string().min(1)),
   statedHiddenSample: z.number().int().min(0),
@@ -100,11 +98,17 @@ interface Group {
 const PIPELINE = 'datasf-dev-pipeline';
 const pairId = (a: string, b: string): string => `${a}\u0000${b}`;
 
+/**
+ * The pairs the rules propose. `pairLimit`, absent in every command, sends a site or stated set
+ * with more pairs than it to the list; with none, every pair is proposed.
+ */
 export function candidates(
   index: Index,
   s: Stated,
-  rules: CandidateRules
+  rules: CandidateRules,
+  o: { pairLimit?: number } = {}
 ): { pairs: Pair[]; overLimit: OverLimit[] } {
+  const pairLimit = o.pairLimit ?? Infinity;
   const things = index.things;
   const table = s.joined.groups();
   const memo = new Map<string, Group>();
@@ -153,7 +157,7 @@ export function candidates(
     const n = projects.length;
     if (n < 2) continue;
     const count = (n * (n - 1)) / 2;
-    if (count > rules.pairLimit) {
+    if (count > pairLimit) {
       overLimit.push({ where: 'stated-group', id: root, pairs: count, things: projects });
       continue;
     }
@@ -198,7 +202,7 @@ export function candidates(
     for (let i = 0; i < builders.length; i++)
       for (let j = i + 1; j < builders.length; j++) add(builders[i], builders[j], 'site/groups');
 
-    if (here.size > rules.pairLimit) {
+    if (here.size > pairLimit) {
       const ends = new Set<string>();
       for (const id of here.keys()) for (const k of id.split('\u0000')) ends.add(k);
       overLimit.push({ where: 'site', id: site, pairs: here.size, things: [...ends].sort(cmp) });

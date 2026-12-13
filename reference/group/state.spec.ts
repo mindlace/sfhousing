@@ -70,10 +70,7 @@ describe('stateHash', () => {
 
   it('does not change the hash when a claim the state does not show changes', () => {
     const h = stateHash(state(base(), PK, CK), Q);
-    const more = [
-      ...base(),
-      claim(NEW, permit(P), 'inspection', { day: '2020-01-02', values: { note: 'x' } })
-    ];
+    const more = [...base(), claim(NEW, permit(P), 'status', { values: { note: 'x' } })];
     expect(stateHash(state(more, PK, CK), Q)).toBe(h);
   });
 });
@@ -179,7 +176,7 @@ describe('pairState', () => {
     expect(p.with[0].sites).not.toContain('Z1');
   });
 
-  it('bounds the state: descriptions cut, at most 12 companions, the count of the rest stated', () => {
+  it("bounds the state: a companion's description cut, at most 12 companions, the count of the rest stated", () => {
     const long = 'x'.repeat(900);
     const cs: Claim[] = [
       claim(PRJ, kase('2015-000001PRJ'), 'filed', { values: { description: long } }),
@@ -202,7 +199,7 @@ describe('pairState', () => {
     expect(side.more).toBe(3);
     expect(side.with[0].homes).toBe(15);
     expect(side.with[0].description).toHaveLength(300);
-    expect(side.descriptions[0]).toHaveLength(600);
+    expect(side.descriptions[0]).toHaveLength(900);
     expect(side.with[0].days.length).toBeLessThanOrEqual(6);
   });
 
