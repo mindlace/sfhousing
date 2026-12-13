@@ -60,6 +60,8 @@ const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const sha = (b: Uint8Array | string): string => createHash('sha256').update(b).digest('hex');
 const HEX64 = /^[0-9a-f]{64}$/;
 const QUOTE_MAX = 300;
+/** Relations that tie one record to one other: a finding of one names exactly two records. */
+const ONE_PAIR: ReadonlySet<Relation> = new Set(['replaced', 'resumed', 'unrelated']);
 
 // ---- the form ----
 
@@ -98,6 +100,13 @@ const findingSchema = z
   .superRefine((f, ctx) => {
     if (new Set(f.records.map(thingKey)).size !== f.records.length)
       ctx.addIssue({ code: 'custom', path: ['records'], message: 'a record is named twice' });
+    // Every pair of a finding's records is ruled: true of same and part, not of the other three.
+    if (f.records.length > 2 && ONE_PAIR.has(f.relation))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['records'],
+        message: `a finding of ${f.relation} names two records, no more`
+      });
   });
 const searchSchema = z.strictObject({
   id,

@@ -194,6 +194,25 @@ describe('readFindings', () => {
     expect(refused.map((r) => r.id)).toEqual(['Bad_Id', 'one', 'twice', 'long', 'ftp', 's']);
   });
 
+  it('refuses a finding of replaced, resumed or unrelated with more than two records', () => {
+    const root = temp();
+    const three = [C1, P1, P2];
+    writeFindings(root, 'a.json', {
+      entries: [
+        finding({ id: 'replaced-3', relation: 'replaced', records: three }),
+        finding({ id: 'resumed-3', relation: 'resumed', records: three }),
+        finding({ id: 'unrelated-3', relation: 'unrelated', records: three }),
+        finding({ id: 'replaced-2', relation: 'replaced' }),
+        finding({ id: 'part-3', relation: 'part', records: three }),
+        finding({ id: 'same-3', relation: 'same', records: three })
+      ]
+    });
+    const { findings, refused } = readFindings(root);
+    expect(refused.map((r) => r.id)).toEqual(['replaced-3', 'resumed-3', 'unrelated-3']);
+    for (const r of refused) expect(r.why).toMatch(/two records/);
+    expect(findings.map((f) => f.id)).toEqual(['part-3', 'replaced-2', 'same-3']);
+  });
+
   it('cannot run on a file that is not JSON; reads nothing when the folder is absent', () => {
     expect(readFindings(temp())).toEqual({ findings: [], searches: [], refused: [] });
     const root = temp();
