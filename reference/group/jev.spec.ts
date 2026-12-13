@@ -140,6 +140,43 @@ describe('jevAsk', () => {
     expect(e401.message).toContain('Invalid API key');
   });
 
+  it("prints no part of a request a refusal echoes: only the status, the detail's type and msg, or the body's length", async () => {
+    const MARK = 'A PASSAGE MARKER';
+    const refuse = async (res: Response) =>
+      (await jevAsk({ key: KEY, fetch: fakeFetch([res]).fetch, sleep: sleeper().sleep })(REQ).catch(
+        (x: unknown) => x
+      )) as JevError;
+    const listed = await refuse(
+      json(422, {
+        detail: [
+          {
+            type: 'string_too_long',
+            loc: ['body', 'state', 'passage', MARK],
+            msg: 'String should have at most 9 characters',
+            input: `${MARK} ${'x'.repeat(500)}`,
+            ctx: { echoed: MARK }
+          }
+        ]
+      })
+    );
+    expect(listed.message).toContain('422');
+    expect(listed.message).toContain('string_too_long');
+    expect(listed.message).toContain('String should have at most 9 characters');
+    expect(listed.message).not.toContain(MARK);
+    const one = await refuse(json(400, { detail: { message: 'Too large', input: MARK } }));
+    expect(one.message).toBe('Jev answered 400: Too large');
+    const other = await refuse(json(400, { error: MARK }));
+    expect(other.message).not.toContain(MARK);
+    expect(other.message).toContain(`body of ${JSON.stringify({ error: MARK }).length} characters`);
+    const raw = `<html>${MARK}</html>`;
+    const html = await refuse(new Response(raw, { status: 502 }));
+    expect(html.message).toBe(`Jev answered 502: body of ${raw.length} characters`);
+    const text = await refuse(json(403, { detail: 'Forbidden' }));
+    expect(text.message).toBe('Jev answered 403: Forbidden');
+    const long = await refuse(json(422, { detail: [{ type: 't', msg: 'm'.repeat(400) }] }));
+    expect(long.message.length).toBeLessThanOrEqual(300);
+  });
+
   it('stops on a 200 that is not JSON, saying so without the key', async () => {
     const { fetch, calls } = fakeFetch([new Response('<html>', { status: 200 })]);
     const err = await jevAsk({ key: KEY, fetch, sleep: sleeper().sleep })(REQ).catch(

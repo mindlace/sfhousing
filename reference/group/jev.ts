@@ -45,28 +45,33 @@ function retryAfter(res: Response): number | null {
   return Math.min(MAX_WAIT_MS, Math.round(Number(v) * 1000));
 }
 
-/** The service's own message from an error body: `detail` as a string, or each `loc: msg`. */
+/**
+ * What a refusal may print of the service's error body, which can echo the request (a passage
+ * included): `detail` when it is a string; when it is an object or a list of objects, only each
+ * one's `type` and `msg` (or `message`) where they are strings; otherwise only the body's length.
+ * Never a field named `input`, never the raw body.
+ */
 function detailOf(text: string): string {
+  const length = `body of ${text.length} characters`;
   let body: unknown;
   try {
     body = JSON.parse(text);
   } catch {
-    return text.slice(0, MESSAGE_CUT);
+    return length;
   }
   const d = (body as { detail?: unknown } | null)?.detail;
   if (typeof d === 'string') return d;
-  if (Array.isArray(d))
-    return d
-      .map((e: { loc?: unknown; msg?: unknown }) => {
-        const loc = Array.isArray(e?.loc) ? e.loc.join('.') : '';
-        return loc ? `${loc}: ${String(e?.msg)}` : String(e?.msg);
-      })
-      .join('; ');
-  if (d && typeof d === 'object') {
-    const m = (d as { message?: unknown }).message;
-    return typeof m === 'string' ? m : JSON.stringify(d);
-  }
-  return text.slice(0, MESSAGE_CUT);
+  const items = Array.isArray(d) ? d : d && typeof d === 'object' ? [d] : [];
+  const said = items
+    .map((e: unknown) => {
+      if (!e || typeof e !== 'object') return '';
+      const o = e as { type?: unknown; msg?: unknown; message?: unknown };
+      const msg =
+        typeof o.msg === 'string' ? o.msg : typeof o.message === 'string' ? o.message : null;
+      return [typeof o.type === 'string' ? o.type : null, msg].filter((x) => x !== null).join(': ');
+    })
+    .filter((x) => x !== '');
+  return said.length > 0 ? said.join('; ') : length;
 }
 
 /** Plain HTTP. 429, 529 and a network error are tried 5 times, waiting 1, 2, 4, 8 seconds or what
