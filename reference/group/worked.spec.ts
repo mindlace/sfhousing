@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { CannotRun } from '../lib/cannot-run';
 import type { Subject } from '../lib/claim';
+import { redactText } from '../lib/redact';
 import { repoRoot } from '../test/fixture';
 import { thingKey } from './things';
 import { readWorked, workedPairs, workedSchema, type Doc, type WorkedCase } from './worked';
@@ -155,8 +156,20 @@ function formFaults(cases: WorkedCase[]): string[] {
     });
     if (c.status === 'holds' && c.relations.length === 0)
       faults.push(`${c.id}: holds with no relation`);
+    for (const [path, value] of strings(c))
+      if (path.at(-1) !== 'url' && redactText(value).text !== value)
+        faults.push(`${c.id}: ${path.join('.')} holds a contact detail`);
   }
   return faults;
+}
+
+/** Every string in a value, with its path. */
+function strings(v: unknown, path: string[] = []): [string[], string][] {
+  if (typeof v === 'string') return [[path, v]];
+  if (Array.isArray(v)) return v.flatMap((x, i) => strings(x, [...path, String(i)]));
+  if (v && typeof v === 'object')
+    return Object.entries(v).flatMap(([k, x]) => strings(x, [...path, k]));
+  return [];
 }
 
 describe('the committed worked cases', () => {
@@ -189,5 +202,24 @@ describe('the committed worked cases', () => {
       'w-0001: relation 1 quotes 0 characters'
     ]);
     expect(formFaults([{ ...c, relations: [] }])).toEqual(['w-0001: holds with no relation']);
+  });
+
+  it('names a contact detail anywhere in a case but the document address', () => {
+    const c = holds();
+    const email: WorkedCase = { ...c, note: 'papers went to someone@example.org' };
+    const phone: WorkedCase = {
+      ...c,
+      relations: [{ ...c.relations[0], quote: 'call (415) 555-0100 for details' }, c.relations[1]]
+    };
+    const address: WorkedCase = {
+      ...c,
+      relations: [
+        { ...c.relations[0], document: { ...doc, url: 'https://example.org/a@b.example.org' } },
+        c.relations[1]
+      ]
+    };
+    expect(formFaults([email])).toEqual(['w-0001: note holds a contact detail']);
+    expect(formFaults([phone])).toEqual(['w-0001: relations.0.quote holds a contact detail']);
+    expect(formFaults([address])).toEqual([]);
   });
 });

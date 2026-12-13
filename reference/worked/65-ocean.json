@@ -571,48 +571,8 @@
         "text": null
       },
       "quote": "\"parent_id\":\"2021-010303PRJ\""
-    },
-    {
-      "a": {
-        "type": "case",
-        "id": "VZ70.043"
-      },
-      "b": {
-        "type": "case",
-        "id": "2016-006860PRJ"
-      },
-      "relation": "unrelated",
-      "document": {
-        "title": "Planning Department Records - Non-Projects: VZ70.043 (65 Ocean Ave)",
-        "publisher": "San Francisco Planning Department (DataSF)",
-        "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=VZ70.043",
-        "retrieved": "2026-12-12",
-        "sha256": "a9aeaf88f7bce126a6d8c2a8bfe4065a61e9866062a0fffd56b31a4e448512f2",
-        "text": null
-      },
-      "quote": "\"description\":\"Variance - Open Space\""
-    },
-    {
-      "a": {
-        "type": "permit",
-        "id": "8510703"
-      },
-      "b": {
-        "type": "permit",
-        "id": "201912038490"
-      },
-      "relation": "unrelated",
-      "document": {
-        "title": "Building Permits on block 6954, lot 018",
-        "publisher": "San Francisco Department of Building Inspection (DataSF)",
-        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
-        "retrieved": "2026-12-12",
-        "sha256": "76b6fe8c4ab5454dffd72fb87221784cd387ab53d69da508183fcf9c2180ef32",
-        "text": null
-      },
-      "quote": "\"permit_number\":\"8510703\",\"permit_type\":\"2\",\"permit_type_definition\":\"new construction wood frame\",\"permit_creation_date\":\"1985-09-25T00:00:00.000\""
     }
   ],
   "status": "open",
-  "note": "No document found that says whether the 2021 lot merger (2021-010303PRJ, 'merger of Parcels 1, 2, 3 of Block 6954 and Lot 018 into one parcel', applicant 99 Ocean Ave LLC, filed during construction) is part of the 193-home project or separate work; it is kept as its own project and no relation to 2016-006860PRJ is given. The CUA (2016-006860CUA) is tied to the project only by Planning's child list; no document found says why it was cancelled the day the HOME-SF application was filed. The unrelated relations for VZ70.043 (1970 open-space variance) and 8510703 (1985 one-story school, new construction) rest on each record's own description, not on a document comparing them with the 2016 project. The adopted motion M-20551 was not fetched; the HOME-SF packet (2016-006860AHBIKA.pdf, sha256 cc737c15..., text 810d51a1...) was read but not quoted."
+  "note": "No document found that says whether the 2021 lot merger (2021-010303PRJ, 'merger of Parcels 1, 2, 3 of Block 6954 and Lot 018 into one parcel', applicant 99 Ocean Ave LLC, filed during construction) is part of the 193-home project or separate work; it is kept as its own project and no relation to 2016-006860PRJ is given. The CUA (2016-006860CUA) is tied to the project only by Planning's child list; no document found says why it was cancelled the day the HOME-SF application was filed. The unrelated relations for VZ70.043 (1970 open-space variance) and 8510703 (1985 one-story school, new construction) rest on each record's own description, not on a document comparing them with the 2016 project. The adopted motion M-20551 was not fetched; the HOME-SF packet (2016-006860AHBIKA.pdf, sha256 cc737c15..., text 810d51a1...) was read but not quoted. The unrelated relation between case VZ70.043 and case 2016-006860PRJ that the reader gave was left out because no document says it, as the reader's own note records; the projects stand as the reader grouped them. The unrelated relation between permit 8510703 and permit 201912038490 that the reader gave was left out because no document says it, as the reader's own note records; the projects stand as the reader grouped them."
 }

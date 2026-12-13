@@ -17,22 +17,7 @@
       { "type": "case", "id": "2007.0695" }
     ]
   ],
-  "relations": [
-    {
-      "a": { "type": "case", "id": "2006.1532" },
-      "b": { "type": "building", "id": "Academe 198" },
-      "relation": "unrelated",
-      "document": {
-        "title": "UC Hastings College of the Law, Institutional Master Plan, with cover memo (case 2015-018111IMP)",
-        "publisher": "San Francisco Planning Department",
-        "url": "https://commissions.sfplanning.org/cpcpackets/2015-018111IMP-UC_Hastings_IMP_and_Cover_Memo.pdf",
-        "retrieved": "2026-12-12",
-        "sha256": "125613dd939acadba026194608934d98c6490f71e969f3c8dc651ae00e061f61",
-        "text": "67f70be6c92ff83c0af638725631180624200f0d8f9b5711211faef39e8c0d57"
-      },
-      "quote": "333 Golden Gate Avenue is a 12,000-square-foot vacant lot located between the parking garage at 376 Larkin and Kane Hall at 200 McAllister. The property was formerly leased by the YMCA and utilized as a recreational space"
-    }
-  ],
+  "relations": [],
   "status": "open",
-  "note": "Academe 198 has no City permit or Planning case: UC Hastings, a State entity, built it outside the City's permits (RFQ of 2018-02-20, p. 9). The same RFQ says the YMCA would 'most likely' go into a new building at 198 McAllister, but that names no YMCA filing. The IMP (2015) lists 198 McAllister as parcel 0348/009 and the YMCA's former lot as 333 Golden Gate. That the 2006 YMCA proposal (331-341 Golden Gate, surface parking lot) was on that lot is read from the case's own description; the IMP does not name the case. Missing: an outside document for 2006.1532 = 2006.1532E (only the record's parent link says so) and for 2007.0695 (a shadow analysis on the same lot, very likely for the YMCA proposal). No Planning page, CEQA clearance or news item for either was found. Also weighed and left out: case 2015-018111PRJ (the IMP, on lot 0347001, filed for information only) and case 2014.0427 (streetscape work, lot 0347003)."
+  "note": "Academe 198 has no City permit or Planning case: UC Hastings, a State entity, built it outside the City's permits (RFQ of 2018-02-20, p. 9). The same RFQ says the YMCA would 'most likely' go into a new building at 198 McAllister, but that names no YMCA filing. The IMP (2015) lists 198 McAllister as parcel 0348/009 and the YMCA's former lot as 333 Golden Gate. That the 2006 YMCA proposal (331-341 Golden Gate, surface parking lot) was on that lot is read from the case's own description; the IMP does not name the case. Missing: an outside document for 2006.1532 = 2006.1532E (only the record's parent link says so) and for 2007.0695 (a shadow analysis on the same lot, very likely for the YMCA proposal). No Planning page, CEQA clearance or news item for either was found. Also weighed and left out: case 2015-018111PRJ (the IMP, on lot 0347001, filed for information only) and case 2014.0427 (streetscape work, lot 0347003). The unrelated relation between case 2006.1532 and building Academe 198 that the reader gave was left out because no document says it, as the reader's own note records; the projects stand as the reader grouped them."
 }
