@@ -1,0 +1,221 @@
+import { CannotRun } from '../lib/cannot-run';
+import type { DerivedItem, Subject } from '../lib/claim';
+import { allClaims, readEvidenceManifest } from '../lib/evidence';
+import { readLots } from '../lots/run';
+import { candidates, readCandidateRules, type Pair } from './candidates';
+import { JevError, jevAsk, type Ask } from './jev';
+import { BadReply, judgmentItem, readAnswers, readJudgments, writeJudgments } from './judgments';
+import { pairRequest, readQuestions, type JevRequest, type Questions } from './questions';
+import { pairState, stateHash } from './state';
+import { stated, type Stated } from './stated';
+import { buildIndex, type Index } from './things';
+
+export interface Wanted {
+  hash: string;
+  a: Subject;
+  b: Subject;
+  rules: string[];
+  request: JevRequest;
+  from: string[];
+}
+
+/** Each candidate pair's state, hash and request, in the pairs' order. */
+export function wantedPairs(index: Index, s: Stated, pairs: Pair[], q: Questions): Wanted[] {
+  return pairs.map((p) => {
+    const ta = index.things.get(p.a);
+    const tb = index.things.get(p.b);
+    if (!ta || !tb) throw new Error(`wantedPairs: no such thing ${ta ? p.b : p.a}`);
+    const state = pairState(index, s, p.a, p.b);
+    return {
+      hash: stateHash(state, q),
+      a: ta.subject,
+      b: tb.subject,
+      rules: [...p.rules],
+      request: pairRequest(state, q),
+      from: [ta.firstClaim, tb.firstClaim]
+    };
+  });
+}
+
+export interface JudgeResult {
+  items: DerivedItem[];
+  asked: number;
+  had: number;
+  removed: number;
+  unread: number;
+  tokens: number;
+  failed: string | null;
+}
+
+/** A request longer than this, as JSON, is not sent (Jev takes 64,000 tokens a request). */
+const MAX_REQUEST_CHARS = 200_000;
+const byId = (x: DerivedItem, y: DerivedItem): number => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+
+/**
+ * Asks Jev about each wanted pair it holds no judgment for, `concurrency` at once, at most `limit`.
+ * A reply it cannot read is counted in `unread`; a `JevError` stops new requests, waits for those
+ * in flight and sets `failed`. `items` is every judgment to keep, sorted by id.
+ */
+export async function judge(o: {
+  wanted: Wanted[];
+  have: ReadonlyMap<string, DerivedItem>;
+  ask: Ask;
+  q: Questions;
+  today: string;
+  concurrency?: number;
+  limit?: number;
+  save?: (items: DerivedItem[]) => void;
+  saveEvery?: number;
+}): Promise<JudgeResult> {
+  const concurrency = Math.max(1, o.concurrency ?? 8);
+  const saveEvery = Math.max(1, o.saveEvery ?? 2000);
+  const wantedHashes = new Set(o.wanted.map((w) => w.hash));
+  const kept: DerivedItem[] = [];
+  const seen = new Set<string>();
+  const queue: Wanted[] = [];
+  for (const w of o.wanted) {
+    if (seen.has(w.hash)) continue;
+    seen.add(w.hash);
+    const held = o.have.get(w.hash);
+    if (held) kept.push(held);
+    else queue.push(w);
+  }
+  let removed = 0;
+  for (const hash of o.have.keys()) if (!wantedHashes.has(hash)) removed++;
+  const toAsk = o.limit === undefined ? queue : queue.slice(0, Math.max(0, o.limit));
+
+  const fresh: DerivedItem[] = [];
+  let unread = 0;
+  let tokens = 0;
+  let failed: string | null = null;
+  let unexpected: unknown = null;
+  let next = 0;
+  const current = (): DerivedItem[] => [...kept, ...fresh].sort(byId);
+
+  const one = async (w: Wanted): Promise<void> => {
+    if (JSON.stringify(w.request).length > MAX_REQUEST_CHARS) {
+      unread++;
+      return;
+    }
+    try {
+      const reply = await o.ask(w.request);
+      const used = reply?.usage?.input_tokens;
+      if (typeof used === 'number' && Number.isFinite(used)) tokens += used;
+      const answers = readAnswers(reply, w.request);
+      fresh.push(
+        judgmentItem({
+          a: w.a,
+          b: w.b,
+          rules: w.rules,
+          hash: w.hash,
+          answers,
+          q: o.q,
+          day: o.today,
+          from: w.from
+        })
+      );
+      if (fresh.length % saveEvery === 0) o.save?.(current());
+    } catch (e) {
+      if (e instanceof BadReply) unread++;
+      else if (e instanceof JevError) failed ??= e.message;
+      else unexpected ??= e;
+    }
+  };
+  const worker = async (): Promise<void> => {
+    while (failed === null && unexpected === null && next < toAsk.length) await one(toAsk[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, toAsk.length) }, worker));
+  if (unexpected !== null) throw unexpected;
+
+  const items = current();
+  o.save?.(items);
+  return { items, asked: fresh.length, had: kept.length, removed, unread, tokens, failed };
+}
+
+const NO_KEY = 'no key: run jev with-key -- npx tsx reference/cli.ts judge';
+const USAGE = 'usage: npx tsx reference/cli.ts judge [--dry-run] [--limit <n>] [--concurrency <n>]';
+
+function parseArgs(args: string[]): { dryRun: boolean; limit?: number; concurrency?: number } {
+  const out: { dryRun: boolean; limit?: number; concurrency?: number } = { dryRun: false };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--dry-run') out.dryRun = true;
+    else if (a === '--limit' || a === '--concurrency') {
+      const v = args[++i];
+      if (v === undefined || !/^[1-9]\d*$/.test(v))
+        throw new CannotRun(`${a} takes a whole number\n${USAGE}`);
+      if (a === '--limit') out.limit = Number(v);
+      else out.concurrency = Number(v);
+    } else throw new CannotRun(`judge does not take ${a}\n${USAGE}`);
+  }
+  return out;
+}
+
+/** `judge`: 0 ran, 1 the service failed (after writing what it has), 2 could not run. */
+export async function judgeCommand(o: {
+  repoRoot: string;
+  dataDir: string;
+  args: string[];
+  env: Record<string, string | undefined>;
+  today: string;
+  ask?: Ask;
+  out: (l: string) => void;
+  err: (l: string) => void;
+}): Promise<number> {
+  try {
+    const args = parseArgs(o.args);
+    const q = readQuestions(o.repoRoot);
+    const rules = readCandidateRules(o.repoRoot);
+    readEvidenceManifest(o.dataDir);
+    const index = buildIndex(allClaims(o.dataDir), readLots(o.dataDir));
+    const s = stated(index);
+    const { pairs } = candidates(index, s, rules);
+    const wanted = wantedPairs(index, s, pairs, q);
+    const have = readJudgments(o.dataDir);
+    const missing = wanted.filter((w) => !have.has(w.hash));
+    const open = args.limit === undefined ? missing : missing.slice(0, args.limit);
+    const had = wanted.length - missing.length;
+
+    if (args.dryRun) {
+      const chars = open.reduce((n, w) => n + JSON.stringify(w.request).length, 0);
+      o.out(
+        `wanted ${wanted.length} had ${had} to ask ${open.length} about ${Math.round(chars / 4)} tokens`
+      );
+      return 0;
+    }
+    const key = o.env.TYPESAFE_API_KEY;
+    if (!key && open.length > 0) {
+      o.err(NO_KEY);
+      return 2;
+    }
+    const ask: Ask =
+      o.ask ??
+      (key
+        ? jevAsk({ key })
+        : async () => {
+            throw new JevError(null, NO_KEY);
+          });
+    const r = await judge({
+      wanted,
+      have,
+      ask,
+      q,
+      today: o.today,
+      concurrency: args.concurrency,
+      limit: args.limit,
+      save: (items) => writeJudgments(o.dataDir, items)
+    });
+    o.out(
+      `asked ${r.asked} had ${r.had} removed ${r.removed} unread ${r.unread} tokens ${r.tokens}`
+    );
+    if (r.failed !== null) {
+      o.err(r.failed);
+      return 1;
+    }
+    return 0;
+  } catch (e) {
+    if (!(e instanceof CannotRun)) throw e;
+    o.err(e.message);
+    return 2;
+  }
+}

@@ -1,0 +1,505 @@
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import type { Claim, DerivedItem, Subject } from '../lib/claim';
+import { evidenceDir, MANIFEST } from '../lib/evidence';
+import { writeBuckets, writeJson } from '../lib/store';
+import { repoRoot } from '../test/fixture';
+import { CANDIDATE_RULES_PATH, candidates, readCandidateRules } from './candidates';
+import { claim, kase, linkClaim, lot, permit } from './fixture';
+import { JevError, type Ask, type JevReply } from './jev';
+import { judge, judgeCommand, wantedPairs, type Wanted } from './judge';
+import { judgmentItem, readAnswers, readJudgments } from './judgments';
+import { QUESTIONS_PATH, readQuestions, type JevRequest } from './questions';
+import { stated } from './stated';
+import { buildIndex } from './things';
+
+const dirs: string[] = [];
+const temp = (): string => {
+  const d = mkdtempSync(join(tmpdir(), 'judge-'));
+  dirs.push(d);
+  return d;
+};
+afterAll(() => {
+  for (const d of dirs) rmSync(d, { recursive: true, force: true });
+});
+
+const Q = readQuestions(repoRoot);
+const DAY = '2026-12-12';
+const C: Subject = { type: 'case', id: '2015-000453PRJ' };
+
+/** A reply in the form to any pair request. */
+function replyTo(req: JevRequest): JevReply {
+  return {
+    model: req.model,
+    answers: {
+      relation: {
+        type: 'choice',
+        choice: 'same',
+        confidence: 0.9,
+        probabilities: { same: 0.96, part: 0.01, resumed: 0.01, replaced: 0.01, unrelated: 0.01 }
+      },
+      records_say: { type: 'noul', noul: 0.8 },
+      same_work: { type: 'noul', noul: 0.9 },
+      takes_place: { type: 'noul', noul: 0.1 },
+      same_building: {
+        type: 'score',
+        score: 2,
+        confidence: 1,
+        legend: { '0': 'a', '1': 'b', '2': 'c' },
+        probabilities: { '0': 0, '1': 0, '2': 1 }
+      },
+      earlier_built: { type: 'noul', noul: 0.7 },
+      earlier_stopped: { type: 'noul', noul: 0.2 }
+    },
+    usage: { input_tokens: 100 }
+  };
+}
+
+type How = 'ok' | 'bad' | 'fail';
+/** The stand-in for Jev: records each request; answers by the request's `state.n` from a table. */
+function standIn(table: Record<number, How> = {}, o: { onRequest?: number } = {}) {
+  const requests: JevRequest[] = [];
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const ask: Ask = async (req) => {
+    requests.push(req);
+    inFlight++;
+    maxInFlight = Math.max(maxInFlight, inFlight);
+    try {
+      for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
+      const n = (req.state as { n: number }).n;
+      const how = o.onRequest === requests.indexOf(req) + 1 ? 'fail' : (table[n] ?? 'ok');
+      if (how === 'fail') throw new JevError(503, 'Jev answered 503: unavailable');
+      const r = replyTo(req);
+      if (how === 'bad') r.model = 'jev-0.0.1';
+      return r;
+    } finally {
+      inFlight--;
+    }
+  };
+  return { ask, requests, max: () => maxInFlight };
+}
+
+const hashOf = (n: number): string => `${n}`.padStart(3, '0').padEnd(64, 'a');
+const wantedOf = (n: number): Wanted => {
+  const request: JevRequest = { model: Q.model, state: { n }, questions: {} };
+  for (const name of Object.keys(Q.questions))
+    if (name !== 'supports') request.questions[name] = Q.questions[name];
+  return {
+    hash: hashOf(n),
+    a: C,
+    b: { type: 'permit', id: `2019100737${String(n).padStart(2, '0')}` },
+    rules: ['site/unnamed'],
+    request,
+    from: ['ca', 'cb']
+  };
+};
+const haveOf = (n: number): DerivedItem => {
+  const w = wantedOf(n);
+  return judgmentItem({
+    a: w.a,
+    b: w.b,
+    rules: w.rules,
+    hash: w.hash,
+    answers: readAnswers(replyTo(w.request), w.request),
+    q: Q,
+    day: '2026-12-01',
+    from: w.from
+  });
+};
+const mapOf = (items: DerivedItem[]): Map<string, DerivedItem> =>
+  new Map(items.map((i) => [i.values.state, i]));
+
+describe('judge', () => {
+  it('asks only for the hashes it does not have', async () => {
+    const jev = standIn();
+    const had = haveOf(2);
+    const r = await judge({
+      wanted: [1, 2, 3].map(wantedOf),
+      have: mapOf([had]),
+      ask: jev.ask,
+      q: Q,
+      today: DAY
+    });
+    expect(jev.requests.map((q) => (q.state as { n: number }).n)).toEqual([1, 3]);
+    expect(r).toMatchObject({ asked: 2, had: 1, removed: 0, unread: 0, tokens: 200, failed: null });
+    expect(r.items.map((i) => i.values.state).sort()).toEqual([1, 2, 3].map(hashOf).sort());
+    expect(r.items.map((i) => i.id)).toEqual([...r.items.map((i) => i.id)].sort());
+    // A judgment already held keeps its day; a new one carries today's.
+    expect(r.items.find((i) => i.values.state === hashOf(2))).toBe(had);
+    expect(r.items.find((i) => i.values.state === hashOf(1))!.when).toEqual({ day: DAY });
+    expect(r.items.find((i) => i.values.state === hashOf(1))!.from).toEqual(['ca', 'cb']);
+  });
+
+  it('removes a judgment whose candidate is gone', async () => {
+    const jev = standIn();
+    const r = await judge({
+      wanted: [1, 2].map(wantedOf),
+      have: mapOf([haveOf(1), haveOf(2), haveOf(9)]),
+      ask: jev.ask,
+      q: Q,
+      today: DAY
+    });
+    expect(jev.requests).toHaveLength(0);
+    expect(r).toMatchObject({ asked: 0, had: 2, removed: 1, unread: 0, failed: null });
+    expect(r.items.map((i) => i.values.state)).not.toContain(hashOf(9));
+    expect(r.items).toHaveLength(2);
+  });
+
+  it('stops cleanly with what it has when the service fails', async () => {
+    const jev = standIn({}, { onRequest: 3 });
+    const saves: DerivedItem[][] = [];
+    const r = await judge({
+      wanted: [1, 2, 3, 4, 5, 6].map(wantedOf),
+      have: mapOf([haveOf(1)]),
+      ask: jev.ask,
+      q: Q,
+      today: DAY,
+      concurrency: 1,
+      save: (items) => void saves.push(items)
+    });
+    expect(jev.requests).toHaveLength(3);
+    expect(r.failed).toBe('Jev answered 503: unavailable');
+    expect(r).toMatchObject({ asked: 2, had: 1, unread: 0 });
+    expect(r.items.map((i) => i.values.state).sort()).toEqual([1, 2, 3].map(hashOf).sort());
+    expect(saves.at(-1)).toEqual(r.items);
+  });
+
+  it('waits for the requests in flight when one fails', async () => {
+    const jev = standIn({ 1: 'fail' });
+    const r = await judge({
+      wanted: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(wantedOf),
+      have: new Map(),
+      ask: jev.ask,
+      q: Q,
+      today: DAY,
+      concurrency: 3
+    });
+    expect(r.failed).not.toBeNull();
+    // 1 failed with 2 and 3 in flight; those two are kept and nothing more is asked.
+    expect(jev.requests).toHaveLength(3);
+    expect(r.asked).toBe(2);
+    expect(r.items).toHaveLength(2);
+  });
+
+  it('counts a reply it cannot read and goes on', async () => {
+    const jev = standIn({ 2: 'bad' });
+    const r = await judge({
+      wanted: [1, 2, 3].map(wantedOf),
+      have: new Map(),
+      ask: jev.ask,
+      q: Q,
+      today: DAY
+    });
+    expect(r).toMatchObject({ asked: 2, had: 0, unread: 1, failed: null, tokens: 300 });
+    expect(r.items.map((i) => i.values.state)).not.toContain(hashOf(2));
+  });
+
+  it('sends no request over 200,000 characters and counts it unread', async () => {
+    const jev = standIn();
+    const big = wantedOf(2);
+    big.request = { ...big.request, state: { n: 2, pad: 'x'.repeat(200_001) } };
+    const r = await judge({
+      wanted: [wantedOf(1), big],
+      have: new Map(),
+      ask: jev.ask,
+      q: Q,
+      today: DAY
+    });
+    expect(jev.requests).toHaveLength(1);
+    expect(r).toMatchObject({ asked: 1, unread: 1, failed: null });
+  });
+
+  it('never asks more than `concurrency` at once, nor more than `limit` in all', async () => {
+    const wanted = Array.from({ length: 40 }, (_, i) => wantedOf(i + 1));
+    const a = standIn();
+    const r = await judge({
+      wanted,
+      have: new Map(),
+      ask: a.ask,
+      q: Q,
+      today: DAY,
+      concurrency: 4,
+      limit: 25
+    });
+    expect(a.requests).toHaveLength(25);
+    expect(a.max()).toBe(4);
+    expect(r.asked).toBe(25);
+    expect(a.requests.map((q) => (q.state as { n: number }).n)).toEqual(
+      Array.from({ length: 25 }, (_, i) => i + 1)
+    );
+    const b = standIn();
+    await judge({ wanted, have: new Map(), ask: b.ask, q: Q, today: DAY });
+    expect(b.requests).toHaveLength(40);
+    expect(b.max()).toBe(8);
+  });
+
+  it('saves every `saveEvery` answers and at the end', async () => {
+    const jev = standIn();
+    const saves: number[] = [];
+    await judge({
+      wanted: [1, 2, 3, 4, 5].map(wantedOf),
+      have: new Map(),
+      ask: jev.ask,
+      q: Q,
+      today: DAY,
+      concurrency: 1,
+      saveEvery: 2,
+      save: (items) => void saves.push(items.length)
+    });
+    expect(saves).toEqual([2, 4, 5]);
+  });
+});
+
+describe('wantedPairs', () => {
+  it('builds each candidate pair state, its hash and the pair request', () => {
+    const { index, s, pairs } = world();
+    const wanted = wantedPairs(index, s, pairs, Q);
+    expect(wanted).toHaveLength(pairs.length);
+    const w = wanted[0];
+    expect(w.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(Object.keys(w.request).sort()).toEqual(['model', 'questions', 'state']);
+    expect(Object.keys(w.request.questions)).not.toContain('supports');
+    expect(w.a.type).toBe('case');
+    expect(w.from).toHaveLength(2);
+    expect(w.rules).toEqual(pairs[0].rules);
+    expect(new Set(wanted.map((x) => x.hash)).size).toBe(wanted.length);
+  });
+});
+
+// ---- judgeCommand, on a temporary repository with hand-built evidence ----
+
+const NEW = 'datasf-permits-newcon';
+const PRJ = 'datasf-planning-projects';
+function claims(): Claim[] {
+  const out: Claim[] = [
+    claim(PRJ, kase('2015-000453PRJ'), 'filed', {
+      day: '2015-03-01',
+      values: { description: 'New building with 40 homes' }
+    }),
+    linkClaim(PRJ, kase('2015-000453PRJ'), lot('0001001'), 'blklot')
+  ];
+  for (const id of ['201910073782', '201910073783', '202001010001']) {
+    out.push(
+      claim(NEW, permit(id), 'filed', {
+        day: `${id.slice(0, 4)}-${id.slice(4, 6)}-01`,
+        values: { description: `Erect a building, permit ${id}` },
+        figures: { proposedHomes: 40 }
+      }),
+      linkClaim(NEW, permit(id), lot('0001001'), 'blklot')
+    );
+  }
+  return out;
+}
+function world() {
+  const index = buildIndex(claims(), new Map());
+  const s = stated(index);
+  const { pairs } = candidates(index, s, readCandidateRules(repoRoot));
+  return { index, s, pairs };
+}
+function repo(): { root: string; dataDir: string } {
+  const root = temp();
+  mkdirSync(join(root, 'reference/rules'), { recursive: true });
+  for (const p of [CANDIDATE_RULES_PATH, QUESTIONS_PATH])
+    copyFileSync(join(repoRoot, p), join(root, p));
+  const dataDir = join(root, 'reference/data');
+  const byClaim = new Map<string, Claim[]>();
+  for (const c of claims()) {
+    const list = byClaim.get(c.row.source) ?? [];
+    list.push(c);
+    byClaim.set(c.row.source, list);
+  }
+  const sources = [...byClaim].map(([id, cs]) => ({
+    id,
+    rows: cs.length,
+    claims: cs.length,
+    skipped: {},
+    redacted: {},
+    notes: {},
+    raw: [],
+    files: writeBuckets(join(evidenceDir(dataDir), id), new Map([['all', cs]]), [])
+  }));
+  writeJson(join(evidenceDir(dataDir), MANIFEST), { form: 2, key: 'k', inputs: {}, sources });
+  writeJson(join(dataDir, 'lots', 'manifest.json'), { form: 1, key: 'k', files: [] });
+  return { root, dataDir };
+}
+const io = () => {
+  const out: string[] = [];
+  const err: string[] = [];
+  return {
+    out,
+    err,
+    o: { out: (l: string) => void out.push(l), err: (l: string) => void err.push(l) }
+  };
+};
+const KEYED = { TYPESAFE_API_KEY: 'test-key-not-real' };
+
+describe('judgeCommand', () => {
+  it('prints what it would ask and asks nothing under --dry-run', async () => {
+    const { root, dataDir } = repo();
+    const { index, s, pairs } = world();
+    const wanted = wantedPairs(index, s, pairs, Q);
+    const chars = wanted.reduce((n, w) => n + JSON.stringify(w.request).length, 0);
+    const jev = standIn();
+    const t = io();
+    const code = await judgeCommand({
+      repoRoot: root,
+      dataDir,
+      args: ['--dry-run'],
+      env: {},
+      today: DAY,
+      ask: jev.ask,
+      ...t.o
+    });
+    expect(code).toBe(0);
+    expect(t.out).toEqual([
+      `wanted ${wanted.length} had 0 to ask ${wanted.length} about ${Math.round(chars / 4)} tokens`
+    ]);
+    expect(wanted.length).toBeGreaterThan(2);
+    expect(jev.requests).toHaveLength(0);
+    expect(readJudgments(dataDir).size).toBe(0);
+
+    const limited = io();
+    await judgeCommand({
+      repoRoot: root,
+      dataDir,
+      args: ['--dry-run', '--limit', '2'],
+      env: {},
+      today: DAY,
+      ask: jev.ask,
+      ...limited.o
+    });
+    expect(limited.out[0]).toMatch(
+      new RegExp(`^wanted ${wanted.length} had 0 to ask 2 about \\d+ tokens$`)
+    );
+  });
+
+  it('exits 2 with no key and something to ask, and 0 with no key and nothing to ask', async () => {
+    const { root, dataDir } = repo();
+    const jev = standIn();
+    const none = io();
+    expect(
+      await judgeCommand({
+        repoRoot: root,
+        dataDir,
+        args: [],
+        env: {},
+        today: DAY,
+        ask: jev.ask,
+        ...none.o
+      })
+    ).toBe(2);
+    expect(none.err).toEqual(['no key: run jev with-key -- npx tsx reference/cli.ts judge']);
+    expect(jev.requests).toHaveLength(0);
+
+    const first = io();
+    expect(
+      await judgeCommand({
+        repoRoot: root,
+        dataDir,
+        args: [],
+        env: KEYED,
+        today: DAY,
+        ask: jev.ask,
+        ...first.o
+      })
+    ).toBe(0);
+    const n = jev.requests.length;
+    expect(first.out).toEqual([`asked ${n} had 0 removed 0 unread 0 tokens ${n * 100}`]);
+    expect(readJudgments(dataDir).size).toBe(n);
+    expect(first.out.join('\n') + first.err.join('\n')).not.toContain('test-key-not-real');
+
+    const again = io();
+    expect(
+      await judgeCommand({
+        repoRoot: root,
+        dataDir,
+        args: [],
+        env: {},
+        today: DAY,
+        ask: jev.ask,
+        ...again.o
+      })
+    ).toBe(0);
+    expect(again.out).toEqual([`asked 0 had ${n} removed 0 unread 0 tokens 0`]);
+    expect(jev.requests).toHaveLength(n);
+  });
+
+  it('asks the next ones on a second limited run', async () => {
+    const { root, dataDir } = repo();
+    const jev = standIn();
+    const a = io();
+    await judgeCommand({
+      repoRoot: root,
+      dataDir,
+      args: ['--limit', '2'],
+      env: KEYED,
+      today: DAY,
+      ask: jev.ask,
+      ...a.o
+    });
+    expect(a.out).toEqual(['asked 2 had 0 removed 0 unread 0 tokens 200']);
+    const b = io();
+    await judgeCommand({
+      repoRoot: root,
+      dataDir,
+      args: ['--limit', '2', '--concurrency', '1'],
+      env: KEYED,
+      today: DAY,
+      ask: jev.ask,
+      ...b.o
+    });
+    expect(b.out).toEqual(['asked 2 had 2 removed 0 unread 0 tokens 200']);
+    expect(new Set(jev.requests.map((r) => JSON.stringify(r.state))).size).toBe(4);
+  });
+
+  it('exits 1 after writing what it has when the service fails', async () => {
+    const { root, dataDir } = repo();
+    const jev = standIn({}, { onRequest: 3 });
+    const t = io();
+    const code = await judgeCommand({
+      repoRoot: root,
+      dataDir,
+      args: ['--concurrency', '1'],
+      env: KEYED,
+      today: DAY,
+      ask: jev.ask,
+      ...t.o
+    });
+    expect(code).toBe(1);
+    expect(t.out).toEqual(['asked 2 had 0 removed 0 unread 0 tokens 200']);
+    expect(t.err).toEqual(['Jev answered 503: unavailable']);
+    expect(readJudgments(dataDir).size).toBe(2);
+  });
+
+  it('exits 2 on a bad argument or missing evidence', async () => {
+    const { root, dataDir } = repo();
+    const t = io();
+    expect(
+      await judgeCommand({
+        repoRoot: root,
+        dataDir,
+        args: ['--limit', 'x'],
+        env: KEYED,
+        today: DAY,
+        ask: standIn().ask,
+        ...t.o
+      })
+    ).toBe(2);
+    const u = io();
+    expect(
+      await judgeCommand({
+        repoRoot: root,
+        dataDir: join(root, 'nowhere'),
+        args: [],
+        env: KEYED,
+        today: DAY,
+        ask: standIn().ask,
+        ...u.o
+      })
+    ).toBe(2);
+    expect(u.err[0]).toMatch(/no evidence/);
+  });
+});
