@@ -17,8 +17,10 @@ import {
   fetchDocument,
   FINDINGS_DIR,
   findingHash,
+  findingRulings,
   importMultiphase,
   importWorked,
+  madeForNow,
   passageHash,
   pdftotextOnPath,
   plainText,
@@ -864,6 +866,21 @@ describe('planChecks keeps a check only for the request it was made for', () => 
     expect(p.had).toBe(1);
     const r = rulings([f], checksOf([check]), ALL, policy, currentCheck(index, Q));
     expect(r.standings.map((s) => s.status)).toEqual(['counts']);
+  });
+
+  it('gives group, known and findings list one reading of the standings', () => {
+    const good = made();
+    const stale = made({ request: 'c'.repeat(64) });
+    for (const check of [good, stale]) {
+      const r = findingRulings({ findings: [f], checks: checksOf([check]), index, q: Q, policy });
+      expect(r).toEqual(rulings([f], checksOf([check]), ALL, policy, currentCheck(index, Q)));
+    }
+    const one = (check: DerivedItem) =>
+      findingRulings({ findings: [f], checks: checksOf([check]), index, q: Q, policy }).standings[0]
+        .status;
+    expect([one(good), one(stale)]).toEqual(['counts', 'unchecked']);
+    expect(madeForNow(good, f, currentCheck(index, Q))).toBe(true);
+    expect(madeForNow(stale, f, currentCheck(index, Q))).toBe(false);
   });
 
   it('asks again when the passage it would send now differs from the one checked', () => {

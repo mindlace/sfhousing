@@ -246,7 +246,8 @@ describe('formatReport and the marks', () => {
     stated: 1,
     statedTurnedDown: 1,
     notStated: 1,
-    notStatedThrough: 1
+    notStatedThrough: 1,
+    noCurrent: 2
   };
 
   it('prints the marks beside the checks when there are marks, and nothing when there are none', () => {
@@ -261,7 +262,12 @@ describe('formatReport and the marks', () => {
       text.indexOf('The list by reason')
     );
     expect(lines.some((l) => /pass-1-a-1\s+stated\s+0\.31\s+not-supported/.test(l))).toBe(true);
-    expect(text).toContain('stated turned down 1 of 1; not stated let through 1 of 1');
+    expect(text).toContain(
+      'stated turned down 1 of 1; not stated let through 1 of 1; no current check 2'
+    );
+    expect(formatReport(input({ marks }), { markdown: true })).toContain(
+      'Stated turned down 1 of 1; not stated let through 1 of 1; no current check 2'
+    );
     const md = formatReport(input({ marks }), { markdown: true });
     expect(md).toContain('## The document check against the marks');
     expect(md).toContain('| pass-1-a-1 | stated | 0.31 | not-supported |');

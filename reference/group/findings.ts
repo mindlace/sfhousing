@@ -620,6 +620,18 @@ export function currentCheck(index: Index, q: Questions): CurrentCheck {
 }
 
 /**
+ * Whether `c` was made for `f` as it stands now: of its current hash, under the current
+ * `supports` version, for the request that would be sent now. `f`'s records must be held.
+ */
+export function madeForNow(c: DerivedItem, f: Finding, now: CurrentCheck): boolean {
+  return (
+    c.values.finding === findingHash(f) &&
+    c.rule.version === now.supportsVersion &&
+    c.values.request === now.requestOf(f)
+  );
+}
+
+/**
  * What each finding stands as, in order: a record no claim is about; no check of its current
  * hash; its line not in its document; its line not looked for, the bytes not at hand (except a
  * phased-project finding, which has no hash by its form); unchecked when its `supports` answer
@@ -664,10 +676,7 @@ export function rulings(
     }
     const supports = c.figures.supports;
     const excused = f.by === 'owner' && !p.ownerNeedsSupport;
-    if (
-      !excused &&
-      (c.rule.version !== now.supportsVersion || c.values.request !== now.requestOf(f))
-    ) {
+    if (!excused && !madeForNow(c, f, now)) {
       set('unchecked', 'its supports answer was given for another question or request');
       continue;
     }
@@ -718,6 +727,24 @@ export function rulings(
     rulings: [...out.values()].sort((x, y) => cmp(x.a, y.a) || cmp(x.b, y.b)),
     standings: sorted.map((f) => standing.get(f.id)!)
   };
+}
+
+/** Every finding's standing and the rulings, from the committed records and questions: what
+ *  `group`, `known` and `findings list` all read, so they cannot drift. */
+export function findingRulings(o: {
+  findings: Finding[];
+  checks: ReadonlyMap<string, DerivedItem>;
+  index: Index;
+  q: Questions;
+  policy: Policy;
+}): { rulings: Ruling[]; standings: Standing[] } {
+  return rulings(
+    o.findings,
+    o.checks,
+    (k) => o.index.things.has(k),
+    o.policy,
+    currentCheck(o.index, o.q)
+  );
 }
 
 // ---- imports ----
@@ -874,13 +901,13 @@ export async function findingsCommand(o: {
       const policy = readPolicy(o.repoRoot);
       readEvidenceManifest(o.dataDir);
       const index = buildIndex(allClaims(o.dataDir), readLots(o.dataDir));
-      const r = rulings(
+      const r = findingRulings({
         findings,
-        readChecks(o.dataDir),
-        (k) => index.things.has(k),
-        policy,
-        currentCheck(index, readQuestions(o.repoRoot))
-      );
+        checks: readChecks(o.dataDir),
+        index,
+        q: readQuestions(o.repoRoot),
+        policy
+      });
       for (const s of r.standings) o.out(`${s.finding} ${s.status} ${s.note}`);
       for (const x of refused) o.out(`refused ${x.file} ${x.id ?? '-'}: ${x.why}`);
       o.out(`searches ${searches.length}`);

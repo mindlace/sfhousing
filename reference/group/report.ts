@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readLotsManifest } from '../lots/run';
 import type { Counts, GroupOutput, Mark, Reason } from './assemble';
-import { readChecks, type Status } from './findings';
+import { currentCheck, readChecks, type Status } from './findings';
 import type { DerivedItem } from '../lib/claim';
 import { RULE_ORDER, type RuleId } from './candidates';
 import { answersOf, readRepeats, type Answers } from './judgments';
@@ -14,6 +14,7 @@ import {
   formatMarks,
   handReadPairs,
   knownHash,
+  marksLine,
   readCheckMarks,
   refilePairs,
   repeatShare,
@@ -159,7 +160,18 @@ export function reportInput(
     repeats,
     lots: { lots: lots.lots ?? 0, unmatched: lots.byHow?.unmatched ?? 0 },
     findings,
-    marks: marksOf.length === 0 ? null : scoreMarks(marksOf, standings, readChecks(dataDir))
+    marks:
+      marksOf.length === 0
+        ? null
+        : scoreMarks({
+            marks: marksOf,
+            findings: loaded.input.findings,
+            standings,
+            checks: readChecks(dataDir),
+            policy,
+            now: currentCheck(index, loaded.q),
+            held: (k) => index.things.has(k)
+          })
   };
 }
 
@@ -354,9 +366,7 @@ function markdown(r: ReportInput): string {
         ]),
         [2]
       ),
-      [
-        `Stated turned down ${m.statedTurnedDown} of ${m.stated}; not stated let through ${m.notStatedThrough} of ${m.notStated}`
-      ]
+      [marksLine(m).replace(/^s/, 'S')]
     );
   }
   section(

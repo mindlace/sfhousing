@@ -37,7 +37,13 @@ import {
 } from './known';
 import type { Outcome, Policy } from './policy';
 import { readQuestions, type Relation } from './questions';
-import { checkItem, readFindings, type Finding, type Standing } from './findings';
+import {
+  checkItem,
+  readFindings,
+  type CurrentCheck,
+  type Finding,
+  type Standing
+} from './findings';
 import { pairState, stateHash } from './state';
 import { stated } from './stated';
 import { writeRepo } from './test-repo';
@@ -819,49 +825,107 @@ describe('scoreMarks and formatMarks', () => {
   const marks: CheckMark[] = [
     { finding: 'f-1', mark: 'stated', reason: 'r', by: 'reader' },
     { finding: 'f-2', mark: 'stated', reason: 'r', by: 'reader' },
-    { finding: 'f-3', mark: 'not stated', reason: 'r', by: 'rule' }
+    { finding: 'f-3', mark: 'not stated', reason: 'r', by: 'rule' },
+    { finding: 'f-4', mark: 'stated', reason: 'r', by: 'reader' },
+    { finding: 'f-5', mark: 'not stated', reason: 'r', by: 'reader' },
+    { finding: 'f-6', mark: 'stated', reason: 'r', by: 'reader' }
   ];
   const standings: Standing[] = [
     { finding: 'f-1', status: 'counts', note: '' },
     { finding: 'f-2', status: 'not-supported', note: '' },
-    { finding: 'f-3', status: 'counts', note: '' }
+    { finding: 'f-3', status: 'conflict', note: '' },
+    { finding: 'f-4', status: 'unchecked', note: '' },
+    { finding: 'f-5', status: 'text-not-found', note: '' },
+    { finding: 'f-6', status: 'unchecked', note: '' }
   ];
-  const finding = markFinding('x', 'agent', 'https://sfyimby.com/a');
-  const check = (id: string, supports: number | null): [string, DerivedItem] => [
+  const findings = marks.map((m) => markFinding(m.finding, 'agent', 'https://sfyimby.com/a'));
+  const now: CurrentCheck = {
+    supportsVersion: Q.supportsVersion,
+    requestOf: (f) => `request of ${f.id}`
+  };
+  const check = (
+    id: string,
+    supports: number | null,
+    o: { request?: string; text?: 'found' | 'not-found' } = {}
+  ): [string, DerivedItem] => [
     id,
-    checkItem({ finding: { ...finding, id }, text: 'found', supports, q: Q, day: '2026-12-01' })
+    checkItem({
+      finding: findings.find((f) => f.id === id)!,
+      text: o.text ?? 'found',
+      supports,
+      q: Q,
+      day: '2026-12-01',
+      request: o.request ?? `request of ${id}`,
+      passage: 'none'
+    })
   ];
-  const checks = new Map([check('f-1', 0.9), check('f-2', 0.31), check('f-3', null)]);
+  // f-4's check was made for another request; f-5's line was not found; f-6 has none.
+  const checks = new Map([
+    check('f-1', 0.9),
+    check('f-2', 0.31),
+    check('f-3', 0.85),
+    check('f-4', 0.95, { request: 'an older request' }),
+    check('f-5', null, { text: 'not-found' })
+  ]);
+  const score = (o: { m?: CheckMark[]; st?: Standing[]; held?: (k: string) => boolean } = {}) =>
+    scoreMarks({
+      marks: o.m ?? marks,
+      findings,
+      standings: o.st ?? standings,
+      checks,
+      policy: POLICY,
+      now,
+      held: o.held ?? (() => true)
+    });
 
-  it('scores the marks: stated turned down, not stated let through', () => {
-    const s = scoreMarks(marks, standings, checks);
+  it("scores the marks by Jev's current answer against the bar, the standing beside it", () => {
+    const s = score();
     expect({
       stated: s.stated,
       statedTurnedDown: s.statedTurnedDown,
       notStated: s.notStated,
-      notStatedThrough: s.notStatedThrough
-    }).toEqual({ stated: 2, statedTurnedDown: 1, notStated: 1, notStatedThrough: 1 });
+      notStatedThrough: s.notStatedThrough,
+      noCurrent: s.noCurrent
+    }).toEqual({ stated: 2, statedTurnedDown: 1, notStated: 2, notStatedThrough: 1, noCurrent: 2 });
     expect(s.rows).toEqual([
       { finding: 'f-1', mark: 'stated', supports: 0.9, status: 'counts' },
       { finding: 'f-2', mark: 'stated', supports: 0.31, status: 'not-supported' },
-      { finding: 'f-3', mark: 'not stated', supports: null, status: 'counts' }
+      // A conflict does not hide that Jev let the finding through.
+      { finding: 'f-3', mark: 'not stated', supports: 0.85, status: 'conflict' },
+      // A stale check's answer is not printed.
+      { finding: 'f-4', mark: 'stated', supports: null, status: 'unchecked' },
+      { finding: 'f-5', mark: 'not stated', supports: null, status: 'text-not-found' },
+      { finding: 'f-6', mark: 'stated', supports: null, status: 'unchecked' }
     ]);
   });
 
-  it('reads a finding with no standing as unchecked, which turns a stated mark down', () => {
-    const s = scoreMarks([marks[0]], [], new Map());
+  it('holds a row with no current check, or a record not held, apart: neither turned down nor let through', () => {
+    const s = score({ m: [marks[0]], st: [], held: () => false });
     expect(s.rows).toEqual([
       { finding: 'f-1', mark: 'stated', supports: null, status: 'unchecked' }
     ]);
-    expect(s.statedTurnedDown).toBe(1);
+    expect([s.stated, s.statedTurnedDown, s.noCurrent]).toEqual([0, 0, 1]);
+    const v2 = scoreMarks({
+      marks: [marks[0]],
+      findings,
+      standings,
+      checks,
+      policy: POLICY,
+      now: { ...now, supportsVersion: Q.supportsVersion + 1 },
+      held: () => true
+    });
+    expect([v2.rows[0].supports, v2.noCurrent]).toEqual([null, 1]);
   });
 
-  it("prints each mark beside Jev's answer, then the two counts", () => {
-    const lines = formatMarks(scoreMarks(marks, standings, checks)).split('\n');
-    expect(lines).toHaveLength(5);
+  it("prints each mark beside Jev's answer, then the counts", () => {
+    const lines = formatMarks(score()).split('\n');
+    expect(lines).toHaveLength(8);
     expect(lines[2]).toMatch(/^f-2\s+stated\s+0\.31\s+not-supported$/);
-    expect(lines[3]).toMatch(/^f-3\s+not stated\s+-\s+counts$/);
-    expect(lines[4]).toBe('stated turned down 1 of 2; not stated let through 1 of 1');
+    expect(lines[3]).toMatch(/^f-3\s+not stated\s+0\.85\s+conflict$/);
+    expect(lines[4]).toMatch(/^f-4\s+stated\s+-\s+unchecked$/);
+    expect(lines[7]).toBe(
+      'stated turned down 1 of 2; not stated let through 1 of 2; no current check 2'
+    );
   });
 });
 
@@ -886,7 +950,9 @@ describe('knownCommand and the marks', () => {
     expect(run().some((l) => l.startsWith('stated turned down'))).toBe(false);
     writeMarks(root, [mk('pass-1-a-1', 'stated')]);
     const out = run();
-    expect(out).toContain('stated turned down 1 of 1; not stated let through 0 of 0');
+    expect(out).toContain(
+      'stated turned down 0 of 0; not stated let through 0 of 0; no current check 1'
+    );
     expect(out.some((l) => /^pass-1-a-1\s+stated\s+-\s+unknown-record$/.test(l))).toBe(true);
   });
 });

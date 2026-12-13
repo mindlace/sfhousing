@@ -11,9 +11,11 @@ import { readCandidateRules } from './candidates';
 import {
   cityRowsDocument,
   currentCheck,
+  findingRulings,
+  madeForNow,
   readChecks,
   readFindings,
-  rulings,
+  type CurrentCheck,
   type Finding,
   type Standing,
   type Status
@@ -268,53 +270,85 @@ export function readCheckMarks(repoRoot: string): CheckMark[] {
 export interface MarkRow {
   finding: string;
   mark: Mark;
+  /** Jev's answer from a check current for the finding; null when there is none. */
   supports: number | null;
   status: Status;
 }
 export interface MarkScore {
   rows: MarkRow[];
+  /** The marks of each kind with a current check, and of those, the ones Jev's answer misjudges. */
   stated: number;
   statedTurnedDown: number;
   notStated: number;
   notStatedThrough: number;
+  /** Marks with no check current for their finding: neither turned down nor let through. */
+  noCurrent: number;
 }
 
-/** Turned down: any status but 'counts'; let through: 'counts'. A finding with no standing reads
- *  as unchecked. */
-export function scoreMarks(
-  marks: CheckMark[],
-  standings: Standing[],
-  checks: ReadonlyMap<string, DerivedItem>
-): MarkScore {
-  const status = new Map(standings.map((s) => [s.finding, s.status]));
+/**
+ * Each mark beside Jev's current answer and the finding's standing. Only a check current for the
+ * finding (`madeForNow`, as `rulings` holds one) gives an answer. Turned down and let through go
+ * by that answer against the policy's bar (`policy.supports`), not by the standing, so a conflict
+ * cannot hide a let-through: below the bar, or not asked because the line was not found, is turned
+ * down; at or over it, let through. A mark whose finding has no current check, or a record not
+ * held, is counted apart in `noCurrent`. A finding with no standing reads as unchecked.
+ */
+export function scoreMarks(o: {
+  marks: CheckMark[];
+  findings: Finding[];
+  standings: Standing[];
+  checks: ReadonlyMap<string, DerivedItem>;
+  policy: Policy;
+  now: CurrentCheck;
+  held: (key: string) => boolean;
+}): MarkScore {
+  const status = new Map(o.standings.map((s) => [s.finding, s.status]));
+  const byId = new Map(o.findings.map((f) => [f.id, f]));
   const score: MarkScore = {
     rows: [],
     stated: 0,
     statedTurnedDown: 0,
     notStated: 0,
-    notStatedThrough: 0
+    notStatedThrough: 0,
+    noCurrent: 0
   };
-  for (const m of marks) {
-    const st = status.get(m.finding) ?? 'unchecked';
-    const supports = checks.get(m.finding)?.figures.supports;
+  for (const m of o.marks) {
+    const f = byId.get(m.finding);
+    const c = o.checks.get(m.finding);
+    const current =
+      f !== undefined &&
+      c !== undefined &&
+      f.records.every((r) => o.held(thingKey(r))) &&
+      madeForNow(c, f, o.now);
+    const supports = current ? (c.figures.supports ?? null) : null;
     score.rows.push({
       finding: m.finding,
       mark: m.mark,
-      supports: supports === undefined ? null : supports,
-      status: st
+      supports,
+      status: status.get(m.finding) ?? 'unchecked'
     });
+    if (!current) {
+      score.noCurrent++;
+      continue;
+    }
+    const through = supports !== null && supports >= o.policy.supports;
     if (m.mark === 'stated') {
       score.stated++;
-      if (st !== 'counts') score.statedTurnedDown++;
+      if (!through) score.statedTurnedDown++;
     } else {
       score.notStated++;
-      if (st === 'counts') score.notStatedThrough++;
+      if (through) score.notStatedThrough++;
     }
   }
   return score;
 }
 
-/** Each mark beside Jev's answer (supports, standing), then the two counts. */
+/** The counts' line: the two counts of marks with a current check, then those with none. */
+export function marksLine(s: MarkScore): string {
+  return `stated turned down ${s.statedTurnedDown} of ${s.stated}; not stated let through ${s.notStatedThrough} of ${s.notStated}; no current check ${s.noCurrent}`;
+}
+
+/** Each mark beside Jev's current answer (supports, standing), then the counts. */
 export function formatMarks(s: MarkScore): string {
   const head = ['finding', 'mark', 'supports', 'standing'];
   const cells = s.rows.map((r) => [
@@ -331,10 +365,7 @@ export function formatMarks(s: MarkScore): string {
       .join('  ')
       .trimEnd()
   );
-  return [
-    ...table,
-    `stated turned down ${s.statedTurnedDown} of ${s.stated}; not stated let through ${s.notStatedThrough} of ${s.notStated}`
-  ].join('\n');
+  return [...table, marksLine(s)].join('\n');
 }
 
 export type Reading = 'RIGHT' | 'WRONG' | 'THIN' | 'UNSURE';
@@ -725,14 +756,18 @@ export function knownCommand(o: {
     const marks = readCheckMarks(o.repoRoot);
     if (marks.length > 0) {
       const checks = readChecks(o.dataDir);
-      const { standings } = rulings(
-        readFindings(o.repoRoot).findings,
+      const { findings } = readFindings(o.repoRoot);
+      const { standings } = findingRulings({ findings, checks, index, q, policy });
+      const score = scoreMarks({
+        marks,
+        findings,
+        standings,
         checks,
-        (k) => index.things.has(k),
         policy,
-        currentCheck(index, q)
-      );
-      for (const line of formatMarks(scoreMarks(marks, standings, checks)).split('\n')) o.out(line);
+        now: currentCheck(index, q),
+        held: (k) => index.things.has(k)
+      });
+      for (const line of formatMarks(score).split('\n')) o.out(line);
     }
     const records = [...new Set(cases.flatMap((c) => c.records.map(thingKey)))].sort(cmp);
     const notHeld = records.filter((k) => !index.things.has(k));
