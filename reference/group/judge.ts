@@ -26,7 +26,7 @@ import { handReadPairs, knownWanted, refilePairs, statedHidden } from './known';
 import { pairRequest, readQuestions, type JevRequest, type Questions } from './questions';
 import { pairState, stateHash } from './state';
 import { stated, type Stated } from './stated';
-import { buildIndex, type Index } from './things';
+import { buildIndex, thingKey, type Index } from './things';
 import { readWorked, workedPairs } from './worked';
 
 export interface Wanted {
@@ -61,19 +61,37 @@ export interface JudgeResult {
   asked: number;
   had: number;
   removed: number;
+  /** Replies that could not be read. */
   unread: number;
+  /** Pairs with no judgment whose request is over `MAX_REQUEST_CHARS`: never sent. Thing keys. */
+  tooLarge: { a: string; b: string; chars: number }[];
   tokens: number;
   failed: string | null;
 }
 
 /** A request longer than this, as JSON, is not sent (Jev takes 64,000 tokens a request). */
-const MAX_REQUEST_CHARS = 200_000;
+export const MAX_REQUEST_CHARS = 200_000;
 const byId = (x: DerivedItem, y: DerivedItem): number => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+const sizeOf = (w: Wanted): number => JSON.stringify(w.request).length;
+
+/** The wanted pairs with no judgment, split into those that can be sent and those too large. */
+function splitBySize(missing: Wanted[]): { fit: Wanted[]; tooLarge: JudgeResult['tooLarge'] } {
+  const fit: Wanted[] = [];
+  const tooLarge: JudgeResult['tooLarge'] = [];
+  for (const w of missing) {
+    const chars = sizeOf(w);
+    if (chars > MAX_REQUEST_CHARS) tooLarge.push({ a: thingKey(w.a), b: thingKey(w.b), chars });
+    else fit.push(w);
+  }
+  return { fit, tooLarge };
+}
 
 /**
  * Asks Jev about each wanted pair it holds no judgment for, `concurrency` at once, at most `limit`.
- * A reply it cannot read is counted in `unread`; a `JevError` stops new requests, waits for those
- * in flight and sets `failed`. `items` is every judgment to keep, sorted by id.
+ * A pair whose request is over `MAX_REQUEST_CHARS` is set apart in `tooLarge` before asking and
+ * takes no place under `limit`. A reply it cannot read is counted in `unread`; a `JevError` stops
+ * new requests, waits for those in flight and sets `failed`. `items` is every judgment to keep,
+ * sorted by id.
  */
 export async function judge(o: {
   wanted: Wanted[];
@@ -101,7 +119,8 @@ export async function judge(o: {
   }
   let removed = 0;
   for (const hash of o.have.keys()) if (!wantedHashes.has(hash)) removed++;
-  const toAsk = o.limit === undefined ? queue : queue.slice(0, Math.max(0, o.limit));
+  const { fit, tooLarge } = splitBySize(queue);
+  const toAsk = o.limit === undefined ? fit : fit.slice(0, Math.max(0, o.limit));
 
   const fresh: DerivedItem[] = [];
   let unread = 0;
@@ -112,10 +131,6 @@ export async function judge(o: {
   const current = (): DerivedItem[] => [...kept, ...fresh].sort(byId);
 
   const one = async (w: Wanted): Promise<void> => {
-    if (JSON.stringify(w.request).length > MAX_REQUEST_CHARS) {
-      unread++;
-      return;
-    }
     try {
       const reply = await o.ask(w.request);
       const used = reply?.usage?.input_tokens;
@@ -148,7 +163,16 @@ export async function judge(o: {
   // What was answered is paid for: it is saved before an unexpected error leaves.
   o.save?.(items);
   if (unexpected !== null) throw unexpected;
-  return { items, asked: fresh.length, had: kept.length, removed, unread, tokens, failed };
+  return {
+    items,
+    asked: fresh.length,
+    had: kept.length,
+    removed,
+    unread,
+    tooLarge,
+    tokens,
+    failed
+  };
 }
 
 const NO_KEY = 'no key: run jev with-key -- npx tsx reference/cli.ts judge';
@@ -184,7 +208,9 @@ function parseArgs(args: string[]): Args {
  * reviews, the worked cases) it holds no judgment for. A known pair that is also a candidate has
  * the same hash and is asked once, unless its statement is hidden. `--repeat` asks again the first
  * `repeatSample` candidate pairs by hash that have a judgment and writes them apart, to
- * `reference/data/repeats/`. After the pairs, a plain run checks each finding with no check of
+ * `reference/data/repeats/`. A pair whose request is over `MAX_REQUEST_CHARS` is never sent: the
+ * dry run counts it under `too large`, apart from `to ask`, and a run names it on a line of its
+ * own. After the pairs, a plain run checks each finding with no check of
  * its current hash and questions version (the text check, then `supports` unless the line is not
  * found) and writes `reference/data/checks/`. 0 ran, 1 the service failed (after writing what it
  * has), 2 could not run.
@@ -232,7 +258,8 @@ export async function judgeCommand(o: {
     }
     const distinct = new Map(wanted.map((w) => [w.hash, w]));
     const missing = [...distinct.values()].filter((w) => !have.has(w.hash));
-    const open = args.limit === undefined ? missing : missing.slice(0, args.limit);
+    const { fit, tooLarge } = splitBySize(missing);
+    const open = args.limit === undefined ? fit : fit.slice(0, args.limit);
     const had = distinct.size - missing.length;
     const prefix = args.repeat ? 'repeat ' : '';
 
@@ -252,13 +279,17 @@ export async function judgeCommand(o: {
     if (args.dryRun) {
       const chars = open.reduce((n, w) => n + JSON.stringify(w.request).length, 0);
       o.out(
-        `${prefix}wanted ${distinct.size} had ${had} to ask ${open.length} about ${Math.round(chars / 4)} tokens`
+        `${prefix}wanted ${distinct.size} had ${had} to ask ${open.length} too large ${tooLarge.length} about ${Math.round(chars / 4)} tokens`
       );
       if (withFindings) {
-        // The requests a real run would send: those whose line was not found send none.
+        // The requests a real run would send, passage and all: those whose line was not found
+        // send none.
         const fchars = plan.todo
           .filter((t) => t.text !== 'not-found')
-          .reduce((n, t) => n + JSON.stringify(supportRequest(t.finding, index, q)).length, 0);
+          .reduce(
+            (n, t) => n + JSON.stringify(supportRequest(t.finding, index, q, t.passage)).length,
+            0
+          );
         o.out(
           `findings ${findings.length} had ${plan.had} to check ${plan.todo.length} about ${Math.round(fchars / 4)} tokens`
         );
@@ -289,8 +320,9 @@ export async function judgeCommand(o: {
         args.repeat ? writeRepeats(o.dataDir, items) : writeJudgments(o.dataDir, items)
     });
     o.out(
-      `${prefix}asked ${r.asked} had ${r.had} removed ${r.removed} unread ${r.unread} tokens ${r.tokens}`
+      `${prefix}asked ${r.asked} had ${r.had} removed ${r.removed} unread ${r.unread} too large ${r.tooLarge.length} tokens ${r.tokens}`
     );
+    for (const t of r.tooLarge) o.out(`too large ${t.a} ${t.b} ${t.chars}`);
     if (r.failed !== null) {
       o.err(r.failed);
       return 1;

@@ -16,11 +16,13 @@ import { repoRoot } from '../test/fixture';
 import { CANDIDATE_RULES_PATH, candidates, readCandidateRules } from './candidates';
 import { claim, kase, linkClaim, lot, permit } from './fixture';
 import {
+  checkRequestHash,
   FINDINGS_DIR,
   findingHash,
+  passageHash,
   readChecks,
   supportRequest,
-  supportRequestHash,
+  type CheckState,
   type Finding
 } from './findings';
 import { JevError, type Ask, type JevReply } from './jev';
@@ -215,7 +217,7 @@ describe('judge', () => {
     expect(r.items.map((i) => i.values.state)).not.toContain(hashOf(2));
   });
 
-  it('sends no request over 200,000 characters and counts it unread', async () => {
+  it('sends no request over 200,000 characters and sets it apart, not unread', async () => {
     const jev = standIn();
     const big = wantedOf(2);
     big.request = { ...big.request, state: { n: 2, pad: 'x'.repeat(200_001) } };
@@ -227,7 +229,27 @@ describe('judge', () => {
       today: DAY
     });
     expect(jev.requests).toHaveLength(1);
-    expect(r).toMatchObject({ asked: 1, unread: 1, failed: null });
+    expect(r).toMatchObject({ asked: 1, unread: 0, failed: null });
+    expect(r.tooLarge).toEqual([
+      {
+        a: 'case:2015-000453PRJ',
+        b: 'permit:201910073702',
+        chars: JSON.stringify(big.request).length
+      }
+    ]);
+    // A request too large takes no place under `limit`.
+    const limited = standIn();
+    const l = await judge({
+      wanted: [big, wantedOf(1), wantedOf(3)],
+      have: new Map(),
+      ask: limited.ask,
+      q: Q,
+      today: DAY,
+      limit: 2
+    });
+    expect(limited.requests).toHaveLength(2);
+    expect(l.asked).toBe(2);
+    expect(l.tooLarge).toHaveLength(1);
   });
 
   it('never asks more than `concurrency` at once, nor more than `limit` in all', async () => {
@@ -381,7 +403,7 @@ describe('judgeCommand', () => {
     });
     expect(code).toBe(0);
     expect(t.out).toEqual([
-      `wanted ${wanted.length} had 0 to ask ${wanted.length} about ${Math.round(chars / 4)} tokens`
+      `wanted ${wanted.length} had 0 to ask ${wanted.length} too large 0 about ${Math.round(chars / 4)} tokens`
     ]);
     expect(wanted.length).toBeGreaterThan(2);
     expect(jev.requests).toHaveLength(0);
@@ -399,7 +421,7 @@ describe('judgeCommand', () => {
       ...limited.o
     });
     expect(limited.out[0]).toMatch(
-      new RegExp(`^wanted ${wanted.length} had 0 to ask 2 about \\d+ tokens$`)
+      new RegExp(`^wanted ${wanted.length} had 0 to ask 2 too large 0 about \\d+ tokens$`)
     );
   });
 
@@ -436,7 +458,9 @@ describe('judgeCommand', () => {
       })
     ).toBe(0);
     const n = jev.requests.length;
-    expect(first.out).toEqual([`asked ${n} had 0 removed 0 unread 0 tokens ${n * 100}`]);
+    expect(first.out).toEqual([
+      `asked ${n} had 0 removed 0 unread 0 too large 0 tokens ${n * 100}`
+    ]);
     expect(readJudgments(dataDir).size).toBe(n);
     expect(first.out.join('\n') + first.err.join('\n')).not.toContain('test-key-not-real');
 
@@ -453,7 +477,7 @@ describe('judgeCommand', () => {
         ...again.o
       })
     ).toBe(0);
-    expect(again.out).toEqual([`asked 0 had ${n} removed 0 unread 0 tokens 0`]);
+    expect(again.out).toEqual([`asked 0 had ${n} removed 0 unread 0 too large 0 tokens 0`]);
     expect(jev.requests).toHaveLength(n);
   });
 
@@ -471,7 +495,7 @@ describe('judgeCommand', () => {
       ask: jev.ask,
       ...a.o
     });
-    expect(a.out).toEqual(['asked 2 had 0 removed 0 unread 0 tokens 200']);
+    expect(a.out).toEqual(['asked 2 had 0 removed 0 unread 0 too large 0 tokens 200']);
     const b = io();
     await judgeCommand({
       repoRoot: root,
@@ -483,7 +507,7 @@ describe('judgeCommand', () => {
       ask: jev.ask,
       ...b.o
     });
-    expect(b.out).toEqual(['asked 2 had 2 removed 0 unread 0 tokens 200']);
+    expect(b.out).toEqual(['asked 2 had 2 removed 0 unread 0 too large 0 tokens 200']);
     expect(new Set(jev.requests.map((r) => JSON.stringify(r.state))).size).toBe(4);
   });
 
@@ -502,9 +526,59 @@ describe('judgeCommand', () => {
       ...t.o
     });
     expect(code).toBe(1);
-    expect(t.out).toEqual(['asked 2 had 0 removed 0 unread 0 tokens 200']);
+    expect(t.out).toEqual(['asked 2 had 0 removed 0 unread 0 too large 0 tokens 200']);
     expect(t.err).toEqual(['Jev answered 503: unavailable']);
     expect(readJudgments(dataDir).size).toBe(2);
+  });
+
+  it('counts a request over 200,000 characters apart from to ask, and names its pair', async () => {
+    // One permit's description is long enough that every pair holding it is over the size.
+    const big = claims().map((c) =>
+      c.about.id === '201910073782' && c.event === 'filed'
+        ? { ...c, values: { ...c.values, description: 'Erect a building. '.repeat(11_200) } }
+        : c
+    );
+    const root = temp();
+    const dataDir = writeRepo(root, big);
+    const index = buildIndex(big, new Map());
+    const s = stated(index);
+    const wanted = wantedPairs(
+      index,
+      s,
+      candidates(index, s, readCandidateRules(repoRoot)).pairs,
+      Q
+    );
+    const size = (w: Wanted) => JSON.stringify(w.request).length;
+    const over = wanted.filter((w) => size(w) > 200_000);
+    const fit = wanted.filter((w) => size(w) <= 200_000);
+    expect(over.length).toBeGreaterThan(0);
+    expect(fit.length).toBeGreaterThan(0);
+    const key = (x: Subject) => `${x.type}:${x.id}`;
+    const fitChars = fit.reduce((n, w) => n + size(w), 0);
+
+    const jev = standIn();
+    const dry = io();
+    const args = { repoRoot: root, rawDir: join(root, 'raw'), dataDir, today: DAY, ask: jev.ask };
+    expect(await judgeCommand({ ...args, args: ['--dry-run'], env: {}, ...dry.o })).toBe(0);
+    expect(dry.out).toEqual([
+      `wanted ${wanted.length} had 0 to ask ${fit.length} too large ${over.length} about ${Math.round(fitChars / 4)} tokens`
+    ]);
+    expect(jev.requests).toHaveLength(0);
+
+    const t = io();
+    expect(await judgeCommand({ ...args, args: [], env: KEYED, ...t.o })).toBe(0);
+    expect(jev.requests).toHaveLength(fit.length);
+    expect(t.out).toEqual([
+      `asked ${fit.length} had 0 removed 0 unread 0 too large ${over.length} tokens ${fit.length * 100}`,
+      ...over.map((w) => `too large ${key(w.a)} ${key(w.b)} ${size(w)}`)
+    ]);
+
+    // Asked again, the pairs that fit are held and the pairs too large are still apart.
+    const again = io();
+    await judgeCommand({ ...args, args: ['--dry-run'], env: {}, ...again.o });
+    expect(again.out).toEqual([
+      `wanted ${wanted.length} had ${fit.length} to ask 0 too large ${over.length} about 0 tokens`
+    ]);
   });
 
   it('exits 2 on a bad argument or missing evidence', async () => {
@@ -696,7 +770,7 @@ describe('judgeCommand', () => {
       ...t.o
     });
     expect(code).toBe(0);
-    expect(t.out).toEqual(['repeat asked 2 had 0 removed 0 unread 0 tokens 200']);
+    expect(t.out).toEqual(['repeat asked 2 had 0 removed 0 unread 0 too large 0 tokens 200']);
     expect(jev.requests).toHaveLength(n + 2);
     const firstTwo = [...held.keys()].sort().slice(0, 2);
     expect(
@@ -726,7 +800,7 @@ describe('judgeCommand', () => {
       ask: jev.ask,
       ...again.o
     });
-    expect(again.out).toEqual(['repeat asked 0 had 2 removed 0 unread 0 tokens 0']);
+    expect(again.out).toEqual(['repeat asked 0 had 2 removed 0 unread 0 too large 0 tokens 0']);
     expect(jev.requests).toHaveLength(n + 2);
     expect(bytes()).toEqual(before);
   });
@@ -736,6 +810,8 @@ describe('judgeCommand', () => {
 
 const DOC = Buffer.from('<p>The permit 201910073782 carries out case 2015-000453PRJ.</p>');
 const docSha = createHash('sha256').update(DOC).digest('hex');
+/** The passage a check of `findingOf()` sends: the document's text, whole. */
+const DOC_PASSAGE = ['The permit 201910073782 carries out case 2015-000453PRJ.'];
 function findingOf(o: Partial<Finding> = {}): Finding {
   return {
     id: 'pass-1-a-1',
@@ -812,20 +888,22 @@ describe('judgeCommand and findings', () => {
     expect(first.out[1]).toBe('findings 1 checked 1 had 0 tokens 10');
     expect(jev.support).toHaveLength(1);
     expect(jev.support[0].questions).toEqual({ supports: Q.questions.supports });
+    expect((jev.support[0].state as CheckState).passage).toEqual(DOC_PASSAGE);
     const checks = readChecks(r.dataDir);
     expect([...checks.keys()]).toEqual(['pass-1-a-1']);
     expect(checks.get('pass-1-a-1')!.values).toEqual({
       finding: findingHash(findingOf()),
       text: 'found',
       model: Q.model,
-      request: supportRequestHash(findingOf(), world().index, Q)
+      request: checkRequestHash(findingOf(), world().index, Q),
+      passage: passageHash(DOC_PASSAGE)
     });
     expect(checks.get('pass-1-a-1')!.figures).toEqual({ supports: 0.9 });
 
     const n = jev.pairs.length;
     const second = await run(r, jev.ask);
     expect(second.out).toEqual([
-      `asked 0 had ${n} removed 0 unread 0 tokens 0`,
+      `asked 0 had ${n} removed 0 unread 0 too large 0 tokens 0`,
       'findings 1 checked 0 had 1 tokens 0'
     ]);
     expect(jev.support).toHaveLength(1);
@@ -833,7 +911,7 @@ describe('judgeCommand and findings', () => {
 
     const dry = await run(r, jev.ask, ['--dry-run']);
     expect(dry.out).toEqual([
-      `wanted ${n} had ${n} to ask 0 about 0 tokens`,
+      `wanted ${n} had ${n} to ask 0 too large 0 about 0 tokens`,
       'findings 1 had 1 to check 0 about 0 tokens'
     ]);
   });
@@ -842,7 +920,7 @@ describe('judgeCommand and findings', () => {
     const r = findingsRepo([findingOf()]);
     const jev = withSupport();
     const dry = await run(r, jev.ask, ['--dry-run']);
-    const req = supportRequest(findingOf(), world().index, Q);
+    const req = supportRequest(findingOf(), world().index, Q, DOC_PASSAGE);
     const about = Math.round(JSON.stringify(req).length / 4);
     expect(dry.out[1]).toBe(`findings 1 had 0 to check 1 about ${about} tokens`);
     expect(jev.support).toHaveLength(0);
@@ -863,7 +941,7 @@ describe('judgeCommand and findings', () => {
     writeFileSync(join(r.root, 'reference/rules/questions.json'), JSON.stringify(q2));
     const again = await run(r, jev.ask);
     expect(again.out).toEqual([
-      `asked 0 had ${n} removed 0 unread 0 tokens 0`,
+      `asked 0 had ${n} removed 0 unread 0 too large 0 tokens 0`,
       'findings 1 checked 1 had 0 tokens 10'
     ]);
     expect([...readJudgments(r.dataDir).keys()].sort()).toEqual(held);
@@ -915,7 +993,7 @@ describe('judgeCommand and findings', () => {
     const again = await run(bare, jev.ask);
     expect(again.code).toBe(0);
     expect(again.out).toEqual([
-      expect.stringMatching(/^asked 0 had \d+ removed 0 unread 0 tokens 0$/),
+      expect.stringMatching(/^asked 0 had \d+ removed 0 unread 0 too large 0 tokens 0$/),
       'findings 1 checked 1 had 0 tokens 10'
     ]);
     const check = readChecks(r.dataDir).get('pass-1-a-1')!;

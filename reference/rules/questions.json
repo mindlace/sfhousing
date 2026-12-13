@@ -1,7 +1,7 @@
 {
   "version": 3,
   "model": "jev-1.14.0",
-  "supportsVersion": 3,
+  "supportsVersion": 4,
   "questions": {
     "relation": {
       "type": "choice",
@@ -45,7 +45,7 @@
     },
     "supports": {
       "type": "noul",
-      "instructions": "`quote` is a line of the document named in `document`. `records` are records of building work in San Francisco, and `claimed` says how they are related, with what that relation means in `meaning`. Read the line as a line of that document. When the document's title says it is the record, page or row of one of the `records`, a line of it that names or lists another of the `records` ties the two. Does the line support that these records stand in the relation claimed? Answer no when the line is about other records or another site; when it ties the records but does not speak to the relation claimed; and when it is a note about a document and not a line of one."
+      "instructions": "`quote` is a line of the document named in `document`, with its title, publisher, address and the day it was fetched. `passage`, when there is one, is text of that document: its opening, and the text around the line. The line is the evidence; the passage is there to tell what the line is about, such as which project, site or plan it speaks of. `records` are records of building work in San Francisco, each shown with everything its sources say of it, and `shared_sites` lists the sites two or more of them stand on. `claimed` says how the records are related, with what that relation means in `meaning`. Read the line as a line of that document. When the document's title says it is the record, page or row of one of the `records`, a line of it that names or lists another of the `records` ties the two. A line that names a site, a plan or a building rather than record numbers speaks of the records when the passage and the records show which records it is about. Does the line support that these records stand in the relation claimed? Answer no when the line is about other records or another site; when it ties the records but does not speak to the relation claimed; and when it is a note about a document and not a line of one."
     }
   }
 }

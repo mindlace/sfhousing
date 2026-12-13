@@ -11,26 +11,33 @@ import { USER_AGENT, type Fetcher } from '../lib/http';
 import { repoRoot } from '../test/fixture';
 import {
   checkItem,
+  checkRequestHash,
+  currentCheck,
   fetchDocument,
   FINDINGS_DIR,
   findingHash,
   importMultiphase,
   importWorked,
+  passageHash,
   pdftotextOnPath,
   plainText,
   planChecks,
   readChecks,
   readFindings,
+  readPassage,
   rulings,
+  runChecks,
   supportRequest,
-  supportRequestHash,
   textCheck,
   writeChecks,
+  type CheckState,
   type Finding
 } from './findings';
 import { claim, kase, linkClaim, lot, permit } from './fixture';
+import type { Ask, JevReply } from './jev';
 import type { Policy } from './policy';
-import { readQuestions } from './questions';
+import { readQuestions, type JevRequest } from './questions';
+import { recordView } from './state';
 import { buildIndex, thingKey } from './things';
 import type { Doc, WorkedCase } from './worked';
 
@@ -538,54 +545,159 @@ describe('rulings', () => {
 });
 
 describe('supportRequest', () => {
-  it("sends Jev the line, the document's title and publisher and the records, and nothing else", () => {
-    const index = buildIndex(
-      [
-        claim('datasf-planning-projects', kase('2015-000453PRJ'), 'filed', {
-          day: '2015-03-01',
-          values: { description: 'New building with 40 homes', address: '1 Example St' }
-        }),
-        linkClaim('datasf-planning-projects', kase('2015-000453PRJ'), lot('0001001'), 'blklot'),
-        claim('datasf-permits-newcon', permit('201910073782'), 'filed', {
-          day: '2019-10-07',
-          values: { description: 'Erect a building', streetNumber: '1', streetName: 'Example' }
-        })
-      ],
-      new Map()
-    );
-    const f = finding({ case: 'pass-1-case-w-0042' });
-    const req = supportRequest(f, index, Q);
+  const index = buildIndex(
+    [
+      claim('datasf-planning-projects', kase('2015-000453PRJ'), 'filed', {
+        day: '2015-03-01',
+        values: { description: 'New building with 40 homes', address: '1 Example St' }
+      }),
+      linkClaim('datasf-planning-projects', kase('2015-000453PRJ'), lot('0001001'), 'blklot'),
+      linkClaim('datasf-planning-projects', kase('2015-000453PRJ'), lot('0001002'), 'blklot'),
+      claim('datasf-permits-newcon', permit('201910073782'), 'filed', {
+        day: '2019-10-07',
+        values: { description: 'Erect a building', streetNumber: '1', streetName: 'Example' }
+      }),
+      linkClaim('datasf-permits-newcon', permit('201910073782'), lot('0001001'), 'blklot')
+    ],
+    new Map()
+  );
+  const f = finding({ case: 'pass-1-case-w-0042' });
+  const bytesOf = (h: string) => (h === sha(DOC_BYTES) ? DOC_BYTES : null);
+
+  it("shows each record as a pair's side is shown, the sites they share, and the document's address and day", () => {
+    const req = supportRequest(f, index, Q, null);
     expect(req.model).toBe(Q.model);
     expect(req.questions).toEqual({ supports: Q.questions.supports });
+    expect(req.state.records).toEqual([
+      recordView(index.things.get('case:2015-000453PRJ')!),
+      recordView(index.things.get('permit:201910073782')!)
+    ]);
+    expect(req.state.document).toEqual({
+      title: f.document.title,
+      publisher: f.document.publisher,
+      url: f.document.url,
+      retrieved: f.document.retrieved
+    });
+    expect(req.state.shared_sites).toEqual(['0001001']);
+    expect(req.state.passage).toBeNull();
     const relation = Q.questions.relation;
     if (relation.type !== 'choice') throw new Error('relation is a choice');
-    expect(req.state).toEqual({
-      quote: f.quote,
-      document: { title: 'Motion 12345', publisher: 'San Francisco Planning' },
-      claimed: 'same',
-      meaning: relation.criteria.same,
-      records: [
-        {
-          id: 'case:2015-000453PRJ',
-          kind: 'Planning project',
-          address: '1 Example St',
-          description: 'New building with 40 homes'
-        },
-        {
-          id: 'permit:201910073782',
-          kind: 'new-building permit',
-          address: '1 Example',
-          description: 'Erect a building'
-        }
-      ]
-    });
+    expect(req.state.claimed).toBe('same');
+    expect(req.state.meaning).toBe(relation.criteria.same);
+    expect(Object.keys(req.state).sort()).toEqual([
+      'claimed',
+      'document',
+      'meaning',
+      'passage',
+      'quote',
+      'records',
+      'shared_sites'
+    ]);
+    // Who wrote the finding, where it was filed and the document's hashes are not sent.
     const text = JSON.stringify(req);
-    expect(text).not.toContain(f.document.url);
     expect(text).not.toContain(f.document.sha256!);
     expect(text).not.toContain('agent');
     expect(text).not.toContain(f.case!);
     expect(text).not.toContain(f.id);
-    expect(text).not.toContain(DAY);
+  });
+
+  it('fails when a record of the finding is not held', () => {
+    const missing = finding({ records: [C1, P2] });
+    expect(() => supportRequest(missing, index, Q, null)).toThrow(/permit:202001010001/);
+    expect(() => supportRequest(missing, index, Q, null)).not.toThrow(CannotRun);
+  });
+
+  it('carries the passage when the text is at hand, and none when it is not', () => {
+    expect(readPassage(f, () => null)).toEqual({ bytes: false });
+    expect(readPassage(finding({ document: doc({ sha256: null }) }), bytesOf)).toEqual({
+      bytes: false
+    });
+    const read = readPassage(f, bytesOf);
+    expect(read.bytes).toBe(true);
+    const passage = read.bytes ? read.passage : null;
+    expect(passage).not.toBeNull();
+    expect(passage!.join(' ')).toContain('would');
+    expect(supportRequest(f, index, Q, passage).state.passage).toEqual(passage);
+    // A line the document does not hold has no passage; nor has a PDF with no text.
+    expect(readPassage(finding({ quote: 'nothing of the kind' }), bytesOf)).toEqual({
+      bytes: true,
+      passage: null
+    });
+    const pdf = Buffer.from('%PDF-1.7 ...');
+    expect(readPassage(finding({ document: doc({ sha256: sha(pdf) }) }), () => pdf)).toEqual({
+      bytes: true,
+      passage: null
+    });
+  });
+
+  it("reads a PDF's passage from its text file", () => {
+    const pdf = Buffer.from('%PDF-1.7 ...');
+    const text = Buffer.from('Motion 12345\n\nThe project would replace the "2006" approval.');
+    const g = finding({ document: doc({ sha256: sha(pdf), text: sha(text) }) });
+    const read = readPassage(g, (h) => (h === sha(pdf) ? pdf : h === sha(text) ? text : null));
+    expect(read).toEqual({ bytes: true, passage: [text.toString('utf8')] });
+  });
+
+  it('hashes the request without the passage, and the passage apart', () => {
+    const h = checkRequestHash(f, index, Q);
+    expect(h).toMatch(/^[0-9a-f]{64}$/);
+    const bare = supportRequest(f, index, Q, null);
+    expect(h).toBe(
+      sha(canonicalJson({ model: Q.model, supports: Q.supportsVersion, state: bare.state }))
+    );
+    expect(checkRequestHash(f, index, { ...Q, supportsVersion: Q.supportsVersion + 1 })).not.toBe(
+      h
+    );
+    // The same whatever the passage the request carries.
+    expect(supportRequest(f, index, Q, ['a']).state.passage).toEqual(['a']);
+    expect(checkRequestHash(f, index, Q)).toBe(h);
+    expect(passageHash(['a'])).toMatch(/^[0-9a-f]{64}$/);
+    expect(passageHash(['a'])).toBe(sha(canonicalJson(['a'])));
+    expect(passageHash(['a'])).not.toBe(passageHash(['b']));
+    expect(passageHash(null)).toBe('none');
+  });
+
+  it('commits no text of the passage in a check', () => {
+    const item = checkItem({
+      finding: f,
+      text: 'found',
+      supports: 0.8,
+      q: Q,
+      day: DAY,
+      request: 'r',
+      passage: passageHash(['A NEWS PARAGRAPH'])
+    });
+    expect(Object.keys(item.values).sort()).toEqual([
+      'finding',
+      'model',
+      'passage',
+      'request',
+      'text'
+    ]);
+    expect(item.values.passage).toBe(passageHash(['A NEWS PARAGRAPH']));
+    expect(JSON.stringify(item)).not.toContain('A NEWS PARAGRAPH');
+  });
+
+  it('sends the passage and records only its hash', async () => {
+    const read = readPassage(f, bytesOf);
+    const passage = read.bytes ? read.passage : null;
+    const p = planChecks({ findings: [f], checks: new Map(), index, q: Q, bytesOf });
+    expect(p.todo.map((t) => t.passage)).toEqual([passage]);
+    const sent: JevRequest[] = [];
+    const ask: Ask = async (req) => {
+      sent.push(req);
+      return {
+        model: req.model,
+        answers: { supports: { type: 'noul', noul: 0.8 } },
+        usage: { input_tokens: 10 }
+      } as JevReply;
+    };
+    const r = await runChecks({ plan: p, index, ask, q: Q, today: DAY });
+    expect(sent.map((s) => (s.state as CheckState).passage)).toEqual([passage]);
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0].values.request).toBe(checkRequestHash(f, index, Q));
+    expect(r.items[0].values.passage).toBe(passageHash(passage));
+    for (const piece of passage!) expect(JSON.stringify(r.items)).not.toContain(piece);
   });
 });
 
@@ -607,30 +719,23 @@ describe('planChecks keeps a check only for the request it was made for', () => 
   const index = indexWith('New building with 40 homes');
   const f = finding();
   const bytesOf = (h: string) => (h === sha(DOC_BYTES) ? DOC_BYTES : null);
-  const made = (o: { q?: typeof Q; request?: string | undefined } = {}) =>
+  const read = readPassage(f, bytesOf);
+  const passageNow = read.bytes ? read.passage : null;
+  const made = (o: { q?: typeof Q; request?: string | undefined; passage?: string } = {}) =>
     checkItem({
       finding: f,
       text: 'found',
       supports: 0.9,
       q: o.q ?? Q,
       day: DAY,
-      ...('request' in o ? { request: o.request } : { request: supportRequestHash(f, index, Q) })
+      ...('request' in o ? { request: o.request } : { request: checkRequestHash(f, index, Q) }),
+      passage: o.passage ?? passageHash(passageNow)
     });
-  const plan = (check: DerivedItem, at = index, q = Q) =>
-    planChecks({ findings: [f], checks: checksOf([check]), index: at, q, bytesOf });
-
-  it('hashes the model, the supports version and the state sent', () => {
-    const h = supportRequestHash(f, index, Q);
-    const req = supportRequest(f, index, Q);
-    expect(h).toBe(
-      sha(canonicalJson({ model: Q.model, supports: Q.supportsVersion, state: req.state }))
-    );
-    expect(supportRequestHash(f, index, { ...Q, supportsVersion: Q.supportsVersion + 1 })).not.toBe(
-      h
-    );
-  });
+  const plan = (check: DerivedItem, at = index, q = Q, bytes = bytesOf) =>
+    planChecks({ findings: [f], checks: checksOf([check]), index: at, q, bytesOf: bytes });
 
   it('keeps a check that matches', () => {
+    expect(passageNow).not.toBeNull();
     const check = made();
     const p = plan(check);
     expect(p.keep).toEqual([check]);
@@ -652,6 +757,29 @@ describe('planChecks keeps a check only for the request it was made for', () => 
     expect(p.had).toBe(0);
   });
 
+  it('keeps a check made with a passage when the bytes are not here, and counts it in group', () => {
+    const check = made({ passage: passageHash(['a passage read on another machine']) });
+    const p = plan(check, index, Q, () => null);
+    expect(p.keep).toEqual([check]);
+    expect(p.todo).toEqual([]);
+    expect(p.had).toBe(1);
+    const r = rulings([f], checksOf([check]), ALL, policy, currentCheck(index, Q));
+    expect(r.standings.map((s) => s.status)).toEqual(['counts']);
+  });
+
+  it('asks again when the passage it would send now differs from the one checked', () => {
+    const check = made({ passage: passageHash(['the passage as it was']) });
+    const p = plan(check);
+    expect(p.keep).toEqual([]);
+    expect(p.had).toBe(0);
+    expect(p.todo.map((t) => [t.finding.id, t.text, t.passage])).toEqual([
+      [f.id, 'found', passageNow]
+    ]);
+    expect(p.todo[0].old).toBe(check);
+    // A check made with no passage, where one is found now, is asked again too.
+    expect(plan(made({ passage: 'none' })).todo).toHaveLength(1);
+  });
+
   it('looks again for the line of a kept check that did not find it, when the bytes are here', () => {
     const notFound = (bytes: (h: string) => Buffer | null) =>
       planChecks({
@@ -663,7 +791,8 @@ describe('planChecks keeps a check only for the request it was made for', () => 
             supports: null,
             q: Q,
             day: DAY,
-            request: supportRequestHash(f, index, Q)
+            request: checkRequestHash(f, index, Q),
+            passage: passageHash(null)
           })
         ]),
         index,
@@ -674,7 +803,8 @@ describe('planChecks keeps a check only for the request it was made for', () => 
     const now = notFound(bytesOf);
     expect(now.keep).toEqual([]);
     expect(now.todo.map((t) => [t.finding.id, t.text])).toEqual([[f.id, 'found']]);
-    expect(now.todo[0].request).toBe(supportRequestHash(f, index, Q));
+    expect(now.todo[0].request).toBe(checkRequestHash(f, index, Q));
+    expect(now.todo[0].passage).toEqual(passageNow);
     // Still not in them, or no bytes: the check is kept as it is and nothing is asked.
     const other = Buffer.from('<p>nothing of the kind</p>');
     expect(notFound(() => other).todo).toEqual([]);

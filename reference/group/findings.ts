@@ -13,7 +13,7 @@ import { readBuckets, readJson, writeBuckets, writeJson, type FileEntry } from '
 import { readLots } from '../lots/run';
 import { JevError, type Ask } from './jev';
 import { BadReply, readAnswers } from './judgments';
-import { decode, normalChars } from './passage';
+import { decode, documentText, normalChars, passageOf } from './passage';
 import { readPolicy, type Policy } from './policy';
 import {
   RELATIONS,
@@ -23,6 +23,7 @@ import {
   type Questions,
   type Relation
 } from './questions';
+import { recordView, type RecordView } from './state';
 import { buildIndex, thingKey, type Index } from './things';
 import { readWorked, type Doc, type WorkedCase } from './worked';
 
@@ -245,40 +246,99 @@ export function textCheck(f: Finding, bytesOf: (sha256: string) => Buffer | null
 
 // ---- the support question ----
 
-/** The one question `supports`, on the quote, the document's title and publisher and the records. */
-export function supportRequest(f: Finding, index: Index, q: Questions): JevRequest {
+/** What a check sends Jev: the line, the document, the passage, the claim and the records whole. */
+export interface CheckState {
+  quote: string;
+  document: { title: string; publisher: string; url: string; retrieved: string };
+  passage: string[] | null;
+  claimed: Relation;
+  meaning: string | null;
+  /** Every record of the finding, shown as a pair's side is shown. */
+  records: RecordView[];
+  /** The sites two or more of the records stand on, sorted. */
+  shared_sites: string[];
+}
+
+/** Whether the document's text was at hand, and the passage around the line when it was. */
+export type PassageRead = { bytes: false } | { bytes: true; passage: string[] | null };
+
+/**
+ * The document's text, from `f.document.text ?? f.document.sha256` through `bytesOf`, and the
+ * passage around the finding's line in it: null for a PDF with no text and for a line not found.
+ */
+export function readPassage(f: Finding, bytesOf: (sha256: string) => Buffer | null): PassageRead {
+  const hash = f.document.text ?? f.document.sha256;
+  if (!hash) return { bytes: false };
+  const bytes = bytesOf(hash);
+  if (!bytes) return { bytes: false };
+  const text = documentText(bytes);
+  return { bytes: true, passage: text === null ? null : passageOf(text, f.quote) };
+}
+
+/**
+ * The one question `supports`, on the line, the document, the passage and the records whole.
+ * Throws an Error (not CannotRun: callers ask only about findings whose records are held) when a
+ * record of the finding is not held.
+ */
+export function supportRequest(
+  f: Finding,
+  index: Index,
+  q: Questions,
+  passage: string[] | null
+): JevRequest & { state: CheckState } {
   const relation = q.questions.relation;
   const meaning = relation?.type === 'choice' ? relation.criteria[f.relation] : null;
+  const things = f.records.map((r) => {
+    const key = thingKey(r);
+    const t = index.things.get(key);
+    if (!t) throw new Error(`supportRequest: ${f.id} names ${key}, which is not held`);
+    return t;
+  });
+  const standing = new Map<string, number>();
+  for (const t of things)
+    for (const s of new Set(t.sites)) standing.set(s, (standing.get(s) ?? 0) + 1);
   return {
     model: q.model,
     state: {
       quote: f.quote,
-      document: { title: f.document.title, publisher: f.document.publisher },
+      document: {
+        title: f.document.title,
+        publisher: f.document.publisher,
+        url: f.document.url,
+        retrieved: f.document.retrieved
+      },
+      passage,
       claimed: f.relation,
       meaning,
-      records: f.records.map((r) => {
-        const key = thingKey(r);
-        const t = index.things.get(key);
-        return {
-          id: key,
-          kind: t?.kind ?? null,
-          address: t?.address ?? null,
-          description: t?.descriptions[0]?.text ?? null
-        };
-      })
+      records: things.map(recordView),
+      shared_sites: [...standing]
+        .filter(([, n]) => n >= 2)
+        .map(([s]) => s)
+        .sort(cmp)
     },
     questions: { [SUPPORT_QUESTION]: q.questions[SUPPORT_QUESTION] }
   };
 }
 
-/** sha256 of canonicalJson({ model, supports: <the supports version>, state }) of the request a
- *  finding's check would send now: a check is kept only while this is unchanged. */
-export function supportRequestHash(f: Finding, index: Index, q: Questions): string {
-  const { state } = supportRequest(f, index, q);
+/**
+ * sha256 of canonicalJson({ model, supports: <the supports version>, state }) of the request a
+ * finding's check would send now, with `state.passage` null: what a check's `values.request`
+ * holds, and all `group` holds a check to, so it needs no raw cache.
+ */
+export function checkRequestHash(f: Finding, index: Index, q: Questions): string {
+  const { state } = supportRequest(f, index, q, null);
   return sha(canonicalJson({ model: q.model, supports: q.supportsVersion, state }));
 }
 
-/** `request`: the hash of the request the check was made for (`supportRequestHash`). */
+/** sha256 of canonicalJson(passage), or 'none' for null: what a check's `values.passage` holds. */
+export function passageHash(passage: string[] | null): string {
+  return passage === null ? 'none' : sha(canonicalJson(passage));
+}
+
+/**
+ * `request`: the hash of the request the check was made for (`checkRequestHash`); `passage`: the
+ * hash of the passage it sent (`passageHash`). No text of the passage is kept.
+ */
 export function checkItem(o: {
   finding: Finding;
   text: TextCheck;
@@ -286,6 +346,7 @@ export function checkItem(o: {
   q: Questions;
   day: string;
   request?: string;
+  passage?: string;
 }): DerivedItem {
   const [a, b] = o.finding.records;
   const values: Record<string, string> = {
@@ -294,6 +355,7 @@ export function checkItem(o: {
     model: o.q.model
   };
   if (o.request !== undefined) values.request = o.request;
+  if (o.passage !== undefined) values.passage = o.passage;
   return {
     id: `check#${o.finding.id}`,
     origin: 'derived',
@@ -341,18 +403,27 @@ export function writeChecks(dataDir: string, items: DerivedItem[]): void {
 export interface CheckPlan {
   /** Checks kept as they are. */
   keep: DerivedItem[];
-  /** Findings to check, with the text result to record and the hash of the request built now. */
-  todo: { finding: Finding; text: TextCheck; old: DerivedItem | null; request: string }[];
+  /** Findings to check, with the text result to record, the hash of the request built now
+   *  (`checkRequestHash`) and the passage to send (null when there is none or no bytes). */
+  todo: {
+    finding: Finding;
+    text: TextCheck;
+    old: DerivedItem | null;
+    request: string;
+    passage: string[] | null;
+  }[];
   had: number;
 }
 
 /**
  * Which findings need a check: one whose records are all held and that has no check made for its
- * current hash, the current `supports` version and the request that would be sent now (a check
- * kept from before the request hash was stored is asked again), and one whose kept check did not
- * find its line where the line is found in the bytes at hand now. A text result of found or
- * not-found is kept from an earlier check of the same finding when the bytes are not here. A
- * check whose finding is gone or changed is dropped.
+ * current hash, the current `supports` version and the request that would be sent now without
+ * its passage (a check kept from before the request hash was stored is asked again); one whose
+ * check matches that but whose passage, with the bytes at hand, differs from the one it was made
+ * with (without the bytes the check is kept); and one whose kept check did not find its line where
+ * the line is found in the bytes at hand now. A text result of found or not-found is kept from an
+ * earlier check of the same finding when the bytes are not here. A check whose finding is gone or
+ * changed is dropped.
  */
 export function planChecks(o: {
   findings: Finding[];
@@ -372,12 +443,19 @@ export function planChecks(o: {
       if (same) keep.push(same);
       continue;
     }
-    const request = supportRequestHash(f, o.index, o.q);
-    if (same && same.rule.version === o.q.supportsVersion && same.values.request === request) {
+    const request = checkRequestHash(f, o.index, o.q);
+    const read = readPassage(f, o.bytesOf);
+    const passage = read.bytes ? read.passage : null;
+    if (
+      same &&
+      same.rule.version === o.q.supportsVersion &&
+      same.values.request === request &&
+      (!read.bytes || same.values.passage === passageHash(passage))
+    ) {
       // A line not found is looked for again when the bytes are here (the text rule may have
       // changed since); it is asked only if it is found now. A found line is never looked again.
       if (same.values.text === 'not-found' && textCheck(f, o.bytesOf) === 'found') {
-        todo.push({ finding: f, text: 'found', old: same, request });
+        todo.push({ finding: f, text: 'found', old: same, request, passage });
         continue;
       }
       keep.push(same);
@@ -387,7 +465,7 @@ export function planChecks(o: {
     let text = textCheck(f, o.bytesOf);
     const before = same?.values.text;
     if (text === 'no-bytes' && (before === 'found' || before === 'not-found')) text = before;
-    todo.push({ finding: f, text, old: same, request });
+    todo.push({ finding: f, text, old: same, request, passage });
   }
   return { keep, todo, had };
 }
@@ -424,13 +502,14 @@ export async function runChecks(o: {
           supports: null,
           q: o.q,
           day: o.today,
-          request: t.request
+          request: t.request,
+          passage: passageHash(t.passage)
         })
       );
       checked++;
       continue;
     }
-    const req = supportRequest(t.finding, o.index, o.q);
+    const req = supportRequest(t.finding, o.index, o.q, t.passage);
     try {
       const reply = await o.ask(req);
       const used = reply?.usage?.input_tokens;
@@ -444,7 +523,8 @@ export async function runChecks(o: {
           supports,
           q: o.q,
           day: o.today,
-          request: t.request
+          request: t.request,
+          passage: passageHash(t.passage)
         })
       );
       checked++;
@@ -494,7 +574,8 @@ function pairsOf(f: Finding): [string, string][] {
 }
 
 /** What a finding's `supports` answer must have been given for now: the question's version and,
- *  per finding, the hash of the request that would be sent (`supportRequestHash`). */
+ *  per finding, the hash of the request that would be sent without its passage
+ *  (`checkRequestHash`). The passage's hash is not read here: it needs the raw cache. */
 export interface CurrentCheck {
   supportsVersion: number;
   requestOf: (f: Finding) => string;
@@ -502,7 +583,7 @@ export interface CurrentCheck {
 
 /** The current check of the committed questions and records, as `planChecks` keeps one. */
 export function currentCheck(index: Index, q: Questions): CurrentCheck {
-  return { supportsVersion: q.supportsVersion, requestOf: (f) => supportRequestHash(f, index, q) };
+  return { supportsVersion: q.supportsVersion, requestOf: (f) => checkRequestHash(f, index, q) };
 }
 
 /**

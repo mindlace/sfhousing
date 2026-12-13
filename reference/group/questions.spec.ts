@@ -111,8 +111,8 @@ const PIN_VERSION = 3;
 const PIN_SHA256 = '29c21c9d2f13f0b8233181189aad725ccf8eb330d1e1905a9c0e80609f592507';
 // The five relations and their meanings, as version 2 wrote them.
 const PIN_CRITERIA_SHA256 = 'b11dce1d97694ba0d19d3ef038358fe17f4a58daa77852b3598d9d7aa04e4d13';
-const PIN_SUPPORTS_VERSION = 3;
-const PIN_SUPPORTS_SHA256 = '9d2dff7426657132bd412cd8ae7e741e29727dd5b928a14255c80ed98e1eb43c';
+const PIN_SUPPORTS_VERSION = 4;
+const PIN_SUPPORTS_SHA256 = 'ff008752bb4ecb2b85eb6abcf58907201f4e13e3c979f130aeb51969d6de4ae6';
 
 const digest = (v: unknown): string => createHash('sha256').update(canonicalJson(v)).digest('hex');
 
@@ -159,6 +159,12 @@ describe('the committed questions', () => {
       },
       'the supports question changed; take a new `supportsVersion` in reference/rules/questions.json and update this pin'
     ).toEqual({ version: PIN_SUPPORTS_VERSION, sha: PIN_SUPPORTS_SHA256 });
+  });
+
+  it('tells Jev the line is the evidence and what the passage is for', () => {
+    const q = readQuestions(repoRoot);
+    for (const s of ['`passage`', 'The line is the evidence', '`shared_sites`', '`records`'])
+      expect(q.questions.supports.instructions).toContain(s);
   });
 
   it('give a pair the same request and hash whatever the supports question and its version', () => {
