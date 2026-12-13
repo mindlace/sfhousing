@@ -21,7 +21,7 @@ import { lotsCommand, lotsKeyCommand } from './lots/run';
 
 const USAGE =
   'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force]' +
-  ' | key [--files evidence|lots|groups] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
+  ' | lots [--force] | key [--files evidence|lots|groups] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
   ' | judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>] | known [import-refiles]' +
   ' | findings list | findings fetch <url> | findings import-multiphase' +
   ' | findings import-worked <case id>... | group [--check] [--markdown] [--against <dir>]' +
@@ -47,7 +47,11 @@ export async function main(argv: string[]): Promise<number> {
   }
   if (command === 'key') {
     const files = rest[0] === '--files';
-    if (files && rest[1] !== 'evidence' && rest[1] !== 'lots' && rest[1] !== 'groups') {
+    if (rest.length > 0 && !files) {
+      console.error(`key takes nothing or --files <step>\n${USAGE}`);
+      return 2;
+    }
+    if (files && (rest.length !== 2 || !['evidence', 'lots', 'groups'].includes(rest[1]))) {
       console.error(`key --files takes evidence, lots or groups\n${USAGE}`);
       return 2;
     }
