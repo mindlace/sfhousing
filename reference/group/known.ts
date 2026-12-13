@@ -9,9 +9,9 @@ import { writeJson } from '../lib/store';
 import { readLots } from '../lots/run';
 import { readCandidateRules } from './candidates';
 import type { Wanted } from './judge';
-import { answersOf, readJudgments, readRepeats } from './judgments';
+import { answersOf, readJudgments, readRepeats, type Answers } from './judgments';
 import { decide, readPolicy, type Outcome, type Policy } from './policy';
-import { pairRequest, readQuestions, type Questions, type Relation } from './questions';
+import { pairRequest, readQuestions, RELATIONS, type Questions, type Relation } from './questions';
 import { pairState, stateHash, type Hide } from './state';
 import { stated, type Stated } from './stated';
 import { buildIndex, thingKey, type Index } from './things';
@@ -21,8 +21,10 @@ export const REFILES_PATH = 'reference/known/refiles.json';
 /** The reviews of re-filings, read as a file and never imported. */
 export const REFILES_SOURCE = 'pipeline/enrichment/refiles.json';
 
+export const HAND_READ_PATH = 'reference/known/hand-read.json';
+
 export interface KnownPair {
-  set: 'stated-hidden' | 'refiles' | 'worked';
+  set: 'stated-hidden' | 'refiles' | 'worked' | 'hand-read';
   label: string;
   a: string;
   b: string;
@@ -184,6 +186,179 @@ export function refilePairs(repoRoot: string): KnownPair[] {
   }));
 }
 
+export type Reading = 'RIGHT' | 'WRONG' | 'THIN' | 'UNSURE';
+export interface HandReadPair {
+  /** Thing keys, a below b. */
+  a: string;
+  b: string;
+  /** The first band it was read in. */
+  band: string;
+  /** Every band it was read in. */
+  bands: string[];
+  read: Reading;
+  reason: string;
+  /** null for THIN, UNSURE, and a WRONG whose reason names no relation. */
+  expect: Relation[] | null;
+  hide: Hide | null;
+}
+export interface HandReadFile {
+  source: string;
+  /** Each note's file name to its sha256. */
+  sha256: Record<string, string>;
+  /** Each band to what was sampled. */
+  bands: Record<string, string>;
+  pairs: HandReadPair[];
+}
+
+const handReadSchema = z
+  .strictObject({
+    source: z.string(),
+    sha256: z.record(z.string(), z.string()),
+    bands: z.record(z.string(), z.string()),
+    pairs: z.array(
+      z
+        .strictObject({
+          a: z.string().min(1),
+          b: z.string().min(1),
+          band: z.string().min(1),
+          bands: z.array(z.string().min(1)).min(1),
+          read: z.enum(['RIGHT', 'WRONG', 'THIN', 'UNSURE']),
+          reason: z.string(),
+          expect: z.array(z.enum(RELATIONS)).min(1).nullable(),
+          hide: z.strictObject({ permit: z.string().min(1), cases: z.array(z.string()) }).nullable()
+        })
+        .superRefine((p, ctx) => {
+          if (!(p.a < p.b))
+            ctx.addIssue({ code: 'custom', path: ['b'], message: `must come after a (${p.a})` });
+          if (!p.bands.includes(p.band))
+            ctx.addIssue({ code: 'custom', path: ['bands'], message: `must hold band ${p.band}` });
+          const reads = p.read === 'RIGHT' || p.read === 'WRONG';
+          if (p.expect !== null && !reads)
+            ctx.addIssue({
+              code: 'custom',
+              path: ['expect'],
+              message: `must be null for a pair read ${p.read}`
+            });
+          if (p.expect === null && p.read === 'RIGHT')
+            ctx.addIssue({
+              code: 'custom',
+              path: ['expect'],
+              message: 'a RIGHT pair expects a relation'
+            });
+        })
+    )
+  })
+  .superRefine((f, ctx) => {
+    f.pairs.forEach((p, i) => {
+      if (!(p.band in f.bands))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['pairs', i, 'band'],
+          message: `${p.band} is not one of the bands`
+        });
+    });
+  });
+
+/** The committed hand-read pairs, sorted by band, a, b; CannotRun naming the file and the field. */
+export function readHandRead(repoRoot: string): HandReadFile {
+  const path = join(repoRoot, HAND_READ_PATH);
+  let json: unknown;
+  try {
+    json = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    throw new CannotRun(`${HAND_READ_PATH}: cannot read (${(e as Error).message})`);
+  }
+  const parsed = handReadSchema.safeParse(json);
+  if (!parsed.success) {
+    const problems = parsed.error.issues
+      .map((i) => `${i.path.join('.') || '(file)'}: ${i.message}`)
+      .slice(0, 5)
+      .join('; ');
+    throw new CannotRun(`${HAND_READ_PATH}: ${problems}`);
+  }
+  const f = parsed.data;
+  const pairs = [...f.pairs].sort((x, y) => cmp(x.band, y.band) || cmp(x.a, y.a) || cmp(x.b, y.b));
+  return { ...f, pairs };
+}
+
+/** The hand-read pairs with a relation to expect, as known pairs: set 'hand-read', the band as label. */
+export function handReadPairs(repoRoot: string): KnownPair[] {
+  return readHandRead(repoRoot).pairs.flatMap((p): KnownPair[] =>
+    p.expect === null
+      ? []
+      : [
+          {
+            set: 'hand-read',
+            label: p.band,
+            a: p.a,
+            b: p.b,
+            expect: [...p.expect],
+            ...(p.hide ? { hide: { permit: p.hide.permit, cases: [...p.hide.cases] } } : {})
+          }
+        ]
+  );
+}
+
+export interface BarRow {
+  bar: number;
+  joined: number;
+  falseJoins: number;
+  rightJoins: number;
+}
+export const BARS = [0.8, 0.85, 0.9, 0.95];
+const JOINS: Relation[] = ['same', 'part', 'resumed'];
+
+/**
+ * Each bar applied to the same, part and resumed relation thresholds, the rest of `p` as it is.
+ * A false join: joined, and `expect` holds none of same, part, resumed; a right join: joined, and
+ * `expect` holds one of them. A pair with no judgment is not a join.
+ */
+export function barSweep(
+  known: KnownPair[],
+  answers: (k: KnownPair) => Answers | null,
+  p: Policy,
+  bars: number[]
+): BarRow[] {
+  const held = known.map((k) => ({ k, a: answers(k) }));
+  return bars.map((bar) => {
+    const q: Policy = {
+      ...p,
+      same: { ...p.same, relation: bar },
+      part: { ...p.part, relation: bar },
+      resumed: { ...p.resumed, relation: bar }
+    };
+    const row: BarRow = { bar, joined: 0, falseJoins: 0, rightJoins: 0 };
+    for (const { k, a } of held) {
+      if (a === null || decide(a, q).verdict !== 'joined') continue;
+      row.joined++;
+      if (k.expect.some((r) => JOINS.includes(r))) row.rightJoins++;
+      else row.falseJoins++;
+    }
+    return row;
+  });
+}
+
+/** The bars as a table: one row a bar. */
+export function formatBars(rows: BarRow[]): string {
+  const head = ['bar', 'joined', 'false joins', 'right joins'];
+  const cells = rows.map((r) => [
+    r.bar.toFixed(2),
+    String(r.joined),
+    String(r.falseJoins),
+    String(r.rightJoins)
+  ]);
+  const all = [head, ...cells];
+  const width = head.map((_, i) => Math.max(...all.map((row) => row[i].length)));
+  return all
+    .map((row) =>
+      row
+        .map((c, i) => (i === 0 ? c.padEnd(width[i]) : c.padStart(width[i])))
+        .join('  ')
+        .trimEnd()
+    )
+    .join('\n');
+}
+
 /** The state hash of a known pair (its statement hidden where it has one); null when a side is
  *  not held. */
 export function knownHash(index: Index, s: Stated, k: KnownPair, q: Questions): string | null {
@@ -224,7 +399,7 @@ export interface KnownRow {
   disagree: number;
 }
 
-const SET_ORDER = ['stated-hidden', 'refiles', 'worked'];
+const SET_ORDER = ['stated-hidden', 'refiles', 'worked', 'hand-read'];
 
 /** For each set and label: the pairs by verdict, and how many agree with what the label allows. */
 export function scoreKnown(known: KnownPair[], outcomeOf: (k: KnownPair) => Outcome): KnownRow[] {
@@ -375,15 +550,27 @@ export function knownCommand(o: {
     const known = [
       ...statedHidden(index, s, rules.statedHiddenSample),
       ...refilePairs(o.repoRoot),
-      ...workedPairs(cases)
+      ...workedPairs(cases),
+      ...handReadPairs(o.repoRoot)
     ];
     const have = readJudgments(o.dataDir);
-    const outcomeOf = (k: KnownPair): Outcome => {
+    const answersFor = (k: KnownPair): Answers | null => {
       const hash = knownHash(index, s, k, q);
       const item = hash === null ? undefined : have.get(hash);
-      return decide(item ? answersOf(item) : null, policy);
+      return item ? answersOf(item) : null;
     };
+    const outcomeOf = (k: KnownPair): Outcome => decide(answersFor(k), policy);
     for (const line of formatKnown(scoreKnown(known, outcomeOf)).split('\n')) o.out(line);
+    const hand = readHandRead(o.repoRoot).pairs;
+    if (hand.length > 0) {
+      const unscored = hand.filter((p) => p.expect === null);
+      const n = (r: Reading): number => unscored.filter((p) => p.read === r).length;
+      o.out(
+        `hand-read not scored ${unscored.length} (THIN ${n('THIN')}, UNSURE ${n('UNSURE')}, WRONG with no relation ${n('WRONG')})`
+      );
+      const bars = barSweep(handReadPairs(o.repoRoot), answersFor, policy, BARS);
+      for (const line of formatBars(bars).split('\n')) o.out(line);
+    }
     const records = [...new Set(cases.flatMap((c) => c.records.map(thingKey)))].sort(cmp);
     const notHeld = records.filter((k) => !index.things.has(k));
     const relations = cases.reduce((n, c) => n + c.relations.length, 0);

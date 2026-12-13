@@ -3,18 +3,25 @@ import { join } from 'node:path';
 import { readLotsManifest } from '../lots/run';
 import type { Counts, GroupOutput, Mark, Reason } from './assemble';
 import type { Status } from './findings';
-import { answersOf, readRepeats } from './judgments';
+import type { DerivedItem } from '../lib/claim';
+import { RULE_ORDER, type RuleId } from './candidates';
+import { answersOf, readRepeats, type Answers } from './judgments';
 import {
+  BARS,
+  barSweep,
+  formatBars,
   formatKnown,
+  handReadPairs,
   knownHash,
   refilePairs,
   repeatShare,
   scoreKnown,
   statedHidden,
+  type BarRow,
   type KnownPair,
   type KnownRow
 } from './known';
-import { decide, type Outcome } from './policy';
+import { decide, type Outcome, type Verdict } from './policy';
 import type { Loaded } from './run';
 import { readWorked, workedPairs } from './worked';
 
@@ -23,6 +30,10 @@ export interface ReportInput {
   /** Members of each project. */
   sizes: number[];
   known: KnownRow[];
+  /** Candidate pairs by rule and the policy's verdict, before any ruling. */
+  byRule: Record<RuleId, Record<Verdict, number>>;
+  /** The hand-read pairs' joins at each bar. */
+  bars: BarRow[];
   repeats: { pairs: number; differ: number } | null;
   lots: { lots: number; unmatched: number };
   /** By standing. */
@@ -77,6 +88,26 @@ const KNOWN_HEAD = [
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+const VERDICTS: Verdict[] = ['joined', 'tied', 'turned-down', 'unsettled'];
+
+/**
+ * Each policy link counted once under each rule its `values.candidates` names, by its own
+ * `values.verdict` (the policy's outcome, before any ruling). A link with no candidates (a
+ * ruling, a stated link) is not a candidate pair.
+ */
+export function pairsByRule(links: DerivedItem[]): Record<RuleId, Record<Verdict, number>> {
+  const out = Object.fromEntries(
+    RULE_ORDER.map((r) => [r, { joined: 0, tied: 0, 'turned-down': 0, unsettled: 0 }])
+  ) as Record<RuleId, Record<Verdict, number>>;
+  for (const l of links) {
+    const candidates = l.values.candidates;
+    const verdict = l.values.verdict as Verdict;
+    if (!candidates || !VERDICTS.includes(verdict)) continue;
+    for (const rule of candidates.split(',') as RuleId[]) if (rule in out) out[rule][verdict]++;
+  }
+  return out;
+}
+
 /**
  * What the report reads: the counts, each project's size, the known answers scored from the
  * committed judgments alone (a ruling never enters them), the repeat check, the lots and the
@@ -92,13 +123,15 @@ export function reportInput(
   const known: KnownPair[] = [
     ...statedHidden(index, stated, rules.statedHiddenSample),
     ...refilePairs(repoRoot),
-    ...workedPairs(readWorked(repoRoot))
+    ...workedPairs(readWorked(repoRoot)),
+    ...handReadPairs(repoRoot)
   ];
-  const outcomeOf = (k: KnownPair): Outcome => {
+  const answersFor = (k: KnownPair): Answers | null => {
     const hash = knownHash(index, stated, k, loaded.q);
     const item = hash === null ? undefined : judgments.get(hash);
-    return decide(item ? answersOf(item) : null, policy);
+    return item ? answersOf(item) : null;
   };
+  const outcomeOf = (k: KnownPair): Outcome => decide(answersFor(k), policy);
   const repeats = existsSync(join(dataDir, 'repeats'))
     ? repeatShare(new Map(judgments), readRepeats(dataDir), policy)
     : null;
@@ -109,6 +142,13 @@ export function reportInput(
     counts: out.counts,
     sizes: out.projects.map((p) => p.figures.members),
     known: scoreKnown(known, outcomeOf),
+    byRule: pairsByRule(out.links),
+    bars: barSweep(
+      known.filter((k) => k.set === 'hand-read'),
+      answersFor,
+      policy,
+      BARS
+    ),
     repeats,
     lots: { lots: lots.lots ?? 0, unmatched: lots.byHow?.unmatched ?? 0 },
     findings
@@ -169,6 +209,18 @@ function plain(r: ReportInput): string {
   );
   lines.push('Links by rule, relation and verdict');
   for (const k of linkKeys(c)) lines.push(`  ${k} ${c.links[k]}`);
+  lines.push('Candidate pairs by rule and verdict');
+  const byRule = [
+    ['', 'joined', 'tied', 'turned down', 'unsettled'],
+    ...RULE_ORDER.map((id) => [id, ...VERDICTS.map((v) => String(r.byRule[id][v]))])
+  ];
+  const w = byRule[0].map((_, i) => Math.max(...byRule.map((row) => row[i].length)));
+  for (const row of byRule)
+    lines.push(
+      `  ${row.map((cell, i) => (i === 0 ? cell.padEnd(w[i]) : cell.padStart(w[i]))).join('  ')}`.trimEnd()
+    );
+  lines.push('Hand-read pairs: joins at each bar');
+  for (const l of formatBars(r.bars).split('\n')) lines.push(`  ${l}`);
   lines.push('Homes proposed');
   lines.push(...aligned(MARKS.map((m): [string, number] => [m, c.homes[m]])));
   lines.push('Dangling links and unmatched lots');
@@ -225,6 +277,22 @@ function markdown(r: ReportInput): string {
       ['Rule', 'Relation', 'Verdict', 'Links'],
       linkKeys(c).map((k) => [...k.split(' '), num(c.links[k])]),
       [3]
+    )
+  );
+  section(
+    'Candidate pairs by rule and verdict',
+    table(
+      ['Rule', 'Joined', 'Tied', 'Turned down', 'Unsettled'],
+      RULE_ORDER.map((id) => [id, ...VERDICTS.map((v) => num(r.byRule[id][v]))]),
+      [1, 2, 3, 4]
+    )
+  );
+  section(
+    'Hand-read pairs: joins at each bar',
+    table(
+      ['Bar', 'Joined', 'False joins', 'Right joins'],
+      r.bars.map((b) => [b.bar.toFixed(2), num(b.joined), num(b.falseJoins), num(b.rightJoins)]),
+      [0, 1, 2, 3]
     )
   );
   section(

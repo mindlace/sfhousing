@@ -22,7 +22,7 @@ import {
   writeJudgments,
   writeRepeats
 } from './judgments';
-import { knownWanted, refilePairs, statedHidden } from './known';
+import { handReadPairs, knownWanted, refilePairs, statedHidden } from './known';
 import { pairRequest, readQuestions, type JevRequest, type Questions } from './questions';
 import { pairState, stateHash } from './state';
 import { stated, type Stated } from './stated';
@@ -224,7 +224,8 @@ export async function judgeCommand(o: {
       const known = [
         ...statedHidden(index, s, rules.statedHiddenSample),
         ...refilePairs(o.repoRoot),
-        ...workedPairs(readWorked(o.repoRoot))
+        ...workedPairs(readWorked(o.repoRoot)),
+        ...handReadPairs(o.repoRoot)
       ];
       wanted = [...candidatesWanted, ...knownWanted(index, s, known, q)];
       have = judged;

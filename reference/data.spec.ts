@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { treeDatasetVersion } from '../pipeline/lib/version';
 import { groupInputs } from './group/key';
 import { readGroupsManifest } from './group/run';
 import { loadInputs } from './lib/build';
@@ -52,6 +53,12 @@ describe('the committed data', () => {
     expect(m.key, 'stale: run npx tsx reference/cli.ts group').toBe(
       keyOf(groupInputs(repoRoot, dataDir(repoRoot)))
     );
+  });
+
+  it('holds the evidence, the lots and the dataset version this pass may not move', async () => {
+    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('160d53216dc35f7d');
+    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('2ee23f019a1b9de8');
+    expect(await treeDatasetVersion(repoRoot)).toBe('2026-12-04-fd00b53d');
   });
 
   it('names only files that exist, and holds no clock time', () => {

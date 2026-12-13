@@ -601,6 +601,63 @@ describe('judgeCommand', () => {
     expect(permitSide.descriptions).toEqual(['Erect a building, permit [permit]']);
   });
 
+  it('asks the hand-read pairs it holds no judgment for, once with a candidate of the same hash', async () => {
+    const C2 = '2016-000001PRJ';
+    const cs: Claim[] = [
+      ...claims().filter((c) => c.about.id !== '201910073783'),
+      linkClaim(PRJ, kase('2015-000453PRJ'), permit('201910073782'), 'building_permits'),
+      claim(PRJ, kase(C2), 'filed', { day: '2016-01-01', values: { description: 'Shops' } }),
+      linkClaim(PRJ, kase(C2), lot('0001001'), 'blklot')
+    ];
+    const index = buildIndex(cs, new Map());
+    const s = stated(index);
+    const { pairs } = candidates(index, s, readCandidateRules(repoRoot));
+    const candidate = pairs[0];
+    const P = 'permit:201910073782';
+    const pair = (a: string, b: string, h: null) => ({
+      a: a < b ? a : b,
+      b: a < b ? b : a,
+      band: 'A1',
+      bands: ['A1'],
+      read: 'RIGHT',
+      reason: 'a reason',
+      expect: ['same'],
+      hide: h
+    });
+    const handRead = {
+      source: 'notes',
+      sha256: {},
+      bands: { A1: 'a band' },
+      // One is a candidate as it is; one is a pair of its own, with its statement shown.
+      pairs: [pair(candidate.a, candidate.b, null), pair(P, `case:${C2}`, null)]
+    };
+    const root = temp();
+    const dataDir = writeRepo(root, cs, { handRead });
+    const jev = standIn();
+    const t = io();
+    expect(
+      await judgeCommand({
+        repoRoot: root,
+        rawDir: join(root, 'raw'),
+        dataDir,
+        args: [],
+        env: KEYED,
+        today: DAY,
+        ask: jev.ask,
+        ...t.o
+      })
+    ).toBe(0);
+    const own = stateHash(pairState(index, s, P, `case:${C2}`), Q);
+    const held = readJudgments(dataDir);
+    expect(held.has(own)).toBe(true);
+    expect(held.has(stateHash(pairState(index, s, candidate.a, candidate.b), Q))).toBe(true);
+    // The candidates, the two stated-hidden pairs, and the hand-read pair of its own; the
+    // hand-read pair that is a candidate adds nothing.
+    const states = jev.requests.map((r) => JSON.stringify(r.state));
+    expect(new Set(states).size).toBe(states.length);
+    expect(jev.requests).toHaveLength(pairs.length + 3);
+  });
+
   it('asks the repeats again and writes them apart, leaving the judgments as they were', async () => {
     const root = temp();
     const rules = { ...readCandidateRules(repoRoot), repeatSample: 2 };
