@@ -12,6 +12,7 @@ import {
   type SourceSpec
 } from './catalogue';
 import { CannotRun } from './cannot-run';
+import { commit } from './claim';
 import { readDayRules, type DayRules } from './days';
 import { keyInputs, referenceKey, retrievedDayOf } from './key';
 import type { ReaderEntry, ReadInput } from './reader';
@@ -184,7 +185,7 @@ export async function buildEvidence(o: BuildOptions): Promise<{
           `${spec.id}: ${claimed} rows with a claim + ${skippedRows} skipped != ${result.rows} rows read`
         );
       }
-      await writeEvidence(tmp, spec.id, result.claims);
+      await writeEvidence(tmp, spec.id, commit(result.claims));
       counts.push({
         id: spec.id,
         rows: result.rows,

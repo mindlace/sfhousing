@@ -4,24 +4,27 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { repoRoot } from '../test/fixture';
 import { currentKey, loadInputs } from './build';
-import { sourceClaim, type ClaimInput, type DerivedItem, type Evidence } from './claim';
+import { commit, sourceClaim, type ClaimInput, type DerivedItem, type Evidence } from './claim';
 import { CoverageAccumulator, coverageCommand, formatCoverage } from './coverage';
 import { READERS } from './registry';
 import { evidenceDir, writeEvidence, writeManifest } from './store';
 
 const FILE = 'a'.repeat(64);
+const one = (c: ReturnType<typeof sourceClaim>): Evidence => commit([c])[0];
 function claim(over: Partial<ClaimInput> & { source: string; at: number }): Evidence {
   const { source, at, ...rest } = over;
-  return sourceClaim({
-    row: { source, file: FILE, row: at, key: null },
-    tag: 'filed',
-    about: { type: 'permit', id: '201901010001' },
-    event: 'filed',
-    day: { when: { day: '2019-03-04' }, rawWhen: '2019-03-04', implausible: null },
-    field: null,
-    measure: 'permit-desk',
-    ...rest
-  });
+  return one(
+    sourceClaim({
+      row: { source, file: FILE, row: at, key: null },
+      tag: 'filed',
+      about: { type: 'permit', id: '201901010001' },
+      event: 'filed',
+      day: { when: { day: '2019-03-04' }, rawWhen: '2019-03-04', implausible: null },
+      field: null,
+      measure: 'permit-desk',
+      ...rest
+    })
+  );
 }
 
 const permitFiled2019 = claim({ source: 'datasf-permits-newcon', at: 0 });
@@ -53,32 +56,36 @@ const undatedStatus = claim({
 });
 
 const placeholder = (row: number): Evidence =>
-  sourceClaim({
-    row: { source: 'datasf-permits-newcon', file: FILE, row, key: `P${row}` },
-    tag: 'filed',
-    about: { type: 'permit', id: `20190101000${row}` },
-    event: 'filed',
-    day: {
-      when: { day: '1900-01-01' },
-      rawWhen: '1900-01-01',
-      implausible: { rule: 'days/v1/placeholder', reason: 'no-date day' }
-    },
-    field: 'filed_date',
-    measure: 'permit-desk'
-  });
+  one(
+    sourceClaim({
+      row: { source: 'datasf-permits-newcon', file: FILE, row, key: `P${row}` },
+      tag: 'filed',
+      about: { type: 'permit', id: `20190101000${row}` },
+      event: 'filed',
+      day: {
+        when: { day: '1900-01-01' },
+        rawWhen: '1900-01-01',
+        implausible: { rule: 'days/v1/placeholder', reason: 'no-date day' }
+      },
+      field: 'filed_date',
+      measure: 'permit-desk'
+    })
+  );
 
 const census = (sizeClass: string, homes: number, row: number): Evidence =>
-  sourceClaim({
-    row: { source: 'census-bps', file: FILE, row, key: '2024:1' },
-    tag: `size:${sizeClass}`,
-    about: { type: 'city', id: 'san-francisco' },
-    event: 'yearly-total',
-    day: { when: { year: 2024 }, rawWhen: '2024', implausible: null },
-    field: sizeClass,
-    measure: 'frozen-report',
-    figures: { homes },
-    values: { definition: 'census-bps-new-private-authorised', sizeClass }
-  });
+  one(
+    sourceClaim({
+      row: { source: 'census-bps', file: FILE, row, key: '2024:1' },
+      tag: `size:${sizeClass}`,
+      about: { type: 'city', id: 'san-francisco' },
+      event: 'yearly-total',
+      day: { when: { year: 2024 }, rawWhen: '2024', implausible: null },
+      field: sizeClass,
+      measure: 'frozen-report',
+      figures: { homes },
+      values: { definition: 'census-bps-new-private-authorised', sizeClass }
+    })
+  );
 
 describe('CoverageAccumulator', () => {
   it('counts claims and things by event and year, by source and by measure', () => {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { DayRead } from './days';
 
-export type SubjectType = 'permit' | 'case' | 'building' | 'lot' | 'city';
+export type SubjectType = 'permit' | 'case' | 'building' | 'lot' | 'city' | 'project';
 export interface Subject {
   type: SubjectType;
   id: string;
@@ -24,7 +24,9 @@ export const EVENT_KINDS = [
   'authority',
   'year-built',
   'yearly-total',
-  'link'
+  'link',
+  'judgment',
+  'project'
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
@@ -63,9 +65,23 @@ interface ItemBase {
   values: Record<string, string>;
   link: Subject | null;
 }
+/** What a reader returns: session 1's claim plus its tag. Never written. */
 export interface SourceClaim extends ItemBase {
   origin: 'source';
   row: RowRef;
+  field: string | null;
+  measure: Measure;
+  tag: string;
+}
+/** The committed row: no file hash, no position. n counts the rows of one key, from 0. */
+export interface Row {
+  source: string;
+  key: string | null;
+  n: number;
+}
+export interface Claim extends ItemBase {
+  origin: 'source';
+  row: Row;
   field: string | null;
   measure: Measure;
 }
@@ -74,10 +90,10 @@ export interface DerivedItem extends ItemBase {
   rule: { id: string; version: number };
   from: string[];
 }
-export type Evidence = SourceClaim | DerivedItem;
+export type Evidence = Claim | DerivedItem;
 
 const subjectSchema = z.strictObject({
-  type: z.enum(['permit', 'case', 'building', 'lot', 'city']),
+  type: z.enum(['permit', 'case', 'building', 'lot', 'city', 'project']),
   id: z.string().min(1)
 });
 
@@ -103,9 +119,8 @@ const sourceSchema = z.strictObject({
   origin: z.literal('source'),
   row: z.strictObject({
     source: z.string().min(1),
-    file: z.string().min(1),
-    row: z.number().int().nonnegative(),
-    key: z.string().nullable()
+    key: z.string().nullable(),
+    n: z.number().int().nonnegative()
   }),
   field: z.string().nullable(),
   measure: z.enum(MEASURES)
@@ -128,6 +143,35 @@ export function claimId(row: RowRef, tag: string): string {
   return `${row.source}#${row.file.slice(0, 8)}:${row.row}:${tag}`;
 }
 
+export function committedId(row: Row, tag: string): string {
+  return `${row.source}#${row.key ?? '-'}${row.n > 0 ? `~${row.n}` : ''}:${tag}`;
+}
+
+/** One source's claims, in reader order, into the committed form. */
+export function commit(claims: SourceClaim[]): Claim[] {
+  const rows = new Map<string, number>(); // file:row -> n
+  const counts = new Map<string, number>(); // source, key -> next n
+  const seen = new Set<string>();
+  return claims.map((c) => {
+    const at = JSON.stringify([c.row.file, c.row.row]);
+    let n = rows.get(at);
+    if (n === undefined) {
+      const k = JSON.stringify([c.row.source, c.row.key]);
+      n = counts.get(k) ?? 0;
+      counts.set(k, n + 1);
+      rows.set(at, n);
+    }
+    const row: Row = { source: c.row.source, key: c.row.key, n };
+    const { tag, row: _row, id: _id, ...rest } = c;
+    void _row;
+    void _id;
+    const id = committedId(row, tag);
+    if (seen.has(id)) throw new Error(`two claims of one row share the id ${id}`);
+    seen.add(id);
+    return { ...rest, id, row };
+  });
+}
+
 const text = (v: unknown): string => (v == null ? '' : String(v).trim());
 
 /**
@@ -141,6 +185,15 @@ export function subjectOfId(raw: string): Subject | null {
   if (/^(\d{7}[A-Z]?|\d{11})$/.test(t)) return { type: 'permit', id: t };
   if (/^\d{4}[-.]\d+[A-Z]*$/.test(t)) return { type: 'case', id: t };
   return null;
+}
+
+/** A permit number in a token: trimmed and upper-cased; 12 leading digits, or wholly 11 digits or
+ *  7 digits with or without one capital letter; anything else is null. */
+export function permitNumberOf(raw: unknown): string | null {
+  const t = text(raw).toUpperCase();
+  const lead = /^(\d{12})(?!\d)/.exec(t);
+  if (lead) return lead[1];
+  return /^(\d{7}[A-Z]?|\d{11})$/.test(t) ? t : null;
 }
 
 export function lotOf(block: unknown, lot: unknown): Subject | null {
@@ -207,6 +260,7 @@ export function sourceClaim(c: ClaimInput): SourceClaim {
     link: c.link ?? null,
     row: c.row,
     field: c.field,
-    measure: c.measure
+    measure: c.measure,
+    tag: c.tag
   };
 }

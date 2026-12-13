@@ -85,7 +85,7 @@ export class CoverageAccumulator {
       }
       row.count++;
       if (row.examples.length < MAX_EXAMPLES) {
-        const at = e.origin === 'source' ? (e.row.key ?? e.row.row) : e.id;
+        const at = e.origin === 'source' ? (e.row.key ?? e.row.n) : e.id;
         row.examples.push(`${at}: ${e.rawWhen}`);
       }
     }
