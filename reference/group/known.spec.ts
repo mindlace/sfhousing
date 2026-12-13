@@ -21,6 +21,7 @@ import {
   knownCommand,
   knownHash,
   knownWanted,
+  labelStatedTies,
   outsideDocument,
   readCheckMarks,
   readHandRead,
@@ -373,6 +374,47 @@ describe('scoreKnown and formatKnown', () => {
       outcome('unsettled', null, 'not asked')
     );
     expect(formatKnown(none).split('\n')[1]).toMatch(/^refiles\s+refile\s+1(\s+-){4}\s+1\s+0\s+0$/);
+  });
+});
+
+describe('labelStatedTies', () => {
+  it("splits the worked rows by whether a source states the pair's tie, and no other set", () => {
+    const { index, s } = world(site());
+    const worked = (a: string, b: string, relation: Relation): KnownPair => ({
+      set: 'worked',
+      label: relation,
+      a,
+      b,
+      expect: [relation]
+    });
+    const known: KnownPair[] = [
+      // C1 names P1: a source states their tie.
+      worked('case:2015-000001PRJ', 'permit:201910070001', 'same'),
+      // No source ties C2 to P1.
+      worked('case:2016-000002PRJ', 'permit:201910070001', 'same'),
+      worked('case:2015-000005PRJ', 'permit:201910070002', 'part'),
+      worked('case:2017-000003PRJ', 'permit:201910070001', 'part'),
+      // Another set, with a stated tie, is left as it is; so is a pair a side of which is not held.
+      { ...worked('case:2015-000001PRJ', 'permit:201910070001', 'same'), set: 'hand-read' },
+      worked('case:2015-000001PRJ', 'permit:209901010001', 'same')
+    ];
+    const out = labelStatedTies(known, index, s);
+    expect(out.map((k) => `${k.set} ${k.label}`)).toEqual([
+      'worked same, stated',
+      'worked same',
+      'worked part, stated',
+      'worked part',
+      'hand-read same',
+      'worked same'
+    ]);
+    expect(out.map((k) => [k.a, k.b, k.expect])).toEqual(known.map((k) => [k.a, k.b, k.expect]));
+    expect(
+      pairState(index, s, 'case:2015-000001PRJ', 'permit:201910070001').stated_tie.stated
+    ).toBe(true);
+
+    // A relation's two rows sit together.
+    const rows = scoreKnown(out.slice(0, 4), () => outcome('unsettled', null, 'not asked'));
+    expect(rows.map((r) => r.label)).toEqual(['part', 'part, stated', 'same', 'same, stated']);
   });
 });
 

@@ -568,6 +568,20 @@ export function knownWanted(index: Index, s: Stated, known: KnownPair[], q: Ques
   return out;
 }
 
+/**
+ * The worked pairs with the label `<relation>, stated` where a source states the tie between the
+ * pair's two records (`pairState`'s `stated_tie.stated`, which Jev is shown), so the table tells
+ * a pair Jev was shown the tie of from one it was not. Every other pair as it is; a worked pair a
+ * side of which is not held keeps its label.
+ */
+export function labelStatedTies(known: KnownPair[], index: Index, s: Stated): KnownPair[] {
+  return known.map((k) => {
+    if (k.set !== 'worked' || !index.things.has(k.a) || !index.things.has(k.b)) return k;
+    const tied = pairState(index, s, k.a, k.b, k.hide).stated_tie.stated;
+    return tied ? { ...k, label: `${k.label}, stated` } : k;
+  });
+}
+
 export interface KnownRow {
   set: string;
   label: string;
@@ -742,7 +756,8 @@ export function knownCommand(o: {
       return item ? answersOf(item) : null;
     };
     const outcomeOf = (k: KnownPair): Outcome => decide(answersFor(k), policy);
-    for (const line of formatKnown(scoreKnown(known, outcomeOf)).split('\n')) o.out(line);
+    const rows = scoreKnown(labelStatedTies(known, index, s), outcomeOf);
+    for (const line of formatKnown(rows).split('\n')) o.out(line);
     const hand = readHandRead(o.repoRoot).pairs;
     if (hand.length > 0) {
       const unscored = hand.filter((p) => p.expect === null);

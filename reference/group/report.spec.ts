@@ -383,6 +383,8 @@ describe('reportInput', () => {
     // ...and the known answers still score Jev's judgment.
     const worked = r.known.find((k) => k.set === 'worked' && k.label === 'same')!;
     expect(worked).toMatchObject({ pairs: 1, joined: 0, turnedDown: 1, agree: 0, disagree: 1 });
+    // No source states the two permits' tie, so the row is not the stated one.
+    expect(r.known.some((k) => k.label === 'same, stated')).toBe(false);
     expect(r.repeats).toBeNull();
     expect(r.marks).toBeNull();
     // The candidate pair is counted under its rule by Jev's judgment, before the ruling.

@@ -14,6 +14,7 @@ import {
   formatMarks,
   handReadPairs,
   knownHash,
+  labelStatedTies,
   marksLine,
   readCheckMarks,
   refilePairs,
@@ -149,7 +150,7 @@ export function reportInput(
   return {
     counts: out.counts,
     sizes: out.projects.map((p) => p.figures.members),
-    known: scoreKnown(known, outcomeOf),
+    known: scoreKnown(labelStatedTies(known, index, stated), outcomeOf),
     byRule: pairsByRule(out.links),
     bars: barSweep(
       known.filter((k) => k.set === 'hand-read'),
