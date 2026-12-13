@@ -112,7 +112,7 @@ const PIN_SHA256 = '667ce4485109f74cb30feefe5abc407eb8436f20535dd7335643e5ed0285
 // The five relations and their meanings, as version 2 wrote them.
 const PIN_CRITERIA_SHA256 = 'b11dce1d97694ba0d19d3ef038358fe17f4a58daa77852b3598d9d7aa04e4d13';
 const PIN_SUPPORTS_VERSION = 4;
-const PIN_SUPPORTS_SHA256 = 'e6b70684a923cbd598d05a3e43614e83b451f4a79c9d95436e72fdffcdae674f';
+const PIN_SUPPORTS_SHA256 = '1228ccbc4238fca2ae7c0fd6bd0681a348ed3bbc091a17d6b641f6f660751554';
 
 const digest = (v: unknown): string => createHash('sha256').update(canonicalJson(v)).digest('hex');
 
@@ -173,7 +173,12 @@ describe('the committed questions', () => {
       '`da`',
       '`form`',
       '`days`',
-      '`statuses`'
+      '`statuses`',
+      '`newHomes`',
+      '`netHomes`',
+      '`homes`',
+      '`Dr`',
+      '`Ndr`'
     ])
       expect(q.questions.supports.instructions).toContain(f);
   });
