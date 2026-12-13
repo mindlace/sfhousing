@@ -5,7 +5,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { CannotRun } from '../lib/cannot-run';
 import type { Subject } from '../lib/claim';
 import { redactText } from '../lib/redact';
+import { dataDir } from '../lib/store';
 import { repoRoot } from '../test/fixture';
+import { linksBetween, projectOf } from './run';
 import { thingKey } from './things';
 import { readWorked, workedPairs, workedSchema, type Doc, type WorkedCase } from './worked';
 
@@ -222,4 +224,35 @@ describe('the committed worked cases', () => {
     expect(formFaults([phone])).toEqual(['w-0001: relations.0.quote holds a contact detail']);
     expect(formFaults([address])).toEqual([]);
   });
+});
+
+// Each case that holds is a test of the committed grouping; it reads only the buckets its records
+// fall in. An open case's grouping is no answer key.
+describe.each(readWorked(repoRoot).filter((c) => c.status === 'holds'))('worked case $id', (c) => {
+  it('groups its records as the reader did', () => {
+    const of = (s: Subject) => projectOf(dataDir(repoRoot), s);
+    for (const group of c.projects) expect(new Set(group.map(of)).size, c.title).toBe(1);
+    expect(new Set(c.projects.map((g) => of(g[0]))).size).toBe(c.projects.length);
+  });
+
+  it('gives each re-filing the relation its document states', () => {
+    // same, part and unrelated are held by the grouping above; resumed against replaced is held here
+    for (const r of c.relations.filter(
+      (x) => x.relation === 'resumed' || x.relation === 'replaced'
+    )) {
+      const inEffect = linksBetween(dataDir(repoRoot), r.a, r.b).filter(
+        (l) => !l.values.overruledBy
+      );
+      expect(
+        inEffect.map((l) => l.values.relation),
+        `${r.a.id} ${r.b.id}`
+      ).toContain(r.relation);
+    }
+    expect(c.relations.length).toBeGreaterThan(0);
+  });
+});
+
+it('gives every open case a note saying what is missing', () => {
+  const open = readWorked(repoRoot).filter((c) => c.status === 'open');
+  expect(open.every((c) => c.note)).toBe(true);
 });

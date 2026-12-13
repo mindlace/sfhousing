@@ -1,10 +1,15 @@
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
+import { against, projectsOfMembers } from './group/against';
 import { findingsCommand, pdftotextOnPath } from './group/findings';
-import { groupCommand, groupsKeyCommand } from './group/run';
 import { judgeCommand } from './group/judge';
 import { knownCommand } from './group/known';
+import { groupReport } from './group/report';
+import { groupCommand, groupsKeyCommand } from './group/run';
+import { showCommand } from './group/show';
+import { worklistCommand } from './group/worklist';
 import { buildEvidence, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
 import { claimsCommand, coverageCommand, keyCommand } from './lib/coverage';
@@ -19,7 +24,8 @@ const USAGE =
   ' | key [--files evidence|lots|groups] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
   ' | judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>] | known [import-refiles]' +
   ' | findings list | findings fetch <url> | findings import-multiphase' +
-  ' | findings import-worked <case id>... | group [--check]';
+  ' | findings import-worked <case id>... | group [--check] [--markdown] [--against <dir>]' +
+  ' | worklist [--top <n>] [--json] [<case id>] | show <project id | type:id> | show <type:id> <type:id>';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -106,12 +112,47 @@ export async function main(argv: string[]): Promise<number> {
     });
   }
   if (command === 'group') {
-    const check = rest.includes('--check');
-    if (rest.some((a) => a !== '--check')) {
-      console.error(`group takes --check only\n${USAGE}`);
-      return 2;
+    let check = false;
+    let markdown = false;
+    let againstDir: string | null = null;
+    for (let i = 0; i < rest.length; i++) {
+      if (rest[i] === '--check') check = true;
+      else if (rest[i] === '--markdown') markdown = true;
+      else if (rest[i] === '--against' && rest[i + 1] !== undefined) againstDir = rest[++i];
+      else {
+        console.error(`group takes --check, --markdown and --against <dir>\n${USAGE}`);
+        return 2;
+      }
     }
-    return groupCommand({ repoRoot, dataDir: dataDir(repoRoot), check, ...io });
+    let histories: unknown = undefined;
+    if (againstDir !== null) {
+      const path = join(resolve(againstDir), 'project-histories.json');
+      try {
+        histories = JSON.parse(readFileSync(path, 'utf8'));
+      } catch (e) {
+        console.error(`${path}: cannot read (${(e as Error).message})`);
+        return 2;
+      }
+    }
+    const at = { repoRoot, dataDir: dataDir(repoRoot), markdown };
+    return groupCommand({
+      repoRoot,
+      dataDir: dataDir(repoRoot),
+      check,
+      // The comparison reads the projects this run makes, not the committed ones.
+      report: (out, loaded) => {
+        const projects = histories === undefined ? null : projectsOfMembers(out.members);
+        const result = projects ? against(histories, (k) => projects.get(k) ?? null) : undefined;
+        return groupReport({ ...at, against: result })(out, loaded);
+      },
+      ...io
+    });
+  }
+  if (command === 'worklist') {
+    return worklistCommand({ repoRoot, dataDir: dataDir(repoRoot), args: rest, ...io });
+  }
+  if (command === 'show') {
+    return showCommand({ repoRoot, dataDir: dataDir(repoRoot), args: rest, ...io });
   }
   if (command === 'known') {
     return knownCommand({ repoRoot, dataDir: dataDir(repoRoot), args: rest, ...io });
