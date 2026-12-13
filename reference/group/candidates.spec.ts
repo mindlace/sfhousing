@@ -298,6 +298,30 @@ describe('candidates', () => {
     });
   });
 
+  it('counts an unattached pair with an off-site project at its site and drops it when over', () => {
+    const ppa = kase('2019-000001PPA');
+    const r = run(
+      [
+        ...project('2015-000001PRJ', 'A', 20),
+        ...newPermit('201910000001', 'B'),
+        linkClaim(PRJ, kase('2015-000001PRJ'), permit('201910000001'), 'building_permits'),
+        ...newPermit('201910000002', 'B'),
+        claim(REC, ppa, 'filed', { values: { recordType: 'PPA' } }),
+        onLot(REC, ppa, 'B')
+      ],
+      { ...RULES, pairLimit: 1 }
+    );
+    expect(r.pairs).toEqual([]);
+    expect(r.overLimit).toEqual([
+      {
+        where: 'site',
+        id: 'B',
+        pairs: 2,
+        things: ['case:2015-000001PRJ', 'case:2019-000001PPA', 'permit:201910000002']
+      }
+    ]);
+  });
+
   it('sends a stated set with too many project pairs to the list', () => {
     const ks = ['2015-000001PRJ', '2015-000002PRJ', '2015-000003PRJ'];
     const r = run(
