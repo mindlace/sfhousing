@@ -5,13 +5,13 @@ import { evidenceDir, MANIFEST } from '../lib/evidence';
 import { writeBuckets, writeJson } from '../lib/store';
 import { repoRoot } from '../test/fixture';
 import { CANDIDATE_RULES_PATH } from './candidates';
-import { REFILES_PATH } from './known';
+import { REFILES_PATH, REFILES_SOURCE } from './known';
 import { POLICY_PATH } from './policy';
 import { QUESTIONS_PATH } from './questions';
 
 /** No copied reviews. */
 export const NO_REFILES = {
-  source: 'pipeline/enrichment/refiles.json',
+  source: REFILES_SOURCE,
   sha256: '0',
   pairs: [],
   unmatched: []

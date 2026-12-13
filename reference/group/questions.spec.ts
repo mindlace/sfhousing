@@ -40,7 +40,7 @@ describe('readQuestions', () => {
   it('reads the committed questions: seven for a pair and one for a finding', () => {
     const q = readQuestions(repoRoot);
     expect(q.model).toBe('jev-1.14.0');
-    expect(q.version).toBe(1);
+    expect(q.version).toBe(2);
     const index = buildIndex(
       [
         claim('datasf-permits-newcon', permit('201910073782'), 'filed'),
@@ -95,8 +95,8 @@ describe('readQuestions', () => {
 
 // The hash of a state covers the questions' `version` only, so an edit without a new version
 // would reuse old judgments. This pin makes such an edit fail here.
-const PIN_VERSION = 1;
-const PIN_SHA256 = '432bce234f704a5633d3335285e2876c09c6e869ce0ca945ff29cf3f56697c94';
+const PIN_VERSION = 2;
+const PIN_SHA256 = '66fe3707590493c890d8dad91e410fb3b12fb32867d057cfe92728e7d5c44831';
 
 describe('the committed questions', () => {
   it('are pinned beside their version', () => {

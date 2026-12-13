@@ -9,12 +9,18 @@ export const POLICY_PATH = 'reference/rules/policy.json';
 
 export interface Policy {
   version: number;
-  yes: number;
-  no: number;
+  /** A floor on joins only. */
   recordsSay: number;
-  relation: number;
+  /** same_work at or above. */
+  same: { relation: number; sameWork: number };
+  /** same_work at or below. */
+  part: { relation: number; sameWork: number };
+  /** same_building at or above. */
+  resumed: { relation: number; sameBuilding: number };
+  /** same_building at or below. */
+  replaced: { relation: number; sameBuilding: number };
+  unrelated: { relation: number };
   refiling: number;
-  sameBuilding: { resumed: number; replaced: number };
   supports: number;
   ownerNeedsSupport: boolean;
 }
@@ -23,23 +29,22 @@ const unit = z.number().min(0).max(1);
 const policySchema = z
   .strictObject({
     version: z.number().int().positive(),
-    yes: unit,
-    no: unit,
     recordsSay: unit,
-    relation: unit,
+    same: z.strictObject({ relation: unit, sameWork: unit }),
+    part: z.strictObject({ relation: unit, sameWork: unit }),
+    resumed: z.strictObject({ relation: unit, sameBuilding: unit }),
+    replaced: z.strictObject({ relation: unit, sameBuilding: unit }),
+    unrelated: z.strictObject({ relation: unit }),
     refiling: unit,
-    sameBuilding: z.strictObject({ resumed: unit, replaced: unit }),
     supports: unit,
     ownerNeedsSupport: z.boolean()
   })
   .superRefine((p, ctx) => {
-    if (!(p.no < p.yes))
-      ctx.addIssue({ code: 'custom', path: ['no'], message: `must be below yes (${p.yes})` });
-    if (!(p.sameBuilding.replaced < p.sameBuilding.resumed))
+    if (!(p.replaced.sameBuilding < p.resumed.sameBuilding))
       ctx.addIssue({
         code: 'custom',
-        path: ['sameBuilding', 'replaced'],
-        message: `must be below sameBuilding.resumed (${p.sameBuilding.resumed})`
+        path: ['replaced', 'sameBuilding'],
+        message: `must be below resumed.sameBuilding (${p.resumed.sameBuilding})`
       });
   });
 
@@ -90,36 +95,24 @@ const outcome = (
 
 /**
  * The outcome of one pair's judgment under the policy: the first row of the table that holds.
- * Nothing is joined unless its relation is chosen at or above `relation` and the nouls agree.
- * null: the pair was not asked.
+ * Every join has P(r) at or above its relation's threshold and records_say at or above the
+ * floor. null: the pair was not asked.
  */
 export function decide(a: Answers | null, p: Policy): Outcome {
   if (a === null) return unsettled('not asked');
-  if (a.records_say < p.recordsSay) return unsettled('the records shown do not say');
   const r = a.relation;
-  const clear = a.p[r] >= p.relation;
-  if (r === 'same' && clear && a.same_work >= p.yes && a.takes_place <= p.no)
+  const clear = a.p[r] >= p[r].relation;
+  const says = a.records_say >= p.recordsSay;
+  if (r === 'same' && clear && a.same_work >= p.same.sameWork && says)
     return outcome('joined', 'same', 'same work');
-  if (r === 'part' && clear && a.same_work <= p.no && a.takes_place <= p.no)
+  if (r === 'part' && clear && a.same_work <= p.part.sameWork && says)
     return outcome('joined', 'part', 'parts of one undertaking');
-  if (r === 'unrelated' && clear && a.same_work <= p.no && a.takes_place <= p.no)
+  if (r === 'unrelated' && clear)
     return outcome('turned-down', 'unrelated', 'different work on the lot');
-  const refiling =
-    a.p.resumed + a.p.replaced >= p.refiling && a.takes_place >= p.yes && a.earlier_built <= p.no;
-  if (refiling) {
-    if (
-      r === 'resumed' &&
-      clear &&
-      a.earlier_stopped >= p.yes &&
-      a.same_building >= p.sameBuilding.resumed
-    )
+  if (a.p.resumed + a.p.replaced >= p.refiling) {
+    if (r === 'resumed' && clear && a.same_building >= p.resumed.sameBuilding && says)
       return outcome('joined', 'resumed', 'the same building taken up again');
-    if (
-      r === 'replaced' &&
-      clear &&
-      a.earlier_stopped >= p.yes &&
-      a.same_building <= p.sameBuilding.replaced
-    )
+    if (r === 'replaced' && clear && a.same_building <= p.replaced.sameBuilding)
       return outcome('tied', 'replaced', 'a different building in its place');
     // The owner's default: separate, marked and listed.
     return outcome(
@@ -129,6 +122,8 @@ export function decide(a: Answers | null, p: Policy): Outcome {
       'not-told-apart'
     );
   }
+  if ((r === 'same' || r === 'part') && clear && !says)
+    return unsettled('the records shown do not say');
   if (!clear) return unsettled('the relation is not clear');
   return unsettled('the answers disagree');
 }
