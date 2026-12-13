@@ -196,6 +196,24 @@ export function permitNumberOf(raw: unknown): string | null {
   return /^(\d{7}[A-Z]?|\d{11})$/.test(t) ? t : null;
 }
 
+/** Every permit some claim is about or names, through permitNumberOf: sorted, once each.
+ *  refused: the tokens that do not read as a permit number (each distinct token once). */
+export function citedPermitNumbers(claims: Iterable<Claim>): { ids: string[]; refused: number } {
+  const ids = new Set<string>();
+  const refused = new Set<string>();
+  const take = (s: Subject | null) => {
+    if (s?.type !== 'permit') return;
+    const n = permitNumberOf(s.id);
+    if (n === null) refused.add(s.id);
+    else ids.add(n);
+  };
+  for (const c of claims) {
+    take(c.about);
+    take(c.link);
+  }
+  return { ids: [...ids].sort(), refused: refused.size };
+}
+
 export function lotOf(block: unknown, lot: unknown): Subject | null {
   const b = text(block);
   const l = text(lot);

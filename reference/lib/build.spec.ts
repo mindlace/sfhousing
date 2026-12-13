@@ -19,7 +19,7 @@ import { CannotRun } from './cannot-run';
 import type { Catalogue, SourceSpec } from './catalogue';
 import { sourceClaim, type SourceClaim } from './claim';
 import { allClaims, evidenceDir, readEvidenceManifest } from './evidence';
-import type { ReaderEntry, ReadInput, ReadResult } from './reader';
+import { EXTRACT_SOURCES, type ReaderEntry, type ReadInput, type ReadResult } from './reader';
 import { READERS } from './registry';
 
 const hand = (id: string, path = 'reference/sources.json'): SourceSpec => ({
@@ -76,7 +76,14 @@ function fakeReader(
     ...(split ? { split } : {}),
     async read(input): Promise<ReadResult> {
       r.calls++;
-      r.seen.push({ ...input, scope: { permits: new Set(input.scope.permits) } });
+      r.seen.push({
+        ...input,
+        scope: {
+          permits: new Set(input.scope.permits),
+          extractPermits: new Set(input.scope.extractPermits),
+          named: new Set(input.scope.named)
+        }
+      });
       return { claims: claimsFor(input, r.rows), rows: r.rows.length, skipped: {} };
     }
   };
@@ -435,6 +442,84 @@ describe('buildEvidence', () => {
     expect([...later.seen[0].scope.permits]).toEqual(['P1']);
   });
 
+  it("does not widen the inspections' scope with a reader that does not scope", async () => {
+    const a = fakeReader('a', ['201501010001']);
+    const b = fakeReader('b', ['201601010001']);
+    const later = fakeReader('later');
+    await buildEvidence(
+      opts([a, { ...b, scopes: false }, later], [hand('a'), hand('b'), hand('later')])
+    );
+    expect([...later.seen[0].scope.permits]).toEqual(['201501010001']);
+    // Its permits still reach a later reader as numbers the readers before it name.
+    expect([...later.seen[0].scope.named].sort()).toEqual(['201501010001', '201601010001']);
+  });
+
+  it('gives a later reader the permits of the two extracts apart from the rest', async () => {
+    expect(EXTRACT_SOURCES).toEqual(['datasf-permits-newcon', 'datasf-permits-named']);
+    const newcon = fakeReader('datasf-permits-newcon', ['201501010001']);
+    const named = fakeReader('datasf-permits-named', ['201601010001']);
+    const other = fakeReader('other', ['201701010001']);
+    const later = fakeReader('later');
+    await buildEvidence(
+      opts(
+        [newcon, other, named, later],
+        [hand('datasf-permits-newcon'), hand('other'), hand('datasf-permits-named'), hand('later')]
+      )
+    );
+    expect([...later.seen[0].scope.extractPermits].sort()).toEqual([
+      '201501010001',
+      '201601010001'
+    ]);
+    expect([...later.seen[0].scope.permits].sort()).toEqual([
+      '201501010001',
+      '201601010001',
+      '201701010001'
+    ]);
+    expect([...other.seen[0].scope.extractPermits]).toEqual(['201501010001']);
+  });
+
+  it('gives a reader the permit numbers the readers before it name', async () => {
+    const first = fakeReader('first', [
+      { key: 'k1', about: '201910073782' },
+      { key: 'k2', about: ' 9005216s ' },
+      { key: 'k3', about: 'N/A' }
+    ]);
+    const second = fakeReader('second', [{ key: 'k4', about: '201501010001' }]);
+    const third = fakeReader('third');
+    await buildEvidence(
+      opts([first, second, third], [hand('first'), hand('second'), hand('third')])
+    );
+    expect([...first.seen[0].scope.named]).toEqual([]);
+    expect([...second.seen[0].scope.named].sort()).toEqual(['201910073782', '9005216S']);
+    expect([...third.seen[0].scope.named].sort()).toEqual([
+      '201501010001',
+      '201910073782',
+      '9005216S'
+    ]);
+  });
+
+  it("prints a reader's notes on its line, keeps them in the manifest, and says when to refetch", async () => {
+    const lines: string[] = [];
+    const reader: ReaderEntry = {
+      id: 'fake',
+      async read() {
+        return {
+          claims: [],
+          rows: 0,
+          skipped: {},
+          notes: { asked: 3, 'asked-not-found': 1, 'not-asked': 2 }
+        };
+      }
+    };
+    const r = await buildEvidence(opts([reader], [hand('fake')], { out: (l) => lines.push(l) }));
+    expect(lines).toContain('fake rows 0 claims 0 notes asked=3 asked-not-found=1 not-asked=2');
+    expect(lines).toContain('run npx tsx reference/cli.ts fetch --refresh fake');
+    expect(r.manifest.sources[0].notes).toEqual({ asked: 3, 'asked-not-found': 1, 'not-asked': 2 });
+    const quiet: string[] = [];
+    await buildEvidence(opts([fakeReader('fake')], [hand('fake')], { out: (l) => quiet.push(l) }));
+    expect(quiet.filter((l) => l.startsWith('run '))).toEqual([]);
+  });
+
   it('does not run a reader whose source is a document (claims: false)', async () => {
     const reader = fakeReader('fake');
     const r = await buildEvidence(opts([reader], [{ ...hand('fake'), claims: false }]));
@@ -497,5 +582,13 @@ describe('the committed catalogue and READERS', () => {
     expect(split['hand-housing-inventory-2025-table2']).toBe('none');
     expect(split['hand-outside-permits']).toBe('none');
     expect(split['datasf-permits-newcon']).toBe('key-year');
+  });
+
+  it('reads the permits that claims name after every other source and before the inspections', () => {
+    const ids = READERS.map((r) => r.id);
+    expect(ids.slice(-2)).toEqual(['datasf-permits-cited', 'datasf-inspections']);
+    expect(READERS.filter((r) => r.scopes === false).map((r) => r.id)).toEqual([
+      'datasf-permits-cited'
+    ]);
   });
 });

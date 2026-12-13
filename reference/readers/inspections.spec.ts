@@ -41,6 +41,20 @@ describe('inspectionsReader', () => {
     expect(c.values.appointmentDate).toMatch(/^2021-/);
   });
 
+  it('keeps no inspection of a permit that is only named, or only in the extracts', async () => {
+    const r = await inspectionsReader.read(
+      fixtureInput('datasf-inspections', [{ name: 'p.json', body }], {
+        scope: {
+          permits: new Set(),
+          extractPermits: new Set(['201912038490']),
+          named: new Set(['201912038490', '201701137119'])
+        }
+      })
+    );
+    expect(r.claims).toEqual([]);
+    expect(r.skipped).toEqual({ 'permit-not-in-evidence': 4 });
+  });
+
   it('makes no claim when the scope is empty', async () => {
     const r = await run([]);
     expect(r.rows).toBe(4);

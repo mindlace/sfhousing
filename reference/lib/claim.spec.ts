@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { citingClaims } from '../test/cited';
 import {
+  citedPermitNumbers,
   claimId,
   commit,
   committedId,
@@ -239,5 +241,14 @@ describe('claim form', () => {
     for (const t of ['N/A', "x' or 1=1 --", '2015-000453PRJ', '12345', '']) {
       expect(permitNumberOf(t)).toBeNull();
     }
+  });
+
+  it('asks only for tokens that read as permit numbers; a token with a quote never reaches the query', () => {
+    // A case is not a permit token and is not counted as refused; each token counts once.
+    expect(citedPermitNumbers(citingClaims())).toEqual({
+      ids: ['201910073782', '9005216S'],
+      refused: 2
+    });
+    expect(citedPermitNumbers([])).toEqual({ ids: [], refused: 0 });
   });
 });

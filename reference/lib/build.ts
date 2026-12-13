@@ -12,7 +12,7 @@ import {
   type SourceSpec
 } from './catalogue';
 import { CannotRun } from './cannot-run';
-import { commit, type Claim } from './claim';
+import { citedPermitNumbers, commit, type Claim } from './claim';
 import { readDayRules, type DayRules } from './days';
 import {
   evidenceDir,
@@ -22,7 +22,7 @@ import {
   type SourceEntry
 } from './evidence';
 import { evidenceInputs, keyOf, retrievedDayOf } from './key';
-import type { ReaderEntry, ReadInput } from './reader';
+import { EXTRACT_SOURCES, type ReaderEntry, type ReadInput } from './reader';
 import { redact } from './redact';
 import { prepare, writeJson, writePrepared, yearOf, type Prepared } from './store';
 
@@ -162,6 +162,9 @@ export async function buildEvidence(o: BuildOptions): Promise<{
 
   // First phase: read, commit, redact and prepare every source. Nothing is on disk yet.
   const permits = new Set<string>();
+  const extractPermits = new Set<string>();
+  const named = new Set<string>();
+  const extracts: readonly string[] = EXTRACT_SOURCES;
   const done: { entry: Omit<SourceEntry, 'files'>; prepared: Prepared[] }[] = [];
   for (const reader of o.readers) {
     const spec = reading.find((s) => s.id === reader.id);
@@ -179,7 +182,7 @@ export async function buildEvidence(o: BuildOptions): Promise<{
         days: inputs.days,
         measure: spec.measure
       },
-      scope: { permits }
+      scope: { permits, extractPermits, named }
     };
     let result;
     try {
@@ -197,6 +200,7 @@ export async function buildEvidence(o: BuildOptions): Promise<{
       );
     }
     const { claims, counts } = redact(commit(result.claims));
+    const notes = result.notes ?? {};
     const buckets = new Map<string, Claim[]>();
     for (const c of claims) {
       const b = bucketOf(reader.split, c);
@@ -211,18 +215,27 @@ export async function buildEvidence(o: BuildOptions): Promise<{
         claims: claims.length,
         skipped: result.skipped,
         redacted: counts,
-        notes: {},
+        notes,
         raw: rawOf(o.repoRoot, spec, entry)
       },
       prepared: prepare(buckets)
     });
     const skipped = pairs(result.skipped);
     const redacted = counts.email + counts.phone > 0 ? ` redacted ${pairs(counts)}` : '';
+    const noted = Object.keys(notes).length > 0 ? ` notes ${pairs(notes)}` : '';
     o.out(
-      `${spec.id} rows ${result.rows} claims ${claims.length}${skipped ? ` skipped ${skipped}` : ''}${redacted}`
+      `${spec.id} rows ${result.rows} claims ${claims.length}${skipped ? ` skipped ${skipped}` : ''}${redacted}${noted}`
     );
-    // Every permit some claim is about, from any reader; a permit only a link names is not.
-    for (const c of claims) if (c.about.type === 'permit') permits.add(c.about.id);
+    if ((notes['not-asked'] ?? 0) > 0)
+      o.out(`run npx tsx reference/cli.ts fetch --refresh ${spec.id}`);
+    // Every permit some claim is about, from any reader that scopes; a permit only a link names is
+    // not. The two extracts' permits apart; every permit number named, from every reader.
+    for (const c of claims) {
+      if (c.about.type !== 'permit') continue;
+      if (reader.scopes !== false) permits.add(c.about.id);
+      if (extracts.includes(spec.id)) extractPermits.add(c.about.id);
+    }
+    for (const id of citedPermitNumbers(claims).ids) named.add(id);
   }
 
   // Second phase, only when every reader ran: each source's changed buckets, the folder of a

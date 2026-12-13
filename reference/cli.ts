@@ -23,6 +23,7 @@ export async function main(argv: string[]): Promise<number> {
     const refresh = rest.includes('--refresh');
     return fetchCommand({
       repoRoot,
+      dataDir: dataDir(repoRoot),
       ids: rest.filter((a) => a !== '--refresh'),
       rawDir: sharedCache().raw,
       http: nodeFetcher,

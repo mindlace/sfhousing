@@ -12,9 +12,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Lock } from '../../pipeline/lib/lock';
+import { citingClaims, claimOf } from '../test/cited';
 import type { SourceSpec } from './catalogue';
-import { fetchCommand, fetchFiles, fetchSocrata, MAX_PAGES } from './fetch';
+import type { Claim } from './claim';
+import { evidenceDir, MANIFEST, type EvidenceManifest } from './evidence';
+import {
+  fetchByIds,
+  fetchCommand,
+  fetchFiles,
+  fetchSocrata,
+  IDS_PER_REQUEST,
+  MAX_PAGES
+} from './fetch';
 import { DOWNLOAD_TIMEOUT_MS, GET_TIMEOUT_MS, nodeFetcher, USER_AGENT, type Fetcher } from './http';
+import { prepare, writeJson, writePrepared } from './store';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -208,6 +219,7 @@ describe('fetchCommand', () => {
     const lockPath = join(repoRoot, 'reference/sources.lock.json');
     const opts = {
       repoRoot,
+      dataDir: join(repoRoot, 'data'),
       ids: [] as string[],
       rawDir,
       out: (l: string) => out.push(l),
@@ -330,6 +342,212 @@ describe('fetchCommand', () => {
     writeFileSync(join(s.repoRoot, 'reference/sources.json'), '{"sources":[{"id":"a"}]}');
     expect(await fetchCommand({ ...s.opts, http: fake({}) })).toBe(2);
     expect(s.err.length).toBeGreaterThan(0);
+  });
+});
+
+const cited: SourceSpec = {
+  id: 'datasf-permits-cited',
+  label: 'C',
+  held: 'reference',
+  measure: { default: 'permit-desk' },
+  license: 'PDDL-1.0',
+  homepage: 'https://example.org/c',
+  fetch: {
+    type: 'socrata-ids',
+    domain: 'data.example.org',
+    dataset: 'abcd-1234',
+    select: 'permit_number,description',
+    column: 'permit_number'
+  }
+};
+
+/** The numbers a request's $where asks for, from `<column> in('a','b')`. */
+function askedIn(url: string): string[] {
+  const where = new URL(url).searchParams.get('$where') ?? '';
+  const m = /^permit_number in\((.*)\)$/.exec(where);
+  if (!m) throw new Error(`unexpected $where ${where}`);
+  return m[1].split(',').map((t) => t.replace(/^'|'$/g, ''));
+}
+
+/** A fake Fetcher answering each $where with one row per number asked (or `rows` per request). */
+function idsFake(o: { failAt?: number; rows?: (asked: string[]) => unknown[] } = {}): Fake {
+  const f: Fake = {
+    urls: [],
+    calls: 0,
+    async get(url) {
+      f.urls.push(url);
+      f.calls++;
+      if (o.failAt === f.calls) throw new Error('network down');
+      const asked = askedIn(url);
+      const rows = o.rows
+        ? o.rows(asked)
+        : asked.map((n) => ({ permit_number: n, description: `about ${n}` }));
+      return {
+        status: 200,
+        headers: new Headers({ 'X-SODA2-Truth-Last-Modified': 'truth-ids' }),
+        body: new TextEncoder().encode(JSON.stringify(rows))
+      };
+    },
+    async download() {
+      throw new Error('not used');
+    }
+  };
+  return f;
+}
+
+/** Commits each source's claims as one bucket and a manifest naming them, under dataDir. */
+function writeEvidence(dataDir: string, bySource: Record<string, Claim[]>): void {
+  const sources = Object.entries(bySource).map(([id, claims]) => {
+    const w = writePrepared(
+      join(evidenceDir(dataDir), id),
+      prepare(new Map([['all', claims]])),
+      []
+    );
+    return {
+      id,
+      rows: 0,
+      claims: claims.length,
+      skipped: {},
+      redacted: {},
+      notes: {},
+      raw: [],
+      files: w.files
+    };
+  });
+  const manifest = { form: 2, key: 'k', inputs: {}, sources } as unknown as EvidenceManifest;
+  writeJson(join(evidenceDir(dataDir), MANIFEST), manifest);
+}
+
+const numbers = (n: number) => Array.from({ length: n }, (_, i) => String(201900000000 + i));
+const permit = (id: string) => ({ type: 'permit' as const, id });
+
+describe('fetchByIds', () => {
+  it('asks 200 numbers a request and locks the list first', async () => {
+    expect(IDS_PER_REQUEST).toBe(200);
+    const rawDir = tmp();
+    const f = idsFake();
+    const ids = numbers(450).reverse();
+    const e = await fetchByIds(cited, ids, rawDir, f);
+    expect(f.calls).toBe(3);
+    expect(f.urls.map((u) => askedIn(u).length)).toEqual([200, 200, 50]);
+    expect(e.files.map((x) => x.name)).toEqual([
+      'datasf-permits-cited.asked.json',
+      'datasf-permits-cited.page-000.json',
+      'datasf-permits-cited.page-001.json',
+      'datasf-permits-cited.page-002.json'
+    ]);
+    expect(e.files[0].url).toBe('asked:450');
+    const stored = JSON.parse(readFileSync(join(rawDir, e.files[0].sha256), 'utf8')) as string[];
+    expect(stored).toEqual([...ids].sort());
+    expect(e.files[1].url).toContain('asked[0,200)');
+    expect(e.files[3].url).toContain('asked[400,450)');
+    for (const n of ids) expect(e.files[1].url).not.toContain(n);
+    expect(e.rowCount).toBe(450);
+    expect(e.upstreamVersion).toBe('truth-ids');
+    // The request itself: the select, the column then :id as the order, a 50,000 row limit.
+    const params = new URL(f.urls[0]).searchParams;
+    expect(params.get('$order')).toBe('permit_number,:id');
+    expect(params.get('$limit')).toBe('50000');
+    expect(params.get('$select')).toBe('permit_number,description');
+    expect(f.urls[0]).toContain('https://data.example.org/resource/abcd-1234.json?');
+    expect(askedIn(f.urls[0])).toEqual(stored.slice(0, 200));
+  });
+
+  it('stops when a request comes back full', async () => {
+    const full = () => Array.from({ length: 50_000 }, () => ({ permit_number: '1' }));
+    const f = idsFake({ rows: full });
+    await expect(fetchByIds(cited, numbers(3), tmp(), f, 2)).rejects.toThrow(/50000 rows/);
+    expect(f.calls).toBe(1);
+  });
+
+  it('refuses a number that is not a permit number, before any request', async () => {
+    const f = idsFake();
+    await expect(fetchByIds(cited, ['201910073782', "x') or 1=1 --"], tmp(), f)).rejects.toThrow(
+      /permit number/
+    );
+    expect(f.calls).toBe(0);
+  });
+});
+
+describe('fetchCommand, the permits that claims name', () => {
+  function setupIds() {
+    const repoRoot = tmp();
+    mkdirSync(join(repoRoot, 'reference'));
+    mkdirSync(join(repoRoot, 'pipeline'));
+    writeFileSync(join(repoRoot, 'reference/sources.json'), JSON.stringify({ sources: [cited] }));
+    writeFileSync(join(repoRoot, 'pipeline/sources.lock.json'), '{"sources":[]}\n');
+    const out: string[] = [];
+    const err: string[] = [];
+    const dataDir = join(repoRoot, 'data');
+    return {
+      dataDir,
+      out,
+      err,
+      lockPath: join(repoRoot, 'reference/sources.lock.json'),
+      opts: {
+        repoRoot,
+        dataDir,
+        ids: ['datasf-permits-cited'],
+        rawDir: join(repoRoot, 'raw'),
+        out: (l: string) => out.push(l),
+        err: (l: string) => err.push(l),
+        now: () => new Date('2026-12-12T00:00:00.000Z')
+      }
+    };
+  }
+
+  it('asks only for tokens that read as permit numbers; a token with a quote never reaches the query', async () => {
+    const s = setupIds();
+    writeEvidence(s.dataDir, { 'datasf-planning-projects': citingClaims() });
+    const f = idsFake();
+    expect(await fetchCommand({ ...s.opts, http: f })).toBe(0);
+    expect(f.calls).toBe(1);
+    for (const url of f.urls) {
+      const where = new URL(url).searchParams.get('$where') ?? '';
+      expect(where).toBe("permit_number in('201910073782','9005216S')");
+      expect(where.split("'").length - 1).toBe(4);
+    }
+    expect(s.out).toContain('datasf-permits-cited: fetched');
+  });
+
+  it('reads the numbers from the committed evidence, not from the cited source or the inspections', async () => {
+    const s = setupIds();
+    writeEvidence(s.dataDir, {
+      'datasf-permits-newcon': [claimOf('datasf-permits-newcon', 0, permit('201910073782'))],
+      'datasf-permits-cited': [claimOf('datasf-permits-cited', 0, permit('202001010001'))],
+      'datasf-inspections': [claimOf('datasf-inspections', 0, permit('202101010001'))]
+    });
+    expect(await fetchCommand({ ...s.opts, http: idsFake() })).toBe(0);
+    const lock = JSON.parse(readFileSync(s.lockPath, 'utf8')) as Lock;
+    const entry = lock.sources.find((x) => x.id === 'datasf-permits-cited');
+    expect(entry?.files[0].url).toBe('asked:1');
+    const sha256 = entry?.files[0].sha256 ?? '';
+    expect(JSON.parse(readFileSync(join(s.opts.rawDir, sha256), 'utf8'))).toEqual(['201910073782']);
+    expect(entry?.retrievedAt).toBe('2026-12-12T00:00:00.000Z');
+  });
+
+  it('leaves the lock alone when a request fails part way', async () => {
+    const s = setupIds();
+    const claims = numbers(450).map((n, i) => claimOf('datasf-permits-newcon', i, permit(n)));
+    writeEvidence(s.dataDir, { 'datasf-permits-newcon': claims });
+    expect(await fetchCommand({ ...s.opts, http: idsFake({ failAt: 2 }) })).toBe(1);
+    expect(existsSync(s.lockPath)).toBe(false);
+    expect(s.err.join('\n')).toMatch(/datasf-permits-cited: network down/);
+    // With an entry already locked, a refresh that fails part way keeps it as it was.
+    expect(await fetchCommand({ ...s.opts, http: idsFake() })).toBe(0);
+    const before = readFileSync(s.lockPath, 'utf8');
+    const failing = idsFake({ failAt: 3 });
+    expect(await fetchCommand({ ...s.opts, refresh: true, http: failing })).toBe(1);
+    expect(failing.calls).toBe(3);
+    expect(readFileSync(s.lockPath, 'utf8')).toBe(before);
+  });
+
+  it('cannot run when there is no committed evidence to read the numbers from', async () => {
+    const s = setupIds();
+    const f = idsFake();
+    expect(await fetchCommand({ ...s.opts, http: f })).toBe(2);
+    expect(s.err.join('\n')).toMatch(/no evidence/);
+    expect(f.calls).toBe(0);
   });
 });
 

@@ -80,6 +80,21 @@
       }
     },
     {
+      "id": "datasf-permits-cited",
+      "label": "DataSF Building Permits (every permit a claim is about or names)",
+      "held": "reference",
+      "measure": { "default": "permit-desk" },
+      "license": "PDDL-1.0",
+      "homepage": "https://data.sf.gov/d/i98e-djp9",
+      "fetch": {
+        "type": "socrata-ids",
+        "domain": "data.sf.gov",
+        "dataset": "i98e-djp9",
+        "select": "permit_number,permit_type,block,lot,street_number,street_name,street_suffix,status,status_date,filed_date,permit_creation_date,issued_date,first_construction_document_date,completed_date,last_permit_activity_date,number_of_proposed_stories,proposed_construction_type,existing_units,proposed_units,estimated_cost,revised_cost,site_permit,primary_address_flag,description",
+        "column": "permit_number"
+      }
+    },
+    {
       "id": "hcd-apr-table-a2",
       "label": "State housing department annual progress report, Table A2 (projects, permits and completions)",
       "held": "reference",

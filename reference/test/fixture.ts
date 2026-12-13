@@ -5,7 +5,7 @@ import type { LockEntry } from '../../pipeline/lib/lock';
 import { storeBytes } from '../../pipeline/lib/raw';
 import { loadInputs } from '../lib/build';
 import type { SourceSpec } from '../lib/catalogue';
-import type { ReadContext, ReadInput } from '../lib/reader';
+import type { ReadContext, ReadInput, Scope } from '../lib/reader';
 
 export const repoRoot: string = resolve(import.meta.dirname, '../..');
 
@@ -43,7 +43,7 @@ function contextOf(spec: SourceSpec): ReadContext {
 export function fixtureInput(
   id: string,
   pages: { name: string; body: string }[],
-  over: Partial<Pick<ReadInput, 'scope'>> = {}
+  over: { scope?: Partial<Scope> } = {}
 ): ReadInput {
   const spec = specOf(id);
   const rawDir = tempRaw();
@@ -62,8 +62,13 @@ export function fixtureInput(
     rawDir,
     repoRoot,
     ctx: contextOf(spec),
-    scope: over.scope ?? { permits: new Set() }
+    scope: { ...emptyScope(), ...over.scope }
   };
+}
+
+/** A scope with no permit in it. */
+export function emptyScope(): Scope {
+  return { permits: new Set(), extractPermits: new Set(), named: new Set() };
 }
 
 /** A ReadInput for a hand-held catalogue source: entry null, the real repoRoot. */
@@ -75,6 +80,6 @@ export function handInput(id: string): ReadInput {
     rawDir: tempRaw(),
     repoRoot,
     ctx: contextOf(spec),
-    scope: { permits: new Set() }
+    scope: emptyScope()
   };
 }

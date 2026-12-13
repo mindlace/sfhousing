@@ -2,6 +2,7 @@ import { housingProductionReader, unitCompletionsReader } from '../readers/compl
 import { devPipelineReader } from '../readers/dev-pipeline';
 import { inspectionsReader } from '../readers/inspections';
 import { permitsReader } from '../readers/permits';
+import { permitsCitedReader } from '../readers/permits-cited';
 import {
   planningProjectsReader,
   planningRecordsReader,
@@ -15,8 +16,11 @@ import type { ReaderEntry } from './reader';
 /**
  * Run in this order. Every reader's claims about a permit fill Scope.permits, and inspections
  * are kept only for those permits, so the inspections reader runs last, after every reader that
- * can make a claim about a permit (the hand readers included). `split` says how the build files a
- * reader's claims (reference/lib/reader.ts); the default is the year of the row's key.
+ * can make a claim about a permit (the hand readers included). The record's own permit extract
+ * (`scopes: false`) runs after every source whose claims name the permits it asked for, so
+ * Scope.named holds them, and its claims do not widen Scope.permits: the inspections kept are the
+ * same with it as without. `split` says how the build files a reader's claims
+ * (reference/lib/reader.ts); the default is the year of the row's key.
  */
 export const READERS: ReaderEntry[] = [
   permitsReader('datasf-permits-newcon'),
@@ -32,5 +36,6 @@ export const READERS: ReaderEntry[] = [
   { ...censusReader, split: 'none' },
   { ...housingInventoryReader, split: 'none' },
   { ...outsidePermitsReader, split: 'none' },
+  permitsCitedReader,
   { ...inspectionsReader, split: 'about-year' }
 ];

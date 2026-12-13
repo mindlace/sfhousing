@@ -167,6 +167,43 @@ describe('catalogue', () => {
     );
   });
 
+  it('accepts a socrata-ids fetch and refuses one with no column', () => {
+    const ids = {
+      ...inspections,
+      id: 'datasf-permits-cited',
+      fetch: {
+        type: 'socrata-ids',
+        domain: 'data.sf.gov',
+        dataset: 'i98e-djp9',
+        select: 'permit_number,description',
+        column: 'permit_number'
+      }
+    };
+    const cat = parseCatalogue({ sources: [ids] }, buildLock);
+    expect(cat.sources[0].fetch).toMatchObject({ type: 'socrata-ids', column: 'permit_number' });
+    const bad = (fetch: object) => () =>
+      parseCatalogue({ sources: [{ ...ids, fetch: { ...ids.fetch, ...fetch } }] }, buildLock);
+    expect(bad({ column: undefined })).toThrow(/datasf-permits-cited: fetch\.column is required/);
+    expect(bad({ column: "permit_number') or (1" })).toThrow(/datasf-permits-cited: .*column/);
+    expect(bad({ select: undefined })).toThrow(/datasf-permits-cited: fetch\.select is required/);
+  });
+
+  it('selects no column that names a person', () => {
+    const cat = readCatalogue(repoRoot, readLock(join(repoRoot, BUILD_LOCK_PATH)));
+    const selects = cat.sources.flatMap((s) =>
+      s.fetch && 'select' in s.fetch ? [[s.id, s.fetch.select] as const] : []
+    );
+    expect(selects.map(([id]) => id)).toContain('datasf-permits-cited');
+    const person =
+      /applicant|owner|contact|contractor|inspector|taken_by|changed_by|cancelled_by|phone|email/;
+    for (const [id, select] of selects) {
+      expect(
+        select.split(',').filter((c) => person.test(c)),
+        id
+      ).toEqual([]);
+    }
+  });
+
   it('takes the measure for an event, else the default', () => {
     const spec = { default: 'permit-desk', byEvent: { entitled: 'planning-cases' } } as const;
     expect(measureOf(spec, 'entitled')).toBe('planning-cases');

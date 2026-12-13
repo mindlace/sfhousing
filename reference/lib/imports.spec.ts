@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { repoRoot } from '../test/fixture';
+import { CannotRun } from './cannot-run';
 import { closure, importsOf } from './imports';
 import { PLUMBING } from './plumbing';
 
@@ -71,5 +72,22 @@ describe('closure', () => {
       'reference/a.ts',
       'reference/b.ts'
     ]);
+  });
+
+  it('cannot run when a relative import under reference/ resolves to no file', () => {
+    const root = tree({
+      'reference/a.ts': 'import { b } from ' + q('./b'),
+      'reference/b.ts': 'import { gone } from ' + q('./gone')
+    });
+    expect(() => closure(root, ['reference/a.ts'])).toThrow(CannotRun);
+    expect(() => closure(root, ['reference/a.ts'])).toThrow(/reference\/b\.ts.*\.\/gone/);
+  });
+
+  it('lists a relative import that resolves to a file that is not .ts, as that file', () => {
+    const root = tree({
+      'reference/a.ts': 'import rules from ' + q('./rules/r.json'),
+      'reference/rules/r.json': '{}'
+    });
+    expect(closure(root, ['reference/a.ts'])).toEqual(['reference/a.ts', 'reference/rules/r.json']);
   });
 });

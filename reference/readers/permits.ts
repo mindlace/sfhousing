@@ -2,8 +2,8 @@ import { measureOf } from '../lib/catalogue';
 import type { EventKind, RowRef, SourceClaim } from '../lib/claim';
 import { figuresOf, lotOf, sourceClaim, valuesOf } from '../lib/claim';
 import { readDay } from '../lib/days';
-import { pagesOf } from '../lib/pages';
-import type { ReaderEntry, ReadInput, ReadResult } from '../lib/reader';
+import { pagesOf, type RawRow } from '../lib/pages';
+import type { ReadContext, ReaderEntry, ReadInput, ReadResult } from '../lib/reader';
 import { entryOf } from '../lib/reader';
 
 type PermitSource = 'datasf-permits-newcon' | 'datasf-permits-named';
@@ -35,6 +35,71 @@ const DAYS: [EventKind, string][] = [
   ['activity', 'last_permit_activity_date']
 ];
 
+/**
+ * One permit row's claims: the row claim (its status day, figures and values; with `description`
+ * its values hold the row's description too), a claim for each other day the row has, and its lot.
+ * `ref.key` is the permit number.
+ */
+export function permitRowClaims(
+  row: RawRow,
+  ref: RowRef,
+  ctx: ReadContext,
+  o: { description?: boolean } = {}
+): SourceClaim[] {
+  const claims: SourceClaim[] = [];
+  const about = { type: 'permit' as const, id: ref.key ?? '' };
+  const dayOf = (field: string) =>
+    readDay(
+      row[field],
+      { source: ctx.source, field, row, retrievedDay: ctx.retrievedDay },
+      ctx.days
+    );
+  claims.push(
+    sourceClaim({
+      row: ref,
+      tag: 'status',
+      about,
+      event: 'status',
+      day: dayOf('status_date'),
+      field: 'status_date',
+      measure: measureOf(ctx.measure, 'status'),
+      figures: figuresOf(row, FIGURES),
+      values: valuesOf(row, o.description ? { ...VALUES, description: 'description' } : VALUES)
+    })
+  );
+  for (const [event, field] of DAYS) {
+    const day = dayOf(field);
+    if (!day) continue;
+    claims.push(
+      sourceClaim({
+        row: ref,
+        tag: event,
+        about,
+        event,
+        day,
+        field,
+        measure: measureOf(ctx.measure, event)
+      })
+    );
+  }
+  const lot = lotOf(row.block, row.lot);
+  if (lot) {
+    claims.push(
+      sourceClaim({
+        row: ref,
+        tag: 'link:lot',
+        about,
+        event: 'link',
+        day: null,
+        field: 'block',
+        measure: measureOf(ctx.measure, 'link'),
+        link: lot
+      })
+    );
+  }
+  return claims;
+}
+
 async function read(input: ReadInput): Promise<ReadResult> {
   const entry = entryOf(input);
   const { ctx } = input;
@@ -50,56 +115,7 @@ async function read(input: ReadInput): Promise<ReadResult> {
         return;
       }
       const ref: RowRef = { source: ctx.source, file: page.file, row: index, key: id };
-      const about = { type: 'permit' as const, id };
-      const dayOf = (field: string) =>
-        readDay(
-          row[field],
-          { source: ctx.source, field, row, retrievedDay: ctx.retrievedDay },
-          ctx.days
-        );
-      claims.push(
-        sourceClaim({
-          row: ref,
-          tag: 'status',
-          about,
-          event: 'status',
-          day: dayOf('status_date'),
-          field: 'status_date',
-          measure: measureOf(ctx.measure, 'status'),
-          figures: figuresOf(row, FIGURES),
-          values: valuesOf(row, VALUES)
-        })
-      );
-      for (const [event, field] of DAYS) {
-        const day = dayOf(field);
-        if (!day) continue;
-        claims.push(
-          sourceClaim({
-            row: ref,
-            tag: event,
-            about,
-            event,
-            day,
-            field,
-            measure: measureOf(ctx.measure, event)
-          })
-        );
-      }
-      const lot = lotOf(row.block, row.lot);
-      if (lot) {
-        claims.push(
-          sourceClaim({
-            row: ref,
-            tag: 'link:lot',
-            about,
-            event: 'link',
-            day: null,
-            field: 'block',
-            measure: measureOf(ctx.measure, 'link'),
-            link: lot
-          })
-        );
-      }
+      claims.push(...permitRowClaims(row, ref, ctx));
     });
   }
   return { claims, rows, skipped };
