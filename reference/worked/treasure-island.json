@@ -1,0 +1,1744 @@
+{
+  "id": "treasure-island",
+  "title": "Treasure Island / Yerba Buena Island (Planning case 2007.0903): one plan, its cases and its buildings' permits",
+  "why": "One development plan of up to 8,000 homes carried by a parent case with some thirty child cases (EIR and its addenda, the development agreement and its amendments, code and map amendments, phase design reviews) and by separate building permits for each building on separately numbered parcels on new blocks (8901, 8903, 8904, 8933, 8952, 8954) while the plan's own case sits on the old Navy lot 1939001. Planning's list of the plan's permits leaves out buildings of the plan (C2.3, C3.4, the E1.2 behavioral health building, whose own case was filed on the mainland lot 3724/070 at 150 4th Street) and takes in a 9-unit student dormitory; the plan case carries one building's unit counts (105, Maceo May's) as its own; the pipeline holds the plan again as 2007.0903PRX with 8,000 homes; and permits for different parcels share the address 1 Avenue of the Palms (C2.1, C2.4, B1, C3.4). A grouping by lot or by address cuts this plan wrongly in both directions.",
+  "written": "2026-12-13",
+  "records": [
+    {
+      "type": "case",
+      "id": "2007.0903"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903PRX"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903B"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903DVA-02"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903DVA-03"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903E"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903E_3"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903E_5"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903E_7"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903GPA-03"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903M"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903M_3"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903MAP-03"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903PCA-03"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903PCA-04"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903PHA"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903PHA-02"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903PHA-03"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903PHA-04"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903PHA-05"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903PHA-06"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903PHA-08"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903PHA-09"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903T"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903T_3"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903U"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903W"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903Z"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903Z_3"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903ENV-02"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903ENV-07"
+    },
+    {
+      "type": "case",
+      "id": "2007.0903ENV-08"
+    },
+    {
+      "type": "permit",
+      "id": "201808137195"
+    },
+    {
+      "type": "permit",
+      "id": "201810223762"
+    },
+    {
+      "type": "permit",
+      "id": "201905170923"
+    },
+    {
+      "type": "permit",
+      "id": "201905170926"
+    },
+    {
+      "type": "permit",
+      "id": "201905170927"
+    },
+    {
+      "type": "permit",
+      "id": "201905170928"
+    },
+    {
+      "type": "permit",
+      "id": "201905170929"
+    },
+    {
+      "type": "permit",
+      "id": "201905170930"
+    },
+    {
+      "type": "permit",
+      "id": "201905170931"
+    },
+    {
+      "type": "permit",
+      "id": "201905170932"
+    },
+    {
+      "type": "permit",
+      "id": "201905170933"
+    },
+    {
+      "type": "permit",
+      "id": "201905170934"
+    },
+    {
+      "type": "permit",
+      "id": "201905170935"
+    },
+    {
+      "type": "permit",
+      "id": "201906032293"
+    },
+    {
+      "type": "permit",
+      "id": "201912139581"
+    },
+    {
+      "type": "permit",
+      "id": "201912169614"
+    },
+    {
+      "type": "permit",
+      "id": "201912169619"
+    },
+    {
+      "type": "permit",
+      "id": "201912200197"
+    },
+    {
+      "type": "permit",
+      "id": "202105251034"
+    },
+    {
+      "type": "permit",
+      "id": "202506209120"
+    },
+    {
+      "type": "permit",
+      "id": "202507090404"
+    },
+    {
+      "type": "permit",
+      "id": "202212279162"
+    },
+    {
+      "type": "permit",
+      "id": "202305188102"
+    },
+    {
+      "type": "permit",
+      "id": "202307182372"
+    },
+    {
+      "type": "permit",
+      "id": "201912139567"
+    },
+    {
+      "type": "permit",
+      "id": "202011199306"
+    },
+    {
+      "type": "permit",
+      "id": "202403258532"
+    },
+    {
+      "type": "case",
+      "id": "2024-003158PRJ"
+    },
+    {
+      "type": "permit",
+      "id": "201706290654"
+    },
+    {
+      "type": "case",
+      "id": "2009.0806"
+    },
+    {
+      "type": "case",
+      "id": "2009.0806E"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903PRX"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903B"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903DVA-02"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903DVA-03"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903E"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903E_3"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903E_5"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903E_7"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903GPA-03"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903M"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903M_3"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903MAP-03"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903PCA-03"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903PCA-04"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903PHA"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903PHA-02"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903PHA-03"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903PHA-04"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903PHA-05"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903PHA-06"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903PHA-08"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903PHA-09"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903T"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903T_3"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903U"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903W"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903Z"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903Z_3"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903ENV-02"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903ENV-07"
+      },
+      {
+        "type": "case",
+        "id": "2007.0903ENV-08"
+      },
+      {
+        "type": "permit",
+        "id": "201808137195"
+      },
+      {
+        "type": "permit",
+        "id": "201810223762"
+      },
+      {
+        "type": "permit",
+        "id": "201905170923"
+      },
+      {
+        "type": "permit",
+        "id": "201905170926"
+      },
+      {
+        "type": "permit",
+        "id": "201905170927"
+      },
+      {
+        "type": "permit",
+        "id": "201905170928"
+      },
+      {
+        "type": "permit",
+        "id": "201905170929"
+      },
+      {
+        "type": "permit",
+        "id": "201905170930"
+      },
+      {
+        "type": "permit",
+        "id": "201905170931"
+      },
+      {
+        "type": "permit",
+        "id": "201905170932"
+      },
+      {
+        "type": "permit",
+        "id": "201905170933"
+      },
+      {
+        "type": "permit",
+        "id": "201905170934"
+      },
+      {
+        "type": "permit",
+        "id": "201905170935"
+      },
+      {
+        "type": "permit",
+        "id": "201906032293"
+      },
+      {
+        "type": "permit",
+        "id": "201912139581"
+      },
+      {
+        "type": "permit",
+        "id": "201912169614"
+      },
+      {
+        "type": "permit",
+        "id": "201912169619"
+      },
+      {
+        "type": "permit",
+        "id": "201912200197"
+      },
+      {
+        "type": "permit",
+        "id": "202105251034"
+      },
+      {
+        "type": "permit",
+        "id": "202506209120"
+      },
+      {
+        "type": "permit",
+        "id": "202507090404"
+      },
+      {
+        "type": "permit",
+        "id": "202212279162"
+      },
+      {
+        "type": "permit",
+        "id": "202305188102"
+      },
+      {
+        "type": "permit",
+        "id": "202307182372"
+      },
+      {
+        "type": "permit",
+        "id": "201912139567"
+      },
+      {
+        "type": "permit",
+        "id": "202011199306"
+      },
+      {
+        "type": "permit",
+        "id": "202403258532"
+      },
+      {
+        "type": "case",
+        "id": "2024-003158PRJ"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "201706290654"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2009.0806"
+      },
+      {
+        "type": "case",
+        "id": "2009.0806E"
+      }
+    ]
+  ],
+  "relations": [
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903B"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903DVA-02"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903DVA-03"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903E_3"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903E_5"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903E_7"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903GPA-03"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903M"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903M_3"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903MAP-03"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903PCA-03"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903PCA-04"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0903B, 2007.0903CND, 2007.0903CND-02, 2007.0903DVA-02, 2007.0903DVA-03, 2007.0903E, 2007.0903E_3, 2007.0903E_5, 2007.0903E_7, 2007.0903GEN-04, 2007.0903GEN-05, 2007.0903GEN-06, 2007.0903GPA-03, 2007.0903M, 2007.0903M_3, 2007.0903MAP-03, 2007.0903MCM, 2007.0903PCA-03, 2007.0903PCA-04"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903PHA"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903PHA-02"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903PHA-03"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903PHA-04"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903PHA-05"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903PHA-06"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903PHA-08"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903PHA-09"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903T"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903T_3"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903U"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903W"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903Z"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903Z_3"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "2007.0903PHA, 2007.0903PHA-02, 2007.0903PHA-03, 2007.0903PHA-04, 2007.0903PHA-05, 2007.0903PHA-06, 2007.0903PHA-08, 2007.0903PHA-09, 2007.0903R, 2007.0903SUB, 2007.0903SUB-02, 2007.0903T, 2007.0903T_3, 2007.0903U, 2007.0903U_3, 2007.0903U_5, 2007.0903W, 2007.0903Z, 2007.0903Z_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903E"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903ENV-02"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Non-Projects: 2007.0903ENV-02",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2007.0903ENV-02",
+        "retrieved": "2026-12-13",
+        "sha256": "46de19610046c119a048d6fb8b241a9a606cd05f55954f37541be1ba162e859e",
+        "text": null
+      },
+      "quote": "\"parent_id\":\"2007.0903E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903E"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903ENV-07"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Non-Projects: 2007.0903ENV-07",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2007.0903ENV-07",
+        "retrieved": "2026-12-13",
+        "sha256": "11d6c5f77461683f9f8a1fa1edba8bb1d520e84d3ce6751bb65de1fee89ff0eb",
+        "text": null
+      },
+      "quote": "\"parent_id\":\"2007.0903E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903E"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0903ENV-08"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Non-Projects: 2007.0903ENV-08",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2007.0903ENV-08",
+        "retrieved": "2026-12-13",
+        "sha256": "22c153cfe143e548622b62fa4e6a0b61e1e4d23bb388f31af1b6c7383110c47c",
+        "text": null
+      },
+      "quote": "\"parent_id\":\"2007.0903E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201808137195"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201810223762"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201905170923"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201905170926"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201905170927"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201905170928"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201905170929"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201905170930"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201905170931"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201905170932"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201905170933"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201905170934"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201905170935"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201906032293"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201912139581"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201912169614"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201912169619"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201912200197"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201706290654, 201808137195, 201810223762, 201905170923, 201905170926, 201905170927, 201905170928, 201905170929, 201905170930, 201905170931, 201905170932, 201905170933, 201905170934, 201905170935, 201906032293, 201912139581, 201912169614, 201912169619, 201912200197, 202003066381"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202105251034"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "202105251034, 202204262980, 202212279162, 202305188102, 202307182372, 202401043446, 202401043450, 202401043451, 202401043452, 202401043453, 202401043454, 202503051634, 202503242859, 202503242862, 202503242863, 202503242864, 202506209120, 202507090404, 202509034495\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202506209120"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "202105251034, 202204262980, 202212279162, 202305188102, 202307182372, 202401043446, 202401043450, 202401043451, 202401043452, 202401043453, 202401043454, 202503051634, 202503242859, 202503242862, 202503242863, 202503242864, 202506209120, 202507090404, 202509034495\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202507090404"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0903 (Treasure Island/Yerba Buena Island Development Area Plan)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0903",
+        "retrieved": "2026-12-13",
+        "sha256": "41b13b1441dc8c05bdcaba19a7be12291b755012049171e57470bca8680cf3f1",
+        "text": null
+      },
+      "quote": "202105251034, 202204262980, 202212279162, 202305188102, 202307182372, 202401043446, 202401043450, 202401043451, 202401043452, 202401043453, 202401043454, 202503051634, 202503242859, 202503242862, 202503242863, 202503242864, 202506209120, 202507090404, 202509034495\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201905170935"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202212279162"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building Permits: 202212279162",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202212279162",
+        "retrieved": "2026-12-13",
+        "sha256": "ebc2b2a3b1fadca0b66f465a73b0d8ee066e0be77411abcfe5c04948d75d57bd",
+        "text": null
+      },
+      "quote": "revision to issued non-site bpa#2019-05170935(bldg 27) yerba buena project-parcel 4y: provide elevator access panels."
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201905170929"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202305188102"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building Permits: 202305188102",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202305188102",
+        "retrieved": "2026-12-13",
+        "sha256": "46130fc2f8bcc8a8087464cb3acfa0a6697d7f53d8b9d002bc5b981f5c584662",
+        "text": null
+      },
+      "quote": "deferred submittal - yerba buena island project - parcel 4y: solar pv system for issued pa#201905170929 (bldg 21)"
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201905170935"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202307182372"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building Permits: 202307182372",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202307182372",
+        "retrieved": "2026-12-13",
+        "sha256": "78ab8f5bc0caff0b2fa4dc593195b9764409a5e9a7f054fa422211a5d5d72539",
+        "text": null
+      },
+      "quote": "yerba buena island project - parcel 4y: deferred submittal. shop drawings. install exterior guardrails & handrails for issued pa# 201905170935 (bldg# 27a/b)"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903PHA"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201912200197"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Memo to the Planning Commission, Record No. 2007.0903PHA, Treasure Island Subphase 1C: C2.1 & C2.4 (hearing August 22, 2019)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2007.0903PHA.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "dca95f054b09fb86cc8c5158e24437e45565b784e7053e9a1cb2d9a98b09500e",
+        "text": "295e2decc5b07228c1bd63e8e8280a16a7ecb3cb013cca46e3b34524666a83a8"
+      },
+      "quote": "The proposal for Block C2.1 includes new construction of an approximately 31-story, 315-foot tall building with 265 residential units and 190 parking spaces"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903PHA"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201912169619"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Memo to the Planning Commission, Record No. 2007.0903PHA, Treasure Island Subphase 1C: C2.1 & C2.4 (hearing August 22, 2019)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2007.0903PHA.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "dca95f054b09fb86cc8c5158e24437e45565b784e7053e9a1cb2d9a98b09500e",
+        "text": "295e2decc5b07228c1bd63e8e8280a16a7ecb3cb013cca46e3b34524666a83a8"
+      },
+      "quote": "The proposal for Block C2.4 includes new construction of an approximately 19- story, 200-foot tall building with 248 residential units, ground floor retail, and 85 parking spaces"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201912139567"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Treasure Island Sub-Phase Application 2: Sub-Phases 1B, 1C and 1E",
+        "publisher": "Treasure Island Community Development, via the Treasure Island Development Authority (sf.gov)",
+        "url": "https://sf.gov/sites/default/files/2024-01/TI%20Subphase%201B%201C%201E%20Application.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "323cf0335d7185be47f29e6e31ad483c2d55d2493c4a6027d4e1b9b11a2872d2",
+        "text": "4a70bb4f590d0716b1338639af90274be7e5ce0e785313dbc8bff9723149a3ff"
+      },
+      "quote": "LOT C2.3 50,530 Developer 108"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0903"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202011199306"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Treasure Island Sub-Phase Application 2: Sub-Phases 1B, 1C and 1E",
+        "publisher": "Treasure Island Community Development, via the Treasure Island Development Authority (sf.gov)",
+        "url": "https://sf.gov/sites/default/files/2024-01/TI%20Subphase%201B%201C%201E%20Application.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "323cf0335d7185be47f29e6e31ad483c2d55d2493c4a6027d4e1b9b11a2872d2",
+        "text": "4a70bb4f590d0716b1338639af90274be7e5ce0e785313dbc8bff9723149a3ff"
+      },
+      "quote": "LOT C3.4 28,750 Auction 90"
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "202403258532"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202507090404"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Residential Development Activity, Sustainability Committee Meeting, November 9, 2022",
+        "publisher": "Treasure Island Development Authority",
+        "url": "https://media.api.sf.gov/documents/Residential_Development_Activity_11_09_22.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "007bd830788327c5059fdfb5d6d3aac5251413c5ec3466c5e6e26be7fcc0f6b8",
+        "text": "5c64bc081ac753392f54976ed3871d5359be36a76b4c46ec055d22fd4a40de15"
+      },
+      "quote": "Parcel E1.2 is planned to be developed with two independent buildings"
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "202403258532"
+      },
+      "b": {
+        "type": "case",
+        "id": "2024-003158PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2024-003158PRJ (150 04TH ST)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2024-003158PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "9aee3ef2459748eb8b726c4db28d87af05c0d3bc35df91dead4f2a6c84ccf19d",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202403258532\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2009.0806"
+      },
+      "b": {
+        "type": "case",
+        "id": "2009.0806E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Non-Projects: 2009.0806E",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2009.0806E",
+        "retrieved": "2026-12-13",
+        "sha256": "a6b3b47a240ba0955322fe9210475d1ed9406d2e1511ef4b297fce5d0e8700fa",
+        "text": null
+      },
+      "quote": "\"parent_id\":\"2009.0806\""
+    }
+  ],
+  "status": "open",
+  "note": "Missing: (1) a document tying the pipeline row 2007.0903PRX to 2007.0903 (only the shared case number and description say so; the pipeline's own page was not fetched). (2) Permit 201706290654 (1 story, 9 units, 'student dormitory', 651 8th St, BLDG 229, lot 1939001, 2017) is on Planning's permit list for 2007.0903, but nothing read says it is a building of the plan rather than of the Job Corps center or other existing use; kept as its own project with no relation. (3) Case 2009.0806 (temporary stockpiling of clean fill, applicant OEWD, 2009, lot 1939001) has no document relating it to the plan; kept separate. (4) The C2.3 and C3.4 relations rest on the Sub-Phase Application 2 lot table (C2.3 108 units, C3.4 90 units at auction) and each permit's own parcel note ('parcel-c2.3', 'bldg c3.4'); the permits' counts differ (76 and 148). The TIDA boards of August 2025 name a 148-condo building at 490 Avenue of the Palms but not its parcel. (5) Permit 201912169614 (178 units, Hawkins) names its parcel only as 'parcel-' (truncated); its tie to the plan is Planning's list. (6) Planning's list's infrastructure, demolition and reservoir permits (202003066381, 202204262980, 202401043446-54, 202503051634, 202503242859-64, 202509034495) and lot permits 201601046310, 201808288503, 201612205471, 201612296168 were read but not weighed. (7) The C2.1 tower permit 201912200197 (265 units, 31 stories) is still only filed; the B1 permit 202105251034 is on another parcel and is not its replacement. (8) The plan's motions (M-18325 etc.) and the DDA itself were not fetched; child cases CND, GEN, MCM, R, SUB, U_3, U_5 on Planning's list have no record in the evidence."
+}

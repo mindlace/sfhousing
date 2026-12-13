@@ -1,0 +1,1260 @@
+{
+  "id": "399-fremont",
+  "title": "399 Fremont Street (block 3747, lot 320, merged from lots 001E, 002 and 006)",
+  "why": "Two separate towers proposed for 375 and 399 Fremont (one approved, one never approved) were replaced by one 400-foot tower approved in 2006, whose approval was extended five times through the recession before the 2006 site permit was issued in 2013 and the building completed in 2017. The same lot later carries a garage conversion that is separate work and a neighbour's shoring permit, and Planning records list every permit on the lot whatever project it belongs to.",
+  "written": "2026-12-13",
+  "records": [
+    {
+      "type": "case",
+      "id": "2006.0358"
+    },
+    {
+      "type": "case",
+      "id": "2006.0358X"
+    },
+    {
+      "type": "case",
+      "id": "2006.0358E"
+    },
+    {
+      "type": "case",
+      "id": "2006.0358V"
+    },
+    {
+      "type": "case",
+      "id": "2008.0711"
+    },
+    {
+      "type": "case",
+      "id": "2008.0711X"
+    },
+    {
+      "type": "case",
+      "id": "2009.0237"
+    },
+    {
+      "type": "case",
+      "id": "2009.0237X"
+    },
+    {
+      "type": "case",
+      "id": "2010.0248"
+    },
+    {
+      "type": "case",
+      "id": "2010.0248X"
+    },
+    {
+      "type": "case",
+      "id": "2011.0298"
+    },
+    {
+      "type": "case",
+      "id": "2011.0298X"
+    },
+    {
+      "type": "case",
+      "id": "2012.0645"
+    },
+    {
+      "type": "case",
+      "id": "2012.0645X"
+    },
+    {
+      "type": "case",
+      "id": "2014.1276"
+    },
+    {
+      "type": "case",
+      "id": "2015-007359PRJ"
+    },
+    {
+      "type": "permit",
+      "id": "200605161774"
+    },
+    {
+      "type": "permit",
+      "id": "200607065789"
+    },
+    {
+      "type": "permit",
+      "id": "200607065797"
+    },
+    {
+      "type": "permit",
+      "id": "200607065800"
+    },
+    {
+      "type": "permit",
+      "id": "200707066077"
+    },
+    {
+      "type": "permit",
+      "id": "201311202329"
+    },
+    {
+      "type": "permit",
+      "id": "201401035492"
+    },
+    {
+      "type": "permit",
+      "id": "201405065067"
+    },
+    {
+      "type": "permit",
+      "id": "201506037961"
+    },
+    {
+      "type": "permit",
+      "id": "201507010404"
+    },
+    {
+      "type": "permit",
+      "id": "201509237752"
+    },
+    {
+      "type": "permit",
+      "id": "201603031082"
+    },
+    {
+      "type": "permit",
+      "id": "201604013718"
+    },
+    {
+      "type": "permit",
+      "id": "201604275785"
+    },
+    {
+      "type": "permit",
+      "id": "201612054120"
+    },
+    {
+      "type": "permit",
+      "id": "201612064276"
+    },
+    {
+      "type": "permit",
+      "id": "201612155013"
+    },
+    {
+      "type": "case",
+      "id": "2002.0449"
+    },
+    {
+      "type": "case",
+      "id": "2002.0449C"
+    },
+    {
+      "type": "case",
+      "id": "2002.0449E"
+    },
+    {
+      "type": "case",
+      "id": "2002.0449V"
+    },
+    {
+      "type": "case",
+      "id": "2003.0169"
+    },
+    {
+      "type": "case",
+      "id": "2003.0169C"
+    },
+    {
+      "type": "case",
+      "id": "2003.0169E"
+    },
+    {
+      "type": "case",
+      "id": "2018-011446PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2018-011446CUA"
+    },
+    {
+      "type": "case",
+      "id": "2018-011446CUA-02"
+    },
+    {
+      "type": "case",
+      "id": "2018-011446ENV"
+    },
+    {
+      "type": "permit",
+      "id": "201202083828"
+    },
+    {
+      "type": "case",
+      "id": "2000.988"
+    },
+    {
+      "type": "case",
+      "id": "2000.988C"
+    },
+    {
+      "type": "case",
+      "id": "1984.849"
+    },
+    {
+      "type": "case",
+      "id": "1984.849Z"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "case",
+        "id": "2006.0358"
+      },
+      {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      {
+        "type": "case",
+        "id": "2006.0358E"
+      },
+      {
+        "type": "case",
+        "id": "2006.0358V"
+      },
+      {
+        "type": "case",
+        "id": "2008.0711"
+      },
+      {
+        "type": "case",
+        "id": "2008.0711X"
+      },
+      {
+        "type": "case",
+        "id": "2009.0237"
+      },
+      {
+        "type": "case",
+        "id": "2009.0237X"
+      },
+      {
+        "type": "case",
+        "id": "2010.0248"
+      },
+      {
+        "type": "case",
+        "id": "2010.0248X"
+      },
+      {
+        "type": "case",
+        "id": "2011.0298"
+      },
+      {
+        "type": "case",
+        "id": "2011.0298X"
+      },
+      {
+        "type": "case",
+        "id": "2012.0645"
+      },
+      {
+        "type": "case",
+        "id": "2012.0645X"
+      },
+      {
+        "type": "case",
+        "id": "2014.1276"
+      },
+      {
+        "type": "case",
+        "id": "2015-007359PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      {
+        "type": "permit",
+        "id": "200607065789"
+      },
+      {
+        "type": "permit",
+        "id": "200607065797"
+      },
+      {
+        "type": "permit",
+        "id": "200607065800"
+      },
+      {
+        "type": "permit",
+        "id": "200707066077"
+      },
+      {
+        "type": "permit",
+        "id": "201311202329"
+      },
+      {
+        "type": "permit",
+        "id": "201401035492"
+      },
+      {
+        "type": "permit",
+        "id": "201405065067"
+      },
+      {
+        "type": "permit",
+        "id": "201506037961"
+      },
+      {
+        "type": "permit",
+        "id": "201507010404"
+      },
+      {
+        "type": "permit",
+        "id": "201509237752"
+      },
+      {
+        "type": "permit",
+        "id": "201603031082"
+      },
+      {
+        "type": "permit",
+        "id": "201604013718"
+      },
+      {
+        "type": "permit",
+        "id": "201604275785"
+      },
+      {
+        "type": "permit",
+        "id": "201612054120"
+      },
+      {
+        "type": "permit",
+        "id": "201612064276"
+      },
+      {
+        "type": "permit",
+        "id": "201612155013"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2002.0449"
+      },
+      {
+        "type": "case",
+        "id": "2002.0449C"
+      },
+      {
+        "type": "case",
+        "id": "2002.0449E"
+      },
+      {
+        "type": "case",
+        "id": "2002.0449V"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2003.0169"
+      },
+      {
+        "type": "case",
+        "id": "2003.0169C"
+      },
+      {
+        "type": "case",
+        "id": "2003.0169E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2018-011446PRJ"
+      },
+      {
+        "type": "case",
+        "id": "2018-011446CUA"
+      },
+      {
+        "type": "case",
+        "id": "2018-011446CUA-02"
+      },
+      {
+        "type": "case",
+        "id": "2018-011446ENV"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "201202083828"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2000.988"
+      },
+      {
+        "type": "case",
+        "id": "2000.988C"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1984.849"
+      },
+      {
+        "type": "case",
+        "id": "1984.849Z"
+      }
+    ]
+  ],
+  "relations": [
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358"
+      },
+      "b": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2006.0358 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2006.0358",
+        "retrieved": "2026-12-12",
+        "sha256": "bc8dc1cbc1870f84b03a6ef202ac851e85d41050111849c881de7bd3e1d478aa",
+        "text": null
+      },
+      "quote": "\"child_id\":\"07-091, 2006.0358E, 2006.0358K, 2006.0358Q, 2006.0358V, 2006.0358X\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358"
+      },
+      "b": {
+        "type": "case",
+        "id": "2006.0358E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2006.0358 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2006.0358",
+        "retrieved": "2026-12-12",
+        "sha256": "bc8dc1cbc1870f84b03a6ef202ac851e85d41050111849c881de7bd3e1d478aa",
+        "text": null
+      },
+      "quote": "\"child_id\":\"07-091, 2006.0358E, 2006.0358K, 2006.0358Q, 2006.0358V, 2006.0358X\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358"
+      },
+      "b": {
+        "type": "case",
+        "id": "2006.0358V"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2006.0358 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2006.0358",
+        "retrieved": "2026-12-12",
+        "sha256": "bc8dc1cbc1870f84b03a6ef202ac851e85d41050111849c881de7bd3e1d478aa",
+        "text": null
+      },
+      "quote": "\"child_id\":\"07-091, 2006.0358E, 2006.0358K, 2006.0358Q, 2006.0358V, 2006.0358X\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2006.0358 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2006.0358",
+        "retrieved": "2026-12-12",
+        "sha256": "bc8dc1cbc1870f84b03a6ef202ac851e85d41050111849c881de7bd3e1d478aa",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200605161774\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "b": {
+        "type": "case",
+        "id": "2008.0711X"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Commission Motion No. 17671, Case No. 2008.0711X, 399 Fremont Street (August 8, 2008)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/sf-planning.org/modules/17671-documentid=4351.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "b0ce137d0c3afb3e8c4884d5efda62fb5f41f4822a6a0fa1aa6c7a0d345c793c",
+        "text": "f6d1efc8b15b61298af6108010a9f181e6fbb25ba6bf37abd4dc8c320905f3bb"
+      },
+      "quote": "authorizes the extension of the performance period requested in Application No. 2008.0711X, subject to the previously approved conditions"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "b": {
+        "type": "case",
+        "id": "2009.0237X"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2011.0298X, 399 Fremont Street (hearing July 14, 2011)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2011.0298X.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "5f6ede3b1f10d43209aa69451c409a22d16155f8ac6b5b2adde743085f4a4ba8",
+        "text": "323413d4dcce5b34a8f58cfe5f08a283af44da411cb5fd1cbac2ce601dbba544"
+      },
+      "quote": "On June 11, 2009, Planning Commission granted a 12-month extension from the original approval date."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "b": {
+        "type": "case",
+        "id": "2010.0248X"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2011.0298X, 399 Fremont Street (hearing July 14, 2011)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2011.0298X.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "5f6ede3b1f10d43209aa69451c409a22d16155f8ac6b5b2adde743085f4a4ba8",
+        "text": "323413d4dcce5b34a8f58cfe5f08a283af44da411cb5fd1cbac2ce601dbba544"
+      },
+      "quote": "On June 24, 2010, Planning Commission granted a 12-month extension from the original approval date."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "b": {
+        "type": "case",
+        "id": "2011.0298X"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2011.0298X, 399 Fremont Street (hearing July 14, 2011)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2011.0298X.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "5f6ede3b1f10d43209aa69451c409a22d16155f8ac6b5b2adde743085f4a4ba8",
+        "text": "323413d4dcce5b34a8f58cfe5f08a283af44da411cb5fd1cbac2ce601dbba544"
+      },
+      "quote": "The proposal would extend the approval under Motion No. 18129 for determination of compliance under Planning Code Section 309.1 for an additional 12 months which was originally granted on June 15, 2006"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "b": {
+        "type": "case",
+        "id": "2012.0645X"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2012.0645X, 399 Fremont Street (hearing July 26, 2012)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2012.0645X.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "117c7248821cdac5cce7b432cd4a2e86061d3e1defcb8d95601d1c8bb565a81a",
+        "text": "70bbe23184f85ef32396ffaf9362f7033200ed1bed08ca0215d005d5ab0e2a2b"
+      },
+      "quote": "The proposal would extend the approval under Motion No. 18411, which was originally granted on June 15, 2006 for 24 months, for determination of compliance under Planning Code Section 309.1 for an additional 12 months."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2008.0711"
+      },
+      "b": {
+        "type": "case",
+        "id": "2008.0711X"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2008.0711 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2008.0711",
+        "retrieved": "2026-12-12",
+        "sha256": "13eb3ca8a9988a2251d8e3f665e54ac32709399808b7a4ec07e8cee7c654e355",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2008.0711X\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2009.0237"
+      },
+      "b": {
+        "type": "case",
+        "id": "2009.0237X"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2009.0237 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2009.0237",
+        "retrieved": "2026-12-12",
+        "sha256": "04b46bc3dc982864c9a06065f7cf8e8a45e879c64704f1c00e4fa67088e9d93b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2009.0237X\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2010.0248"
+      },
+      "b": {
+        "type": "case",
+        "id": "2010.0248X"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2010.0248 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2010.0248",
+        "retrieved": "2026-12-12",
+        "sha256": "8fc1dec4cda5f23cb84b8ee439647924a3f60c295710c34c886a73557c469a23",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2010.0248X\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2011.0298"
+      },
+      "b": {
+        "type": "case",
+        "id": "2011.0298X"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2011.0298 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2011.0298",
+        "retrieved": "2026-12-12",
+        "sha256": "c7ec4fe5263f02502fa3c67cb9c856adb8630561f492248383d30249d9a28673",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2011.0298X\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2012.0645"
+      },
+      "b": {
+        "type": "case",
+        "id": "2012.0645X"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2012.0645 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2012.0645",
+        "retrieved": "2026-12-12",
+        "sha256": "288402b65557d6ae99f4c5a4c04ea059efe0678b2f8c09477663f389b09ef5f8",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2012.0645X\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200607065789"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2012.0645X, 399 Fremont Street (hearing July 26, 2012)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2012.0645X.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "117c7248821cdac5cce7b432cd4a2e86061d3e1defcb8d95601d1c8bb565a81a",
+        "text": "70bbe23184f85ef32396ffaf9362f7033200ed1bed08ca0215d005d5ab0e2a2b"
+      },
+      "quote": "On June 15, 2006, an application was approved under Motion No. 17268 for the demolition of the three existing structures, and the construction of a single residential high-rise tower"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200607065797"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2012.0645X, 399 Fremont Street (hearing July 26, 2012)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2012.0645X.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "117c7248821cdac5cce7b432cd4a2e86061d3e1defcb8d95601d1c8bb565a81a",
+        "text": "70bbe23184f85ef32396ffaf9362f7033200ed1bed08ca0215d005d5ab0e2a2b"
+      },
+      "quote": "On June 15, 2006, an application was approved under Motion No. 17268 for the demolition of the three existing structures, and the construction of a single residential high-rise tower"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200607065800"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2012.0645X, 399 Fremont Street (hearing July 26, 2012)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2012.0645X.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "117c7248821cdac5cce7b432cd4a2e86061d3e1defcb8d95601d1c8bb565a81a",
+        "text": "70bbe23184f85ef32396ffaf9362f7033200ed1bed08ca0215d005d5ab0e2a2b"
+      },
+      "quote": "On June 15, 2006, an application was approved under Motion No. 17268 for the demolition of the three existing structures, and the construction of a single residential high-rise tower"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2003.0169"
+      },
+      "b": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "relation": "replaced",
+      "document": {
+        "title": "Planning Commission Motion No. 17671, Case No. 2008.0711X, 399 Fremont Street (August 8, 2008)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/sf-planning.org/modules/17671-documentid=4351.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "b0ce137d0c3afb3e8c4884d5efda62fb5f41f4822a6a0fa1aa6c7a0d345c793c",
+        "text": "f6d1efc8b15b61298af6108010a9f181e6fbb25ba6bf37abd4dc8c320905f3bb"
+      },
+      "quote": "a Preliminary Draft EIR was prepared (Case No. 2003.0169E). The proposed Project would be built in lieu of these two separate projects."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2003.0169"
+      },
+      "b": {
+        "type": "case",
+        "id": "2003.0169C"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2003.0169 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2003.0169",
+        "retrieved": "2026-12-12",
+        "sha256": "64ab97a2a9b9e5b3e7a9a1412751e4a71997e72bc9430cfc47fdd3b63dc8edc2",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2003.0169C, 2003.0169E, 2003.0169K\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2003.0169"
+      },
+      "b": {
+        "type": "case",
+        "id": "2003.0169E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2003.0169 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2003.0169",
+        "retrieved": "2026-12-12",
+        "sha256": "64ab97a2a9b9e5b3e7a9a1412751e4a71997e72bc9430cfc47fdd3b63dc8edc2",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2003.0169C, 2003.0169E, 2003.0169K\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2002.0449"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0449C"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2002.0449 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0449",
+        "retrieved": "2026-12-12",
+        "sha256": "40f7c3385bab87269a1e5badee9e608755a174f155f408221b9a72cff857935e",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2002.0449C, 2002.0449E, 2002.0449K, 2002.0449V\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2002.0449"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0449E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2002.0449 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0449",
+        "retrieved": "2026-12-12",
+        "sha256": "40f7c3385bab87269a1e5badee9e608755a174f155f408221b9a72cff857935e",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2002.0449C, 2002.0449E, 2002.0449K, 2002.0449V\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2002.0449"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0449V"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2002.0449 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0449",
+        "retrieved": "2026-12-12",
+        "sha256": "40f7c3385bab87269a1e5badee9e608755a174f155f408221b9a72cff857935e",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2002.0449C, 2002.0449E, 2002.0449K, 2002.0449V\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1984.849"
+      },
+      "b": {
+        "type": "case",
+        "id": "1984.849Z"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 1984.849 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1984.849",
+        "retrieved": "2026-12-12",
+        "sha256": "4303ece4d302fa09fec68bafec1154ef73d7bea4ca2a07a182c7cc618fdf328b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1984.849Z\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.988"
+      },
+      "b": {
+        "type": "case",
+        "id": "2000.988C"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2000.988 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.988",
+        "retrieved": "2026-12-12",
+        "sha256": "8141ed7fdadd84d14443f269b4189e2a7bfd61ba31f715271edf30bccbddc089",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2000.988C\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2018-011446PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2018-011446CUA"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2018-011446PRJ (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-011446PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "9be037c02fa3653da4a28c09802f33a48f6272ce9679c66b10a267e1ac856970",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2018-011446CUA, 2018-011446CUA-02, 2018-011446ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2018-011446PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2018-011446CUA-02"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2018-011446PRJ (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-011446PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "9be037c02fa3653da4a28c09802f33a48f6272ce9679c66b10a267e1ac856970",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2018-011446CUA, 2018-011446CUA-02, 2018-011446ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2018-011446PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2018-011446ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2018-011446PRJ (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-011446PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "9be037c02fa3653da4a28c09802f33a48f6272ce9679c66b10a267e1ac856970",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2018-011446CUA, 2018-011446CUA-02, 2018-011446ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "b": {
+        "type": "case",
+        "id": "2018-011446CUA"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Conditional Use Authorization, Record No. 2018-011446CUA, 399 Fremont Street (hearing September 12, 2019)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2018-011446CUA.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "ad9d4076185cac32308e35c15e94714626fb7fe7053ca2196ac2e7fe445f41fb",
+        "text": "08b0bffa61dfc8583ca48a8c572abf174ce0c1cd93ea071181c810882be4cba9"
+      },
+      "quote": "site which is currently developed with an existing 448-unit residential tower, approved by the Planning Commission Motion No. 17268 on June 15, 2006 (Case No. 2006.0358X), as subsequently extended and modified."
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201202083828"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Building permit 201202083828 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201202083828",
+        "retrieved": "2026-12-12",
+        "sha256": "02eacd29c32618bf50004372bae287190e840ce2aa1fc25d609ec7ff70d16493",
+        "text": null
+      },
+      "quote": "shoring along property line for excavation of lot at 333 fremont (under appln #201202073744)"
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200707066077"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permit 200707066077 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200707066077",
+        "retrieved": "2026-12-12",
+        "sha256": "4c9901c9ebbd50a7478eaa83dc3b6fbb31d1e9c5ed286fb5e70333a0325ce0e4",
+        "text": null
+      },
+      "quote": "shoring and underpinning of vacant lot for future building (reference pa# 200605161774s)."
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201405065067"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permits on block 3747 lot 320 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3747&lot=320",
+        "retrieved": "2026-12-12",
+        "sha256": "861bc91811f085112ce87f6c3da50b1a60fd60155b83ce2bab87cf8ec1269174",
+        "text": null
+      },
+      "quote": "main on harrison, ref.app# 2006-0516-1774 s-10 sprinkler/standpipe submnittal"
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201506037961"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permits on block 3747 lot 320 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3747&lot=320",
+        "retrieved": "2026-12-12",
+        "sha256": "861bc91811f085112ce87f6c3da50b1a60fd60155b83ce2bab87cf8ec1269174",
+        "text": null
+      },
+      "quote": "chg dwelling unit fr 452 to 447, project approved by s.f planning commision on march 16,2006 pursuant to planning commission motion no. 1726s."
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "b": {
+        "type": "case",
+        "id": "2015-007359PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2015-007359PRJ (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-007359PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "12031a9338404a37eb7fe59c0b6c887a054cdd94622f4b83a240242546bb12ba",
+        "text": null
+      },
+      "quote": "THE UNIT COUNT IS 447 (NOT 452). DEVELOPMENT IMPACT FEES IN ORIGINAL PERMIT (200605161774) HAVE BEEN UPDATED"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2014.1276"
+      },
+      "b": {
+        "type": "case",
+        "id": "2015-007359PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning project record 2015-007359PRJ (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-007359PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "12031a9338404a37eb7fe59c0b6c887a054cdd94622f4b83a240242546bb12ba",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2006.0358, 2012.0645, 2012.0645X, 2014.1276, 2014.1276Q, 2014-002851GPR, 2015-003494CND\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201507010404"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permits on block 3747 lot 320 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3747&lot=320",
+        "retrieved": "2026-12-12",
+        "sha256": "861bc91811f085112ce87f6c3da50b1a60fd60155b83ce2bab87cf8ec1269174",
+        "text": null
+      },
+      "quote": "defered submital to addenda 7 of 2006-05-16-1774. architectural for swimming pool & spa."
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201603031082"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permits on block 3747 lot 320 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3747&lot=320",
+        "retrieved": "2026-12-12",
+        "sha256": "861bc91811f085112ce87f6c3da50b1a60fd60155b83ce2bab87cf8ec1269174",
+        "text": null
+      },
+      "quote": "revise garage exhaust shaft construction revision to permit applcation #200605161774s/7"
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201604013718"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permits on block 3747 lot 320 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3747&lot=320",
+        "retrieved": "2026-12-12",
+        "sha256": "861bc91811f085112ce87f6c3da50b1a60fd60155b83ce2bab87cf8ec1269174",
+        "text": null
+      },
+      "quote": "deferred submital to addenda 7 architectural 200605161774, revisions to dog grooming area level 3"
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201604275785"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permits on block 3747 lot 320 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3747&lot=320",
+        "retrieved": "2026-12-12",
+        "sha256": "861bc91811f085112ce87f6c3da50b1a60fd60155b83ce2bab87cf8ec1269174",
+        "text": null
+      },
+      "quote": "deferred permit for application 200605161774 addenda 4 superstructure, installation of accelerograph for seismic monitoring"
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201612064276"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permits on block 3747 lot 320 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3747&lot=320",
+        "retrieved": "2026-12-12",
+        "sha256": "861bc91811f085112ce87f6c3da50b1a60fd60155b83ce2bab87cf8ec1269174",
+        "text": null
+      },
+      "quote": "amend application 200605161774 addenda 7 architectural to show destination"
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201612155013"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permits on block 3747 lot 320 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3747&lot=320",
+        "retrieved": "2026-12-12",
+        "sha256": "861bc91811f085112ce87f6c3da50b1a60fd60155b83ce2bab87cf8ec1269174",
+        "text": null
+      },
+      "quote": "garage level 3 for animal storage: 5 added spirnklers to (e) fire sprinkler system for tenant improvement. ref t.i. pa201604013718 & #200605161774."
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201604013718"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201612054120"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permits on block 3747 lot 320 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3747&lot=320",
+        "retrieved": "2026-12-12",
+        "sha256": "861bc91811f085112ce87f6c3da50b1a60fd60155b83ce2bab87cf8ec1269174",
+        "text": null
+      },
+      "quote": "add 3 speaker/strobes, 1 speaker and 1 smoke detector on level 3 east due to a tenant improvement. ref 201604013718"
+    }
+  ],
+  "status": "open",
+  "note": "Three tower permits have no document naming the site permit or the approval: 201311202329 (excavation, shoring, soil nails), 201401035492 (tower crane) and 201509237752 (evacuation signs); they sit with the tower on their dates and work alone. 2002.0449 (the approved 250-foot tower at 375 Fremont) has no relation: Motion 17671 and the 2011 and 2012 packets say the 2006 project \"would be built in lieu of these two separate projects\", but the span from 2002.0449V to that line is over 300 characters, so only 2003.0169 is marked replaced. 2000.988 (a residential care facility, 2000) and 1984.849 (a 1984 map) have no document beyond their own Planning records and stand alone. The demolition permits are tied to the 2006 approval of \"the demolition of the three existing structures\" by their addresses, not their numbers; 2009.0237X and 2010.0248X are matched by the extension dates the 2011 packet gives. Planning's building_permits lists are lot-wide (2015-007359PRJ lists the 333 Fremont shoring permit, 2003.0169 lists the 2006 site permit), so only 2006.0358's single permit was used. Later alteration permits on lot 320 in DataSF (2017 on, among them 202407156469, which memorialises 2018-011446CUA and CUA-02) are not in the evidence and were left out."
+}

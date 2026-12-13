@@ -1,0 +1,3886 @@
+{
+  "id": "golden-gate-park",
+  "title": "Golden Gate Park (lot 1700001, 1750 Oak Street): forty-five years of park, museum and city works on one lot",
+  "why": "The whole of Golden Gate Park is one Assessor lot, so a hundred-odd unrelated public works from 1981 to 2026 share it: the de Young and the Academy of Sciences rebuilt (each with a demolition permit and a duplicate or companion case), the Music Concourse garage, the stables EIR filed again as a General Plan referral, the Botanical Garden nursery approved in 2012 and redesigned in 2021, a Muni programme of separate restroom buildings under one case, and Planning permit lists that name the wrong permit (Kezar Pavilion and the parking paystations carry other projects' permits). Almost every record is its own project; a grouper that joins by lot or by a permit list fails here.",
+  "written": "2026-12-13",
+  "records": [
+    {
+      "type": "case",
+      "id": "1981.468"
+    },
+    {
+      "type": "case",
+      "id": "1982.429"
+    },
+    {
+      "type": "case",
+      "id": "1982.429E"
+    },
+    {
+      "type": "case",
+      "id": "1982.432"
+    },
+    {
+      "type": "case",
+      "id": "1982.432E"
+    },
+    {
+      "type": "case",
+      "id": "1982.617"
+    },
+    {
+      "type": "case",
+      "id": "1982.617A"
+    },
+    {
+      "type": "case",
+      "id": "1983.023"
+    },
+    {
+      "type": "case",
+      "id": "1983.023A"
+    },
+    {
+      "type": "case",
+      "id": "1983.602"
+    },
+    {
+      "type": "case",
+      "id": "1984.103"
+    },
+    {
+      "type": "case",
+      "id": "1984.528"
+    },
+    {
+      "type": "case",
+      "id": "1984.528E"
+    },
+    {
+      "type": "case",
+      "id": "1984.619"
+    },
+    {
+      "type": "case",
+      "id": "1984.619E"
+    },
+    {
+      "type": "case",
+      "id": "1984.626"
+    },
+    {
+      "type": "case",
+      "id": "1984.626E"
+    },
+    {
+      "type": "case",
+      "id": "1985.080"
+    },
+    {
+      "type": "case",
+      "id": "1985.080E"
+    },
+    {
+      "type": "case",
+      "id": "1985.115"
+    },
+    {
+      "type": "case",
+      "id": "1985.115E"
+    },
+    {
+      "type": "case",
+      "id": "1985.160"
+    },
+    {
+      "type": "case",
+      "id": "1985.160E"
+    },
+    {
+      "type": "case",
+      "id": "1985.184"
+    },
+    {
+      "type": "case",
+      "id": "1985.184A"
+    },
+    {
+      "type": "case",
+      "id": "1985.464"
+    },
+    {
+      "type": "case",
+      "id": "1985.464A"
+    },
+    {
+      "type": "case",
+      "id": "1985.484"
+    },
+    {
+      "type": "case",
+      "id": "1985.484E"
+    },
+    {
+      "type": "case",
+      "id": "1985.497"
+    },
+    {
+      "type": "case",
+      "id": "1986.058"
+    },
+    {
+      "type": "case",
+      "id": "1986.058E"
+    },
+    {
+      "type": "case",
+      "id": "1989.075"
+    },
+    {
+      "type": "case",
+      "id": "1990.437"
+    },
+    {
+      "type": "case",
+      "id": "1991.150"
+    },
+    {
+      "type": "case",
+      "id": "1992.706"
+    },
+    {
+      "type": "case",
+      "id": "1992.706E"
+    },
+    {
+      "type": "case",
+      "id": "1992.749"
+    },
+    {
+      "type": "case",
+      "id": "1993.547"
+    },
+    {
+      "type": "case",
+      "id": "1993.547E"
+    },
+    {
+      "type": "case",
+      "id": "1994.219"
+    },
+    {
+      "type": "case",
+      "id": "1994.219A"
+    },
+    {
+      "type": "case",
+      "id": "1994.246"
+    },
+    {
+      "type": "case",
+      "id": "1994.246A"
+    },
+    {
+      "type": "case",
+      "id": "1994.419"
+    },
+    {
+      "type": "case",
+      "id": "1994.419A"
+    },
+    {
+      "type": "case",
+      "id": "1995.243"
+    },
+    {
+      "type": "case",
+      "id": "1995.243E"
+    },
+    {
+      "type": "case",
+      "id": "1996.599"
+    },
+    {
+      "type": "case",
+      "id": "1996.599H"
+    },
+    {
+      "type": "case",
+      "id": "1997.199"
+    },
+    {
+      "type": "case",
+      "id": "1997.199A"
+    },
+    {
+      "type": "case",
+      "id": "1997.406"
+    },
+    {
+      "type": "case",
+      "id": "1997.406A"
+    },
+    {
+      "type": "case",
+      "id": "1998.065"
+    },
+    {
+      "type": "case",
+      "id": "1998.671"
+    },
+    {
+      "type": "case",
+      "id": "1998.671A"
+    },
+    {
+      "type": "case",
+      "id": "1999.455"
+    },
+    {
+      "type": "case",
+      "id": "1999.455E"
+    },
+    {
+      "type": "case",
+      "id": "1999.591"
+    },
+    {
+      "type": "case",
+      "id": "1999.591A"
+    },
+    {
+      "type": "case",
+      "id": "1999.601"
+    },
+    {
+      "type": "case",
+      "id": "1999.692"
+    },
+    {
+      "type": "case",
+      "id": "2000.1094"
+    },
+    {
+      "type": "case",
+      "id": "2000.1094V"
+    },
+    {
+      "type": "case",
+      "id": "2000.659"
+    },
+    {
+      "type": "case",
+      "id": "2000.659A"
+    },
+    {
+      "type": "case",
+      "id": "2000.659E"
+    },
+    {
+      "type": "case",
+      "id": "2000.659P"
+    },
+    {
+      "type": "case",
+      "id": "2001.0011"
+    },
+    {
+      "type": "case",
+      "id": "2001.0011P"
+    },
+    {
+      "type": "case",
+      "id": "2001.0619"
+    },
+    {
+      "type": "case",
+      "id": "2001.0732"
+    },
+    {
+      "type": "case",
+      "id": "2001.0732A"
+    },
+    {
+      "type": "case",
+      "id": "2001.0911"
+    },
+    {
+      "type": "case",
+      "id": "2001.0911E"
+    },
+    {
+      "type": "case",
+      "id": "2002.0600"
+    },
+    {
+      "type": "case",
+      "id": "2002.0600A"
+    },
+    {
+      "type": "case",
+      "id": "2002.0770"
+    },
+    {
+      "type": "case",
+      "id": "2002.0782"
+    },
+    {
+      "type": "case",
+      "id": "2002.0782E"
+    },
+    {
+      "type": "case",
+      "id": "2002.0782V"
+    },
+    {
+      "type": "case",
+      "id": "2002.0945"
+    },
+    {
+      "type": "case",
+      "id": "2002.0945A"
+    },
+    {
+      "type": "case",
+      "id": "2002.0945E"
+    },
+    {
+      "type": "case",
+      "id": "2002.1249"
+    },
+    {
+      "type": "case",
+      "id": "2002.1249E"
+    },
+    {
+      "type": "case",
+      "id": "2004.0825"
+    },
+    {
+      "type": "case",
+      "id": "2004.0825A"
+    },
+    {
+      "type": "case",
+      "id": "2004.0828"
+    },
+    {
+      "type": "case",
+      "id": "2004.1094"
+    },
+    {
+      "type": "case",
+      "id": "2004.1094E"
+    },
+    {
+      "type": "case",
+      "id": "2004.1094E_3"
+    },
+    {
+      "type": "case",
+      "id": "2005.0244"
+    },
+    {
+      "type": "case",
+      "id": "2005.0244E"
+    },
+    {
+      "type": "case",
+      "id": "2005.0277"
+    },
+    {
+      "type": "case",
+      "id": "2005.0277E"
+    },
+    {
+      "type": "case",
+      "id": "2007.0254"
+    },
+    {
+      "type": "case",
+      "id": "2007.0500"
+    },
+    {
+      "type": "case",
+      "id": "2015-002523COA"
+    },
+    {
+      "type": "case",
+      "id": "2015-002523PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2015-005479ENV"
+    },
+    {
+      "type": "case",
+      "id": "2015-005479PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2016-014975PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2018-011825COA"
+    },
+    {
+      "type": "case",
+      "id": "2018-011825PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2018-014317PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2018-014948ENV"
+    },
+    {
+      "type": "case",
+      "id": "2018-014948PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2019-000462ENV"
+    },
+    {
+      "type": "case",
+      "id": "2019-000462PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2019-001749PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2019-003705ENV"
+    },
+    {
+      "type": "case",
+      "id": "2019-003705PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2019-019985CUA"
+    },
+    {
+      "type": "case",
+      "id": "2019-019985PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2019-022126COA"
+    },
+    {
+      "type": "case",
+      "id": "2019-022126COA-02"
+    },
+    {
+      "type": "case",
+      "id": "2019-022126COA-03"
+    },
+    {
+      "type": "case",
+      "id": "2019-022126COA-04"
+    },
+    {
+      "type": "case",
+      "id": "2019-022126COA-05"
+    },
+    {
+      "type": "case",
+      "id": "2019-022126COA-06"
+    },
+    {
+      "type": "case",
+      "id": "2019-022126ENV"
+    },
+    {
+      "type": "case",
+      "id": "2019-022126PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2019-022433CTZ"
+    },
+    {
+      "type": "case",
+      "id": "2019-022433ENV"
+    },
+    {
+      "type": "case",
+      "id": "2019-022433PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2021-003597COA"
+    },
+    {
+      "type": "case",
+      "id": "2021-003597PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2021-004293COA"
+    },
+    {
+      "type": "case",
+      "id": "2021-004293COA-02"
+    },
+    {
+      "type": "case",
+      "id": "2021-004293ENV"
+    },
+    {
+      "type": "case",
+      "id": "2021-004293PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2023-008864ENV"
+    },
+    {
+      "type": "case",
+      "id": "2023-008864PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2024-010613ENV"
+    },
+    {
+      "type": "case",
+      "id": "2024-010613PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2025-000114ENV"
+    },
+    {
+      "type": "case",
+      "id": "2025-000114PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2025-001842ENV"
+    },
+    {
+      "type": "case",
+      "id": "2025-001842PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2025-002638COA"
+    },
+    {
+      "type": "case",
+      "id": "2025-002638ENV"
+    },
+    {
+      "type": "case",
+      "id": "2025-002638PRJ"
+    },
+    {
+      "type": "permit",
+      "id": "200012188209"
+    },
+    {
+      "type": "permit",
+      "id": "200101311039"
+    },
+    {
+      "type": "permit",
+      "id": "200101311051"
+    },
+    {
+      "type": "permit",
+      "id": "200101311058"
+    },
+    {
+      "type": "permit",
+      "id": "200104025803"
+    },
+    {
+      "type": "permit",
+      "id": "200104136849"
+    },
+    {
+      "type": "permit",
+      "id": "200106292695"
+    },
+    {
+      "type": "permit",
+      "id": "200301165326"
+    },
+    {
+      "type": "permit",
+      "id": "200306046270"
+    },
+    {
+      "type": "permit",
+      "id": "200306046280"
+    },
+    {
+      "type": "permit",
+      "id": "200403249505"
+    },
+    {
+      "type": "permit",
+      "id": "200406015241"
+    },
+    {
+      "type": "permit",
+      "id": "200407280068"
+    },
+    {
+      "type": "permit",
+      "id": "200706073359"
+    },
+    {
+      "type": "permit",
+      "id": "201204097896"
+    },
+    {
+      "type": "permit",
+      "id": "201302049382"
+    },
+    {
+      "type": "permit",
+      "id": "201308235125"
+    },
+    {
+      "type": "permit",
+      "id": "201503029676"
+    },
+    {
+      "type": "permit",
+      "id": "201505146348"
+    },
+    {
+      "type": "permit",
+      "id": "201611162913"
+    },
+    {
+      "type": "permit",
+      "id": "201805149026"
+    },
+    {
+      "type": "permit",
+      "id": "201806061089"
+    },
+    {
+      "type": "permit",
+      "id": "201809119669"
+    },
+    {
+      "type": "permit",
+      "id": "201810223796"
+    },
+    {
+      "type": "permit",
+      "id": "201903084784"
+    },
+    {
+      "type": "permit",
+      "id": "201907166011"
+    },
+    {
+      "type": "permit",
+      "id": "202002255275"
+    },
+    {
+      "type": "permit",
+      "id": "202002255417"
+    },
+    {
+      "type": "permit",
+      "id": "202002265471"
+    },
+    {
+      "type": "permit",
+      "id": "202102164716"
+    },
+    {
+      "type": "permit",
+      "id": "202102164730"
+    },
+    {
+      "type": "permit",
+      "id": "202106071856"
+    },
+    {
+      "type": "permit",
+      "id": "202109309557"
+    },
+    {
+      "type": "permit",
+      "id": "202206065713"
+    },
+    {
+      "type": "permit",
+      "id": "202312062053"
+    },
+    {
+      "type": "permit",
+      "id": "202412126739"
+    },
+    {
+      "type": "permit",
+      "id": "202503263065"
+    },
+    {
+      "type": "permit",
+      "id": "202504295448"
+    },
+    {
+      "type": "permit",
+      "id": "202610089220"
+    },
+    {
+      "type": "permit",
+      "id": "9320339"
+    },
+    {
+      "type": "permit",
+      "id": "9802472"
+    },
+    {
+      "type": "permit",
+      "id": "9912799"
+    },
+    {
+      "type": "permit",
+      "id": "9913148S"
+    },
+    {
+      "type": "permit",
+      "id": "9916717"
+    },
+    {
+      "type": "permit",
+      "id": "9921275"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "case",
+        "id": "2019-022126COA"
+      },
+      {
+        "type": "case",
+        "id": "2019-022126COA-02"
+      },
+      {
+        "type": "case",
+        "id": "2019-022126COA-03"
+      },
+      {
+        "type": "case",
+        "id": "2019-022126COA-04"
+      },
+      {
+        "type": "case",
+        "id": "2019-022126COA-05"
+      },
+      {
+        "type": "case",
+        "id": "2019-022126COA-06"
+      },
+      {
+        "type": "case",
+        "id": "2019-022126ENV"
+      },
+      {
+        "type": "case",
+        "id": "2019-022126PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "202002255275"
+      },
+      {
+        "type": "permit",
+        "id": "202002255417"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1999.455"
+      },
+      {
+        "type": "case",
+        "id": "1999.455E"
+      },
+      {
+        "type": "case",
+        "id": "2000.1094"
+      },
+      {
+        "type": "case",
+        "id": "2000.1094V"
+      },
+      {
+        "type": "permit",
+        "id": "200012188209"
+      },
+      {
+        "type": "permit",
+        "id": "200106292695"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2002.0782"
+      },
+      {
+        "type": "case",
+        "id": "2002.0782E"
+      },
+      {
+        "type": "case",
+        "id": "2002.0782V"
+      },
+      {
+        "type": "permit",
+        "id": "200403249505"
+      },
+      {
+        "type": "permit",
+        "id": "200406015241"
+      },
+      {
+        "type": "permit",
+        "id": "200407280068"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2002.0770"
+      },
+      {
+        "type": "permit",
+        "id": "200101311039"
+      },
+      {
+        "type": "permit",
+        "id": "200101311051"
+      },
+      {
+        "type": "permit",
+        "id": "200101311058"
+      },
+      {
+        "type": "permit",
+        "id": "200104025803"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2019-019985CUA"
+      },
+      {
+        "type": "case",
+        "id": "2019-019985PRJ"
+      },
+      {
+        "type": "case",
+        "id": "2021-003597COA"
+      },
+      {
+        "type": "case",
+        "id": "2021-003597PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "201907166011"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2021-004293COA"
+      },
+      {
+        "type": "case",
+        "id": "2021-004293COA-02"
+      },
+      {
+        "type": "case",
+        "id": "2021-004293ENV"
+      },
+      {
+        "type": "case",
+        "id": "2021-004293PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "202109309557"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1999.692"
+      },
+      {
+        "type": "case",
+        "id": "2001.0011"
+      },
+      {
+        "type": "case",
+        "id": "2001.0011P"
+      },
+      {
+        "type": "permit",
+        "id": "200104136849"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2000.659"
+      },
+      {
+        "type": "case",
+        "id": "2000.659A"
+      },
+      {
+        "type": "case",
+        "id": "2000.659E"
+      },
+      {
+        "type": "case",
+        "id": "2000.659P"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2002.0600"
+      },
+      {
+        "type": "case",
+        "id": "2002.0600A"
+      },
+      {
+        "type": "permit",
+        "id": "9913148S"
+      },
+      {
+        "type": "permit",
+        "id": "9916717"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2004.1094"
+      },
+      {
+        "type": "case",
+        "id": "2004.1094E"
+      },
+      {
+        "type": "case",
+        "id": "2004.1094E_3"
+      },
+      {
+        "type": "case",
+        "id": "2007.0500"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2015-005479ENV"
+      },
+      {
+        "type": "case",
+        "id": "2015-005479PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "201805149026"
+      },
+      {
+        "type": "permit",
+        "id": "201903084784"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2019-022433CTZ"
+      },
+      {
+        "type": "case",
+        "id": "2019-022433ENV"
+      },
+      {
+        "type": "case",
+        "id": "2019-022433PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "202106071856"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2025-000114ENV"
+      },
+      {
+        "type": "case",
+        "id": "2025-000114PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "202503263065"
+      },
+      {
+        "type": "permit",
+        "id": "202504295448"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1994.419"
+      },
+      {
+        "type": "case",
+        "id": "1994.419A"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1997.406"
+      },
+      {
+        "type": "case",
+        "id": "1997.406A"
+      },
+      {
+        "type": "permit",
+        "id": "9921275"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2001.0911"
+      },
+      {
+        "type": "case",
+        "id": "2001.0911E"
+      },
+      {
+        "type": "permit",
+        "id": "200301165326"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2002.0945"
+      },
+      {
+        "type": "case",
+        "id": "2002.0945A"
+      },
+      {
+        "type": "case",
+        "id": "2002.0945E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2015-002523COA"
+      },
+      {
+        "type": "case",
+        "id": "2015-002523PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "201503029676"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2018-011825COA"
+      },
+      {
+        "type": "case",
+        "id": "2018-011825PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "201806061089"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2018-014948ENV"
+      },
+      {
+        "type": "case",
+        "id": "2018-014948PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "202002265471"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2019-003705ENV"
+      },
+      {
+        "type": "case",
+        "id": "2019-003705PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "202206065713"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2023-008864ENV"
+      },
+      {
+        "type": "case",
+        "id": "2023-008864PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "202312062053"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2024-010613ENV"
+      },
+      {
+        "type": "case",
+        "id": "2024-010613PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "202412126739"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2025-001842ENV"
+      },
+      {
+        "type": "case",
+        "id": "2025-001842PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "202610089220"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2025-002638COA"
+      },
+      {
+        "type": "case",
+        "id": "2025-002638ENV"
+      },
+      {
+        "type": "case",
+        "id": "2025-002638PRJ"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "201302049382"
+      },
+      {
+        "type": "permit",
+        "id": "202102164716"
+      },
+      {
+        "type": "permit",
+        "id": "202102164730"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1982.429"
+      },
+      {
+        "type": "case",
+        "id": "1982.429E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1982.432"
+      },
+      {
+        "type": "case",
+        "id": "1982.432E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1982.617"
+      },
+      {
+        "type": "case",
+        "id": "1982.617A"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1983.023"
+      },
+      {
+        "type": "case",
+        "id": "1983.023A"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1984.528"
+      },
+      {
+        "type": "case",
+        "id": "1984.528E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1984.619"
+      },
+      {
+        "type": "case",
+        "id": "1984.619E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1984.626"
+      },
+      {
+        "type": "case",
+        "id": "1984.626E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1985.080"
+      },
+      {
+        "type": "case",
+        "id": "1985.080E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1985.115"
+      },
+      {
+        "type": "case",
+        "id": "1985.115E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1985.160"
+      },
+      {
+        "type": "case",
+        "id": "1985.160E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1985.184"
+      },
+      {
+        "type": "case",
+        "id": "1985.184A"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1985.464"
+      },
+      {
+        "type": "case",
+        "id": "1985.464A"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1985.484"
+      },
+      {
+        "type": "case",
+        "id": "1985.484E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1986.058"
+      },
+      {
+        "type": "case",
+        "id": "1986.058E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1992.706"
+      },
+      {
+        "type": "case",
+        "id": "1992.706E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1993.547"
+      },
+      {
+        "type": "case",
+        "id": "1993.547E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1994.219"
+      },
+      {
+        "type": "case",
+        "id": "1994.219A"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1994.246"
+      },
+      {
+        "type": "case",
+        "id": "1994.246A"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1995.243"
+      },
+      {
+        "type": "case",
+        "id": "1995.243E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1996.599"
+      },
+      {
+        "type": "case",
+        "id": "1996.599H"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1997.199"
+      },
+      {
+        "type": "case",
+        "id": "1997.199A"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1998.671"
+      },
+      {
+        "type": "case",
+        "id": "1998.671A"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1999.591"
+      },
+      {
+        "type": "case",
+        "id": "1999.591A"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2001.0732"
+      },
+      {
+        "type": "case",
+        "id": "2001.0732A"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2002.1249"
+      },
+      {
+        "type": "case",
+        "id": "2002.1249E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2004.0825"
+      },
+      {
+        "type": "case",
+        "id": "2004.0825A"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2005.0244"
+      },
+      {
+        "type": "case",
+        "id": "2005.0244E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2005.0277"
+      },
+      {
+        "type": "case",
+        "id": "2005.0277E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2016-014975PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "201611162913"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2018-014317PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "201809119669"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2019-000462ENV"
+      },
+      {
+        "type": "case",
+        "id": "2019-000462PRJ"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2019-001749PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "201810223796"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1981.468"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1983.602"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1984.103"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1985.497"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1989.075"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1990.437"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1991.150"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1992.749"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1998.065"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1999.601"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2001.0619"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2004.0828"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2007.0254"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "200306046270"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "200306046280"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "200706073359"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "201204097896"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "201308235125"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "201505146348"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "9320339"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "9802472"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "9912799"
+      }
+    ]
+  ],
+  "relations": [
+    {
+      "a": {
+        "type": "case",
+        "id": "1982.429"
+      },
+      "b": {
+        "type": "case",
+        "id": "1982.429E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1982.429 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1982.429",
+        "retrieved": "2026-12-13",
+        "sha256": "773ecdb02d36e2f98ac5fda9792558195c4a8f62a634332b82bf88a753a1475d",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1982.429E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1982.432"
+      },
+      "b": {
+        "type": "case",
+        "id": "1982.432E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1982.432 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1982.432",
+        "retrieved": "2026-12-13",
+        "sha256": "13c12bb4884304b90ae4c848c6cfe856c5ecabb6dc3885b07dd551b103c681a3",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1982.432E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1982.617"
+      },
+      "b": {
+        "type": "case",
+        "id": "1982.617A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1982.617 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1982.617",
+        "retrieved": "2026-12-13",
+        "sha256": "a4084f33f84d2a783c0c6c3ef61ca9dd41e75b9e0f24534d5c0a77ea5015d8ae",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1982.617A\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1983.023"
+      },
+      "b": {
+        "type": "case",
+        "id": "1983.023A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1983.023 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1983.023",
+        "retrieved": "2026-12-13",
+        "sha256": "c36bbe03b8a0fb43991a5ba43fec0ad60077da479a5cf9b16b1bafe79f8188c1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1983.023A\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1984.528"
+      },
+      "b": {
+        "type": "case",
+        "id": "1984.528E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1984.528 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1984.528",
+        "retrieved": "2026-12-13",
+        "sha256": "80012b1d225bc86e805aac2122018f93f0a8b1997e904fec054c3eaf2efcfc41",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1984.528E, 1984.528F\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1984.619"
+      },
+      "b": {
+        "type": "case",
+        "id": "1984.619E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1984.619 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1984.619",
+        "retrieved": "2026-12-13",
+        "sha256": "909721a6196d2269e28ad77ae2401286189d91638f2b0a3230777782daf764f5",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1984.619E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1984.626"
+      },
+      "b": {
+        "type": "case",
+        "id": "1984.626E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1984.626 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1984.626",
+        "retrieved": "2026-12-13",
+        "sha256": "f2d1c9c36128c488ecea7d070639e964e16a2ff9303fe7ba6ffccbdad1e85988",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1984.626E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1985.080"
+      },
+      "b": {
+        "type": "case",
+        "id": "1985.080E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1985.080 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1985.080",
+        "retrieved": "2026-12-13",
+        "sha256": "5e2826a8747d9642ff6a4809fbea1b73a7b11d440eb4c82a4304ec0837e41582",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1985.080E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1985.115"
+      },
+      "b": {
+        "type": "case",
+        "id": "1985.115E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1985.115 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1985.115",
+        "retrieved": "2026-12-13",
+        "sha256": "0bc40096e8f8ef32949dfe01a63c4e52e1bfe9400ef6b757ff53040167271135",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1985.115E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1985.160"
+      },
+      "b": {
+        "type": "case",
+        "id": "1985.160E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1985.160 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1985.160",
+        "retrieved": "2026-12-13",
+        "sha256": "6abe31455c2bd7e25c37df4366a0f892688da290ea68a62368f72b929ceb3071",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1985.160E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1985.184"
+      },
+      "b": {
+        "type": "case",
+        "id": "1985.184A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1985.184 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1985.184",
+        "retrieved": "2026-12-13",
+        "sha256": "80dcc455bd5b2a8861c3b6a6822b088061103340ac8793cdb96388ee9203f5fd",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1985.184A\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1985.464"
+      },
+      "b": {
+        "type": "case",
+        "id": "1985.464A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1985.464 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1985.464",
+        "retrieved": "2026-12-13",
+        "sha256": "4592a17c2e66efacb9070f70076efd24fef5334ca658e416968af3ae7f2731cf",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1985.464A\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1985.484"
+      },
+      "b": {
+        "type": "case",
+        "id": "1985.484E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1985.484 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1985.484",
+        "retrieved": "2026-12-13",
+        "sha256": "47d17ce14c8302eb50a3500e59fe63509007be00efdd0ba4394a1c2d5830c299",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1985.484E, 1985.484R\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1986.058"
+      },
+      "b": {
+        "type": "case",
+        "id": "1986.058E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1986.058 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1986.058",
+        "retrieved": "2026-12-13",
+        "sha256": "ba514cca29e6230d8611369ad97452f759f44b04e065f99327f291ee1dd8f78e",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1986.058E, 1986.058R\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1992.706"
+      },
+      "b": {
+        "type": "case",
+        "id": "1992.706E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1992.706 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1992.706",
+        "retrieved": "2026-12-13",
+        "sha256": "f3e6343b40bac5cd591fef21951fc334770b452aefb2948c815fdb73ce849f2f",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1992.706E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1993.547"
+      },
+      "b": {
+        "type": "case",
+        "id": "1993.547E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1993.547 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1993.547",
+        "retrieved": "2026-12-13",
+        "sha256": "5ea3133f2c1b678aed44f1c4a997c8d4bd39c9e5b83a229b0a5aefb17a30ee51",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1993.547E, 1993.547R\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1994.219"
+      },
+      "b": {
+        "type": "case",
+        "id": "1994.219A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1994.219 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1994.219",
+        "retrieved": "2026-12-13",
+        "sha256": "866c06f04b2b36db910aaf0211b564c13f52e1a0baaa61311fa630a2c692fa4e",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1994.219A\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1994.246"
+      },
+      "b": {
+        "type": "case",
+        "id": "1994.246A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1994.246 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1994.246",
+        "retrieved": "2026-12-13",
+        "sha256": "a4f84a3b2d8fef691d00919a1f4ff5f6ebce3e21c7a819e2b15984a5f79aea9c",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1994.246A\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1994.419"
+      },
+      "b": {
+        "type": "case",
+        "id": "1994.419A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1994.419 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1994.419",
+        "retrieved": "2026-12-13",
+        "sha256": "441783f683385d76f5bcd97a90992d7421c3eba4c1e4506c6657184ccc564e8b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1994.419A\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1995.243"
+      },
+      "b": {
+        "type": "case",
+        "id": "1995.243E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1995.243 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1995.243",
+        "retrieved": "2026-12-13",
+        "sha256": "ec25a0903a0001d478df68452ae5bda67e09220836213c1ab567b90c1d32ebeb",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1995.243E, 1995.243R\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1996.599"
+      },
+      "b": {
+        "type": "case",
+        "id": "1996.599H"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1996.599 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1996.599",
+        "retrieved": "2026-12-13",
+        "sha256": "8f40521287460ba73e7e5a134b2522acd1dde009723a72e2f85fe57c22c13917",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1996.599H\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1997.199"
+      },
+      "b": {
+        "type": "case",
+        "id": "1997.199A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1997.199 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1997.199",
+        "retrieved": "2026-12-13",
+        "sha256": "87fa47a75145e07e1bc74cd8225937ea8bb280fa7f0a24a4a0bb02e8deebc2ba",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1997.199A, 1997.199R, 1997.199R_2\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1997.406"
+      },
+      "b": {
+        "type": "case",
+        "id": "1997.406A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1997.406 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1997.406",
+        "retrieved": "2026-12-13",
+        "sha256": "01ffbc1b12ddea251b2a6bc23846de9d7e352307a673c4f9a03f9da5835db664",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1997.406A\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1997.406"
+      },
+      "b": {
+        "type": "permit",
+        "id": "9921275"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1997.406 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1997.406",
+        "retrieved": "2026-12-13",
+        "sha256": "01ffbc1b12ddea251b2a6bc23846de9d7e352307a673c4f9a03f9da5835db664",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"9921275\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1998.671"
+      },
+      "b": {
+        "type": "case",
+        "id": "1998.671A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1998.671 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1998.671",
+        "retrieved": "2026-12-13",
+        "sha256": "706e0b026f1f27dcd66bc530f9f10b76002e461613a462c38a7c4b4b742e901b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1998.671A\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1999.455"
+      },
+      "b": {
+        "type": "case",
+        "id": "1999.455E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1999.455 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1999.455",
+        "retrieved": "2026-12-13",
+        "sha256": "1367969d69e7e961601f67c7a3a7718e12cd2c007b29f7731ef4771137efe53e",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1999.455E, 1999.455E_2\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1999.455"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200012188209"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1999.455 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1999.455",
+        "retrieved": "2026-12-13",
+        "sha256": "1367969d69e7e961601f67c7a3a7718e12cd2c007b29f7731ef4771137efe53e",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200012188209, 200106292695\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1999.455"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200106292695"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1999.455 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1999.455",
+        "retrieved": "2026-12-13",
+        "sha256": "1367969d69e7e961601f67c7a3a7718e12cd2c007b29f7731ef4771137efe53e",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200012188209, 200106292695\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1999.591"
+      },
+      "b": {
+        "type": "case",
+        "id": "1999.591A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1999.591 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1999.591",
+        "retrieved": "2026-12-13",
+        "sha256": "2401ee30daa71b182a590a4e3b9d1109481054d62c87685bd1d0cd0c1c517bdf",
+        "text": null
+      },
+      "quote": "\"child_id\":\"1999.591A\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.1094"
+      },
+      "b": {
+        "type": "case",
+        "id": "2000.1094V"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2000.1094 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.1094",
+        "retrieved": "2026-12-13",
+        "sha256": "4839c0d525c2827684584799d57cb6fd6e0c573d35a30851ef3323f8e8e19bf5",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2000.1094K, 2000.1094R, 2000.1094V\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.1094"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200012188209"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2000.1094 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.1094",
+        "retrieved": "2026-12-13",
+        "sha256": "4839c0d525c2827684584799d57cb6fd6e0c573d35a30851ef3323f8e8e19bf5",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200012188209, 200106292695\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.659"
+      },
+      "b": {
+        "type": "case",
+        "id": "2000.659A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2000.659 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.659",
+        "retrieved": "2026-12-13",
+        "sha256": "012724dc6076f2e25fcfc410238fe08ca66b109970b61ec74e09951080ccab5f",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2000.659A, 2000.659E, 2000.659P, 2000.659R\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.659"
+      },
+      "b": {
+        "type": "case",
+        "id": "2000.659E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2000.659 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.659",
+        "retrieved": "2026-12-13",
+        "sha256": "012724dc6076f2e25fcfc410238fe08ca66b109970b61ec74e09951080ccab5f",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2000.659A, 2000.659E, 2000.659P, 2000.659R\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.659"
+      },
+      "b": {
+        "type": "case",
+        "id": "2000.659P"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2000.659 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.659",
+        "retrieved": "2026-12-13",
+        "sha256": "012724dc6076f2e25fcfc410238fe08ca66b109970b61ec74e09951080ccab5f",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2000.659A, 2000.659E, 2000.659P, 2000.659R\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2001.0011"
+      },
+      "b": {
+        "type": "case",
+        "id": "2001.0011P"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2001.0011 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2001.0011",
+        "retrieved": "2026-12-13",
+        "sha256": "7edb47dfb5fcadee5848a5859bc37d2e1b007cccaf542a55fe0f344ca301ed4a",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2001.0011P\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2001.0011"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200104136849"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2001.0011 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2001.0011",
+        "retrieved": "2026-12-13",
+        "sha256": "7edb47dfb5fcadee5848a5859bc37d2e1b007cccaf542a55fe0f344ca301ed4a",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200104136849\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2001.0732"
+      },
+      "b": {
+        "type": "case",
+        "id": "2001.0732A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2001.0732 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2001.0732",
+        "retrieved": "2026-12-13",
+        "sha256": "db57e520afbf767bddb2d24d3669edb3ccc3b2dc0e04521ac4cb57ae746293fe",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2001.0732A\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2001.0911"
+      },
+      "b": {
+        "type": "case",
+        "id": "2001.0911E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2001.0911 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2001.0911",
+        "retrieved": "2026-12-13",
+        "sha256": "9a123c45e4bf4294149078822fd91cdb0420308e1de23cef1cee75aa4c5e65c6",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2001.0911E, 2001.0911E_3, 2001.0911R\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2002.0600"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0600A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0600 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0600",
+        "retrieved": "2026-12-13",
+        "sha256": "0feb2fe91c8c4bf3b6c52b731aac213e8b92e291d70f4a34a8405f5f67f37530",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2002.0600A, 2002.0600R\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "9913148S"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0600"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0600 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0600",
+        "retrieved": "2026-12-13",
+        "sha256": "0feb2fe91c8c4bf3b6c52b731aac213e8b92e291d70f4a34a8405f5f67f37530",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"9913148S, 9916717, 9921275\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "9916717"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0600"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0600 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0600",
+        "retrieved": "2026-12-13",
+        "sha256": "0feb2fe91c8c4bf3b6c52b731aac213e8b92e291d70f4a34a8405f5f67f37530",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"9913148S, 9916717, 9921275\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200101311039"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0770"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0770 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0770",
+        "retrieved": "2026-12-13",
+        "sha256": "c67a07f9a3bcdf85a09a3e9a6e217cdf5ee29d50b170f54ed2867ca36bf0b805",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200101311039, 200101311051, 200101311058, 200104025803\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200101311051"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0770"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0770 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0770",
+        "retrieved": "2026-12-13",
+        "sha256": "c67a07f9a3bcdf85a09a3e9a6e217cdf5ee29d50b170f54ed2867ca36bf0b805",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200101311039, 200101311051, 200101311058, 200104025803\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200101311058"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0770"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0770 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0770",
+        "retrieved": "2026-12-13",
+        "sha256": "c67a07f9a3bcdf85a09a3e9a6e217cdf5ee29d50b170f54ed2867ca36bf0b805",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200101311039, 200101311051, 200101311058, 200104025803\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200104025803"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0770"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0770 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0770",
+        "retrieved": "2026-12-13",
+        "sha256": "c67a07f9a3bcdf85a09a3e9a6e217cdf5ee29d50b170f54ed2867ca36bf0b805",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200101311039, 200101311051, 200101311058, 200104025803\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2002.0782"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0782E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0782 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0782",
+        "retrieved": "2026-12-13",
+        "sha256": "94c2892cbb1bb92a020e26c69fca9d87cd3cc28f2d072177848241ce2f676923",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2002.0782E, 2002.0782K, 2002.0782R, 2002.0782V\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2002.0782"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0782V"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0782 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0782",
+        "retrieved": "2026-12-13",
+        "sha256": "94c2892cbb1bb92a020e26c69fca9d87cd3cc28f2d072177848241ce2f676923",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2002.0782E, 2002.0782K, 2002.0782R, 2002.0782V\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2002.0782"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200403249505"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0782 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0782",
+        "retrieved": "2026-12-13",
+        "sha256": "94c2892cbb1bb92a020e26c69fca9d87cd3cc28f2d072177848241ce2f676923",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200403249505, 200406015241, 200407280068\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2002.0782"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200406015241"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0782 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0782",
+        "retrieved": "2026-12-13",
+        "sha256": "94c2892cbb1bb92a020e26c69fca9d87cd3cc28f2d072177848241ce2f676923",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200403249505, 200406015241, 200407280068\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2002.0782"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200407280068"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0782 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0782",
+        "retrieved": "2026-12-13",
+        "sha256": "94c2892cbb1bb92a020e26c69fca9d87cd3cc28f2d072177848241ce2f676923",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200403249505, 200406015241, 200407280068\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2002.0945"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0945A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0945 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0945",
+        "retrieved": "2026-12-13",
+        "sha256": "b29ac0fed12559e0a85b0add8e812c085af45fe03117afc59bd09db8f9401ebd",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2002.0945A, 2002.0945E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2002.0945"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0945E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0945 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0945",
+        "retrieved": "2026-12-13",
+        "sha256": "b29ac0fed12559e0a85b0add8e812c085af45fe03117afc59bd09db8f9401ebd",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2002.0945A, 2002.0945E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2002.1249"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.1249E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.1249 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.1249",
+        "retrieved": "2026-12-13",
+        "sha256": "38f7ff6059973459f86ebdb5cd58bc3e8a08642b15f5adee168180c8ea09a995",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2002.1249E, 2002.1249R\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2004.0825"
+      },
+      "b": {
+        "type": "case",
+        "id": "2004.0825A"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2004.0825 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2004.0825",
+        "retrieved": "2026-12-13",
+        "sha256": "9d3c54afd98e78bad11a57d7dc187f1db77f3e602edccc2f905b60eaaf6415f5",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2004.0825A\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2004.1094"
+      },
+      "b": {
+        "type": "case",
+        "id": "2004.1094E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2004.1094 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2004.1094",
+        "retrieved": "2026-12-13",
+        "sha256": "57babf1b027a5b656a22957d9c3b5d53d0e025d511a5c4cf2f622d866cc50c42",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2004.1094E, 2004.1094E_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2004.1094"
+      },
+      "b": {
+        "type": "case",
+        "id": "2004.1094E_3"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2004.1094 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2004.1094",
+        "retrieved": "2026-12-13",
+        "sha256": "57babf1b027a5b656a22957d9c3b5d53d0e025d511a5c4cf2f622d866cc50c42",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2004.1094E, 2004.1094E_3\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2005.0244"
+      },
+      "b": {
+        "type": "case",
+        "id": "2005.0244E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2005.0244 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2005.0244",
+        "retrieved": "2026-12-13",
+        "sha256": "642584b44234ba5369196027dc36e67869aa6325aad08aee038fcf4f837de709",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2005.0244E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2005.0277"
+      },
+      "b": {
+        "type": "case",
+        "id": "2005.0277E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2005.0277 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2005.0277",
+        "retrieved": "2026-12-13",
+        "sha256": "113944f3a7b2b02c70a707f05cca3527b756c3064544993aac32df0289acc375",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2005.0277E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2015-002523PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2015-002523COA"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2015-002523PRJ (300 BOWLING GREEN DR 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-002523PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "bc1de63226c975a8555d22f10c712e477c49f014c2d9595c59fbcdafc675282c",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-002523COA, 2015-002523PRL\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201503029676"
+      },
+      "b": {
+        "type": "case",
+        "id": "2015-002523PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2015-002523PRJ (300 BOWLING GREEN DR 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-002523PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "bc1de63226c975a8555d22f10c712e477c49f014c2d9595c59fbcdafc675282c",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201503029676\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2015-005479PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2015-005479ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2015-005479PRJ (50 Bowling Green Drive - Golden Gate Park Tennis Center Upgrade Project)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-005479PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "4911f7c803b0e1af3f8b09b70adad9b1d5c467f02daf1c5b9c00ddfc163a0715",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-005479ENV, 2018-001292GPR\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201805149026"
+      },
+      "b": {
+        "type": "case",
+        "id": "2015-005479PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2015-005479PRJ (50 Bowling Green Drive - Golden Gate Park Tennis Center Upgrade Project)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-005479PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "4911f7c803b0e1af3f8b09b70adad9b1d5c467f02daf1c5b9c00ddfc163a0715",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201805149026, 201903084784\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201903084784"
+      },
+      "b": {
+        "type": "case",
+        "id": "2015-005479PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2015-005479PRJ (50 Bowling Green Drive - Golden Gate Park Tennis Center Upgrade Project)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-005479PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "4911f7c803b0e1af3f8b09b70adad9b1d5c467f02daf1c5b9c00ddfc163a0715",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201805149026, 201903084784\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201611162913"
+      },
+      "b": {
+        "type": "case",
+        "id": "2016-014975PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-014975PRJ (2100 MARTIN LUTHER KING JR DR 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-014975PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "c54199967768639242c5183679fe3182d063845fb073bbce0e0902de09d9d19e",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201611162913\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2018-011825PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2018-011825COA"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2018-011825PRJ (1000 GREAT HWY 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-011825PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "9a1459b34a370575093ef512455659b71715f733b09b2d868cd33b6ce7287045",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2018-011825COA\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201806061089"
+      },
+      "b": {
+        "type": "case",
+        "id": "2018-011825PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2018-011825PRJ (1000 GREAT HWY 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-011825PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "9a1459b34a370575093ef512455659b71715f733b09b2d868cd33b6ce7287045",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201806061089\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201809119669"
+      },
+      "b": {
+        "type": "case",
+        "id": "2018-014317PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2018-014317PRJ (50 HAGIWARA TEA GARDEN DR 94118)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-014317PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "e6521376ba0b569ccd54a1572d01e9212793e02739ccbd7398606217b60d8f93",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201809119669\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2018-014948PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2018-014948ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2018-014948PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-014948PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "cb7b43515599e9062a809a78d1f0121a933a674f91225ec9a80cbe1ad5698b16",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2018-014948ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2018-014948PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202002265471"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2018-014948PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-014948PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "cb7b43515599e9062a809a78d1f0121a933a674f91225ec9a80cbe1ad5698b16",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202002265471\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-000462PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-000462ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-000462PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-000462PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "8f4edc6954ff3908e49b4b72cec4166b1c1d42abe74b3e218a8ff3b133e1fc86",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-000462ENV\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201810223796"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-001749PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-001749PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-001749PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "b370209f6272e50277ed3db13ba01ccb218541f08093703087d7ebc66e3aadbc",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201810223796\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-003705PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-003705ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-003705PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-003705PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "df05bba10bd8c25cdb8a90984c9266c6d06cdaa3df32781b6f232e6f84061c32",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-003705ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-003705PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202206065713"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-003705PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-003705PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "df05bba10bd8c25cdb8a90984c9266c6d06cdaa3df32781b6f232e6f84061c32",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202206065713\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-019985PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-019985CUA"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-019985PRJ (670 Kezar DR, SAN FRANCISCO, CA)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-019985PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "12e4ef7cf0daa04d77a0f79657178a2c00d2403a7323da76b5e8aef337cc27a9",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-019985CUA\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201907166011"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-019985PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-019985PRJ (670 Kezar DR, SAN FRANCISCO, CA)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-019985PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "12e4ef7cf0daa04d77a0f79657178a2c00d2403a7323da76b5e8aef337cc27a9",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201907166011\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-022126PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-022126COA"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-022126PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-022126PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "dcd97557cb9e59f9ef32bc164d7d85b9be2e659afbbdc90cb8da0530179e1338",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-022126APL, 2019-022126COA, 2019-022126COA-02, 2019-022126COA-03, 2019-022126COA-04, 2019-022126COA-05, 2019-022126COA-06, 2019-022126ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-022126PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-022126COA-02"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-022126PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-022126PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "dcd97557cb9e59f9ef32bc164d7d85b9be2e659afbbdc90cb8da0530179e1338",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-022126APL, 2019-022126COA, 2019-022126COA-02, 2019-022126COA-03, 2019-022126COA-04, 2019-022126COA-05, 2019-022126COA-06, 2019-022126ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-022126PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-022126COA-03"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-022126PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-022126PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "dcd97557cb9e59f9ef32bc164d7d85b9be2e659afbbdc90cb8da0530179e1338",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-022126APL, 2019-022126COA, 2019-022126COA-02, 2019-022126COA-03, 2019-022126COA-04, 2019-022126COA-05, 2019-022126COA-06, 2019-022126ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-022126PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-022126COA-04"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-022126PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-022126PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "dcd97557cb9e59f9ef32bc164d7d85b9be2e659afbbdc90cb8da0530179e1338",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-022126APL, 2019-022126COA, 2019-022126COA-02, 2019-022126COA-03, 2019-022126COA-04, 2019-022126COA-05, 2019-022126COA-06, 2019-022126ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-022126PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-022126COA-05"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-022126PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-022126PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "dcd97557cb9e59f9ef32bc164d7d85b9be2e659afbbdc90cb8da0530179e1338",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-022126APL, 2019-022126COA, 2019-022126COA-02, 2019-022126COA-03, 2019-022126COA-04, 2019-022126COA-05, 2019-022126COA-06, 2019-022126ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-022126PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-022126COA-06"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-022126PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-022126PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "dcd97557cb9e59f9ef32bc164d7d85b9be2e659afbbdc90cb8da0530179e1338",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-022126APL, 2019-022126COA, 2019-022126COA-02, 2019-022126COA-03, 2019-022126COA-04, 2019-022126COA-05, 2019-022126COA-06, 2019-022126ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-022126PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-022126ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-022126PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-022126PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "dcd97557cb9e59f9ef32bc164d7d85b9be2e659afbbdc90cb8da0530179e1338",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-022126APL, 2019-022126COA, 2019-022126COA-02, 2019-022126COA-03, 2019-022126COA-04, 2019-022126COA-05, 2019-022126COA-06, 2019-022126ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-022126PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202002255275"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-022126PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-022126PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "dcd97557cb9e59f9ef32bc164d7d85b9be2e659afbbdc90cb8da0530179e1338",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202002255275, 202002255417\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-022126PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202002255417"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-022126PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-022126PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "dcd97557cb9e59f9ef32bc164d7d85b9be2e659afbbdc90cb8da0530179e1338",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202002255275, 202002255417\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-022433PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-022433CTZ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-022433PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-022433PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "4d73dd58bb2f07117b82bde7ee480057e2d18fcbeadf0a61e71f04892af9a8aa",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-022433CTZ, 2019-022433ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-022433PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-022433ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-022433PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-022433PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "4d73dd58bb2f07117b82bde7ee480057e2d18fcbeadf0a61e71f04892af9a8aa",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-022433CTZ, 2019-022433ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-022433PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202106071856"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-022433PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-022433PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "4d73dd58bb2f07117b82bde7ee480057e2d18fcbeadf0a61e71f04892af9a8aa",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202106071856\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2021-003597PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2021-003597COA"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2021-003597PRJ (755 STANYAN ST 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-003597PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "1c7c6fa20748ab646fb36de56f07d9b8802c812afaf9c9ad756e71905c63bb78",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-003597COA\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201907166011"
+      },
+      "b": {
+        "type": "case",
+        "id": "2021-003597PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2021-003597PRJ (755 STANYAN ST 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-003597PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "1c7c6fa20748ab646fb36de56f07d9b8802c812afaf9c9ad756e71905c63bb78",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201907166011\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2021-004293PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2021-004293COA"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2021-004293PRJ (55 MUSIC CONCOURSE DR 94118)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-004293PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "82ca49b7461910bc4fbcd90fea9a88ee93d853dee152f5139cc0a271179b7687",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-004293COA, 2021-004293COA-02, 2021-004293ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2021-004293PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2021-004293COA-02"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2021-004293PRJ (55 MUSIC CONCOURSE DR 94118)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-004293PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "82ca49b7461910bc4fbcd90fea9a88ee93d853dee152f5139cc0a271179b7687",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-004293COA, 2021-004293COA-02, 2021-004293ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2021-004293PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2021-004293ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2021-004293PRJ (55 MUSIC CONCOURSE DR 94118)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-004293PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "82ca49b7461910bc4fbcd90fea9a88ee93d853dee152f5139cc0a271179b7687",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-004293COA, 2021-004293COA-02, 2021-004293ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2021-004293PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202109309557"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2021-004293PRJ (55 MUSIC CONCOURSE DR 94118)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-004293PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "82ca49b7461910bc4fbcd90fea9a88ee93d853dee152f5139cc0a271179b7687",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202109309557\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2023-008864PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2023-008864ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2023-008864PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2023-008864PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "cdc1fa28500c9e93fee7e237721866a56558aa11ea6f762c46b0e888898a9ba1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2023-008864ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2023-008864PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202312062053"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2023-008864PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2023-008864PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "cdc1fa28500c9e93fee7e237721866a56558aa11ea6f762c46b0e888898a9ba1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202312062053\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2024-010613PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2024-010613ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2024-010613PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2024-010613PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "4442d4594a00d286809541da3c30f18ebf5556f71a08ad8a1e3a23f187d28cf1",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2024-010613ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2024-010613PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202412126739"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2024-010613PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2024-010613PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "4442d4594a00d286809541da3c30f18ebf5556f71a08ad8a1e3a23f187d28cf1",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202412126739\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2025-000114PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2025-000114ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2025-000114PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-000114PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "7c622b9f4324b6f513f9d73d6e2b67d0bfa5186e04aa21a1d43defc02fb297aa",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2025-000114ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2025-000114PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202503263065"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2025-000114PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-000114PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "7c622b9f4324b6f513f9d73d6e2b67d0bfa5186e04aa21a1d43defc02fb297aa",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202503263065\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2025-001842PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2025-001842ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2025-001842PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-001842PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "617a7e72e2ca729558c6b189da740d12ce850fcdc60b9a86692060f58c5a9b96",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2025-001842ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2025-001842PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202610089220"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2025-001842PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-001842PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "617a7e72e2ca729558c6b189da740d12ce850fcdc60b9a86692060f58c5a9b96",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202610089220\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2025-002638PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2025-002638COA"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2025-002638PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-002638PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "5270ddb3dea73c66ef6c57d2744b125fc14b26f7b4dd48ba7046994014b8f1e0",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2025-002638COA, 2025-002638ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2025-002638PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2025-002638ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2025-002638PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-002638PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "5270ddb3dea73c66ef6c57d2744b125fc14b26f7b4dd48ba7046994014b8f1e0",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2025-002638COA, 2025-002638ENV\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201810223796"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-000462PRJ"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Planning Department Records - Projects: 2019-000462PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-000462PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "8f4edc6954ff3908e49b4b72cec4166b1c1d42abe74b3e218a8ff3b133e1fc86",
+        "text": null
+      },
+      "quote": "\"project_name\":\"REC & PARK: KEZAR PAVILION - 755 STANYAN ST\",\"description\":\"The proposed project is targeted at renovating Kezar Pavilion in Golden Gate Park."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2025-002638PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202504295448"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Planning Department Records - Projects: 2025-002638PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-002638PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "5270ddb3dea73c66ef6c57d2744b125fc14b26f7b4dd48ba7046994014b8f1e0",
+        "text": null
+      },
+      "quote": "The project would include three related components: 1. Install approximately 20-40 multi-space paystations throughout the Park; 2. Install signage; and 3. Install Americans with Disabilities Act (ADA) accessible infrastructure."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2025-000114PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202504295448"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2025-000114PRJ (1101 09TH AVE 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-000114PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "7c622b9f4324b6f513f9d73d6e2b67d0bfa5186e04aa21a1d43defc02fb297aa",
+        "text": null
+      },
+      "quote": "SF Botanical Garden pathway ADA improvements include demolishing, regrading and repaving identified wooden and asphalt pedestrian pathways that are considered non-ADA compliant, adding ramps and handrails along identified pathways"
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "9921275"
+      },
+      "b": {
+        "type": "case",
+        "id": "2002.0600"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Planning Department Records - Projects: 2002.0600 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.0600",
+        "retrieved": "2026-12-13",
+        "sha256": "0feb2fe91c8c4bf3b6c52b731aac213e8b92e291d70f4a34a8405f5f67f37530",
+        "text": null
+      },
+      "quote": "\"description\":\"Request for Certificate of Appropriateness to construct two kiosks at the Conservatory of FLowers\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1999.692"
+      },
+      "b": {
+        "type": "case",
+        "id": "2001.0011"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 1999.692 (1750 OAK ST, SAN FRANCISCO, CA 94122)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1999.692",
+        "retrieved": "2026-12-13",
+        "sha256": "9c49b74da2dd35c08fd3a3d8637cc015bdf1e1659593589c3d55309e346234df",
+        "text": null
+      },
+      "quote": "\"project_name\":\"West End Pavilion-Golden Gate Park\",\"description\":\"Construction of 1970 sq. ft. pavilion\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2004.1094"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0500"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Case No. 2004.1094E - Golden Gate Park Equestrian Center (SCH 2006122033)",
+        "publisher": "California Governor's Office of Land Use and Climate Innovation (CEQAnet)",
+        "url": "https://ceqanet.lci.ca.gov/2006122033",
+        "retrieved": "2026-12-13",
+        "sha256": "b9df97ba905f5be9b61132a6efc94246556f607c40720b5beffed66248f479ca",
+        "text": null
+      },
+      "quote": "The Golden Gate Park Equestrian Center project would involve the rehabilitation of the Golden Gate Park stables, demolition of the grandstand and ancillary structures, construction of three additional stables, and expansion of the existing arena."
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201302049382"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202102164716"
+      },
+      "relation": "resumed",
+      "document": {
+        "title": "State-of-the-Art Greenhouse Opening Soon in GG Park’s Botanical Garden",
+        "publisher": "Richmond Review/Sunset Beacon",
+        "url": "https://richmondsunsetnews.com/2023/03/04/state-of-the-art-greenhouse-opening-soon-in-gg-parks-botanical-garden/",
+        "retrieved": "2026-12-13",
+        "sha256": "f87ec85113f1e8fbd33304dcb2158f3af2276e3ecfd7008af2cdd47a545c7230",
+        "text": null
+      },
+      "quote": "In 2021, however, the San Francisco Recreation and Park Department approved a simpler redesign submitted by SFBGS which eliminated the planned learning center due to cost considerations."
+    }
+  ],
+  "status": "open",
+  "note": "Two groupings are made without a document: the Music Concourse garage permit 200301165326 (2 stories of underground parking, 2003) sits with 2001.0911 (the Proposition J underground parking facility of 800 to 1,000 spaces, CEQAnet SCH 2002052088, https://ceqanet.lci.ca.gov/2002052088/2, sha256 b81f2709ae97d0244947e8a17a878cc115a250d08d6a3e9d2f3d13daa6444ef9), but no document names the permit; and the nursery's headhouse 202102164716 and greenhouse 202102164730, filed the same day at 1199 9th Avenue, sit together as the one nursery complex the 2023 news report describes, but the Arts Commission documents that list both buildings returned HTTP 504. Missing documents, so these stand as separate projects: 1999.601 (the 2000 Academy of Sciences bond, a renovation and 12% expansion within the footprint) against 2002.0782 (the demolition and rebuild the bond paid for; the Board's 2005 bond-sale resolution r0358-05 names only Proposition B); 1998.065 (the failed 1998 de Young bond) against 1999.455; 2007.0254 (a 2007 tennis courts and clubhouse reconfiguration) against 2015-005479PRJ (the tennis center built 2019-2021; the Rec and Park staff report gives no history); 1993.547 (eight stable structures replaced, 1993) against 2004.1094; the Beach Chalet deck cases 1998.671 (cancelled), 2000.659 and the 2002.0945 rear addition, which may be one undertaking resumed, against each other; 1999.591 (testing construction methods for the Conservatory restoration) against prototype permit 9913148S; and 2001.0732 (Murphy Windmill restoration) against 2004.0825 (its landscaping). Planning's permit lists were used as stated except where they name a permit for other work: Kezar Pavilion (2019-000462PRJ) lists the EV charger permit 201810223796, which 2019-001749PRJ describes word for word; the parking paystations (2025-002638PRJ) list 202504295448, the Botanical Garden pathway permit that 2025-000114PRJ describes; and 2002.0600 (Conservatory kiosks) lists the 1999 greenhouse permit 9921275, which 1997.406 also lists. 2002.0600's other two permits (9913148S, prototype and testing; 9916717, a retaining wall) are kept with it as parts only on its list's word. 2021-003597PRJ (withdrawn; AT&T sectors on an existing rooftop site) is joined to the Kezar Stadium antenna permit 201907166011 only by its permit list; its equipment differs from 2019-019985PRJ's. Permit 8514023 has no record beyond 1994.419's list. Records only on lot 1700001; 2019-022126COA and COA-03 also name lot 1651072. Child records not in the evidence (the R, L, F and K children and 1999.455E_2, 2001.0911E_3) were left out. Permit 8514023 was weighed by the reader, related as same to case 1994.419 on that case's permit list, and is left out because the evidence holds no claim about it."
+}

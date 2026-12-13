@@ -1,0 +1,66 @@
+{
+  "id": "edinburgh-547",
+  "title": "547 Edinburgh Street: one ground-floor unit legalized twice",
+  "why": "One small undertaking (legalizing an unauthorized ground-floor unit in a one-unit house, 1 to 2 homes) filed twice, seven years apart, under two Planning records and two permits that share no number. The 2018 case was approved and closed in 2019, but its permit sat in plan review and was withdrawn in 2026; the 2025 case and permit carry the same work. A grouping by Planning record alone would count two projects and two net homes where there is one.",
+  "written": "2026-12-13",
+  "records": [
+    { "type": "case", "id": "2018-016508PRJ" },
+    { "type": "permit", "id": "201812077751" },
+    { "type": "case", "id": "2025-006514PRJ" },
+    { "type": "permit", "id": "202510107242" }
+  ],
+  "projects": [
+    [
+      { "type": "case", "id": "2018-016508PRJ" },
+      { "type": "permit", "id": "201812077751" },
+      { "type": "case", "id": "2025-006514PRJ" },
+      { "type": "permit", "id": "202510107242" }
+    ]
+  ],
+  "relations": [
+    {
+      "a": { "type": "case", "id": "2018-016508PRJ" },
+      "b": { "type": "permit", "id": "201812077751" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2018-016508PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-016508PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "dd85008635a8ea4c03951aba32439bd57aac3fbd1173065f8206614e0302b46f",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201812077751\""
+    },
+    {
+      "a": { "type": "permit", "id": "201812077751" },
+      "b": { "type": "permit", "id": "202510107242" },
+      "relation": "resumed",
+      "document": {
+        "title": "Building Permit Addenda with Routing, permit 202510107242 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/87xy-gk8d.json?application_number=202510107242",
+        "retrieved": "2026-12-13",
+        "sha256": "264c2c2f854daff3fad0608605024b4f07e0051f1a6d72c0df362b2256a9e582",
+        "text": null
+      },
+      "quote": "10/10/2025: pending completeness check. require to withdrawal of pa# 201812077751."
+    },
+    {
+      "a": { "type": "case", "id": "2025-006514PRJ" },
+      "b": { "type": "permit", "id": "202510107242" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2025-006514PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-006514PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "8ac6e510948d81a455d2a528b6af344e42f8b57e43b565ec1b568b1b18d9144c",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202510107242\""
+    }
+  ],
+  "status": "holds",
+  "note": "Lot 6089025 holds only these four records in the evidence. The resumed relation rests on the permit desk requiring the 2018 permit's withdrawal before the 2025 permit could be filed, read with both records' scopes: 2018 'legalize ground flr rear studio unit per ord# 43-14' (Planning approved it 8/26/19 as 'legalization on ground floor studio at existing single family home (pc sec 207.3)', addenda for 201812077751, https://data.sfgov.org/resource/87xy-gk8d.json?application_number=201812077751, sha256 5bb031edd9683e47bd2d2445a036f04849173ca578ed604450ec8ba59a1cdf80) and 2025 'legalize ground floor 2nd unit (ord.43-14)', 'to comply with n.o.v. #201406261'. The 2018 permit stalled in building review (DBI comments of 10/3/2019 still unanswered in 2024, 'update scope to show all nov's') and was withdrawn on 7/28/2026; no document says in words 'the same unit', so the tie is the withdrawal requirement plus the matching scope. The 2025 case's child is enforcement case 2016-014493ENF (illegal units, 'On Hold'). Weighed and left out because the evidence holds no claim for them: older permits on the lot, 8507145 (1985, painting), 200501102900 (2005, foundation), 200503228069 (2005, front and rear additions), 200611066976 (2006, renewal of 200501102900) and 201008239309 (2010, legalize a bedroom and baths at the ground floor, which the 2018 case calls already permitted), all different, earlier work with no new homes."
+}

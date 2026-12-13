@@ -1,0 +1,70 @@
+{
+  "id": "powell-1324",
+  "title": "1324-1326 Powell Street: a six-story building filed three times",
+  "why": "One Chinatown lot (0160/014A) where the same owner's six-story mixed-use building came to Planning three times: a 2017 case with two 2016 permits (14 homes, withdrawn 2018), a 2019 case (19 homes, revised in 2023 to 26, approved by the Commission then withdrawn in 2024) and a 2024 case filed again under SB 35 with the 2023 design unchanged (26 SRO homes, approved 2025). The 2019 and 2024 cases share no number but are one project by Planning's own words, so a grouping by Planning record counts 26 net homes twice; whether the 2017 filing is the same undertaking is not said by any document found.",
+  "written": "2026-12-13",
+  "records": [
+    { "type": "permit", "id": "201612215597" },
+    { "type": "permit", "id": "201612215601" },
+    { "type": "case", "id": "2017-000104PRJ" },
+    { "type": "case", "id": "2019-014461PRJ" },
+    { "type": "case", "id": "2024-006735PRJ" }
+  ],
+  "projects": [
+    [
+      { "type": "permit", "id": "201612215597" },
+      { "type": "permit", "id": "201612215601" },
+      { "type": "case", "id": "2017-000104PRJ" }
+    ],
+    [
+      { "type": "case", "id": "2019-014461PRJ" },
+      { "type": "case", "id": "2024-006735PRJ" }
+    ]
+  ],
+  "relations": [
+    {
+      "a": { "type": "permit", "id": "201612215597" },
+      "b": { "type": "case", "id": "2017-000104PRJ" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2017-000104PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2017-000104PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "f7f1b72bd4a7b0edb091799a8b8728de82c67345626f4a8dff51e88f85f08f42",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201612215597, 201612215601\""
+    },
+    {
+      "a": { "type": "permit", "id": "201612215601" },
+      "b": { "type": "case", "id": "2017-000104PRJ" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2017-000104PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2017-000104PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "f7f1b72bd4a7b0edb091799a8b8728de82c67345626f4a8dff51e88f85f08f42",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201612215597, 201612215601\""
+    },
+    {
+      "a": { "type": "case", "id": "2019-014461PRJ" },
+      "b": { "type": "case", "id": "2024-006735PRJ" },
+      "relation": "resumed",
+      "document": {
+        "title": "Planning Department Projects, record 2024-006735PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2024-006735PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "5d8e12b8fd2738362debdede2193b6e017e388487e8a805b2938a1163ce294e6",
+        "text": null
+      },
+      "quote": "Originally proposed in 2019, the project's case number was 2019-014461PRJ (withdrawn). The project itself remains unchanged since it was schematically revised in 2023."
+    }
+  ],
+  "status": "open",
+  "note": "Open on one tie: 2017-000104PRJ (14 homes, applicant Brandon Tan, withdrawn 8/13/2018; its permits 201612215597 new building and 201612215601 demolition both disapproved 11/9/2018) against 2019-014461PRJ (applicant Cory Creath of AXIS/GFA for owner Mahmoud Larizadeh Living Trust). No document found says whether the 2019 building is the 2017 one filed again (resumed) or a new design where it stalled (replaced), so the relation is left out and the two are kept apart. What points toward resumed: Planning lists the 2017 preliminary assessment 2017-000104PPA among the 2019 project's children ('child_id':'2017-000104PPA, 2019-014461CUA, ...', https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-014461PRJ, sha256 ae7699d601f907fafe649c61eefd552f31ef4d4b54387815af4d65750d579c3d), while the PPA's own row names 2017-000104PRJ as parent (https://data.sfgov.org/resource/y673-d69b.json?record_id=2017-000104PPA, sha256 4e267cf0024ef9187db6f5cff4d1fefe08eea9f8ed3944f080df213b97df347e); both are six stories on the same lot, and SF YIMBY (2 March 2025, sha256 5b94529980b842b010feb022717501c9f4a437a6fa2b989bf0fbb1bfab09d8ea) says Larizadeh bought the lot in November 2015, before the 2016 permits. What points toward replaced: different applicant and design (2017: 14 apartments, restaurant, garage; 2019: 17 then 19 homes over an Institutional Community Use, later 26). The Commission packets for 2019-014461CUA (January 7, 2021, text 6d2fc7ae...; September 30, 2021, text c0170965...) and SocketSite (5 January 2017, sha256 8ecb29fd..., the 14-apartment design and its filed permits) do not mention the other filing. A Planning document naming the 2017 case in the 2019 record (the CEQA exemption of 9/13/2021 or a case report history) would settle it. Children weighed and folded into their PRJ: 2017-000104ENV/PPA; 2019-014461CUA/ENV/VAR/TDM; 2024-006735PPS/TDM. No building permit is yet filed for the 2019/2024 project. Other permits on the lot in DataSF (1985-2013: windows, signs, fire suppression, reroofing, restaurant repairs, M22464 street space) are absent from the evidence and are minor work with no homes."
+}

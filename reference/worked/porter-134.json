@@ -1,0 +1,214 @@
+{
+  "id": "porter-134",
+  "title": "134-150 Porter and 113-115 Roscoe Street: a seven-lot hillside plan withdrawn and filed again as two applications",
+  "why": "Seven vacant RH-2 lots on Bernal Heights' south slope (block 5827, lots 007-011, 016, 017), one owner and one architect throughout. The 2020 plan (2020-006283PRJ, seven 3-story buildings, 20 homes) was withdrawn in November 2024 after a new plan was filed under the State density bonus and SB 423: one seven-story, 20-home building on the five Porter lots (2024-010667PRJ) and two 3-story buildings, 6 homes, on the two Roscoe lots (2024-010666PRJ), filed a week apart and approved a day apart in October 2026. The records share no number and the Roscoe case sits on other lots, so a grouping by record or by lot errs both ways: the 2020 case is a separate, replaced project, while the two 2024 cases are parts of one plan.",
+  "written": "2026-12-13",
+  "records": [
+    {
+      "type": "case",
+      "id": "2019-004344PPA"
+    },
+    {
+      "type": "case",
+      "id": "2020-006283PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2020-006283CUA"
+    },
+    {
+      "type": "case",
+      "id": "2020-006283VAR"
+    },
+    {
+      "type": "case",
+      "id": "2020-006283ENV"
+    },
+    {
+      "type": "case",
+      "id": "2024-010667PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2024-010666PRJ"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "case",
+        "id": "2019-004344PPA"
+      },
+      {
+        "type": "case",
+        "id": "2020-006283PRJ"
+      },
+      {
+        "type": "case",
+        "id": "2020-006283CUA"
+      },
+      {
+        "type": "case",
+        "id": "2020-006283VAR"
+      },
+      {
+        "type": "case",
+        "id": "2020-006283ENV"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2024-010667PRJ"
+      },
+      {
+        "type": "case",
+        "id": "2024-010666PRJ"
+      }
+    ]
+  ],
+  "relations": [
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-004344PPA"
+      },
+      "b": {
+        "type": "case",
+        "id": "2020-006283PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2020-006283PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2020-006283PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "665806b259581eab5c4c3d147ab22157ea66ba710fafd162bb40da199a30bea4",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-004344PPA, 2020-006283CUA, 2020-006283ENV, 2020-006283TDM, 2020-006283VAR\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2020-006283PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2020-006283CUA"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2020-006283PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2020-006283PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "665806b259581eab5c4c3d147ab22157ea66ba710fafd162bb40da199a30bea4",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-004344PPA, 2020-006283CUA, 2020-006283ENV, 2020-006283TDM, 2020-006283VAR\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2020-006283PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2020-006283VAR"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2020-006283PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2020-006283PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "665806b259581eab5c4c3d147ab22157ea66ba710fafd162bb40da199a30bea4",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-004344PPA, 2020-006283CUA, 2020-006283ENV, 2020-006283TDM, 2020-006283VAR\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2020-006283PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2020-006283ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2020-006283PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2020-006283PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "665806b259581eab5c4c3d147ab22157ea66ba710fafd162bb40da199a30bea4",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-004344PPA, 2020-006283CUA, 2020-006283ENV, 2020-006283TDM, 2020-006283VAR\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2020-006283PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2024-010667PRJ"
+      },
+      "relation": "replaced",
+      "document": {
+        "title": "Increased Plans for Bernal Heights South Slope Apartments, San Francisco",
+        "publisher": "San Francisco YIMBY",
+        "url": "https://sfyimby.com/2024/06/increased-plans-for-bernal-heights-south-slope-apartments-san-francisco.html",
+        "retrieved": "2026-12-13",
+        "sha256": "1a08e1eac3ebe904f7b6e550f7c966f725be2f8d13f668e13f3cdb030636d3af",
+        "text": null
+      },
+      "quote": "The project will bring over two dozen rental apartments to the site between three structures, significantly more than initial plans for just seven homes."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2020-006283PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2024-010666PRJ"
+      },
+      "relation": "replaced",
+      "document": {
+        "title": "Increased Plans for Bernal Heights South Slope Apartments, San Francisco",
+        "publisher": "San Francisco YIMBY",
+        "url": "https://sfyimby.com/2024/06/increased-plans-for-bernal-heights-south-slope-apartments-san-francisco.html",
+        "retrieved": "2026-12-13",
+        "sha256": "1a08e1eac3ebe904f7b6e550f7c966f725be2f8d13f668e13f3cdb030636d3af",
+        "text": null
+      },
+      "quote": "The project will bring over two dozen rental apartments to the site between three structures, significantly more than initial plans for just seven homes."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2024-010667PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2024-010666PRJ"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Increased Plans for Bernal Heights South Slope Apartments, San Francisco",
+        "publisher": "San Francisco YIMBY",
+        "url": "https://sfyimby.com/2024/06/increased-plans-for-bernal-heights-south-slope-apartments-san-francisco.html",
+        "retrieved": "2026-12-13",
+        "sha256": "1a08e1eac3ebe904f7b6e550f7c966f725be2f8d13f668e13f3cdb030636d3af",
+        "text": null
+      },
+      "quote": "The largest project component of the Bernal Heights South Slope development is the seven-story apartment complex at 134-150 Porter Street."
+    }
+  ],
+  "status": "holds",
+  "note": "The replaced and part relations rest on news reports (SF YIMBY), not a Planning document: no approval letter, PPS letter or plan set for 2024-010667PRJ or 2024-010666PRJ was found, and the reports name addresses, not record numbers (the June 2024 preliminary filing is the PPS children of the two PRJs). The 2024 report's 'initial plans for just seven homes' is wrong on the count (the 2020 plan was seven buildings, 20 homes) but links the 2020 plan as the one superseded. Against 'part': SF YIMBY in June 2025 says the Porter building is 'next to two duplexes to be developed by the same team in a separate application'; separate applications by one team for one hillside plan, filed together as one preliminary, are read here as parts. The 2024 Roscoe buildings (two 3-story, 2 homes + ADU each) closely match the 2020 plan's Roscoe buildings, so 'resumed' for the Roscoe half is arguable; it is kept with the 2024 plan because the report presents the 2024 filing as one new plan. No DBI permits exist on the seven lots. Child records 2020-006283TDM, 2024-010667PPS, 2024-010667TDM and 2024-010666PPS appear only in Planning's child lists, not in the claims, and are not listed."
+}

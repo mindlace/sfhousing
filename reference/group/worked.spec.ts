@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { CannotRun } from '../lib/cannot-run';
 import type { Subject } from '../lib/claim';
+import { repoRoot } from '../test/fixture';
+import { thingKey } from './things';
 import { readWorked, workedPairs, workedSchema, type Doc, type WorkedCase } from './worked';
 
 const dirs: string[] = [];
@@ -126,5 +128,66 @@ describe('readWorked and workedPairs', () => {
     } catch (e) {
       expect((e as Error).message).toContain('reference/worked/c.json');
     }
+  });
+});
+
+/** What is wrong with a set of worked cases in its form, one line per fault; none when it holds. */
+function formFaults(cases: WorkedCase[]): string[] {
+  const faults: string[] = [];
+  const ids = new Set<string>();
+  for (const c of cases) {
+    if (ids.has(c.id)) faults.push(`${c.id}: id used twice`);
+    ids.add(c.id);
+    const held = new Set(c.records.map(thingKey));
+    if (held.size !== c.records.length) faults.push(`${c.id}: a record is listed twice`);
+    const placed = new Map<string, number>();
+    for (const s of c.projects.flat()) placed.set(thingKey(s), (placed.get(thingKey(s)) ?? 0) + 1);
+    for (const k of held)
+      if (placed.get(k) !== 1) faults.push(`${c.id}: ${k} is in ${placed.get(k) ?? 0} projects`);
+    for (const k of placed.keys())
+      if (!held.has(k)) faults.push(`${c.id}: ${k} is in a project but not in records`);
+    c.relations.forEach((r, i) => {
+      for (const s of [r.a, r.b])
+        if (!held.has(thingKey(s))) faults.push(`${c.id}: relation ${i} names ${thingKey(s)}`);
+      if (!r.document?.url) faults.push(`${c.id}: relation ${i} has no document address`);
+      if (r.quote.length < 1 || r.quote.length > 300)
+        faults.push(`${c.id}: relation ${i} quotes ${r.quote.length} characters`);
+    });
+    if (c.status === 'holds' && c.relations.length === 0)
+      faults.push(`${c.id}: holds with no relation`);
+  }
+  return faults;
+}
+
+describe('the committed worked cases', () => {
+  it('reads every committed worked case in the form, each record in one project', () => {
+    const cases = readWorked(repoRoot);
+    expect(cases.length).toBeGreaterThanOrEqual(12);
+    expect(formFaults(cases)).toEqual([]);
+  });
+
+  it('names each fault of form a broken case has', () => {
+    const c = holds();
+    const broken: WorkedCase = {
+      ...c,
+      records: [...c.records, C1],
+      projects: [
+        [C1, P1],
+        [C2, P1]
+      ],
+      relations: [
+        { ...c.relations[0], b: { type: 'permit', id: '1' }, quote: 'x'.repeat(301) },
+        { ...c.relations[1], quote: '' }
+      ]
+    };
+    expect(formFaults([holds(), holds()])).toEqual(['w-0001: id used twice']);
+    expect(formFaults([broken])).toEqual([
+      'w-0001: a record is listed twice',
+      'w-0001: permit:201505206759 is in 2 projects',
+      'w-0001: relation 0 names permit:1',
+      'w-0001: relation 0 quotes 301 characters',
+      'w-0001: relation 1 quotes 0 characters'
+    ]);
+    expect(formFaults([{ ...c, relations: [] }])).toEqual(['w-0001: holds with no relation']);
   });
 });

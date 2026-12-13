@@ -1,0 +1,102 @@
+{
+  "id": "mission-3595",
+  "title": "3595 Mission Street: a front building and a rear renovation, filed twice",
+  "why": "One lot (block 5712 lot 023) with a small two-building plan: renovate the rear single-family house and build a four-story front building with an ADU. It was put forward in 2021-2022 (two permits that share plans, one Planning case, withdrawn and cancelled for inactivity in 2024-2025) and again in November 2026 under a new case by a different architect, 3 then 4 homes. It tests that two permits for separate buildings under one case are one project, and whether a later case for much the same work on the same lot is the earlier one resumed or a replacement, a tie no document found yet settles.",
+  "written": "2026-12-13",
+  "records": [
+    { "type": "permit", "id": "202104269347" },
+    { "type": "permit", "id": "202104269353" },
+    { "type": "case", "id": "2022-001528PRJ" },
+    { "type": "case", "id": "2022-001528ENV" },
+    { "type": "case", "id": "2026-009778PRJ" },
+    { "type": "case", "id": "2026-009778ENV" },
+    { "type": "case", "id": "CU70.059" }
+  ],
+  "projects": [
+    [
+      { "type": "permit", "id": "202104269347" },
+      { "type": "permit", "id": "202104269353" },
+      { "type": "case", "id": "2022-001528PRJ" },
+      { "type": "case", "id": "2022-001528ENV" }
+    ],
+    [
+      { "type": "case", "id": "2026-009778PRJ" },
+      { "type": "case", "id": "2026-009778ENV" }
+    ],
+    [{ "type": "case", "id": "CU70.059" }]
+  ],
+  "relations": [
+    {
+      "a": { "type": "permit", "id": "202104269347" },
+      "b": { "type": "permit", "id": "202104269353" },
+      "relation": "part",
+      "document": {
+        "title": "Building Permit Addenda with Routing, permit 202104269347 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/87xy-gk8d.json?application_number=202104269347",
+        "retrieved": "2026-12-13",
+        "sha256": "3c957ce84d05fe15ef3029c6f3954904df987da7e88291e6257e0e6a4d0adbf7",
+        "text": null
+      },
+      "quote": "ml 5/5/21: to cp-zoc (planning) w/ 202104269353 s - shared plans"
+    },
+    {
+      "a": { "type": "permit", "id": "202104269347" },
+      "b": { "type": "case", "id": "2022-001528PRJ" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2022-001528PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2022-001528PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "377db05f3f820e99edba8b06f65fdb79dadf77e6e987c66af82c73c50ac18f3a",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202104269347, 202104269353\""
+    },
+    {
+      "a": { "type": "permit", "id": "202104269353" },
+      "b": { "type": "case", "id": "2022-001528PRJ" },
+      "relation": "same",
+      "document": {
+        "title": "Building Permit Addenda with Routing, permit 202104269353 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/87xy-gk8d.json?application_number=202104269353",
+        "retrieved": "2026-12-13",
+        "sha256": "5e559fcae7d5337bdfb5ae6e841318c12b61e4e2b0e2ae4d862127cac3c4857c",
+        "text": null
+      },
+      "quote": "plan check letter 1 sent. see 2022-001528prj"
+    },
+    {
+      "a": { "type": "case", "id": "2022-001528PRJ" },
+      "b": { "type": "case", "id": "2022-001528ENV" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2022-001528PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2022-001528PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "377db05f3f820e99edba8b06f65fdb79dadf77e6e987c66af82c73c50ac18f3a",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2022-001528ENV\""
+    },
+    {
+      "a": { "type": "case", "id": "2026-009778PRJ" },
+      "b": { "type": "case", "id": "2026-009778ENV" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2026-009778PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2026-009778PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "021d89fb5d29d01cea4b377c1024ad5435c19ef7a0ae344c490d9bc7259c8d06",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2026-009778ENV\""
+    }
+  ],
+  "status": "open",
+  "note": "Open on one tie: 2022-001528PRJ (applicant Michael Leavitt, Leavitt Architecture; rear house renovated, new two-unit front building with one ADU, 3 homes, three parking spaces; withdrawn 12/2/2024, its permits cancelled 2/11/2025 for no response to the July 2024 plan check letter) against 2026-009778PRJ (FRSJ Architecture, filed 11/6/2026; rear house renovated with dormers and a ground-level ADU, new four-story front building with one dwelling and one ADU, 4 homes, two parking spaces). Same lot, same two-building scheme and a four-story front building in both, but a different architect, a different home count and no document found that names the earlier case or permits in the later one, so neither resumed nor replaced is given and the two are kept apart. The Planning row for 2026-009778PRJ lists no building permits, and DBI's permit list for block 5712 lot 023 (https://data.sfgov.org/resource/i98e-djp9.json?block=5712&lot=023, sha256 48b9ea33b4e48c8dab0d80b9a6213a70455c899dd198faae231e4edccf121060) holds only the two 2021 permits. No Commission packet, PIM page, plan set or news report was found (a web search on the address found nothing but listing sites). The 2021 addenda note 'variance required' (4/11/22), but no variance record was found on the lot. CU70.059 (a conditional use approved 8/27/1970 at 3583 Mission St, description 'NCU', https://data.sfgov.org/resource/y673-d69b.json?record_id=CU70.059, sha256 e6e7532faa42b442179f77a2abfca4fe879245f43b4269ad74c4a1f140c7b6d2) is kept as its own project with no relation given, since no document compares it with the later work. What would settle the open tie: the 2026 project's application or plan set, a Planning notice naming the 2022 case, or the eventual 2026 building permits."
+}

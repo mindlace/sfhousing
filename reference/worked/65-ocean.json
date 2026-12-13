@@ -1,0 +1,618 @@
+{
+  "id": "65-ocean",
+  "title": "65 Ocean Avenue (later 99 Ocean Avenue): 193 homes under HOME-SF",
+  "why": "One HOME-SF project carried by a cancelled Conditional Use case and an approved HOME-SF authorization, four separate demolition permits for the school buildings, one new-building permit with deferred submittals and revisions, and an address change from 65 to 99 Ocean Avenue midway; beside them on the same lot a 1970 variance, a 1985 school building and a 2021 lot merger filed by the building's owner during construction.",
+  "written": "2026-12-12",
+  "records": [
+    {
+      "type": "case",
+      "id": "2016-006860PPA"
+    },
+    {
+      "type": "case",
+      "id": "2016-006860PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2016-006860ENV"
+    },
+    {
+      "type": "case",
+      "id": "2016-006860CUA"
+    },
+    {
+      "type": "case",
+      "id": "2016-006860AHB"
+    },
+    {
+      "type": "permit",
+      "id": "201912038490"
+    },
+    {
+      "type": "permit",
+      "id": "202001162083"
+    },
+    {
+      "type": "permit",
+      "id": "202001162085"
+    },
+    {
+      "type": "permit",
+      "id": "202001162086"
+    },
+    {
+      "type": "permit",
+      "id": "202001162087"
+    },
+    {
+      "type": "permit",
+      "id": "202009144142"
+    },
+    {
+      "type": "permit",
+      "id": "202009265065"
+    },
+    {
+      "type": "permit",
+      "id": "202102245286"
+    },
+    {
+      "type": "permit",
+      "id": "202103015555"
+    },
+    {
+      "type": "permit",
+      "id": "202106162592"
+    },
+    {
+      "type": "permit",
+      "id": "202109178686"
+    },
+    {
+      "type": "permit",
+      "id": "202111162473"
+    },
+    {
+      "type": "permit",
+      "id": "202304216269"
+    },
+    {
+      "type": "case",
+      "id": "2021-010303PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2021-010303ENV"
+    },
+    {
+      "type": "case",
+      "id": "VZ70.043"
+    },
+    {
+      "type": "permit",
+      "id": "8510703"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "case",
+        "id": "2016-006860PPA"
+      },
+      {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      {
+        "type": "case",
+        "id": "2016-006860ENV"
+      },
+      {
+        "type": "case",
+        "id": "2016-006860CUA"
+      },
+      {
+        "type": "case",
+        "id": "2016-006860AHB"
+      },
+      {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      {
+        "type": "permit",
+        "id": "202001162083"
+      },
+      {
+        "type": "permit",
+        "id": "202001162085"
+      },
+      {
+        "type": "permit",
+        "id": "202001162086"
+      },
+      {
+        "type": "permit",
+        "id": "202001162087"
+      },
+      {
+        "type": "permit",
+        "id": "202009144142"
+      },
+      {
+        "type": "permit",
+        "id": "202009265065"
+      },
+      {
+        "type": "permit",
+        "id": "202102245286"
+      },
+      {
+        "type": "permit",
+        "id": "202103015555"
+      },
+      {
+        "type": "permit",
+        "id": "202106162592"
+      },
+      {
+        "type": "permit",
+        "id": "202109178686"
+      },
+      {
+        "type": "permit",
+        "id": "202111162473"
+      },
+      {
+        "type": "permit",
+        "id": "202304216269"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2021-010303PRJ"
+      },
+      {
+        "type": "case",
+        "id": "2021-010303ENV"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "VZ70.043"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "8510703"
+      }
+    ]
+  ],
+  "relations": [
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PPA"
+      },
+      "b": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2016-006860AHB, 2016-006860CUA, 2016-006860ENV, 2016-006860IKA, 2016-006860MCM, 2016-006860PPA, 2016-006860TDM\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2016-006860ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2016-006860AHB, 2016-006860CUA, 2016-006860ENV, 2016-006860IKA, 2016-006860MCM, 2016-006860PPA, 2016-006860TDM\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2016-006860CUA"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2016-006860AHB, 2016-006860CUA, 2016-006860ENV, 2016-006860IKA, 2016-006860MCM, 2016-006860PPA, 2016-006860TDM\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2016-006860AHB"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2016-006860AHB, 2016-006860CUA, 2016-006860ENV, 2016-006860IKA, 2016-006860MCM, 2016-006860PPA, 2016-006860TDM\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860ENV"
+      },
+      "b": {
+        "type": "case",
+        "id": "2016-006860AHB"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Appeal of Preliminary Mitigated Negative Declaration, 65 Ocean Avenue, Case No. 2016-006860ENV (Planning Commission packet, October 24, 2019)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2016-006860APL%20-%2065%20Ocean%20Avenue%20%28ID%201139077%29.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "38148b8fd83ec458695bab2437976489b0a1d4d8e5951d863e78ea4c0a472289",
+        "text": "64bdfebd03e65f639c486d62c00c36b69ce9dcfe9efadcd040d18ddb2fd13fe7"
+      },
+      "quote": "Approval of HOME‐SF Project Authorization and approval of modifications to the"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201912038490, 202001162083, 202001162085, 202001162086, 202001162087, 202009144142, 202009265065, 202102245286, 202103015555, 202106162592, 202109178686, 202111162473\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202001162083"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201912038490, 202001162083, 202001162085, 202001162086, 202001162087, 202009144142, 202009265065, 202102245286, 202103015555, 202106162592, 202109178686, 202111162473\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202001162085"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201912038490, 202001162083, 202001162085, 202001162086, 202001162087, 202009144142, 202009265065, 202102245286, 202103015555, 202106162592, 202109178686, 202111162473\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202001162086"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201912038490, 202001162083, 202001162085, 202001162086, 202001162087, 202009144142, 202009265065, 202102245286, 202103015555, 202106162592, 202109178686, 202111162473\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202001162087"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201912038490, 202001162083, 202001162085, 202001162086, 202001162087, 202009144142, 202009265065, 202102245286, 202103015555, 202106162592, 202109178686, 202111162473\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202009144142"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201912038490, 202001162083, 202001162085, 202001162086, 202001162087, 202009144142, 202009265065, 202102245286, 202103015555, 202106162592, 202109178686, 202111162473\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202009265065"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201912038490, 202001162083, 202001162085, 202001162086, 202001162087, 202009144142, 202009265065, 202102245286, 202103015555, 202106162592, 202109178686, 202111162473\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202102245286"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201912038490, 202001162083, 202001162085, 202001162086, 202001162087, 202009144142, 202009265065, 202102245286, 202103015555, 202106162592, 202109178686, 202111162473\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202103015555"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201912038490, 202001162083, 202001162085, 202001162086, 202001162087, 202009144142, 202009265065, 202102245286, 202103015555, 202106162592, 202109178686, 202111162473\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202106162592"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201912038490, 202001162083, 202001162085, 202001162086, 202001162087, 202009144142, 202009265065, 202102245286, 202103015555, 202106162592, 202109178686, 202111162473\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202109178686"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201912038490, 202001162083, 202001162085, 202001162086, 202001162087, 202009144142, 202009265065, 202102245286, 202103015555, 202106162592, 202109178686, 202111162473\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202111162473"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201912038490, 202001162083, 202001162085, 202001162086, 202001162087, 202009144142, 202009265065, 202102245286, 202103015555, 202106162592, 202109178686, 202111162473\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202304216269"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-12",
+        "sha256": "76b6fe8c4ab5454dffd72fb87221784cd387ab53d69da508183fcf9c2180ef32",
+        "text": null
+      },
+      "quote": "\"description\":\"rev pa# 201912038490, to document changes to hvac system.\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2021-010303PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2021-010303ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Non-Projects: 2021-010303ENV (1810-1820 Alemany Blvd)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2021-010303ENV",
+        "retrieved": "2026-12-12",
+        "sha256": "872d705c1e21716f5251bf8e99aed8bf3bf58924cd83f05d69f4abdf80b31c13",
+        "text": null
+      },
+      "quote": "\"parent_id\":\"2021-010303PRJ\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "VZ70.043"
+      },
+      "b": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Planning Department Records - Non-Projects: VZ70.043 (65 Ocean Ave)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=VZ70.043",
+        "retrieved": "2026-12-12",
+        "sha256": "a9aeaf88f7bce126a6d8c2a8bfe4065a61e9866062a0fffd56b31a4e448512f2",
+        "text": null
+      },
+      "quote": "\"description\":\"Variance - Open Space\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "8510703"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-12",
+        "sha256": "76b6fe8c4ab5454dffd72fb87221784cd387ab53d69da508183fcf9c2180ef32",
+        "text": null
+      },
+      "quote": "\"permit_number\":\"8510703\",\"permit_type\":\"2\",\"permit_type_definition\":\"new construction wood frame\",\"permit_creation_date\":\"1985-09-25T00:00:00.000\""
+    }
+  ],
+  "status": "open",
+  "note": "No document found that says whether the 2021 lot merger (2021-010303PRJ, 'merger of Parcels 1, 2, 3 of Block 6954 and Lot 018 into one parcel', applicant 99 Ocean Ave LLC, filed during construction) is part of the 193-home project or separate work; it is kept as its own project and no relation to 2016-006860PRJ is given. The CUA (2016-006860CUA) is tied to the project only by Planning's child list; no document found says why it was cancelled the day the HOME-SF application was filed. The unrelated relations for VZ70.043 (1970 open-space variance) and 8510703 (1985 one-story school, new construction) rest on each record's own description, not on a document comparing them with the 2016 project. The adopted motion M-20551 was not fetched; the HOME-SF packet (2016-006860AHBIKA.pdf, sha256 cc737c15..., text 810d51a1...) was read but not quoted."
+}

@@ -1,0 +1,238 @@
+{
+  "id": "candlestick-shipyard",
+  "title": "Candlestick Point / Hunters Point Shipyard Phase 2, Planning case 2007.0946",
+  "why": "One master plan (Planning case 2007.0946, the 2010 Candlestick Point and Hunters Point Shipyard Phase 2 DDA) whose buildings are filed years apart by different developers on lots the plan's case does not name: Alice Griffith's buildings, finished 2017 and 2019, on the plan case's own lot 4884025, and Candlestick Point's 2017-18 Harney Way and Gilman blocks, each on its own new lot, never issued. Planning's record for 2007.0946 also lists three 2019 Shipyard permits (52 Kirkwood, 151 and 351 Friedell) that belong to Hunters Point Shipyard Phase 1, a different plan under the 2003 Phase 1 DDA. Joining by the case's permit list puts Phase 1 into Phase 2; joining by lot misses almost all of Phase 2.",
+  "written": "2026-12-13",
+  "records": [
+    { "type": "case", "id": "2007.0946" },
+    { "type": "case", "id": "2007.0946PRX" },
+    { "type": "case", "id": "2007.0946E" },
+    { "type": "case", "id": "2014-000406PRJ" },
+    { "type": "case", "id": "2014.0391" },
+    { "type": "permit", "id": "201401166470" },
+    { "type": "permit", "id": "201503171075" },
+    { "type": "permit", "id": "201501236565" },
+    { "type": "permit", "id": "201604285928" },
+    { "type": "permit", "id": "201712277403" },
+    { "type": "permit", "id": "201712277404" },
+    { "type": "permit", "id": "201712297625" },
+    { "type": "permit", "id": "201804136325" },
+    { "type": "permit", "id": "201804257356" },
+    { "type": "permit", "id": "201910033486" },
+    { "type": "permit", "id": "202002134438" },
+    { "type": "permit", "id": "202007300924" },
+    { "type": "permit", "id": "201910083908" },
+    { "type": "permit", "id": "201910083919" }
+  ],
+  "projects": [
+    [
+      { "type": "case", "id": "2007.0946" },
+      { "type": "case", "id": "2007.0946PRX" },
+      { "type": "case", "id": "2007.0946E" },
+      { "type": "case", "id": "2014-000406PRJ" },
+      { "type": "permit", "id": "201401166470" },
+      { "type": "permit", "id": "201503171075" },
+      { "type": "permit", "id": "201501236565" },
+      { "type": "permit", "id": "201604285928" },
+      { "type": "permit", "id": "201712277403" },
+      { "type": "permit", "id": "201712277404" },
+      { "type": "permit", "id": "201712297625" },
+      { "type": "permit", "id": "201804136325" },
+      { "type": "permit", "id": "201804257356" }
+    ],
+    [
+      { "type": "permit", "id": "201910033486" },
+      { "type": "permit", "id": "202002134438" },
+      { "type": "permit", "id": "202007300924" },
+      { "type": "permit", "id": "201910083908" },
+      { "type": "permit", "id": "201910083919" }
+    ],
+    [{ "type": "case", "id": "2014.0391" }]
+  ],
+  "relations": [
+    {
+      "a": { "type": "case", "id": "2007.0946" },
+      "b": { "type": "case", "id": "2007.0946E" },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary, Amendments to Design-for-Development, Candlestick Point (case 2015-013111CWP), with Addendum 4 to the EIR",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2015-013111CWP.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "05ac82740a890a231cc4ad40c3e8b5f1fcb2698fbbdca58581cb87dcc0ae86dc",
+        "text": "58b46f95c9165009cf21a828c188c9598d7df795b91d4e52b0ea8fd72eeb83f5"
+      },
+      "quote": "certified the Final Environmental Impact Report (FEIR) for the Candlestick Point – Hunters Point Shipyard Phase II Project (Project), San Francisco Planning Department File Number 2007.0946E"
+    },
+    {
+      "a": { "type": "case", "id": "2007.0946" },
+      "b": { "type": "permit", "id": "201401166470" },
+      "relation": "part",
+      "document": {
+        "title": "Executive Summary, Amendments to Design-for-Development, Candlestick Point (case 2015-013111CWP), with Addendum 4 to the EIR",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2015-013111CWP.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "05ac82740a890a231cc4ad40c3e8b5f1fcb2698fbbdca58581cb87dcc0ae86dc",
+        "text": "58b46f95c9165009cf21a828c188c9598d7df795b91d4e52b0ea8fd72eeb83f5"
+      },
+      "quote": "Major Phase 1 CP includes the entirety of the Alice Griffith replacement project and the Candlestick Point retail center destination featuring retail, housing and entertainment uses."
+    },
+    {
+      "a": { "type": "permit", "id": "201401166470" },
+      "b": { "type": "permit", "id": "201501236565" },
+      "relation": "part",
+      "document": {
+        "title": "New Gateway To Candlestick Point And Alice Griffith Neighborhood",
+        "publisher": "SocketSite",
+        "url": "https://socketsite.com/?p=36475",
+        "retrieved": "2026-12-12",
+        "sha256": "08fef184be1cbf4274094608f55790d1ee758ef0161f36115f92ac7d54a312ee",
+        "text": null
+      },
+      "quote": "the first phase of redevelopment for the Alice Griffith neighborhood is slated to commence next month, with the building of 184 units of housing on Block two (2) and four (4) along the eastern edge of the neighborhood."
+    },
+    {
+      "a": { "type": "permit", "id": "201401166470" },
+      "b": { "type": "permit", "id": "201503171075" },
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, permit 201503171075",
+        "publisher": "DataSF, Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201503171075",
+        "retrieved": "2026-12-13",
+        "sha256": "1d5e349bab90e60a2cc26f1aa1cf53f66fe40bc9564b2184efd07355dc6db505",
+        "text": null
+      },
+      "quote": "rev to pa# 2014 0116 6470 s1, include wood stairs."
+    },
+    {
+      "a": { "type": "permit", "id": "201501236565" },
+      "b": { "type": "permit", "id": "201604285928" },
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, permit 201604285928",
+        "publisher": "DataSF, Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201604285928",
+        "retrieved": "2026-12-13",
+        "sha256": "1ef635c9d5ae7379f9e0b80cfb6499a378e56c40eb3219cd44c0e0306d0fd561",
+        "text": null
+      },
+      "quote": "piles design for 5-story residential building, and revision to pa 201501236565(s1) for pile caps"
+    },
+    {
+      "a": { "type": "case", "id": "2007.0946" },
+      "b": { "type": "permit", "id": "201712297625" },
+      "relation": "part",
+      "document": {
+        "title": "Commission on Community Investment and Infrastructure Resolution No. 14-2017, schematic designs for Candlestick Point South Block 9A",
+        "publisher": "Office of Community Investment and Infrastructure",
+        "url": "https://sfocii.org/sites/default/files/inline-files/2017014.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "ddc21640d520dc03900c0ec31e4b01b8bbbad24f000d07daf88f9ec55bd317d5",
+        "text": "3184f78b202b6c26fd307a3d6374ba2b3dd8a9a15b52a287863f0d4c4689e111"
+      },
+      "quote": "CONDITIONALLY APPROVING SCHEMATIC DESIGNS, PURSUANT TO THE CANDLESTICK POINT AND PHASE 2 OF THE HUNTERS POINT SHIPYARD DISPOSITION AND DEVELOPMENT AGREEMENT, FOR A MIXED-USE RESIDENTIAL AND RETAIL BUILDING, WHICH INCLUDES 124 RESIDENTIAL UNITS"
+    },
+    {
+      "a": { "type": "case", "id": "2007.0946" },
+      "b": { "type": "permit", "id": "201804136325" },
+      "relation": "part",
+      "document": {
+        "title": "Commission on Community Investment and Infrastructure Resolution No. 9-2018, schematic design for Candlestick Point South Block 11A",
+        "publisher": "Office of Community Investment and Infrastructure",
+        "url": "https://sfocii.org/sites/default/files/inline-files/2018009.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "8dbed006e70e360b61518e8271d2cdf9d305381873987a302dd4ad3abc2a5c45",
+        "text": "5d5ca38e62fc99838e1b5096d8d532f3789f0296029c8e5806a9dd475a6a29d5"
+      },
+      "quote": "In accordance with the Design Review and Document Approval Procedure (“DRDAP”) for the Phase 2 Project, the CPS 11a Developer has submitted a Schematic Design for CPS 11a (“CPS 11a Schematic Design”). The CPS 11a Schematic Design includes a total of 176 residential units"
+    },
+    {
+      "a": { "type": "case", "id": "2007.0946" },
+      "b": { "type": "permit", "id": "201804257356" },
+      "relation": "part",
+      "document": {
+        "title": "Commission on Community Investment and Infrastructure Resolution No. 48-2017, schematic design for Candlestick Point North Block 10A",
+        "publisher": "Office of Community Investment and Infrastructure",
+        "url": "https://sfocii.org/sites/default/files/inline-files/2017048.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "1e4cafb2e06cc7d59f63481ab487ec8a93a0514ebd9d527f719e8c3f5598c61b",
+        "text": "4dd423d1d746a2fc71ffe223f28d9ba2e56a634dc385094676cee99f67ff81b3"
+      },
+      "quote": "In accordance with the Design Review and Document Approval Procedure (“DRDAP”) the Phase 2 Project, the Developer has submitted a Schematic Design for CPN 10a (“CPN 10a Schematic Design”)"
+    },
+    {
+      "a": { "type": "case", "id": "2007.0946" },
+      "b": { "type": "permit", "id": "201910083908" },
+      "relation": "unrelated",
+      "document": {
+        "title": "Evaluation of Request for Permanent Loan, Hunters Point Shipyard Phase 1 Blocks 52 and 54 (Loan Committee, July 16, 2021)",
+        "publisher": "San Francisco Mayor's Office of Housing and Community Development",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/Loan%20Committee/Approved%20Hunters%20Point%20Shipyard%20Blocks%2052%20and%2054%20Gap%20Financing%20Loan%20Eval%20-%20Loan%20Committee%207-16-2021.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "c5b67fcd312a84533d1db868e4a1deef58ef8c806825a98bceef0ca1abdb3795",
+        "text": "62de6f28b09ce7ba267d3302ab283269133ce748f4b7884870ad076922575918"
+      },
+      "quote": "Blocks 52 and 54, located on the Hilltop in Hunters Point Shipyard Phase 1, are the first of 5 OCII sites considered for development."
+    },
+    {
+      "a": { "type": "permit", "id": "201910083908" },
+      "b": { "type": "permit", "id": "201910083919" },
+      "relation": "part",
+      "document": {
+        "title": "Evaluation of Request for Permanent Loan, Hunters Point Shipyard Phase 1 Blocks 52 and 54 (Loan Committee, July 16, 2021)",
+        "publisher": "San Francisco Mayor's Office of Housing and Community Development",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/Loan%20Committee/Approved%20Hunters%20Point%20Shipyard%20Blocks%2052%20and%2054%20Gap%20Financing%20Loan%20Eval%20-%20Loan%20Committee%207-16-2021.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "c5b67fcd312a84533d1db868e4a1deef58ef8c806825a98bceef0ca1abdb3795",
+        "text": "62de6f28b09ce7ba267d3302ab283269133ce748f4b7884870ad076922575918"
+      },
+      "quote": "Hunters Point Shipyard (“HPS”) Blocks 52 & 54 is a 100% affordable family housing project and will include 112 one to five-bedroom units serving households between 30% and 50% of AMI on two blocks in the Hunters Point Shipyard"
+    },
+    {
+      "a": { "type": "permit", "id": "201910033486" },
+      "b": { "type": "permit", "id": "201910083919" },
+      "relation": "part",
+      "document": {
+        "title": "Evaluation of Request for Permanent Loan, Hunters Point Shipyard Phase 1 Blocks 52 and 54 (Loan Committee, July 16, 2021)",
+        "publisher": "San Francisco Mayor's Office of Housing and Community Development",
+        "url": "https://sfmohcd.org/sites/default/files/Documents/MOH/Loan%20Committee/Approved%20Hunters%20Point%20Shipyard%20Blocks%2052%20and%2054%20Gap%20Financing%20Loan%20Eval%20-%20Loan%20Committee%207-16-2021.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "c5b67fcd312a84533d1db868e4a1deef58ef8c806825a98bceef0ca1abdb3795",
+        "text": "62de6f28b09ce7ba267d3302ab283269133ce748f4b7884870ad076922575918"
+      },
+      "quote": "OCII’s portion of Block 52 is bounded by Friedell Street to the northwest, Kirkwood Avenue to the southwest, Jerrold Avenue to the northeast, and currently, a private market-rate parcel being developed by Lennar on the same block"
+    },
+    {
+      "a": { "type": "permit", "id": "201910033486" },
+      "b": { "type": "permit", "id": "202007300924" },
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, permit 202007300924",
+        "publisher": "DataSF, Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202007300924",
+        "retrieved": "2026-12-13",
+        "sha256": "46b354ce6ce53b745ae2a129dc0fd4bd3ab7175b65ed554a4f7f74c9511b0cb2",
+        "text": null
+      },
+      "quote": "temporary shoring and excavation for future construction on site. see pa# 2019/10/03/3486 and 2020/02/13/4438."
+    },
+    {
+      "a": { "type": "permit", "id": "202002134438" },
+      "b": { "type": "permit", "id": "202007300924" },
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, permit 202007300924",
+        "publisher": "DataSF, Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202007300924",
+        "retrieved": "2026-12-13",
+        "sha256": "46b354ce6ce53b745ae2a129dc0fd4bd3ab7175b65ed554a4f7f74c9511b0cb2",
+        "text": null
+      },
+      "quote": "temporary shoring and excavation for future construction on site. see pa# 2019/10/03/3486 and 2020/02/13/4438."
+    }
+  ],
+  "status": "open",
+  "note": "Missing: (1) no document links 99 Harney Way (201712277403, 120 homes) or 95 Harney Way (201712277404, 123 homes) to a named block of the plan; they are grouped with 2007.0946 only from the permit desk's pipeline row naming the plan and OCII's 2024 deck ('Schematic Design Applications approved for (4) residential blocks on Harney Way'); CPS Block 8A (Res. 20-2017, 127 homes) is a likely match for one of them but the count differs. (2) The block to permit match for 89 Harney (CPS 9A, 124), 83 Harney (CPS 11A, 176) and 625 Gilman (CPN 10A, 156) rests on equal home counts, since the resolutions give blocks, not addresses; likewise 2600 and 2500 Arelious Walker as Alice Griffith (Blocks 2/4 and Block 1, 122 homes). (3) No document names 2007.0946PRX (the pipeline's form of the case number) or 2014-000406PRJ (a 2013 record with the plan's exact description, on the same lot); both are grouped with the plan without a quoted relation. (4) 2014.0391 (an automated waste collection system on the plan's lot) was weighed but no document places it in or out of the plan; it stands alone. The case's other sub-records (2007.0946B, M, T, Z, E_3, E_14, ENV-06, GPA-02, MAP-02, 2017-009745ENV) are entitlement and review steps of the plan and were left out of records. Planning's record lists 201910033486, 201910083908 and 201910083919 under 2007.0946, but they are Hunters Point Shipyard Phase 1 (2003 Phase 1 DDA), a separate plan reviewed under the same EIR."
+}
