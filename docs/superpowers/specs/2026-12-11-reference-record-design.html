@@ -134,6 +134,7 @@
         <li>A committed file of rulings overrules the heuristics, one entry per case, each citing the document it rests on: an answer from outside the data to an ambiguity in it. A ruling that keeps being needed is a sign the rule should change.</li>
         <li>The report counts links by rule, and the worked cases include projects whose grouping is hard.</li>
       </ul>
+      <aside data-kind="note"><strong>Changed, 12 December 2026</strong> The build's linking logic is not copied. Grouping is exact joins, candidate pairs, judgments by Jev recorded as data, and rulings from outside documents; the build's re-file reviews are a set to measure against, not rulings. See <a href="2026-12-12-reference-grouping-design.html">the grouping spec</a>.</aside>
       <p><strong>Nothing is discarded on the way.</strong> Every step's output is derived evidence: a link, a resolved day, a resolved figure. It is kept beside the claims, in the same form, naming the rule and the rule's version that made it and the items it was made from. Any step may read all of the evidence and all of the derived evidence before it; grouping can look at days and figures, and resolving an event can look at how the project was grouped. The history is the one account that comes out, and every value in it can be walked back to source rows. When a grouping rule is being debugged, the path from the rows to the link is there to read.</p>
     </section>
 
@@ -255,6 +256,7 @@
         <li>From <code>pipeline/</code> the record imports only the shared plumbing for fetching and the raw cache (the row reader, the cache root, the lock reader). The copied linking logic lives under <code>reference/</code>; the build keeps its own copy until it imports the record's.</li>
         <li><strong>The seam that stays for now.</strong> Two things the record needs are made today only inside the dataset build: how a lot's identity carries through splits and mergers, which grouping uses, and the assessor's year built by lot. Both are read from one built dataset's derived folder (<code>--derived &lt;dir&gt;</code>, or this tree's). This is the one place the flow runs backwards, and the report says so on its first line. It ends when lot lineage is made from the raw lot sources ahead of both products. Only a worktree that ran the build has one; one exists in the <code>verifiable-sim-seed-checks</code> worktree. The key includes that dataset's version. The seam goes when the build's record-making is backed out.</li>
       </ul>
+      <aside data-kind="note"><strong>Changed, 12 December 2026</strong> The evidence and everything derived from it are committed under <code>reference/data/</code>, where licences allow, with a key for each step. Lot lineage is made in the record from the City's lot file, so the seam is never opened and the key does not include a dataset's version. See <a href="2026-12-12-reference-grouping-design.html#sec-committed">the grouping spec</a>.</aside>
     </section>
 
     <section id="sec-tests">
@@ -267,7 +269,7 @@
         <li>The trace: any value in a hand-built history walks back to its source rows through the derived items, and a link turned down is kept with its reason.</li>
         <li>The page: the mapping from a hand-built history to the map's feed; the page on a committed fixture history in the browser tests; Playwright on the route, with the accessibility check the other pages have; the page works with no worker and no dataset calibration loaded.</li>
         <li>Each observable on a hand-built history; one observable on a stepped fixture world through the adapter.</li>
-        <li>Grouping: each rule on hand-built evidence; a ruling overrules a rule and the link says so; the copied logic groups the current evidence as the build's does, or each difference is listed.</li>
+        <li>Grouping: each rule on hand-built evidence; a ruling overrules a rule and the link says so; the copied logic groups the current evidence as the build's does, or each difference is listed. (Changed, 12 December 2026: there is no copied logic; the grouping spec's known answers and its optional comparison with the build's projects take this test's place.)</li>
         <li>Nothing under <code>reference/</code> imports from <code>src/lib/sim/</code>, or from <code>pipeline/</code> beyond the named plumbing.</li>
         <li>The key; the hand-keyed files (every entry has a document and a quoted line or says "not confirmed"); the dataset version unchanged.</li>
       </ul>
