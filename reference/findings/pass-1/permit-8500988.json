@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-permit-8500988-1",
+      "kind": "search",
+      "records": [{ "type": "permit", "id": "8500988" }],
+      "looked": [
+        "Web search results for 60 Whitney St, San Francisco (real-estate listings for 58-60 Whitney St only; no Planning, permit-desk, environmental or news document)"
+      ],
+      "asked": ["\"60 Whitney St\" San Francisco"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "permit:8500988"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2001-0936-1",
+      "kind": "search",
+      "records": [
+        { "type": "permit", "id": "9018805" },
+        { "type": "case", "id": "2001.0936" },
+        { "type": "case", "id": "2023-007906PRX" }
+      ],
+      "looked": [
+        "Planning Department Projects, record 2001.0936 (DataSF qvu5-m3a2): names 550 Fitch, block 4630 lot 005, permit 200108256897, nothing on the 1990 permit or India Basin",
+        "Planning Department Projects and Non-Projects (DataSF qvu5-m3a2, y673-d69b) for 2023-007906PRX: no row",
+        "India Basin Mixed-use Project NOP and Initial Study, 2014-002541ENV (sfmea.sfplanning.org): lists 4630/005 in the project's Block/Lot, says nothing of the Pacific Bell centre or the 1990 building",
+        "India Basin EIR Appendix C, Cultural Resources parts 1 and 2 (sfmea.sfplanning.org): no Pacific Bell, Fitch or 4630/005 history",
+        "web search for news of the Pacific Bell Field Operations Center at 550 Fitch"
+      ],
+      "asked": [
+        "\"550 Fitch\" San Francisco Pacific Bell India Basin",
+        "\"2001.0936E\" Pacific Bell Field Operations Center San Francisco",
+        "India Basin Mixed-Use Project 700 Innes \"Fitch Street\" site boundaries EIR",
+        "\"2023-007906PRX\" India Basin",
+        "Pacific Bell field operations center Hunters Point India Basin 2002 Innes Avenue Build Inc purchased site"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2001.0936"
+    }
+  ]
+}

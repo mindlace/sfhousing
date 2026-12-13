@@ -1,0 +1,344 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2015-004568cua-1",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2015-004568PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "202206176565"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-004568PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-004568PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "50cafffa18744f7a3d2d9b4beb5c48229e734b3bc475f5840e55d01b536c320b",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202206176565\"",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    },
+    {
+      "id": "pass-1-case-2015-004568cua-2",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2015-004568PPA"
+        },
+        {
+          "type": "case",
+          "id": "2015-004568PRJ"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-004568PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-004568PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "50cafffa18744f7a3d2d9b4beb5c48229e734b3bc475f5840e55d01b536c320b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-004568CUA, 2015-004568CUA-02, 2015-004568DNX, 2015-004568DNX-02, 2015-004568ENV, 2015-004568MCM, 2015-004568PPA, 2015-004568SHD, 2015-004568TDM, 2015-004568VAR, 2015-004568VAR-02\"",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    },
+    {
+      "id": "pass-1-case-2015-004568cua-3",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2015-004568PRJ"
+        },
+        {
+          "type": "case",
+          "id": "2015-004568ENV"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-004568PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-004568PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "50cafffa18744f7a3d2d9b4beb5c48229e734b3bc475f5840e55d01b536c320b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-004568CUA, 2015-004568CUA-02, 2015-004568DNX, 2015-004568DNX-02, 2015-004568ENV, 2015-004568MCM, 2015-004568PPA, 2015-004568SHD, 2015-004568TDM, 2015-004568VAR, 2015-004568VAR-02\"",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    },
+    {
+      "id": "pass-1-case-2015-004568cua-4",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2015-004568PRJ"
+        },
+        {
+          "type": "case",
+          "id": "2015-004568DNX"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-004568PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-004568PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "50cafffa18744f7a3d2d9b4beb5c48229e734b3bc475f5840e55d01b536c320b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-004568CUA, 2015-004568CUA-02, 2015-004568DNX, 2015-004568DNX-02, 2015-004568ENV, 2015-004568MCM, 2015-004568PPA, 2015-004568SHD, 2015-004568TDM, 2015-004568VAR, 2015-004568VAR-02\"",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    },
+    {
+      "id": "pass-1-case-2015-004568cua-5",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2015-004568PRJ"
+        },
+        {
+          "type": "case",
+          "id": "2015-004568CUA"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-004568PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-004568PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "50cafffa18744f7a3d2d9b4beb5c48229e734b3bc475f5840e55d01b536c320b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-004568CUA, 2015-004568CUA-02, 2015-004568DNX, 2015-004568DNX-02, 2015-004568ENV, 2015-004568MCM, 2015-004568PPA, 2015-004568SHD, 2015-004568TDM, 2015-004568VAR, 2015-004568VAR-02\"",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    },
+    {
+      "id": "pass-1-case-2015-004568cua-6",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2015-004568PRJ"
+        },
+        {
+          "type": "case",
+          "id": "2015-004568VAR"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-004568PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-004568PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "50cafffa18744f7a3d2d9b4beb5c48229e734b3bc475f5840e55d01b536c320b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-004568CUA, 2015-004568CUA-02, 2015-004568DNX, 2015-004568DNX-02, 2015-004568ENV, 2015-004568MCM, 2015-004568PPA, 2015-004568SHD, 2015-004568TDM, 2015-004568VAR, 2015-004568VAR-02\"",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    },
+    {
+      "id": "pass-1-case-2015-004568cua-7",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2015-004568PRJ"
+        },
+        {
+          "type": "case",
+          "id": "2015-004568CUA-02"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-004568PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-004568PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "50cafffa18744f7a3d2d9b4beb5c48229e734b3bc475f5840e55d01b536c320b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-004568CUA, 2015-004568CUA-02, 2015-004568DNX, 2015-004568DNX-02, 2015-004568ENV, 2015-004568MCM, 2015-004568PPA, 2015-004568SHD, 2015-004568TDM, 2015-004568VAR, 2015-004568VAR-02\"",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    },
+    {
+      "id": "pass-1-case-2015-004568cua-8",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2015-004568PRJ"
+        },
+        {
+          "type": "case",
+          "id": "2015-004568DNX-02"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-004568PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-004568PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "50cafffa18744f7a3d2d9b4beb5c48229e734b3bc475f5840e55d01b536c320b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-004568CUA, 2015-004568CUA-02, 2015-004568DNX, 2015-004568DNX-02, 2015-004568ENV, 2015-004568MCM, 2015-004568PPA, 2015-004568SHD, 2015-004568TDM, 2015-004568VAR, 2015-004568VAR-02\"",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    },
+    {
+      "id": "pass-1-case-2015-004568cua-9",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2015-004568PRJ"
+        },
+        {
+          "type": "case",
+          "id": "2015-004568VAR-02"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-004568PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-004568PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "50cafffa18744f7a3d2d9b4beb5c48229e734b3bc475f5840e55d01b536c320b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-004568CUA, 2015-004568CUA-02, 2015-004568DNX, 2015-004568DNX-02, 2015-004568ENV, 2015-004568MCM, 2015-004568PPA, 2015-004568SHD, 2015-004568TDM, 2015-004568VAR, 2015-004568VAR-02\"",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    },
+    {
+      "id": "pass-1-case-2015-004568cua-10",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "permit",
+          "id": "202206176565"
+        },
+        {
+          "type": "case",
+          "id": "2024-008986PRJ"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2024-008986PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2024-008986PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "cf6e191f7086a9a81a907003d40824fab9c9ae9029a7f74244e04d6dd04d4d1f",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202206176565, 202609047753\"",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    },
+    {
+      "id": "pass-1-case-2015-004568cua-11",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2024-008986PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "202609047753"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2024-008986PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2024-008986PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "cf6e191f7086a9a81a907003d40824fab9c9ae9029a7f74244e04d6dd04d4d1f",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202206176565, 202609047753\"",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    },
+    {
+      "id": "pass-1-case-2015-004568cua-12",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2015-004568PRJ"
+        },
+        {
+          "type": "case",
+          "id": "2024-008986PRJ"
+        }
+      ],
+      "relation": "replaced",
+      "document": {
+        "title": "Permits Filed for 67-Story Skyscraper at 10 South Van Ness Avenue, San Francisco",
+        "publisher": "SF YIMBY",
+        "url": "https://sfyimby.com/2025/03/permits-filed-for-67-story-skyscraper-at-10-south-van-ness-avenue-san-francisco.html",
+        "retrieved": "2026-12-13",
+        "sha256": "097897a80126199d751b4b79a3bdd71ee30543c7961bc9b51041e862eb466758",
+        "text": null
+      },
+      "quote": "The formal application submitted this week represents an increase from 952 units to 1,104 units compared with the preliminary application submitted in October 2024. Previously, Crescent Heights had been pursuing a 55-story iteration for the lot, with 1,012 units.",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    },
+    {
+      "id": "pass-1-case-2015-004568cua-13",
+      "kind": "search",
+      "records": [
+        {
+          "type": "case",
+          "id": "2015-004568PRJ"
+        },
+        {
+          "type": "case",
+          "id": "2022-009777PRJ"
+        },
+        {
+          "type": "case",
+          "id": "2022-009830PRJ"
+        }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects (qvu5-m3a2), records 2015-004568PRJ, 2022-009777PRJ and 2022-009830PRJ",
+        "Web search for the record numbers 2022-009777PRJ, 2022-009830PRJ and 2015-004568CUA-02 (Planning Commission packets, news)"
+      ],
+      "asked": [
+        "Does any document name 2022-009777PRJ or 2022-009830PRJ together with 2015-004568PRJ or its January 2023 extension (Motions 20743 and 20744)?"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2015-004568CUA"
+    }
+  ]
+}

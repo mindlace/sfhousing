@@ -1,0 +1,42 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2006-0457-3",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2013.0208" },
+        { "type": "case", "id": "2023-007809PRX" }
+      ],
+      "looked": [
+        "Notice of Preparation of an EIR, Case No. 2013.0208E, Seawall Lot 337 and Pier 48 Mixed-Use Project, December 11, 2013 (sfmea.sfplanning.org/2013.0208E_NOP.pdf), read for Mission Bay North, Mission Bay South and Mission Creek: it says that, Block P20 aside, the Mission Bay South Redevelopment Plan does not include the project site, but no line names Mission Bay North as including or excluding it",
+        "Draft Planning Commission Motion certifying the final EIR, Case No. 2013.0208E, hearing October 5, 2017 (commissions.sfplanning.org/cpcpackets/2013.0208E.pdf), read for Mission Bay North: only the Mission Bay plans' combined build-out is named",
+        "Mission Bay North, Office of Community Investment and Infrastructure project page (sfocii.org/node/84): it gives Mission Bay North's bounds (Townsend Street to the Mission Creek Channel, 3rd to 7th Street) and its 2,964 homes, but does not name Mission Rock, Seawall Lot 337 or Pier 48",
+        "Web search for the Mission Bay North Redevelopment Plan's bounds"
+      ],
+      "asked": [
+        "Mission Rock Seawall Lot 337 \"Mission Bay\" redevelopment plan area not included project site",
+        "Mission Bay North Redevelopment Plan area boundaries north of Mission Creek Channel King Street Third Street acres"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2006.0457"
+    },
+    {
+      "id": "pass-1-case-2006-0457-4",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2006.0457" },
+        { "type": "case", "id": "2023-007809PRX" }
+      ],
+      "looked": [
+        "Notice of Preparation of an EIR, Case No. 2013.0208E (December 11, 2013), read for 2006, piles and decking: it names the Port's 2003 fire-damage renovation of Pier 48's sheds, not the 2006 decking and pile work",
+        "Draft Planning Commission Motion, Case No. 2013.0208E (October 5, 2017), read for 2006.0457, decking and wood piles: none",
+        "Web search of the Port of San Francisco's contracts for a 2006 Pier 48 substructure, pile or decking repair"
+      ],
+      "asked": ["Port of San Francisco Pier 48 substructure repair 2006 piles decking contract"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2006.0457"
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2021-012382ahb-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012382ENV" },
+        { "type": "case", "id": "2021-012382PRJ" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012382PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012382PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "3de8c554036de83268fe1e78a81dd326d73b0834c83f063051f3398b3f1228f3",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-012382AHB, 2021-012382CTZ, 2021-012382CUA, 2021-012382ENV, 2021-012382SHD, 2021-012382TDM\"",
+      "by": "agent",
+      "case": "case:2021-012382AHB"
+    },
+    {
+      "id": "pass-1-case-2021-012382ahb-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012382PRJ" },
+        { "type": "case", "id": "2021-012382AHB" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012382PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012382PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "3de8c554036de83268fe1e78a81dd326d73b0834c83f063051f3398b3f1228f3",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-012382AHB, 2021-012382CTZ, 2021-012382CUA, 2021-012382ENV, 2021-012382SHD, 2021-012382TDM\"",
+      "by": "agent",
+      "case": "case:2021-012382AHB"
+    },
+    {
+      "id": "pass-1-case-2021-012382ahb-3",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012382PRJ" },
+        { "type": "case", "id": "2021-012382CTZ" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012382PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012382PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "3de8c554036de83268fe1e78a81dd326d73b0834c83f063051f3398b3f1228f3",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-012382AHB, 2021-012382CTZ, 2021-012382CUA, 2021-012382ENV, 2021-012382SHD, 2021-012382TDM\"",
+      "by": "agent",
+      "case": "case:2021-012382AHB"
+    },
+    {
+      "id": "pass-1-case-2021-012382ahb-4",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012382PRJ" },
+        { "type": "case", "id": "2021-012382CUA" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012382PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012382PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "3de8c554036de83268fe1e78a81dd326d73b0834c83f063051f3398b3f1228f3",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-012382AHB, 2021-012382CTZ, 2021-012382CUA, 2021-012382ENV, 2021-012382SHD, 2021-012382TDM\"",
+      "by": "agent",
+      "case": "case:2021-012382AHB"
+    },
+    {
+      "id": "pass-1-case-2021-012382ahb-5",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2024-011334PRJ" },
+        { "type": "case", "id": "2024-011334CTZ" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2024-011334PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2024-011334PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "fd37fde2f8d3c9460728e2654d5184526bfa627a89a20330f0163d046aac3f1c",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2024-011334CTZ, 2024-011334PPS\"",
+      "by": "agent",
+      "case": "case:2021-012382AHB"
+    },
+    {
+      "id": "pass-1-case-2021-012382ahb-6",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012382PRJ" },
+        { "type": "case", "id": "2024-011334PRJ" }
+      ],
+      "relation": "replaced",
+      "document": {
+        "title": "22-Story Plans for 2700 Sloat Boulevard in Sunset District, San Francisco",
+        "publisher": "San Francisco YIMBY",
+        "url": "https://sfyimby.com/2024/12/22-story-plans-for-2700-sloat-boulevard-in-sunset-district-san-francisco.html",
+        "retrieved": "2026-12-13",
+        "sha256": "cd353e3b8f0ea1f1f28c53f5acbd6f2d95664677640a56336d1a0264a5a8cb7d",
+        "text": null
+      },
+      "quote": "After over a year of seeking approval for a 50-story tower at 2700 Sloat Boulevard, the previous developer withdrew plans in May of this year. The new joint venture has submitted plans to create over four hundred apartments in a 22-story tower.",
+      "by": "agent",
+      "case": "case:2021-012382AHB"
+    },
+    {
+      "id": "pass-1-case-2021-012382ahb-7",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012382PRJ" },
+        { "type": "case", "id": "2024-011334PRJ" }
+      ],
+      "relation": "replaced",
+      "document": {
+        "title": "Still Very Tall Building Proposed for Sloat Boulevard Site",
+        "publisher": "SFist",
+        "url": "https://sfist.com/2024/12/17/still-very-tall-building-proposed-for-sloat-boulevard-site",
+        "retrieved": "2026-12-13",
+        "sha256": "4455b44df69aab95222c58d98882cc865e908c1d24b1ae15f4986d16ee46d8b7",
+        "text": null
+      },
+      "quote": "The Outer Sunset could still end up with a very tall, somewhat out-of-scale new residential development on the site of Sloat Garden Center, where a previous developer had proposed an insanely tall, 50-story tower.",
+      "by": "agent",
+      "case": "case:2021-012382AHB"
+    }
+  ]
+}

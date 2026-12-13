@@ -1,0 +1,51 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-1986-181-1",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "1986.181" },
+        { "type": "case", "id": "2007.0100" },
+        { "type": "case", "id": "2007.0501" },
+        { "type": "case", "id": "2013.0970" },
+        { "type": "case", "id": "2014.0403" },
+        { "type": "case", "id": "2014-001272PRX" }
+      ],
+      "looked": [
+        "Planning Commission packet 2014-001272PRJ, August 10, 2017 (Pier 70 Mixed-Use Project EIR certification and approvals)",
+        "Notice of Preparation, Pier 70 Mixed-Use District Project, 2014-001272ENV, May 6, 2015",
+        "Port Commission staff report, Pier 70 Phase 1 Submittal, February 9, 2018",
+        "Web search for the case numbers 1986.181, 1986.181E, 2013.0970, 2013.0970PPA"
+      ],
+      "asked": [
+        "Pier 70 2014-001272 motion Planning Commission 2013.0970 Waterfront Site",
+        "\"2013.0970\" Pier 70",
+        "\"1986.181E\" OR \"1986.181\" San Francisco Planning Pier 70 environmental",
+        "\"2013.0970U\" OR \"2013.0970PPA\" OR \"2013.0970E\" Pier 70 preliminary project assessment"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1986.181"
+    },
+    {
+      "id": "pass-1-case-1986-181-2",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2014-001272PRX" },
+        { "type": "permit", "id": "201812208889" }
+      ],
+      "looked": [
+        "Planning Department approval of the schematic design of Parcel E-2, case 2014-001272PHA, staff report February 19, 2019 (sfport.com): names Parcel E2, seven stories, 275 rental units, one of five residential parcels of Phase 1, but neither the address 8 22nd St nor the permit number",
+        "Port Commission staff report on Pier 70 Parcel K North, December 4, 2020",
+        "Planning Commission packet 2014-001272DVA-02 (Design for Development amendment, 2020)"
+      ],
+      "asked": [
+        "Pier 70 \"Parcel E2\" 275 units Brookfield 22nd Street",
+        "\"8 22nd Street\" San Francisco Pier 70 residential building"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1986.181"
+    }
+  ]
+}

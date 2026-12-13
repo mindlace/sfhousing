@@ -1,0 +1,61 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2020-006887dva-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2020-006887PRJ" },
+        { "type": "case", "id": "2024-003742PRJ" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Freedom West",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.org/project/freedom-west",
+        "retrieved": "2026-12-13",
+        "sha256": "d4992ff5ee885f425f7001cf26dd406effa3cb38b277fa30cd0e6c4fe231f62b",
+        "text": null
+      },
+      "quote": "The project is adjacent to an entitled 115 affordable senior building located at 880 McAllister that will also serve co-op members and the greater community.",
+      "by": "agent",
+      "case": "case:2020-006887DVA"
+    },
+    {
+      "id": "pass-1-case-2020-006887dva-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2024-003742PRJ" },
+        { "type": "permit", "id": "202606032412" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Demolition Permits Filed For 860-880 McAllister Street, San Francisco",
+        "publisher": "SF YIMBY",
+        "url": "https://sfyimby.com/2026/06/demolition-permits-filed-for-860-880-mcallister-street-san-francisco.html",
+        "retrieved": "2026-12-13",
+        "sha256": "35c16b347065f5f84e26374891032a3d0f0e52d08b4684d69453a84155125c7d",
+        "text": null
+      },
+      "quote": "Plans for the new structure show it will occupy the floor area at 870 and 880 McAllister Street",
+      "by": "agent",
+      "case": "case:2020-006887DVA"
+    },
+    {
+      "id": "pass-1-case-2020-006887dva-3",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2023-007911PRX" },
+        { "type": "permit", "id": "202606032413" }
+      ],
+      "looked": [
+        "Web search results (sfplanning.org Freedom West page, CEQAnet Freedom West 2.0 listing, SF YIMBY, Bisnow)"
+      ],
+      "asked": [
+        "Freedom West 867 McAllister Street San Francisco 880 McAllister senior housing Planning Commission"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2020-006887DVA"
+    }
+  ]
+}

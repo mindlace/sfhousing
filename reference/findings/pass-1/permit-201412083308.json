@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-permit-201412083308-1",
+      "kind": "search",
+      "records": [{ "type": "permit", "id": "201412083308" }],
+      "looked": [
+        "Web search for Planning and Parkmerced documents naming 515 John Muir Dr",
+        "Parkmerced Phase 1 Overview (default.sfplanning.org), text searched for 515 John Muir: no mention",
+        "Planning Commission packet 2014.1370GEN (commissions.sfplanning.org), text searched for 515 John Muir: no mention"
+      ],
+      "asked": [
+        "\"515 John Muir\" San Francisco Parkmerced permit 201412083308 new units",
+        "\"515 John Muir Drive\" Parkmerced Planning Department case 2013 building"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "permit:201412083308"
+    }
+  ]
+}

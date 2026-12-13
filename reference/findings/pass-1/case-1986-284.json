@@ -1,0 +1,184 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-1986-284-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-014028PRJ" },
+        { "type": "permit", "id": "202512111587" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2015-014028PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-014028PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "87da8fdee59bf37079c7d5ac1b1ab3d502100dd3f09519f8712aba0191926c0f",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202512111587, 202512121640, 202512121640, 202512121641, 202606123166, 202606123167, 202606123168, 202608046019\"",
+      "by": "agent",
+      "case": "case:1986.284"
+    },
+    {
+      "id": "pass-1-case-1986-284-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-014028PRJ" },
+        { "type": "permit", "id": "202512121640" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2015-014028PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-014028PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "87da8fdee59bf37079c7d5ac1b1ab3d502100dd3f09519f8712aba0191926c0f",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202512111587, 202512121640, 202512121640, 202512121641, 202606123166, 202606123167, 202606123168, 202608046019\"",
+      "by": "agent",
+      "case": "case:1986.284"
+    },
+    {
+      "id": "pass-1-case-1986-284-3",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-014028PRJ" },
+        { "type": "permit", "id": "202512121641" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2015-014028PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-014028PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "87da8fdee59bf37079c7d5ac1b1ab3d502100dd3f09519f8712aba0191926c0f",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202512111587, 202512121640, 202512121640, 202512121641, 202606123166, 202606123167, 202606123168, 202608046019\"",
+      "by": "agent",
+      "case": "case:1986.284"
+    },
+    {
+      "id": "pass-1-case-1986-284-4",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-014028PRJ" },
+        { "type": "permit", "id": "202606123166" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2015-014028PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-014028PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "87da8fdee59bf37079c7d5ac1b1ab3d502100dd3f09519f8712aba0191926c0f",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202512111587, 202512121640, 202512121640, 202512121641, 202606123166, 202606123167, 202606123168, 202608046019\"",
+      "by": "agent",
+      "case": "case:1986.284"
+    },
+    {
+      "id": "pass-1-case-1986-284-5",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-014028PRJ" },
+        { "type": "permit", "id": "202606123167" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2015-014028PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-014028PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "87da8fdee59bf37079c7d5ac1b1ab3d502100dd3f09519f8712aba0191926c0f",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202512111587, 202512121640, 202512121640, 202512121641, 202606123166, 202606123167, 202606123168, 202608046019\"",
+      "by": "agent",
+      "case": "case:1986.284"
+    },
+    {
+      "id": "pass-1-case-1986-284-6",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-014028PRJ" },
+        { "type": "permit", "id": "202606123168" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2015-014028PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-014028PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "87da8fdee59bf37079c7d5ac1b1ab3d502100dd3f09519f8712aba0191926c0f",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202512111587, 202512121640, 202512121640, 202512121641, 202606123166, 202606123167, 202606123168, 202608046019\"",
+      "by": "agent",
+      "case": "case:1986.284"
+    },
+    {
+      "id": "pass-1-case-1986-284-7",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-014028PRJ" },
+        { "type": "permit", "id": "202608046019" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2015-014028PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-014028PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "87da8fdee59bf37079c7d5ac1b1ab3d502100dd3f09519f8712aba0191926c0f",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202512111587, 202512121640, 202512121640, 202512121641, 202606123166, 202606123167, 202606123168, 202608046019\"",
+      "by": "agent",
+      "case": "case:1986.284"
+    },
+    {
+      "id": "pass-1-case-1986-284-8",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "1986.284" },
+        { "type": "case", "id": "2015-014028PRJ" },
+        { "type": "case", "id": "2023-007909PRX" }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects and Non-Projects, records 1986.284 and 1986.284E (the UCSF School of Pharmacy use of the building; they name no later record)",
+        "Planning Department, Notice of Availability and Initial Study, case 2015-014028ENV (the site history names the UC Regents' 1985 purchase, not case 1986.284)",
+        "Planning Department, Addendum 1 to the EIR, case 2015-014028ENV-02, October 10, 2024 (names 2015-014028ENV; not 1986.284 or 2023-007909PRX)",
+        "Planning Department fact sheet, 3333 California Street mixed-use development (744 homes; names no record numbers)",
+        "Board of Supervisors Motion M19-159, File 191040 (approves 2015-014028CUA; names no other record)",
+        "Memo to the Planning Commission, September 5, 2019, 2015-014028ENVCUAPCAMAPDVA (no mention of 1986.284 or 2023-007909PRX)"
+      ],
+      "asked": [
+        "3333 California Street 2015-014028 Planning Commission motion UCSF Laurel Heights development agreement",
+        "3333 California Street EIR UCSF Laurel Heights 1985 Planning Commission 1986 School of Pharmacy conditional use history site"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1986.284"
+    },
+    {
+      "id": "pass-1-case-1986-284-9",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2015-014028PRJ" },
+        { "type": "case", "id": "2023-007909PRX" }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects and Non-Projects, record 2023-007909PRX (no row in either)",
+        "DataSF Planning Department Projects, record 2015-014028PRJ (lists its child records and building permits, not 2023-007909PRX)"
+      ],
+      "asked": ["\"2023-007909PRX\" 3333 California"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1986.284"
+    }
+  ]
+}

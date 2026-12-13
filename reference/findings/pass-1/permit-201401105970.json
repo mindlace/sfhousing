@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-permit-201401105970-1",
+      "kind": "search",
+      "records": [{ "type": "permit", "id": "201401105970" }],
+      "looked": ["Web search (general)"],
+      "asked": ["\"201401105970\" OR \"2013.0920.7399\" 55 Cyril Magnin St San Francisco permit"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "permit:201401105970"
+    }
+  ]
+}

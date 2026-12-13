@@ -1,0 +1,93 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-1982-486-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2010.0515" },
+        { "type": "permit", "id": "201603172392" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2010.0515 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?$where=record_id%20like%20'2010.0515%25'",
+        "retrieved": "2026-12-13",
+        "sha256": "80621842f1741c48a42942c50de84f7c1c8ac517fa228523a8605384ce46f44d",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201603172392, 201910235298, 201910235303, 201910235304, 201910235305, 201910235306, 201910235307, 201910235308, 201910235309, 202006108345",
+      "by": "agent",
+      "case": "case:1982.486"
+    },
+    {
+      "id": "pass-1-case-1982-486-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2010.0515" },
+        { "type": "permit", "id": "202006108345" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2010.0515 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?$where=record_id%20like%20'2010.0515%25'",
+        "retrieved": "2026-12-13",
+        "sha256": "80621842f1741c48a42942c50de84f7c1c8ac517fa228523a8605384ce46f44d",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201603172392, 201910235298, 201910235303, 201910235304, 201910235305, 201910235306, 201910235307, 201910235308, 201910235309, 202006108345",
+      "by": "agent",
+      "case": "case:1982.486"
+    },
+    {
+      "id": "pass-1-case-1982-486-3",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2000.173" },
+        { "type": "case", "id": "2002.0663" },
+        { "type": "permit", "id": "200203060733" },
+        { "type": "permit", "id": "200203060739" },
+        { "type": "permit", "id": "200203060743" },
+        { "type": "permit", "id": "200203060744" },
+        { "type": "permit", "id": "200203060748" },
+        { "type": "permit", "id": "200203060750" },
+        { "type": "permit", "id": "200206270116" },
+        { "type": "permit", "id": "200212163599" }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects, records 2000.173 and 2002.0663 (no building permits listed)",
+        "DataSF Building Permits, permit 200203060739 (no Planning case named)",
+        "Planning Commission meeting archive calendar with 2000.173E (Draft EIR hearing, North Beach HOPE VI, 500 Francisco Street; names no permits)",
+        "Planning Commission minutes archive, 2000"
+      ],
+      "asked": [
+        "North Beach Place 2000.173 Planning Commission motion 500 Francisco Street 360 units",
+        "North Beach Place Bay Street Francisco Taylor Mason four buildings"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1982.486"
+    },
+    {
+      "id": "pass-1-case-1982-486-4",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "1982.486" },
+        { "type": "case", "id": "2000.173" },
+        { "type": "case", "id": "2010.0515" },
+        { "type": "case", "id": "2016-003623PRJ" }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects, records 2000.173, 2010.0515 and 2016-003623PRJ",
+        "the Planning Commission calendar for 2000.173E"
+      ],
+      "asked": [
+        "North Beach Place 2000.173 Planning Commission motion 500 Francisco Street 360 units"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1982.486"
+    }
+  ]
+}

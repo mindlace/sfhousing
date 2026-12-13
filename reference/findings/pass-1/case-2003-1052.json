@@ -1,0 +1,796 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2003-1052-1",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201909121446"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-2",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201909121448"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-3",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201910225142"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-4",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201910225150"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-5",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201910225151"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-6",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201910225152"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-7",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201910225153"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-8",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201910225154"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-9",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201910225155"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-10",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201910225156"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-11",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201910225157"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-12",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201910225158"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-13",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168"
+        },
+        {
+          "type": "permit",
+          "id": "201910225159"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0168 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-13",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "201909121446, 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, 201910225159\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-14",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-017795PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201909121446"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-017795PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-017795PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "e24c12d4c48bf4789be0d0fca35baa6165504463fd06381a23af9a25d3a4f7a5",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201909121446, 201909121448\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-15",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-017795PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201909121448"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-017795PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-017795PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "e24c12d4c48bf4789be0d0fca35baa6165504463fd06381a23af9a25d3a4f7a5",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201909121446, 201909121448\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-16",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-017795PRJ"
+        },
+        {
+          "type": "case",
+          "id": "2019-017795ENV"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-017795PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-017795PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "e24c12d4c48bf4789be0d0fca35baa6165504463fd06381a23af9a25d3a4f7a5",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-017795ENV, 2019-017795PHA, 2019-017795PHA-02\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-17",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-021897PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201910225142"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-021897PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-021897PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "6330e2a10d50f36b80dab88ffd75d70b23be5938724f617443458781030abcae",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201910225137, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225198\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-18",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-021897PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201910225150"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-021897PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-021897PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "6330e2a10d50f36b80dab88ffd75d70b23be5938724f617443458781030abcae",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201910225137, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225198\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-19",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-021897PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201910225151"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-021897PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-021897PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "6330e2a10d50f36b80dab88ffd75d70b23be5938724f617443458781030abcae",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201910225137, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225198\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-20",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-021897PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201910225152"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-021897PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-021897PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "6330e2a10d50f36b80dab88ffd75d70b23be5938724f617443458781030abcae",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201910225137, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225198\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-21",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-021897PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201910225153"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-021897PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-021897PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "6330e2a10d50f36b80dab88ffd75d70b23be5938724f617443458781030abcae",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201910225137, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225198\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-22",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-021897PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201910225154"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-021897PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-021897PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "6330e2a10d50f36b80dab88ffd75d70b23be5938724f617443458781030abcae",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201910225137, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225198\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-23",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-021897PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201910225155"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-021897PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-021897PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "6330e2a10d50f36b80dab88ffd75d70b23be5938724f617443458781030abcae",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201910225137, 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, 201910225198\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-24",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-021909PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201910225156"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-021909PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-021909PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "206369334e7e44a38e932a2c81fec31fe039efdf43598d2577a17771266d20d7",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201910225140, 201910225156, 201910225157, 201910225158, 201910225159, 201910225199\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-25",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-021909PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201910225157"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-021909PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-021909PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "206369334e7e44a38e932a2c81fec31fe039efdf43598d2577a17771266d20d7",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201910225140, 201910225156, 201910225157, 201910225158, 201910225159, 201910225199\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-26",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-021909PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201910225158"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-021909PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-021909PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "206369334e7e44a38e932a2c81fec31fe039efdf43598d2577a17771266d20d7",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201910225140, 201910225156, 201910225157, 201910225158, 201910225159, 201910225199\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-27",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2019-021909PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "201910225159"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-021909PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-021909PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "206369334e7e44a38e932a2c81fec31fe039efdf43598d2577a17771266d20d7",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201910225140, 201910225156, 201910225157, 201910225158, 201910225159, 201910225199\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-28",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2020-009612PRJ"
+        },
+        {
+          "type": "permit",
+          "id": "202009144157"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2020-009612PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2020-009612PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "47989ec8d1f17c2f797cf50d2bd63f56c3b9e74b3d61da89102b9f5d0dcc2683",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202009144157\"",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-29",
+      "kind": "search",
+      "records": [
+        {
+          "type": "case",
+          "id": "2003.1052"
+        },
+        {
+          "type": "case",
+          "id": "2007.0168"
+        }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects rows for 2003.1052 and 2007.0168 (qvu5-m3a2)",
+        "Planning Commission Motion 17621 (2007.0168CETZ, June 12, 2008)",
+        "Planning Commission Motion 17618 (CEQA findings, 2007.0168)",
+        "Planning Commission informational memo, Hunters View Phase II (2007.0168C packet, February 20, 2014)",
+        "web search"
+      ],
+      "asked": [
+        "\"2003.1052\" Hunters View",
+        "Hunters View 2007.0168 Planning Commission motion HOPE SF 2003.1052",
+        "Hunters View redevelopment EIR HOPE VI application 2003 Housing Authority San Francisco notice of preparation",
+        "does any document tie the 2003 HOPE VI case 2003.1052 to case 2007.0168"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2003.1052"
+    },
+    {
+      "id": "pass-1-case-2003-1052-30",
+      "kind": "search",
+      "records": [
+        {
+          "type": "case",
+          "id": "2007.0168PRX"
+        },
+        {
+          "type": "case",
+          "id": "2009.1075"
+        },
+        {
+          "type": "case",
+          "id": "2013.0696"
+        },
+        {
+          "type": "permit",
+          "id": "201307222398"
+        }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects rows for 2009.1075, 2013.0696, 2007.0168 and 2007.0168PRX (qvu5-m3a2; 2007.0168PRX returned no row)",
+        "Planning Commission Motion 17621 (2007.0168CETZ)",
+        "Planning Commission informational memo, Hunters View Phase II (February 20, 2014)"
+      ],
+      "asked": [
+        "which project the building 53 demolition permit 201307222398 at 201 West Point Rd carries out",
+        "whether 2009.1075 (Section 106) and 2013.0696 are reviews of the 2007.0168 Hunters View project"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2003.1052"
+    }
+  ]
+}

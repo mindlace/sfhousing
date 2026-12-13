@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-permit-202110180665-1",
+      "kind": "finding",
+      "records": [
+        { "type": "permit", "id": "202009124074" },
+        { "type": "permit", "id": "202110180665" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, record 202110180665 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202110180665",
+        "retrieved": "2026-12-13",
+        "sha256": "21733fa4e0933863c04b223cbe98a6b2c7410a03f03049cfd0315f8a100c886e",
+        "text": null
+      },
+      "quote": "4/f: rev to pa202009124074: (n) soffits added to project scope to (e) structural and (e) mep constraints.",
+      "by": "agent",
+      "case": "permit:202110180665"
+    }
+  ]
+}

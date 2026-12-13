@@ -1,0 +1,77 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-1985-441-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2018-007883PRJ" },
+        { "type": "permit", "id": "202607094805" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "New Building Permits Filed In Balboa Reservoir Masterplan, San Francisco",
+        "publisher": "San Francisco YIMBY",
+        "url": "https://sfyimby.com/?p=47710",
+        "retrieved": "2026-12-13",
+        "sha256": "1021230d49632b10041e6550ab0bbb1e11bc8b2a1205a82bea8f250083782192",
+        "text": null
+      },
+      "quote": "Balboa Reservoir Block C, D and G, site map illustrated by Pyatok The recent new building permits were split into two filings, with Blocks C and D filed together to add 243 market-rate units across Type 3A over Type 1A structures at 198 Wisteria Lane.",
+      "by": "agent",
+      "case": "case:1985.441"
+    },
+    {
+      "id": "pass-1-case-1985-441-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2009.1117" },
+        { "type": "case", "id": "2018-007883PRJ" }
+      ],
+      "relation": "unrelated",
+      "document": {
+        "title": "Notice of Preparation of an EIR, Balboa Reservoir Project, Case No. 2018-007883ENV",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfmea.sfplanning.org/2018-10-10_NOP_Final_clean_signed.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "325663a637bc7a4d469d822d18d6fb2764eff35b30dc3e61837aed388a507df5",
+        "text": "7af1eed90955f2160257010e8bd3cfe9e68ecf1320473580539661b9be2d18f8"
+      },
+      "quote": "The “Phelan Loop Site” (1100 Ocean Avenue) is bounded by Lee Avenue to the west, Ocean Avenue to the south, San Francisco Fire Department Station 15 to the east, and Balboa Reservoir to the north.",
+      "by": "agent",
+      "case": "case:1985.441"
+    },
+    {
+      "id": "pass-1-case-1985-441-3",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "1985.441" },
+        { "type": "case", "id": "1987.520" },
+        { "type": "case", "id": "1987.814" },
+        { "type": "case", "id": "1990.565" },
+        { "type": "case", "id": "1996.577" },
+        { "type": "case", "id": "1997.024" },
+        { "type": "case", "id": "2001.0642" },
+        { "type": "case", "id": "2010.0975" },
+        { "type": "case", "id": "2018-007883PRX" }
+      ],
+      "looked": [
+        "Planning Department Projects (DataSF), records 1985.441, 1990.565, 2009.1117, 2010.0975, 2018-007883PRJ, 2018-007883PHA-08",
+        "Building permits (DataSF), permits 202212218827 and 202607094805",
+        "Balboa Reservoir NOP, Case No. 2018-007883ENV (sfmea.sfplanning.org)",
+        "Balboa Reservoir SEIR Executive Summary, 2018-007883 (sfplanning.org)",
+        "Balboa Park Station Area Plan FEIR part 1, 2004.1059E (sfmea.sfplanning.org)",
+        "Ordinance 113-26, Balboa Reservoir Special Use District (media.api.sf.gov)",
+        "Web search"
+      ],
+      "asked": [
+        "Balboa Reservoir EIR \"1100 Ocean Avenue\" cumulative project",
+        "Balboa Reservoir Block C Block D 198 Wisteria Lane market-rate permit 2026",
+        "\"Phelan Loop\" senior housing 1991 rezoning 146 units San Francisco",
+        "whether the 1985-2001 cases at 11 Phelan Av (block 3180 lot 001), or the 2010 land sale, belong to the Balboa Reservoir project; no line names them"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1985.441"
+    }
+  ]
+}

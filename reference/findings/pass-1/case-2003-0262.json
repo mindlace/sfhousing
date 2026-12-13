@@ -1,0 +1,77 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2003-0262-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2006.0584" },
+        { "type": "permit", "id": "200607207084" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2006.0584 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2006.0584",
+        "retrieved": "2026-12-13",
+        "sha256": "11efc42b006c4c5e0479e56d596f0d4bb81bd8b0897d18d7bcbbb0b6b4627d8a",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200607207084\"",
+      "by": "agent",
+      "case": "case:2003.0262"
+    },
+    {
+      "id": "pass-1-case-2003-0262-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2003.0262" },
+        { "type": "case", "id": "2006.0584" }
+      ],
+      "relation": "replaced",
+      "document": {
+        "title": "Planning Commission Motion No. 18784, Case No. 2011.1043CEKUX, 1400 Mission Street (January 17, 2013)",
+        "publisher": "San Francisco Planning Commission",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcmotions/2013/18784.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "f9de60c3d041297bcfdbf0082913e1622a05e14db9590d14abcc81122e131ebc",
+        "text": "a0a0419905fd0c51a913e3bcf41f7f95d67fd178e9388865f17b04fa776f951d"
+      },
+      "quote": "in 2007, the Tenth and Market LLC purchased from TNDC and CHC a portion of the project site for the purpose of developing a high-rise residential project, the “Market Street Residential Building.” That portion of the site consisted of the Office Building and Tenth Street Housing locations.",
+      "by": "agent",
+      "case": "case:2003.0262"
+    },
+    {
+      "id": "pass-1-case-2003-0262-3",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2003.0262" },
+        { "type": "case", "id": "2004.0484" },
+        { "type": "case", "id": "2006.0584" },
+        { "type": "case", "id": "2008.0302" },
+        { "type": "case", "id": "2011.1261" },
+        { "type": "case", "id": "2018-000948PRJ" },
+        { "type": "case", "id": "2021-004464PRJ" },
+        { "type": "permit", "id": "200903234623" },
+        { "type": "permit", "id": "201403070150" },
+        { "type": "permit", "id": "201407070546" },
+        { "type": "permit", "id": "201408113556" }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects (qvu5-m3a2), record_id 2003.0262, 2006.0584, 2006.0584C",
+        "Planning Commission minutes and agendas, meeting archive (sf-planning.org index.aspx pages for Jan-May 2007, Aug and Sep 2006); April 5, 2007 minutes give Motions 17414 and 17415 for 2006.0584 but name no other record",
+        "Planning Commission Motion No. 18784 (2013, 1400 Mission Street)",
+        "Planning Commission Motions 17414 and 17415 (2007) at the cpcmotions archive: HTTP 403 / 404",
+        "Web search for the 2007 motion and the 2009 EIR addendum for the 35 added units"
+      ],
+      "asked": [
+        "\"2006.0584\" 1401 Market Street Planning Commission motion \"2003.0262\"",
+        "\"2006.0584\" Market Street Residential Building Tenth and Market LLC motion 2007",
+        "\"2006.0584\" Planning Commission minutes April 5 2007 1407-1435 Market Street motion",
+        "\"2003.0262E\" \"2006.0584\" addendum Market Street Residential"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2003.0262"
+    }
+  ]
+}

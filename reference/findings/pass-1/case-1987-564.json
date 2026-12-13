@@ -1,0 +1,85 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-1987-564-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2011.0409" },
+        { "type": "permit", "id": "201806293425" },
+        { "type": "case", "id": "2018-012827PRJ" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "SFMTA TASC Summary Sheet, 5M Development street changes (Mary Street closure, 5th Street), with the City and County Surveyor's notices for 5M-H1 (415 Natoma Street) and 5M-M2 (939-949 Mission Street)",
+        "publisher": "San Francisco Municipal Transportation Agency",
+        "url": "https://www.sfmta.com/media/26683/download?inline",
+        "retrieved": "2026-12-13",
+        "sha256": "874a49bd7d666561602bbcfceec8eb23df3e66d1d39a80dd72c9aa63b29db924",
+        "text": "e8472f054985202f5e1966deccd435fff4855d5573a30210e7eaaf2cfc3e1d32"
+      },
+      "quote": "2. On the plans, they may refer to this project as Phase 1, or 415 Natoma Street. On some of the attachments, the applicant have combined both applications and refer to them as 5M.",
+      "by": "agent",
+      "case": "case:1987.564"
+    },
+    {
+      "id": "pass-1-case-1987-564-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2011.0409" },
+        { "type": "permit", "id": "201808066535" },
+        { "type": "case", "id": "2018-011363PRJ" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "SFMTA TASC Summary Sheet, 5M Development street changes (Mary Street closure, 5th Street), with the City and County Surveyor's notices for 5M-H1 (415 Natoma Street) and 5M-M2 (939-949 Mission Street)",
+        "publisher": "San Francisco Municipal Transportation Agency",
+        "url": "https://www.sfmta.com/media/26683/download?inline",
+        "retrieved": "2026-12-13",
+        "sha256": "874a49bd7d666561602bbcfceec8eb23df3e66d1d39a80dd72c9aa63b29db924",
+        "text": "e8472f054985202f5e1966deccd435fff4855d5573a30210e7eaaf2cfc3e1d32"
+      },
+      "quote": "3. On the plans, they may refer to this project as Phase 2, 434 Minna Street, or Mary Court West on some of the attachments, the applicant has combined both applications and refer to them as 5M.",
+      "by": "agent",
+      "case": "case:1987.564"
+    },
+    {
+      "id": "pass-1-case-1987-564-3",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2011.0409" },
+        { "type": "permit", "id": "201811206466" },
+        { "type": "permit", "id": "201811206471" },
+        { "type": "permit", "id": "201811206478" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Commission Motion No. 19459, CEQA Findings, Case No. 2011.0409ENV/CUA/DVA/OFA/MAP/PCA/SHD, 925 Mission Street and various parcels (aka \"5M\"), September 17, 2015",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfmta.com/media/4767/download",
+        "retrieved": "2026-12-13",
+        "sha256": "42963690235138911ad02ce4da5ff6f0c1aecbe5de081974356a63622592096b",
+        "text": "7a0be371df3a822794d01a2d28e4c9826c0cb07580a37412431ca5b4692a8197"
+      },
+      "quote": "The 5M Project proposes to demolish surface parking lots and several existing buildings (926 Howard Street, 912 Howard Street, 409-411 Natoma Street, and 190 Fifth Street)",
+      "by": "agent",
+      "case": "case:1987.564"
+    },
+    {
+      "id": "pass-1-case-1987-564-4",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "1987.564" },
+        { "type": "case", "id": "2018-011363PRX" }
+      ],
+      "looked": [
+        "Planning Commission Motion No. 19459, CEQA Findings for the 5M Project (2011.0409), September 17, 2015: lists lots 089-091 within the 5M site but says nothing of the 1987 parking conditional use at 949 Mission Street",
+        "SFMTA TASC Summary Sheet with the Surveyor's notice for 939-949 Mission Street (5M-M2, 434 Minna Street): names the address but not case 1987.564",
+        "Planning Department 5M Project pages (sfplanning.org/5m-project, sfgov.org/sfplanningarchive/5m-project): stored as HTML with no text to quote"
+      ],
+      "asked": ["5M project 925 Mission 2011.0409 434 Minna 415 Natoma Planning Commission motion"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1987.564"
+    }
+  ]
+}

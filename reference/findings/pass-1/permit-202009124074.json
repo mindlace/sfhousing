@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-permit-202009124074-1",
+      "kind": "search",
+      "records": [{ "type": "permit", "id": "202009124074" }],
+      "looked": [
+        "Web search: permit 202009124074 with 50 3rd St, San Francisco Marriott Marquis (hotel listings only; no permit or Planning record)",
+        "Web search: permit number 202009124074 alone (DBI and DataSF index pages only; no record of this permit)"
+      ],
+      "asked": [
+        "50 3rd St San Francisco permit 202009124074 fitness center converted to hotel guestrooms",
+        "202009124074 San Francisco building permit"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "permit:202009124074"
+    }
+  ]
+}

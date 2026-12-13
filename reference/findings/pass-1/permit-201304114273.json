@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-permit-201304114273-1",
+      "kind": "search",
+      "records": [{ "type": "permit", "id": "201304114273" }],
+      "looked": [
+        "Web search results for the permit number and address (BuildZoom contractor listing, Parc 55 pages, Wikipedia); no Planning Commission motion, case report, environmental review or owner statement found"
+      ],
+      "asked": ["\"55 Cyril Magnin\" hotel renovation guestrooms 2013 permit 201304114273"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "permit:201304114273"
+    }
+  ]
+}

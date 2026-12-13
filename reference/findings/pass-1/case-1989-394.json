@@ -1,0 +1,135 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-1989-394-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2002.1179" },
+        { "type": "permit", "id": "200704098308" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Development Watch: Trinity Place Rising",
+        "publisher": "NBC Bay Area",
+        "url": "https://nbcbayarea.com/local/development_watch__trinity_place_rising_sf/218763",
+        "retrieved": "2026-12-13",
+        "sha256": "64e4cd57ff6844c5a5a1af21f6acd092585446daf104bab72afcbf06c1a1de48",
+        "text": null
+      },
+      "quote": "1188 Mission Street , Phase I of Arquitectonica -designed Trinity Place . The 440-unit building, which broke ground back in May , will have 360 replacement studios for tenants of Trinity Plaza, the Market Street apartment complex that's going to bite the dust in favor of Phase II",
+      "by": "agent",
+      "case": "case:1989.394"
+    },
+    {
+      "id": "pass-1-case-1989-394-2",
+      "kind": "finding",
+      "records": [
+        { "type": "permit", "id": "201010263766" },
+        { "type": "permit", "id": "201012166843" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "How This Residential Development Is Helping Reinvent Mid-Market",
+        "publisher": "Bisnow",
+        "url": "https://www.bisnow.com/news/san-francisco/multifamily/how-this-residential-development-is-helping-re-invent-mid-market-72942",
+        "retrieved": "2026-12-13",
+        "sha256": "b18815802da978f272511ca592b174e55edff58343d45ae7da3e4cd584d91411",
+        "text": null
+      },
+      "quote": "The developer razed a small portion of the old hotel to create room for a second parking lot, and was able to keep 60 rent-controlled units and add 418 units to this project. The 210,107 SF Phase 2 on 1190 Mission St. finished in 2013.",
+      "by": "agent",
+      "case": "case:1989.394"
+    },
+    {
+      "id": "pass-1-case-1989-394-3",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2002.1179" },
+        { "type": "case", "id": "2006.1343" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Ordinance No. 91-07, General Plan Amendment related to the Trinity Plaza Project at Market and 8th Streets (Board of Supervisors, File No. 070194)",
+        "publisher": "San Francisco Board of Supervisors",
+        "url": "https://www.sfbos.org/ftp/uploadedfiles/bdsupvrs/ordinances07/o0091-07.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "245d32fc0dfa8ab62d21c74e92cc3719f0b98b1012d4dfd6e632f5ce08baaa3a",
+        "text": "6d4b52421b58b986ebfd3ce8f7e93abec63d100055c55d09e3ecb0628cf18b93"
+      },
+      "quote": "The Proposed General Plan Amendment is related to a project proposed by the 18 Project Sponsor to demolish an existing 4- to-7 story apartment building at the Project Site 19 that contains 377 residential rental units (including 360 rent-controlled units)",
+      "by": "agent",
+      "case": "case:1989.394"
+    },
+    {
+      "id": "pass-1-case-1989-394-4",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2002.0628" },
+        { "type": "permit", "id": "200212203957" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Board of Supervisors Motion No. M04-21, findings on the appeal of Conditional Use Application No. 2002.0628CEKVX, 1160 Mission Street (File No. 040135)",
+        "publisher": "San Francisco Board of Supervisors",
+        "url": "https://www.sfbos.org/ftp/uploadedfiles/bdsupvrs/motions04/m04-0021.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "49444a460f40eac06c021c594fcf1d5247aa29ee6340aff12914246983bf7fa1",
+        "text": "160bdcc85386de13daac9d2556fdc87a47efaa2f039ba9c4ad82fb34c1198e0f"
+      },
+      "quote": "with the construction of a 23-story apartment building with up to 246 I 8 I dwelling units), in a C-3-G (Downtown General Commercial) District and a 150-S and 9 11240-s Height and Bulk District, on property located at 1160 Mission Street",
+      "by": "agent",
+      "case": "case:1989.394"
+    },
+    {
+      "id": "pass-1-case-1989-394-5",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2015-009531PRJ" },
+        { "type": "case", "id": "2015-015836PRJ" },
+        { "type": "permit", "id": "201209069080" },
+        { "type": "permit", "id": "201209069084" },
+        { "type": "permit", "id": "201511203265" }
+      ],
+      "looked": [
+        "Bisnow, How This Residential Development Is Helping Reinvent Mid-Market (2017): names phase 3 at 33 8th St. and the next phase at 1169 Market St., but no line within 300 characters ties them to each other, to case 2002.1179 or to the 1169 Market demolition",
+        "Planning Commission memo of March 19, 2015, case 2002.1179 (Trinity Plaza public art): phases shown without addresses",
+        "SocketSite, First Peek At The Public Art And Plaza To Adorn Trinity Place: no addresses",
+        "Board of Supervisors Ordinance No. 92-07 (Trinity Plaza Development Agreement): three buildings, no addresses or permit numbers",
+        "GlobeSt, Trinity Place has a proposed 2021 completion date (2017): HTTP 403"
+      ],
+      "asked": [
+        "\"Trinity Place\" \"33 8th\" \"1169 Market\" phase 3 phase 4 Trinity Plaza",
+        "Trinity Plaza 1167 Market Street 2002.1179 development agreement phase 1188 Mission 1190 Mission 33 8th Street"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1989.394"
+    },
+    {
+      "id": "pass-1-case-1989-394-6",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "1989.394" },
+        { "type": "case", "id": "2006.0305" },
+        { "type": "case", "id": "2007.0998" },
+        { "type": "case", "id": "2011.0925" },
+        { "type": "permit", "id": "8000017S" },
+        { "type": "permit", "id": "8600302" },
+        { "type": "permit", "id": "8600303" },
+        { "type": "permit", "id": "8600304" }
+      ],
+      "looked": [
+        "Board of Supervisors Ordinances 90-07, 91-07 and 92-07 (Trinity Plaza SUD, General Plan amendment, Development Agreement)",
+        "Board of Supervisors Motion M04-21 (1160 Mission Street)",
+        "web search for the 2009 Trinity Plaza Development Agreement amendment (OEWD link now serves a generic SF.gov page)"
+      ],
+      "asked": [
+        "Trinity Plaza development agreement amendment 2009 ordinance phase 1 phase 2 phase 3 \"1188 Mission\" OR \"1190 Mission\" OR \"Building A\" sfbos",
+        "\"1160 Mission\" SOMA Grand 2002.0628 Planning Commission 246 condominium"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1989.394"
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2007-0946-1",
+      "kind": "finding",
+      "records": [
+        { "type": "permit", "id": "201401166470" },
+        { "type": "permit", "id": "201503171075" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, permit 201503171075 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201503171075",
+        "retrieved": "2026-12-13",
+        "sha256": "1d5e349bab90e60a2cc26f1aa1cf53f66fe40bc9564b2184efd07355dc6db505",
+        "text": null
+      },
+      "quote": "rev to pa# 2014 0116 6470 s1, include wood stairs. maher - not req'd",
+      "by": "agent",
+      "case": "case:2007.0946"
+    },
+    {
+      "id": "pass-1-case-2007-0946-2",
+      "kind": "finding",
+      "records": [
+        { "type": "permit", "id": "201501236565" },
+        { "type": "permit", "id": "201604285928" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, permit 201604285928 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201604285928",
+        "retrieved": "2026-12-13",
+        "sha256": "1ef635c9d5ae7379f9e0b80cfb6499a378e56c40eb3219cd44c0e0306d0fd561",
+        "text": null
+      },
+      "quote": "piles design for 5-story residential building, and revision to pa 201501236565(s1) for pile caps",
+      "by": "agent",
+      "case": "case:2007.0946"
+    },
+    {
+      "id": "pass-1-case-2007-0946-3",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2013.0196" },
+        { "type": "permit", "id": "201412163800" },
+        { "type": "permit", "id": "201602129567" },
+        { "type": "permit", "id": "201602179815" },
+        { "type": "permit", "id": "201602179818" },
+        { "type": "permit", "id": "201602179819" },
+        { "type": "permit", "id": "201603141951" },
+        { "type": "permit", "id": "201603141960" },
+        { "type": "permit", "id": "201604144797" },
+        { "type": "permit", "id": "201910033486" },
+        { "type": "permit", "id": "201910083908" },
+        { "type": "permit", "id": "201910083919" },
+        { "type": "permit", "id": "202104269364" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2013.0196 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2013.0196",
+        "retrieved": "2026-12-13",
+        "sha256": "1f1bb2f39d1365b6a5d30b3c0b11534c88aeb265fea438795ce9f522254a18a6",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201412163800, 201602129567, 201602179815, 201602179818, 201602179819, 201603141951, 201603141960, 201604144797, 201910033486, 201910083908, 201910083919, 202104269364\"",
+      "by": "agent",
+      "case": "case:2007.0946"
+    },
+    {
+      "id": "pass-1-case-2007-0946-4",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2007.0946" },
+        { "type": "permit", "id": "201910033486" },
+        { "type": "permit", "id": "201910083908" },
+        { "type": "permit", "id": "201910083919" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2007.0946 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0946",
+        "retrieved": "2026-12-13",
+        "sha256": "e39f123b09ba22352bff7ce49a3376404ac1e2cb4361aa9e3e07cf43b0f4ed53",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201910033486, 201910083908, 201910083919\"",
+      "by": "agent",
+      "case": "case:2007.0946"
+    },
+    {
+      "id": "pass-1-case-2007-0946-5",
+      "kind": "finding",
+      "records": [
+        { "type": "permit", "id": "201603293366" },
+        { "type": "permit", "id": "201603293371" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Building Permits, permit 201603293366 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201603293366",
+        "retrieved": "2026-12-13",
+        "sha256": "6afe1858496ba05409b19f3a7d68e5038ddbbe69911b2ba8e2ee817e8d1b1212",
+        "text": null
+      },
+      "quote": "bldg k-1. to erect 3 stories, no basement, type v-a, 15 units residential building. deck connect to bldg k-2.",
+      "by": "agent",
+      "case": "case:2007.0946"
+    },
+    {
+      "id": "pass-1-case-2007-0946-6",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2007.0946" },
+        { "type": "case", "id": "2007.0946PRX" },
+        { "type": "case", "id": "2014-000406PRJ" },
+        { "type": "permit", "id": "201401166470" },
+        { "type": "permit", "id": "201501236565" }
+      ],
+      "looked": [
+        "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014-000406PRJ",
+        "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0946PRX",
+        "https://data.sfgov.org/resource/qvu5-m3a2.json (building_permits like 201401166470, 201501236565)",
+        "https://data.sfgov.org/resource/6jgi-cpb4.json?bpa_no=201401166470",
+        "https://data.sfgov.org/resource/6jgi-cpb4.json?bpa_no=201501236565",
+        "https://www.sfgov.org/mayoredlee/article/mayor-lee-announces-start-construction-hopesf-rebuild-alice-griffith-phases-one-two",
+        "https://sfocii.org/node/78",
+        "web search"
+      ],
+      "asked": [
+        "Which Planning record carries the Alice Griffith permits at 2500 and 2600 Arelious Walker Dr?",
+        "Does any document name 2014-000406PRJ as the same project as 2007.0946?",
+        "\"2600 Arelious Walker\" Alice Griffith Candlestick Point Phase 1 93 units",
+        "Alice Griffith replacement housing Candlestick Point Hunters Point Shipyard Phase 2 development agreement OCII"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2007.0946"
+    },
+    {
+      "id": "pass-1-case-2007-0946-7",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2013.0196" },
+        { "type": "case", "id": "2013.0196PRX" },
+        { "type": "permit", "id": "201105317082" },
+        { "type": "permit", "id": "201412163807" },
+        { "type": "permit", "id": "201603293366" },
+        { "type": "permit", "id": "201910033486" },
+        { "type": "permit", "id": "202002134438" },
+        { "type": "permit", "id": "202110190800" },
+        { "type": "permit", "id": "202112214783" }
+      ],
+      "looked": [
+        "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2013.0196PRX",
+        "https://data.sfgov.org/resource/qvu5-m3a2.json (building_permits like 201105317082, 201412163807, 201603293366, 202002134438, 202110190800, 202112214783)",
+        "https://data.sfgov.org/resource/6jgi-cpb4.json?bpa_no=201412163807",
+        "https://data.sfgov.org/resource/6jgi-cpb4.json?bpa_no=201603293366",
+        "https://data.sfgov.org/resource/6jgi-cpb4.json?bpa_no=201910033486",
+        "https://data.sfgov.org/resource/6jgi-cpb4.json?bpa_no=202110190800",
+        "https://data.sfgov.org/resource/6jgi-cpb4.json?bpa_no=202112214783"
+      ],
+      "asked": [
+        "Which Planning record carries 600 Innes Av and 490 Donahue St, and are they one plan?",
+        "Did the K-1 and K-2 buildings at 969 Oakdale Av take the place of building 4 at 1 Earl St?",
+        "Is the fitness center permit 202002134438 part of the 77-unit building at 52 Kirkwood Av?",
+        "Is the sales office at 11 Innes Ct tied to case 2013.0196?"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2007.0946"
+    }
+  ]
+}
