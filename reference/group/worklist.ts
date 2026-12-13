@@ -67,12 +67,20 @@ export function formatCase(
   }
   const findings = new Map(ctx.findings.map((f) => [f.id, f]));
   const standing = new Map(standings.map((s) => [s.finding, s]));
-  lines.push(`Findings (${e.findings.length})`);
+  // The list names every finding about its things that the grouping read; one naming a thing here
+  // that the list does not name was added since the last `group` run.
+  const things = new Set(e.things);
+  const listed = new Set(e.findings);
+  const late = ctx.findings
+    .filter((f) => !listed.has(f.id) && f.records.some((r) => things.has(thingKey(r))))
+    .map((f) => f.id);
+  lines.push(`Findings (${e.findings.length + late.length})`);
   for (const id of e.findings) {
     const f = findings.get(id);
     if (f) lines.push(...findingLines(f, standing.get(id) ?? null));
     else lines.push(`  ${id}  (not in reference/findings as it stands)`);
   }
+  for (const id of late) lines.push(...findingLines(findings.get(id)!, null));
   return lines.join('\n');
 }
 

@@ -228,11 +228,21 @@ describe('the committed worked cases', () => {
 
 // Each case that holds is a test of the committed grouping; it reads only the buckets its records
 // fall in. An open case's grouping is no answer key.
+/** The grouping test of one case, given how a record's project is found. */
+function expectGroupedAsRead(c: WorkedCase, of: (s: Subject) => string | null): void {
+  // A record with no project is not held: nulls must not pass as one project.
+  for (const s of c.records) expect(of(s), `${c.id}: ${thingKey(s)} has no project`).not.toBeNull();
+  for (const group of c.projects) expect(new Set(group.map(of)).size, c.title).toBe(1);
+  expect(new Set(c.projects.map((g) => of(g[0]))).size).toBe(c.projects.length);
+}
+
+it('fails a case whose records the grouping does not hold', () => {
+  expect(() => expectGroupedAsRead({ ...holds(), projects: [[C1, C2, P1]] }, () => null)).toThrow();
+});
+
 describe.each(readWorked(repoRoot).filter((c) => c.status === 'holds'))('worked case $id', (c) => {
   it('groups its records as the reader did', () => {
-    const of = (s: Subject) => projectOf(dataDir(repoRoot), s);
-    for (const group of c.projects) expect(new Set(group.map(of)).size, c.title).toBe(1);
-    expect(new Set(c.projects.map((g) => of(g[0]))).size).toBe(c.projects.length);
+    expectGroupedAsRead(c, (s: Subject) => projectOf(dataDir(repoRoot), s));
   });
 
   it('gives each re-filing the relation its document states', () => {

@@ -175,6 +175,37 @@ describe('worklist', () => {
     expect(r.text).toContain('2026-12-10');
   });
 
+  it('prints a finding the grouping holds no standing for as not yet grouped', () => {
+    const { root, dataDir } = grouped();
+    // Added after the last group run: the committed list names no standing for it.
+    writeJson(join(root, 'reference/findings/late.json'), {
+      entries: [
+        {
+          id: 'owner-late',
+          kind: 'finding',
+          records: [permit(P1), permit(P2)],
+          relation: 'same',
+          document: {
+            title: 'Notice of Public Hearing',
+            publisher: 'San Francisco Planning',
+            url: 'https://example.org/notice.pdf',
+            retrieved: '2026-12-11',
+            sha256: 'b'.repeat(64),
+            text: null
+          },
+          quote: 'the same building',
+          by: 'owner',
+          case: null
+        }
+      ]
+    });
+    const r = run(root, dataDir, [`permit:${P1}`]);
+    expect(r.code).toBe(0);
+    const line = r.text.split('\n').find((l) => l.trim().startsWith('owner-late'))!;
+    expect(line).toContain('not yet grouped');
+    expect(line).not.toContain('counts');
+  });
+
   it('exits 2 for a case that is not on the list', () => {
     const { root, dataDir } = grouped();
     const r = run(root, dataDir, [`permit:${P2}`]);

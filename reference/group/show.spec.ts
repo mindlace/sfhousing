@@ -165,6 +165,19 @@ describe('show', () => {
     expect(none.text).toContain('not a candidate');
   });
 
+  it('prints a finding the grouping holds no standing for as not yet grouped', () => {
+    const { root, dataDir } = grouped();
+    // Added after the last group run: the committed groups hold no standing for it.
+    const late: Finding = { ...FINDING, id: 'owner-k2-p1', records: [kase(K2), permit(P1)] };
+    writeJson(join(root, 'reference/findings/late.json'), { entries: [late] });
+    const lines = run(root, dataDir, [`case:${K2}`]).text.split('\n');
+    const line = lines.find((l) => l.trim().startsWith('owner-k2-p1'))!;
+    expect(line).toContain('not yet grouped');
+    expect(line).not.toContain('counts');
+    // The finding that was grouped still counts.
+    expect(lines.find((l) => l.trim().startsWith('owner-k1-p1'))).toContain('counts');
+  });
+
   it('exits 2 for a thing no claim is about', () => {
     const { root, dataDir } = grouped();
     const r = run(root, dataDir, ['permit:201907070007']);
