@@ -265,3 +265,35 @@ describe('isRefusal', () => {
     expect(isRefusal(new Error('x'))).toBe(false);
   });
 });
+
+describe('long context', () => {
+  const header = (c: { init: RequestInit }): string | undefined =>
+    (c.init.headers as Record<string, string>)['TypeSafe-Danger-Zone-Long-Context'];
+
+  it('sends the long-context header only when asked to', async () => {
+    const { fetch, calls } = fakeFetch([json(200, REPLY), json(200, REPLY)]);
+    const ask = jevAsk({ key: KEY, fetch, sleep: sleeper().sleep });
+    await ask(REQ);
+    await ask(REQ, { long: true });
+    expect(header(calls[0])).toBeUndefined();
+    expect(header(calls[1])).toBe('true');
+    // The same body either way.
+    expect(calls[1].init.body).toBe(calls[0].init.body);
+  });
+
+  it('tells a refusal for size apart by a typed field, not by its message', async () => {
+    const refuse = async (res: Response) =>
+      (await jevAsk({ key: KEY, fetch: fakeFetch([res]).fetch, sleep: sleeper().sleep })(REQ).catch(
+        (x: unknown) => x
+      )) as JevError;
+    const big = await refuse(json(400, { detail: { error_type: 'max_tokens_exceeded' } }));
+    expect(big).toBeInstanceOf(JevError);
+    expect(big.tooLong).toBe(true);
+    expect(isRefusal(big)).toBe(true);
+    const other = await refuse(json(400, { detail: { error_type: 'invalid_request' } }));
+    expect(other.tooLong).toBe(false);
+    const plain = await refuse(new Response('max_tokens_exceeded', { status: 400 }));
+    expect(plain.tooLong).toBe(false);
+    expect(new JevError(400, 'x').tooLong).toBe(false);
+  });
+});

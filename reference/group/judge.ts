@@ -12,7 +12,15 @@ import {
   supportRequest,
   writeChecks
 } from './findings';
-import { isRefusal, JevError, jevAsk, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from './jev';
+import {
+  askWithLong,
+  isRefusal,
+  JevError,
+  jevAsk,
+  MAX_REFUSED,
+  MAX_REQUEST_CHARS,
+  type Ask
+} from './jev';
 import {
   BadReply,
   judgmentItem,
@@ -69,6 +77,8 @@ export interface JudgeResult {
   refused: { a: string; b: string; chars: number; message: string }[];
   /** More than `MAX_REFUSED` were refused, and no more was asked. */
   stopped: boolean;
+  /** Pairs refused as too long and answered in long context: written with `values.long`. */
+  long: { a: string; b: string; chars: number }[];
   tokens: number;
   failed: string | null;
 }
@@ -93,7 +103,9 @@ function splitBySize(missing: Wanted[]): { fit: Wanted[]; tooLarge: JudgeResult[
  * Asks Jev about each wanted pair it holds no judgment for, `concurrency` at once, at most `limit`.
  * A pair whose request is over `MAX_REQUEST_CHARS` is set apart in `tooLarge` before asking and
  * takes no place under `limit`. A reply it cannot read is counted in `unread`; a pair the service
- * refuses with a 4xx (`isRefusal`) goes in `refused` and the rest are asked, until more than
+ * refuses as too long is sent once more in long context (`askWithLong`) and, answered, goes in
+ * `long`; one refused otherwise, or refused again in long context, goes in `refused` and the rest
+ * are asked, until more than
  * `MAX_REFUSED` are refused, which sets `stopped` and asks no more; any other `JevError` stops
  * new requests, waits for those in flight and sets `failed`. `items` is every judgment to keep,
  * sorted by id.
@@ -133,13 +145,14 @@ export async function judge(o: {
   let failed: string | null = null;
   let unexpected: unknown = null;
   const refused: JudgeResult['refused'] = [];
+  const long: JudgeResult['long'] = [];
   let stopped = false;
   let next = 0;
   const current = (): DerivedItem[] => [...kept, ...fresh].sort(byId);
 
   const one = async (w: Wanted): Promise<void> => {
     try {
-      const reply = await o.ask(w.request);
+      const { reply, long: wasLong } = await askWithLong(o.ask, w.request);
       const used = reply?.usage?.input_tokens;
       if (typeof used === 'number' && Number.isFinite(used)) tokens += used;
       const answers = readAnswers(reply, w.request);
@@ -152,9 +165,11 @@ export async function judge(o: {
           answers,
           q: o.q,
           day: o.today,
-          from: w.from
+          from: w.from,
+          long: wasLong
         })
       );
+      if (wasLong) long.push({ a: thingKey(w.a), b: thingKey(w.b), chars: sizeOf(w) });
       if (fresh.length % saveEvery === 0) o.save?.(current());
     } catch (e) {
       if (e instanceof BadReply) unread++;
@@ -183,6 +198,7 @@ export async function judge(o: {
     tooLarge,
     refused,
     stopped,
+    long,
     tokens,
     failed
   };
@@ -230,7 +246,10 @@ function parseArgs(args: string[]): Args {
  * never sent either: the dry run counts it under `too large` on the findings line, apart from
  * `to check`, and a run names it on a line of its own. A pair or finding the service refuses with
  * a 4xx is named on a `refused` line with its size and the service's message, nothing is written
- * for it, the run goes on, and it exits 1; more than 100 refused in one run stop it. 0 ran, 1 the service failed (after writing what it
+ * for it, the run goes on, and it exits 1; more than 100 refused in one run stop it. A request
+ * refused as too long (`max_tokens_exceeded`) is sent once more in long context; its answer is
+ * written with `values.long` and named on a `long` line, and it is not counted refused unless the
+ * long send is refused too. 0 ran, 1 the service failed (after writing what it
  * has), 2 could not run.
  */
 export async function judgeCommand(o: {
@@ -338,10 +357,11 @@ export async function judgeCommand(o: {
         args.repeat ? writeRepeats(o.dataDir, items) : writeJudgments(o.dataDir, items)
     });
     o.out(
-      `${prefix}asked ${r.asked} had ${r.had} removed ${r.removed} unread ${r.unread} too large ${r.tooLarge.length} refused ${r.refused.length} tokens ${r.tokens}`
+      `${prefix}asked ${r.asked} had ${r.had} removed ${r.removed} unread ${r.unread} too large ${r.tooLarge.length} refused ${r.refused.length} long ${r.long.length} tokens ${r.tokens}`
     );
     for (const t of r.tooLarge) o.out(`too large ${t.a} ${t.b} ${t.chars}`);
     for (const t of r.refused) o.out(`refused ${t.a} ${t.b} ${t.chars} ${t.message}`);
+    for (const t of r.long) o.out(`long ${t.a} ${t.b} ${t.chars}`);
     if (r.failed !== null) {
       o.err(r.failed);
       return 1;
@@ -361,10 +381,11 @@ export async function judgeCommand(o: {
     });
     writeChecks(o.dataDir, c.items);
     o.out(
-      `findings ${findings.length} checked ${c.checked} had ${plan.had} refused ${c.refused.length} tokens ${c.tokens}`
+      `findings ${findings.length} checked ${c.checked} had ${plan.had} refused ${c.refused.length} long ${c.long.length} tokens ${c.tokens}`
     );
     for (const t of plan.tooLarge) o.out(`too large ${t.finding} ${t.chars}`);
     for (const t of c.refused) o.out(`refused ${t.finding} ${t.chars} ${t.message}`);
+    for (const t of c.long) o.out(`long ${t.finding} ${t.chars}`);
     for (const u of c.unread) o.err(`unread ${u}`);
     if (c.failed !== null) {
       o.err(c.failed);

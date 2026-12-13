@@ -3,8 +3,17 @@ import type { JevRequest } from './questions';
 
 export const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 
-/** A request longer than this, as JSON, is not sent (Jev takes 64,000 tokens a request). */
+/**
+ * A request longer than this, as JSON, is not sent. The service's own limits are in tokens: 64k
+ * for the request and 32k for the state with one question; long context
+ * (`LONG_CONTEXT_HEADER`) raises both to 262k. No token counter is documented, so the service's
+ * refusal is the only exact test; this character guard is a backstop, not a measure of either.
+ */
 export const MAX_REQUEST_CHARS = 200_000;
+
+/** The header that asks for the service's long-context mode; a request that fits the default
+ *  limits behaves the same with or without it. */
+export const LONG_CONTEXT_HEADER = 'TypeSafe-Danger-Zone-Long-Context';
 
 /** An answer as kept: a score's `probabilities` are keyed by level number ('0', '1', ...). */
 export type JevAnswer =
@@ -16,15 +25,34 @@ export interface JevReply {
   answers: Record<string, unknown>;
   usage: { input_tokens: number };
 }
-export type Ask = (req: JevRequest) => Promise<JevReply>;
+/** `long`: send in long context (`LONG_CONTEXT_HEADER`). */
+export type Ask = (req: JevRequest, o?: { long?: boolean }) => Promise<JevReply>;
 
 /** The service could not be reached or refused: the run stops. status null for a network error. */
 export class JevError extends Error {
   status: number | null;
-  constructor(status: number | null, message: string) {
+  /** The service refused the request as too long for its limits (`max_tokens_exceeded`). */
+  tooLong: boolean;
+  constructor(status: number | null, message: string, tooLong = false) {
     super(message);
     this.name = 'JevError';
     this.status = status;
+    this.tooLong = tooLong;
+  }
+}
+
+/** Whether an error body is the service's refusal for size: `detail.error_type` is
+ *  `max_tokens_exceeded`. */
+function tooLongBody(text: string): boolean {
+  try {
+    const d = (JSON.parse(text) as { detail?: unknown } | null)?.detail;
+    return (
+      !!d &&
+      typeof d === 'object' &&
+      (d as { error_type?: unknown }).error_type === 'max_tokens_exceeded'
+    );
+  } catch {
+    return false;
   }
 }
 
@@ -122,7 +150,7 @@ export function jevAsk(o: {
   const sleep = o.sleep ?? realSleep;
   const scrub = (s: string): string =>
     (o.key ? s.split(o.key).join('[key]') : s).slice(0, MESSAGE_CUT);
-  return async (req) => {
+  return async (req, opts) => {
     // Only these three fields, whatever else the object holds.
     const body = JSON.stringify({ model: req.model, state: req.state, questions: req.questions });
     let last: JevError | null = null;
@@ -137,7 +165,8 @@ export function jevAsk(o: {
           headers: {
             authorization: `Bearer ${o.key}`,
             'content-type': 'application/json',
-            'user-agent': USER_AGENT
+            'user-agent': USER_AGENT,
+            ...(opts?.long ? { [LONG_CONTEXT_HEADER]: 'true' } : {})
           },
           body,
           signal: AbortSignal.timeout(TIMEOUT_MS)
@@ -155,10 +184,31 @@ export function jevAsk(o: {
           throw new JevError(200, 'Jev answered 200 with a body that is not JSON');
         }
       }
-      last = new JevError(res.status, scrub(`Jev answered ${res.status}: ${detailOf(text)}`));
+      last = new JevError(
+        res.status,
+        scrub(`Jev answered ${res.status}: ${detailOf(text)}`),
+        res.status >= 400 && res.status < 500 && tooLongBody(text)
+      );
       if (!RETRIED.has(res.status)) throw last;
       if (n < TRIES - 1) await sleep(retryAfter(res) ?? 1000 * 2 ** n);
     }
     throw last!;
   };
+}
+
+/**
+ * Sends `req`; when the service refuses it as too long, sends it once more in long context.
+ * `long` says whether the answer came from the long send. Any other error, and any error of the
+ * long send, is thrown as it is.
+ */
+export async function askWithLong(
+  ask: Ask,
+  req: JevRequest
+): Promise<{ reply: JevReply; long: boolean }> {
+  try {
+    return { reply: await ask(req), long: false };
+  } catch (e) {
+    if (!(e instanceof JevError) || !e.tooLong) throw e;
+  }
+  return { reply: await ask(req, { long: true }), long: true };
 }

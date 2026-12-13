@@ -79,15 +79,18 @@ function replyTo(req: JevRequest): JevReply {
   };
 }
 
-type How = 'ok' | 'bad' | 'fail' | 'refuse';
+type How = 'ok' | 'bad' | 'fail' | 'refuse' | 'big' | 'big-refuse' | 'big-fail';
 const REFUSAL = 'Jev answered 400: Request exceeds the model context window limits';
+const TOO_LONG = 'Jev answered 400: max_tokens_exceeded';
 /** The stand-in for Jev: records each request; answers by the request's `state.n` from a table. */
 function standIn(table: Record<number, How> = {}, o: { onRequest?: number } = {}) {
   const requests: JevRequest[] = [];
+  const sent: { n: number; long: boolean }[] = [];
   let inFlight = 0;
   let maxInFlight = 0;
-  const ask: Ask = async (req) => {
+  const ask: Ask = async (req, opts) => {
     requests.push(req);
+    sent.push({ n: (req.state as { n: number }).n, long: opts?.long === true });
     inFlight++;
     maxInFlight = Math.max(maxInFlight, inFlight);
     try {
@@ -97,6 +100,11 @@ function standIn(table: Record<number, How> = {}, o: { onRequest?: number } = {}
       const how = o.onRequest === requests.indexOf(req) + 1 ? 'fail' : (table[n] ?? 'ok');
       if (how === 'fail') throw new JevError(503, 'Jev answered 503: unavailable');
       if (how === 'refuse') throw new JevError(400, REFUSAL);
+      if (how === 'big' || how === 'big-refuse' || how === 'big-fail') {
+        if (!opts?.long) throw new JevError(400, TOO_LONG, true);
+        if (how === 'big-refuse') throw new JevError(400, REFUSAL);
+        if (how === 'big-fail') throw new JevError(503, 'Jev answered 503: unavailable');
+      }
       const r = replyTo(req);
       if (how === 'bad') r.model = 'jev-0.0.1';
       return r;
@@ -104,7 +112,7 @@ function standIn(table: Record<number, How> = {}, o: { onRequest?: number } = {}
       inFlight--;
     }
   };
-  return { ask, requests, max: () => maxInFlight };
+  return { ask, requests, sent, max: () => maxInFlight };
 }
 
 const hashOf = (n: number): string => `${n}`.padStart(3, '0').padEnd(64, 'a');
@@ -250,6 +258,94 @@ describe('judge', () => {
     expect(r.failed).toBe('Jev answered 503: unavailable');
     expect(r.refused).toEqual([]);
     expect(jev.requests).toHaveLength(2);
+  });
+
+  it('sends a request refused for size once more in long context, and marks its row long', async () => {
+    const jev = standIn({ 2: 'big' });
+    const r = await judge({
+      wanted: [1, 2, 3].map(wantedOf),
+      have: new Map(),
+      ask: jev.ask,
+      q: Q,
+      today: DAY,
+      concurrency: 1
+    });
+    expect(jev.sent).toEqual([
+      { n: 1, long: false },
+      { n: 2, long: false },
+      { n: 2, long: true },
+      { n: 3, long: false }
+    ]);
+    expect(r).toMatchObject({ asked: 3, refused: [], failed: null, stopped: false });
+    const w = wantedOf(2);
+    expect(r.long).toEqual([
+      { a: 'case:2015-000453PRJ', b: `permit:${w.b.id}`, chars: JSON.stringify(w.request).length }
+    ]);
+    const byHash = new Map(r.items.map((i) => [i.values.state, i]));
+    expect(byHash.get(hashOf(2))!.values.long).toBe('true');
+    expect('long' in byHash.get(hashOf(1))!.values).toBe(false);
+    expect('long' in byHash.get(hashOf(3))!.values).toBe(false);
+  });
+
+  it('counts a request refused in long context too as refused once, with the second message', async () => {
+    const jev = standIn({ 2: 'big-refuse' });
+    const r = await judge({
+      wanted: [1, 2, 3].map(wantedOf),
+      have: new Map(),
+      ask: jev.ask,
+      q: Q,
+      today: DAY,
+      concurrency: 1
+    });
+    expect(r.refused.map((x) => x.message)).toEqual([REFUSAL]);
+    expect(r.long).toEqual([]);
+    expect(r.items.map((i) => i.values.state)).not.toContain(hashOf(2));
+    expect(jev.sent.filter((x) => x.n === 2)).toEqual([
+      { n: 2, long: false },
+      { n: 2, long: true }
+    ]);
+  });
+
+  it('does not send another kind of 400 in long context, and a 5xx in long context stops the run', async () => {
+    const other = standIn({ 2: 'refuse' });
+    await judge({
+      wanted: [1, 2].map(wantedOf),
+      have: new Map(),
+      ask: other.ask,
+      q: Q,
+      today: DAY,
+      concurrency: 1
+    });
+    expect(other.sent.some((x) => x.long)).toBe(false);
+    const down = standIn({ 2: 'big-fail' });
+    const r = await judge({
+      wanted: [1, 2, 3].map(wantedOf),
+      have: new Map(),
+      ask: down.ask,
+      q: Q,
+      today: DAY,
+      concurrency: 1
+    });
+    expect(r.failed).toBe('Jev answered 503: unavailable');
+    expect(r.refused).toEqual([]);
+  });
+
+  it('does not count long answers toward the 100 refused', async () => {
+    const all = Object.fromEntries(Array.from({ length: 120 }, (_, i) => [i + 1, 'big'])) as Record<
+      number,
+      How
+    >;
+    const jev = standIn(all);
+    const r = await judge({
+      wanted: Array.from({ length: 120 }, (_, i) => wantedOf(i + 1)),
+      have: new Map(),
+      ask: jev.ask,
+      q: Q,
+      today: DAY,
+      concurrency: 1
+    });
+    expect(r).toMatchObject({ asked: 120, stopped: false, refused: [] });
+    expect(r.long).toHaveLength(120);
   });
 
   it('waits for the requests in flight when one fails', async () => {
@@ -524,7 +620,7 @@ describe('judgeCommand', () => {
     ).toBe(0);
     const n = jev.requests.length;
     expect(first.out).toEqual([
-      `asked ${n} had 0 removed 0 unread 0 too large 0 refused 0 tokens ${n * 100}`
+      `asked ${n} had 0 removed 0 unread 0 too large 0 refused 0 long 0 tokens ${n * 100}`
     ]);
     expect(readJudgments(dataDir).size).toBe(n);
     expect(first.out.join('\n') + first.err.join('\n')).not.toContain('test-key-not-real');
@@ -543,7 +639,7 @@ describe('judgeCommand', () => {
       })
     ).toBe(0);
     expect(again.out).toEqual([
-      `asked 0 had ${n} removed 0 unread 0 too large 0 refused 0 tokens 0`
+      `asked 0 had ${n} removed 0 unread 0 too large 0 refused 0 long 0 tokens 0`
     ]);
     expect(jev.requests).toHaveLength(n);
   });
@@ -562,7 +658,9 @@ describe('judgeCommand', () => {
       ask: jev.ask,
       ...a.o
     });
-    expect(a.out).toEqual(['asked 2 had 0 removed 0 unread 0 too large 0 refused 0 tokens 200']);
+    expect(a.out).toEqual([
+      'asked 2 had 0 removed 0 unread 0 too large 0 refused 0 long 0 tokens 200'
+    ]);
     const b = io();
     await judgeCommand({
       repoRoot: root,
@@ -574,7 +672,9 @@ describe('judgeCommand', () => {
       ask: jev.ask,
       ...b.o
     });
-    expect(b.out).toEqual(['asked 2 had 2 removed 0 unread 0 too large 0 refused 0 tokens 200']);
+    expect(b.out).toEqual([
+      'asked 2 had 2 removed 0 unread 0 too large 0 refused 0 long 0 tokens 200'
+    ]);
     expect(new Set(jev.requests.map((r) => JSON.stringify(r.state))).size).toBe(4);
   });
 
@@ -593,7 +693,9 @@ describe('judgeCommand', () => {
       ...t.o
     });
     expect(code).toBe(1);
-    expect(t.out).toEqual(['asked 2 had 0 removed 0 unread 0 too large 0 refused 0 tokens 200']);
+    expect(t.out).toEqual([
+      'asked 2 had 0 removed 0 unread 0 too large 0 refused 0 long 0 tokens 200'
+    ]);
     expect(t.err).toEqual(['Jev answered 503: unavailable']);
     expect(readJudgments(dataDir).size).toBe(2);
   });
@@ -621,7 +723,7 @@ describe('judgeCommand', () => {
     const key = (x: Subject) => `${x.type}:${x.id}`;
     const n = wanted.length;
     expect(t.out).toEqual([
-      `asked ${n - 1} had 0 removed 0 unread 0 too large 0 refused 1 tokens ${(n - 1) * 100}`,
+      `asked ${n - 1} had 0 removed 0 unread 0 too large 0 refused 1 long 0 tokens ${(n - 1) * 100}`,
       `refused ${key(target.a)} ${key(target.b)} ${JSON.stringify(target.request).length} ${REFUSAL}`
     ]);
     expect(asked).toHaveLength(n);
@@ -636,6 +738,39 @@ describe('judgeCommand', () => {
     expect(await judgeCommand({ ...args, args: [], env: KEYED, ...again.o })).toBe(0);
     expect(asked).toHaveLength(n + 1);
     expect(asked.at(-1)).toBe(JSON.stringify(target.request));
+  });
+
+  it('prints a long line for a pair answered in long context, writes it, and holds it next run', async () => {
+    const { root, dataDir } = repo();
+    const { index, s, pairs } = world();
+    const wanted = wantedPairs(index, s, pairs, Q);
+    const target = wanted[1];
+    const jev = standIn();
+    const sent: { req: string; long: boolean }[] = [];
+    const ask: Ask = async (req, opts) => {
+      sent.push({ req: JSON.stringify(req), long: opts?.long === true });
+      if (JSON.stringify(req) === JSON.stringify(target.request) && !opts?.long)
+        throw new JevError(400, TOO_LONG, true);
+      return jev.ask(req);
+    };
+    const args = { repoRoot: root, rawDir: join(root, 'raw'), dataDir, today: DAY, ask };
+    const t = io();
+    expect(await judgeCommand({ ...args, args: ['--concurrency', '1'], env: KEYED, ...t.o })).toBe(
+      0
+    );
+    const key = (x: Subject) => `${x.type}:${x.id}`;
+    const n = wanted.length;
+    expect(t.out).toEqual([
+      `asked ${n} had 0 removed 0 unread 0 too large 0 refused 0 long 1 tokens ${n * 100}`,
+      `long ${key(target.a)} ${key(target.b)} ${JSON.stringify(target.request).length}`
+    ]);
+    expect(sent.filter((x) => x.long).map((x) => x.req)).toEqual([JSON.stringify(target.request)]);
+    const held = readJudgments(dataDir);
+    expect(held.get(target.hash)!.values.long).toBe('true');
+    expect([...held.values()].filter((i) => 'long' in i.values)).toHaveLength(1);
+    const dry = io();
+    await judgeCommand({ ...args, args: ['--dry-run'], env: {}, ...dry.o });
+    expect(dry.out[0]).toMatch(new RegExp(`^wanted ${n} had ${n} to ask 0 too large 0 `));
   });
 
   it('prints that it stopped when more than 100 requests are refused, and exits 1', async () => {
@@ -678,7 +813,9 @@ describe('judgeCommand', () => {
     });
     expect(code).toBe(1);
     expect(calls).toBe(101);
-    expect(t.out[0]).toBe('asked 0 had 0 removed 0 unread 0 too large 0 refused 101 tokens 0');
+    expect(t.out[0]).toBe(
+      'asked 0 had 0 removed 0 unread 0 too large 0 refused 101 long 0 tokens 0'
+    );
     expect(t.out.filter((l) => l.startsWith('refused '))).toHaveLength(101);
     expect(t.err).toEqual(['stopped: more than 100 refused']);
     expect(readJudgments(dataDir).size).toBe(0);
@@ -722,7 +859,7 @@ describe('judgeCommand', () => {
     expect(await judgeCommand({ ...args, args: [], env: KEYED, ...t.o })).toBe(0);
     expect(jev.requests).toHaveLength(fit.length);
     expect(t.out).toEqual([
-      `asked ${fit.length} had 0 removed 0 unread 0 too large ${over.length} refused 0 tokens ${fit.length * 100}`,
+      `asked ${fit.length} had 0 removed 0 unread 0 too large ${over.length} refused 0 long 0 tokens ${fit.length * 100}`,
       ...over.map((w) => `too large ${key(w.a)} ${key(w.b)} ${size(w)}`)
     ]);
 
@@ -924,7 +1061,7 @@ describe('judgeCommand', () => {
     });
     expect(code).toBe(0);
     expect(t.out).toEqual([
-      'repeat asked 2 had 0 removed 0 unread 0 too large 0 refused 0 tokens 200'
+      'repeat asked 2 had 0 removed 0 unread 0 too large 0 refused 0 long 0 tokens 200'
     ]);
     expect(jev.requests).toHaveLength(n + 2);
     const firstTwo = [...held.keys()].sort().slice(0, 2);
@@ -956,7 +1093,7 @@ describe('judgeCommand', () => {
       ...again.o
     });
     expect(again.out).toEqual([
-      'repeat asked 0 had 2 removed 0 unread 0 too large 0 refused 0 tokens 0'
+      'repeat asked 0 had 2 removed 0 unread 0 too large 0 refused 0 long 0 tokens 0'
     ]);
     expect(jev.requests).toHaveLength(n + 2);
     expect(bytes()).toEqual(before);
@@ -1042,7 +1179,7 @@ describe('judgeCommand and findings', () => {
     const jev = withSupport();
     const first = await run(r, jev.ask);
     expect(first.code).toBe(0);
-    expect(first.out[1]).toBe('findings 1 checked 1 had 0 refused 0 tokens 10');
+    expect(first.out[1]).toBe('findings 1 checked 1 had 0 refused 0 long 0 tokens 10');
     expect(jev.support).toHaveLength(1);
     expect(jev.support[0].questions).toEqual({ supports: Q.questions.supports });
     expect((jev.support[0].state as CheckState).passage).toEqual(DOC_PASSAGE);
@@ -1060,8 +1197,8 @@ describe('judgeCommand and findings', () => {
     const n = jev.pairs.length;
     const second = await run(r, jev.ask);
     expect(second.out).toEqual([
-      `asked 0 had ${n} removed 0 unread 0 too large 0 refused 0 tokens 0`,
-      'findings 1 checked 0 had 1 refused 0 tokens 0'
+      `asked 0 had ${n} removed 0 unread 0 too large 0 refused 0 long 0 tokens 0`,
+      'findings 1 checked 0 had 1 refused 0 long 0 tokens 0'
     ]);
     expect(jev.support).toHaveLength(1);
     expect(jev.pairs).toHaveLength(n);
@@ -1084,7 +1221,7 @@ describe('judgeCommand and findings', () => {
     expect(first.code).toBe(1);
     const chars = JSON.stringify(supportRequest(findingOf(), world().index, Q, DOC_PASSAGE)).length;
     expect(first.out.slice(1)).toEqual([
-      'findings 1 checked 0 had 0 refused 1 tokens 0',
+      'findings 1 checked 0 had 0 refused 1 long 0 tokens 0',
       `refused pass-1-a-1 ${chars} ${REFUSAL}`
     ]);
     expect(readChecks(r.dataDir).size).toBe(0);
@@ -1092,7 +1229,62 @@ describe('judgeCommand and findings', () => {
     expect(dry.out[1]).toMatch(/^findings 1 had 0 to check 1 too large 0 /);
     const again = await run(r, jev.ask);
     expect(again.code).toBe(0);
-    expect(again.out[1]).toBe('findings 1 checked 1 had 0 refused 0 tokens 10');
+    expect(again.out[1]).toBe('findings 1 checked 1 had 0 refused 0 long 0 tokens 10');
+  });
+
+  it('checks a finding refused for size once more in long context, marks the check long, and holds it next run', async () => {
+    const r = findingsRepo([findingOf()]);
+    const jev = withSupport();
+    const sent: boolean[] = [];
+    const ask: Ask = async (req, opts) => {
+      if (req.questions.supports) {
+        sent.push(opts?.long === true);
+        if (!opts?.long) throw new JevError(400, TOO_LONG, true);
+      }
+      return jev.ask(req);
+    };
+    const first = await run(r, ask);
+    expect(first.code).toBe(0);
+    const chars = JSON.stringify(supportRequest(findingOf(), world().index, Q, DOC_PASSAGE)).length;
+    expect(first.out.slice(1)).toEqual([
+      'findings 1 checked 1 had 0 refused 0 long 1 tokens 10',
+      `long pass-1-a-1 ${chars}`
+    ]);
+    expect(sent).toEqual([false, true]);
+    const check = readChecks(r.dataDir).get('pass-1-a-1')!;
+    expect(check.values.long).toBe('true');
+    expect(check.figures).toEqual({ supports: 0.9 });
+    const again = await run(r, ask);
+    expect(again.out[1]).toBe('findings 1 checked 0 had 1 refused 0 long 0 tokens 0');
+    expect(sent).toHaveLength(2);
+  });
+
+  it('sends a finding answered at once without the header and writes no long field', async () => {
+    const r = findingsRepo([findingOf()]);
+    const jev = withSupport();
+    const sent: boolean[] = [];
+    const ask: Ask = async (req, opts) => {
+      if (req.questions.supports) sent.push(opts?.long === true);
+      return jev.ask(req);
+    };
+    await run(r, ask);
+    expect(sent).toEqual([false]);
+    expect('long' in readChecks(r.dataDir).get('pass-1-a-1')!.values).toBe(false);
+  });
+
+  it('counts a finding refused in long context too as refused once, writing no check', async () => {
+    const r = findingsRepo([findingOf()]);
+    const jev = withSupport();
+    const ask: Ask = async (req, opts) => {
+      if (req.questions.supports)
+        throw opts?.long ? new JevError(400, REFUSAL) : new JevError(400, TOO_LONG, true);
+      return jev.ask(req);
+    };
+    const first = await run(r, ask);
+    expect(first.code).toBe(1);
+    expect(first.out[1]).toBe('findings 1 checked 0 had 0 refused 1 long 0 tokens 0');
+    expect(first.out[2]).toMatch(new RegExp(`^refused pass-1-a-1 \\d+ ${REFUSAL}$`));
+    expect(readChecks(r.dataDir).size).toBe(0);
   });
 
   it('estimates the tokens of the findings it would check on a dry run', async () => {
@@ -1120,8 +1312,8 @@ describe('judgeCommand and findings', () => {
     writeFileSync(join(r.root, 'reference/rules/questions.json'), JSON.stringify(q2));
     const again = await run(r, jev.ask);
     expect(again.out).toEqual([
-      `asked 0 had ${n} removed 0 unread 0 too large 0 refused 0 tokens 0`,
-      'findings 1 checked 1 had 0 refused 0 tokens 10'
+      `asked 0 had ${n} removed 0 unread 0 too large 0 refused 0 long 0 tokens 0`,
+      'findings 1 checked 1 had 0 refused 0 long 0 tokens 10'
     ]);
     expect([...readJudgments(r.dataDir).keys()].sort()).toEqual(held);
     expect(jev.support.at(-1)!.questions.supports.instructions).toBe('Another wording.');
@@ -1131,7 +1323,7 @@ describe('judgeCommand and findings', () => {
     const r = findingsRepo([findingOf({ quote: 'the case was withdrawn' })]);
     const jev = withSupport();
     const first = await run(r, jev.ask);
-    expect(first.out[1]).toBe('findings 1 checked 1 had 0 refused 0 tokens 0');
+    expect(first.out[1]).toBe('findings 1 checked 1 had 0 refused 0 long 0 tokens 0');
     expect(jev.support).toHaveLength(0);
     const check = readChecks(r.dataDir).get('pass-1-a-1')!;
     expect(check.values.text).toBe('not-found');
@@ -1149,7 +1341,7 @@ describe('judgeCommand and findings', () => {
     const changed = findingOf({ quote: 'carries out case 2015-000453PRJ' });
     writeFindingsFile(r.root, [changed]);
     const again = await run(r, jev.ask);
-    expect(again.out[1]).toBe('findings 1 checked 1 had 0 refused 0 tokens 10');
+    expect(again.out[1]).toBe('findings 1 checked 1 had 0 refused 0 long 0 tokens 10');
     const checks = readChecks(r.dataDir);
     expect([...checks.keys()]).toEqual(['pass-1-a-1']);
     expect(checks.get('pass-1-a-1')!.values.finding).toBe(findingHash(changed));
@@ -1157,7 +1349,7 @@ describe('judgeCommand and findings', () => {
 
     writeFindingsFile(r.root, []);
     const none = await run(r, jev.ask);
-    expect(none.out[1]).toBe('findings 0 checked 0 had 0 refused 0 tokens 0');
+    expect(none.out[1]).toBe('findings 0 checked 0 had 0 refused 0 long 0 tokens 0');
     expect(readChecks(r.dataDir).size).toBe(0);
   });
 
@@ -1172,8 +1364,10 @@ describe('judgeCommand and findings', () => {
     const again = await run(bare, jev.ask);
     expect(again.code).toBe(0);
     expect(again.out).toEqual([
-      expect.stringMatching(/^asked 0 had \d+ removed 0 unread 0 too large 0 refused 0 tokens 0$/),
-      'findings 1 checked 1 had 0 refused 0 tokens 10'
+      expect.stringMatching(
+        /^asked 0 had \d+ removed 0 unread 0 too large 0 refused 0 long 0 tokens 0$/
+      ),
+      'findings 1 checked 1 had 0 refused 0 long 0 tokens 10'
     ]);
     const check = readChecks(r.dataDir).get('pass-1-a-1')!;
     expect(check.rule.version).toBe(Q.supportsVersion + 1);
@@ -1209,7 +1403,7 @@ describe('judgeCommand and findings', () => {
     expect(real.code).toBe(0);
     expect(jev.support).toHaveLength(0);
     expect(real.out.slice(-2)).toEqual([
-      'findings 1 checked 0 had 0 refused 0 tokens 0',
+      'findings 1 checked 0 had 0 refused 0 long 0 tokens 0',
       `too large pass-1-a-1 ${chars}`
     ]);
     expect(readChecks(r.dataDir).size).toBe(0);
@@ -1229,7 +1423,7 @@ describe('judgeCommand and findings', () => {
     ]);
     const jev = withSupport();
     const first = await run(r, jev.ask);
-    expect(first.out[1]).toBe('findings 1 checked 0 had 0 refused 0 tokens 0');
+    expect(first.out[1]).toBe('findings 1 checked 0 had 0 refused 0 long 0 tokens 0');
     expect(jev.support).toHaveLength(0);
 
     const plain = repo();

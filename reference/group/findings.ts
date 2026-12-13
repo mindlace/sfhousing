@@ -12,7 +12,7 @@ import type { Fetcher } from '../lib/http';
 import { redactText } from '../lib/redact';
 import { readBuckets, readJson, writeBuckets, writeJson, type FileEntry } from '../lib/store';
 import { readLots } from '../lots/run';
-import { isRefusal, JevError, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from './jev';
+import { askWithLong, isRefusal, JevError, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from './jev';
 import { BadReply, readAnswers } from './judgments';
 import { decode, documentText, normalChars, passageOf } from './passage';
 import { readPolicy, type Policy } from './policy';
@@ -365,6 +365,8 @@ export function checkItem(o: {
   day: string;
   request?: string;
   passage?: string;
+  /** Answered in long context: `values.long` is 'true'; absent otherwise. */
+  long?: boolean;
 }): DerivedItem {
   const [a, b] = o.finding.records;
   const values: Record<string, string> = {
@@ -374,6 +376,7 @@ export function checkItem(o: {
   };
   if (o.request !== undefined) values.request = o.request;
   if (o.passage !== undefined) values.passage = o.passage;
+  if (o.long) values.long = 'true';
   return {
     id: `check#${o.finding.id}`,
     origin: 'derived',
@@ -506,7 +509,9 @@ export function planChecks(o: {
 /**
  * Makes the checks a plan holds: asks `supports` unless the text is not found. A finding the
  * service refuses with a 4xx (`isRefusal`) goes in `refused`, keeps its earlier check if it had
- * one, and the rest are asked, until more than `MAX_REFUSED` are refused in the run (counting
+ * one, and the rest are asked; one refused as too long is sent once more in long context
+ * (`askWithLong`) and, answered, is written with `values.long` and listed in `long`. This goes on
+ * until more than `MAX_REFUSED` are refused in the run (counting
  * `refusedBefore`, the pairs refused before), which sets `stopped` and asks no more.
  */
 export async function runChecks(o: {
@@ -522,12 +527,14 @@ export async function runChecks(o: {
   unread: string[];
   refused: { finding: string; chars: number; message: string }[];
   stopped: boolean;
+  long: { finding: string; chars: number }[];
   tokens: number;
   failed: string | null;
 }> {
   const items = [...o.plan.keep];
   const unread: string[] = [];
   const refused: { finding: string; chars: number; message: string }[] = [];
+  const long: { finding: string; chars: number }[] = [];
   let stopped = false;
   let checked = 0;
   let tokens = 0;
@@ -554,7 +561,7 @@ export async function runChecks(o: {
     }
     const req = supportRequest(t.finding, o.index, o.q, t.passage);
     try {
-      const reply = await o.ask(req);
+      const { reply, long: wasLong } = await askWithLong(o.ask, req);
       const used = reply?.usage?.input_tokens;
       if (typeof used === 'number' && Number.isFinite(used)) tokens += used;
       const a = readAnswers(reply, req)[SUPPORT_QUESTION];
@@ -567,9 +574,11 @@ export async function runChecks(o: {
           q: o.q,
           day: o.today,
           request: t.request,
-          passage: passageHash(t.passage)
+          passage: passageHash(t.passage),
+          long: wasLong
         })
       );
+      if (wasLong) long.push({ finding: t.finding.id, chars: JSON.stringify(req).length });
       checked++;
     } catch (e) {
       if (t.old) items.push(t.old);
@@ -586,7 +595,7 @@ export async function runChecks(o: {
     }
   }
   items.sort((x, y) => cmp(x.id, y.id));
-  return { items, checked, unread, refused, stopped, tokens, failed };
+  return { items, checked, unread, refused, stopped, long, tokens, failed };
 }
 
 /** The bytes at `<rawDir>/<sha256>`, or null. */

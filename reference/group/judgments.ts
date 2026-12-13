@@ -97,7 +97,8 @@ const NOULS = PAIR_QUESTIONS.filter(
   (n) => n !== 'relation' && n !== 'same_building'
 ) as readonly string[];
 
-/** The recorded judgment of one pair. `a` and `b` may come in either order. */
+/** The recorded judgment of one pair. `a` and `b` may come in either order. A pair answered in
+ *  long context carries `values.long: 'true'`. */
 export function judgmentItem(o: {
   a: Subject;
   b: Subject;
@@ -107,6 +108,8 @@ export function judgmentItem(o: {
   q: Questions;
   day: string;
   from: string[];
+  /** Answered in long context: `values.long` is 'true'; absent otherwise. */
+  long?: boolean;
 }): DerivedItem {
   const swap = thingKey(o.b) < thingKey(o.a);
   const [about, link] = swap ? [o.b, o.a] : [o.a, o.b];
@@ -140,7 +143,8 @@ export function judgmentItem(o: {
       model: o.q.model,
       questions: String(o.q.version),
       rules: o.rules.join(','),
-      relation: relation.choice
+      relation: relation.choice,
+      ...(o.long ? { long: 'true' } : {})
     },
     link: { type: link.type, id: link.id },
     rule: { id: 'judge/jev', version: o.q.version },

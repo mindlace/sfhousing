@@ -269,3 +269,34 @@ describe('the judgments store', () => {
     expect(readJudgments(dataDir).size).toBe(1);
   });
 });
+
+describe('a judgment asked in long context', () => {
+  it('carries long only when asked long, and round-trips through the store unchanged', () => {
+    const plain = item(HASH, C, P);
+    expect('long' in plain.values).toBe(false);
+    const long = judgmentItem({
+      a: C,
+      b: P,
+      rules: ['site/unnamed'],
+      hash: 'bb'.repeat(32),
+      answers: readAnswers(goodReply(), REQ),
+      q: Q,
+      day: DAY,
+      from: ['ca', 'cb'],
+      long: true
+    });
+    expect(long.values.long).toBe('true');
+    expect(evidenceSchema.safeParse(long).success).toBe(true);
+    const dataDir = temp();
+    writeJudgments(dataDir, [plain, long]);
+    const back = readJudgments(dataDir);
+    expect(back.get(long.values.state)).toEqual(long);
+    expect(back.get(plain.values.state)).toEqual(plain);
+    // A rewrite of the year file keeps the field, and the bytes.
+    const dir = join(dataDir, 'judgments');
+    const before = readFileSync(join(dir, '2019.ndjson.br'));
+    writeJudgments(dataDir, [...back.values()]);
+    expect(readFileSync(join(dir, '2019.ndjson.br'))).toEqual(before);
+    expect(readJudgments(dataDir).get(long.values.state)!.values.long).toBe('true');
+  });
+});
