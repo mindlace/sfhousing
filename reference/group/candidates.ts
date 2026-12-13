@@ -170,6 +170,9 @@ export function candidates(
       !hasParent.has(t.key)) ||
     (t.sources.length === 1 && t.sources[0] === PIPELINE);
 
+  // A side of a site-rule pair is a group (or the thing T) on the site. A group's principal only
+  // stands for it and may lie off the site; the limit counts and keeps a pair by the sites that
+  // generated it, not by the sites its two principals share.
   for (const [site, keys] of index.bySite) {
     const here = new Map<string, Set<RuleId>>();
     const add = (x: string, y: string, rule: RuleId): void => {

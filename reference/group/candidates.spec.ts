@@ -251,6 +251,53 @@ describe('candidates', () => {
     ]);
   });
 
+  describe('a principal off the proposing site', () => {
+    // G1: project P1 on lot A joined to a new-building permit on lot B, so G1 is on A and B.
+    const g1 = (): Claim[] => [
+      ...project('2015-000001PRJ', 'A', 20),
+      ...newPermit('201910000001', 'B'),
+      linkClaim(PRJ, kase('2015-000001PRJ'), permit('201910000001'), 'building_permits')
+    ];
+
+    it('proposes the principals of two groups on a site although the principals share none', () => {
+      const { pairs } = run([...g1(), ...newPermit('201910000002', 'B')]);
+      expect(pairs).toEqual([
+        { a: 'case:2015-000001PRJ', b: 'permit:201910000002', rules: ['site/groups'] }
+      ]);
+    });
+
+    it('counts such a pair at the site that proposed it and drops it when that site is over', () => {
+      const r = run(
+        [...g1(), ...newPermit('201910000002', 'B'), ...newPermit('201910000003', 'B')],
+        {
+          ...RULES,
+          pairLimit: 2
+        }
+      );
+      expect(r.pairs).toEqual([]);
+      expect(r.overLimit).toEqual([
+        {
+          where: 'site',
+          id: 'B',
+          pairs: 3,
+          things: ['case:2015-000001PRJ', 'permit:201910000002', 'permit:201910000003']
+        }
+      ]);
+    });
+
+    it('proposes a preliminary record with the project of a group that reaches its site', () => {
+      const ppa = kase('2019-000001PPA');
+      const { pairs } = run([
+        ...g1(),
+        claim(REC, ppa, 'filed', { values: { recordType: 'PPA' } }),
+        onLot(REC, ppa, 'B')
+      ]);
+      expect(pairs).toEqual([
+        { a: 'case:2015-000001PRJ', b: 'case:2019-000001PPA', rules: ['site/unattached'] }
+      ]);
+    });
+  });
+
   it('sends a stated set with too many project pairs to the list', () => {
     const ks = ['2015-000001PRJ', '2015-000002PRJ', '2015-000003PRJ'];
     const r = run(
