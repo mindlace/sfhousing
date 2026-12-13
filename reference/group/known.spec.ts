@@ -21,7 +21,7 @@ import {
   statedHidden,
   type KnownPair
 } from './known';
-import { readPolicy, type Outcome } from './policy';
+import type { Outcome, Policy } from './policy';
 import { readQuestions, type Relation } from './questions';
 import { pairState, stateHash } from './state';
 import { stated } from './stated';
@@ -41,7 +41,19 @@ afterAll(() => {
 const PRJ = 'datasf-planning-projects';
 const NEW = 'datasf-permits-newcon';
 const Q = readQuestions(repoRoot);
-const POLICY = readPolicy(repoRoot);
+/** A policy of its own, so the counts do not move with the committed file. */
+const POLICY: Policy = {
+  version: 2,
+  recordsSay: 0.3,
+  same: { relation: 0.8, sameWork: 0.5 },
+  part: { relation: 0.9, sameWork: 0.5 },
+  resumed: { relation: 0.9, sameBuilding: 0.75 },
+  replaced: { relation: 0.7, sameBuilding: 0.25 },
+  unrelated: { relation: 0.7 },
+  refiling: 0.7,
+  supports: 0.7,
+  ownerNeedsSupport: false
+};
 
 const project = (id: string, at: string, day = '2015-03-01'): Claim[] => [
   claim(PRJ, kase(id), 'filed', { day, values: { description: `Project ${id}` } }),

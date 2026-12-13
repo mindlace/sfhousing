@@ -319,8 +319,15 @@ describe('readPolicy', () => {
     throw new Error('readPolicy took a policy it cannot apply');
   };
 
-  it('reads the committed draft', () => {
-    expect(readPolicy(repoRoot)).toEqual(policy);
+  it('reads the committed policy: the thresholds set from pairs read by hand', () => {
+    expect(readPolicy(repoRoot)).toEqual({
+      ...policy,
+      version: 3,
+      recordsSay: 0.9,
+      same: { ...policy.same, relation: 0.9 },
+      part: { ...policy.part, relation: 0.9 },
+      resumed: { ...policy.resumed, relation: 0.9 }
+    });
   });
 
   it('refuses a policy it cannot apply, naming the field', () => {

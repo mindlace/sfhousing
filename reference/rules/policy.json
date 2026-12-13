@@ -1,7 +1,7 @@
 {
-  "version": 2,
-  "recordsSay": 0.3,
-  "same": { "relation": 0.8, "sameWork": 0.5 },
+  "version": 3,
+  "recordsSay": 0.9,
+  "same": { "relation": 0.9, "sameWork": 0.5 },
   "part": { "relation": 0.9, "sameWork": 0.5 },
   "resumed": { "relation": 0.9, "sameBuilding": 0.75 },
   "replaced": { "relation": 0.7, "sameBuilding": 0.25 },
