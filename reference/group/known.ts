@@ -9,6 +9,7 @@ import { writeJson } from '../lib/store';
 import { readLots } from '../lots/run';
 import { readCandidateRules } from './candidates';
 import {
+  cityRowsDocument,
   currentCheck,
   readChecks,
   readFindings,
@@ -213,12 +214,7 @@ export interface CheckMarksFile {
 
 /** A first-pass agent finding whose document is not on data.sfgov.org. */
 export function outsideDocument(f: Finding): boolean {
-  if (f.by !== 'agent') return false;
-  try {
-    return new URL(f.document.url).hostname.toLowerCase() !== 'data.sfgov.org';
-  } catch {
-    return false;
-  }
+  return f.by === 'agent' && URL.canParse(f.document.url) && !cityRowsDocument(f.document.url);
 }
 
 const marksSchema = z.strictObject({

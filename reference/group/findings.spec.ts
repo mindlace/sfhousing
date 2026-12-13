@@ -12,6 +12,7 @@ import { repoRoot } from '../test/fixture';
 import {
   checkItem,
   checkRequestHash,
+  cityRowsDocument,
   currentCheck,
   fetchDocument,
   FINDINGS_DIR,
@@ -676,6 +677,104 @@ describe('supportRequest', () => {
     ]);
     expect(item.values.passage).toBe(passageHash(['A NEWS PARAGRAPH']));
     expect(JSON.stringify(item)).not.toContain('A NEWS PARAGRAPH');
+  });
+
+  const sendAll = async (g: Finding, bytes: (h: string) => Buffer | null) => {
+    const p = planChecks({ findings: [g], checks: new Map(), index, q: Q, bytesOf: bytes });
+    const sent: JevRequest[] = [];
+    const ask: Ask = async (req) => {
+      sent.push(req);
+      return {
+        model: req.model,
+        answers: { supports: { type: 'noul', noul: 0.8 } },
+        usage: { input_tokens: 10 }
+      } as JevReply;
+    };
+    const r = await runChecks({ plan: p, index, ask, q: Q, today: DAY });
+    return { plan: p, sent, items: r.items };
+  };
+
+  it("sends no passage of a row of the City's data: nothing about a person reaches Jev", async () => {
+    const row = Buffer.from(
+      JSON.stringify([
+        {
+          record_id: '2015-000453PRJ',
+          applicant: 'Pat Applicantname',
+          applicant_org: 'Applicant Org Name LLC',
+          assigned_to_planner: 'Robin Plannername',
+          plan_checked_by: 'Sam Checkername',
+          contact_email: 'someone@example.com',
+          building_permits: '201910073782',
+          description: 'New building with 40 homes'
+        }
+      ])
+    );
+    const g = finding({
+      document: doc({
+        title: 'Planning record 2015-000453PRJ',
+        publisher: 'DataSF',
+        url: 'https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-000453PRJ',
+        sha256: sha(row)
+      }),
+      quote: '"building_permits":"201910073782"'
+    });
+    const bytes = (h: string) => (h === sha(row) ? row : null);
+    expect(textCheck(g, bytes)).toBe('found');
+    expect(readPassage(g, bytes)).toEqual({ bytes: true, passage: null });
+    const { plan, sent, items } = await sendAll(g, bytes);
+    expect(plan.todo.map((t) => [t.text, t.passage])).toEqual([['found', null]]);
+    expect(sent).toHaveLength(1);
+    const text = JSON.stringify(sent);
+    for (const v of [
+      'Applicantname',
+      'Applicant Org Name',
+      'Plannername',
+      'Checkername',
+      'someone@example.com'
+    ])
+      expect(text).not.toContain(v);
+    expect(items[0].values.passage).toBe('none');
+    // A check made with no passage is kept as it is: the passage now is none too.
+    const again = planChecks({
+      findings: [g],
+      checks: checksOf(items),
+      index,
+      q: Q,
+      bytesOf: bytes
+    });
+    expect([again.todo.length, again.had]).toEqual([0, 1]);
+  });
+
+  it("takes a document as the City's rows by its exact hostname", () => {
+    expect(cityRowsDocument('https://data.sfgov.org/resource/i98e-djp9.json')).toBe(true);
+    expect(cityRowsDocument('https://DATA.SFGOV.ORG/d/x')).toBe(true);
+    expect(cityRowsDocument('https://data.sfgov.org.example/x')).toBe(false);
+    expect(cityRowsDocument('https://sfplanning.org/data.sfgov.org')).toBe(false);
+    expect(cityRowsDocument('not an address')).toBe(false);
+  });
+
+  it("redacts e-mail addresses and telephone numbers in a prose document's passage, and hashes what it sends", async () => {
+    const page = Buffer.from(
+      '<html><body><h1>Staff report</h1><p>Staff contact: Jo Example, jo.example@sfgov.example,' +
+        ' (415) 555-0123.</p><p>The project would replace the "2006" approval.</p>' +
+        '<p>Call 415-555-0199 with questions.</p></body></html>'
+    );
+    const g = finding({ document: doc({ sha256: sha(page) }) });
+    const bytes = (h: string) => (h === sha(page) ? page : null);
+    const read = readPassage(g, bytes);
+    expect(read.bytes).toBe(true);
+    const passage = read.bytes ? read.passage : null;
+    expect(passage).not.toBeNull();
+    const joined = passage!.join('\n');
+    expect(joined).toContain('would replace the "2006" approval');
+    expect(joined).toContain('[email]');
+    expect(joined).toContain('[phone]');
+    const { sent, items } = await sendAll(g, bytes);
+    const text = JSON.stringify(sent);
+    for (const v of ['jo.example@sfgov.example', '555-0123', '555-0199'])
+      expect(text).not.toContain(v);
+    expect((sent[0].state as CheckState).passage).toEqual(passage);
+    expect(items[0].values.passage).toBe(sha(canonicalJson(passage)));
   });
 
   it('sends the passage and records only its hash', async () => {

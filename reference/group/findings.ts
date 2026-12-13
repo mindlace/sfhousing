@@ -9,6 +9,7 @@ import { CannotRun } from '../lib/cannot-run';
 import type { DerivedItem, Subject } from '../lib/claim';
 import { allClaims, readEvidenceManifest } from '../lib/evidence';
 import type { Fetcher } from '../lib/http';
+import { redactText } from '../lib/redact';
 import { readBuckets, readJson, writeBuckets, writeJson, type FileEntry } from '../lib/store';
 import { readLots } from '../lots/run';
 import { JevError, type Ask } from './jev';
@@ -262,17 +263,34 @@ export interface CheckState {
 /** Whether the document's text was at hand, and the passage around the line when it was. */
 export type PassageRead = { bytes: false } | { bytes: true; passage: string[] | null };
 
+/** The host of the City's data rows. */
+export const CITY_ROWS_HOST = 'data.sfgov.org';
+
+/** Whether a document's address is on the City's data rows' host (exact hostname). */
+export function cityRowsDocument(url: string): boolean {
+  try {
+    return new URL(url).hostname.toLowerCase() === CITY_ROWS_HOST;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The document's text, from `f.document.text ?? f.document.sha256` through `bytesOf`, and the
- * passage around the finding's line in it: null for a PDF with no text and for a line not found.
+ * passage around the finding's line in it: null for a PDF with no text, for a line not found, and
+ * for a row of the City's data (`cityRowsDocument`), whose columns name people and whose records
+ * are shown whole. Every piece goes through `redactText`, so contact details are never sent and
+ * `passageHash` is of what is sent.
  */
 export function readPassage(f: Finding, bytesOf: (sha256: string) => Buffer | null): PassageRead {
   const hash = f.document.text ?? f.document.sha256;
   if (!hash) return { bytes: false };
   const bytes = bytesOf(hash);
   if (!bytes) return { bytes: false };
+  if (cityRowsDocument(f.document.url)) return { bytes: true, passage: null };
   const text = documentText(bytes);
-  return { bytes: true, passage: text === null ? null : passageOf(text, f.quote) };
+  const pieces = text === null ? null : passageOf(text, f.quote);
+  return { bytes: true, passage: pieces === null ? null : pieces.map((p) => redactText(p).text) };
 }
 
 /**
