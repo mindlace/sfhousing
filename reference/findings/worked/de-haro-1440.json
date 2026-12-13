@@ -1,0 +1,108 @@
+{
+  "entries": [
+    {
+      "by": "worked",
+      "case": "de-haro-1440",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-12",
+        "sha256": "e4ea2da16f2e36278e33c4a2f885ee664cf6c04e0506e73994d62d607a649cfc",
+        "text": null,
+        "title": "Planning record 2016-016390PRJ (Planning Department Records - Projects)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-016390PRJ"
+      },
+      "id": "worked-de-haro-1440-1",
+      "kind": "finding",
+      "quote": "\"project_address\":\"1440 DE HARO ST 94107\",\"block\":\"4282A\",\"lot\":\"001C\",\"open_date\":\"2016-12-23T00:00:00.000\",\"close_date\":\"2019-08-13T00:00:00.000\",\"building_permits\":\"201612155108\"",
+      "records": [
+        {
+          "id": "2016-016390PRJ",
+          "type": "case"
+        },
+        {
+          "id": "201612155108",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "de-haro-1440",
+      "document": {
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "retrieved": "2026-12-12",
+        "sha256": "fa36892652950697f0a114fee825ec1b339baeec4fa38706a729213f164ec7bb",
+        "text": null,
+        "title": "Building permit 202308043834 (Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202308043834"
+      },
+      "id": "worked-de-haro-1440-2",
+      "kind": "finding",
+      "quote": "\"description\":\"altered site permit to #201612155108. pursuant to fourplex legislation/density exceptions. (a 4-story over 1 basement residential bldg, type va).\"",
+      "records": [
+        {
+          "id": "201612155108",
+          "type": "permit"
+        },
+        {
+          "id": "202308043834",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "de-haro-1440",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-12",
+        "sha256": "1644ec9cdbedeac9ec23ce77ed9194854882b35255ee21db41abb6ef5f105dd0",
+        "text": null,
+        "title": "Planning record 2023-008191PRJ (Planning Department Records - Projects)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2023-008191PRJ"
+      },
+      "id": "worked-de-haro-1440-3",
+      "kind": "finding",
+      "quote": "\"description\":\"New construction of a 3-story-over-basement residential building containing 4 Dwelling Units through the \\\"Fourplex\\\" program; alteration to site permit no. 201612155108.\"",
+      "records": [
+        {
+          "id": "201612155108",
+          "type": "permit"
+        },
+        {
+          "id": "2023-008191PRJ",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "de-haro-1440",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-12",
+        "sha256": "1644ec9cdbedeac9ec23ce77ed9194854882b35255ee21db41abb6ef5f105dd0",
+        "text": null,
+        "title": "Planning record 2023-008191PRJ (Planning Department Records - Projects)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2023-008191PRJ"
+      },
+      "id": "worked-de-haro-1440-4",
+      "kind": "finding",
+      "quote": "\"block\":\"4282A\",\"lot\":\"001C\",\"open_date\":\"2023-09-04T00:00:00.000\",\"close_date\":\"2025-01-06T00:00:00.000\",\"building_permits\":\"202308043834\"",
+      "records": [
+        {
+          "id": "2023-008191PRJ",
+          "type": "case"
+        },
+        {
+          "id": "202308043834",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    }
+  ]
+}

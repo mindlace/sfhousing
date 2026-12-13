@@ -1,0 +1,82 @@
+{
+  "entries": [
+    {
+      "by": "worked",
+      "case": "geary-2828",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-12",
+        "sha256": "6a580af351b1d7b756df8c12ee48c12d0517a3fd1a75756cb32fb8df87617792",
+        "text": null,
+        "title": "Planning record 2017-000555PRJ, Planning Department Records - Projects (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2017-000555PRJ"
+      },
+      "id": "worked-geary-2828-1",
+      "kind": "finding",
+      "quote": "\"building_permits\":\"201612285995\"",
+      "records": [
+        {
+          "id": "201612285995",
+          "type": "permit"
+        },
+        {
+          "id": "2017-000555PRJ",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "geary-2828",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-12",
+        "sha256": "518c8a4b291c4f9dc53f9fb62a7e36b826293942280f6c4290d21a0acff95567",
+        "text": null,
+        "title": "Planning record 2025-007420PRJ, Planning Department Records - Projects (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-007420PRJ"
+      },
+      "id": "worked-geary-2828-2",
+      "kind": "finding",
+      "quote": "Release of NSR to convert into ADU under state program pursuant to pc section 207.1 and 307(l) (previously reviewed under local ADU program).",
+      "records": [
+        {
+          "id": "2017-000555PRJ",
+          "type": "case"
+        },
+        {
+          "id": "2025-007420PRJ",
+          "type": "case"
+        }
+      ],
+      "relation": "resumed"
+    },
+    {
+      "by": "worked",
+      "case": "geary-2828",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-12",
+        "sha256": "518c8a4b291c4f9dc53f9fb62a7e36b826293942280f6c4290d21a0acff95567",
+        "text": null,
+        "title": "Planning record 2025-007420PRJ, Planning Department Records - Projects (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-007420PRJ"
+      },
+      "id": "worked-geary-2828-3",
+      "kind": "finding",
+      "quote": "\"building_permits\":\"202505136393\"",
+      "records": [
+        {
+          "id": "2025-007420PRJ",
+          "type": "case"
+        },
+        {
+          "id": "202505136393",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    }
+  ]
+}
