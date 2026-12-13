@@ -48,6 +48,8 @@ export interface Hide {
   cases: string[];
 }
 
+/** The reader's cut of a description (things.ts DESCRIPTION_CUT). */
+const DESCRIPTION_CUT = 600;
 const WITH_LIMIT = 12;
 const BRIEF_DESCRIPTION = 300;
 const BRIEF_DAYS = 6;
@@ -78,11 +80,28 @@ const idOf = (key: string): string => key.slice(key.indexOf(':') + 1);
 
 function hider(hide: Hide | undefined): (text: string) => string {
   if (!hide) return (t) => t;
-  const rules: [RegExp, string][] = [
-    [new RegExp(escape(idOf(hide.permit)), 'gi'), '[permit]'],
-    ...hide.cases.map((c): [RegExp, string] => [new RegExp(escape(idOf(c)), 'gi'), '[case]'])
+  const hidden: [string, string][] = [
+    [idOf(hide.permit), '[permit]'],
+    ...hide.cases.map((c): [string, string] => [idOf(c), '[case]'])
   ];
-  return (t) => rules.reduce((s, [re, to]) => s.replace(re, to), t);
+  const rules = hidden.map(([id, to]): [RegExp, string] => [new RegExp(escape(id), 'gi'), to]);
+  // A description the reader cut at DESCRIPTION_CUT may end inside a hidden id: mask that start.
+  const tails = hidden.map(([id, to]): [RegExp, string] => [
+    new RegExp(`(?:${prefixes(id)})$`, 'i'),
+    to
+  ]);
+  return (t) => {
+    let out = rules.reduce((s, [re, to]) => s.replace(re, to), t);
+    if (t.length >= DESCRIPTION_CUT) for (const [re, to] of tails) out = out.replace(re, to);
+    return out;
+  };
+}
+
+/** Alternation of the proper prefixes of `id` of 3 or more characters, longest first. */
+function prefixes(id: string): string {
+  const out: string[] = [];
+  for (let n = id.length - 1; n >= 3; n--) out.push(escape(id.slice(0, n)));
+  return out.length > 0 ? out.join('|') : '(?!)';
 }
 
 const firstDay = (t: Thing): string | null => {
@@ -127,7 +146,7 @@ function briefs(
       id: t.subject.id,
       kind: t.kind,
       tie,
-      description: t.descriptions[0] ? scrub(t.descriptions[0].slice(0, BRIEF_DESCRIPTION)) : null,
+      description: t.descriptions[0] ? scrub(t.descriptions[0]).slice(0, BRIEF_DESCRIPTION) : null,
       homes: homes > 0 ? homes : null,
       days: t.days.slice(0, BRIEF_DAYS),
       sites: t.sites.slice(0, BRIEF_SITES)
@@ -171,7 +190,10 @@ function sideOf(
   };
 }
 
-/** What Jev is shown of a pair: the earlier side first, whichever order the keys came in. */
+/**
+ * What Jev is shown of a pair: the earlier side first, whichever order the keys came in. Ties
+ * come from `index.statements` and not `s`, because `Stated.joins` loses contested statements.
+ */
 export function pairState(index: Index, _s: Stated, a: string, b: string, hide?: Hide): PairState {
   const ta = index.things.get(a);
   const tb = index.things.get(b);

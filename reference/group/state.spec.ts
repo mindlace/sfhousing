@@ -244,6 +244,62 @@ describe('pairState', () => {
     expect(projSide.descriptions[0]).toBe('Building under [permit] ([case])');
   });
 
+  it('drops the hidden statement from the permit side and keeps its other ties', () => {
+    const cs = [
+      claim(NEW, permit(P), 'filed', { day: '2019-10-07' }),
+      claim(PRJ, kase('2015-000453PRJ'), 'filed', {
+        day: '2015-03-01',
+        values: { description: `Project of permit ${P}` }
+      }),
+      claim(REC, kase('2015-000453CUA'), 'filed', { day: '2015-04-01' }),
+      linkClaim(REC, kase('2015-000453CUA'), kase('2015-000453PRJ'), 'parent_id'),
+      linkClaim(REC, kase('2015-000453CUA'), permit(P), 'building_permits')
+    ];
+    const cua = 'case:2015-000453CUA';
+    const hidden = state(cs, PK, CK, { permit: PK, cases: [CK, cua] });
+    expect(hidden.later.id).toBe(P);
+    expect(hidden.later.with).toEqual([]);
+    expect(hidden.earlier.with.map((w) => [w.id, w.tie])).toEqual([['2015-000453CUA', 'child']]);
+    expect(hidden.earlier.descriptions[0]).toBe('Project of permit [permit]');
+    const open = state(cs, PK, CK);
+    expect(open.later.with.map((w) => [w.id, w.tie])).toEqual([['2015-000453CUA', 'named-by']]);
+  });
+
+  it('leaves no fragment of a hidden number where a cut would fall', () => {
+    const lead = 'y'.repeat(296);
+    const cs = [
+      claim(NEW, permit(P), 'filed', { day: '2019-10-07' }),
+      claim(PRJ, kase('2015-000453PRJ'), 'filed', { day: '2015-03-01' }),
+      claim(PRJ, kase('2015-000777PRJ'), 'filed', {
+        day: '2016-01-01',
+        values: { description: `${lead}${P} tail` }
+      }),
+      linkClaim(PRJ, kase('2015-000453PRJ'), kase('2015-000777PRJ'), 'parent_id')
+    ];
+    const st = state(cs, CK, PK, { permit: PK, cases: [CK] });
+    const brief = st.earlier.with[0];
+    expect(brief.id).toBe('2015-000777PRJ');
+    expect(brief.description!.length).toBeLessThanOrEqual(300);
+    const text = JSON.stringify(st.earlier);
+    expect(text).not.toContain(P.slice(0, 4));
+    expect(text).not.toContain(P.slice(-4));
+    expect(brief.description).toBe(`${lead}[permit] tail`.slice(0, 300));
+  });
+
+  it('masks the start of a hidden number that a 600-character description ends in', () => {
+    const cs = [
+      claim(NEW, permit(P), 'filed', { day: '2019-10-07' }),
+      claim(PRJ, kase('2015-000453PRJ'), 'filed', {
+        day: '2015-03-01',
+        values: { description: `${'y'.repeat(596)}${P}` }
+      })
+    ];
+    const st = state(cs, PK, CK, { permit: PK, cases: [CK] });
+    const side = st.earlier.id === '2015-000453PRJ' ? st.earlier : st.later;
+    expect(JSON.stringify(side.descriptions)).not.toContain(P.slice(0, 4));
+    expect(side.descriptions[0].endsWith('y[permit]')).toBe(true);
+  });
+
   it('sends ids as text and no row key, claim id or building_permits text', () => {
     const cs = base();
     const st = state(cs, PK, CK);

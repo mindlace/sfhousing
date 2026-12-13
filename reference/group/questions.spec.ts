@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { canonicalJson } from '../../pipeline/lib/lock';
 import { CannotRun } from '../lib/cannot-run';
 import { claim, kase, permit } from './fixture';
 import { PAIR_QUESTIONS, QUESTIONS_PATH, pairRequest, readQuestions, RELATIONS } from './questions';
@@ -88,5 +90,23 @@ describe('readQuestions', () => {
     const extra = committed();
     extra.extra = 1;
     expect(refusal(extra)).toMatch(/extra/);
+  });
+});
+
+// The hash of a state covers the questions' `version` only, so an edit without a new version
+// would reuse old judgments. This pin makes such an edit fail here.
+const PIN_VERSION = 1;
+const PIN_SHA256 = '432bce234f704a5633d3335285e2876c09c6e869ce0ca945ff29cf3f56697c94';
+
+describe('the committed questions', () => {
+  it('are pinned beside their version', () => {
+    const q = readQuestions(repoRoot);
+    const sha = createHash('sha256')
+      .update(canonicalJson({ model: q.model, questions: q.questions }))
+      .digest('hex');
+    expect(
+      { version: q.version, sha },
+      'the questions or the model changed; take a new `version` in reference/rules/questions.json and update this pin'
+    ).toEqual({ version: PIN_VERSION, sha: PIN_SHA256 });
   });
 });
