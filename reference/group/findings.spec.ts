@@ -235,6 +235,31 @@ describe('the text check', () => {
     const bytesOf = (h: string) => (h === sha(pdf) ? pdf : h === sha(text) ? text : null);
     expect(textCheck(withText, bytesOf)).toBe('found');
   });
+
+  const page = (html: string) => {
+    const bytes = Buffer.from(`<html><body>${html}</body></html>`);
+    return (quote: string) =>
+      textCheck(finding({ quote, document: doc({ sha256: sha(bytes) }) }), (h) =>
+        h === sha(bytes) ? bytes : null
+      );
+  };
+
+  it('finds a line with a link before a comma', () => {
+    const check = page('<p>along the <a href="/x">boulevard</a>, the project would rise</p>');
+    expect(check('along the boulevard, the project would rise')).toBe('found');
+  });
+
+  it('finds a line with a tag inside a word', () => {
+    const check = page('<p>homes on the 1<sup>st</sup> floor</p>');
+    expect(check('homes on the 1st floor')).toBe('found');
+  });
+
+  it('still finds a line found before, and still does not find one the page does not hold', () => {
+    const check = page('<p>the Project  would\nreplace the &ldquo;2006&rdquo; approval</p>');
+    expect(check('The project would replace the "2006" approval')).toBe('found');
+    expect(check('the project would replace the 2007 approval')).toBe('not-found');
+    expect(check('the approval would replace the project')).toBe('not-found');
+  });
 });
 
 describe('findingHash and checkItem', () => {
@@ -606,6 +631,37 @@ describe('planChecks keeps a check only for the request it was made for', () => 
     const p = plan(made(), indexWith('Nine stories with 120 homes'));
     expect(p.todo.map((t) => t.finding.id)).toEqual([f.id]);
     expect(p.had).toBe(0);
+  });
+
+  it('looks again for the line of a kept check that did not find it, when the bytes are here', () => {
+    const notFound = (bytes: (h: string) => Buffer | null) =>
+      planChecks({
+        findings: [f],
+        checks: checksOf([
+          checkItem({
+            finding: f,
+            text: 'not-found',
+            supports: null,
+            q: Q,
+            day: DAY,
+            request: supportRequestHash(f, index, Q)
+          })
+        ]),
+        index,
+        q: Q,
+        bytesOf: bytes
+      });
+    // The line is in the bytes now: checked again, found, and so asked.
+    const now = notFound(bytesOf);
+    expect(now.keep).toEqual([]);
+    expect(now.todo.map((t) => [t.finding.id, t.text])).toEqual([[f.id, 'found']]);
+    expect(now.todo[0].request).toBe(supportRequestHash(f, index, Q));
+    // Still not in them, or no bytes: the check is kept as it is and nothing is asked.
+    const other = Buffer.from('<p>nothing of the kind</p>');
+    expect(notFound(() => other).todo).toEqual([]);
+    expect(notFound(() => other).had).toBe(1);
+    expect(notFound(() => null).todo).toEqual([]);
+    expect(notFound(() => null).keep).toHaveLength(1);
   });
 
   it('asks again a check with no request kept', () => {

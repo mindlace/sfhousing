@@ -245,7 +245,11 @@ export function plainText(bytes: Buffer): string | null {
   return decode(s);
 }
 
-/** Lower case, curly quotes and dashes made plain, each run of white space one space. */
+/**
+ * Lower case, curly quotes and dashes made plain, and all white space removed: a tag leaves a
+ * space where it was, so a link before a comma (`boulevard , the`) or a tag inside a word
+ * (`1 st`) is found only when both sides are compared without white space.
+ */
 function normal(s: string): string {
   return s
     .toLowerCase()
@@ -253,8 +257,7 @@ function normal(s: string): string {
     .replace(/[‘’‚‛′]/g, "'")
     .replace(/[“”„‟″]/g, '"')
     .replace(/[‐-―−]/g, '-')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/\s+/g, '');
 }
 
 export function textCheck(f: Finding, bytesOf: (sha256: string) => Buffer | null): TextCheck {
@@ -373,7 +376,8 @@ export interface CheckPlan {
 /**
  * Which findings need a check: one whose records are all held and that has no check made for its
  * current hash, the current `supports` version and the request that would be sent now (a check
- * kept from before the request hash was stored is asked again). A text result of found or
+ * kept from before the request hash was stored is asked again), and one whose kept check did not
+ * find its line where the line is found in the bytes at hand now. A text result of found or
  * not-found is kept from an earlier check of the same finding when the bytes are not here. A
  * check whose finding is gone or changed is dropped.
  */
@@ -397,6 +401,12 @@ export function planChecks(o: {
     }
     const request = supportRequestHash(f, o.index, o.q);
     if (same && same.rule.version === o.q.supportsVersion && same.values.request === request) {
+      // A line not found is looked for again when the bytes are here (the text rule may have
+      // changed since); it is asked only if it is found now. A found line is never looked again.
+      if (same.values.text === 'not-found' && textCheck(f, o.bytesOf) === 'found') {
+        todo.push({ finding: f, text: 'found', old: same, request });
+        continue;
+      }
       keep.push(same);
       had++;
       continue;
