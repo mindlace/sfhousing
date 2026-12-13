@@ -29,6 +29,9 @@ Your file becomes a test, so it must come from the sources and not from any prog
 - Give a relation only where a document says it. Quote the line, 300 characters at most, exactly.
   Where no document says, leave the relation out, set `status` to `open` and say in `note` what is
   missing.
+- Name no person, in `note`, `why` or anywhere else: a firm or an agency may be named.
+- A relation ties two records, `a` and `b`. A `replaced`, `resumed` or `unrelated` relation is never
+  written for three or more records at once: give each pair its own relation.
 
 ## The file
 
