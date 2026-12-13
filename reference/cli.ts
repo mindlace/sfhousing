@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { findingsCommand, pdftotextOnPath } from './group/findings';
+import { groupCommand, groupsKeyCommand } from './group/run';
 import { judgeCommand } from './group/judge';
 import { knownCommand } from './group/known';
 import { buildEvidence, loadInputs } from './lib/build';
@@ -15,10 +16,10 @@ import { lotsCommand, lotsKeyCommand } from './lots/run';
 
 const USAGE =
   'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force]' +
-  ' | key [--files evidence] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
+  ' | key [--files evidence|lots|groups] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
   ' | judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>] | known [import-refiles]' +
   ' | findings list | findings fetch <url> | findings import-multiphase' +
-  ' | findings import-worked <case id>...';
+  ' | findings import-worked <case id>... | group [--check]';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -40,15 +41,18 @@ export async function main(argv: string[]): Promise<number> {
   }
   if (command === 'key') {
     const files = rest[0] === '--files';
-    if (files && rest[1] !== 'evidence' && rest[1] !== 'lots') {
-      console.error(`key --files takes evidence or lots\n${USAGE}`);
+    if (files && rest[1] !== 'evidence' && rest[1] !== 'lots' && rest[1] !== 'groups') {
+      console.error(`key --files takes evidence, lots or groups\n${USAGE}`);
       return 2;
     }
     const at = { repoRoot, dataDir: dataDir(repoRoot) };
     if (files && rest[1] === 'lots') return lotsKeyCommand({ ...at, files, ...io });
+    if (files && rest[1] === 'groups') return groupsKeyCommand({ ...at, files, ...io });
     const code = await keyCommand({ ...at, files, ...io });
-    // The lots line follows the evidence's, except when only the evidence's files are asked for.
-    return code === 0 && !files ? lotsKeyCommand({ ...at, files: false, ...io }) : code;
+    if (files || code !== 0) return code;
+    // The lots and groups lines follow the evidence's, except when only its files are asked for.
+    const lots = lotsKeyCommand({ ...at, files: false, ...io });
+    return lots === 0 ? groupsKeyCommand({ ...at, files: false, ...io }) : lots;
   }
   if (command === 'build') {
     try {
@@ -100,6 +104,14 @@ export async function main(argv: string[]): Promise<number> {
       pdftotext: (path) => pdftotextOnPath(path, { warn: io.err }),
       ...io
     });
+  }
+  if (command === 'group') {
+    const check = rest.includes('--check');
+    if (rest.some((a) => a !== '--check')) {
+      console.error(`group takes --check only\n${USAGE}`);
+      return 2;
+    }
+    return groupCommand({ repoRoot, dataDir: dataDir(repoRoot), check, ...io });
   }
   if (command === 'known') {
     return knownCommand({ repoRoot, dataDir: dataDir(repoRoot), args: rest, ...io });

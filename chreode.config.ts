@@ -68,12 +68,13 @@ export default defineConfig({
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'dataset']
     },
     // reference/data/ is written by the record's commands (build) and holds no code;
-    // reference/data.spec.ts holds it to the tree, so a change runs the unit specs. Before the
+    // reference/data.spec.ts holds it to the tree, so a change runs the unit specs, and
+    // `group --check` holds the committed groups to what the committed inputs give. Before the
     // reference/** rule: the first matching rule wins.
-    { match: ['reference/data/**'], triggers: ['unit'] },
+    { match: ['reference/data/**'], triggers: ['unit', 'reference'] },
     // reference/ is outside the dataset version (pipeline/lib/version.ts PATHS); its specs run in the
     // server project. Before the **/*.md rule: the first matching rule wins.
-    { match: ['reference/**'], triggers: ['lint', 'check', 'unit'] },
+    { match: ['reference/**'], triggers: ['lint', 'check', 'unit', 'reference'] },
     // Any other markdown is format-only. After the code-hash rules (a .md under pipeline/ or src/lib/data
     // is in the dataset code hash and needs the dataset step): the first matching rule wins.
     { match: ['**/*.md'], triggers: ['format'] },
@@ -131,6 +132,12 @@ export default defineConfig({
     { label: 'format', run: 'npx prettier --check .', when: ['format'], supersededBy: ['lint'] },
     { label: 'lint', run: 'npm run lint', when: ['lint'] },
     { label: 'check', run: 'npm run check', when: ['check'] },
+    // The committed groups are what `group` gives from the committed inputs (about half a minute).
+    {
+      label: 'reference:group',
+      run: 'npx tsx reference/cli.ts group --check',
+      when: ['reference']
+    },
     { label: 'test:pipeline', run: 'npm run test:pipeline', when: ['pipeline'] },
     { label: 'test:unit', run: 'npm run test:unit', when: ['unit'], policeStderr: true },
     {

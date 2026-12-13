@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { groupInputs } from './group/key';
+import { readGroupsManifest } from './group/run';
 import { loadInputs } from './lib/build';
 import { evidenceDir, readEvidenceManifest } from './lib/evidence';
 import { evidenceInputs, keyOf } from './lib/key';
@@ -25,6 +27,13 @@ describe('the committed data', () => {
       m.key,
       'stale: run npx tsx reference/cli.ts lots (needs the lot file in the raw cache)'
     ).toBe(keyOf(lotsInputs(repoRoot, m.inputs.evidence, loadInputs(repoRoot).buildLock)));
+  });
+
+  it('holds groups made by this tree from the committed evidence, lots, judgments and findings', () => {
+    const m = readGroupsManifest(dataDir(repoRoot));
+    expect(m.key, 'stale: run npx tsx reference/cli.ts group').toBe(
+      keyOf(groupInputs(repoRoot, dataDir(repoRoot)))
+    );
   });
 
   it('names only files that exist, and holds no clock time', () => {
