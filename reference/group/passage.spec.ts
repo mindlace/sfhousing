@@ -67,10 +67,10 @@ describe('passage', () => {
     const line = 'a line near the start';
     const text = para('open', 600) + line + ' ' + para('rest', 3000) + '\n\n' + para('more', 8000);
     const out = passageOf(text, line)!;
-    expect(out).toHaveLength(1);
-    expect(text.startsWith(out[0])).toBe(true);
+    // The line's paragraph runs from the start: it is the opening and the text around the line at
+    // once, sent whole as one piece, and the next paragraph is too long to grow into.
+    expect(out).toEqual([para('open', 600) + line + ' ' + para('rest', 3000)]);
     expect(out[0].length).toBeGreaterThanOrEqual(PASSAGE_OPENING + 1);
-    expect(out[0]).toContain(line);
   });
 
   it('grows by whole paragraphs, one before and one after in turn, within 4,000 characters', () => {
