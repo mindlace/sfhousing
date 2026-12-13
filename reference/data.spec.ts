@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -6,12 +7,29 @@ import { readGroupsManifest } from './group/run';
 import { loadInputs } from './lib/build';
 import { evidenceDir, readEvidenceManifest } from './lib/evidence';
 import { evidenceInputs, keyOf } from './lib/key';
-import { dataDir } from './lib/store';
+import { dataDir, readJson, unpack, type FileEntry } from './lib/store';
 import { lotsInputs } from './lots/key';
 import { readLotsManifest } from './lots/run';
 import { repoRoot } from './test/fixture';
 
-// Reads the committed manifests and notice only, never the evidence itself.
+const sha = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
+
+/** Each file the manifest under `rel` names, as [path under reference/data, sha256 named]. */
+function named(rel: string): [string, string][] {
+  const m = readJson<{ files: FileEntry[] | Record<string, FileEntry[] | FileEntry> }>(
+    join(dataDir(repoRoot), rel, 'manifest.json')
+  );
+  if (!m) return [[`${rel}/manifest.json`, 'a manifest']];
+  if (Array.isArray(m.files)) return m.files.map((f) => [`${rel}/${f.bucket}.ndjson.br`, f.sha256]);
+  return Object.entries(m.files).flatMap(([kind, v]): [string, string][] =>
+    Array.isArray(v)
+      ? v.map((f) => [`${rel}/${kind}/${f.bucket}.ndjson.br`, f.sha256])
+      : [[`${rel}/${kind}.json.br`, v.sha256]]
+  );
+}
+
+// Reads the committed manifests, the notice and the buckets outside the evidence, never the
+// evidence itself.
 describe('the committed data', () => {
   it('holds evidence built from this tree', () => {
     const m = readEvidenceManifest(dataDir(repoRoot));
@@ -53,5 +71,20 @@ describe('the committed data', () => {
     const notice = readFileSync(join(dataDir(repoRoot), 'NOTICE.md'), 'utf8');
     const ids = loadInputs(repoRoot).catalogue.sources.map((s) => s.id);
     expect(ids.filter((id) => !notice.includes(`\`${id}\``))).toEqual([]);
+  });
+
+  it('holds every file the lots, judgments, repeats, checks and groups manifests name, as hashed', () => {
+    const differ: string[] = [];
+    let n = 0;
+    for (const rel of ['lots', 'judgments', 'repeats', 'checks', 'groups'])
+      for (const [path, want] of named(rel)) {
+        n++;
+        const file = join(dataDir(repoRoot), path);
+        if (!existsSync(file)) differ.push(`${path}: missing`);
+        else if (sha(unpack(readFileSync(file), file)) !== want)
+          differ.push(`${path}: does not hash to ${want}`);
+      }
+    expect(n).toBeGreaterThan(5);
+    expect(differ).toEqual([]);
   });
 });
