@@ -3,6 +3,9 @@ import type { JevRequest } from './questions';
 
 export const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 
+/** A request longer than this, as JSON, is not sent (Jev takes 64,000 tokens a request). */
+export const MAX_REQUEST_CHARS = 200_000;
+
 /** An answer as kept: a score's `probabilities` are keyed by level number ('0', '1', ...). */
 export type JevAnswer =
   | { type: 'noul'; noul: number }

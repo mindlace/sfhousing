@@ -12,7 +12,7 @@ import type { Fetcher } from '../lib/http';
 import { redactText } from '../lib/redact';
 import { readBuckets, readJson, writeBuckets, writeJson, type FileEntry } from '../lib/store';
 import { readLots } from '../lots/run';
-import { JevError, type Ask } from './jev';
+import { JevError, MAX_REQUEST_CHARS, type Ask } from './jev';
 import { BadReply, readAnswers } from './judgments';
 import { decode, documentText, normalChars, passageOf } from './passage';
 import { readPolicy, type Policy } from './policy';
@@ -430,6 +430,9 @@ export interface CheckPlan {
     request: string;
     passage: string[] | null;
   }[];
+  /** Findings whose request, passage and all, is over `MAX_REQUEST_CHARS`: never sent, and no
+   *  check of them is kept, so `group` holds them as it holds a finding with no current check. */
+  tooLarge: { finding: string; chars: number }[];
   had: number;
 }
 
@@ -441,7 +444,8 @@ export interface CheckPlan {
  * with (without the bytes the check is kept); and one whose kept check did not find its line where
  * the line is found in the bytes at hand now. A text result of found or not-found is kept from an
  * earlier check of the same finding when the bytes are not here. A check whose finding is gone or
- * changed is dropped.
+ * changed is dropped. A finding to ask whose request is over `MAX_REQUEST_CHARS` goes in
+ * `tooLarge` instead, and its earlier check is dropped.
  */
 export function planChecks(o: {
   findings: Finding[];
@@ -452,6 +456,17 @@ export function planChecks(o: {
 }): CheckPlan {
   const keep: DerivedItem[] = [];
   const todo: CheckPlan['todo'] = [];
+  const tooLarge: CheckPlan['tooLarge'] = [];
+  const add = (t: CheckPlan['todo'][number]): void => {
+    if (t.text !== 'not-found') {
+      const chars = JSON.stringify(supportRequest(t.finding, o.index, o.q, t.passage)).length;
+      if (chars > MAX_REQUEST_CHARS) {
+        tooLarge.push({ finding: t.finding.id, chars });
+        return;
+      }
+    }
+    todo.push(t);
+  };
   let had = 0;
   for (const f of o.findings) {
     const hash = findingHash(f);
@@ -473,7 +488,7 @@ export function planChecks(o: {
       // A line not found is looked for again when the bytes are here (the text rule may have
       // changed since); it is asked only if it is found now. A found line is never looked again.
       if (same.values.text === 'not-found' && textCheck(f, o.bytesOf) === 'found') {
-        todo.push({ finding: f, text: 'found', old: same, request, passage });
+        add({ finding: f, text: 'found', old: same, request, passage });
         continue;
       }
       keep.push(same);
@@ -483,9 +498,9 @@ export function planChecks(o: {
     let text = textCheck(f, o.bytesOf);
     const before = same?.values.text;
     if (text === 'no-bytes' && (before === 'found' || before === 'not-found')) text = before;
-    todo.push({ finding: f, text, old: same, request, passage });
+    add({ finding: f, text, old: same, request, passage });
   }
-  return { keep, todo, had };
+  return { keep, todo, tooLarge, had };
 }
 
 /** Makes the checks a plan holds: asks `supports` unless the text is not found. */

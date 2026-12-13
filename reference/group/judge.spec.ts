@@ -17,16 +17,19 @@ import { CANDIDATE_RULES_PATH, candidates, readCandidateRules } from './candidat
 import { claim, kase, linkClaim, lot, permit } from './fixture';
 import {
   checkRequestHash,
+  currentCheck,
   FINDINGS_DIR,
   findingHash,
   passageHash,
   readChecks,
+  rulings,
   supportRequest,
   type CheckState,
   type Finding
 } from './findings';
 import { JevError, type Ask, type JevReply } from './jev';
-import { judge, judgeCommand, wantedPairs, type Wanted } from './judge';
+import { judge, judgeCommand, MAX_REQUEST_CHARS, wantedPairs, type Wanted } from './judge';
+import { readPolicy } from './policy';
 import { judgmentItem, readAnswers, readJudgments, readRepeats } from './judgments';
 import { readQuestions, type JevRequest } from './questions';
 import { pairState, stateHash, type PairState } from './state';
@@ -912,7 +915,7 @@ describe('judgeCommand and findings', () => {
     const dry = await run(r, jev.ask, ['--dry-run']);
     expect(dry.out).toEqual([
       `wanted ${n} had ${n} to ask 0 too large 0 about 0 tokens`,
-      'findings 1 had 1 to check 0 about 0 tokens'
+      'findings 1 had 1 to check 0 too large 0 about 0 tokens'
     ]);
   });
 
@@ -922,7 +925,7 @@ describe('judgeCommand and findings', () => {
     const dry = await run(r, jev.ask, ['--dry-run']);
     const req = supportRequest(findingOf(), world().index, Q, DOC_PASSAGE);
     const about = Math.round(JSON.stringify(req).length / 4);
-    expect(dry.out[1]).toBe(`findings 1 had 0 to check 1 about ${about} tokens`);
+    expect(dry.out[1]).toBe(`findings 1 had 0 to check 1 too large 0 about ${about} tokens`);
     expect(jev.support).toHaveLength(0);
   });
 
@@ -999,6 +1002,49 @@ describe('judgeCommand and findings', () => {
     const check = readChecks(r.dataDir).get('pass-1-a-1')!;
     expect(check.rule.version).toBe(Q.supportsVersion + 1);
     expect(check.values.text).toBe('found');
+  });
+
+  it('sends no finding request over 200,000 characters: counted apart, named, and unchecked in group', async () => {
+    // The case's description is long enough that the finding's request is over the size, while
+    // the pairs, whose sides are the permits, are not all over it.
+    const big = claims().map((c) =>
+      c.about.id === '2015-000453PRJ' && c.event === 'filed'
+        ? {
+            ...c,
+            values: { ...c.values, description: 'New building with 40 homes. '.repeat(8_000) }
+          }
+        : c
+    );
+    const root = temp();
+    const dataDir = writeRepo(root, big);
+    const rawDir = join(root, 'raw');
+    mkdirSync(rawDir, { recursive: true });
+    writeFileSync(join(rawDir, docSha), DOC);
+    writeFindingsFile(root, [findingOf()]);
+    const r = { root, dataDir, rawDir };
+    const index = buildIndex(big, new Map());
+    const chars = JSON.stringify(supportRequest(findingOf(), index, Q, DOC_PASSAGE)).length;
+    expect(chars).toBeGreaterThan(MAX_REQUEST_CHARS);
+
+    const jev = withSupport();
+    const dry = await run(r, jev.ask, ['--dry-run']);
+    expect(dry.out[1]).toBe('findings 1 had 0 to check 0 too large 1 about 0 tokens');
+    const real = await run(r, jev.ask);
+    expect(real.code).toBe(0);
+    expect(jev.support).toHaveLength(0);
+    expect(real.out.slice(-2)).toEqual([
+      'findings 1 checked 0 had 0 tokens 0',
+      `too large pass-1-a-1 ${chars}`
+    ]);
+    expect(readChecks(r.dataDir).size).toBe(0);
+    const { standings } = rulings(
+      [findingOf()],
+      readChecks(r.dataDir),
+      (k) => index.things.has(k),
+      readPolicy(repoRoot),
+      currentCheck(index, Q)
+    );
+    expect(standings.map((x) => x.status)).toEqual(['unchecked']);
   });
 
   it('checks no finding about a record the evidence does not hold, and writes no checks without findings', async () => {

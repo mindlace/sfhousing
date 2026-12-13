@@ -35,7 +35,7 @@ import {
   type Finding
 } from './findings';
 import { claim, kase, linkClaim, lot, permit } from './fixture';
-import type { Ask, JevReply } from './jev';
+import { MAX_REQUEST_CHARS, type Ask, type JevReply } from './jev';
 import type { Policy } from './policy';
 import { readQuestions, type JevRequest } from './questions';
 import { recordView } from './state';
@@ -910,6 +910,25 @@ describe('planChecks keeps a check only for the request it was made for', () => 
     expect(notFound(() => other).had).toBe(1);
     expect(notFound(() => null).todo).toEqual([]);
     expect(notFound(() => null).keep).toHaveLength(1);
+  });
+
+  it('sets apart a finding whose request is over the size, keeps no check of it, and group holds it unchecked', () => {
+    const big = indexWith('New building with 40 homes. '.repeat(8_000));
+    const chars = JSON.stringify(supportRequest(f, big, Q, passageNow)).length;
+    expect(chars).toBeGreaterThan(MAX_REQUEST_CHARS);
+    const old = made();
+    const p = plan(old, big);
+    expect(p.todo).toEqual([]);
+    expect(p.keep).toEqual([]);
+    expect(p.had).toBe(0);
+    expect(p.tooLarge).toEqual([{ finding: f.id, chars }]);
+    // A line not found sends nothing, so its size does not matter.
+    const missing = finding({ quote: 'nothing of the kind' });
+    const q = planChecks({ findings: [missing], checks: new Map(), index: big, q: Q, bytesOf });
+    expect([q.todo.map((t) => t.text), q.tooLarge]).toEqual([['not-found'], []]);
+    const r = rulings([f], checksOf(p.keep), ALL, policy, currentCheck(big, Q));
+    expect(r.standings.map((s) => s.status)).toEqual(['unchecked']);
+    expect(plan(old).tooLarge).toEqual([]);
   });
 
   it('asks again a check with no request kept', () => {

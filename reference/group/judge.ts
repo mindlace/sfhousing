@@ -12,7 +12,7 @@ import {
   supportRequest,
   writeChecks
 } from './findings';
-import { JevError, jevAsk, type Ask } from './jev';
+import { JevError, jevAsk, MAX_REQUEST_CHARS, type Ask } from './jev';
 import {
   BadReply,
   judgmentItem,
@@ -69,8 +69,7 @@ export interface JudgeResult {
   failed: string | null;
 }
 
-/** A request longer than this, as JSON, is not sent (Jev takes 64,000 tokens a request). */
-export const MAX_REQUEST_CHARS = 200_000;
+export { MAX_REQUEST_CHARS };
 const byId = (x: DerivedItem, y: DerivedItem): number => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
 const sizeOf = (w: Wanted): number => JSON.stringify(w.request).length;
 
@@ -212,7 +211,9 @@ function parseArgs(args: string[]): Args {
  * dry run counts it under `too large`, apart from `to ask`, and a run names it on a line of its
  * own. After the pairs, a plain run checks each finding with no check of
  * its current hash and questions version (the text check, then `supports` unless the line is not
- * found) and writes `reference/data/checks/`. 0 ran, 1 the service failed (after writing what it
+ * found) and writes `reference/data/checks/`. A finding's request over `MAX_REQUEST_CHARS` is
+ * never sent either: the dry run counts it under `too large` on the findings line, apart from
+ * `to check`, and a run names it on a line of its own. 0 ran, 1 the service failed (after writing what it
  * has), 2 could not run.
  */
 export async function judgeCommand(o: {
@@ -291,7 +292,7 @@ export async function judgeCommand(o: {
             0
           );
         o.out(
-          `findings ${findings.length} had ${plan.had} to check ${plan.todo.length} about ${Math.round(fchars / 4)} tokens`
+          `findings ${findings.length} had ${plan.had} to check ${plan.todo.length} too large ${plan.tooLarge.length} about ${Math.round(fchars / 4)} tokens`
         );
       }
       return 0;
@@ -331,6 +332,7 @@ export async function judgeCommand(o: {
     const c = await runChecks({ plan, index, ask, q, today: o.today });
     writeChecks(o.dataDir, c.items);
     o.out(`findings ${findings.length} checked ${c.checked} had ${plan.had} tokens ${c.tokens}`);
+    for (const t of plan.tooLarge) o.out(`too large ${t.finding} ${t.chars}`);
     for (const u of c.unread) o.err(`unread ${u}`);
     if (c.failed !== null) {
       o.err(c.failed);
