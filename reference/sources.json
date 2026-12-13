@@ -49,6 +49,22 @@
       "measure": { "default": "permit-desk" }
     },
     {
+      "id": "datasf-parcels",
+      "label": "DataSF Parcels, active lots with their outlines",
+      "held": "build",
+      "claims": false,
+      "feeds": "lots",
+      "measure": { "default": "assessor" }
+    },
+    {
+      "id": "datasf-parcel-attrs",
+      "label": "DataSF Parcels, every lot active and retired, with its centre",
+      "held": "build",
+      "claims": false,
+      "feeds": "lots",
+      "measure": { "default": "assessor" }
+    },
+    {
       "id": "datasf-inspections",
       "label": "DataSF Building Inspections (permit inspections)",
       "held": "reference",

@@ -30,6 +30,11 @@ export interface ReadResult {
 }
 export interface ReaderEntry {
   id: string;
+  /**
+   * How the build files the reader's claims: by the year of the row's key (the default), by the
+   * year of the claim's subject, or all in one file.
+   */
+  split?: 'key-year' | 'about-year' | 'none';
   read(input: ReadInput): Promise<ReadResult>;
 }
 

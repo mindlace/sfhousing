@@ -1,125 +1,159 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { LockEntry } from '../../pipeline/lib/lock';
 import { repoRoot } from '../test/fixture';
-import { codeFiles, keyInputs, referenceKey } from './key';
-import { PLUMBING } from './plumbing';
+import { loadInputs, type Inputs } from './build';
+import { CannotRun } from './cannot-run';
+import type { SourceSpec } from './catalogue';
+import {
+  EVIDENCE_ENTRIES,
+  evidenceFiles,
+  evidenceInputs,
+  hashFiles,
+  keyOf,
+  retrievedDayOf
+} from './key';
 
-const entry = (id: string, shas: string[]): LockEntry => ({
+const entry = (id: string, shas: string[], retrievedAt = '2026-12-04T00:00:00Z'): LockEntry => ({
   id,
-  files: shas.map((sha256, i) => ({
-    url: 'u',
-    sha256,
-    bytes: 1,
-    archiveKey: 'k',
-    name: `f${i}`
-  })),
-  retrievedAt: '2026-12-04T00:00:00Z',
+  files: shas.map((sha256, i) => ({ url: 'u', sha256, bytes: 1, archiveKey: 'k', name: `f${i}` })),
+  retrievedAt,
   upstreamVersion: '',
   rowCount: 0,
   license: '',
   homepage: ''
 });
+const build = (id: string): SourceSpec => ({
+  id,
+  label: id,
+  held: 'build',
+  measure: { default: 'permit-desk' }
+});
+const hand = (id: string, path: string): SourceSpec => ({
+  id,
+  label: id,
+  held: 'hand',
+  path,
+  measure: { default: 'own-document' }
+});
 
-const sources = [
-  { id: 'b', entry: entry('b', ['b'.repeat(64)]) },
-  { id: 'a', entry: entry('a', ['a'.repeat(64), 'c'.repeat(64)]) },
-  { id: 'h', entry: null }
-];
+const base = loadInputs(repoRoot);
+/** Two build sources and a hand source, with the build lock given. */
+function inputs(lock: LockEntry[]): Inputs {
+  return {
+    ...base,
+    catalogue: {
+      sources: [build('b'), build('a'), hand('h', 'reference/hand/outside-permits.json')]
+    },
+    buildLock: { sources: lock },
+    refLock: { sources: [] }
+  };
+}
+const LOCK = [entry('a', ['a'.repeat(64), 'c'.repeat(64)]), entry('b', ['b'.repeat(64)])];
 
 const temps: string[] = [];
 afterEach(() => {
   for (const t of temps.splice(0)) rmSync(t, { recursive: true, force: true });
 });
 
-describe('the key', () => {
-  it('moves the key when a rule file changes', () => {
-    const a = keyInputs(repoRoot, sources);
-    expect(referenceKey(a)).toBe(referenceKey(structuredClone(a)));
-    expect(referenceKey(a)).toMatch(/^[0-9a-f]{16}$/);
-    const b = {
-      ...a,
-      files: a.files.map((f) =>
-        f.path === 'reference/rules/days.json' ? { ...f, sha256: '0'.repeat(64) } : f
-      )
-    };
-    expect(referenceKey(b)).not.toBe(referenceKey(a));
+describe('the evidence key', () => {
+  it('is 16 hex and the same for the same inputs', () => {
+    const a = evidenceInputs(repoRoot, inputs(LOCK));
+    expect(keyOf(a)).toMatch(/^[0-9a-f]{16}$/);
+    expect(keyOf(structuredClone(a))).toBe(keyOf(a));
+    expect(a.step).toBe('evidence');
+    expect(a.form).toBe(2);
   });
 
-  it('hashes the code and the plumbing, not specs, fixtures or the lock', () => {
-    const paths = codeFiles(repoRoot).map((f) => f.path);
-    expect(paths).toEqual(
+  it('moves when a source hash or its retrieval day moves', () => {
+    const a = keyOf(evidenceInputs(repoRoot, inputs(LOCK)));
+    const moved = [entry('a', ['a'.repeat(64), 'd'.repeat(64)]), LOCK[1]];
+    expect(keyOf(evidenceInputs(repoRoot, inputs(moved)))).not.toBe(a);
+    const later = [LOCK[0], entry('b', ['b'.repeat(64)], '2026-12-05T00:00:00Z')];
+    expect(keyOf(evidenceInputs(repoRoot, inputs(later)))).not.toBe(a);
+    // The day is what a reader sees; the time of day does not move the key.
+    const sameDay = [LOCK[0], entry('b', ['b'.repeat(64)], '2026-12-04T23:59:59Z')];
+    expect(keyOf(evidenceInputs(repoRoot, inputs(sameDay)))).toBe(a);
+  });
+
+  it('moves when a reader, a day rule or a hand file changes', () => {
+    const a = evidenceInputs(repoRoot, inputs(LOCK));
+    for (const path of [
+      'reference/readers/permits.ts',
+      'reference/rules/days.json',
+      'reference/hand/outside-permits.json'
+    ]) {
+      expect(a.files.map((f) => f.path)).toContain(path);
+      const b = {
+        ...a,
+        files: a.files.map((f) => (f.path === path ? { ...f, sha256: '0'.repeat(64) } : f))
+      };
+      expect(keyOf(b)).not.toBe(keyOf(a));
+    }
+  });
+
+  it('sorts sources by id and lists a hand source with no files and no day', () => {
+    const a = evidenceInputs(repoRoot, inputs(LOCK));
+    expect(a.sources.map((s) => s.id)).toEqual(['a', 'b', 'h']);
+    expect(a.sources[2]).toEqual({ id: 'h', files: [], retrievedDay: null });
+    expect(a.sources[0].retrievedDay).toBe('2026-12-04');
+  });
+
+  it("does not hold a later step's files, the commands or the tests", () => {
+    const files = evidenceFiles(repoRoot, loadInputs(repoRoot).catalogue);
+    expect(files).toEqual(
       expect.arrayContaining([
         'reference/lib/claim.ts',
+        'reference/readers/permits.ts',
         'reference/rules/days.json',
         'reference/sources.json',
-        ...PLUMBING
+        'reference/hand/outside-permits.json',
+        ...EVIDENCE_ENTRIES
       ])
     );
     expect(
-      paths.filter(
-        (p) =>
-          p.endsWith('.spec.ts') ||
-          p.startsWith('reference/test/') ||
-          p === 'reference/sources.lock.json'
+      files.filter(
+        (f) =>
+          /^reference\/(group|lots|data|test|findings|worked)\//.test(f) ||
+          f.endsWith('.spec.ts') ||
+          [
+            'reference/cli.ts',
+            'reference/lib/coverage.ts',
+            'reference/lib/fetch.ts',
+            'reference/sources.lock.json'
+          ].includes(f)
       )
     ).toEqual([]);
   });
 
-  it('moves when a source hash moves', () => {
-    const a = keyInputs(repoRoot, sources);
-    const moved = sources.map((s) =>
-      s.id === 'a' ? { id: 'a', entry: entry('a', ['a'.repeat(64), 'd'.repeat(64)]) } : s
+  it("leaves a source that feeds a later step out of the evidence's sources", () => {
+    const real = loadInputs(repoRoot);
+    expect(real.catalogue.sources.map((s) => s.id)).toContain('datasf-parcels');
+    expect(evidenceInputs(repoRoot, real).sources.map((s) => s.id)).not.toContain('datasf-parcels');
+    expect(evidenceInputs(repoRoot, real).sources.map((s) => s.id)).not.toContain(
+      'datasf-parcel-attrs'
     );
-    expect(referenceKey(keyInputs(repoRoot, moved))).not.toBe(referenceKey(a));
   });
+});
 
-  it("moves when a source's retrieval day moves and its bytes do not", () => {
-    const a = keyInputs(repoRoot, sources);
-    const later = sources.map((s) =>
-      s.id === 'b' && s.entry
-        ? { id: 'b', entry: { ...s.entry, retrievedAt: '2026-12-05T00:00:00Z' } }
-        : s
-    );
-    const sameDay = sources.map((s) =>
-      s.id === 'b' && s.entry
-        ? { id: 'b', entry: { ...s.entry, retrievedAt: '2026-12-04T23:59:59Z' } }
-        : s
-    );
-    expect(keyInputs(repoRoot, later).sources.find((s) => s.id === 'b')?.files).toEqual(
-      a.sources.find((s) => s.id === 'b')?.files
-    );
-    expect(referenceKey(keyInputs(repoRoot, later))).not.toBe(referenceKey(a));
-    // The day is what a reader sees; the time of day does not move the key.
-    expect(referenceKey(keyInputs(repoRoot, sameDay))).toBe(referenceKey(a));
-  });
-
-  it('sorts sources by id and lists a hand source with no files', () => {
-    const a = keyInputs(repoRoot, sources);
-    expect(a.sources.map((s) => s.id)).toEqual(['a', 'b', 'h']);
-    expect(a.sources[2].files).toEqual([]);
-    expect(a.sources[2].retrievedDay).toBeNull();
-    expect(referenceKey(keyInputs(repoRoot, [...sources].reverse()))).toBe(referenceKey(a));
-  });
-
-  it('ignores files that are not .ts or .json', () => {
+describe('hashFiles', () => {
+  it('hashes each file once, sorted, and cannot run on a missing one', () => {
     const root = mkdtempSync(join(tmpdir(), 'key-'));
     temps.push(root);
     mkdirSync(join(root, 'reference'));
-    writeFileSync(join(root, 'reference/a.ts'), 'x');
-    writeFileSync(join(root, 'reference/.DS_Store'), 'junk');
-    writeFileSync(join(root, 'reference/notes.md'), 'junk');
-    for (const p of PLUMBING) {
-      mkdirSync(dirname(join(root, p)), { recursive: true });
-      writeFileSync(join(root, p), p);
-    }
-    const before = codeFiles(root);
-    writeFileSync(join(root, 'reference/.DS_Store'), 'other junk');
-    expect(codeFiles(root)).toEqual(before);
-    expect(before.map((f) => f.path)).toContain('reference/a.ts');
-    expect(before.map((f) => f.path)).not.toContain('reference/.DS_Store');
-    expect(before.map((f) => f.path)).not.toContain('reference/notes.md');
+    writeFileSync(join(root, 'reference/b.ts'), 'b');
+    writeFileSync(join(root, 'reference/a.ts'), 'a');
+    const h = hashFiles(root, ['reference/b.ts', 'reference/a.ts', 'reference/b.ts']);
+    expect(h.map((f) => f.path)).toEqual(['reference/a.ts', 'reference/b.ts']);
+    expect(h[0].sha256).toBe('ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb');
+    expect(() => hashFiles(root, ['reference/gone.ts'])).toThrow(CannotRun);
+    expect(() => hashFiles(root, ['reference/gone.ts'])).toThrow('reference/gone.ts');
+  });
+
+  it('gives a source with no entry no day', () => {
+    expect(retrievedDayOf(null)).toBeNull();
+    expect(retrievedDayOf(entry('x', [], '2026-11-30T12:00:00Z'))).toBe('2026-11-30');
   });
 });

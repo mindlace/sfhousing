@@ -1,47 +1,53 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { cacheRoot, sharedCache } from '../pipeline/lib/cache-root';
-import { buildEvidence, currentKey, loadInputs } from './lib/build';
+import { sharedCache } from '../pipeline/lib/cache-root';
+import { buildEvidence, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
-import { coverageCommand } from './lib/coverage';
+import { claimsCommand, coverageCommand, keyCommand } from './lib/coverage';
 import { fetchCommand } from './lib/fetch';
 import { nodeFetcher } from './lib/http';
 import { READERS } from './lib/registry';
+import { dataDir } from './lib/store';
 
 const USAGE =
-  'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force] | coverage [--markdown] | key';
+  'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force]' +
+  ' | key [--files evidence] | coverage [--markdown] | claims <type:id> | claims --find <text>';
+
+const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
 /** Runs one command and returns the exit code: 0 ran, 1 a fetch failed, 2 could not run. */
 export async function main(argv: string[]): Promise<number> {
   const [command, ...rest] = argv;
+  const repoRoot = resolve(import.meta.dirname, '..');
   if (command === 'fetch') {
     const refresh = rest.includes('--refresh');
     return fetchCommand({
-      repoRoot: resolve(import.meta.dirname, '..'),
+      repoRoot,
       ids: rest.filter((a) => a !== '--refresh'),
       rawDir: sharedCache().raw,
       http: nodeFetcher,
       refresh,
-      out: (l) => console.log(l),
-      err: (l) => console.error(l)
+      ...io
     });
   }
-  if (command === 'key' || command === 'build') {
-    const repoRoot = resolve(import.meta.dirname, '..');
+  if (command === 'key') {
+    const files = rest[0] === '--files';
+    if (files && rest[1] !== 'evidence') {
+      console.error(`key --files takes evidence\n${USAGE}`);
+      return 2;
+    }
+    return keyCommand({ repoRoot, dataDir: dataDir(repoRoot), files, ...io });
+  }
+  if (command === 'build') {
     try {
-      const inputs = loadInputs(repoRoot);
-      if (command === 'key') {
-        console.log(currentKey(repoRoot, inputs, READERS));
-        return 0;
-      }
       const built = await buildEvidence({
         repoRoot,
-        cacheRoot: cacheRoot(),
+        dataDir: dataDir(repoRoot),
         rawDir: sharedCache().raw,
-        inputs,
+        inputs: loadInputs(repoRoot),
         readers: READERS,
         force: rest.includes('--force'),
-        out: (l) => console.log(l)
+        out: io.out
       });
       console.log(built.key);
       return 0;
@@ -53,11 +59,17 @@ export async function main(argv: string[]): Promise<number> {
   }
   if (command === 'coverage') {
     return coverageCommand({
-      repoRoot: resolve(import.meta.dirname, '..'),
-      cacheRoot: cacheRoot(),
+      dataDir: dataDir(repoRoot),
       markdown: rest.includes('--markdown'),
-      out: (l) => console.log(l),
-      err: (l) => console.error(l)
+      ...io
+    });
+  }
+  if (command === 'claims') {
+    const find = rest[0] === '--find';
+    return claimsCommand({
+      dataDir: dataDir(repoRoot),
+      ...(find ? { find: rest.slice(1).join(' ') } : { subject: rest[0] ?? '' }),
+      ...io
     });
   }
   console.error(command ? `unknown command: ${command}\n${USAGE}` : USAGE);

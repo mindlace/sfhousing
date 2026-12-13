@@ -52,6 +52,8 @@ describe('catalogue', () => {
     ).toEqual([
       'datasf-dev-pipeline',
       'datasf-housing-production',
+      'datasf-parcel-attrs',
+      'datasf-parcels',
       'datasf-permits-named',
       'datasf-permits-newcon',
       'datasf-planning-projects',
@@ -132,6 +134,37 @@ describe('catalogue', () => {
       buildLock
     );
     expect(cat.sources.map((s) => s.id)).toEqual(['datasf-parcels', 'datasf-inspections', 'h']);
+  });
+
+  it('accepts feeds only on a build-held source that makes no claims', () => {
+    const lots = {
+      id: 'datasf-parcels',
+      label: 'P',
+      held: 'build',
+      claims: false,
+      feeds: 'lots',
+      measure: m
+    };
+    const cat = parseCatalogue({ sources: [lots] }, buildLock);
+    expect(cat.sources[0].feeds).toBe('lots');
+    const bad = (s: object) => () => parseCatalogue({ sources: [s] }, buildLock);
+    expect(bad({ ...lots, claims: undefined })).toThrow(/datasf-parcels: .*feeds/);
+    expect(bad({ ...lots, claims: true })).toThrow(/datasf-parcels: .*feeds/);
+    expect(bad({ ...lots, feeds: 'roads' })).toThrow(/datasf-parcels: .*feeds/);
+    expect(
+      bad({
+        id: 'h',
+        label: 'H',
+        held: 'hand',
+        path: 'p',
+        claims: false,
+        feeds: 'lots',
+        measure: m
+      })
+    ).toThrow(/h: .*feeds/);
+    expect(bad({ ...inspections, claims: false, feeds: 'lots' })).toThrow(
+      /datasf-inspections: .*feeds/
+    );
   });
 
   it('takes the measure for an event, else the default', () => {

@@ -67,6 +67,10 @@ export default defineConfig({
       match: ['pipeline/**'],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'dataset']
     },
+    // reference/data/ is written by the record's commands (build) and holds no code;
+    // reference/data.spec.ts holds it to the tree, so a change runs the unit specs. Before the
+    // reference/** rule: the first matching rule wins.
+    { match: ['reference/data/**'], triggers: ['unit'] },
     // reference/ is outside the dataset version (pipeline/lib/version.ts PATHS); its specs run in the
     // server project. Before the **/*.md rule: the first matching rule wins.
     { match: ['reference/**'], triggers: ['lint', 'check', 'unit'] },
@@ -94,7 +98,7 @@ export default defineConfig({
       triggers: ['format']
     },
     // Nothing in signoff reads these (the pre-commit hook runs on commit, not in signoff).
-    { match: ['LICENSE', '.husky/**'], triggers: [] },
+    { match: ['LICENSE', '.husky/**', '.gitattributes'], triggers: [] },
     // Prettier and eslint config; eslint.config.js also loads .gitignore as an ignore file.
     {
       match: ['.prettierignore', '.prettierrc', '.gitignore', 'eslint.config.js'],

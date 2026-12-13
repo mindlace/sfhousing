@@ -1,10 +1,13 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { currentKey, loadInputs } from './build';
+import { loadInputs } from './build';
 import { CannotRun } from './cannot-run';
-import { EVENT_KINDS, type EventKind, type Evidence } from './claim';
-import { READERS } from './registry';
-import { evidenceDir, readEvidence, readManifest, type EvidenceManifest } from './store';
+import { EVENT_KINDS, type EventKind, type Evidence, type SubjectType } from './claim';
+import {
+  allClaims,
+  readEvidenceManifest,
+  readManifestOrNull,
+  type EvidenceManifest
+} from './evidence';
+import { evidenceFiles, evidenceInputs, keyOf } from './key';
 
 export interface CoverageRow {
   event: EventKind;
@@ -153,7 +156,7 @@ export function formatCoverage(
   const out: string[] = [];
   const total = c.manifest.sources.reduce((n, s) => n + s.claims, 0);
   if (o.markdown) {
-    out.push(`## Evidence ${c.key}`, '', `Built ${c.manifest.builtAt}; ${total} claims.`, '');
+    out.push(`## Evidence ${c.key}`, '', `${total} claims.`, '');
     out.push(
       ...table(
         ['source', 'rows', 'claims', 'skipped'],
@@ -202,7 +205,7 @@ export function formatCoverage(
     );
     return out.join('\n');
   }
-  out.push(`evidence ${c.key} built ${c.manifest.builtAt} claims ${total}`);
+  out.push(`evidence ${c.key} claims ${total}`);
   for (const s of c.manifest.sources) {
     out.push(`${s.id} rows ${s.rows} claims ${s.claims}${skippedText(s.skipped)}`);
   }
@@ -224,39 +227,109 @@ export function formatCoverage(
   return out.join('\n');
 }
 
-/** Reads the current key's evidence back and prints what it covers: 0 ran, 2 could not run. */
-export async function coverageCommand(o: {
-  repoRoot: string;
-  cacheRoot: string;
-  markdown: boolean;
+interface Io {
   out: (l: string) => void;
   err: (l: string) => void;
-}): Promise<number> {
+}
+
+/** Runs a command body, turning CannotRun into its message and exit 2. */
+function guarded(o: Io, body: () => number): number {
   try {
-    const key = currentKey(o.repoRoot, loadInputs(o.repoRoot), READERS);
-    const dir = evidenceDir(key, o.cacheRoot);
-    const manifest = readManifest(dir);
-    if (!manifest) {
-      o.err(`evidence ${key} is not built: run npx tsx reference/cli.ts build`);
-      return 2;
-    }
-    const acc = new CoverageAccumulator();
-    for (const s of manifest.sources) {
-      if (!existsSync(join(dir, `${s.id}.ndjson.gz`))) {
-        throw new CannotRun(`evidence ${key}: ${s.id}.ndjson.gz is missing (build --force)`);
-      }
-      for await (const e of readEvidence(dir, s.id)) acc.add(e);
-    }
-    o.out(
-      formatCoverage(
-        { key, manifest, rows: acc.rows(), implausible: acc.implausible(), totals: acc.totals() },
-        { markdown: o.markdown }
-      )
-    );
-    return 0;
+    return body();
   } catch (e) {
     if (!(e instanceof CannotRun)) throw e;
     o.err(e.message);
     return 2;
   }
+}
+
+/** Reads the committed evidence back and prints what it covers: 0 ran, 2 could not run. */
+export async function coverageCommand(o: Io & { dataDir: string; markdown: boolean }) {
+  return guarded(o, () => {
+    const manifest = readEvidenceManifest(o.dataDir);
+    const acc = new CoverageAccumulator();
+    for (const e of allClaims(o.dataDir)) acc.add(e);
+    o.out(
+      formatCoverage(
+        {
+          key: manifest.key,
+          manifest,
+          rows: acc.rows(),
+          implausible: acc.implausible(),
+          totals: acc.totals()
+        },
+        { markdown: o.markdown }
+      )
+    );
+    return 0;
+  });
+}
+
+const SUBJECT_TYPES: readonly SubjectType[] = [
+  'permit',
+  'case',
+  'building',
+  'lot',
+  'city',
+  'project'
+];
+/** Claims `claims --find` prints at most. */
+export const FIND_LIMIT = 200;
+
+/**
+ * `claims <type:id>`: every committed claim about the subject or linking to it; `claims --find
+ * <text>`: the first FIND_LIMIT claims one of whose values holds the text, case ignored. Each is
+ * one JSON line, sorted by id. 0 ran, 2 could not run (no evidence, a subject it cannot read).
+ */
+export function claimsCommand(o: Io & { dataDir: string; subject?: string; find?: string }) {
+  return guarded(o, () => {
+    let keep: (e: Evidence) => boolean;
+    let limit = Infinity;
+    if (o.subject !== undefined) {
+      const at = o.subject.indexOf(':');
+      const type = o.subject.slice(0, at) as SubjectType;
+      const id = o.subject.slice(at + 1);
+      if (at < 0 || !SUBJECT_TYPES.includes(type) || id === '') {
+        throw new CannotRun(
+          `cannot read the subject ${o.subject}: write <type>:<id>, type one of ${SUBJECT_TYPES.join(', ')}`
+        );
+      }
+      keep = (e) =>
+        (e.about.type === type && e.about.id === id) ||
+        (e.link !== null && e.link.type === type && e.link.id === id);
+    } else if (o.find !== undefined && o.find !== '') {
+      const text = o.find.toLowerCase();
+      keep = (e) => Object.values(e.values).some((v) => v.toLowerCase().includes(text));
+      limit = FIND_LIMIT;
+    } else {
+      throw new CannotRun('usage: claims <type:id> | claims --find <text>');
+    }
+    const found: Evidence[] = [];
+    for (const e of allClaims(o.dataDir)) {
+      if (!keep(e)) continue;
+      found.push(e);
+      if (found.length >= limit) break;
+    }
+    found.sort((a, b) => cmp(a.id, b.id));
+    for (const e of found) o.out(JSON.stringify(e));
+    return 0;
+  });
+}
+
+/**
+ * `key`: `evidence <key> current|stale|absent`, the tree's key against the committed manifest's;
+ * `key --files evidence`: the files the evidence key covers, one a line.
+ */
+export function keyCommand(o: Io & { repoRoot: string; dataDir: string; files: boolean }) {
+  return guarded(o, () => {
+    const inputs = loadInputs(o.repoRoot);
+    if (o.files) {
+      for (const f of evidenceFiles(o.repoRoot, inputs.catalogue)) o.out(f);
+      return 0;
+    }
+    const key = keyOf(evidenceInputs(o.repoRoot, inputs));
+    const m = readManifestOrNull(o.dataDir);
+    o.out(`evidence ${key} ${!m ? 'absent' : m.key === key ? 'current' : 'stale'}`);
+    return 0;
+  });
 }

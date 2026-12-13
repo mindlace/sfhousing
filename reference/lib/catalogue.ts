@@ -33,6 +33,8 @@ export interface SourceSpec {
   path?: string;
   /** false: locked for its bytes only (a document behind a hand file); no reader. */
   claims?: boolean;
+  /** A build-held file a later step reads (`lots`); it has no reader and is not in the evidence key. */
+  feeds?: 'lots';
 }
 export interface Catalogue {
   sources: SourceSpec[];
@@ -145,6 +147,11 @@ export function parseCatalogue(json: unknown, buildLock: Lock): Catalogue {
     }
     if (raw.claims !== undefined && typeof raw.claims !== 'boolean')
       bad('claims must be true or false');
+    if (raw.feeds !== undefined) {
+      if (raw.feeds !== 'lots') bad('feeds must be lots');
+      else if (raw.held !== 'build' || raw.claims !== false)
+        bad('feeds is only for a build-held source with claims: false');
+    }
     for (const p of measureProblems(raw.measure)) bad(p);
     sources.push(raw as unknown as SourceSpec);
   });

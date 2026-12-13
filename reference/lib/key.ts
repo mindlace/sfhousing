@@ -1,45 +1,33 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { canonicalJson, type LockEntry } from '../../pipeline/lib/lock';
-import { REFERENCE_LOCK_PATH } from './catalogue';
-import { PLUMBING } from './plumbing';
+import type { Inputs } from './build';
+import { CannotRun } from './cannot-run';
+import { CATALOGUE_PATH, type Catalogue } from './catalogue';
+import { DAY_RULES_PATH } from './days';
+import { closure } from './imports';
 
-export interface KeyInputs {
-  /**
-   * Each source's locked sha256s and the day it was retrieved (a reader marks a day after it),
-   * sorted by id; a source with no lock entry has no files and no day.
-   */
-  sources: { id: string; files: string[]; retrievedDay: string | null }[];
-  /** Sorted by path. */
-  files: { path: string; sha256: string }[];
+export interface FileHash {
+  path: string;
+  sha256: string;
 }
 
 const sha256 = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
-const posix = (p: string): string => p.split(sep).join('/');
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-function filesBelow(dir: string, out: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) filesBelow(full, out);
-    else out.push(full);
-  }
-  return out;
+/** Each path once, sorted, with the sha256 of its bytes; CannotRun on a missing file. */
+export function hashFiles(repoRoot: string, paths: string[]): FileHash[] {
+  return [...new Set(paths)].sort(cmp).map((path) => {
+    const full = join(repoRoot, path);
+    if (!existsSync(full)) throw new CannotRun(`${path}: missing (a file a key covers)`);
+    return { path, sha256: sha256(readFileSync(full)) };
+  });
 }
 
-/** Every *.ts and *.json file under reference/ but *.spec.ts, reference/test/** and the lock; then PLUMBING. */
-export function codeFiles(repoRoot: string): { path: string; sha256: string }[] {
-  const own = filesBelow(join(repoRoot, 'reference'))
-    .map((f) => posix(relative(repoRoot, f)))
-    .filter(
-      (p) =>
-        (p.endsWith('.ts') || p.endsWith('.json')) &&
-        !p.endsWith('.spec.ts') &&
-        !p.startsWith('reference/test/') &&
-        p !== REFERENCE_LOCK_PATH
-    );
-  const paths = [...new Set([...own, ...PLUMBING])].sort();
-  return paths.map((path) => ({ path, sha256: sha256(readFileSync(join(repoRoot, path))) }));
+/** First 16 hex of sha256(canonicalJson(inputs)). */
+export function keyOf(inputs: unknown): string {
+  return sha256(Buffer.from(canonicalJson(inputs))).slice(0, 16);
 }
 
 /** The day a source was retrieved, as a reader is given it; null for a source with no entry. */
@@ -47,23 +35,47 @@ export function retrievedDayOf(entry: LockEntry | null): string | null {
   return entry ? entry.retrievedAt.slice(0, 10) : null;
 }
 
-export function keyInputs(
-  repoRoot: string,
-  sources: { id: string; entry: LockEntry | null }[]
-): KeyInputs {
-  return {
-    sources: sources
-      .map((s) => ({
-        id: s.id,
-        files: s.entry ? s.entry.files.map((f) => f.sha256) : [],
-        retrievedDay: retrievedDayOf(s.entry)
-      }))
-      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
-    files: codeFiles(repoRoot)
-  };
+/** The files whose imports make up the evidence step: the build and its readers. */
+export const EVIDENCE_ENTRIES = ['reference/lib/build.ts', 'reference/lib/registry.ts'];
+
+export interface EvidenceInputs {
+  step: 'evidence';
+  form: 2;
+  /**
+   * Each source's locked sha256s and the day it was retrieved (a reader marks a day after it),
+   * sorted by id; a source with no lock entry (a hand source) has no files and no day.
+   */
+  sources: { id: string; files: string[]; retrievedDay: string | null }[];
+  files: FileHash[];
 }
 
-/** First 16 hex of sha256(canonicalJson(inputs)). */
-export function referenceKey(inputs: KeyInputs): string {
-  return sha256(Buffer.from(canonicalJson(inputs))).slice(0, 16);
+/** closure(EVIDENCE_ENTRIES), reference/sources.json, reference/rules/days.json, each hand source's path. */
+export function evidenceFiles(repoRoot: string, catalogue: Catalogue): string[] {
+  const hand = catalogue.sources.flatMap((s) => (s.held === 'hand' && s.path ? [s.path] : []));
+  return [
+    ...new Set([...closure(repoRoot, EVIDENCE_ENTRIES), CATALOGUE_PATH, DAY_RULES_PATH, ...hand])
+  ].sort(cmp);
+}
+
+/** Every catalogue source but those with `feeds` set. */
+export function evidenceInputs(repoRoot: string, inputs: Inputs): EvidenceInputs {
+  const sources = inputs.catalogue.sources
+    .filter((s) => s.feeds === undefined)
+    .map((spec) => {
+      const lock = spec.held === 'build' ? inputs.buildLock : inputs.refLock;
+      const entry =
+        spec.held === 'hand' ? null : (lock.sources.find((s) => s.id === spec.id) ?? null);
+      return {
+        id: spec.id,
+        files: entry ? entry.files.map((f) => f.sha256) : [],
+        retrievedDay: retrievedDayOf(entry)
+      };
+    })
+    .sort((a, b) => cmp(a.id, b.id));
+  return {
+    step: 'evidence',
+    form: 2,
+    sources,
+    files: hashFiles(repoRoot, evidenceFiles(repoRoot, inputs.catalogue))
+  };
 }

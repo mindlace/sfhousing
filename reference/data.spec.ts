@@ -1,0 +1,37 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { loadInputs } from './lib/build';
+import { evidenceDir, readEvidenceManifest } from './lib/evidence';
+import { evidenceInputs, keyOf } from './lib/key';
+import { dataDir } from './lib/store';
+import { repoRoot } from './test/fixture';
+
+// Reads the committed manifests and notice only, never the evidence itself.
+describe('the committed data', () => {
+  it('holds evidence built from this tree', () => {
+    const m = readEvidenceManifest(dataDir(repoRoot));
+    expect(m.key, 'stale: run npx tsx reference/cli.ts build (needs the raw cache)').toBe(
+      keyOf(evidenceInputs(repoRoot, loadInputs(repoRoot)))
+    );
+  });
+
+  it('names only files that exist, and holds no clock time', () => {
+    const dir = evidenceDir(dataDir(repoRoot));
+    const m = readEvidenceManifest(dataDir(repoRoot));
+    const missing = m.sources.flatMap((s) =>
+      s.files.map((f) => `${s.id}/${f.bucket}.ndjson.br`).filter((p) => !existsSync(join(dir, p)))
+    );
+    expect(m.sources.length).toBeGreaterThan(0);
+    expect(missing).toEqual([]);
+    const text = readFileSync(join(dir, 'manifest.json'), 'utf8');
+    expect(text).not.toMatch(/builtAt/);
+    expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:/);
+  });
+
+  it('has a notice that names every catalogue source', () => {
+    const notice = readFileSync(join(dataDir(repoRoot), 'NOTICE.md'), 'utf8');
+    const ids = loadInputs(repoRoot).catalogue.sources.map((s) => s.id);
+    expect(ids.filter((id) => !notice.includes(`\`${id}\``))).toEqual([]);
+  });
+});
