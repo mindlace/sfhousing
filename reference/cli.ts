@@ -97,7 +97,7 @@ export async function main(argv: string[]): Promise<number> {
       rawDir: sharedCache().raw,
       args: rest,
       http: nodeFetcher,
-      pdftotext: pdftotextOnPath,
+      pdftotext: (path) => pdftotextOnPath(path, { warn: io.err }),
       ...io
     });
   }

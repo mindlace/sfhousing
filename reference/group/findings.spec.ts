@@ -15,6 +15,7 @@ import {
   findingHash,
   importMultiphase,
   importWorked,
+  pdftotextOnPath,
   plainText,
   readChecks,
   readFindings,
@@ -361,6 +362,50 @@ describe('rulings', () => {
     expect(rulings([f], new Map(), ALL, policy).standings[0].status).toBe('unchecked');
     expect(rulings([f], checksOf([stale]), ALL, policy).standings[0].status).toBe('unchecked');
   });
+
+  it("lets no owner's, agent's or worked finding rule when its document's bytes were not at hand", () => {
+    const bare = (f: Finding, supports: number | null) =>
+      checkItem({ finding: f, text: 'no-bytes', supports, q: Q, day: DAY });
+    const owner = finding({ id: 'owner-1', by: 'owner' });
+    const agent = finding({ id: 'agent-1', by: 'agent', records: [C1, P2] });
+    const worked = finding({ id: 'worked-1', by: 'worked', records: [P1, P2] });
+    const r = rulings(
+      [owner, agent, worked],
+      checksOf([bare(owner, null), bare(agent, 0.9), bare(worked, 0.9)]),
+      ALL,
+      policy
+    );
+    expect(r.rulings).toEqual([]);
+    expect(r.standings.map((s) => [s.finding, s.status])).toEqual([
+      ['agent-1', 'unchecked'],
+      ['owner-1', 'unchecked'],
+      ['worked-1', 'unchecked']
+    ]);
+    const noCheck = rulings([owner], new Map(), ALL, policy).standings[0].note;
+    for (const s of r.standings) {
+      expect(s.note).toMatch(/bytes/);
+      expect(s.note).not.toBe(noCheck);
+    }
+  });
+
+  it('lets a phased-project finding with no bytes count on supports alone, and a found line still counts', () => {
+    const mp = finding({ id: 'mp-1', by: 'multiphase', document: doc({ sha256: null }) });
+    const agent = finding({ id: 'agent-1', by: 'agent', records: [C1, P2] });
+    const r = rulings(
+      [mp, agent],
+      checksOf([
+        checkItem({ finding: mp, text: 'no-bytes', supports: 0.9, q: Q, day: DAY }),
+        passed(agent, 0.9)
+      ]),
+      ALL,
+      policy
+    );
+    expect(r.standings.map((s) => [s.finding, s.status])).toEqual([
+      ['agent-1', 'counts'],
+      ['mp-1', 'counts']
+    ]);
+    expect(r.rulings.map((x) => x.finding)).toEqual(['mp-1', 'agent-1']);
+  });
 });
 
 describe('supportRequest', () => {
@@ -571,5 +616,67 @@ describe('fetchDocument', () => {
     await expect(
       fetchDocument({ url: 'https://sfplanning.example/gone', rawDir, http })
     ).rejects.toThrow(/404/);
+  });
+});
+
+describe('pdftotextOnPath', () => {
+  type Run = NonNullable<Parameters<typeof pdftotextOnPath>[1]>['run'];
+  const failing = (code: string): Run =>
+    (() => {
+      throw Object.assign(new Error(`spawnSync pdftotext ${code}`), { code });
+    }) as unknown as Run;
+
+  it('bounds the tool at 64 MiB of text and 60 seconds, without a shell', () => {
+    const calls: unknown[][] = [];
+    const run = ((...args: unknown[]) => {
+      calls.push(args);
+      return Buffer.from('text');
+    }) as unknown as Run;
+    expect(pdftotextOnPath('/raw/abc', { run })).toEqual(Buffer.from('text'));
+    expect(calls).toHaveLength(1);
+    const [file, args, opts] = calls[0] as [string, string[], Record<string, unknown>];
+    expect(file).toBe('pdftotext');
+    expect(args).toEqual(['-layout', '/raw/abc', '-']);
+    expect(opts.maxBuffer).toBe(64 * 1024 * 1024);
+    expect(opts.timeout).toBe(60_000);
+    expect(opts.shell).toBeUndefined();
+  });
+
+  it('keeps no text and says so when the tool runs too long or prints too much', () => {
+    for (const code of ['ETIMEDOUT', 'ENOBUFS']) {
+      const said: string[] = [];
+      expect(
+        pdftotextOnPath('/raw/abc', { run: failing(code), warn: (l) => said.push(l) })
+      ).toBeNull();
+      expect(said).toHaveLength(1);
+      expect(said[0]).toMatch(/no text kept/);
+    }
+    // The program is not on the PATH: no text, nothing said.
+    const said: string[] = [];
+    expect(
+      pdftotextOnPath('/raw/abc', { run: failing('ENOENT'), warn: (l) => said.push(l) })
+    ).toBeNull();
+    expect(said).toEqual([]);
+  });
+
+  it('still fetches and stores a PDF when the tool gives up on its text', async () => {
+    const rawDir = temp();
+    const pdf = Buffer.from('%PDF-1.7 hostile');
+    const url = 'https://sfplanning.example/big.pdf';
+    const http: Fetcher = {
+      get: async () => ({ status: 200, headers: new Headers(), body: pdf }),
+      download: async () => {
+        throw new Error('not used');
+      }
+    };
+    const said: string[] = [];
+    const got = await fetchDocument({
+      url,
+      rawDir,
+      http,
+      pdftotext: (p) => pdftotextOnPath(p, { run: failing('ETIMEDOUT'), warn: (l) => said.push(l) })
+    });
+    expect(got).toEqual({ sha256: sha(pdf), path: join(rawDir, sha(pdf)), text: null });
+    expect(said).toHaveLength(1);
   });
 });

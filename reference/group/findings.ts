@@ -477,8 +477,9 @@ function pairsOf(f: Finding): [string, string][] {
 
 /**
  * What each finding stands as, in order: a record no claim is about; no check of its current
- * hash; its line not in its document; not supported (unless an owner's and the policy does not
- * ask it of the owner); a conflict with another that passed; otherwise it counts, and gives its
+ * hash; its line not in its document; its line not looked for, the bytes not at hand (except a
+ * phased-project finding, which has no hash by its form); not supported (unless an owner's and
+ * the policy does not ask it of the owner); a conflict with another that passed; otherwise it counts, and gives its
  * relation to every pair of its records (the smallest id when several agree).
  */
 export function rulings(
@@ -505,6 +506,11 @@ export function rulings(
     }
     if (c.values.text === 'not-found') {
       set('text-not-found', 'the quoted line is not in the document');
+      continue;
+    }
+    // Only a finding with no hash by its form (a phased-project note) stands on supports alone.
+    if (c.values.text !== 'found' && f.by !== 'multiphase') {
+      set('unchecked', "the document's bytes were not at hand: its line was not looked for");
       continue;
     }
     const supports = c.figures.supports;
@@ -645,13 +651,26 @@ export function importWorked(c: WorkedCase): Finding[] {
 
 /** `pdftotext -layout <path> -` when the program is on the PATH; it parses the file, nothing in
  *  the file is run. null when it is absent or fails. */
-export function pdftotextOnPath(path: string): Buffer | null {
+export const PDFTOTEXT_MAX_BYTES = 64 * 1024 * 1024;
+export const PDFTOTEXT_TIMEOUT_MS = 60_000;
+export function pdftotextOnPath(
+  path: string,
+  o: { run?: typeof execFileSync; warn?: (l: string) => void } = {}
+): Buffer | null {
+  const run = o.run ?? execFileSync;
   try {
-    return execFileSync('pdftotext', ['-layout', path, '-'], {
+    return run('pdftotext', ['-layout', path, '-'], {
       stdio: ['ignore', 'pipe', 'ignore'],
-      maxBuffer: 1024 * 1024 * 1024
-    });
-  } catch {
+      maxBuffer: PDFTOTEXT_MAX_BYTES,
+      timeout: PDFTOTEXT_TIMEOUT_MS
+    }) as Buffer;
+  } catch (e) {
+    // Over the bounds the document is held to have no text; the bytes are never printed.
+    const code = (e as { code?: unknown }).code;
+    if (code === 'ETIMEDOUT' || code === 'ENOBUFS')
+      o.warn?.(
+        `pdftotext stopped (${code === 'ETIMEDOUT' ? 'over 60 seconds' : 'over 64 MiB of text'}): no text kept`
+      );
     return null;
   }
 }
