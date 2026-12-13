@@ -1,0 +1,23 @@
+{
+  "id": "academe-198",
+  "title": "Academe at 198, 198 McAllister Street",
+  "why": "A 657-home building put up by a State entity (UC Hastings, now UC Law SF) outside the City's permits: the record holds it only as a building with no permit or Planning case, and its two lot numbers disagree (the State's report gives 0347017, a lot that took in 0347013, where an unbuilt 2006 YMCA facility on the College's Golden Gate Avenue lot was filed; the City's housing list gives 0348009, 198 McAllister). A grouping that joins by lot would wrongly tie the YMCA cases to the housing.",
+  "written": "2026-12-12",
+  "records": [
+    { "type": "building", "id": "Academe 198" },
+    { "type": "case", "id": "2006.1532" },
+    { "type": "case", "id": "2006.1532E" },
+    { "type": "case", "id": "2007.0695" }
+  ],
+  "projects": [
+    [{ "type": "building", "id": "Academe 198" }],
+    [
+      { "type": "case", "id": "2006.1532" },
+      { "type": "case", "id": "2006.1532E" },
+      { "type": "case", "id": "2007.0695" }
+    ]
+  ],
+  "relations": [],
+  "status": "open",
+  "note": "Academe 198 has no City permit or Planning case: UC Hastings, a State entity, built it outside the City's permits (RFQ of 2018-02-20, p. 9). The same RFQ says the YMCA would 'most likely' go into a new building at 198 McAllister, but that names no YMCA filing. The IMP (2015) lists 198 McAllister as parcel 0348/009 and the YMCA's former lot as 333 Golden Gate. That the 2006 YMCA proposal (331-341 Golden Gate, surface parking lot) was on that lot is read from the case's own description; the IMP does not name the case. Missing: an outside document for 2006.1532 = 2006.1532E (only the record's parent link says so) and for 2007.0695 (a shadow analysis on the same lot, very likely for the YMCA proposal). No Planning page, CEQA clearance or news item for either was found. Also weighed and left out: case 2015-018111PRJ (the IMP, on lot 0347001, filed for information only) and case 2014.0427 (streetscape work, lot 0347003). The unrelated relation between case 2006.1532 and building Academe 198 that the reader gave was left out because no document says it, as the reader's own note records; the projects stand as the reader grouped them."
+}

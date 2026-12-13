@@ -1,0 +1,476 @@
+{
+  "id": "201-folsom",
+  "title": "Lumina, 201 Folsom Street (aka 314 Main Street)",
+  "why": "One Conditional Use approval of 2003 (2000.1073C, up to 725 homes in two towers on a podium) carried out nine years later by a new sponsor (TST Folsom) after two performance-period extensions (2008.1354, 2012.1097), through five site permits filed the same day for a podium and four buildings with their own addresses (301 and 333 Beale, 318 and 338 Main), later revised by permits that cite them by number. The cases sit on the old lot 3746001 and the permits on 3746003, with a sign, antennas and an office conversion on the same block: a grouping must join the extensions and the five permits as one project across lots and the gap, and keep the small work apart.",
+  "written": "2026-12-12",
+  "records": [
+    {
+      "type": "case",
+      "id": "2000.1073"
+    },
+    {
+      "type": "case",
+      "id": "2000.1073E"
+    },
+    {
+      "type": "case",
+      "id": "2004.0715"
+    },
+    {
+      "type": "case",
+      "id": "2008.1354"
+    },
+    {
+      "type": "case",
+      "id": "2012.1097"
+    },
+    {
+      "type": "case",
+      "id": "2013.1198"
+    },
+    {
+      "type": "permit",
+      "id": "201207124713"
+    },
+    {
+      "type": "permit",
+      "id": "201207124717"
+    },
+    {
+      "type": "permit",
+      "id": "201207124723"
+    },
+    {
+      "type": "permit",
+      "id": "201207124724"
+    },
+    {
+      "type": "permit",
+      "id": "201207124725"
+    },
+    {
+      "type": "permit",
+      "id": "201512175382"
+    },
+    {
+      "type": "permit",
+      "id": "201512215603"
+    },
+    {
+      "type": "permit",
+      "id": "201911147288"
+    },
+    {
+      "type": "case",
+      "id": "1991.376"
+    },
+    {
+      "type": "case",
+      "id": "1996.510"
+    },
+    {
+      "type": "case",
+      "id": "2004.1049"
+    },
+    {
+      "type": "case",
+      "id": "2012.0722"
+    },
+    {
+      "type": "case",
+      "id": "2018-002007PRJ"
+    },
+    {
+      "type": "permit",
+      "id": "201804055586"
+    },
+    {
+      "type": "case",
+      "id": "2018-005947PRJ"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "case",
+        "id": "2000.1073"
+      },
+      {
+        "type": "case",
+        "id": "2000.1073E"
+      },
+      {
+        "type": "case",
+        "id": "2004.0715"
+      },
+      {
+        "type": "case",
+        "id": "2008.1354"
+      },
+      {
+        "type": "case",
+        "id": "2012.1097"
+      },
+      {
+        "type": "case",
+        "id": "2013.1198"
+      },
+      {
+        "type": "permit",
+        "id": "201207124713"
+      },
+      {
+        "type": "permit",
+        "id": "201207124717"
+      },
+      {
+        "type": "permit",
+        "id": "201207124723"
+      },
+      {
+        "type": "permit",
+        "id": "201207124724"
+      },
+      {
+        "type": "permit",
+        "id": "201207124725"
+      },
+      {
+        "type": "permit",
+        "id": "201512175382"
+      },
+      {
+        "type": "permit",
+        "id": "201512215603"
+      },
+      {
+        "type": "permit",
+        "id": "201911147288"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1991.376"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1996.510"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2004.1049"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2012.0722"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2018-002007PRJ"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "201804055586"
+      },
+      {
+        "type": "case",
+        "id": "2018-005947PRJ"
+      }
+    ]
+  ],
+  "relations": [
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.1073"
+      },
+      "b": {
+        "type": "case",
+        "id": "2000.1073E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "201 Folsom Street, Final Environmental Impact Report (2000.1073E), certified September 4, 2003",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://archive.org/download/201folsomstreetf4200sanf/201folsomstreetf4200sanf.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "648ca8706e4220f2e7ea3b7fb08e0b4cef24d6c5d126ea85ab931579c18c31c6",
+        "text": "b85bd9a4dafef85b16b99878c630c29323eaaadd99290bd76b69a34bef2190e9"
+      },
+      "quote": "SAN FRANCISCO PLANNING DEPARTMENT 2000.1073E STATE CLEARINGHOUSE NO. 2001072092"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.1073"
+      },
+      "b": {
+        "type": "case",
+        "id": "2004.0715"
+      },
+      "relation": "same",
+      "document": {
+        "title": "201 Folsom Street, Final Environmental Impact Report (2000.1073E), certified September 4, 2003",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://archive.org/download/201folsomstreetf4200sanf/201folsomstreetf4200sanf.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "648ca8706e4220f2e7ea3b7fb08e0b4cef24d6c5d126ea85ab931579c18c31c6",
+        "text": "b85bd9a4dafef85b16b99878c630c29323eaaadd99290bd76b69a34bef2190e9"
+      },
+      "quote": "The project would require a subdivision of Lot 1 to separate the project site from the U.S. Postal Service Annex."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.1073"
+      },
+      "b": {
+        "type": "case",
+        "id": "2008.1354"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary, Conditional Use, case 2012.1097C, 201 Folsom Street (aka 314 Main Street), hearing of October 18, 2012",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2012.1097C.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "babc10abceff5c712b49da0f69b0f016cbdd99ad3746ce03a38c0851068e612a",
+        "text": "4cbc461c39a65536950e84a33d61b8a13154566e73adbf4b3f4561d2821b424e"
+      },
+      "quote": "the Commission must grant conditional use authorization to modify Condition No. 7 of Motion No. 16647 to extend the performance period an additional 12 months beyond the 36-month performance period extension granted in 2009 (Case No. 2008.1354C, Motion No. 17945)."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.1073"
+      },
+      "b": {
+        "type": "case",
+        "id": "2012.1097"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary, Conditional Use, case 2012.1097C, 201 Folsom Street (aka 314 Main Street), hearing of October 18, 2012",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2012.1097C.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "babc10abceff5c712b49da0f69b0f016cbdd99ad3746ce03a38c0851068e612a",
+        "text": "4cbc461c39a65536950e84a33d61b8a13154566e73adbf4b3f4561d2821b424e"
+      },
+      "quote": "The case before the Planning Commission at this time is a proposal to modify the performance period of the original motion to add another 12 months to the previous expiration date."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.1073"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201207124713"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary, Conditional Use, case 2012.1097C, 201 Folsom Street (aka 314 Main Street), hearing of October 18, 2012",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2012.1097C.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "babc10abceff5c712b49da0f69b0f016cbdd99ad3746ce03a38c0851068e612a",
+        "text": "4cbc461c39a65536950e84a33d61b8a13154566e73adbf4b3f4561d2821b424e"
+      },
+      "quote": "The Project Sponsor filed Building Permit Nos. 2012.07.12.4713, 2012.07.12.4717, 2012.07.12.4723, 2012.07.12.4724, and 2012.07.12.4725 on July 12, 2012. These permits are currently under review by the Planning Department, pending approval of this extension request."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.1073"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201207124717"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary, Conditional Use, case 2012.1097C, 201 Folsom Street (aka 314 Main Street), hearing of October 18, 2012",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2012.1097C.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "babc10abceff5c712b49da0f69b0f016cbdd99ad3746ce03a38c0851068e612a",
+        "text": "4cbc461c39a65536950e84a33d61b8a13154566e73adbf4b3f4561d2821b424e"
+      },
+      "quote": "The Project Sponsor filed Building Permit Nos. 2012.07.12.4713, 2012.07.12.4717, 2012.07.12.4723, 2012.07.12.4724, and 2012.07.12.4725 on July 12, 2012. These permits are currently under review by the Planning Department, pending approval of this extension request."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.1073"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201207124723"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary, Conditional Use, case 2012.1097C, 201 Folsom Street (aka 314 Main Street), hearing of October 18, 2012",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2012.1097C.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "babc10abceff5c712b49da0f69b0f016cbdd99ad3746ce03a38c0851068e612a",
+        "text": "4cbc461c39a65536950e84a33d61b8a13154566e73adbf4b3f4561d2821b424e"
+      },
+      "quote": "The Project Sponsor filed Building Permit Nos. 2012.07.12.4713, 2012.07.12.4717, 2012.07.12.4723, 2012.07.12.4724, and 2012.07.12.4725 on July 12, 2012. These permits are currently under review by the Planning Department, pending approval of this extension request."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.1073"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201207124724"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary, Conditional Use, case 2012.1097C, 201 Folsom Street (aka 314 Main Street), hearing of October 18, 2012",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2012.1097C.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "babc10abceff5c712b49da0f69b0f016cbdd99ad3746ce03a38c0851068e612a",
+        "text": "4cbc461c39a65536950e84a33d61b8a13154566e73adbf4b3f4561d2821b424e"
+      },
+      "quote": "The Project Sponsor filed Building Permit Nos. 2012.07.12.4713, 2012.07.12.4717, 2012.07.12.4723, 2012.07.12.4724, and 2012.07.12.4725 on July 12, 2012. These permits are currently under review by the Planning Department, pending approval of this extension request."
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.1073"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201207124725"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Executive Summary, Conditional Use, case 2012.1097C, 201 Folsom Street (aka 314 Main Street), hearing of October 18, 2012",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2012.1097C.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "babc10abceff5c712b49da0f69b0f016cbdd99ad3746ce03a38c0851068e612a",
+        "text": "4cbc461c39a65536950e84a33d61b8a13154566e73adbf4b3f4561d2821b424e"
+      },
+      "quote": "The Project Sponsor filed Building Permit Nos. 2012.07.12.4713, 2012.07.12.4717, 2012.07.12.4723, 2012.07.12.4724, and 2012.07.12.4725 on July 12, 2012. These permits are currently under review by the Planning Department, pending approval of this extension request."
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201207124723"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201512175382"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permit 201512175382, Building Permits (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201512175382",
+        "retrieved": "2026-12-12",
+        "sha256": "584660d9f31ea9c23ed3c90ea10d1b5431b49eedab0aaebb2c73196cd13bf5f0",
+        "text": null
+      },
+      "quote": "plaza a: documentation only permit to correct unit dwelling count as previously approved, ref. pa#201207124723s2"
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201207124724"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201512215603"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permit 201512215603, Building Permits (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201512215603",
+        "retrieved": "2026-12-12",
+        "sha256": "23e39e2a6e98085e21fb1962c3c2daaef8ab181dd56cb845b928adecf015f44f",
+        "text": null
+      },
+      "quote": "tower d- revision to pa#201207124724 work in high rise bldg. on 36/f & 37/f to combine 8 smaller units into 4 larger units."
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201207124725"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201911147288"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permit 201911147288, Building Permits (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201911147288",
+        "retrieved": "2026-12-12",
+        "sha256": "c362a2c5fdd623b51a56071d02ab2ec82622014e18406f739e30be290d10df1d",
+        "text": null
+      },
+      "quote": "plaza c - to obtain final inspection for work approved under pa 2012 0712 4725. all work is completed"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2000.1073"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201804055586"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Building permit 201804055586, Building Permits (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201804055586",
+        "retrieved": "2026-12-12",
+        "sha256": "3dd8b899d15139dcc6e2d606bd4729a91cc867df8d673ed41c32a8095a3eb07c",
+        "text": null
+      },
+      "quote": "to erect electric, wall, single faced sign."
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201804055586"
+      },
+      "b": {
+        "type": "case",
+        "id": "2018-005947PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2018-005947PRJ, Planning Department Records - Projects (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-005947PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "9c7e32de71d9ab748ffa0b397b7da0538f799865a1f93ebd77a92b7f24a878eb",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201804055586\""
+    }
+  ],
+  "status": "open",
+  "note": "Missing documents: (1) case 1991.376 (an environmental evaluation for 469,000 gsf of housing on the postal parking lot, filed 1991): no document found saying whether it was this project's forerunner, so it stands alone with no relation (it may be 'replaced'). (2) case 2013.1198 (air-space subdivision, 656 homes and 5 commercial condos) is grouped with the project on its description only; no Public Works map or Board motion was found. (3) cases 1996.510 (sidewalk width), 2004.1049 (Nextel wireless CU), 2012.0722 (office allocation on lot 3746002; the 2012 executive summary says MTC bought the former USPS building at 390 Main for public agencies, but names neither case nor lot) and 2018-002007PRJ (AT&T antennas at 318 Main, a Lumina building) are kept apart as different work with no document fetched. The 2004.0715 subdivision is tied by the EIR's statement that the project needs Lot 1 split; the EIR does not name the case. Weighed and left out: sub-records 2000.1073C, 2000.1073E_3, 2008.1354C, 2012.1097C, 1991.376E, 2004.1049C, 2012.0722B, 2018-002007CUA (each its parent's record); case 2011.1043 (the off-site affordable building on block 3507 that meets 201 Folsom's inclusionary duty, not on the site's lots); permit 201512175376 (cited by 201512215603, no claims). Claims return nothing for lots 3746008 and 3746669 themselves; the records are on their former lots 3746001, 3746002, 3746003 and sub-lots 3746064, 3746083, 3746391."
+}

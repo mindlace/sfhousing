@@ -1,0 +1,337 @@
+<article>
+  <header>
+    <h1>The reference record: grouping</h1>
+    <p>Session 2 of the reference record. It decides which permits and Planning cases make one project, by judgments that are recorded as data and by documents from outside the data, and it puts the evidence and everything derived from it in the repository.</p>
+  </header>
+  <aside data-kind="note"><strong>Note</strong> The policy, the questions and the findings' check were changed while building. <code>docs/dev/reference-record.md</code> states them as committed: read it, not the drafts below, for <code>reference/rules/policy.json</code>, <code>reference/rules/questions.json</code> and the check a finding must pass.</aside>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>The <a href="2026-12-11-reference-record-design.html">reference record's spec</a> builds one record of what happened to housing in San Francisco in five sessions. Session 1 is on <code>main</code>: 807,987 claims from fifteen sources, each in one form, nothing chosen and nothing repaired (<code>docs/dev/reference-record.md</code>). Session 3 resolves each project's days and figures from those claims. Between them, something has to say which claims are about the same project. That is not in the data, and this session supplies it.</p>
+    <p>That spec planned to copy the dataset build's linker and make it give a trace. The owner turned that down on 12 December 2026 and set four directions.</p>
+    <ul>
+      <li><strong>Not a linker made only of functions.</strong> Where the build decides by a fixed rule of thumb (a 365-day window, a ratio of homes between 0.5 and 1.5, the lowest id on a tie), this step asks Jev a narrow question about the two records and keeps the answer. Parts of the build's logic are reused where they make sense.</li>
+      <li><strong>Outside evidence where the records are not clear.</strong> When the records cannot settle a case, someone goes and finds a document that does.</li>
+      <li><strong>Heavy steps leave a record.</strong> A judgment, a document found, and a search that found nothing are each written down, so that a later attempt at grouping does not repeat the work.</li>
+      <li><strong>In the repository.</strong> As far as the sources' licences allow, everything from the evidence to the synthesized history is committed, so that another contributor does not have to fetch it again.</li>
+    </ul>
+    <p>Measurements of 12 December, on the evidence with key <code>02aa9e70f1bd5909</code>, show how much the records settle by themselves.</p>
+    <table id="tbl-measured">
+      <caption>What the evidence holds for grouping. Two passes differ by 3 to 6 ids on some counts; the later pass is quoted.</caption>
+      <thead>
+        <tr><th scope="col">Measure</th><th scope="col">Count</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Permits and cases that claims are about</th><td>28,658 permits, 104,776 cases</td></tr>
+        <tr><th scope="row">Links a source states</th><td>Case to permit 32,519; case to parent case 42,142. No permit claim names a case</td></tr>
+        <tr><th scope="row">Groups when only stated ids are joined</th><td>80,172: 8,803 hold a permit and a case, 18,140 are one permit alone, 53,229 hold cases only</td></tr>
+        <tr><th scope="row">Permits no case names, on a lot a Planning project also names</th><td>3,246 of 8,352 new-building permits (25,792 of their 56,506 proposed homes); 6,035 of 8,917 permits for alterations that add homes. One candidate project for 5,407 of them, two or more for 3,874</td></tr>
+        <tr><th scope="row">Permits named by two or more Planning projects</th><td>976 held permits</td></tr>
+        <tr><th scope="row">Stated groups that hold two or more Planning projects</th><td>750</td></tr>
+        <tr><th scope="row">Lots that carry two or more groups with a new-building permit</th><td>1,402 lots, 6,886 pairs of groups. One lot carries 32</td></tr>
+        <tr><th scope="row">Permit numbers a case names that no claim is about</th><td>19,144 of 29,662. The permit extracts hold only new buildings and alterations that add homes</td></tr>
+        <tr><th scope="row">Lot ids</th><td>43,625, of which 113 have lost a leading zero. No claim says what a retired lot became</td></tr>
+      </tbody>
+    </table>
+    <p>The build's linker (<code>pipeline/project-records/link.ts</code>, 625 lines) joins on exact ids and then applies four rules of thumb; three later steps tie re-filed projects, attach undated rows and mark superseded projects. It keeps no record of why two things were joined or of what it turned down, only counts. Its rules read days from the build's stage dating, which the record does not have and must not borrow.</p>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals, non-goals and anti-goals</h2>
+    <p><strong>Goals.</strong></p>
+    <ul>
+      <li><strong>Projects</strong>: every permit, case and named building in the evidence belongs to exactly one project, and each project lists its members.</li>
+      <li><strong>Links with their reasons</strong>: every join names the rule that made it and what it rests on (a source's own statement, a judgment, a document). Every join considered and not made is kept with its reason.</li>
+      <li><strong>Judgments as data</strong>: each question put to Jev, with what it was shown and what it answered, is committed. Grouping reads the committed answers and never calls Jev itself.</li>
+      <li><strong>Outside evidence as data</strong>: each document found, with the line it rests on, and each search that found nothing, is committed in a form the next attempt reads.</li>
+      <li><strong>Lots through time</strong>: what each lot id is today, made inside the record from the City's lot file.</li>
+      <li><strong>The record in the repository</strong>: the evidence and everything derived from it committed, in a form that git can hold and a refresh does not rewrite whole.</li>
+      <li><strong>A measured statement of how far to trust it</strong>: how the judgments do against answers already known, and how many homes sit in projects whose grouping is not settled.</li>
+    </ul>
+    <p><strong>Non-goals.</strong></p>
+    <ul>
+      <li>Resolving any day or figure, deciding what a project's homes are, or leaving out hotels. Those are session 3.</li>
+      <li>Any change to the dataset build, the engine or the game. The dataset version does not change.</li>
+      <li>Widening the inspections' scope. An inspection is kept, as now, when its permit is in the two permit extracts or a completion source; the permits fetched in this session do not bring their inspections with them.</li>
+      <li>The assessor's year built. Grouping does not need it. When session 3 does, it gets a reader of its own from the raw roll.</li>
+      <li>Settling every unclear case. This session builds the means and makes a first pass.</li>
+    </ul>
+    <p><strong>Anti-goals.</strong></p>
+    <ul>
+      <li>A join made on an unclear judgment. Unclear stays apart and is counted.</li>
+      <li>A threshold or a tie-break that decides a case and cannot be seen in the output or overruled by a document.</li>
+      <li>A ruling with no document behind it.</li>
+      <li>A grouping that differs from run to run, or that needs the network or an API key to reproduce.</li>
+      <li>Anything about this repository, its owner or its contributors sent to an outside service. Jev is sent public record text and nothing else.</li>
+      <li>A copy of a document whose terms do not allow it. The record keeps the address, the day, the hash and a short quoted line.</li>
+      <li>The build's grouping used as the answer key. It is the thing being replaced.</li>
+    </ul>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <aside data-kind="decision"><strong>Decision</strong> B, the owner's, on 12 December 2026: judgments by Jev in place of hardcoded rules of thumb, outside evidence for what stays unclear, the results of heavy steps recorded, and the whole path committed where licences allow. Lot lineage is made in the record (the owner's choice among three), so the backward seam the first spec allowed is never opened.</aside>
+    <ul>
+      <li><strong>A. The build's linker copied and made to give a trace.</strong> The first spec's plan. Its rules of thumb would still decide the hard cases, each with a constant nobody can defend case by case, and its day-dependent rules need days the record does not have yet.</li>
+      <li><strong>B. Exact joins in code, judgments as data, documents for the rest.</strong> Code joins what a source states and proposes pairs that might belong together. Jev answers a narrow question about each pair. A committed policy turns answers into joins. What stays unclear goes on a list for outside evidence, and a document overrules a judgment.</li>
+      <li><strong>C. A reasoning model reads each site whole and writes its grouping.</strong> It would handle the hard sites well, but tens of thousands of sites cost hours, the result differs between runs, and nothing narrow enough to check comes out. It is kept for the one place it fits: collecting outside evidence for the sites on the list.</li>
+      <li><strong>D. Jev called from inside the grouping step.</strong> Simpler to build, but the grouping would then need a key and the network, and Jev's answers move a little between calls. The record could not be reproduced from the repository.</li>
+    </ul>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 760 200" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">Evidence becomes lots, candidate pairs, judgments, links and projects; unsettled cases go to a list, documents are found, and rulings come back as links</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node" id="n-ev"><rect x="10" y="30" width="110" height="48"/><text x="65" y="54">evidence</text></g>
+        <g class="node" id="n-lots"><rect x="150" y="30" width="90" height="48"/><text x="195" y="54">lots</text></g>
+        <g class="node" id="n-cand"><rect x="270" y="30" width="110" height="48"/><text x="325" y="54">candidates</text></g>
+        <g class="node" id="n-judg"><rect x="410" y="30" width="110" height="48"/><text x="465" y="54">judgments</text></g>
+        <g class="node" id="n-links"><rect x="550" y="30" width="90" height="48"/><text x="595" y="54">links</text></g>
+        <g class="node result" id="n-proj"><rect x="670" y="30" width="80" height="48"/><text x="710" y="54">projects</text></g>
+        <g class="node external" id="n-jev"><rect x="410" y="130" width="110" height="48"/><text x="465" y="154">Jev</text></g>
+        <g class="node" id="n-list"><rect x="550" y="130" width="90" height="48"/><text x="595" y="154">the list</text></g>
+        <g class="node external" id="n-docs"><rect x="670" y="130" width="80" height="48"/><text x="710" y="154">documents</text></g>
+        <g class="edge" data-from="n-ev" data-to="n-lots"><path d="M120 54H148"/></g>
+        <g class="edge" data-from="n-lots" data-to="n-cand"><path d="M240 54H268"/></g>
+        <g class="edge" data-from="n-cand" data-to="n-judg"><path d="M380 54H408"/></g>
+        <g class="edge" data-from="n-judg" data-to="n-links"><path d="M520 54H548"/><text x="534" y="46">policy</text></g>
+        <g class="edge" data-from="n-links" data-to="n-proj"><path d="M640 54H668"/></g>
+        <g class="edge" data-from="n-ev" data-to="n-links"><path d="M65 30C65 4 595 4 595 28"/><text x="330" y="14">stated by a source</text></g>
+        <g class="edge" data-from="n-jev" data-to="n-judg"><path d="M465 130V80"/><text x="496" y="108">answers</text></g>
+        <g class="edge" data-from="n-links" data-to="n-list"><path d="M595 78V128"/><text x="566" y="108">unsettled</text></g>
+        <g class="edge" data-from="n-list" data-to="n-docs"><path d="M640 154H668"/></g>
+        <g class="edge" data-from="n-docs" data-to="n-links"><path d="M700 130L634 80"/><text x="690" y="104">rulings</text></g>
+      </svg>
+      <figcaption>Every box in the top row and the list are committed files. Jev is asked by one command, run by hand; the grouping step reads only what is committed.</figcaption>
+    </figure>
+
+    <section id="sec-project">
+      <h3>What a project is, and the five relations</h3>
+      <p>The first spec defines a project as what an applicant put forward as one undertaking, made of Planning cases and building permits on one or more lots, with one building per permit for a new building. Two things on one site stand in one of five relations, and the relation decides the join.</p>
+      <table id="tbl-relations">
+        <caption>The relations between two things on one site</caption>
+        <thead>
+          <tr><th scope="col">Relation</th><th scope="col">Meaning</th><th scope="col">Effect</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Same</th><td>Both record the same work: the permit carries out the case; a site permit and its addenda; a revision of one application</td><td>One project</td></tr>
+          <tr><th scope="row">Part</th><td>Separate buildings or phases of one larger undertaking, such as the buildings of a master plan</td><td>One project, with several buildings; the link keeps the word "part"</td></tr>
+          <tr><th scope="row">Resumed</th><td>The same undertaking, stopped and started again: an application or permit that lapsed or was withdrawn and was filed again for what is in substance the same building</td><td>One project; the link keeps the word "resumed", and both filings and the stop between them stay as events</td></tr>
+          <tr><th scope="row">Replaced</th><td>A new proposal on the lots of an earlier one that stalled and was not built: a different building, and not the earlier one taken up again</td><td>Two projects, tied by a link that says the later replaced the earlier</td></tr>
+          <tr><th scope="row">Unrelated</th><td>Different work on the same lot: an alteration to a standing building, a later building after the first was finished</td><td>Two projects; the link turned down is kept</td></tr>
+        </tbody>
+      </table>
+      <aside data-kind="decision"><strong>Decision</strong> The owner's, on 12 December 2026. The build folds every re-filed chain into one history, so that a project that stopped and started again does not vanish and reappear. But a re-filing can also be a different project that happens to use the same lots. The two are told apart: a project resumed stays one project, a project replaced is two. Where the records and the documents cannot say which, the two are kept separate: tied as replaced, marked as not told apart, and put on the list.</aside>
+      <p>Resumed against replaced is the hardest call in this step, and the records alone will often not make it: the homes, the height and the description may be close for either. It is where outside evidence is most likely to be needed. How a resumed project's stop and restart read in its history is session 3's to resolve; nothing here drops the earlier filing or its end.</p>
+    </section>
+
+    <section id="sec-committed">
+      <h3>What is committed, and in what form</h3>
+      <p>The first spec kept everything built in the shared cache. That changes: the evidence and everything derived from it live under <code>reference/data/</code>, committed. The raw downloads stay in the shared raw cache (698 MB, and one of them, the Housing Inventory PDF, states no licence).</p>
+      <p>The evidence as session 1 writes it is not fit to commit: 24.6 MB of gzip, with the raw file's hash and the row's position inside every claim id, so a refresh of a source rewrites every line of it; and its manifest holds the build time. The committed form must meet these requirements.</p>
+      <ul>
+        <li><strong>The same inputs give the same bytes.</strong> No clock time in any committed file.</li>
+        <li><strong>A claim's id does not change when its row does not.</strong> The id is made from the source and the row's own key, with a counter where a source repeats a key, and not from the raw file's hash or the row's position. The raw file's hash is recorded once, in the manifest. Derived items, judgments and rulings name claims by id, so this is what lets them survive a refresh.</li>
+        <li><strong>A small change touches few files.</strong> Each source's claims are split into files by a property of the row that old rows keep (the year in the permit or case number is the natural one), sorted inside each file. A file whose rows did not change is byte-identical after a refresh, so git stores nothing new for it.</li>
+        <li><strong>Compressed in the tree.</strong> Uncompressed the evidence is 406 MB, too much for every worktree. On the largest source the zstd tool gave 6.2 MB and xz 5.1 MB against gzip's 10.0 MB. The codec is one Node's own <code>zlib</code> has on every Node version the repository supports (brotli is; zstd only from 22.15), so no dependency is added and the supported range does not change. The whole is expected near 15 MB and is measured when built.</li>
+        <li><strong>Contact details are not committed.</strong> Free text in the Planning sources holds a few City staff email addresses and telephone numbers. A named rule replaces each with a marker and counts them, in the readers, so they reach neither the repository nor Jev. The raw files keep them. No reader keeps an applicant, owner or contact column.</li>
+      </ul>
+      <p><strong>Keys by step.</strong> Today any change under <code>reference/</code> moves the one key. With the evidence committed, a contributor who edits a grouping rule must not need the raw files. Each step has its own key: the evidence's from the locks, the day rules and the readers' code; the lots' from the lot file and the lot rules; the grouping's from the evidence's key, the lots' key, the grouping code, the questions, the policy, the judgments, the findings and the rulings. Each committed manifest names its key and its inputs' keys. A test computes each key from the tree and fails when a committed product is stale.</p>
+      <p><strong>Who needs what.</strong> Reading the record or changing the grouping needs only the repository. Asking Jev needs a key in <code>TYPESAFE_API_KEY</code>. Rebuilding the evidence needs the raw files: the build's from its R2 archive (<code>fetch --restore</code>), the record's own five by <code>reference/cli.ts fetch</code>.</p>
+      <table id="tbl-licences">
+        <caption>Licences, checked on 12 December 2026</caption>
+        <thead>
+          <tr><th scope="col">Source</th><th scope="col">Terms</th><th scope="col">Committed</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">The ten DataSF sources</th><td>PDDL 1.0 by DataSF's terms of use, unless a dataset's page says otherwise; the pipeline dataset is CC0. Three are locked as "public-domain" with the dataset page not yet read</td><td>Claims. The session reads each page and records the licence it states</td></tr>
+          <tr><th scope="row">The State's Tables A and A2</th><td>CC0 on data.ca.gov</td><td>Claims</td></tr>
+          <tr><th scope="row">Census Building Permits Survey</th><td>A federal work; the Bureau asks to be cited</td><td>Claims</td></tr>
+          <tr><th scope="row">Housing Inventory 2025</th><td>No licence stated on the PDF</td><td>The hand-keyed figures with their pages, as now. Never the PDF</td></tr>
+          <tr><th scope="row">Owners', agencies' and other outside documents</th><td>Each its own; mostly all rights reserved</td><td>Title, publisher, address, day retrieved, hash and a short quoted line. Never the document</td></tr>
+          <tr><th scope="row">Jev's answers</th><td>Ours</td><td>All of them</td></tr>
+        </tbody>
+      </table>
+      <p>A notice file beside the data names each source, its licence and its credit. DataSF's terms forbid re-identifying people; nothing here joins the data to anything about a person.</p>
+      <p><strong>Growth.</strong> The repository's pack is 56 MB today. The first commit of the evidence adds about 15 MB. A refresh adds the files it changed, which for the City's sources is mostly the recent years. Git LFS is not used: it would make every contributor install it and puts the data behind a quota. That is revisited if the data's share of history passes 200 MB.</p>
+    </section>
+
+    <section id="sec-lots">
+      <h3>Lots through time</h3>
+      <p>Claims name lots as the City numbered them on the day. A lot that was merged or split has a new number, so two claims about one site can name different lots. The record makes its own answer to "what is this lot today" from the City's lot dataset (<code>acdm-wktn</code>). The build already holds two extracts of it in the raw cache: the active lots' outlines (<code>datasf-parcels</code>) and every lot, active and retired, with its centre and no outline (<code>datasf-parcel-attrs</code>). The record reads both through the build's lock, which makes ten sources read that way.</p>
+      <ul>
+        <li><strong>Form.</strong> An id that has lost a leading zero is read with it restored (113 ids), by a named rule, the raw text kept.</li>
+        <li><strong>Active.</strong> A lot id on an active row is today's lot. A condominium sub-lot maps to the lot it stands on, as the file states.</li>
+        <li><strong>Retired.</strong> A retired lot maps to the active lot whose outline contains its centre, the smallest id when two do. This is the build's rule (<code>pipeline/sql/80_scenario.sql:176-197</code>), written again inside the record against every active lot the City's file holds; the build tests against the lots it kept for its own map.</li>
+        <li><strong>Unmatched.</strong> A lot id the file does not hold, or a retired lot inside no current lot, stays as itself and is counted.</li>
+      </ul>
+      <p>Each mapping is a derived item: this lot is now that lot, by this rule, from this row. A site, in what follows, is a current lot. Two things share a site when any of their lots map to the same one.</p>
+    </section>
+
+    <section id="sec-permits">
+      <h3>The permits that claims name</h3>
+      <p>The two permit extracts are the build's. They hold only new buildings and alterations that add homes, and they carry no description: the build never asked for that column. So a permit's side of a question would hold an address, a type, homes, stories and days, and nothing in words; 19,144 permit numbers that cases name are not held at all; and 1,500 permits the completion sources and the State know have no permit row.</p>
+      <p>The record fetches its own extract of the permit dataset (<code>i98e-djp9</code>), under its own lock: the row of every permit number that any claim is about or names, with the description and the columns the permit reader already reads. For a permit the build's extracts hold, the new source adds the description and claims no day or figure a second time. For a permit they do not hold, it makes the claims the permit reader makes. The list of numbers comes from the other sources' claims, so this source is fetched and read after them; the lock records what was asked for. The dataset version is not touched: the build's extracts and its lock stay as they are.</p>
+      <p>This is the first outside evidence the step collects, and the cheapest: one more reading of the City's own file.</p>
+    </section>
+
+    <section id="sec-stated">
+      <h3>Links a source states</h3>
+      <p>These are joins in code. They are not rules of thumb: each repeats what a row says.</p>
+      <ul>
+        <li>A Planning record names its parent record: same project.</li>
+        <li>A Planning project names a permit, or a pipeline row names a case and a permit, and no other Planning project names that permit: same project.</li>
+        <li>A source's claims about one id are about one thing. Permit numbers are compared after trimming and upper-casing; a number that still matches no held permit is kept as a dangling link and counted.</li>
+      </ul>
+      <p>What a source states can still be wrong. A stated group that holds two or more Planning projects (750 of them, among them one of 40 old-form cases around a single permit) is not taken on trust: its projects are judged pair by pair like any other candidates.</p>
+    </section>
+
+    <section id="sec-candidates">
+      <h3>Candidates</h3>
+      <p>Code proposes the pairs worth a question. It errs toward proposing: a pair never proposed can never be joined, while a pair proposed and judged unrelated costs a fraction of a cent. Each candidate names the rule that proposed it.</p>
+      <table id="tbl-candidates">
+        <caption>Candidate rules, with the build's rule each takes the place of</caption>
+        <thead>
+          <tr><th scope="col">Candidates</th><th scope="col">About how many</th><th scope="col">In the build</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">A permit no case names, with each Planning project on its site</th><td>9,281 permits, some 20,000 pairs</td><td>The merge of permit-only projects: a 365-day window, a homes ratio of 0.5 to 1.5, all or nothing</td></tr>
+          <tr><th scope="row">A permit two or more Planning projects name, with each of them</th><td>976 permits</td><td>The permit goes to the record opened latest before it was filed, ties to the lowest id</td></tr>
+          <tr><th scope="row">Two Planning projects inside one stated group</th><td>750 groups</td><td>Joined without a check; later split by pipeline rows</td></tr>
+          <tr><th scope="row">Two groups on one site, each holding a new-building permit or a case that proposes homes</th><td>6,886 pairs and more once cases with no permit are counted</td><td>Re-file candidates with a hand review; supersession by address, a 25% homes band and the order of days</td></tr>
+          <tr><th scope="row">A preliminary application or a pipeline row with no stated project, with each project on its site</th><td>Under 1,000</td><td>Attached by lot within the 90th-percentile lag; undated rows attached to the latest-opened project</td></tr>
+        </tbody>
+      </table>
+      <p>The build's exact joins, its union-find and its lot handling are the bits worth reusing, rewritten to read claims. Its split by pipeline rows needs no counterpart: buildings of one undertaking are parts of one project. Its dropping of lots on another block is not grouping; which lots a project stands on is resolved in session 3.</p>
+      <p>A site with very many groups (the largest has 32) is judged pair by pair like any other. If the count of pairs on one site passes a committed limit, the site goes straight to the list for outside evidence and is counted.</p>
+    </section>
+
+    <section id="sec-judgments">
+      <h3>Judgments</h3>
+      <p>For each candidate, code builds the state: for each side, its ids, the kind of record, the description, the address, its lots as mapped, the homes and stories claimed, and its days as the sources claim them, with every other member already stated to be with it. A day marked implausible is left out. The statement being tested is left out too when the pair is a calibration pair.</p>
+      <p>Jev is asked several narrow questions about one state in one request. The first draft of the questions is the builder's, committed as data with a version, and the owner can edit them. They must cover:</p>
+      <ul>
+        <li>which of the five relations holds, with an answer for "the records shown do not say";</li>
+        <li>separately, whether the two describe the same building or work, and whether the later one takes the place of the earlier;</li>
+        <li>where the later takes the place of the earlier, whether it is in substance the same building taken up again (about the same homes, height and use) or a different one;</li>
+        <li>whether the earlier one was built, and whether it had stopped before the later was filed, as far as the days and statuses shown say.</li>
+      </ul>
+      <p>Jev's documents advise a middle level or a companion yes-or-no question for "cannot tell", and writing the answer descriptions before looking at any scores. The model is named by its version (<code>jev-1.14.0</code> today), never by an alias, and the version that answered is recorded.</p>
+      <p><strong>A judgment is a record</strong>: the pair, the candidate rule, a hash of the state with the questions' version and the model, every answer with its probabilities, the model that answered, and the day. The hash is the judgment's identity. The command that asks (<code>judge</code>) builds every candidate's state, skips each one whose hash is already in the committed file, asks the rest and writes the file sorted. Nothing is asked twice, and a refresh of the evidence asks again only where what Jev would see has changed. A judgment whose candidate no longer exists is removed; git keeps it.</p>
+      <p>About 35,000 judgments of some 1,500 tokens each cost a few dollars at the price published on 12 December and take minutes. The state itself is not stored; a command prints it for any pair.</p>
+      <p><strong>Policy.</strong> A committed file of thresholds turns a judgment into one of: joined as same, joined as part, joined as resumed, tied as replaced, turned down as unrelated, or unsettled. A pair that the answers place as a re-filing, with resumed and replaced not told apart, is tied as replaced and marked so: the owner's default is separate. It is code and data together, with a version, and changing it asks Jev nothing. The first draft starts from the documents' advice (a yes at 0.7 or above, a no at 0.3 or below, the middle to a person) and is then set from the known answers below, erring toward unsettled.</p>
+      <p><strong>Known answers.</strong> No threshold is trusted before it is measured against answers already held. None of the three sets is the truth; each catches a different fault.</p>
+      <ul>
+        <li><strong>Stated links, hidden.</strong> Where a Planning project names a permit and other Planning projects share the site, the statement is hidden and Jev is asked about the permit with each project. The stated one should come out the same; the others mostly should not. Thousands of pairs, for nothing.</li>
+        <li><strong>The build's re-file reviews</strong> (<code>pipeline/enrichment/refiles.json</code>): 622 pairs read by a reviewer, 284 re-filed, 267 unrelated, 71 additions. They give a reason in prose and cite no document, so they cannot be rulings. They are a set to measure against, and only as far as their labels reach: "unrelated" should come out unrelated; "refile" should come out same, resumed or replaced, never unrelated (the reviews use the one word for all three); "addition" should come out same or part. The set tests related against unrelated. It does not test resumed against replaced; the worked cases do, and they hold at least two of each.</li>
+        <li><strong>Worked cases</strong>: sites read by hand from the sources, with the grouping a careful reader would write and the document for each. The first spec's list (65 Ocean Avenue, 160 Folsom Street, 201 Folsom Street, 399 Fremont Street, Mission Rock's two buildings, Academe at 198, a project of several buildings finished years apart) and at least five whose grouping is hard, among them the largest stated group and a site with many groups. Each is written from the sources and outside documents by a reader who has not seen the step's output for that site, and the set lands in a commit of its own so the owner can read it before it is a test.</li>
+      </ul>
+      <p>The report prints, for each set, the share of pairs joined, turned down and unsettled against the known answer, at the committed policy. A sample of 500 pairs is asked twice with the hash set aside, and the share whose outcome under the policy differs is printed: Jev's documents measured a few percent on repeats.</p>
+    </section>
+
+    <section id="sec-outside">
+      <h3>The list, outside evidence and rulings</h3>
+      <p>A case goes on the list when a judgment is unsettled; when a project holds a pair judged unrelated or replaced (a contradiction: the joins say one thing and a judgment another); when a re-filing was tied as replaced because resumed and replaced could not be told apart; when a site passed the pair limit; or when a permit for ten or more homes has no Planning project on its site at all. The command prints the list ordered by the homes at stake, each case with what is known, what was asked and what was answered.</p>
+      <p>Collecting is a research pass, by a person or by an agent session following a committed brief. For one case it looks for a document that says which records belong together: a Planning Commission motion or case report, Planning's or the permit desk's own page for the record, an environmental review, the owner's or developer's statement, a news report. It then writes one of two records.</p>
+      <ul>
+        <li><strong>A finding</strong>: the records it is about; what the document says of them, as one of the five relations; the document's title, publisher, address and the day it was retrieved; the hash of the bytes fetched, which stay in the raw cache; and the line quoted, short.</li>
+        <li><strong>A search with no finding</strong>: the records, where it looked, what it asked, and the day. The next attempt reads this and does not look there again.</li>
+      </ul>
+      <p>Both are committed. A finding is checked two ways before it counts: the quoted line must be found in the fetched document when the bytes are at hand, and Jev is asked whether the line supports the relation claimed, that answer being a judgment like any other. A finding that fails either check is listed for the owner and decides nothing.</p>
+      <p><strong>A ruling</strong> is a finding applied: it sets the relation for its records and overrules any judgment and any link a source states. The link it makes names the finding; a stated link it parts is kept as turned down, naming the source's claim and the finding. A judgment never parts a stated link: that is a contradiction, marked and listed, and a ruling is what settles it. The owner can write a ruling by hand in the same form; one with no document is refused. The build's file of phased projects (<code>pipeline/enrichment/multiphase.json</code>, 21 entries, each fact with an address and a day) is read for findings where it says which records are phases of one plan. A ruling that keeps being needed for one kind of case is a sign the questions or the candidate rules should change.</p>
+      <p>Fetches made while collecting send a generic client name and nothing about this project. Downloaded documents are untrusted data and nothing in them is run.</p>
+      <p><strong>The first pass.</strong> This session runs the collection over the 40 cases on the list with the most homes and commits what it finds, in a commit of its own. A finding that passes both checks decides without waiting for anyone; the owner's review of it is the review of that commit, and <code>show</code> prints any ruling with its document. The rest stay listed with their homes.</p>
+    </section>
+
+    <section id="sec-assembly">
+      <h3>Links and projects</h3>
+      <p>Every outcome is a derived item beside the claims, in the claim form: a link with its relation and its verdict (joined, tied, turned down, unsettled), the rule and the rule's version, and what it rests on (claims, a judgment, a finding). Judgments and lot mappings are derived items too. The claim form gains a project as a kind of subject and whatever fields the relation and verdict need; the lists session 1 closed are opened for these and no others.</p>
+      <p>A project is a connected set of things under links joined as same, part or resumed. A tie as replaced does not join. A project's id is made from its members by a fixed order, so it does not change when its members do not, and a ruling can name it. Nothing unsettled is joined: an unsettled permit is a project of one, marked unsettled, with its candidates listed.</p>
+      <p>A project is marked settled, unsettled (some link about it is undecided) or contradicted. The step writes the projects with their members and marks, and every link.</p>
+    </section>
+
+    <section id="sec-commands">
+      <h3>Commands</h3>
+      <table id="tbl-commands">
+        <caption>Commands of <code>reference/cli.ts</code> after this session</caption>
+        <thead>
+          <tr><th scope="col">Command</th><th scope="col">Does</th><th scope="col">Needs</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><code>build</code></th><td>As now, writing the evidence to <code>reference/data/</code> in the committed form</td><td>The raw cache</td></tr>
+          <tr><th scope="row"><code>lots</code></th><td>Maps every lot id in the evidence to today's lot</td><td>The lot file in the raw cache</td></tr>
+          <tr><th scope="row"><code>judge</code></th><td>Asks Jev about every candidate with no committed judgment, and checks new findings</td><td>The network and a key</td></tr>
+          <tr><th scope="row"><code>group</code></th><td>Reads the evidence, the lots, the judgments, the findings and the policy; writes links and projects; prints the report</td><td>The repository only</td></tr>
+          <tr><th scope="row"><code>worklist</code></th><td>Prints the cases waiting for outside evidence, by homes; prints one case in full</td><td>The repository only</td></tr>
+          <tr><th scope="row"><code>show</code></th><td>Prints one project or one pair: members, links with reasons, the state Jev saw and its answers, the findings</td><td>The repository only</td></tr>
+        </tbody>
+      </table>
+      <p><code>group</code> exits 0 when it ran and 2 when it could not. A candidate with no judgment is unsettled with the reason "not asked". The count of those is printed first and recorded in the manifest, and no test requires it to be zero: a contributor with no key can change a candidate rule and land it, and whoever next has a key runs <code>judge</code>. What a test does require is that the committed links and projects are what <code>group</code> gives from the committed inputs. This session ends with none unasked: it runs the whole <code>judge</code> pass, the repeat check and the checks of the first pass's findings, with the key this machine already holds for Jev (<code>jev with-key</code>).</p>
+      <p><strong>The report</strong> prints: projects by size and by mark; links by rule, relation and verdict; homes proposed in settled, unsettled and contradicted projects; dangling links and unmatched lots; the judgments against each set of known answers and the repeat check; and the list's length by reason. Given a built dataset's folder (<code>--against &lt;dir&gt;</code>) it also lists where the grouping differs from the build's projects. That comparison is information about the thing being replaced and is in no test. The session runs it once and records the figures on the developer page.</p>
+    </section>
+
+    <section id="sec-tests">
+      <h3>Tests</h3>
+      <ul>
+        <li>The committed form: two builds give the same bytes; a fixture source with one row changed changes one file and no claim id of any other row; a source that repeats a row key gives distinct ids; the contact rule replaces an address and a number and counts them.</li>
+        <li>Keys: each key moves with its own inputs and not with a later step's; a stale committed manifest fails the test that names it.</li>
+        <li>Lots: each of the four rules on hand-built rows and outlines; a retired lot on the edge of two current lots; an id with a lost zero.</li>
+        <li>Stated links: each rule on hand-built claims; a permit named by two projects is not joined by statement.</li>
+        <li>Candidates: each rule on hand-built claims; the same claims in another order give the same candidates; the pair limit.</li>
+        <li>The state and its hash: the same pair gives the same hash; a changed description, a new questions version or another model gives another; a calibration pair's state does not hold the statement under test.</li>
+        <li><code>judge</code> against a stand-in for Jev: it asks only for missing hashes, writes the file sorted, removes a judgment with no candidate, and stops cleanly with what it has when the service fails. No test calls the real service or needs a key.</li>
+        <li>Policy: each outcome from a hand-built judgment; nothing unsettled is joined.</li>
+        <li>Findings and rulings: a finding with no document, or with a quoted line not in the document, is refused and listed; a ruling overrules a judgment and the link names the finding; a search with no finding is kept and shown in the worklist.</li>
+        <li>Projects: connected sets under same, part and resumed only; a tie as replaced does not join; a re-filing not told apart is tied as replaced, marked and listed; a contradiction is marked; ids do not change when an unrelated project does.</li>
+        <li>The trace: any project's membership walks back through its links to claims, judgments or findings; a link turned down is kept with its reason.</li>
+        <li>The worked cases, each as a test of <code>group</code> on the committed data.</li>
+        <li>The import boundary and the dataset version, as in session 1. Nothing under <code>reference/</code> reads a product of the dataset build, apart from <code>--against</code>.</li>
+      </ul>
+    </section>
+
+    <section id="sec-size">
+      <h3>Size</h3>
+      <p>One working session of about thirteen tasks: the committed form and the keys (two); lots (two); the permits that claims name (one); stated links (one); candidates (one); the state, the questions and <code>judge</code> (two); the known answers and the policy (one); findings, rulings and the worklist (one); links, projects, <code>show</code> and the report (one); the worked cases, the first collection pass and the developer page (one). If it overruns, these go first, in this order: the comparison with the build's projects; the repeat check; the first pass cut from 40 cases to 15.</p>
+    </section>
+  </section>
+
+  <section id="sec-umbrella">
+    <h2>What this changes in the first spec</h2>
+    <ul>
+      <li><strong>Grouping.</strong> "The build's linking logic is the starting point: it is copied into the record" gives way to exact joins, candidates, judgments and rulings as above. The test that the copied logic groups as the build does is replaced by the known answers and the optional comparison.</li>
+      <li><strong>Where it lives.</strong> "Nothing built is committed" gives way to the evidence and everything derived from it committed under <code>reference/data/</code>, with a key for each step in place of one key.</li>
+      <li><strong>The seam.</strong> Lot lineage is made in the record, so no built dataset is read and the record's key does not include the dataset version. The year built is not read in this session.</li>
+      <li><strong>Rulings.</strong> The build's re-file reviews do not enter as rulings; they cite no document. Its phased-project file may, fact by fact.</li>
+      <li><strong>The claim form.</strong> Claim ids change form once, so they hold across refreshes.</li>
+    </ul>
+    <p>The first spec is amended with a note that points here at each of these places it has a sentence on; it says nothing of a claim id's form.</p>
+  </section>
+
+  <section id="sec-after">
+    <h2>After this</h2>
+    <ul>
+      <li>Session 3 reads projects and links and resolves days, figures and endings. Its plan is written when this is built, from what the report shows, the homes left unsettled above all.</li>
+      <li>Later passes of outside evidence work down the list. Each commits its findings and its empty searches; nothing is asked or looked for twice.</li>
+      <li>Whether the inspections' scope widens to the permits fetched here.</li>
+    </ul>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>Names, the layout under <code>reference/data/</code>, how files are split and the exact fields added to the claim form.</li>
+      <li>How Jev is called (its JavaScript SDK as a development dependency, or plain HTTP), how many requests run at once, and how a rate limit is handled.</li>
+      <li>The first draft of the questions, the candidate rules' exact tests, the pair limit for one site and the policy's thresholds, each committed as data the owner can edit.</li>
+      <li>How a retired lot's centre is tested against current outlines, and with what library.</li>
+      <li>How the re-file reviews' project ids are matched to the evidence's permits and cases, with the share matched reported.</li>
+      <li>The brief for a collection pass, and how its agent sessions are run.</li>
+      <li>How the worked cases' tests read the committed data without slowing the unit suite.</li>
+      <li>How ESLint, Prettier, the signoff rules and the dataset-version check treat <code>reference/data/</code>.</li>
+      <li><code>docs/dev/reference-record.md</code> and the command table in <code>CLAUDE.md</code> brought up to date.</li>
+    </ul>
+    <aside data-kind="note"><strong>Note</strong> These calls were mine, not the owner's: the wording of the five relations (the owner decided that resumed joins, replaced separates and doubt separates); a part being one project; stated links taken as joins except where two Planning projects meet; the five candidate rules; Jev asked by a separate command and grouping reading only committed answers; the state hashed and not stored; the model pinned by version; three sets of known answers and a repeat check; the build's re-file reviews as a set to measure against and not as rulings; findings checked by a text match and by Jev; a search with no finding recorded; the list ordered by homes, with ten homes as the floor for a permit with no Planning project; a first pass of 40 cases, whose findings decide once they pass both checks; worked cases written by a reader who has not seen the step's output; claim ids changed to hold across refreshes; files split by year and compressed; contact details replaced by a marker; no Git LFS; a key for each step; no test that every candidate has been asked; the record's own fetch of every permit a claim names, with descriptions, and the inspections' scope left as it is; the year built left out of this session; the comparison with the build's projects kept optional.</aside>
+  </section>
+</article>

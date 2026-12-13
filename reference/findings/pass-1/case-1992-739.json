@@ -1,0 +1,208 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-1992-739-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012562PRJ" },
+        { "type": "permit", "id": "202202157996" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012562PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012562PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "f13a0ad45c71cdbcc070ef1e256037708eb8f0c37c3a5d0d7443a1f6ad84f30b",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202202157996, 202209082126, 202212087876\"",
+      "by": "agent",
+      "case": "case:1992.739"
+    },
+    {
+      "id": "pass-1-case-1992-739-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012562PRJ" },
+        { "type": "permit", "id": "202209082126" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012562PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012562PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "f13a0ad45c71cdbcc070ef1e256037708eb8f0c37c3a5d0d7443a1f6ad84f30b",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202202157996, 202209082126, 202212087876\"",
+      "by": "agent",
+      "case": "case:1992.739"
+    },
+    {
+      "id": "pass-1-case-1992-739-3",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012562PRJ" },
+        { "type": "permit", "id": "202212087876" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012562PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012562PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "f13a0ad45c71cdbcc070ef1e256037708eb8f0c37c3a5d0d7443a1f6ad84f30b",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202202157996, 202209082126, 202212087876\"",
+      "by": "agent",
+      "case": "case:1992.739"
+    },
+    {
+      "id": "pass-1-case-1992-739-4",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012562ENV" },
+        { "type": "case", "id": "2021-012562PRJ" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012562PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012562PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "f13a0ad45c71cdbcc070ef1e256037708eb8f0c37c3a5d0d7443a1f6ad84f30b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-012562DNX, 2021-012562ENV, 2021-012562MAP, 2021-012562OFA, 2021-012562PCA, 2021-012562PTA, 2021-012562SHD, 2021-012562TDM\"",
+      "by": "agent",
+      "case": "case:1992.739"
+    },
+    {
+      "id": "pass-1-case-1992-739-5",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012562PRJ" },
+        { "type": "case", "id": "2021-012562DNX" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012562PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012562PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "f13a0ad45c71cdbcc070ef1e256037708eb8f0c37c3a5d0d7443a1f6ad84f30b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-012562DNX, 2021-012562ENV, 2021-012562MAP, 2021-012562OFA, 2021-012562PCA, 2021-012562PTA, 2021-012562SHD, 2021-012562TDM\"",
+      "by": "agent",
+      "case": "case:1992.739"
+    },
+    {
+      "id": "pass-1-case-1992-739-6",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012562PRJ" },
+        { "type": "case", "id": "2021-012562OFA" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012562PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012562PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "f13a0ad45c71cdbcc070ef1e256037708eb8f0c37c3a5d0d7443a1f6ad84f30b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-012562DNX, 2021-012562ENV, 2021-012562MAP, 2021-012562OFA, 2021-012562PCA, 2021-012562PTA, 2021-012562SHD, 2021-012562TDM\"",
+      "by": "agent",
+      "case": "case:1992.739"
+    },
+    {
+      "id": "pass-1-case-1992-739-7",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012562PRJ" },
+        { "type": "case", "id": "2021-012562PCA" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012562PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012562PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "f13a0ad45c71cdbcc070ef1e256037708eb8f0c37c3a5d0d7443a1f6ad84f30b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-012562DNX, 2021-012562ENV, 2021-012562MAP, 2021-012562OFA, 2021-012562PCA, 2021-012562PTA, 2021-012562SHD, 2021-012562TDM\"",
+      "by": "agent",
+      "case": "case:1992.739"
+    },
+    {
+      "id": "pass-1-case-1992-739-8",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012562PRJ" },
+        { "type": "case", "id": "2021-012562PTA" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012562PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012562PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "f13a0ad45c71cdbcc070ef1e256037708eb8f0c37c3a5d0d7443a1f6ad84f30b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-012562DNX, 2021-012562ENV, 2021-012562MAP, 2021-012562OFA, 2021-012562PCA, 2021-012562PTA, 2021-012562SHD, 2021-012562TDM\"",
+      "by": "agent",
+      "case": "case:1992.739"
+    },
+    {
+      "id": "pass-1-case-1992-739-9",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012562PRJ" },
+        { "type": "case", "id": "2021-012562MAP" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012562PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012562PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "f13a0ad45c71cdbcc070ef1e256037708eb8f0c37c3a5d0d7443a1f6ad84f30b",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2021-012562DNX, 2021-012562ENV, 2021-012562MAP, 2021-012562OFA, 2021-012562PCA, 2021-012562PTA, 2021-012562SHD, 2021-012562TDM\"",
+      "by": "agent",
+      "case": "case:1992.739"
+    },
+    {
+      "id": "pass-1-case-1992-739-10",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2021-009458PPA" },
+        { "type": "case", "id": "2021-009483PPA" },
+        { "type": "case", "id": "2021-012562PRJ" }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects (qvu5-m3a2), record 2021-012562PRJ: its child_id lists no PPA record",
+        "DataSF Planning Department Records - Non-Projects (y673-d69b), records 2021-009458PPA and 2021-009483PPA: their descriptions name no later record",
+        "Matson Block Project Notice of Preparation of an EIR, Case No. 2021-012562ENV (media.api.sf.gov/documents/2025-0000093_Matson_Block_Project.pdf): names no preliminary project assessment",
+        "SF YIMBY articles on 50 Main Street and 77 Beale Street (February 2022, June 2022, July 2025)",
+        "Hines news release on the former PG&E site (refused the fetch, HTTP 403)",
+        "Web search for the record numbers 2021-009458PPA, 2021-009483PPA and 2021-012562PRJ"
+      ],
+      "asked": [
+        "Does a document say the preliminary project assessments 2021-009458PPA (50 Main St) and 2021-009483PPA (77 Beale St/50 Main St) are the same proposal as project 2021-012562PRJ, or one it replaced?",
+        "Does a document tie the earlier cases on the block (1992.739, 2001.0162, 2001.0166, the 2013 and 2014 cases, 2017-011109PRJ) to the 50 Main Street tower or the Matson Block project?"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1992.739"
+    }
+  ]
+}

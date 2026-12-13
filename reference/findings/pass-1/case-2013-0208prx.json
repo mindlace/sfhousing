@@ -1,0 +1,42 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2013-0208prx-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2013.0208PRX" },
+        { "type": "permit", "id": "201910073782" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Mission Rock Phase 1 Overview, submitted 7/2/2019 by Mission Rock Partners (Port of San Francisco)",
+        "publisher": "Port of San Francisco",
+        "url": "https://www.sfport.com/media/4916/download",
+        "retrieved": "2026-12-13",
+        "sha256": "c40efdf4f3d079fb6a18ba21420a1aca1c2d74e618139cc7af4c469f1b83a3e7",
+        "text": "965300a3be7583cf8b4597467033fa03b697e95b9353230698c8b6639b2fa841"
+      },
+      "quote": "The two residential parcels in Phase 1 will be A and F. These are both 240’ buildings, and together will",
+      "by": "agent",
+      "case": "case:2013.0208PRX"
+    },
+    {
+      "id": "pass-1-case-2013-0208prx-2",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2013.0208PRX" },
+        { "type": "permit", "id": "201910073782" }
+      ],
+      "looked": [
+        "Port of San Francisco memo to the Port Commission, September 6, 2019, Phase 1 Budget (sfport.com): describes the project and parcels A and F, does not name permit 201910073782 or its address",
+        "Wikipedia, The Canyon (building): lists 1023 3rd St and 283 units, stored as HTML with no text to quote"
+      ],
+      "asked": [
+        "Mission Rock Seawall Lot 337 Building A 1011 3rd Street 2013.0208 Planning Commission Phase 1 Building A F 283 units"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2013.0208PRX"
+    }
+  ]
+}

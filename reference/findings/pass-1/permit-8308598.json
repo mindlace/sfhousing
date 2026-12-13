@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-permit-8308598-1",
+      "kind": "search",
+      "records": [{ "type": "permit", "id": "8308598" }],
+      "looked": [
+        "Web search results (checkpermits.com, sf.gov permit pages, Board of Appeals reports)"
+      ],
+      "asked": ["\"109 Roanoke St\" San Francisco permit 8308598"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "permit:8308598"
+    }
+  ]
+}

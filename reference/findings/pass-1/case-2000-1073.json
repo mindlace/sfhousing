@@ -1,0 +1,330 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2000-1073-1",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2000.1073"
+        },
+        {
+          "type": "permit",
+          "id": "201207124713"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2000.1073 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.1073",
+        "retrieved": "2026-12-13",
+        "sha256": "274f11b544988e3239b062ed092e27cb601da3557658050b1ed9a79f5f73e17b",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201207124713, 201207124717, 201207124723, 201207124724, 201207124725, 201512215603\"",
+      "by": "agent",
+      "case": "case:2000.1073"
+    },
+    {
+      "id": "pass-1-case-2000-1073-2",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2000.1073"
+        },
+        {
+          "type": "permit",
+          "id": "201207124717"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2000.1073 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.1073",
+        "retrieved": "2026-12-13",
+        "sha256": "274f11b544988e3239b062ed092e27cb601da3557658050b1ed9a79f5f73e17b",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201207124713, 201207124717, 201207124723, 201207124724, 201207124725, 201512215603\"",
+      "by": "agent",
+      "case": "case:2000.1073"
+    },
+    {
+      "id": "pass-1-case-2000-1073-3",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2000.1073"
+        },
+        {
+          "type": "permit",
+          "id": "201207124723"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2000.1073 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.1073",
+        "retrieved": "2026-12-13",
+        "sha256": "274f11b544988e3239b062ed092e27cb601da3557658050b1ed9a79f5f73e17b",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201207124713, 201207124717, 201207124723, 201207124724, 201207124725, 201512215603\"",
+      "by": "agent",
+      "case": "case:2000.1073"
+    },
+    {
+      "id": "pass-1-case-2000-1073-4",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2000.1073"
+        },
+        {
+          "type": "permit",
+          "id": "201207124724"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2000.1073 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.1073",
+        "retrieved": "2026-12-13",
+        "sha256": "274f11b544988e3239b062ed092e27cb601da3557658050b1ed9a79f5f73e17b",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201207124713, 201207124717, 201207124723, 201207124724, 201207124725, 201512215603\"",
+      "by": "agent",
+      "case": "case:2000.1073"
+    },
+    {
+      "id": "pass-1-case-2000-1073-5",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2000.1073"
+        },
+        {
+          "type": "permit",
+          "id": "201207124725"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2000.1073 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.1073",
+        "retrieved": "2026-12-13",
+        "sha256": "274f11b544988e3239b062ed092e27cb601da3557658050b1ed9a79f5f73e17b",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201207124713, 201207124717, 201207124723, 201207124724, 201207124725, 201512215603\"",
+      "by": "agent",
+      "case": "case:2000.1073"
+    },
+    {
+      "id": "pass-1-case-2000-1073-6",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2000.1073"
+        },
+        {
+          "type": "permit",
+          "id": "201512215603"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2000.1073 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.1073",
+        "retrieved": "2026-12-13",
+        "sha256": "274f11b544988e3239b062ed092e27cb601da3557658050b1ed9a79f5f73e17b",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201207124713, 201207124717, 201207124723, 201207124724, 201207124725, 201512215603\"",
+      "by": "agent",
+      "case": "case:2000.1073"
+    },
+    {
+      "id": "pass-1-case-2000-1073-7",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "permit",
+          "id": "201207124713"
+        },
+        {
+          "type": "permit",
+          "id": "201207124717"
+        },
+        {
+          "type": "permit",
+          "id": "201207124723"
+        },
+        {
+          "type": "permit",
+          "id": "201207124724"
+        },
+        {
+          "type": "permit",
+          "id": "201207124725"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Executive Summary, Conditional Use, Case No. 2012.1097C, 201 Folsom Street (aka 314 Main Street) (Planning Department)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2012.1097C.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "babc10abceff5c712b49da0f69b0f016cbdd99ad3746ce03a38c0851068e612a",
+        "text": "4cbc461c39a65536950e84a33d61b8a13154566e73adbf4b3f4561d2821b424e"
+      },
+      "quote": "The Project Sponsor filed Building Permit Nos. 2012.07.12.4713, 2012.07.12.4717, 2012.07.12.4723, 2012.07.12.4724, and 2012.07.12.4725 on July 12, 2012.",
+      "by": "agent",
+      "case": "case:2000.1073"
+    },
+    {
+      "id": "pass-1-case-2000-1073-8",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "permit",
+          "id": "201512215603"
+        },
+        {
+          "type": "case",
+          "id": "2016-002157PRJ"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2016-002157PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-002157PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "6689f07fd8c5a554a86bcfdb5ef63dc1d693f607ffc0f568ef8a6cd6c9a0782b",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201512215603\"",
+      "by": "agent",
+      "case": "case:2000.1073"
+    },
+    {
+      "id": "pass-1-case-2000-1073-9",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "permit",
+          "id": "201207124724"
+        },
+        {
+          "type": "permit",
+          "id": "201512215603"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, permit 201512215603 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201512215603",
+        "retrieved": "2026-12-13",
+        "sha256": "23e39e2a6e98085e21fb1962c3c2daaef8ab181dd56cb845b928adecf015f44f",
+        "text": null
+      },
+      "quote": "tower d- revision to pa#201207124724 work in high rise bldg. on 36/f & 37/f to combine 8 smaller units into 4 larger units.",
+      "by": "agent",
+      "case": "case:2000.1073"
+    },
+    {
+      "id": "pass-1-case-2000-1073-10",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "permit",
+          "id": "201207124723"
+        },
+        {
+          "type": "permit",
+          "id": "201512175382"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, permit 201512175382 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201512175382",
+        "retrieved": "2026-12-13",
+        "sha256": "584660d9f31ea9c23ed3c90ea10d1b5431b49eedab0aaebb2c73196cd13bf5f0",
+        "text": null
+      },
+      "quote": "plaza a: documentation only permit to correct unit dwelling count as previously approved, ref. pa#201207124723s2",
+      "by": "agent",
+      "case": "case:2000.1073"
+    },
+    {
+      "id": "pass-1-case-2000-1073-11",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "permit",
+          "id": "201207124725"
+        },
+        {
+          "type": "permit",
+          "id": "201911147288"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, permit 201911147288 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201911147288",
+        "retrieved": "2026-12-13",
+        "sha256": "c362a2c5fdd623b51a56071d02ab2ec82622014e18406f739e30be290d10df1d",
+        "text": null
+      },
+      "quote": "plaza c - to obtain final inspection for work approved under pa 2012 0712 4725. all work is completed",
+      "by": "agent",
+      "case": "case:2000.1073"
+    },
+    {
+      "id": "pass-1-case-2000-1073-12",
+      "kind": "search",
+      "records": [
+        {
+          "type": "case",
+          "id": "2000.1073"
+        },
+        {
+          "type": "case",
+          "id": "2013.1198"
+        }
+      ],
+      "looked": [
+        "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2013.1198",
+        "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2000.1073",
+        "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2012.1097C.pdf",
+        "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2000.1073C.pdf",
+        "web search"
+      ],
+      "asked": [
+        "Does any document tie the 2013.1198 condominium subdivision to case 2000.1073 or to its permits?",
+        "201 Folsom Street Lumina Tower B Tower D Plaza A Plaza C 2000.1073 Planning Commission motion"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2000.1073"
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-1981-630-1",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2025-008569PRJ" },
+        { "type": "case", "id": "2026-000246PRX" }
+      ],
+      "looked": [
+        "sf.gov Flower Mart Development Agreement Amendment page",
+        "Planning Commission agenda of October 1, 2026 (item 5, 2025-008569PRJ)"
+      ],
+      "asked": ["Flower Mart 610 Brannan 2025-008569PRJ 2026-000246PRX Planning Commission"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1981.630"
+    },
+    {
+      "id": "pass-1-case-1981-630-2",
+      "kind": "finding",
+      "records": [
+        { "type": "permit", "id": "8109010" },
+        { "type": "case", "id": "1981.630" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 1981.630 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1981.630",
+        "retrieved": "2026-12-13",
+        "sha256": "16afa41c3e28fceaa3aa114972a220d28b3ee63dad2e054e4fe5489a3f44e30d",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"8109010\"",
+      "by": "agent",
+      "case": "case:1981.630"
+    },
+    {
+      "id": "pass-1-case-1981-630-3",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2016-010298PRJ" },
+        { "type": "permit", "id": "201704285140" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2016-010298PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-010298PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "10c3e6c08b91635633a95aefc2510e3e2b2dffa668b46e9eb6e3dabe14a5c30a",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201704285140\"",
+      "by": "agent",
+      "case": "case:1981.630"
+    },
+    {
+      "id": "pass-1-case-1981-630-4",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2016-010298CUA" },
+        { "type": "case", "id": "2026-000246PRX" }
+      ],
+      "relation": "unrelated",
+      "document": {
+        "title": "Planning Commission executive summary and draft motion, case 2016-010298CUA, 610 Brannan Street (hearing January 19, 2017)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2016-010298CUA.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "43d3cb538fa3e5d74b467752a47a64e539c994676d4f5532136a65f7717a9b21",
+        "text": "f28d22b78dd9cbcf78b9f6ed5831bc63f2534aba3a8f42222b0c27f32879dab3"
+      },
+      "quote": "The stated intent of the project is to be an interim use until the Flower Mart project is approved for the site.",
+      "by": "agent",
+      "case": "case:1981.630"
+    },
+    {
+      "id": "pass-1-case-1981-630-5",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2012.1379" },
+        { "type": "case", "id": "2014.0416U" }
+      ],
+      "looked": [
+        "PPA letter 2012.1379U, 610-620 Brannan Street (notice.sfplanning.org)",
+        "PPA letter 2014.0416U, 610-620 Brannan Street (notice.sfplanning.org)",
+        "DataSF Planning Projects and Non-Projects rows 2012.1379, 2012.1379U, 2014.0416, 2014.0416U",
+        "web search for the record numbers"
+      ],
+      "asked": [
+        "2012.1379U 2012.1379 610-620 Brannan office 160 feet",
+        "2014.0416U 2014.0416 Brannan"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1981.630"
+    },
+    {
+      "id": "pass-1-case-1981-630-6",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "1981.630" },
+        { "type": "case", "id": "2012.1379" },
+        { "type": "case", "id": "2014.0416U" },
+        { "type": "case", "id": "2025-008569PRJ" },
+        { "type": "case", "id": "2026-000246PRX" }
+      ],
+      "looked": [
+        "Planning Commission packet 2017-000663ENXOFAPCADVA (2019 Flower Mart project, incl. its Community Plan Evaluation)",
+        "Planning environmental review documents list, Flower Mart entries (2015-004256ENV, 2011.1300E)",
+        "CEQAnet search for Flower Mart",
+        "DataSF Planning rows 1981.630, 2025-008569PRJ, 2026-000246PRX (none found for the PRX)",
+        "Planning Commission minutes of January 19, 2017 (2016-010298CUA, motion 19835)"
+      ],
+      "asked": [
+        "1981.630 548 Fifth Street",
+        "2025-008569ENV Flower Mart",
+        "Revised Flower Mart Project notice of preparation supplemental EIR",
+        "Flower Mart 2019 Planning Commission motion case number"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1981.630"
+    }
+  ]
+}

@@ -1,0 +1,312 @@
+import { CannotRun } from '../lib/cannot-run';
+import type { DerivedItem, Subject } from '../lib/claim';
+import { allClaims, readEvidenceManifest } from '../lib/evidence';
+import { readLots } from '../lots/run';
+import { candidates, readCandidateRules, type Pair } from './candidates';
+import {
+  planChecks,
+  rawBytes,
+  readChecks,
+  readFindings,
+  runChecks,
+  supportRequest,
+  writeChecks
+} from './findings';
+import { JevError, jevAsk, type Ask } from './jev';
+import {
+  BadReply,
+  judgmentItem,
+  readAnswers,
+  readJudgments,
+  readRepeats,
+  writeJudgments,
+  writeRepeats
+} from './judgments';
+import { knownWanted, refilePairs, statedHidden } from './known';
+import { pairRequest, readQuestions, type JevRequest, type Questions } from './questions';
+import { pairState, stateHash } from './state';
+import { stated, type Stated } from './stated';
+import { buildIndex, type Index } from './things';
+import { readWorked, workedPairs } from './worked';
+
+export interface Wanted {
+  hash: string;
+  a: Subject;
+  b: Subject;
+  rules: string[];
+  request: JevRequest;
+  from: string[];
+}
+
+/** Each candidate pair's state, hash and request, in the pairs' order. */
+export function wantedPairs(index: Index, s: Stated, pairs: Pair[], q: Questions): Wanted[] {
+  return pairs.map((p) => {
+    const ta = index.things.get(p.a);
+    const tb = index.things.get(p.b);
+    if (!ta || !tb) throw new Error(`wantedPairs: no such thing ${ta ? p.b : p.a}`);
+    const state = pairState(index, s, p.a, p.b);
+    return {
+      hash: stateHash(state, q),
+      a: ta.subject,
+      b: tb.subject,
+      rules: [...p.rules],
+      request: pairRequest(state, q),
+      from: [ta.firstClaim, tb.firstClaim]
+    };
+  });
+}
+
+export interface JudgeResult {
+  items: DerivedItem[];
+  asked: number;
+  had: number;
+  removed: number;
+  unread: number;
+  tokens: number;
+  failed: string | null;
+}
+
+/** A request longer than this, as JSON, is not sent (Jev takes 64,000 tokens a request). */
+const MAX_REQUEST_CHARS = 200_000;
+const byId = (x: DerivedItem, y: DerivedItem): number => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+
+/**
+ * Asks Jev about each wanted pair it holds no judgment for, `concurrency` at once, at most `limit`.
+ * A reply it cannot read is counted in `unread`; a `JevError` stops new requests, waits for those
+ * in flight and sets `failed`. `items` is every judgment to keep, sorted by id.
+ */
+export async function judge(o: {
+  wanted: Wanted[];
+  have: ReadonlyMap<string, DerivedItem>;
+  ask: Ask;
+  q: Questions;
+  today: string;
+  concurrency?: number;
+  limit?: number;
+  save?: (items: DerivedItem[]) => void;
+  saveEvery?: number;
+}): Promise<JudgeResult> {
+  const concurrency = Math.max(1, o.concurrency ?? 8);
+  const saveEvery = Math.max(1, o.saveEvery ?? 2000);
+  const wantedHashes = new Set(o.wanted.map((w) => w.hash));
+  const kept: DerivedItem[] = [];
+  const seen = new Set<string>();
+  const queue: Wanted[] = [];
+  for (const w of o.wanted) {
+    if (seen.has(w.hash)) continue;
+    seen.add(w.hash);
+    const held = o.have.get(w.hash);
+    if (held) kept.push(held);
+    else queue.push(w);
+  }
+  let removed = 0;
+  for (const hash of o.have.keys()) if (!wantedHashes.has(hash)) removed++;
+  const toAsk = o.limit === undefined ? queue : queue.slice(0, Math.max(0, o.limit));
+
+  const fresh: DerivedItem[] = [];
+  let unread = 0;
+  let tokens = 0;
+  let failed: string | null = null;
+  let unexpected: unknown = null;
+  let next = 0;
+  const current = (): DerivedItem[] => [...kept, ...fresh].sort(byId);
+
+  const one = async (w: Wanted): Promise<void> => {
+    if (JSON.stringify(w.request).length > MAX_REQUEST_CHARS) {
+      unread++;
+      return;
+    }
+    try {
+      const reply = await o.ask(w.request);
+      const used = reply?.usage?.input_tokens;
+      if (typeof used === 'number' && Number.isFinite(used)) tokens += used;
+      const answers = readAnswers(reply, w.request);
+      fresh.push(
+        judgmentItem({
+          a: w.a,
+          b: w.b,
+          rules: w.rules,
+          hash: w.hash,
+          answers,
+          q: o.q,
+          day: o.today,
+          from: w.from
+        })
+      );
+      if (fresh.length % saveEvery === 0) o.save?.(current());
+    } catch (e) {
+      if (e instanceof BadReply) unread++;
+      else if (e instanceof JevError) failed ??= e.message;
+      else unexpected ??= e;
+    }
+  };
+  const worker = async (): Promise<void> => {
+    while (failed === null && unexpected === null && next < toAsk.length) await one(toAsk[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, toAsk.length) }, worker));
+  const items = current();
+  // What was answered is paid for: it is saved before an unexpected error leaves.
+  o.save?.(items);
+  if (unexpected !== null) throw unexpected;
+  return { items, asked: fresh.length, had: kept.length, removed, unread, tokens, failed };
+}
+
+const NO_KEY = 'no key: run jev with-key -- npx tsx reference/cli.ts judge';
+const USAGE =
+  'usage: npx tsx reference/cli.ts judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>]';
+
+interface Args {
+  dryRun: boolean;
+  repeat: boolean;
+  limit?: number;
+  concurrency?: number;
+}
+
+function parseArgs(args: string[]): Args {
+  const out: Args = { dryRun: false, repeat: false };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--dry-run') out.dryRun = true;
+    else if (a === '--repeat') out.repeat = true;
+    else if (a === '--limit' || a === '--concurrency') {
+      const v = args[++i];
+      if (v === undefined || !/^[1-9]\d*$/.test(v))
+        throw new CannotRun(`${a} takes a whole number\n${USAGE}`);
+      if (a === '--limit') out.limit = Number(v);
+      else out.concurrency = Number(v);
+    } else throw new CannotRun(`judge does not take ${a}\n${USAGE}`);
+  }
+  return out;
+}
+
+/**
+ * `judge`: asks about every candidate pair and every known pair (stated-hidden, the copied
+ * reviews, the worked cases) it holds no judgment for. A known pair that is also a candidate has
+ * the same hash and is asked once, unless its statement is hidden. `--repeat` asks again the first
+ * `repeatSample` candidate pairs by hash that have a judgment and writes them apart, to
+ * `reference/data/repeats/`. After the pairs, a plain run checks each finding with no check of
+ * its current hash and questions version (the text check, then `supports` unless the line is not
+ * found) and writes `reference/data/checks/`. 0 ran, 1 the service failed (after writing what it
+ * has), 2 could not run.
+ */
+export async function judgeCommand(o: {
+  repoRoot: string;
+  dataDir: string;
+  /** The shared raw cache, where a finding's document bytes are looked for. */
+  rawDir: string;
+  args: string[];
+  env: Record<string, string | undefined>;
+  today: string;
+  ask?: Ask;
+  out: (l: string) => void;
+  err: (l: string) => void;
+}): Promise<number> {
+  try {
+    const args = parseArgs(o.args);
+    const q = readQuestions(o.repoRoot);
+    const rules = readCandidateRules(o.repoRoot);
+    readEvidenceManifest(o.dataDir);
+    const index = buildIndex(allClaims(o.dataDir), readLots(o.dataDir));
+    const s = stated(index);
+    const { pairs } = candidates(index, s, rules);
+    const candidatesWanted = wantedPairs(index, s, pairs, q);
+    const judged = readJudgments(o.dataDir);
+    let wanted: Wanted[];
+    let have: ReadonlyMap<string, DerivedItem>;
+    if (args.repeat) {
+      const seen = new Set<string>();
+      wanted = candidatesWanted
+        .filter((w) => judged.has(w.hash) && !seen.has(w.hash) && seen.add(w.hash))
+        .sort((x, y) => (x.hash < y.hash ? -1 : x.hash > y.hash ? 1 : 0))
+        .slice(0, rules.repeatSample);
+      have = readRepeats(o.dataDir);
+    } else {
+      const known = [
+        ...statedHidden(index, s, rules.statedHiddenSample),
+        ...refilePairs(o.repoRoot),
+        ...workedPairs(readWorked(o.repoRoot))
+      ];
+      wanted = [...candidatesWanted, ...knownWanted(index, s, known, q)];
+      have = judged;
+    }
+    const distinct = new Map(wanted.map((w) => [w.hash, w]));
+    const missing = [...distinct.values()].filter((w) => !have.has(w.hash));
+    const open = args.limit === undefined ? missing : missing.slice(0, args.limit);
+    const had = distinct.size - missing.length;
+    const prefix = args.repeat ? 'repeat ' : '';
+
+    // Findings are checked on a plain run only; with none and no checks, nothing is said or written.
+    const { findings } = args.repeat ? { findings: [] } : readFindings(o.repoRoot);
+    const checks = args.repeat ? new Map<string, DerivedItem>() : readChecks(o.dataDir);
+    const withFindings = findings.length > 0 || checks.size > 0;
+    const plan = planChecks({
+      findings,
+      checks,
+      index,
+      q,
+      bytesOf: rawBytes(o.rawDir)
+    });
+    const toAskFindings = plan.todo.filter((t) => t.text !== 'not-found').length;
+
+    if (args.dryRun) {
+      const chars = open.reduce((n, w) => n + JSON.stringify(w.request).length, 0);
+      o.out(
+        `${prefix}wanted ${distinct.size} had ${had} to ask ${open.length} about ${Math.round(chars / 4)} tokens`
+      );
+      if (withFindings) {
+        // The requests a real run would send: those whose line was not found send none.
+        const fchars = plan.todo
+          .filter((t) => t.text !== 'not-found')
+          .reduce((n, t) => n + JSON.stringify(supportRequest(t.finding, index, q)).length, 0);
+        o.out(
+          `findings ${findings.length} had ${plan.had} to check ${plan.todo.length} about ${Math.round(fchars / 4)} tokens`
+        );
+      }
+      return 0;
+    }
+    const key = o.env.TYPESAFE_API_KEY;
+    if (!key && (open.length > 0 || toAskFindings > 0)) {
+      o.err(NO_KEY);
+      return 2;
+    }
+    const ask: Ask =
+      o.ask ??
+      (key
+        ? jevAsk({ key })
+        : async () => {
+            throw new JevError(null, NO_KEY);
+          });
+    const r = await judge({
+      wanted,
+      have,
+      ask,
+      q,
+      today: o.today,
+      concurrency: args.concurrency,
+      limit: args.limit,
+      save: (items) =>
+        args.repeat ? writeRepeats(o.dataDir, items) : writeJudgments(o.dataDir, items)
+    });
+    o.out(
+      `${prefix}asked ${r.asked} had ${r.had} removed ${r.removed} unread ${r.unread} tokens ${r.tokens}`
+    );
+    if (r.failed !== null) {
+      o.err(r.failed);
+      return 1;
+    }
+    if (!withFindings) return 0;
+    const c = await runChecks({ plan, index, ask, q, today: o.today });
+    writeChecks(o.dataDir, c.items);
+    o.out(`findings ${findings.length} checked ${c.checked} had ${plan.had} tokens ${c.tokens}`);
+    for (const u of c.unread) o.err(`unread ${u}`);
+    if (c.failed !== null) {
+      o.err(c.failed);
+      return 1;
+    }
+    return 0;
+  } catch (e) {
+    if (!(e instanceof CannotRun)) throw e;
+    o.err(e.message);
+    return 2;
+  }
+}

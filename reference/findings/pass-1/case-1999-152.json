@@ -1,0 +1,102 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-1999-152-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "1999.152" },
+        { "type": "case", "id": "2006.1308PRX" }
+      ],
+      "relation": "replaced",
+      "document": {
+        "title": "Executive Summary: Amendments to the Planning Code, Zoning Maps, and General Plan, and Approval of a Development Agreement, Case No. 2006.1308EMTZW, Visitacion Valley/Schlage Lock (Planning Commission hearing June 5, 2014)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2006.1308EMTZW.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c2700d2af9feef33eff0f200e2771929b68e390d9cb56fded7da41ec0d24d0",
+        "text": "d24a62159eec3bf2eef0aca49c4604e69bef3c7d4bb6e586c36001aa05fd2701"
+      },
+      "quote": "After Home Depot proposed to develop a retail store on the vacant Schlage site in 2000– a proposal that met with community opposition - the Board of Supervisors imposed interim zoning controls",
+      "by": "agent",
+      "case": "case:1999.152"
+    },
+    {
+      "id": "pass-1-case-1999-152-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2006.1308PRX" },
+        { "type": "case", "id": "2015-009843PRJ" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Executive Summary: Amendments to the Planning Code, Zoning Maps, and General Plan, and Approval of a Development Agreement, Case No. 2006.1308EMTZW, Visitacion Valley/Schlage Lock (Planning Commission hearing June 5, 2014)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2006.1308EMTZW.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c2700d2af9feef33eff0f200e2771929b68e390d9cb56fded7da41ec0d24d0",
+        "text": "d24a62159eec3bf2eef0aca49c4604e69bef3c7d4bb6e586c36001aa05fd2701"
+      },
+      "quote": "The Project will retain the existing Schlage Office Building and renovate the building for use as a community facility.",
+      "by": "agent",
+      "case": "case:1999.152"
+    },
+    {
+      "id": "pass-1-case-1999-152-3",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2006.1111" },
+        { "type": "permit", "id": "200611036823" },
+        { "type": "case", "id": "2006.1308" }
+      ],
+      "looked": [
+        "Planning Commission packet 2006.1308EMTZW (June 5, 2014)",
+        "Planning Commission packet 2006.1308EMTZ (May 8, 2014)",
+        "web search for 2175-2177 Bayshore Boulevard planning records"
+      ],
+      "asked": [
+        "\"2177 Bayshore\" OR \"2175 Bayshore\" San Francisco 2006.1111 four units commercial"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1999.152"
+    },
+    {
+      "id": "pass-1-case-1999-152-4",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2006.1308PRX" },
+        { "type": "case", "id": "2012.0931" },
+        { "type": "case", "id": "2014.1140" },
+        { "type": "case", "id": "2016-014693PRJ" }
+      ],
+      "looked": [
+        "Planning Commission packet 2006.1308EMTZ (May 8, 2014), with the draft Development Agreement",
+        "Planning Commission packet 2006.1308EMTZW (June 5, 2014)",
+        "web search for the Schlage Lock tentative subdivision map"
+      ],
+      "asked": [
+        "Schlage Lock tentative subdivision map 7182 2014.1140 Bayshore",
+        "Schlage Lock Visitacion Valley development agreement 2006.1308 Zone 1 Planning Commission motion"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1999.152"
+    },
+    {
+      "id": "pass-1-case-1999-152-5",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2005.0111" },
+        { "type": "permit", "id": "200003225044" }
+      ],
+      "looked": [
+        "Planning Commission packets 2006.1308EMTZ and 2006.1308EMTZW (the site's Home Depot history)",
+        "web search for the 1999 Home Depot proposal at 2201 Bayshore"
+      ],
+      "asked": ["Schlage Lock 2201 Bayshore Home Depot proposal 1999.152"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1999.152"
+    }
+  ]
+}

@@ -20,6 +20,14 @@ export interface FilesFetch {
   files: { name: string; url: string }[];
   headerRows?: number;
 }
+/** The rows of one dataset whose `column` is one of a list of ids (fetchByIds). */
+export interface IdsFetch {
+  type: 'socrata-ids';
+  domain: string;
+  dataset: string;
+  select: string;
+  column: string;
+}
 export type Held = 'build' | 'reference' | 'hand';
 export interface SourceSpec {
   id: string;
@@ -28,11 +36,13 @@ export interface SourceSpec {
   measure: MeasureSpec;
   license?: string;
   homepage?: string;
-  fetch?: SocrataFetch | FilesFetch;
+  fetch?: SocrataFetch | FilesFetch | IdsFetch;
   /** Repo-relative path of a hand-keyed file. */
   path?: string;
   /** false: locked for its bytes only (a document behind a hand file); no reader. */
   claims?: boolean;
+  /** A build-held file a later step reads (`lots`); it has no reader and is not in the evidence key. */
+  feeds?: 'lots';
 }
 export interface Catalogue {
   sources: SourceSpec[];
@@ -44,6 +54,8 @@ export const REFERENCE_LOCK_PATH = 'reference/sources.lock.json';
 
 /** A file name that stays inside the raw dir: no separators, no leading dot. */
 const PLAIN_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+/** A dataset column's name, as it goes into a query unquoted. */
+const COLUMN = /^[a-z_][a-z0-9_]*$/;
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -80,6 +92,16 @@ function fetchProblems(f: unknown): string[] {
     if (f.where !== undefined && typeof f.where !== 'string') out.push('fetch.where must be text');
     return out;
   }
+  if (f.type === 'socrata-ids') {
+    const out = ['domain', 'dataset', 'select', 'column']
+      .filter((k) => !isStr(f[k]))
+      .map((k) => `fetch.${k} is required`);
+    if (isStr(f.column) && !COLUMN.test(f.column)) {
+      out.push(`fetch.column ${JSON.stringify(f.column)} is not a column name`);
+    }
+    if (f.where !== undefined) out.push('a socrata-ids fetch has no where');
+    return out;
+  }
   if (f.type === 'files') {
     const out: string[] = [];
     if (!Array.isArray(f.files) || f.files.length === 0) out.push('fetch.files must list files');
@@ -102,7 +124,7 @@ function fetchProblems(f: unknown): string[] {
     }
     return out;
   }
-  return ['fetch.type must be socrata or files'];
+  return ['fetch.type must be socrata, socrata-ids or files'];
 }
 
 /** Checks the catalogue and lists every problem at once (CannotRun). */
@@ -145,6 +167,11 @@ export function parseCatalogue(json: unknown, buildLock: Lock): Catalogue {
     }
     if (raw.claims !== undefined && typeof raw.claims !== 'boolean')
       bad('claims must be true or false');
+    if (raw.feeds !== undefined) {
+      if (raw.feeds !== 'lots') bad('feeds must be lots');
+      else if (raw.held !== 'build' || raw.claims !== false)
+        bad('feeds is only for a build-held source with claims: false');
+    }
     for (const p of measureProblems(raw.measure)) bad(p);
     sources.push(raw as unknown as SourceSpec);
   });

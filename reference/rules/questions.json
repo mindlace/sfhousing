@@ -1,0 +1,51 @@
+{
+  "version": 2,
+  "model": "jev-1.14.0",
+  "supportsVersion": 3,
+  "questions": {
+    "relation": {
+      "type": "choice",
+      "instructions": "`earlier` and `later` are two records of building work in San Francisco: building permits and Planning cases, each with what its sources say of it, and in `with` the records its source ties to it. `shared_sites` lists the lots both records stand on. When it is empty, the two were put together because a record in `with` on one side stands on a lot of the other side, or because a source names one beside the other. A project is what an applicant put forward as one undertaking. Choose how `later` stands to `earlier`. Go by the descriptions, the kinds of record, the homes and stories in `figures`, the lots in `sites`, and the order of `days` and `statuses`. A Planning case and the building permit that carries it out are the same work. A Planning case that was approved, or that is only shown as closed, has not stopped: a permit filed after it for the work it describes carries it out.",
+      "criteria": {
+        "same": "Both record the same work: the permit carries out the case; a site permit and its addenda; a revision or a further filing of one application for one building.",
+        "part": "Separate buildings or phases of one larger undertaking, such as the buildings of one master plan or one development agreement. Two jobs on one lot that were applied for on their own are not parts of one undertaking.",
+        "resumed": "The same undertaking, stopped and started again: the earlier application or permit lapsed, expired, was cancelled or withdrawn, and the later one is filed for what is in substance the same building.",
+        "replaced": "A new proposal on the lots of an earlier one that stalled and was not built: a different building, not the earlier one taken up again.",
+        "unrelated": "Different work that belongs to no common undertaking: an alteration, repair or addition to a standing building against a new building; two separate jobs on one building or lot, such as a remodel and a later sign or antenna; a later building after the earlier one was finished; or work on different lots with nothing that ties the two together."
+      }
+    },
+    "records_say": {
+      "type": "noul",
+      "instructions": "Do `earlier` and `later` each say what work they are? Answer yes when each side has a description, or figures and a kind of record, that tell what was proposed or built. Answer no when a side has no description, or only words that could describe any work."
+    },
+    "same_work": {
+      "type": "noul",
+      "instructions": "Are `earlier` and `later` one application or one design: a Planning case and the building permit that carries out that proposal, a site permit and its addenda, or two filings of one design? Answer no for two different jobs on the same building or lot, such as a remodel and a later sprinkler, sign or antenna permit. Answer no for two different buildings, and no for separate buildings of one larger plan."
+    },
+    "takes_place": {
+      "type": "noul",
+      "instructions": "Does `later` take the place of `earlier`: was it filed for the same lots after `earlier` had stopped, in its stead? Answer no when `later` carries `earlier` out or adds to it, and no when both went ahead."
+    },
+    "same_building": {
+      "type": "score",
+      "instructions": "Suppose `later` was filed in the place of `earlier`. How close is what `later` proposes to what `earlier` proposed, by the homes and stories in `figures`, the use, and the descriptions?",
+      "criteria": [
+        "A different building: the homes, the height or the use differ by much, or the descriptions describe different designs.",
+        "The records shown do not say: figures or descriptions are missing on one side, or they are close in one respect and far in another.",
+        "In substance the same building taken up again: about the same homes, the same height and the same use."
+      ]
+    },
+    "earlier_built": {
+      "type": "noul",
+      "instructions": "Was the work in `earlier` built? Answer yes when its `days` or `statuses` show it completed or a certificate issued; no when they show it withdrawn, cancelled, expired or disapproved, or show no start."
+    },
+    "earlier_stopped": {
+      "type": "noul",
+      "instructions": "Had `earlier` stopped, unbuilt, before `later` was filed? Answer yes when the `days` and `statuses` of `earlier` show it withdrawn, cancelled, expired or disapproved on a day before the first day of `later`. Answer no when `earlier` was approved, issued or completed, and no for a Planning case that is only shown as closed with nothing that says it was withdrawn, cancelled or disapproved."
+    },
+    "supports": {
+      "type": "noul",
+      "instructions": "`quote` is a line of the document named in `document`. `records` are records of building work in San Francisco, and `claimed` says how they are related, with what that relation means in `meaning`. Read the line as a line of that document. When the document's title says it is the record, page or row of one of the `records`, a line of it that names or lists another of the `records` ties the two. Does the line support that these records stand in the relation claimed? Answer no when the line is about other records or another site; when it ties the records but does not speak to the relation claimed; and when it is a note about a document and not a line of one."
+    }
+  }
+}

@@ -1,0 +1,186 @@
+{
+  "entries": [
+    {
+      "by": "worked",
+      "case": "porter-134",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-13",
+        "sha256": "665806b259581eab5c4c3d147ab22157ea66ba710fafd162bb40da199a30bea4",
+        "text": null,
+        "title": "Planning Department Projects, record 2020-006283PRJ (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2020-006283PRJ"
+      },
+      "id": "worked-porter-134-1",
+      "kind": "finding",
+      "quote": "\"child_id\":\"2019-004344PPA, 2020-006283CUA, 2020-006283ENV, 2020-006283TDM, 2020-006283VAR\"",
+      "records": [
+        {
+          "id": "2019-004344PPA",
+          "type": "case"
+        },
+        {
+          "id": "2020-006283PRJ",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "porter-134",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-13",
+        "sha256": "665806b259581eab5c4c3d147ab22157ea66ba710fafd162bb40da199a30bea4",
+        "text": null,
+        "title": "Planning Department Projects, record 2020-006283PRJ (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2020-006283PRJ"
+      },
+      "id": "worked-porter-134-2",
+      "kind": "finding",
+      "quote": "\"child_id\":\"2019-004344PPA, 2020-006283CUA, 2020-006283ENV, 2020-006283TDM, 2020-006283VAR\"",
+      "records": [
+        {
+          "id": "2020-006283PRJ",
+          "type": "case"
+        },
+        {
+          "id": "2020-006283CUA",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "porter-134",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-13",
+        "sha256": "665806b259581eab5c4c3d147ab22157ea66ba710fafd162bb40da199a30bea4",
+        "text": null,
+        "title": "Planning Department Projects, record 2020-006283PRJ (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2020-006283PRJ"
+      },
+      "id": "worked-porter-134-3",
+      "kind": "finding",
+      "quote": "\"child_id\":\"2019-004344PPA, 2020-006283CUA, 2020-006283ENV, 2020-006283TDM, 2020-006283VAR\"",
+      "records": [
+        {
+          "id": "2020-006283PRJ",
+          "type": "case"
+        },
+        {
+          "id": "2020-006283VAR",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "porter-134",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-13",
+        "sha256": "665806b259581eab5c4c3d147ab22157ea66ba710fafd162bb40da199a30bea4",
+        "text": null,
+        "title": "Planning Department Projects, record 2020-006283PRJ (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2020-006283PRJ"
+      },
+      "id": "worked-porter-134-4",
+      "kind": "finding",
+      "quote": "\"child_id\":\"2019-004344PPA, 2020-006283CUA, 2020-006283ENV, 2020-006283TDM, 2020-006283VAR\"",
+      "records": [
+        {
+          "id": "2020-006283PRJ",
+          "type": "case"
+        },
+        {
+          "id": "2020-006283ENV",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "porter-134",
+      "document": {
+        "publisher": "San Francisco YIMBY",
+        "retrieved": "2026-12-13",
+        "sha256": "1a08e1eac3ebe904f7b6e550f7c966f725be2f8d13f668e13f3cdb030636d3af",
+        "text": null,
+        "title": "Increased Plans for Bernal Heights South Slope Apartments, San Francisco",
+        "url": "https://sfyimby.com/2024/06/increased-plans-for-bernal-heights-south-slope-apartments-san-francisco.html"
+      },
+      "id": "worked-porter-134-5",
+      "kind": "finding",
+      "quote": "The project will bring over two dozen rental apartments to the site between three structures, significantly more than initial plans for just seven homes.",
+      "records": [
+        {
+          "id": "2020-006283PRJ",
+          "type": "case"
+        },
+        {
+          "id": "2024-010667PRJ",
+          "type": "case"
+        }
+      ],
+      "relation": "replaced"
+    },
+    {
+      "by": "worked",
+      "case": "porter-134",
+      "document": {
+        "publisher": "San Francisco YIMBY",
+        "retrieved": "2026-12-13",
+        "sha256": "1a08e1eac3ebe904f7b6e550f7c966f725be2f8d13f668e13f3cdb030636d3af",
+        "text": null,
+        "title": "Increased Plans for Bernal Heights South Slope Apartments, San Francisco",
+        "url": "https://sfyimby.com/2024/06/increased-plans-for-bernal-heights-south-slope-apartments-san-francisco.html"
+      },
+      "id": "worked-porter-134-6",
+      "kind": "finding",
+      "quote": "The project will bring over two dozen rental apartments to the site between three structures, significantly more than initial plans for just seven homes.",
+      "records": [
+        {
+          "id": "2020-006283PRJ",
+          "type": "case"
+        },
+        {
+          "id": "2024-010666PRJ",
+          "type": "case"
+        }
+      ],
+      "relation": "replaced"
+    },
+    {
+      "by": "worked",
+      "case": "porter-134",
+      "document": {
+        "publisher": "San Francisco YIMBY",
+        "retrieved": "2026-12-13",
+        "sha256": "1a08e1eac3ebe904f7b6e550f7c966f725be2f8d13f668e13f3cdb030636d3af",
+        "text": null,
+        "title": "Increased Plans for Bernal Heights South Slope Apartments, San Francisco",
+        "url": "https://sfyimby.com/2024/06/increased-plans-for-bernal-heights-south-slope-apartments-san-francisco.html"
+      },
+      "id": "worked-porter-134-7",
+      "kind": "finding",
+      "quote": "The largest project component of the Bernal Heights South Slope development is the seven-story apartment complex at 134-150 Porter Street.",
+      "records": [
+        {
+          "id": "2024-010667PRJ",
+          "type": "case"
+        },
+        {
+          "id": "2024-010666PRJ",
+          "type": "case"
+        }
+      ],
+      "relation": "part"
+    }
+  ]
+}

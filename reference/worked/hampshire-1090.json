@@ -1,0 +1,82 @@
+{
+  "id": "hampshire-1090",
+  "title": "1090 Hampshire Street: a ground-floor unit legalization cancelled and filed again with an ADU",
+  "why": "One small undertaking on a four-unit building (legalizing an unpermitted ground-floor unit) filed under a 2021 Planning record and permit, the permit cancelled in 2025 unbuilt, then filed again in 2026 under a new Planning record and permit that share no number with the first and add an ADU (4 to 6 homes), with a later revision permit. The 2021 Planning record counts 0 units while its permit counts 4 to 5. A grouping by Planning record or permit number alone would count two or three projects where there is one.",
+  "written": "2026-12-13",
+  "records": [
+    { "type": "case", "id": "2021-001218PRJ" },
+    { "type": "permit", "id": "202101142638" },
+    { "type": "case", "id": "2026-000347PRJ" },
+    { "type": "permit", "id": "202512222425" },
+    { "type": "permit", "id": "202608257131" }
+  ],
+  "projects": [
+    [
+      { "type": "case", "id": "2021-001218PRJ" },
+      { "type": "permit", "id": "202101142638" },
+      { "type": "case", "id": "2026-000347PRJ" },
+      { "type": "permit", "id": "202512222425" },
+      { "type": "permit", "id": "202608257131" }
+    ]
+  ],
+  "relations": [
+    {
+      "a": { "type": "case", "id": "2021-001218PRJ" },
+      "b": { "type": "permit", "id": "202101142638" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-001218PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-001218PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "40c59e57ed7177f340ba62afcf2291b202a0e0c163984341ea8c75f2d5962047",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202101142638\""
+    },
+    {
+      "a": { "type": "case", "id": "2021-001218PRJ" },
+      "b": { "type": "case", "id": "2026-000347PRJ" },
+      "relation": "resumed",
+      "document": {
+        "title": "Planning Department Projects, record 2026-000347PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2026-000347PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "75c1bf4771b53946c7397da721d937fc7c4a22e6396bfbd9be2b023ffae438ee",
+        "text": null
+      },
+      "quote": "Refer to the previous canceled project, 2021-001218PRJ, and the recorded NSR for the unit legalization."
+    },
+    {
+      "a": { "type": "case", "id": "2026-000347PRJ" },
+      "b": { "type": "permit", "id": "202512222425" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2026-000347PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2026-000347PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "75c1bf4771b53946c7397da721d937fc7c4a22e6396bfbd9be2b023ffae438ee",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202512222425\""
+    },
+    {
+      "a": { "type": "permit", "id": "202512222425" },
+      "b": { "type": "permit", "id": "202608257131" },
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, permit 202608257131 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202608257131",
+        "retrieved": "2026-12-13",
+        "sha256": "f12fe32d367675d3ef615ad738e6fbdf836de1abaf2c0e59115e76d3415c1194",
+        "text": null
+      },
+      "quote": "revision to permit 202512222425 to include foundation layout changes"
+    }
+  ],
+  "status": "holds",
+  "note": "Lot 4152018 holds only these five records in the evidence. The resumed relation is the 2026 Planning record's own description, which also says 'This project will reconfigure the unit to be legalized' and that the illegal unit came with the 2013 purchase; the 2026 permit's description says the same in its own words, 'legalize (1) (e) non-permitted unit @ ground level (nsr filed under 2021-001218prj /canceled permit).add (1) new adu @ ground level' (permit record, https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202512222425, sha256 e3f114fbd8fde6b14d73a2a5d64ed76e7b73f818434917847d21c5aaf14ec3fb). It is resumed rather than replaced because the same unit in the same building is legalized again; the 2026 filing adds an ADU and removes the four garages. The 2021 permit was cancelled on 2025-09-15 (permit record, https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202101142638, sha256 f2057a7f6df5410484a439302400ea3843a8ab64719ba748cb0b468b40a339bd), its routing stalled with building, mechanical and DPW stations never finished (addenda, sha256 32d9c3dee03deb1f40e761dd8f155bcb7bcf9149365ef31752b19f24df691d99); the 2021 Planning record was approved and closed 2021-05-25 and reports 0 units existing and proposed, while its permit says 4 to 5. The 2026 permit was issued 2026-06-04 and work started (start-work inspection passed 2026-06-11); the revision permit 202608257131 was issued 2026-09-16. No Planning Commission motion, environmental document or news report exists for so small a case, and none was needed: the Planning and permit records name each tie."
+}

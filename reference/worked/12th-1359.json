@@ -1,0 +1,80 @@
+{
+  "id": "12th-1359",
+  "title": "1359 12th Avenue: a legalized unit and rear addition, revised under a second case and an altered site permit",
+  "why": "One small undertaking (legalizing an unauthorized ground-floor unit in a one-unit house, with a rear addition, 1 to 2 homes) carried by two Planning records and two permits that share no number. The 2019 case and permit were approved and issued; the 2025 case is a modification of the 2019 scope and the 2024 permit is an altered site permit for the 2019 permit, both still counting 1 to 2 homes. A grouping by Planning record or by permit alone would count two projects and two net homes where there is one.",
+  "written": "2026-12-13",
+  "records": [
+    { "type": "case", "id": "2019-001737PRJ" },
+    { "type": "permit", "id": "201909050842" },
+    { "type": "permit", "id": "202410032280" },
+    { "type": "case", "id": "2025-002464PRJ" }
+  ],
+  "projects": [
+    [
+      { "type": "case", "id": "2019-001737PRJ" },
+      { "type": "permit", "id": "201909050842" },
+      { "type": "permit", "id": "202410032280" },
+      { "type": "case", "id": "2025-002464PRJ" }
+    ]
+  ],
+  "relations": [
+    {
+      "a": { "type": "case", "id": "2019-001737PRJ" },
+      "b": { "type": "permit", "id": "201909050842" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2019-001737PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-001737PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "b4d6b26317df32fcbb4278cb6ed290c77450c5a985f02fdf6f8e402507701ef3",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201909050842\""
+    },
+    {
+      "a": { "type": "permit", "id": "201909050842" },
+      "b": { "type": "permit", "id": "202410032280" },
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, permit 202410032280 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202410032280",
+        "retrieved": "2026-12-13",
+        "sha256": "14d106c3826aa472bb66c3403d7e16ae0bf8f82510a73fe8a1bb7658822804b5",
+        "text": null
+      },
+      "quote": "altered site permit for pa# 201909050842. new 2nd unit replacing (e) udu on ground floor in back."
+    },
+    {
+      "a": { "type": "case", "id": "2019-001737PRJ" },
+      "b": { "type": "case", "id": "2025-002464PRJ" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2025-002464PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-002464PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "0cf0261abc9af0541c01265e0df8132ed2fa161bf79aef71b319e049d9b83db0",
+        "text": null
+      },
+      "quote": "Modifications to scope of work under #2019-001737PRJ to construct a three-story horizontal addition at the rear"
+    },
+    {
+      "a": { "type": "permit", "id": "202410032280" },
+      "b": { "type": "case", "id": "2025-002464PRJ" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2025-002464PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-002464PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "0cf0261abc9af0541c01265e0df8132ed2fa161bf79aef71b319e049d9b83db0",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202410032280\""
+    }
+  ],
+  "status": "holds",
+  "note": "Lot 1767014 holds only these four records in the evidence. The 2019 permit (filed 9/5/2019, '... new dwelling unit per zoning', 1 to 2 units) was issued 1/13/2023 as a site permit; its first addendum drew a building comment on 9/23/2024 that the 'building envelope does not match the approved site permit drawings. planning dept review required', and the permit desk wrote on 10/03/24 'do not issue this addendum until addendum for alter site pa# 202410032280 ready' (addenda for 201909050842, https://data.sfgov.org/resource/87xy-gk8d.json?application_number=201909050842, sha256 c2b1978b3e91dc64c94dc3f29c9cf5056223ba01c6040098d074c48a00cc06ce). Planning's sign-off on the altered permit reads 'the proposal is to modify a previously approved building permit application no.201909050842' (addenda for 202410032280, https://data.sfgov.org/resource/87xy-gk8d.json?application_number=202410032280, sha256 7200e89d6dbfc5c7c1a1db4865117b5b9e5450ee3f8eb4071d247d69729b7874); the altered permit was issued 9/10/2026 and the new unit is addressed 1357 12th Ave. The permit 202410032280 is taken as the earlier of it and case 2025-002464PRJ by its application number (10/3/2024) and Planning's acceptance (10/14/2024); the case opened 3/25/2025. Both cases report the same 1 existing and 2 proposed units, so the revision adds no home. No Commission motion exists: both were approved at staff level (311 notice for the 2019 case, an approval letter for the 2025 case). Planning's child record 2019-001737PIC was not weighed; no older permits on the lot appear in the evidence."
+}

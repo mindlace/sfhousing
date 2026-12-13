@@ -1,0 +1,68 @@
+{
+  "id": "folsom-2399",
+  "title": "2399 Folsom Street: a ground-floor fifth unit legalized twice",
+  "why": "One small undertaking (legalizing a fifth unit on the ground floor of a four-unit mixed-use building under Ord. 43-14, 4 to 5 homes) filed twice, five years apart, under two Planning records and two permits. The 2021 permit cites the 2016 one by number; the 2016 permit was withdrawn in December 2022 and its Planning record closed as withdrawn on 2023-04-27, the day Planning approved the 2022 record. A grouping by Planning record would count two projects and two net homes where there is one. The lot also holds a 1999 permit, 9900442, that proposed the same 4 to 5 unit count to correct a violation and expired with no work done, which must stay apart from the later legalization.",
+  "written": "2026-12-13",
+  "records": [
+    { "type": "permit", "id": "9900442" },
+    { "type": "case", "id": "2016-014269PRJ" },
+    { "type": "permit", "id": "201610281421" },
+    { "type": "case", "id": "2022-005304PRJ" },
+    { "type": "permit", "id": "202112214843" }
+  ],
+  "projects": [
+    [
+      { "type": "case", "id": "2016-014269PRJ" },
+      { "type": "permit", "id": "201610281421" },
+      { "type": "case", "id": "2022-005304PRJ" },
+      { "type": "permit", "id": "202112214843" }
+    ],
+    [{ "type": "permit", "id": "9900442" }]
+  ],
+  "relations": [
+    {
+      "a": { "type": "case", "id": "2016-014269PRJ" },
+      "b": { "type": "permit", "id": "201610281421" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2016-014269PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-014269PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "6678e6df8630427d129b2927fd524d829da091b0e33e365b80ace4f4e0c6be67",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201610281421\""
+    },
+    {
+      "a": { "type": "permit", "id": "201610281421" },
+      "b": { "type": "permit", "id": "202112214843" },
+      "relation": "resumed",
+      "document": {
+        "title": "Planning Department Projects, record 2022-005304PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2022-005304PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "8d3655b2a29c3e705d5e60344a16acb3be5cd473b49cd6d257e67036c2deb230",
+        "text": null
+      },
+      "quote": "Legalize a 5th dwelling unit per ordinance 43-14 at the g/f for existing 4 apt, 3 story bldg per planning code section 207.3 per pa# 201610281421"
+    },
+    {
+      "a": { "type": "case", "id": "2022-005304PRJ" },
+      "b": { "type": "permit", "id": "202112214843" },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2022-005304PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2022-005304PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "8d3655b2a29c3e705d5e60344a16acb3be5cd473b49cd6d257e67036c2deb230",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"202112214843\""
+    }
+  ],
+  "status": "open",
+  "note": "The one project holds: the 2016 and 2022 records describe the same ground-floor fifth unit under Ord. 43-14 (4 existing, 5 proposed), and the 2021 permit's own description cites 'pa# 201610281421'. The 2016 permit was withdrawn afterwards ('12/08/2022: withdrawn per payor's request. paid withdrawal fee $98.65. no application and plans received.', addenda for 201610281421, https://data.sfgov.org/resource/87xy-gk8d.json?application_number=201610281421, sha256 047262ecc4a9bc35c1d3d48af137bbe6753f8661b884164ce6392aceccbb06d5), and Planning approved the 2021 permit on 4/27/23 ('approved - legalize one unit on the ground floor per ord # 43-14', addenda for 202112214843, sha256 eec3a32bbd954ea10c89f9ae6e1e77ee8ea7b23a76bec620cf9d1a7a01bb85d7); as of the data the permit is still in plan review, not issued. Open because of 9900442 (1999, 'correct n.o.v residential space converted to commercial', 4 to 5 units, expired, addenda 'log out/no work done;'): no document says whether it concerns the same ground-floor space. It is kept as its own project because the lot's later permits ended that effort: 20000111746 ('create new office space at the north east corner of 1st fl. 5th dwelling will be removed.') and 200106141566 ('to correct record to show 4 dwelling units with restaurant'), from the DataSF permit list by lot (https://data.sfgov.org/resource/i98e-djp9.json?block=3593&lot=007&$limit=200, sha256 909193620da0dbf9fb56f34558f885d48704d8e362f3a99571fafbd0ab090f03). The 2016 record answers DBI complaint 201616611 (filed 2016-05-09), which describes the living space as new work inside the restaurant beyond a 2016 bathroom permit ('building a full leaving space'), but in 2022 Planning accepted a lease as proof that the unit existed before 2013, so the complaint alone cannot rule on the 1999 space. Weighed and left out because the evidence holds no claim for them: the lot's other permits, among them 9605176 (1996, 'restore 5th unit to clear notice of violation', cancelled), 20000111746 and its revision 200011024707, 200106141566, 200308071414 (2003, removing two illegal kitchens), 201604134742 (2016, ground-floor office bathroom) and repairs, windows, signage and street-space permits, none adding a home."
+}

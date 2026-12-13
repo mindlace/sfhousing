@@ -1,0 +1,170 @@
+{
+  "id": "160-folsom",
+  "title": "160 Folsom Street (Transbay Block 1), lot 3740035",
+  "why": "One site permit (201406259481) carries a 40-story tower and two affordable podium buildings that the record counts as two rows (316 and 76 homes), on lots since merged into 3740035; the same ground carries an unbuilt 1998 stock exchange case, the agency's site-disposition cases, a tenant fit-out with a withdrawn Planning case, and an area-plan case that lists the tower's permit.",
+  "written": "2026-12-12",
+  "records": [
+    {
+      "type": "permit",
+      "id": "201406259481"
+    },
+    {
+      "type": "permit",
+      "id": "202010015681"
+    },
+    {
+      "type": "case",
+      "id": "2020-009395PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2004.0055"
+    },
+    {
+      "type": "case",
+      "id": "1997.717"
+    },
+    {
+      "type": "case",
+      "id": "1997.717E"
+    },
+    {
+      "type": "case",
+      "id": "1999.352"
+    },
+    {
+      "type": "case",
+      "id": "2002.1299"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "permit",
+        "id": "201406259481"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "202010015681"
+      },
+      {
+        "type": "case",
+        "id": "2020-009395PRJ"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2004.0055"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1997.717"
+      },
+      {
+        "type": "case",
+        "id": "1997.717E"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "1999.352"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2002.1299"
+      }
+    ]
+  ],
+  "relations": [
+    {
+      "a": {
+        "type": "permit",
+        "id": "202010015681"
+      },
+      "b": {
+        "type": "case",
+        "id": "2020-009395PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2020-009395PRJ (TB Zone 1 160 FOLSOM ST)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2020-009395PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "ba85721c424d35bd7e357badff483fc9668b4fdfbbab5f963b917b02fcc29e06",
+        "text": null
+      },
+      "quote": "\"record_status\":\"Closed - Withdrawn\",\"project_address\":\"160 FOLSOM ST 94105\",\"block\":\"3740\",\"lot\":\"030\",\"open_date\":\"2020-10-16T00:00:00.000\",\"close_date\":\"2020-11-13T00:00:00.000\",\"building_permits\":\"202010015681\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201406259481"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202010015681"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Building permit 202010015681",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202010015681",
+        "retrieved": "2026-12-12",
+        "sha256": "f6f3649975d39899bc201946788e59bfd2c7866006f836f7454af2eb32e4b4ac",
+        "text": null
+      },
+      "quote": "\"description\":\"tenant exterior and interior alteration to a new building. modifications to include new partition walls, ceilings, electrical, plumbing and hvac as needed for operation of the a fast casual.suite # 160, ground floor\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "1997.717"
+      },
+      "b": {
+        "type": "case",
+        "id": "1997.717E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 1997.717 (Pacific Exchange/Folsom)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1997.717",
+        "retrieved": "2026-12-12",
+        "sha256": "8d55204a7fb6b2f0cd5c6352ea1b3c4a67df14814236523341fd1ef23da1fc2f",
+        "text": null
+      },
+      "quote": "\"block\":\"3740\",\"lot\":\"027\",\"child_id\":\"1997.717E\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2004.0055"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201406259481"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Planning record 2004.0055 (Transbay General Plan Amendments)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2004.0055",
+        "retrieved": "2026-12-12",
+        "sha256": "68bd8bdd040b67886c23c6dfdf064d9f29d37a75b04e0863018788a66be250bd",
+        "text": null
+      },
+      "quote": "\"project_name\":\"Transbay General Plan Amendments\",\"description\":\"Initiation and adoption of General Plan amendments for the Transbay Redevelopment Area including the Rincon Hill Area Plan.\""
+    }
+  ],
+  "status": "open",
+  "note": "Lots 3740027 and 3740030 are both parts of Transbay Block 1 (Planning case report 2015-012730GPR, https://commissions.sfplanning.org/cpcpackets/2015-012730GPR.pdf, sha256 9bcb72f2a46c7ceb0aba620ad94ea3c1ae73a54501690eb964fd566ec801e8db, text d8949d25400b0cb850963c14ffa53203c76950ad8723af38aefbd7b4d2120335: 'Block 1 is comprised of Assessor’s Block 3740, Lots 027, 029, 030, 031, and 032.'). OCII Resolution 30-2016 (https://sfocii.org/sites/default/files/inline-files/2016030.pdf, sha256 6848d1208c0f6e1591f0c6ca6912a9e69e368cc47aaab27ee7a3661704122641, text 2d90a4319af81b37ba7d7774ce1f2ef680d00ec496297b23b900cce3218c27f3) approves one project, a tower and two podium buildings, but names no permit; site permit 201406259481 is the only permit for it, so no part relation is needed. Missing: no document ties the 1998 Pacific Exchange case (1997.717; its CEQA notice, SCH 1998061003, gives no site) to the Tishman Speyer tower as replaced or unrelated, and no document relates the Redevelopment Agency's RFP release (1999.352) or the sale to the agency (2002.1299) to either building. DBI's permit-tracking pages and the Accela case pages gave no description (HTTP 500, fetch failure or summary only)."
+}

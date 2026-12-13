@@ -1,47 +1,79 @@
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { cacheRoot, sharedCache } from '../pipeline/lib/cache-root';
-import { buildEvidence, currentKey, loadInputs } from './lib/build';
+import { sharedCache } from '../pipeline/lib/cache-root';
+import { against, projectsOfMembers } from './group/against';
+import { findingsCommand, pdftotextOnPath } from './group/findings';
+import { judgeCommand } from './group/judge';
+import { knownCommand } from './group/known';
+import { groupReport } from './group/report';
+import { groupCommand, groupsKeyCommand } from './group/run';
+import { showCommand } from './group/show';
+import { worklistCommand } from './group/worklist';
+import { buildEvidence, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
-import { coverageCommand } from './lib/coverage';
+import { claimsCommand, coverageCommand, keyCommand } from './lib/coverage';
 import { fetchCommand } from './lib/fetch';
 import { nodeFetcher } from './lib/http';
 import { READERS } from './lib/registry';
+import { dataDir } from './lib/store';
+import { lotsCommand, lotsKeyCommand } from './lots/run';
 
 const USAGE =
-  'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force] | coverage [--markdown] | key';
+  'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force]' +
+  ' | lots [--force] | key [--files evidence|lots|groups] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
+  ' | judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>] | known [import-refiles]' +
+  ' | findings list | findings fetch <url> | findings import-multiphase' +
+  ' | findings import-worked <case id>... | group [--check] [--markdown] [--against <dir>]' +
+  ' | worklist [--top <n>] [--json] [<case id>] | show <project id | type:id> | show <type:id> <type:id>';
+
+const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
 /** Runs one command and returns the exit code: 0 ran, 1 a fetch failed, 2 could not run. */
 export async function main(argv: string[]): Promise<number> {
   const [command, ...rest] = argv;
+  const repoRoot = resolve(import.meta.dirname, '..');
   if (command === 'fetch') {
     const refresh = rest.includes('--refresh');
     return fetchCommand({
-      repoRoot: resolve(import.meta.dirname, '..'),
+      repoRoot,
+      dataDir: dataDir(repoRoot),
       ids: rest.filter((a) => a !== '--refresh'),
       rawDir: sharedCache().raw,
       http: nodeFetcher,
       refresh,
-      out: (l) => console.log(l),
-      err: (l) => console.error(l)
+      ...io
     });
   }
-  if (command === 'key' || command === 'build') {
-    const repoRoot = resolve(import.meta.dirname, '..');
+  if (command === 'key') {
+    const files = rest[0] === '--files';
+    if (rest.length > 0 && !files) {
+      console.error(`key takes nothing or --files <step>\n${USAGE}`);
+      return 2;
+    }
+    if (files && (rest.length !== 2 || !['evidence', 'lots', 'groups'].includes(rest[1]))) {
+      console.error(`key --files takes evidence, lots or groups\n${USAGE}`);
+      return 2;
+    }
+    const at = { repoRoot, dataDir: dataDir(repoRoot) };
+    if (files && rest[1] === 'lots') return lotsKeyCommand({ ...at, files, ...io });
+    if (files && rest[1] === 'groups') return groupsKeyCommand({ ...at, files, ...io });
+    const code = await keyCommand({ ...at, files, ...io });
+    if (files || code !== 0) return code;
+    // The lots and groups lines follow the evidence's, except when only its files are asked for.
+    const lots = lotsKeyCommand({ ...at, files: false, ...io });
+    return lots === 0 ? groupsKeyCommand({ ...at, files: false, ...io }) : lots;
+  }
+  if (command === 'build') {
     try {
-      const inputs = loadInputs(repoRoot);
-      if (command === 'key') {
-        console.log(currentKey(repoRoot, inputs, READERS));
-        return 0;
-      }
       const built = await buildEvidence({
         repoRoot,
-        cacheRoot: cacheRoot(),
+        dataDir: dataDir(repoRoot),
         rawDir: sharedCache().raw,
-        inputs,
+        inputs: loadInputs(repoRoot),
         readers: READERS,
         force: rest.includes('--force'),
-        out: (l) => console.log(l)
+        out: io.out
       });
       console.log(built.key);
       return 0;
@@ -51,13 +83,97 @@ export async function main(argv: string[]): Promise<number> {
       return 2;
     }
   }
+  if (command === 'lots') {
+    return lotsCommand({
+      repoRoot,
+      dataDir: dataDir(repoRoot),
+      rawDir: sharedCache().raw,
+      force: rest.includes('--force'),
+      ...io
+    });
+  }
+  if (command === 'judge') {
+    return judgeCommand({
+      repoRoot,
+      dataDir: dataDir(repoRoot),
+      rawDir: sharedCache().raw,
+      args: rest,
+      env: process.env,
+      // The one clock read of the step, taken once: the day asked, in UTC like a lock's retrievedAt.
+      today: new Date().toISOString().slice(0, 10),
+      ...io
+    });
+  }
+  if (command === 'findings') {
+    return findingsCommand({
+      repoRoot,
+      dataDir: dataDir(repoRoot),
+      rawDir: sharedCache().raw,
+      args: rest,
+      http: nodeFetcher,
+      pdftotext: (path) => pdftotextOnPath(path, { warn: io.err }),
+      ...io
+    });
+  }
+  if (command === 'group') {
+    let check = false;
+    let markdown = false;
+    let againstDir: string | null = null;
+    for (let i = 0; i < rest.length; i++) {
+      if (rest[i] === '--check') check = true;
+      else if (rest[i] === '--markdown') markdown = true;
+      else if (rest[i] === '--against' && rest[i + 1] !== undefined) againstDir = rest[++i];
+      else {
+        console.error(`group takes --check, --markdown and --against <dir>\n${USAGE}`);
+        return 2;
+      }
+    }
+    let histories: unknown = undefined;
+    if (againstDir !== null) {
+      const path = join(resolve(againstDir), 'project-histories.json');
+      try {
+        histories = JSON.parse(readFileSync(path, 'utf8'));
+      } catch (e) {
+        console.error(`${path}: cannot read (${(e as Error).message})`);
+        return 2;
+      }
+    }
+    const at = { repoRoot, dataDir: dataDir(repoRoot), markdown };
+    return groupCommand({
+      repoRoot,
+      dataDir: dataDir(repoRoot),
+      check,
+      // The comparison reads the projects this run makes, not the committed ones.
+      report: (out, loaded) => {
+        const projects = histories === undefined ? null : projectsOfMembers(out.members);
+        const result = projects ? against(histories, (k) => projects.get(k) ?? null) : undefined;
+        return groupReport({ ...at, against: result })(out, loaded);
+      },
+      ...io
+    });
+  }
+  if (command === 'worklist') {
+    return worklistCommand({ repoRoot, dataDir: dataDir(repoRoot), args: rest, ...io });
+  }
+  if (command === 'show') {
+    return showCommand({ repoRoot, dataDir: dataDir(repoRoot), args: rest, ...io });
+  }
+  if (command === 'known') {
+    return knownCommand({ repoRoot, dataDir: dataDir(repoRoot), args: rest, ...io });
+  }
   if (command === 'coverage') {
     return coverageCommand({
-      repoRoot: resolve(import.meta.dirname, '..'),
-      cacheRoot: cacheRoot(),
+      dataDir: dataDir(repoRoot),
       markdown: rest.includes('--markdown'),
-      out: (l) => console.log(l),
-      err: (l) => console.error(l)
+      ...io
+    });
+  }
+  if (command === 'claims') {
+    const find = rest[0] === '--find';
+    return claimsCommand({
+      dataDir: dataDir(repoRoot),
+      ...(find ? { find: rest.slice(1).join(' ') } : { subject: rest[0] ?? '' }),
+      ...io
     });
   }
   console.error(command ? `unknown command: ${command}\n${USAGE}` : USAGE);

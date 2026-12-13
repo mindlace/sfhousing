@@ -1,8 +1,9 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { readdirSync, statSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PATHS } from '../pipeline/lib/version';
 import { CannotRun } from './lib/cannot-run';
+import { importsOf as importsOfIn } from './lib/imports';
 import { PLUMBING } from './lib/plumbing';
 
 const repoRoot = resolve(__dirname, '..');
@@ -26,23 +27,7 @@ function filesUnder(roots: string[]): string[] {
   return found;
 }
 
-const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)(['"])([^'"\n]+)\1/g;
-
-/** Repo-relative targets of a file's relative import and export specifiers, static and dynamic. */
-function importsOf(rel: string, text?: string): string[] {
-  const source = text ?? readFileSync(join(repoRoot, rel), 'utf8');
-  const out: string[] = [];
-  for (const m of source.matchAll(SPECIFIER)) {
-    const spec = m[2];
-    if (spec === '$lib' || spec.startsWith('$lib/')) {
-      out.push('src/lib' + spec.slice('$lib'.length));
-      continue;
-    }
-    if (!spec.startsWith('.')) continue;
-    out.push(posix(relative(repoRoot, resolve(dirname(join(repoRoot, rel)), spec))));
-  }
-  return out;
-}
+const importsOf = (rel: string, text?: string): string[] => importsOfIn(repoRoot, rel, text);
 
 const sameFile = (target: string, file: string): boolean =>
   target === file || target === file.replace(/\.ts$/, '');

@@ -1,0 +1,679 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2013-0659-1",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370PHA-05"
+        },
+        {
+          "type": "case",
+          "id": "2014.1370"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2014.1370GEN, 2014.1370GEN_02, 2014.1370GEN_03, 2014.1370GEN_04, 2014.1370GEN_05, 2014.1370GEN-06, 2014.1370GEN-07, 2014.1370MCM, 2014.1370PHA, 2014.1370PHA-02, 2014.1370PHA-03, 2014.1370PHA-04, 2014.1370PHA-05, 2014.1370W\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-2",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "case",
+          "id": "2014.1370PHA"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2014.1370GEN, 2014.1370GEN_02, 2014.1370GEN_03, 2014.1370GEN_04, 2014.1370GEN_05, 2014.1370GEN-06, 2014.1370GEN-07, 2014.1370MCM, 2014.1370PHA, 2014.1370PHA-02, 2014.1370PHA-03, 2014.1370PHA-04, 2014.1370PHA-05, 2014.1370W\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-3",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "case",
+          "id": "2014.1370PHA-02"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2014.1370GEN, 2014.1370GEN_02, 2014.1370GEN_03, 2014.1370GEN_04, 2014.1370GEN_05, 2014.1370GEN-06, 2014.1370GEN-07, 2014.1370MCM, 2014.1370PHA, 2014.1370PHA-02, 2014.1370PHA-03, 2014.1370PHA-04, 2014.1370PHA-05, 2014.1370W\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-4",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "case",
+          "id": "2014.1370PHA-03"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2014.1370GEN, 2014.1370GEN_02, 2014.1370GEN_03, 2014.1370GEN_04, 2014.1370GEN_05, 2014.1370GEN-06, 2014.1370GEN-07, 2014.1370MCM, 2014.1370PHA, 2014.1370PHA-02, 2014.1370PHA-03, 2014.1370PHA-04, 2014.1370PHA-05, 2014.1370W\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-5",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "case",
+          "id": "2014.1370PHA-04"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2014.1370GEN, 2014.1370GEN_02, 2014.1370GEN_03, 2014.1370GEN_04, 2014.1370GEN_05, 2014.1370GEN-06, 2014.1370GEN-07, 2014.1370MCM, 2014.1370PHA, 2014.1370PHA-02, 2014.1370PHA-03, 2014.1370PHA-04, 2014.1370PHA-05, 2014.1370W\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-6",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "case",
+          "id": "2014.1370W"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2014.1370GEN, 2014.1370GEN_02, 2014.1370GEN_03, 2014.1370GEN_04, 2014.1370GEN_05, 2014.1370GEN-06, 2014.1370GEN-07, 2014.1370MCM, 2014.1370PHA, 2014.1370PHA-02, 2014.1370PHA-03, 2014.1370PHA-04, 2014.1370PHA-05, 2014.1370W\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-7",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "201510230639"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-8",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "201510230640"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-9",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "201510260810"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-10",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "201511092111"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-11",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "201511132572"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-12",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "201511162757"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-13",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "201511172856"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-14",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "201704053245"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-15",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "201704174115"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-16",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "201804166470"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-17",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "202212138195"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-18",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "202212198663"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-19",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "permit",
+          "id": "202212208799"
+        }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Projects, record 2014.1370 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "retrieved": "2026-12-13",
+        "sha256": "d9c8a9f5ad9bac0c2b3b410509a5be08a8784bf911d94e73492f7070677ff906",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201510230639, 201510230640, 201510260810, 201511092111, 201511132572, 201511162757, 201511172856, 201704053245, 201704174115, 201804166470, 202212138195, 202212198663, 202212208799\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-20",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2013.0659"
+        },
+        {
+          "type": "case",
+          "id": "2013.0659C"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2013.0659 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2013.0659",
+        "retrieved": "2026-12-13",
+        "sha256": "688f816fcfaf20402134aa6ac7c1c412825d17103ee47ff450abd226e8abd177",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2013.0659C\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-21",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "permit",
+          "id": "201605258385"
+        },
+        {
+          "type": "case",
+          "id": "2016-008204PRJ"
+        }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2016-008204PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-008204PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "d92de7661efbc8deac4916bf3cb73abff6e79c71392451212313f411ac5c53fe",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201605258385\"",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-22",
+      "kind": "finding",
+      "records": [
+        {
+          "type": "case",
+          "id": "2013.0659"
+        },
+        {
+          "type": "case",
+          "id": "2014.1370PRX"
+        }
+      ],
+      "relation": "unrelated",
+      "document": {
+        "title": "Planning Commission Motion No. 18940, Case No. 2013.0659C, 310 Arballo Drive",
+        "publisher": "San Francisco Planning Commission",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcmotions/2013/18940.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "c1e697b164da6653b44bd2acb8a2dc7cadc3137ea254b11212a414063f24e240",
+        "text": "838bea68fb5c29bd07c68b424b5fe4fb6fd683bee88b5a1a1cb8636043626e80"
+      },
+      "quote": "to install a wireless telecommunications services facility consisting of nine panel antennas mounted at three locations on the wall of the elevator penthouse, along with associated electronic equipment located in a basement room, at an existing thirteen-story apartment building.",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-23",
+      "kind": "search",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370"
+        },
+        {
+          "type": "case",
+          "id": "2014.1370PRX"
+        }
+      ],
+      "looked": [
+        "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370PRX (no row)",
+        "https://data.sfgov.org/resource/6jgi-cpb4.json?case_no=2014.1370PRX",
+        "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "https://default.sfplanning.org/publications_reports/parkmerced/Parkmerced_Dev_Phase_App_01.pdf"
+      ],
+      "asked": [
+        "Does any document name 2014.1370PRX together with 2014.1370, or say the pipeline row is the Phase 1 application or the whole Parkmerced plan?"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-24",
+      "kind": "search",
+      "records": [
+        {
+          "type": "permit",
+          "id": "200208285068"
+        },
+        {
+          "type": "case",
+          "id": "2014.1370"
+        }
+      ],
+      "looked": [
+        "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200208285068",
+        "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370",
+        "https://default.sfplanning.org/publications_reports/parkmerced/Parkmerced_Dev_Phase_App_01.pdf"
+      ],
+      "asked": [
+        "Is the 2002 one-story school at 80 Juan Bautista Circle part of the Parkmerced Phase 1 application, or earlier unrelated work?"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-25",
+      "kind": "search",
+      "records": [
+        {
+          "type": "permit",
+          "id": "200905138277"
+        },
+        {
+          "type": "case",
+          "id": "2014.1370"
+        }
+      ],
+      "looked": [
+        "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200905138277",
+        "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2014.1370"
+      ],
+      "asked": [
+        "Is the 2009 trash-chute canopy at 100 Font Boulevard tied to the Parkmerced Phase 1 application?"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2013.0659"
+    },
+    {
+      "id": "pass-1-case-2013-0659-26",
+      "kind": "search",
+      "records": [
+        {
+          "type": "case",
+          "id": "2014.1370PRX"
+        },
+        {
+          "type": "case",
+          "id": "2016-008204PRJ"
+        }
+      ],
+      "looked": [
+        "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-008204PRJ",
+        "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201605258385",
+        "https://default.sfplanning.org/publications_reports/parkmerced/Parkmerced_Dev_Phase_App_01.pdf",
+        "https://www.slideshare.net/slideshow/20170515-parkmerced-resident-update-final/76665571",
+        "https://www.slideshare.net/slideshow/september-26-2016-parkmerced-vision-update/70278728",
+        "web search: \"350 Arballo\" Parkmerced landscape play area community garden"
+      ],
+      "asked": [
+        "Is the 350 Arballo Drive landscape and paving work (2016-008204PRJ, permit 201605258385) a Phase 1 community improvement of the Parkmerced plan?"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2013.0659"
+    }
+  ]
+}

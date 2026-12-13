@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-permit-201308093997-1",
+      "kind": "search",
+      "records": [{ "type": "permit", "id": "201308093997" }],
+      "looked": [
+        "Web search for 515 John Muir Dr with the permit number (no page names the address or number)",
+        "DataSF Building Permits, record 201308093997 (one permit, existing units 720, proposed 722; no link to another record)"
+      ],
+      "asked": [
+        "\"515 John Muir\" San Francisco permit 201308093997 dwelling units office conversion"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "permit:201308093997"
+    }
+  ]
+}

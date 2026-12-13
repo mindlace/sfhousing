@@ -1,0 +1,43 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2000-853-1",
+      "kind": "search",
+      "records": [
+        { "type": "permit", "id": "9420463S" },
+        { "type": "case", "id": "2000.853" }
+      ],
+      "looked": [
+        "web search for 765 Market Street and case 2000.853 (Four Seasons Hotel and Residences listings, Wikipedia, the hotel's press page)",
+        "web search for a 1994 one-story performance theater at 765 Market Street",
+        "web search for the Four Seasons site's history before construction (Handel Architects, Millennium Partners, hotel-online opening release)",
+        "web search for a temporary theater on a vacant lot at Market and Fourth Streets in the mid-1990s"
+      ],
+      "asked": [
+        "\"765 Market\" San Francisco 2000.853 Four Seasons",
+        "\"765 Market Street\" San Francisco theater 1994 one story performance theater",
+        "Four Seasons Hotel San Francisco Market Street site history before construction temporary theater Millennium Partners 1999",
+        "San Francisco 1995 temporary tent theater Market Street Fourth Street vacant lot Yerba Buena performance"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2000.853"
+    },
+    {
+      "id": "pass-1-case-2000-853-2",
+      "kind": "search",
+      "records": [
+        { "type": "permit", "id": "9420463S" },
+        { "type": "permit", "id": "201803274755" },
+        { "type": "case", "id": "2018-005601PRJ" }
+      ],
+      "looked": [
+        "web search results for 765 Market Street and the Four Seasons tower (none named 55 Fourth Street or its 2018 lobby renovation)"
+      ],
+      "asked": ["\"765 Market\" San Francisco 2000.853 Four Seasons"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2000.853"
+    }
+  ]
+}

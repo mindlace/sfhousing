@@ -1,0 +1,224 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2015-012490env-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-012490PPA" },
+        { "type": "case", "id": "2015-012490PRJ" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-012490PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-012490PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "2a5c92a18653950f60d67aaf26500d8e0d29f3ebff710c14a85baa0ace42be0c",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-012490ENV, 2015-012490ENX, 2015-012490ENX-02, 2015-012490MCM, 2015-012490OFA, 2015-012490PPA, 2015-012490SHD, 2015-012490TDM, 2015-012490TDU, 2015-012490VAR\"",
+      "by": "agent",
+      "case": "case:2015-012490ENV"
+    },
+    {
+      "id": "pass-1-case-2015-012490env-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-012490PRJ" },
+        { "type": "case", "id": "2015-012490ENV" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-012490PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-012490PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "2a5c92a18653950f60d67aaf26500d8e0d29f3ebff710c14a85baa0ace42be0c",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-012490ENV, 2015-012490ENX, 2015-012490ENX-02, 2015-012490MCM, 2015-012490OFA, 2015-012490PPA, 2015-012490SHD, 2015-012490TDM, 2015-012490TDU, 2015-012490VAR\"",
+      "by": "agent",
+      "case": "case:2015-012490ENV"
+    },
+    {
+      "id": "pass-1-case-2015-012490env-3",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-012490PRJ" },
+        { "type": "case", "id": "2015-012490ENX" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-012490PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-012490PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "2a5c92a18653950f60d67aaf26500d8e0d29f3ebff710c14a85baa0ace42be0c",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-012490ENV, 2015-012490ENX, 2015-012490ENX-02, 2015-012490MCM, 2015-012490OFA, 2015-012490PPA, 2015-012490SHD, 2015-012490TDM, 2015-012490TDU, 2015-012490VAR\"",
+      "by": "agent",
+      "case": "case:2015-012490ENV"
+    },
+    {
+      "id": "pass-1-case-2015-012490env-4",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-012490PRJ" },
+        { "type": "case", "id": "2015-012490OFA" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-012490PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-012490PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "2a5c92a18653950f60d67aaf26500d8e0d29f3ebff710c14a85baa0ace42be0c",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-012490ENV, 2015-012490ENX, 2015-012490ENX-02, 2015-012490MCM, 2015-012490OFA, 2015-012490PPA, 2015-012490SHD, 2015-012490TDM, 2015-012490TDU, 2015-012490VAR\"",
+      "by": "agent",
+      "case": "case:2015-012490ENV"
+    },
+    {
+      "id": "pass-1-case-2015-012490env-5",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-012490PRJ" },
+        { "type": "case", "id": "2015-012490VAR" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-012490PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-012490PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "2a5c92a18653950f60d67aaf26500d8e0d29f3ebff710c14a85baa0ace42be0c",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-012490ENV, 2015-012490ENX, 2015-012490ENX-02, 2015-012490MCM, 2015-012490OFA, 2015-012490PPA, 2015-012490SHD, 2015-012490TDM, 2015-012490TDU, 2015-012490VAR\"",
+      "by": "agent",
+      "case": "case:2015-012490ENV"
+    },
+    {
+      "id": "pass-1-case-2015-012490env-6",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-012490PRJ" },
+        { "type": "case", "id": "2015-012490ENX-02" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-012490PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-012490PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "2a5c92a18653950f60d67aaf26500d8e0d29f3ebff710c14a85baa0ace42be0c",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2015-012490ENV, 2015-012490ENX, 2015-012490ENX-02, 2015-012490MCM, 2015-012490OFA, 2015-012490PPA, 2015-012490SHD, 2015-012490TDM, 2015-012490TDU, 2015-012490VAR\"",
+      "by": "agent",
+      "case": "case:2015-012490ENV"
+    },
+    {
+      "id": "pass-1-case-2015-012490env-7",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-012490PRJ" },
+        { "type": "permit", "id": "201903215872" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-012490PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-012490PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "2a5c92a18653950f60d67aaf26500d8e0d29f3ebff710c14a85baa0ace42be0c",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201903215872, 201903215873, 201903215884, 202107265067\"",
+      "by": "agent",
+      "case": "case:2015-012490ENV"
+    },
+    {
+      "id": "pass-1-case-2015-012490env-8",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-012490PRJ" },
+        { "type": "permit", "id": "201903215873" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-012490PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-012490PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "2a5c92a18653950f60d67aaf26500d8e0d29f3ebff710c14a85baa0ace42be0c",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201903215872, 201903215873, 201903215884, 202107265067\"",
+      "by": "agent",
+      "case": "case:2015-012490ENV"
+    },
+    {
+      "id": "pass-1-case-2015-012490env-9",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-012490PRJ" },
+        { "type": "permit", "id": "201903215884" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-012490PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-012490PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "2a5c92a18653950f60d67aaf26500d8e0d29f3ebff710c14a85baa0ace42be0c",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201903215872, 201903215873, 201903215884, 202107265067\"",
+      "by": "agent",
+      "case": "case:2015-012490ENV"
+    },
+    {
+      "id": "pass-1-case-2015-012490env-10",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-012490PRJ" },
+        { "type": "permit", "id": "202107265067" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2015-012490PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2015-012490PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "2a5c92a18653950f60d67aaf26500d8e0d29f3ebff710c14a85baa0ace42be0c",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201903215872, 201903215873, 201903215884, 202107265067\"",
+      "by": "agent",
+      "case": "case:2015-012490ENV"
+    },
+    {
+      "id": "pass-1-case-2015-012490env-11",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2015-012490PRJ" },
+        { "type": "case", "id": "2025-004642PRJ" }
+      ],
+      "relation": "replaced",
+      "document": {
+        "title": "58-Story Tower Proposed For 88 Bluxome Street in SoMa, San Francisco",
+        "publisher": "San Francisco YIMBY",
+        "url": "https://sfyimby.com/?p=41042",
+        "retrieved": "2026-12-13",
+        "sha256": "782146a5e5f3ce1d18a6a1c092b3812aa9c0facd78266b6f9073ce883ff35bf5",
+        "text": null
+      },
+      "quote": "Strada stepped up in late 2024 to consider shifting the project from Alexandria Real Estate’s commercial project to residential use.",
+      "by": "agent",
+      "case": "case:2015-012490ENV"
+    }
+  ]
+}

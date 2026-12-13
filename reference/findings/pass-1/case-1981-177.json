@@ -1,0 +1,131 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-1981-177-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2017-015706PRJ" },
+        { "type": "permit", "id": "201809119767" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2017-015706PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2017-015706PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "116d7a70a7658e645e099726612dbcec1f20dc0e08bfd5d756ee6cc47cfa125f",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201711224699, 201809119767\"",
+      "by": "agent",
+      "case": "case:1981.177"
+    },
+    {
+      "id": "pass-1-case-1981-177-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2017-003180ENV-02" },
+        { "type": "case", "id": "2017-015706PRJ" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2017-015706PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2017-015706PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "116d7a70a7658e645e099726612dbcec1f20dc0e08bfd5d756ee6cc47cfa125f",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2017-003180ENV-02, 2017-003180PPA, 2017-015706CUA, 2017-015782PRJ\"",
+      "by": "agent",
+      "case": "case:1981.177"
+    },
+    {
+      "id": "pass-1-case-1981-177-3",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2017-015706PRJ" },
+        { "type": "case", "id": "2017-015782PRJ" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2017-015706PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2017-015706PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "116d7a70a7658e645e099726612dbcec1f20dc0e08bfd5d756ee6cc47cfa125f",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2017-003180ENV-02, 2017-003180PPA, 2017-015706CUA, 2017-015782PRJ\"",
+      "by": "agent",
+      "case": "case:1981.177"
+    },
+    {
+      "id": "pass-1-case-1981-177-4",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2018-011019PRJ" },
+        { "type": "permit", "id": "201809119767" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2018-011019PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-011019PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "e4218c3403d0e7b9bbd0e244b5f4a83e780c7125080eeaadb2eaca95d0f2ddff",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"201809119767\"",
+      "by": "agent",
+      "case": "case:1981.177"
+    },
+    {
+      "id": "pass-1-case-1981-177-5",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2021-012028PRJ" },
+        { "type": "case", "id": "2021-012028DVA" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Projects, record 2021-012028PRJ (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-012028PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "102317cce5a6eece5213ccb04b835d596d620d44e94252ae2edc87540408e077",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2019-014485CWP, 2021-012028CWP-02, 2021-012028DVA, 2021-012028ENV, 2021-012028GPA, 2021-012028GPA-02, 2021-012028MAP, 2021-012028MAP-02, 2021-012028OFA, 2021-012028PCA, 2021-012028PCA-02, 2021-012028SHD, 2021-012028TDM\"",
+      "by": "agent",
+      "case": "case:1981.177"
+    },
+    {
+      "id": "pass-1-case-1981-177-6",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "1981.177" },
+        { "type": "case", "id": "2000.1258" },
+        { "type": "case", "id": "2021-010013PPA" },
+        { "type": "case", "id": "2021-012028PRJ" },
+        { "type": "case", "id": "2023-007912PRX" },
+        { "type": "case", "id": "2024-003883PRJ" }
+      ],
+      "looked": [
+        "Planning Department Projects (DataSF qvu5-m3a2), records 1981.177, 2000.1258 (withdrawn 2004), 2021-012028PRJ, 2024-003883PRJ: no field names 2023-007912PRX, 2021-010013PPA, or ties 2024-003883PRJ or the earlier Stonestown cases to 2021-012028PRJ; 2023-007912PRX and 2021-010013PPA have no row, nor any row with 2021-010013PPA as a child",
+        "Notice of Determination, Stonestown Development Project, case 2021-012028ENV (sf.gov, August 2024): up to 3,491 units under 2021-012028ENV, names no other record",
+        "Ordinance 205-24, Stonestown Development Agreement (sfbos.org): 3,341 units or 3,491 with the Variant Sub-Area, names no Planning record beyond Board files",
+        "Planning Commission packet, May 9 2024, 2021-012028DVA (citypln-m-extnl.sfgov.org): names only 2021-012028 records; no 2021-010013PPA, 2023-007912PRX, 2024-003883 or the 1981/2000 cases",
+        "Notice of Preparation of an EIR, 2021-012028ENV (ceqanet): 2,930 units, names only 2021-012028ENV",
+        "sfplanning.org/project/stonestown: links 2021-012028 hearing documents only"
+      ],
+      "asked": [
+        "Stonestown \"2021-012028\" development agreement 3,491 units",
+        "\"2023-007912PRX\" OR \"2021-010013PPA\" Stonestown"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1981.177"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "mission-rock",
+  "title": "Mission Rock (Seawall Lot 337 and Pier 48), its two finished residential buildings",
+  "why": "One plan approved under a development agreement (case 2013.0208) whose buildings were then filed as separate design reviews (2013.0208PHA-02 for Block A, PHA-03 for Block F) and separate site permits on separate new lots (8719B002, 8719C001). No permit names the case, the master case sits on the Pier 48 lot (9900048) while the phase records sit on 8719006, and Block A's permit never says 'building A': a grouping by lot or by cited case splits the plan, while the documents put both towers in one phase of one plan.",
+  "written": "2026-12-12",
+  "records": [
+    { "type": "case", "id": "2013.0208" },
+    { "type": "case", "id": "2013.0208PHA-02" },
+    { "type": "case", "id": "2013.0208PHA-03" },
+    { "type": "permit", "id": "201910073782" },
+    { "type": "permit", "id": "201910073784" }
+  ],
+  "projects": [
+    [
+      { "type": "case", "id": "2013.0208" },
+      { "type": "case", "id": "2013.0208PHA-02" },
+      { "type": "case", "id": "2013.0208PHA-03" },
+      { "type": "permit", "id": "201910073782" },
+      { "type": "permit", "id": "201910073784" }
+    ]
+  ],
+  "relations": [
+    {
+      "a": { "type": "case", "id": "2013.0208" },
+      "b": { "type": "case", "id": "2013.0208PHA-02" },
+      "relation": "part",
+      "document": {
+        "title": "Mission Rock (project page: approval documents and design review records)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.org/project/mission-rock",
+        "retrieved": "2026-12-12",
+        "sha256": "ba08569b543f851f5816b76422761bdbf6bd8274b7b92d0c84907e9dbd3aaa23",
+        "text": null
+      },
+      "quote": "Block A: CPC Record No. 2013.0208PHA-02"
+    },
+    {
+      "a": { "type": "case", "id": "2013.0208" },
+      "b": { "type": "case", "id": "2013.0208PHA-03" },
+      "relation": "part",
+      "document": {
+        "title": "Mission Rock (project page: approval documents and design review records)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.org/project/mission-rock",
+        "retrieved": "2026-12-12",
+        "sha256": "ba08569b543f851f5816b76422761bdbf6bd8274b7b92d0c84907e9dbd3aaa23",
+        "text": null
+      },
+      "quote": "Block F: CPC Record No. 2013.0208PHA-03"
+    },
+    {
+      "a": { "type": "permit", "id": "201910073782" },
+      "b": { "type": "case", "id": "2013.0208PHA-02" },
+      "relation": "same",
+      "document": {
+        "title": "The Canyon at Mission Rock",
+        "publisher": "Council on Tall Buildings and Urban Habitat (Skyscraper Center)",
+        "url": "https://www.skyscrapercenter.com/building/the-canyon-at-mission-rock/36144",
+        "retrieved": "2026-12-12",
+        "sha256": "2ac9466419156b29b8daf7c96ad45b54e1ac86282ee97442df402a99a2ddfc65",
+        "text": null
+      },
+      "quote": "Mission Rock Building A, 1001-1049 3rd Street"
+    },
+    {
+      "a": { "type": "permit", "id": "201910073784" },
+      "b": { "type": "case", "id": "2013.0208PHA-03" },
+      "relation": "same",
+      "document": {
+        "title": "Memo to the Planning Director, Case No. 2013.0208PHA-03, Mission Rock Block F (staff report, March 18, 2020)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://citypln-m-extnl.sfgov.org/REST/sharedlinks/%7ba4a7dacd-b0dc-4322-bd29-f6f07103c6e0%7d/63cb5f57169577ae8160d9b7f79a907fd21c1dfe364bc9b25b4f87bf6e1504c2/content",
+        "retrieved": "2026-12-12",
+        "sha256": "d06ddfc4d376f0f4d523ba9ce9d7fbd68dd067c55f6a4b617fb2879fb73c75bc",
+        "text": "d434610bd9b26cd9064b741056cb1ccb00129a15c3074c5ccccc9ac5d05dcb2a"
+      },
+      "quote": "Block F is proposed to be developed with a 23 story, 240-foot tall, 310,183 square foot residential building"
+    },
+    {
+      "a": { "type": "permit", "id": "201910073782" },
+      "b": { "type": "permit", "id": "201910073784" },
+      "relation": "part",
+      "document": {
+        "title": "Memo to the Planning Commission, Case No. 2013.0208 PHA, with the Summary of Mission Rock Phase 1 Submittal (hearing of July 25, 2019)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2013.0208PHA.pdf",
+        "retrieved": "2026-12-12",
+        "sha256": "7d6e0e0cacd4c139823e172cbdbde8e511d31f65d00a71661ca35cad8790dd7d",
+        "text": "fe1a386c80ae3f424018914dfb126487f1af6f26c885da8e2b7dc2eaba64ba60"
+      },
+      "quote": "The two residential parcels in Phase One will be A and F. These are both 240’ tall buildings, and together"
+    }
+  ],
+  "status": "open",
+  "note": "Open since the grouping was tested against it: the two permits and their phase cases are no candidate pairs (Jev read the two permits as unrelated, 0.76). Checked again under the supports question's version 3, none of the five findings counts: their supports answers are 0.42, 0.63, 0.17, 0.34 and 0.45, below the policy's 0.7; the plan and its two phase cases are one project by the sources' own links. Missing: documents whose lines state that 201910073782 is phase PHA-02 and 201910073784 phase PHA-03 (same), and that the two permits are parts of Mission Rock (part). The reading as written: Which permit is which building: 201910073784 (365 Toni Stone Crossing / 1070 Bridgeview Way, lot 8719C001, 258 homes, 23 stories) says '(building f)' in its own description, and Planning's Block F staff report gives 258 units, 23 stories; the developer's leasing release (citybiz, 2024-04-23) names 1070 Bridgeview Way 'Verde' and Skyscraper Center lists Verde as Mission Rock Building F (254 homes after the 2024 amendment, staff report of April 29, 2024, same case PHA-03). 201910073782 (1011 and 1023 3rd Street, lot 8719B002, 283 homes) never names its building; the tie to Block A rests on Skyscraper Center's 'Mission Rock Building A, 1001-1049 3rd Street' (address 1023 3rd Street), the Port's 2023 letter to the Mayor ('Parcel A, The Canyon') and the topping-out release (citybiz, 'Building A', 283 apartments along Third Street); Planning's Block A staff report says 282 units. Weighed and left out: 2013.0208PRX (the pipeline's tracking row for the same plan, on 8719B002, 541 homes completed = 283 + 258; no document names the PRX number, so its identity with 2013.0208 rests only on the identical description); 2013.0208PHA-06 (filed 2022-07-01 on 8719006, approved 2022-12-01; no document found says which block it covers); the plan's other sub-records (PPA, E, E_3, DVA, MAP, PCA, PHA, PHA-04 Block G, PHA-05 Block B) and the two office permits 201910073785 (Building G) and 201910285744 (Building B), which belong to the same plan but are outside this case; 2023-007809PRX ('Mission Bay North' tracking row on lot 8719A001 with 283 net homes, likely a mis-placed lot, no document found); and unrelated work on nearby lots (2006.0457 Pier 48 deck repair; 2009.1136, 201110066246 police headquarters; 2013.1318 lot line adjustment; 2014.0672/2014.0672E, 2015-015930PRJ temporary uses on Seawall Lot 337), none of it housing."
+}

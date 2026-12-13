@@ -18,7 +18,9 @@ import {
   type SourceSpec
 } from './catalogue';
 import { CannotRun } from './cannot-run';
+import { citedPermitNumbers } from './claim';
 import { CsvError, streamCsv } from './csv';
+import { allClaims } from './evidence';
 import type { Fetcher } from './http';
 
 export const PAGE_SIZE = 50_000;
@@ -92,6 +94,82 @@ export async function fetchSocrata(
   throw new Error(`${spec.id}: more than ${MAX_PAGES} pages; stopped`);
 }
 
+/** How many numbers one request of fetchByIds asks for. */
+export const IDS_PER_REQUEST = 200;
+/** A number as it may go into a query: digits and at most one capital letter (permitNumberOf's). */
+const ID = /^\d+[A-Z]?$/;
+
+/**
+ * The rows of a dataset whose column is one of `ids`, `perRequest` numbers a request. The sorted
+ * list is locked first (file 0, `<id>.asked.json`, address `asked:<count>`); each page after it
+ * is locked with the request's address, the list written `asked[<from>,<to>)`. A request that
+ * comes back with a full page of rows (more rows than one request may return) throws.
+ */
+export async function fetchByIds(
+  spec: SourceSpec,
+  ids: string[],
+  rawDir: string,
+  http: Fetcher,
+  perRequest: number = IDS_PER_REQUEST
+): Promise<LockEntry> {
+  const f = spec.fetch;
+  if (f?.type !== 'socrata-ids') throw new Error(`${spec.id}: not a socrata-ids source`);
+  if (!(Number.isInteger(perRequest) && perRequest >= 1)) {
+    throw new Error(`${spec.id}: perRequest must be a whole number of at least 1`);
+  }
+  const bad = ids.find((id) => !ID.test(id));
+  if (bad !== undefined) {
+    throw new Error(`${spec.id}: ${JSON.stringify(bad)} is not a permit number; nothing asked`);
+  }
+  const asked = [...new Set(ids)].sort();
+  const query = (where: string) => {
+    const params = new URLSearchParams();
+    params.set('$select', f.select);
+    params.set('$where', where);
+    params.set('$order', `${f.column},:id`);
+    params.set('$limit', String(PAGE_SIZE));
+    return `https://${f.domain}/resource/${f.dataset}.json?${params}`;
+  };
+  const files: LockFile[] = [
+    storeBytes(
+      rawDir,
+      `${spec.id}.asked.json`,
+      `asked:${asked.length}`,
+      new TextEncoder().encode(JSON.stringify(asked))
+    )
+  ];
+  let rowCount = 0;
+  let upstreamVersion = 'unknown';
+  for (let from = 0, page = 0; from < asked.length; from += perRequest, page++) {
+    const to = Math.min(from + perRequest, asked.length);
+    const list = asked
+      .slice(from, to)
+      .map((id) => `'${id}'`)
+      .join(',');
+    const url = query(`${f.column} in(${list})`);
+    const res = await http.get(url);
+    if (res.status !== 200) throw new Error(`${spec.id}: request ${page}: HTTP ${res.status}`);
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(res.body));
+    if (!Array.isArray(parsed)) {
+      throw new Error(`${spec.id}: request ${page}: expected a JSON array of rows`);
+    }
+    if (parsed.length >= PAGE_SIZE) {
+      throw new Error(
+        `${spec.id}: request ${page} came back with ${parsed.length} rows, a full page; stopped`
+      );
+    }
+    if (page === 0) {
+      upstreamVersion =
+        res.headers.get('X-SODA2-Truth-Last-Modified') ?? res.headers.get('ETag') ?? 'unknown';
+    }
+    const address = query(`${f.column} in(LIST)`).replace('LIST', `asked[${from},${to})`);
+    const name = `${spec.id}.page-${String(page).padStart(3, '0')}.json`;
+    files.push(storeBytes(rawDir, name, address, res.body));
+    rowCount += parsed.length;
+  }
+  return entryOf(spec, files, upstreamVersion, rowCount);
+}
+
 /** Downloads each file beside the raw dir's own files, then stores it by hash. */
 export async function fetchFiles(
   spec: SourceSpec,
@@ -139,6 +217,8 @@ const sameBytes = (old: LockEntry, now: LockEntry) =>
 
 export async function fetchCommand(o: {
   repoRoot: string;
+  /** The committed data folder, whose evidence names the numbers a socrata-ids source asks for. */
+  dataDir: string;
   ids: string[];
   rawDir: string;
   http: Fetcher;
@@ -176,7 +256,12 @@ export async function fetchCommand(o: {
     throw e;
   }
 
+  // A source fetched by the ids the committed evidence names goes after the others.
+  const byIds = (s: SourceSpec) => (s.fetch?.type === 'socrata-ids' ? 1 : 0);
+  targets = [...targets].sort((a, b) => byIds(a) - byIds(b));
+
   let failed = false;
+  let cannot = false;
   for (const spec of targets) {
     const old = lock.sources.find((s) => s.id === spec.id);
     if (old && !o.refresh && inCache(old, o.rawDir)) {
@@ -184,18 +269,35 @@ export async function fetchCommand(o: {
       continue;
     }
     try {
+      const type = spec.fetch?.type;
       const fresh =
-        spec.fetch?.type === 'socrata'
+        type === 'socrata'
           ? await fetchSocrata(spec, o.rawDir, o.http)
-          : await fetchFiles(spec, o.rawDir, o.http);
+          : type === 'socrata-ids'
+            ? await fetchByIds(spec, namedIds(o.dataDir, spec, o.out), o.rawDir, o.http)
+            : await fetchFiles(spec, o.rawDir, o.http);
       fresh.retrievedAt = now().toISOString();
       lock = { sources: [...lock.sources.filter((s) => s.id !== spec.id), fresh] };
       writeLock(join(o.repoRoot, REFERENCE_LOCK_PATH), lock);
       o.out(`${spec.id}: ${old && !sameBytes(old, fresh) ? 'changed upstream' : 'fetched'}`);
     } catch (e) {
-      failed = true;
+      if (e instanceof CannotRun) cannot = true;
+      else failed = true;
       o.err(`${spec.id}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  return failed ? 1 : 0;
+  return cannot ? 2 : failed ? 1 : 0;
+}
+
+/** The sources whose claims do not choose the numbers asked for: the asking source itself, and
+ *  the inspections, which are kept by permit and name no new one. */
+const NOT_NAMING = ['datasf-inspections'];
+
+/** The permit numbers the committed evidence of the other sources names (citedPermitNumbers). */
+function namedIds(dataDir: string, spec: SourceSpec, out: (l: string) => void): string[] {
+  const { ids, refused } = citedPermitNumbers(
+    allClaims(dataDir, { except: [spec.id, ...NOT_NAMING] })
+  );
+  out(`${spec.id}: asking for ${ids.length} permit numbers (${refused} tokens refused)`);
+  return ids;
 }

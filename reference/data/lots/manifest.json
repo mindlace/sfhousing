@@ -1,0 +1,178 @@
+{
+  "byHow": {
+    "active": 32654,
+    "retired-inside": 6453,
+    "retired-stated": 12,
+    "sub-lot": 1727,
+    "unmatched": 3381
+  },
+  "files": [
+    {
+      "bucket": "0",
+      "items": 9394,
+      "sha256": "b2964b3f3cc4c163709858633cbda554daefabe8c062193885cb5a1f1d83556e"
+    },
+    {
+      "bucket": "1",
+      "items": 8900,
+      "sha256": "fbcc1fd6b72e2837e5e5e9e8049058679df0e5f80dff51daad70521577e9ef8d"
+    },
+    {
+      "bucket": "2",
+      "items": 4630,
+      "sha256": "74a2c8cb8a9de51bce1d32cff1d2751739c7a9804554a8185d2eaaa358862111"
+    },
+    {
+      "bucket": "3",
+      "items": 6988,
+      "sha256": "c4526b26f9036680903aa5f087d8125e9a0293768d2ec4a7b971806bc3b90f0a"
+    },
+    {
+      "bucket": "4",
+      "items": 3629,
+      "sha256": "834b355384398ec26794ffb77547e436b088d328b3aaf000a07eba7cb3e52c9e"
+    },
+    {
+      "bucket": "5",
+      "items": 3959,
+      "sha256": "508d96d754a2431e186108a6e3a7698be44090af416640352da8de0809b977f1"
+    },
+    {
+      "bucket": "6",
+      "items": 4853,
+      "sha256": "f968d0f7e65dcc4b7098a3ca2c6a4b827eee0dbb4879a9530bbc99444688e753"
+    },
+    {
+      "bucket": "7",
+      "items": 1702,
+      "sha256": "76bf701df20f416f86a7261e00485cf52586af15aaea95eb24f90f2790906d10"
+    },
+    {
+      "bucket": "8",
+      "items": 118,
+      "sha256": "a958bdda8bc1180ea559aab8a066d5f164a3fb284dd32aa5297d90f7dad76ffd"
+    },
+    {
+      "bucket": "9",
+      "items": 54,
+      "sha256": "0b22bfd6f86a8e5cbd6e5538b3fb09dbb670519a3f61dfe5273ece780019f7da"
+    }
+  ],
+  "form": 1,
+  "inputs": {
+    "evidence": "160d53216dc35f7d",
+    "files": [
+      {
+        "path": "pipeline/lib/atomic.ts",
+        "sha256": "2e0afb2dd126e86824450ad44de506ae46387080571d462c9e7a1f94e6047b43"
+      },
+      {
+        "path": "pipeline/lib/build-error.ts",
+        "sha256": "3d38cfc1396be1619ba10241e1661fa29b6e21a50d7654f9b71603668114d69f"
+      },
+      {
+        "path": "pipeline/lib/lock.ts",
+        "sha256": "bd09e900d4237f51f027afacf3d37bfb5d4fda53b3a48b61ca7cb3b0e0f4f0c3"
+      },
+      {
+        "path": "reference/lib/build.ts",
+        "sha256": "20680c73f1afc7f24708d8ad28171090fc0e8357982554ada8f40efcc76587c7"
+      },
+      {
+        "path": "reference/lib/cannot-run.ts",
+        "sha256": "769b47e16717f49923ddb774304c7a534847a98f9f7f61c7416faaa55165a194"
+      },
+      {
+        "path": "reference/lib/catalogue.ts",
+        "sha256": "360575dcad508a325ac03ddf16a7c14bc62fac0bbac059ffe1227fe601b4ceef"
+      },
+      {
+        "path": "reference/lib/claim.ts",
+        "sha256": "1c187affab537ac51a4b0d38ce9e8459d89826436b37629992e421f9c80c9cb1"
+      },
+      {
+        "path": "reference/lib/csv.ts",
+        "sha256": "c47e294b7bfcef7e20dfa94bfb5a37d9cc2e47ec43d855ba58c2a215f404d94c"
+      },
+      {
+        "path": "reference/lib/days.ts",
+        "sha256": "9e938fab6cfeae5262656adc2b8f37a23e30e76a871a9c835d0e5dd8cb616538"
+      },
+      {
+        "path": "reference/lib/evidence.ts",
+        "sha256": "2009636d5030eeb6a6cf06c22cdc81652face82fef03a1c43f8828eb0aa43b7b"
+      },
+      {
+        "path": "reference/lib/imports.ts",
+        "sha256": "354c9b0b3bc9835656271f4c1e797a76d3ed8db52f36c35b5197d132d324df77"
+      },
+      {
+        "path": "reference/lib/key.ts",
+        "sha256": "8ff75f0139294c6c2d5d3c87ddd86867d2047dbc0b3b701d41a15c4b4ac47cbb"
+      },
+      {
+        "path": "reference/lib/plumbing.ts",
+        "sha256": "f19c96e83e799e2639591afd287ef855c2bb6e9d2f5c3a28c3064054b32077f1"
+      },
+      {
+        "path": "reference/lib/reader.ts",
+        "sha256": "5f85ee7296d4d94220f51fee72355d2571fe129601bea79bb5f63a1592a04061"
+      },
+      {
+        "path": "reference/lib/redact.ts",
+        "sha256": "470c07bf43523824773f3f6557cc6b7d3cd4696ca72f22e80a8bf32a6c959155"
+      },
+      {
+        "path": "reference/lib/store.ts",
+        "sha256": "3098f9179d013e4fa9bd21e50318801e190e620e6038f731b1b03ff7ef4a118a"
+      },
+      {
+        "path": "reference/lots/contains.ts",
+        "sha256": "7dec2d312c8eff7fe9839d1616b112b310590120c03e5d63dedd2eb5281e7a0b"
+      },
+      {
+        "path": "reference/lots/file.ts",
+        "sha256": "50c93edf2444614251a2b0ef7be5f5ce2d813bca72952821edf6d96b9ed72ab1"
+      },
+      {
+        "path": "reference/lots/key.ts",
+        "sha256": "2d15586c27fa83fcfe9e5a03a4b0334e2d11f024657e95db2ddeb6ad80267010"
+      },
+      {
+        "path": "reference/lots/map.ts",
+        "sha256": "6f7036e5db58a982314ca29a5d229d0d9731b570d716b57b2a52b83496a1edea"
+      },
+      {
+        "path": "reference/lots/run.ts",
+        "sha256": "37cdd3f2ce7612b82766f311cf7c5f39dbdb05a33a83cf815fbb351112872b83"
+      }
+    ],
+    "sources": [
+      {
+        "files": [
+          "99112966157ef3e830864b18e643aefd4368ee3ae70be4b5a1ecbecfa4546107",
+          "a9679771eca82183c2b2b6c6728e93a70fae6d96d901217acd13867657b0c637",
+          "6c6b526de2d3b22ead93b927c10d47790e721dbcaad4be71274907eef83aae6b",
+          "19c4c983b5f0b360772cab9d1a677d96ad2b1327f3fb4eb4808e66d939d9ad52",
+          "21ebc8be4e3e08ff2e1a14ee40824ad3f923ad944dd72f840d00cb684cd82292"
+        ],
+        "id": "datasf-parcel-attrs"
+      },
+      {
+        "files": [
+          "2d3da24cf79447580b55d84b674623272a615a895b6cc1325cbd5d872f9bfa21",
+          "263375fe5adc5d6e4e5d7e8c7460076dd506d5402e81933410125c621f77390b",
+          "b739388656d293dce881d2dced77b88d3cce46facde9c06db9ed3b7c6035ab60",
+          "b18197759d31057fa0ae41f3c7c41ee74b9aab464b9781fe83007318fbda315d",
+          "eff0c9fef2b2f1144b5fd207d23241708393ff978a7852f12dc598b50609282f"
+        ],
+        "id": "datasf-parcels"
+      }
+    ],
+    "step": "lots"
+  },
+  "key": "2ee23f019a1b9de8",
+  "lots": 44227,
+  "noGeometry": 272,
+  "restored": 100
+}

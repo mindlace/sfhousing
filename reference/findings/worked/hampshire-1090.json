@@ -1,0 +1,108 @@
+{
+  "entries": [
+    {
+      "by": "worked",
+      "case": "hampshire-1090",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-13",
+        "sha256": "40c59e57ed7177f340ba62afcf2291b202a0e0c163984341ea8c75f2d5962047",
+        "text": null,
+        "title": "Planning Department Projects, record 2021-001218PRJ (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-001218PRJ"
+      },
+      "id": "worked-hampshire-1090-1",
+      "kind": "finding",
+      "quote": "\"building_permits\":\"202101142638\"",
+      "records": [
+        {
+          "id": "2021-001218PRJ",
+          "type": "case"
+        },
+        {
+          "id": "202101142638",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hampshire-1090",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-13",
+        "sha256": "75c1bf4771b53946c7397da721d937fc7c4a22e6396bfbd9be2b023ffae438ee",
+        "text": null,
+        "title": "Planning Department Projects, record 2026-000347PRJ (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2026-000347PRJ"
+      },
+      "id": "worked-hampshire-1090-2",
+      "kind": "finding",
+      "quote": "Refer to the previous canceled project, 2021-001218PRJ, and the recorded NSR for the unit legalization.",
+      "records": [
+        {
+          "id": "2021-001218PRJ",
+          "type": "case"
+        },
+        {
+          "id": "2026-000347PRJ",
+          "type": "case"
+        }
+      ],
+      "relation": "resumed"
+    },
+    {
+      "by": "worked",
+      "case": "hampshire-1090",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-13",
+        "sha256": "75c1bf4771b53946c7397da721d937fc7c4a22e6396bfbd9be2b023ffae438ee",
+        "text": null,
+        "title": "Planning Department Projects, record 2026-000347PRJ (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2026-000347PRJ"
+      },
+      "id": "worked-hampshire-1090-3",
+      "kind": "finding",
+      "quote": "\"building_permits\":\"202512222425\"",
+      "records": [
+        {
+          "id": "2026-000347PRJ",
+          "type": "case"
+        },
+        {
+          "id": "202512222425",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hampshire-1090",
+      "document": {
+        "publisher": "San Francisco Department of Building Inspection",
+        "retrieved": "2026-12-13",
+        "sha256": "f12fe32d367675d3ef615ad738e6fbdf836de1abaf2c0e59115e76d3415c1194",
+        "text": null,
+        "title": "Building Permits, permit 202608257131 (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202608257131"
+      },
+      "id": "worked-hampshire-1090-4",
+      "kind": "finding",
+      "quote": "revision to permit 202512222425 to include foundation layout changes",
+      "records": [
+        {
+          "id": "202512222425",
+          "type": "permit"
+        },
+        {
+          "id": "202608257131",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    }
+  ]
+}

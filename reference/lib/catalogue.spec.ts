@@ -52,6 +52,8 @@ describe('catalogue', () => {
     ).toEqual([
       'datasf-dev-pipeline',
       'datasf-housing-production',
+      'datasf-parcel-attrs',
+      'datasf-parcels',
       'datasf-permits-named',
       'datasf-permits-newcon',
       'datasf-planning-projects',
@@ -132,6 +134,74 @@ describe('catalogue', () => {
       buildLock
     );
     expect(cat.sources.map((s) => s.id)).toEqual(['datasf-parcels', 'datasf-inspections', 'h']);
+  });
+
+  it('accepts feeds only on a build-held source that makes no claims', () => {
+    const lots = {
+      id: 'datasf-parcels',
+      label: 'P',
+      held: 'build',
+      claims: false,
+      feeds: 'lots',
+      measure: m
+    };
+    const cat = parseCatalogue({ sources: [lots] }, buildLock);
+    expect(cat.sources[0].feeds).toBe('lots');
+    const bad = (s: object) => () => parseCatalogue({ sources: [s] }, buildLock);
+    expect(bad({ ...lots, claims: undefined })).toThrow(/datasf-parcels: .*feeds/);
+    expect(bad({ ...lots, claims: true })).toThrow(/datasf-parcels: .*feeds/);
+    expect(bad({ ...lots, feeds: 'roads' })).toThrow(/datasf-parcels: .*feeds/);
+    expect(
+      bad({
+        id: 'h',
+        label: 'H',
+        held: 'hand',
+        path: 'p',
+        claims: false,
+        feeds: 'lots',
+        measure: m
+      })
+    ).toThrow(/h: .*feeds/);
+    expect(bad({ ...inspections, claims: false, feeds: 'lots' })).toThrow(
+      /datasf-inspections: .*feeds/
+    );
+  });
+
+  it('accepts a socrata-ids fetch and refuses one with no column', () => {
+    const ids = {
+      ...inspections,
+      id: 'datasf-permits-cited',
+      fetch: {
+        type: 'socrata-ids',
+        domain: 'data.sf.gov',
+        dataset: 'i98e-djp9',
+        select: 'permit_number,description',
+        column: 'permit_number'
+      }
+    };
+    const cat = parseCatalogue({ sources: [ids] }, buildLock);
+    expect(cat.sources[0].fetch).toMatchObject({ type: 'socrata-ids', column: 'permit_number' });
+    const bad = (fetch: object) => () =>
+      parseCatalogue({ sources: [{ ...ids, fetch: { ...ids.fetch, ...fetch } }] }, buildLock);
+    expect(bad({ column: undefined })).toThrow(/datasf-permits-cited: fetch\.column is required/);
+    expect(bad({ column: "permit_number') or (1" })).toThrow(/datasf-permits-cited: .*column/);
+    expect(bad({ select: undefined })).toThrow(/datasf-permits-cited: fetch\.select is required/);
+  });
+
+  it('selects no column that names a person', () => {
+    const cat = readCatalogue(repoRoot, readLock(join(repoRoot, BUILD_LOCK_PATH)));
+    const selects = cat.sources.flatMap((s) =>
+      s.fetch && 'select' in s.fetch ? [[s.id, s.fetch.select] as const] : []
+    );
+    expect(selects.map(([id]) => id)).toContain('datasf-permits-cited');
+    const person =
+      /applicant|owner|contact|contractor|inspector|taken_by|changed_by|cancelled_by|phone|email/;
+    for (const [id, select] of selects) {
+      expect(
+        select.split(',').filter((c) => person.test(c)),
+        id
+      ).toEqual([]);
+    }
   });
 
   it('takes the measure for an event, else the default', () => {

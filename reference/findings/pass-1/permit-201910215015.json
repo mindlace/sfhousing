@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-permit-201910215015-1",
+      "kind": "search",
+      "records": [{ "type": "permit", "id": "201910215015" }],
+      "looked": [
+        "DataSF Building Permits, record 201910215015 (its own row: existing and proposed use tourist hotel/motel, 669 to 681 units)",
+        "Wikipedia, Hyatt Regency San Francisco Downtown SOMA (50 Third Street; 686 rooms)",
+        "Web search for the address, hotel and permit numbers"
+      ],
+      "asked": ["\"50 Third Street\" San Francisco hotel 2019 permit 201908128526 guest rooms"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "permit:201910215015"
+    }
+  ]
+}

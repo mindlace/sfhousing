@@ -1,0 +1,2731 @@
+{
+  "form": 2,
+  "inputs": {
+    "files": [
+      {
+        "path": "pipeline/lib/atomic.ts",
+        "sha256": "2e0afb2dd126e86824450ad44de506ae46387080571d462c9e7a1f94e6047b43"
+      },
+      {
+        "path": "pipeline/lib/build-error.ts",
+        "sha256": "3d38cfc1396be1619ba10241e1661fa29b6e21a50d7654f9b71603668114d69f"
+      },
+      {
+        "path": "pipeline/lib/lock.ts",
+        "sha256": "bd09e900d4237f51f027afacf3d37bfb5d4fda53b3a48b61ca7cb3b0e0f4f0c3"
+      },
+      {
+        "path": "pipeline/lib/raw-rows.ts",
+        "sha256": "0953a6d121d46c0a9154d89e2e4286c368b0bc19df45a714ef145da2f0d4f4fc"
+      },
+      {
+        "path": "reference/hand/housing-inventory-2025-table2.json",
+        "sha256": "62a940eb9edd7d960095364b224e6f94a8b946b1b3a0439c408e0a4626766c8f"
+      },
+      {
+        "path": "reference/hand/outside-permits.json",
+        "sha256": "80e3bbb30b9c4a1d101f9b908a2909252954877897f34cd522737808a66cea26"
+      },
+      {
+        "path": "reference/lib/build.ts",
+        "sha256": "20680c73f1afc7f24708d8ad28171090fc0e8357982554ada8f40efcc76587c7"
+      },
+      {
+        "path": "reference/lib/cannot-run.ts",
+        "sha256": "769b47e16717f49923ddb774304c7a534847a98f9f7f61c7416faaa55165a194"
+      },
+      {
+        "path": "reference/lib/catalogue.ts",
+        "sha256": "360575dcad508a325ac03ddf16a7c14bc62fac0bbac059ffe1227fe601b4ceef"
+      },
+      {
+        "path": "reference/lib/claim.ts",
+        "sha256": "1c187affab537ac51a4b0d38ce9e8459d89826436b37629992e421f9c80c9cb1"
+      },
+      {
+        "path": "reference/lib/csv.ts",
+        "sha256": "c47e294b7bfcef7e20dfa94bfb5a37d9cc2e47ec43d855ba58c2a215f404d94c"
+      },
+      {
+        "path": "reference/lib/days.ts",
+        "sha256": "9e938fab6cfeae5262656adc2b8f37a23e30e76a871a9c835d0e5dd8cb616538"
+      },
+      {
+        "path": "reference/lib/evidence.ts",
+        "sha256": "2009636d5030eeb6a6cf06c22cdc81652face82fef03a1c43f8828eb0aa43b7b"
+      },
+      {
+        "path": "reference/lib/imports.ts",
+        "sha256": "354c9b0b3bc9835656271f4c1e797a76d3ed8db52f36c35b5197d132d324df77"
+      },
+      {
+        "path": "reference/lib/key.ts",
+        "sha256": "8ff75f0139294c6c2d5d3c87ddd86867d2047dbc0b3b701d41a15c4b4ac47cbb"
+      },
+      {
+        "path": "reference/lib/pages.ts",
+        "sha256": "81bec0694c27d625e15cac61aec30e29f7a3420d90f42a75418b254eb2793bb4"
+      },
+      {
+        "path": "reference/lib/plumbing.ts",
+        "sha256": "f19c96e83e799e2639591afd287ef855c2bb6e9d2f5c3a28c3064054b32077f1"
+      },
+      {
+        "path": "reference/lib/reader.ts",
+        "sha256": "5f85ee7296d4d94220f51fee72355d2571fe129601bea79bb5f63a1592a04061"
+      },
+      {
+        "path": "reference/lib/redact.ts",
+        "sha256": "470c07bf43523824773f3f6557cc6b7d3cd4696ca72f22e80a8bf32a6c959155"
+      },
+      {
+        "path": "reference/lib/registry.ts",
+        "sha256": "f4eff70a28d53b405afbeea78380cc7c6499b56255967d03bef0ad15d8d4d95a"
+      },
+      {
+        "path": "reference/lib/store.ts",
+        "sha256": "3098f9179d013e4fa9bd21e50318801e190e620e6038f731b1b03ff7ef4a118a"
+      },
+      {
+        "path": "reference/readers/census.ts",
+        "sha256": "32f2534df4590481a52cbc6cc6c63c923f42adebd35abeb0cb993aa4353c2f99"
+      },
+      {
+        "path": "reference/readers/completions.ts",
+        "sha256": "3ae2427aeb85d1c1a84f055196a07cfa408a49199233f728adcc4fc9b2daa3f8"
+      },
+      {
+        "path": "reference/readers/dev-pipeline.ts",
+        "sha256": "c8f690efb0515c035244b1477eb6d28ff7a32748bed726a5dbfde1ed87014abd"
+      },
+      {
+        "path": "reference/readers/hand.ts",
+        "sha256": "f8b5cd1a9f05b928f320f91281f5bb92d1bfe69dc01f13ea19e07f05aedc5135"
+      },
+      {
+        "path": "reference/readers/inspections.ts",
+        "sha256": "82826482427e2668fddce350c64ddcc4d6cf1e8f8176746274c1d19999a58c34"
+      },
+      {
+        "path": "reference/readers/permits-cited.ts",
+        "sha256": "fc367d0205a5681623bc49bfe6fcd7457d745bfe7368a01e8cc185d237587cc5"
+      },
+      {
+        "path": "reference/readers/permits.ts",
+        "sha256": "117559018da8dade384cc0fea85952cd5c2d2659a730892a6934f9b2bbdbe8d4"
+      },
+      {
+        "path": "reference/readers/planning.ts",
+        "sha256": "6018afb9878acc9feb644b1d3994b9e18cde27981227e0223575fc1f0d0ba7cc"
+      },
+      {
+        "path": "reference/readers/state.ts",
+        "sha256": "47c60a2494b675ce233e15d858446d458fbadeb6d44694008fb2113c2d2eec61"
+      },
+      {
+        "path": "reference/rules/days.json",
+        "sha256": "365b677420cce96d9edc0e55fbf863d07bb1e2aaab739041eb453d6a4144dc4a"
+      },
+      {
+        "path": "reference/sources.json",
+        "sha256": "cbe55a727c80156ad108af1cd368fd0c653e1ef59ece4b3ae4571a3f3f6453df"
+      }
+    ],
+    "form": 2,
+    "sources": [
+      {
+        "files": [
+          "21929d3214f23127e21e4af191170d63785aa18707db9a76ab2bcd6839779593",
+          "6498d02f0b8769636dbabb15d3d2391dacc44589635502896f3775b3a98c8363",
+          "f2b6246d2c064a56eaa00885a7ccdbb553699214bb5c3c4e95c6cfd41433c3b3",
+          "4d072c05ac0d53df0fef43874e8760e618840aaead511ca29b628410bac32476",
+          "1090ad802a0d3262f94b7adaed9ea8aa53e1a5d8d3af3a35ae2ec1305ab78e1a",
+          "f6eed3864b2dc5ceed58f62861fb5954d5cfdbb8a992f472dc79424ff9e5d120",
+          "ac76746cbcbca583f90b656069d1f6407bec3ac7905715735051729fbb8bb97c",
+          "562f1a5b23dad005a6ca731c1b5c4e5b33a8ff7c7e2223fc91fb9313f5325ae1",
+          "dea64da02bd9586d76315bffb88220e9197593b00ca29d8c81bde60e357f432e",
+          "ff6934aba507bb4986ef6dedd8747fa4fbffcc966b8a07a6592eb747fe97695a",
+          "840ecc89b7504407ed8b6fbf3a3bfe97c11ecffcb7e9fe44af8d5bfb26c21495",
+          "0560f24e51197bc5bad07d0e2434ec42ac15a215e322cb8888a6781e432732b3",
+          "e3e3dcffb655dd3300203528fcd2913032d65f8118d724add27b9c76c651d4bb",
+          "86fdb0ef030a681126d6581ac2c7984d73f9505da471c56b5059117c4ae98848",
+          "893ce2c9393cff2dd005baf43ed692ef3e1d039b8d483f2780094afd50b369fe",
+          "ed5114263009d8fd2dbb95a22676f3de2cce980ca045b764fdecd761b8e013fe",
+          "c5bcdabe0f3c960dfaa143d8c23873264614b9025eff6a385b406bf8bbd3f576",
+          "52ab04745122f7383e4ce274af3b4166a42f8c2556788f839306071b8117d864",
+          "c8208d2708ad75003c7c890e201dd522816e503a5fc1150f85b272b725f9d8c5"
+        ],
+        "id": "census-bps-place-annual",
+        "retrievedDay": "2026-12-12"
+      },
+      {
+        "files": [
+          "352cf7a63a03a1a4beb046dc01b69176625504624295b51d461215d2dfdbf1de"
+        ],
+        "id": "datasf-dev-pipeline",
+        "retrievedDay": "2026-12-04"
+      },
+      {
+        "files": [
+          "773cd10f0e2a3e779eaeebd77b58723d6a29c0c4cbd3566230ba54f85edde2dc"
+        ],
+        "id": "datasf-housing-production",
+        "retrievedDay": "2026-12-04"
+      },
+      {
+        "files": [
+          "d4bfee7cad813ef0284158f9405fc3c31346dab4444192eea96d62dc3fb26f40",
+          "6f0e8c915015a76a38a905e35bba884773d1df29c8efbfb41a20fc9445403433",
+          "73be86d0ced7681a0af04aa6ad3a27738a27f251134e621d0bdad847515a1793",
+          "6c82e1a8cda1956040008594557e96db21744e37987b15d77b15b019b9c122f5",
+          "3a3e822fb22a28a7eef9f37c9fe064e9e50e697638a48ab8786cbedc27239a5a",
+          "585d545743f2ffab2cc9ebe928f5c1bd8b13b25fc51ecddd06565f04a71bc405",
+          "46c9be6aa9ce14767e8c9b70ba50419f563f6a69b7aaee4c0608e9e68d3df867",
+          "f6cb124ca84e4c10833883ab60ca453c38da56b01904da149e8713b51cecc574",
+          "6a71db723293f389f24db1de557bcca9faa06e19e3cee450e8f23598ef046bff",
+          "82b6ec41d7184f89c67befb67e344ce35bfdfffea412586fc58f8329a2b7c6bb",
+          "c9df71ea3a896fecd0ec9b27803d4107ba96c1c3ef275fb14b788700b5291b90",
+          "9460f47009ee64c610999e4a9c304f432c64ecbf1508c9231f98f3b2c51373cb",
+          "fd98b4f2b16676e8a494e387f43eaebe30e4a5e7ae312a8efcbd3bbc36133800"
+        ],
+        "id": "datasf-inspections",
+        "retrievedDay": "2026-12-12"
+      },
+      {
+        "files": [
+          "5e798ad2e9d693f0f7ce8fb25242f3f5419f3b6f909d08c50f29f68d801872fa",
+          "7b926336d106f0459039391af5ac7672824f9f1f693d72073600c683cae510bb",
+          "5a6c098e8c70ed184b4293957ce6dacf9f73d022a4f886812fe3e1f92ea80b1d",
+          "1415e60010eddb6f21082d4abbde37601b1961548522dae60fa22b11a1ca9b64",
+          "2c240f1be672885950e8062f3270e2a0302acf3bac5b94ae01ceb4f57ea83a80",
+          "b7de162ea5211cfcdb4fddf586bd198e54b799b527283fe3b9d072c73d4e07b8",
+          "747ca2c7df040b97968152a4f29fd62dafdf81a339346c78b631b3184cab09e7",
+          "f8dbafea9244b4a6a556c971119d35c07b2ad67712ae45f63b0d57f87851e15d",
+          "939a420ee853304069673c140325ffb8ad5a75d6da5eafc5cfd3e4a110c50d5b",
+          "7063191a14a328a14755d7bcd0e0b3055aef5f22ca4c98d0fd118b4c0a3f1deb",
+          "609997f51e6c7327e40c57a76a8225840bec9797ed67c01d759c52c520bb10ec",
+          "8834117e29f72a2fcfbc46c53e7e00e8a34504fbb80780bbd82fa2fb59056281",
+          "e49866c52ca5f4784f01b1eee0cf9c281674bbf6b7a4b5039c5fc107433caa42",
+          "28f238849d29c0ab4530e6cc4b1eda7f7dbc334af768bfa142b3834044fd55de",
+          "0200fd5bbaec80c7edb90dc4f11c259b83551f42c9f23305c0c9d7cc8d0e5156",
+          "960b4ed6ff33b3d01f9673304843e042be4f143d1dc8601a261c69e737005c8c",
+          "035895fb215798603a18661278350fa5138ee331f9a316f975670ce8ac33dad6",
+          "c777bd38cf7050567f0f3cd9fc06f27a3f1bdac9e13cfed9b6b4739b20bfb6f4",
+          "f45c587d39cd639ec760488fddd05cb5049a69787a87491ee319cfcd82dff3cc",
+          "fe9b6a3bfabbe14577eb75a52bc35e8ba101682880a6167cf9ae5c15f59b5afa",
+          "b37d3f3368b398cb6ca8b889bfb181edc876665d099d3cd709080117d640c8f2",
+          "b7116b42985aa9beb01e660546cf2381bd6fc670619c88fc1cf43e0cd0a90e51",
+          "b136dbc09a1c88599203132ac8943045f723f6972d42427358278f5b9f0df7b8",
+          "7c142d409f89399ba0d5ba2183f235e85b9d9b35a9468c3456b238491da2c5a3",
+          "6aac3a0ed7da8ca31b9b840cc7d8d1d4028ef6de28817bede171ab954dfc1ed3",
+          "5569edf13ce21a900f0f6565da6378418fcf5b85053566c7957fb91b18a04563",
+          "bd90d941d90dd6e2e2c5fd83390378d4eddbb6ee7bb9a13da02fe42ef7060672",
+          "662baf86e509675db6ac331051d2ff112347134d644f9a454426b70e0d06da28",
+          "e2ce5507357fa189f4adb32de1f0a3f31cfc5a8a851d2975ce7cd31ebcc58954",
+          "88f136a87368f972d7f6d4ddf3767c88082e86d891f43dd5a17e7325a5a9da46",
+          "af1b1df4105aaffdd69c9236d63a9f422b884c77b215671b63dacff3986d7cea",
+          "cde0f9cb74ad18837cb14d36254ca139ccc609fff1f4ccfc83a62f867838ad6e",
+          "c71fcb2abb7bcc6ddfa989a4e93194f30eb42cf4cc5041f65fc20e107458766e",
+          "69b8cb9c204ce8b5797ea724717e0b4ea2acb1bf84149f35eb990c0ac63f2024",
+          "441d8a85b4fc543e3ef65041ad5839f8f6dd930c6b9c2132ee5ba33191402ff9",
+          "f989a2858a91b79fc27eeaaa186f3b98ec82b2456157da89d0c97807d8fbb622",
+          "4f0ce97a647758716bce0721273d9275abf1f9eef80c784fb8b1c767c5cdf1e4",
+          "fed9b51ac0f37c4672dd82b2f24d91b858a38d9e40cb38001358b54154681e59",
+          "10f0f458d08351048a462dd0f270bfb34d41d122643f87f2c2048716791782c7",
+          "5652a828266bed7eb69259af4c5b9f663250330bbf3409a7825e013df073779f",
+          "56c99eb931b45e4ee035166776ce8abbb3b771b12d798aa894e1670f26fced4b",
+          "b0effeae8b7d8520639da19b9872fc6b02fc506050e53fbbc5f01e209cf69353",
+          "5351083b4a3b2c88befdbc2fde9b09f2bf103be5e8cf83647b28dddcd3ddeddb",
+          "ac0aa20b5efb0d3e360f1b0bdfd0def35ce5a25b153f2614d24fa9a05cf764bd",
+          "da0c94fb47460e67953284daa85dea9ad4548c0b2273d6ab2da665961b8e7fe1",
+          "0cf59404dd88d463a478153f48b7a421735599e9a4494c5d0da94c4df79065f8",
+          "61b88fcf89801d992e854c6f931a5ec9f13897d3e9cfc736cae11027b798ad10",
+          "113cc62c3eb466db48ae20fd4e15a01dc7dc85f50ac8494c3b410e70f1ce3416",
+          "cc2485723811261f43e3c60b3e1520f860860fcb3e2d96bfaf86da0fea50d181",
+          "85ce6cd1a26c868e827f00abfdfc8e88071132f0ebcf85d4fb27d70eaf106adb",
+          "00951e1101e7c0ae6d0d5a9a4af76dbb8e28278c3f5cab2db6fa24df2e8ce0aa",
+          "5904a5871efe4eaa5b941d445bd57107d2460b02b94da0290718c46626c0c4f1",
+          "a0165614869b54edf5b0ee02127f2cc808243b768d0264573f44fab7ce5e75f1",
+          "c1b45b4d44f4e9c7abd002de40a2fb0133fb3b720b66382de39ddece65518260",
+          "d641035292e7509942e73c06f84c973954adb66be2066c947665cab88830a948",
+          "e58b1b521d96c0deaf00683b444f689c9d6b67d44d2d9f9583742bc42abf82a9",
+          "0767a0c51ee6197446585abeaac41dd9284f7be6c53476b4beda55a765bb1670",
+          "234b3aaaad800fec88964dda31bee7f77ee338b7d7bd1f80f30b3bb556ab9da8",
+          "95cc67d8a0a5aaf98ebe31efc26c9869c9a7e1fdb401a42464fa2f7701f81cad",
+          "f34983e2ce4a0b6b7f31ef745dc2bf15ccff47ff0058132623c3632ee100c57a",
+          "4d4e4ab3246280e59401ba7d6278042a54e13a4f47bc42c6aef4f9345d7a98a1",
+          "b50a1429a96ab9ada0523885a51756d6a0e4ec18149b8deeceba362d0082040a",
+          "f4ba21a14f4a279a14cb5c3943e60962e1c77f522c844bfaca352624bd9d4233",
+          "da7465ca30c7c55a3d097af81cd695584e431e185bb5868c4347fe469c6ef98e",
+          "09cf181b80995e01f4dfe93c6be2c99fbdd685bd0317bf7aeeb19ada0ba71996",
+          "b2ed692016bcb743964f40f7610128a5a2edb04f55c90e70824acb7947b29fe7",
+          "fed409913f8f52fc3c14184ba2bc57d2571cdbebdae3239ee569110626c12c54",
+          "98fbf66b338ecb3443a2198ca8f37d6227af149c28c4d5c470e29b831e6dac61",
+          "342f0f24941d444319bc0f5aec5c605fdf82cb90610626b095cc913d784c2c95",
+          "6243d044fdba8239daffbe0de52d7a7a188c3b0ba6d0068b953a8813ce07a51b",
+          "7a12ec24b0509e5e06bc6f29908bb92717cbc87fe47d82bcfbba970d865ca9ed",
+          "bf877ba265dc47cb35e4a6ad019f393bc4694dca26c3c301a6ab66d5a51fac3a",
+          "d3f0d8fd030c77a3405228a30294218e6a39d0897d9e8f754e862f81fe1d3764",
+          "91a7d53d8b0a1f6b3043ec3848f6ee37a1801b30fc677c98a2477af3b11771e1",
+          "50e5b8e68256167dc2efbb423c85a83de1815d115aba558e1794a4adba1512a1",
+          "cda1f8a779c0577f44a2a96e1f86d4b9d76bd953ef93642a9044462a03c3d94a",
+          "4fc17410b7a74c5b68e668888a00003a512a4b45cdef10d3febaf2b9fdb86ea1",
+          "1ae694bb0f49c00888bf531b16c7418ba4a74ce40db032b9abaf5a6306c220c7",
+          "cfdf8913dedf060ebb47e2d7151baa74fa218a1efe1453572a56b6260b6dbb6e",
+          "6a3e16780af5c5bc068ad29954078d627317290b0f9f8d14f2d6a1d700ecce96",
+          "ad6f7c379709e019e67348a731a437cdbd896f129c4ed7c9aa2e890a04589a67",
+          "ef8ca7ae859d2a35e9b9352366c533b6c4ed0221fb61c2bfc875cca17811eb53",
+          "f649cb493dd32b3275e6b242e7919ffc6c28a6f470b116b4ae463fa3fbf8db90",
+          "52e6d4b3a5e987240dd7eea09d08d7f3871a3fd00498b56eb505644a3ca1dd7c",
+          "3aefacb2a98f80363c4dd257ecb788d48b83081bf77b0c7bdbabf9ab9215fbb1",
+          "09de7c519a5971835dc8f6e63d46b7243941ccf914671bdbe0b0bccad2642dc8",
+          "cc50b37aa1d983a3e91b63cc488f66dc979ab4677a73e716223873128f9d7f62",
+          "e18bcd036b4cecb6e4177de92d31f95a35944f8d285fe745a5d3bbf64abbb4f1",
+          "1f6c235cf1f37ad05dedb036fbe40cf7b551db20476f75b060a1ba489fd41f98",
+          "1aea4e481c12a2e1741866845e429600c0550766db0467b7b6e90fb80fd86686",
+          "6d65fdcae2c13ade992fb21225e2b7f7421f59f1d353817bfb29ed4458df63e8",
+          "41c329e6f7ca2b306eb25444f5d6bae33100d7095aa21fe97d18778bbc0e4ce6",
+          "660ca27d53e003502e4d53d4c33935bb96e27cbfb88110f8035d58d9a65f302d",
+          "add4ee19e8a7557f41e136fd0491cf01b41fa26305257f84e65677466327c992",
+          "c67d4b869b7ccd8bd5f5181f6d5c0ba4032c444c1af0dd31f03c20ca01e816d6",
+          "bc5d92ecb46c2475231d3c25b89691e7130c98c527bbfc845fcbf55c86d6834d",
+          "b58453129c07eddf0363cf03108d33e50c442e1b6e7cc1a8d09bfe59c6caf227",
+          "de980e2ef67d0233656bc8e5de78cdf2443e90281ea40d28778107e2af65674d",
+          "576e595b7108949ccefce774484a106bf80ddf6cc1ba43b485edd6b9ef9df3ae",
+          "81c46feca57509122f827bce664cdea4cf8cb576b0b61ac53c3d886656957d08",
+          "5438b5ee672a715455b85d4e9b2130844b14f7f54c8096d90b48dbf24a39925c",
+          "60977e8c1325278ea78c3f8736a7d98acc71148a27a5c351296313e8638c4103",
+          "dede3ff177f3d3c95f14c849278a5ddf53455372c20cd4625dca79737db7c5c2",
+          "fa8493ec42565949d3bba539bdc8d38fb9bf9dd1d43ab091541afa6042b32f5e",
+          "7dc34afc42168d25f70698f1fd6550ff37e1827014da1185d5564e31cb50badb",
+          "76255cbdb49c44da199486f3c0aa38cea07731cc6c6cd597ca061fb70a1db200",
+          "6495e50f4be47a8432cbf9c777744c042b4759dc9d614e3f97214c028510b74d",
+          "f6427158b2a9e87732f11c33df0d98117fd0e245558fbe4396e1b7af6f720b96",
+          "5ca6d2879a297de554e7e6b237bcf9b2a451faa16d484111fd8069d064cb90bb",
+          "f45b838477ed06316c56b46a671af344890259173987f84cb52510201e3b99bc",
+          "aad0ce2e685e1af0bf6716cef834e096ff76a8539104f0e22ed36e56b707e232",
+          "ca3ccb94e1836502542eb468a396780df29dddb731e559152a7beec3525e8ec8",
+          "7600ed2149f1f79f973ad95c9c4c358a51c3bbc4f8fc435ef5060e2fc629199f",
+          "632740bd74ff705d22ee51429a9a00ad647fee5a49e30a335adf8467e94957e4",
+          "e59a53d43677e5bec7cb427256f01cb3466cefceba3eddfc5e9f6417e0ee37f8",
+          "bb9071213b402c46f3cff17ec0004f497e0414c359845b793e8d67e6784337e8",
+          "50cb4bab8d743efe85c291402d758fea927e85ebe1870e35209def34c82f593a",
+          "fc14c4627095971c1ed162822e336970683ec5228484e238269cd90830371dff",
+          "874c3678fd8495516c435436f3df111640a2e7e4cad85a6a0a7de9d3b0735927",
+          "6bbe9f2be9ac1ff3e7faedd91aaa76a8248de4963c61af96c426a0c0e6c7dc60",
+          "378ad1d64894f047af6c41daed385a20842c969cc3e47e5a051bd80aaac0c929",
+          "94cd47abf1a31f26247bbb6f40ab699c6e7ecb66e7eec4e8434ee6dfbb725c99",
+          "fe637a7776baa7257d1d699f1df6ed239c19788d5f9641f386caffc84e3a7cb0",
+          "503e18bc22ec42f207c21b1e66a6c5ab281715525369ddf67dff5c956a60f1b4",
+          "f1ea001d480a53f8a66c1e276380723105204ef14375b09dce64b8712b5d51a2",
+          "4e8d339fb51c0fd2104100cbb3c362fdee0c09179a67acccd89bf77bff84e619",
+          "fd404badaeb47778f88275ed1f70d5aab482b215f17dd417e7b57209c06d1c3c",
+          "ae870dcbbb1bf607002edbf6eb6e5785300826feb02a18b084f138e0525d2997",
+          "64cacdb010441c392f2fff5851a6719499013aed3748edf7a93248a0f58a7727",
+          "5cea9bbec97c0e59daf39c9ad18b2b431a627ad9085627fb8ef918edeb1d4efb",
+          "99bce2b648c4a1627587a7ef6952b3b55bdd71e1d56565cf48770a48f0bc8996",
+          "65b4215d18977ed813f741215a0668a88cc22bd358e9a01dca8d4abf3aacb4d5",
+          "791b6142beb064e823f1dd028dabf9c54298cff59d5c7463db02438f5a0f02e3",
+          "0156e8ca2e8c28d82144e69943206b86c615b73dc91d51729868d329faebe06e",
+          "c1ac8cbaa6a83df74d6bbc09aad512b3378564196b2748116e270676d3cca95e",
+          "d52739903289faffdc2ae967396af296252f8f7b8e1db764562d58ae8ddebbbc",
+          "67120bb6b658860699a5467eb3ed9cd566c61c403e0b20c18b497fc1bed80d07",
+          "d30e612ce417cc39f8471f523e12d776b0a7760436ba6637a49a261f6c9aef50",
+          "526e68c733f7d2fc9391ba7fd7efcd196c4622b3839c7a9417a3b801b90c9425",
+          "98a18abd5cd30acb294ed592fa80717214a49f670d6d18c0c3b6265497a5305d",
+          "a8b71b144c2c39906c0442745f62da7cc10c7c3a17b442be073ed41afa2e207e",
+          "93ad9e3948e2be2e3e6c78907096ddc5c30fc4612966159eeae066589ce60eec",
+          "20c077593cdec28d04e9105648948278e5d5e6adf2542dd382f4ba2441b402a0",
+          "21178f6748be4c0705c2904582c04e02983a3542b45aaaa0b04118658ac35747",
+          "b5f35cdda132fac3b611790b3d15c13e281ba43a36ba2c32a5a59e9b06a4be53",
+          "9c0ce58bc40b5757ac9c63a1cc98260b26b889fad5d1bf26a70e3064235f44e1",
+          "42d77dd80be8d8139f6101421e06612e6eb1ceb4c64b20e6e979593c5d7c3b5e",
+          "ee38d629cae9fc8d7411a6c4a0ff31d0d1ee61cc91cd7f4f2fcda9b4dc75a1eb",
+          "487a8053432e2341e6ed2770db28d6d0017a9c02b475886df14513d55fc675fa",
+          "d89dc8d72c9c8897a0c5691c8b71729b06aa495068eb1ecbfca705fb99f35ea9",
+          "bc1e8b0a4611eb64d6acfd72920dc4835c0a180c6b6d7d20ea8fd6c6f0d0c3de",
+          "fb496d4c76e5eb71828b683e7683da529bd9a447901e80f533176e6043f57eee",
+          "8a92bb14713d1f29494e17d69253e0cabfc8cbbe6ef108dc5ea52c383cb9e8ba",
+          "6a7d378c3fce06e554bafc424945adf7c5c8f51230dea75c4b2bc02747d8939a",
+          "362a4aa546d67d8914dc30dc49d3f54e1a5f11129d6156499af5352ad34bf213",
+          "583acf0f3738bca70469da78a92016ab1423be9dac08b648559157b47b2397b5",
+          "ccd13301cc38dc60b4b60a875916c235ba29fff76b44beb604372f7fed87ae1a",
+          "27ba023a420b25cd2868027d854b4a1b3f0540eff50876ee772be430b958e286",
+          "24b6edcab07eed18754557ac51e075be810a9c2af9b83a288ee7b622941bb3da",
+          "cbcb3b2d7a6db9caec976e65b73321cb0ed49a9060e62b3b4ff7b6d91bc47601",
+          "ab9802c2f52cafa36efa0c035a9a50f0c653fb16fb11d255d537edef766b2df1",
+          "15da2a1211a0d7b8222ce910671c2bde1106ce0cfecc9076e825e9d6384a2fcc",
+          "e424d1fe6abba66a756c5db3fd09d4b669217b1fb9103c3b472bf82abf37f6e5",
+          "d8bb87842bcbf9ff19b2d32c81145132afb01385ae3d5eef1d512a1f5351fc6b",
+          "6ddc184e64c4f732892e599665367dba6b7800ca35e466b7ece38dd42d642bba",
+          "60f9727c394db66a1edbde56d399b9712d023394438c83673e0f4e557d370229",
+          "a037f63a05488720a238515538ca979e41a8236159e41b349eb50d69fbbeac1f",
+          "5ac4d6c42d21e6fcf7f9e54c9aa17d7676f4f4ce0a0c0ae9c829bae76f74fc16",
+          "2ae60baf442235fea5b037cd690392bf881f5da270dbe36dd3357216f512f2e0",
+          "7cba4e6cfc3fdfd5b41e83f881a5a32eb99230e0dd51df6150c27615ed256125",
+          "e284e350f61800aff8a053cff5c67c2279018fa0fd17a93e266fe959c90b33f9",
+          "71321d239bfb3665937a1c8835baba5f85333ab4d3fa7b4acdd2892e0e81aedc",
+          "a8fdc7db40ff42eabe03444eb31122309285d6bcf7d1fdd3e54c32cc5b47eeda",
+          "949dd1bfcbac31e161938011822c0ef1f7e5b37e2adc63c44a69f2583e22bc3e",
+          "1801fea6195e8cbef45b8aed1d7fb07650ecf06f374a73f45231c064a77c1d1b",
+          "909e84a8b7995becf049b3187b8e042640f9b78fb0006d3e8426002ddb5e4129",
+          "65e081211090da12662285ec627aec459f62abe4fd809ed4c7e6d97c741806c7",
+          "81dafcc3dabc22b6238a359266f078484de82e8ae8ea22c183f583eb5051d3b2",
+          "d015f96169dca1106ed1c8bacb4b70c2e4833e95858efe4cbd593b00d802484c",
+          "c22c4388c87b80edf581bab54a6f26d4bbf7f15932b4e9f1a233162ec92715a3",
+          "04982ad2aa49300ca29d863a9b8de2fba49e840786846d4b53b3aa0628a4c1dc",
+          "c58939b11143c64ba9eb9a990e4234308c513e928eef8131b0e6c57cd51588f4",
+          "45d702f4025411e94521220e1b86bfebe78299fa5bf9769a53655ce7030d23bb",
+          "f66e7041f5a8d52e92bea1c05456487daad948f5baf80a961340c7ed6dc9b793",
+          "92755310faabe2546def3a419f263c1a5c167d9d1454d1ab8324fbc1d1a9b73f",
+          "df19c211af4eaa4d3be100a8d060794368c39594a644384976d82fee0bea44a5",
+          "dc9c6e2d5db37ce39c2bac041dc40c9795aa654ee013c70bc5bdb7d9b8c0cca2",
+          "5253b04394765acdd0b01484277a8a888e2a4e0bf79f1a1e5bfba3adb57b3a58",
+          "a8d7bd1cdafd73c336b06f3aa70a1a55f72eb80eb2571abf5e458e6cb5dad6a7",
+          "9b952cc02d5a6574cf7c99e0388df3936bc357e1b7c7ecf1619a972e5a873f70",
+          "385a1bc7347720a001aa5f5f0f7d69957f7fea647e6648f1f456169e1a4b2440",
+          "76372b18ca390c1423086b2095c1248d7f91769a12a5cff80b15fd7de73c0719",
+          "c2ba4630777bf727e84d71dcb25ad1b9d4ccdcabfd2a5a3891513c8ae6205563",
+          "fbe1b38daec9386104cfa9c8b5b65974f1cdf98f9ec61cb43f3f43576d4028d4",
+          "759fe6c62a8094dc005cb5106fd97cf5cb36d38b0e1a4633d06a9aa1faa5aacb",
+          "a89597a3b2bb561620ac23fe6f6d34d037ce9d9711d45f82384db773589fcc1a",
+          "4e35dcb7a0156d7226481da2c9e1dcc3e3c3f5d90292f09368b019c8649e94fe",
+          "5fe410ea25817ec858f922cb7bc531271ff91c816b0fb972cdb90fdadabba9cd",
+          "d753f8a7b16aea31a44e93f5fdad9408c22af9c275360c500fee70a81d6fff06",
+          "22960cb86c3d50121c74993b905d46c0f972368eceab85e48b222ef154c92a05",
+          "9a6b076604c22a7e76fe087240a9886c778071cab445f55ce759719ba25cc616",
+          "26ac4f2e191b54117197c145bd3c6777211ac8edd262cd010b716c0fc7dd873c",
+          "09ea1bcc6faed234f13770074101b6b069b0b9f660a9376964e0bb2f0fa5cfed",
+          "4f08131b28f29bafe42258a8e846a82a346ff7fc58736ab1f22609f2de0d3b1d",
+          "8c95a9897fb5b40175fea08b3508b7207ac9e8e1e69bc6e2c891bcb2dca7eddd",
+          "3543a73e61221c232752f4c29c72688ba0549a75c9f7997fc6fb42ffa7b2709d",
+          "bfdf427ebaaf48fe8d141de64de3900b092e19ad4d64933fcf8f187ba6e97f6c",
+          "9ed5e40cbcab2bc9bc01b63f7d0a47f4f76bb50fa2a8981b98bb95410f6ae62b",
+          "8a3274440ca82bb1df9d9f4571ebc99d1803d184934d51e2246a9632bbe5d3eb",
+          "0191ec641b535a1ddb925df6c97efd7dda6bde40d795533634ef8e515ecbeeeb",
+          "11d84697f4ccbf0e79737344a82db98fe6defc828fedb5c7c0c88b5c453daaa6",
+          "d450d5b4947dcc4027aae45b62a5e4a225f170bc8824fed115e6bb5c29334d43",
+          "dc3e9a7e5a6120e2ef41666f13933ad8b77319d9b67048429fdd8f982c04f4c9",
+          "16d6f9a03242f381c9743e4b1854231d512bf5e1aec355dbe4baf4750be293eb",
+          "47cb98f61c5a689ffa2c724a133d170b01715ffc2c9e30df01462012ade86121",
+          "2580e489325995fa011fc75304c829c88c282da91e28466aa0bc8b464bc6f865",
+          "a3e0080960b83adbf94706d06be8059bda01af66c5577d3e098da6755d9f75cd",
+          "2dfc5149763da3b1d7115acac4b10326e1b02caa3847f6d0c594314117859e0b",
+          "061c8c34236680429e036f55fe1f2ae4932e9121b94396add59113e97e73354e",
+          "085006e9abb557633d687c895462ad1850c5671ce6d9e153a4e565b0c29e98c4",
+          "7b29ce84ff5cb05c1aced01a38d606121ee97f70833c00b24e3340832b85ea9a",
+          "48984e6aa83292e662ba1d652d34ffb46704a90a29fcb671a1e0a50b58553819",
+          "812c52539f4ff077600886aab8773c6004ae1b3cfe8a7395c2a1de6d0b279b31",
+          "4f26c8435990b3c3dbffde11f356b2571d4ecaee9fc38fbf8c50386767673ce5",
+          "94c657adb5a1095ccb0ab242daf1527ea11f018efe817925d4daa5506a224f15",
+          "d4dcee8c94cd966efecf474deed21056c9bfd903a0b255db8be08fa9297dcc7a",
+          "78e124f8df6a434f4440c5c742dfe0ab9729bb3f893b02f6886fed6739a77c0e",
+          "12f89e318bd30a8734e1161c4ace8f6bc77d11c50903a2cb7f16827a4f83a098",
+          "55874cc3b58c93e14e99a16c7b939a8b5b9675ec0ad89fce7cfb0aa1d1f77d10",
+          "d027609999e79cc0db85e725fcd0b32dca5c68b576e0853a6c8a5a4c0c2d864c",
+          "441f380f5af533c1885a5b2d7a25185c5dd33796c7f4ce44c722bd711b58568a",
+          "b0cb30e6f12da5610bb4aa74e70d8defbe4fb0d3b400e7f17a5fb069889ff1a6",
+          "3bcd0c2e0d7d722a9165dd56eb0447cfd4fb5ad1491b372ee905d413ca1624b4",
+          "526d518b1ea59efe224098eeed5c52f723d87a5a069addb79da9d9468650ecaf",
+          "7a1a5a27edea2843a210f920b05bf295602275706473091f63219a445add9e2b",
+          "f50b459edc460ed70dc4058d345d8d635768426dda676149eb695d221a840277",
+          "4421d0a4e4f1ee68b968b30e8cd98d98a48ec5badc677400b747c68530c89384",
+          "9c6d0f5794ac640199de10f65c72367c15f5989784074e6bebad44b0a9ae5ca1",
+          "9ff209e4db0b12a68c1453b8ee42b841cd84147d04165992b818c4320db026cc",
+          "8e0ddf1e146646a71dcc7b3369076eb699d0bd5cfe699705035ac0d7904e0a40"
+        ],
+        "id": "datasf-permits-cited",
+        "retrievedDay": "2026-12-13"
+      },
+      {
+        "files": [
+          "6ac66ca0ec7d8eafe85c749367dc4fb4ab6cdb1b4e01b7fa6959901838314dd6"
+        ],
+        "id": "datasf-permits-named",
+        "retrievedDay": "2026-12-04"
+      },
+      {
+        "files": [
+          "48be4284a8083176cb43d8ce88bb4090bfa79f97a6ed2e2c54fbeda5a2fd1d91"
+        ],
+        "id": "datasf-permits-newcon",
+        "retrievedDay": "2026-12-04"
+      },
+      {
+        "files": [
+          "6cfb99100994f36c32130b39cf89dd90724e21bc8229c05dc4ec5702525ec19b",
+          "1ef8df1ef5653d4e4eea0579244f4b7f08f4eef652315be3d0c699f1abc5819e"
+        ],
+        "id": "datasf-planning-projects",
+        "retrievedDay": "2026-12-04"
+      },
+      {
+        "files": [
+          "936fd489aa9e97c4840463ac265a5ae3418d5dba06cec4f345fd08d58b5a4224"
+        ],
+        "id": "datasf-planning-records",
+        "retrievedDay": "2026-12-04"
+      },
+      {
+        "files": [
+          "33d9d1f7726e69456742b6669d7ff029c024221c91b4e2d47100d05dca9ff789"
+        ],
+        "id": "datasf-planning-review",
+        "retrievedDay": "2026-12-04"
+      },
+      {
+        "files": [
+          "36c9122fd1264dd83660d601a3eeeecdf370bb5e340126735cd487ff516e6329"
+        ],
+        "id": "datasf-unit-completions",
+        "retrievedDay": "2026-12-04"
+      },
+      {
+        "files": [],
+        "id": "hand-housing-inventory-2025-table2",
+        "retrievedDay": null
+      },
+      {
+        "files": [],
+        "id": "hand-outside-permits",
+        "retrievedDay": null
+      },
+      {
+        "files": [
+          "05ec1511f08aea4b89bace53dd9067d5498e439eacbfbed8a8222bd00de7cd5d"
+        ],
+        "id": "hcd-apr-table-a",
+        "retrievedDay": "2026-12-12"
+      },
+      {
+        "files": [
+          "9de50678d040b13af99a4bcd6ab02943a8b33ebc0b2173a1140adfc27e742c84"
+        ],
+        "id": "hcd-apr-table-a2",
+        "retrievedDay": "2026-12-12"
+      },
+      {
+        "files": [
+          "ecffb7d79b5fba2ced88a8c05b88d9f789af48e740d5a8c842b9d1fc1d4ee605"
+        ],
+        "id": "sfplanning-housing-inventory-2025",
+        "retrievedDay": "2026-12-12"
+      }
+    ],
+    "step": "evidence"
+  },
+  "key": "160d53216dc35f7d",
+  "sources": [
+    {
+      "claims": 103298,
+      "files": [
+        {
+          "bucket": "2000",
+          "items": 3681,
+          "sha256": "177da91c0693c56be2fbda960ca015e44b432880e0e8f7639867e39ea096b8d2"
+        },
+        {
+          "bucket": "2001",
+          "items": 2750,
+          "sha256": "3fa2af7c0f979e19ce106b70bfa2b10aa7f75a4a79667cecb619ded49a6485ef"
+        },
+        {
+          "bucket": "2002",
+          "items": 2582,
+          "sha256": "cb6c4d23302df62788e0dde969c2957a397e6d6b42dd62fc0d0719236a0b77d8"
+        },
+        {
+          "bucket": "2003",
+          "items": 2266,
+          "sha256": "415fc73f848f90de2237286fc6eb625bdce9aab59b5194672ae024eb9ee41369"
+        },
+        {
+          "bucket": "2004",
+          "items": 1961,
+          "sha256": "d52683de26b2f0840ff22a0a56ab3328a499e74c393dca0dae32e9d4d53fc21e"
+        },
+        {
+          "bucket": "2005",
+          "items": 2746,
+          "sha256": "736ed0e56e884c235e6a27e65f4e2c56cb0497570572303f726df4a60c1cf6ed"
+        },
+        {
+          "bucket": "2006",
+          "items": 1891,
+          "sha256": "ea5f15acf029df5cd43854131367e95ad5f8009c6cb0a1832cad9b9481146b8a"
+        },
+        {
+          "bucket": "2007",
+          "items": 1652,
+          "sha256": "e87784e415c5ae1bda8cd3fdaf508b44f16d2e03b133d6f4c1e6d07ae08c1143"
+        },
+        {
+          "bucket": "2008",
+          "items": 1065,
+          "sha256": "cb8818006a068b6c5fb73b1931e8e029d4e38f0d86ac187200e73c42df087554"
+        },
+        {
+          "bucket": "2009",
+          "items": 763,
+          "sha256": "292f1fd7c20f997a258f3fb3126696ecee142227c1ea069166b02cc91ecba327"
+        },
+        {
+          "bucket": "2010",
+          "items": 1192,
+          "sha256": "dabb2cf08fccc04906a28ded2fd0321ced259d113f355b43dc0c87433306ef77"
+        },
+        {
+          "bucket": "2011",
+          "items": 567,
+          "sha256": "3c9509e8255760ebc6f95de4d405407e4a5af6c29cd8c7222daede560e380c20"
+        },
+        {
+          "bucket": "2012",
+          "items": 1568,
+          "sha256": "7c7af72b336e6599502334db3a1296be4e48e679d417fb0df4ae3579777c9950"
+        },
+        {
+          "bucket": "2013",
+          "items": 1593,
+          "sha256": "4da999c4a23262b21f547b2ac6a9b13a3b415a2afa6ad4d1e9884bef386e0c99"
+        },
+        {
+          "bucket": "2014",
+          "items": 2169,
+          "sha256": "0dc554325a24eb33042768472ed9ededb112fd65671fc93007306373318aba70"
+        },
+        {
+          "bucket": "2015",
+          "items": 2545,
+          "sha256": "1caa2b5a63b9ba72242c991b83fb5fe3a32d253727bce583c43b943046038cc8"
+        },
+        {
+          "bucket": "2016",
+          "items": 1703,
+          "sha256": "c63f61ef9257319472f0b147e62f153d5274d781ae56fe5b1334f1836c68a1c4"
+        },
+        {
+          "bucket": "2017",
+          "items": 952,
+          "sha256": "9efaf0d3eac95ff7faf3579f9be310b5bd6c92cd57285679cd9c3b70af22e7bc"
+        },
+        {
+          "bucket": "2018",
+          "items": 1121,
+          "sha256": "8a7b097f0fc1a7f985acd3a4747b8e2585b836d6538861ccc004823198e25855"
+        },
+        {
+          "bucket": "2019",
+          "items": 1803,
+          "sha256": "bde4913998640e53f6adfb928242469504f8d76aa80e15b19b46933a9cd47279"
+        },
+        {
+          "bucket": "2020",
+          "items": 567,
+          "sha256": "75950fee83a236ec2990f003d363f85d5a7aff1cac6d182ac18caa4be43a38f2"
+        },
+        {
+          "bucket": "2021",
+          "items": 1015,
+          "sha256": "80928c1d9cfa5f8e4f358c377bc7a1269a99db802467b4229cb84d806e8ed153"
+        },
+        {
+          "bucket": "2022",
+          "items": 1259,
+          "sha256": "c17958880a313f21291ba400ab4839c8652c41e95980f671b5cbf3133aff6707"
+        },
+        {
+          "bucket": "2023",
+          "items": 652,
+          "sha256": "2f0e55c13cffbe8e2d3ec383384f6abdb2a10e42529ecba9edaa55cd55dc5703"
+        },
+        {
+          "bucket": "2024",
+          "items": 261,
+          "sha256": "feeec3ad40e34ad0df76859174591b4255458ff54b6fee601261888949855b88"
+        },
+        {
+          "bucket": "2025",
+          "items": 609,
+          "sha256": "51654b0beec0f609821f96ba2c3ac79c5e280f6ebf4ff7c429925e5a4f162687"
+        },
+        {
+          "bucket": "2026",
+          "items": 438,
+          "sha256": "d06aa9ae994b39c5a8d0bc4e7aff8ef5f2b27757b58d62b5bdd31cd453780bbf"
+        },
+        {
+          "bucket": "other",
+          "items": 61927,
+          "sha256": "c0cbdce1ebcc33356a8fd3650272eabd42e5a1b26c14926291035bb876a646bb"
+        }
+      ],
+      "id": "datasf-permits-newcon",
+      "notes": {},
+      "raw": [
+        "48be4284a8083176cb43d8ce88bb4090bfa79f97a6ed2e2c54fbeda5a2fd1d91"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 15679,
+      "skipped": {}
+    },
+    {
+      "claims": 109953,
+      "files": [
+        {
+          "bucket": "2000",
+          "items": 1067,
+          "sha256": "6be7269207aeb548c5b403d9f03230b2a73258d737e4fe5af6c6a17a439f5047"
+        },
+        {
+          "bucket": "2001",
+          "items": 1041,
+          "sha256": "d7fc5e110e373b7a9eda251a8c388f9f3054c2a7b7380a8be1abe21005e5ea35"
+        },
+        {
+          "bucket": "2002",
+          "items": 1120,
+          "sha256": "a8f8dce7fd79e59a0d7170c320dcf542108e2d69bccd5112e5c9c918dc716098"
+        },
+        {
+          "bucket": "2003",
+          "items": 1227,
+          "sha256": "e16e12c7dab39f3f91d9872847feb017c6934e88652b7be0726741a92467a668"
+        },
+        {
+          "bucket": "2004",
+          "items": 1439,
+          "sha256": "632e103555b5424c2ea75b5305a999f0ae8c3679fbc3cae1c3c7855dad00ac38"
+        },
+        {
+          "bucket": "2005",
+          "items": 1369,
+          "sha256": "24d793f202f43d8f559be324c6d7bbd1f2c6549eaff09efa83d6c2a5c03b1f6b"
+        },
+        {
+          "bucket": "2006",
+          "items": 1151,
+          "sha256": "71bb1638864f156a2903b0e3dd77c2eb72c33dcc2a856d22efa679799d44ee83"
+        },
+        {
+          "bucket": "2007",
+          "items": 1343,
+          "sha256": "d987d8daf0d8d622285ac4fdd53088c1b381107a62c24ad6a9bd343f6387ec6c"
+        },
+        {
+          "bucket": "2008",
+          "items": 1251,
+          "sha256": "2f30b23fcb44217a6272aaf54b85252cbd59a6abef6619c05f82966447f394e8"
+        },
+        {
+          "bucket": "2009",
+          "items": 1368,
+          "sha256": "2b36d7b4f0936ee8443749587d5e7654b1818e4e7bbe4dc6cd8705eed92b06f2"
+        },
+        {
+          "bucket": "2010",
+          "items": 1154,
+          "sha256": "be1bdab3f29adfaee5eb8025b229ed95e94a5fc380528cdd2e06388c3b87635d"
+        },
+        {
+          "bucket": "2011",
+          "items": 1007,
+          "sha256": "cda66b2200a6b8f147888048adb1698ff9f24234a05eadd9af0cdbdd9e2d770a"
+        },
+        {
+          "bucket": "2012",
+          "items": 1510,
+          "sha256": "a755197e9ab70f7d3415866b93cf4b994f6261b79377975ca44f9a0851747bb7"
+        },
+        {
+          "bucket": "2013",
+          "items": 2589,
+          "sha256": "b2a1325987861254204655f044b8a9f2e7a505b0c1d14d72639cf04d629445b4"
+        },
+        {
+          "bucket": "2014",
+          "items": 3133,
+          "sha256": "ab260100b20cf01045ee041d3f2de568f9e82dce87ddeda5aeadd82cc1fdde62"
+        },
+        {
+          "bucket": "2015",
+          "items": 5373,
+          "sha256": "b032b5adfda0c17f4743f5eecd6d28cb833dbbc6f6eebbdbb924d3f0c276deac"
+        },
+        {
+          "bucket": "2016",
+          "items": 6647,
+          "sha256": "a214e7b73411a806ae3ae8c2ec78c7aeaa8fc6df1cd22b3a0131ea104c20240f"
+        },
+        {
+          "bucket": "2017",
+          "items": 7455,
+          "sha256": "b0bf09a284d3b272d25cb381af2c7b449dc42332ec4901c38e1863d238ddaa36"
+        },
+        {
+          "bucket": "2018",
+          "items": 8014,
+          "sha256": "dbe9db7fecfed4bfabce66d1adabb3b421a814873420e4877f1a70e123e6d703"
+        },
+        {
+          "bucket": "2019",
+          "items": 9497,
+          "sha256": "e7753ea3c2cc097fc574259ada54132f9b33fe144fc812afba0e15baaffc9af0"
+        },
+        {
+          "bucket": "2020",
+          "items": 6869,
+          "sha256": "feefa08535cf8c960707826072f211a832b52efdd87e3c22542d5506aad5df0c"
+        },
+        {
+          "bucket": "2021",
+          "items": 4957,
+          "sha256": "6e03ee00cc48a5e5e93e6dd1f3ec057ff7204676696fa7d5bcd7e9af55d889f7"
+        },
+        {
+          "bucket": "2022",
+          "items": 5241,
+          "sha256": "1b0cd4e0894ddfb72097f2a69780f32b5a11f13643d108476b4985ebfc0e44ef"
+        },
+        {
+          "bucket": "2023",
+          "items": 4518,
+          "sha256": "7555277ee7b26e3a8ee86d4c4319672fb8da181d7c273d4b353ccfdd11911d64"
+        },
+        {
+          "bucket": "2024",
+          "items": 3675,
+          "sha256": "dcb17e356ed07c7294d579ba20efe2ad5f7903e9f1bbed3104278d09314b3442"
+        },
+        {
+          "bucket": "2025",
+          "items": 5467,
+          "sha256": "e236bf7d00ae7655a38800bf427b69d82ab212085378ea507e86f1f6edb0aef2"
+        },
+        {
+          "bucket": "2026",
+          "items": 4265,
+          "sha256": "62a98ef4775478df4f8278341f3944ad867087b17311024ec73576982d0a5093"
+        },
+        {
+          "bucket": "other",
+          "items": 16206,
+          "sha256": "5946543196e5acb223d5aaa64caaf48addd692f3e628aa64e40b5436bff630e2"
+        }
+      ],
+      "id": "datasf-permits-named",
+      "notes": {},
+      "raw": [
+        "6ac66ca0ec7d8eafe85c749367dc4fb4ab6cdb1b4e01b7fa6959901838314dd6"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 17285,
+      "skipped": {}
+    },
+    {
+      "claims": 219518,
+      "files": [
+        {
+          "bucket": "1974",
+          "items": 81,
+          "sha256": "ca210c90ac2b90d9b69247b62b88666688482dde1e7cb556d70eb0eb95f4f2b9"
+        },
+        {
+          "bucket": "1975",
+          "items": 144,
+          "sha256": "a4c5e61d8d16821ec0b94862d88972eba6d265e62320bda2f0932ab580c0b46d"
+        },
+        {
+          "bucket": "1976",
+          "items": 96,
+          "sha256": "c042bf89b1c3240458d7aff2939c59f40d180464cc2fa223104289655ea642ff"
+        },
+        {
+          "bucket": "1977",
+          "items": 130,
+          "sha256": "62343f833962092511083092009d7c99e2cf3ad9b318d8e21940a540c96e90fc"
+        },
+        {
+          "bucket": "1978",
+          "items": 102,
+          "sha256": "a31e27c6ef94c83e0f1396287dbda41022b36cbdf8951e5876f996f7928a1b41"
+        },
+        {
+          "bucket": "1979",
+          "items": 135,
+          "sha256": "3cac21fcf18a0a58a6d6fe58936fff96fae5613a1ec095dc8cf6eac8ad1b7454"
+        },
+        {
+          "bucket": "1980",
+          "items": 113,
+          "sha256": "4e9ebb71583623bba59017f8fb51fe0194810255dfd48a5e5d22810416a355ba"
+        },
+        {
+          "bucket": "1981",
+          "items": 1882,
+          "sha256": "06adfe28debe4ad15b14629c1d937bbd048ed85a96b48b3be49602a85c5ec392"
+        },
+        {
+          "bucket": "1982",
+          "items": 1870,
+          "sha256": "4c5746ae4826b962069c6df00cec6cad2b0763436322e4535633ab1ce2f16033"
+        },
+        {
+          "bucket": "1983",
+          "items": 1805,
+          "sha256": "db7de570314f5a4ad4a8bcc7bb2893ffc9f45db20a9463ae5850c4d0f65b81f1"
+        },
+        {
+          "bucket": "1984",
+          "items": 1867,
+          "sha256": "dab564c5e048142bdb4f4e611d588a0d8241ef6433a7837d09628ee4914875e9"
+        },
+        {
+          "bucket": "1985",
+          "items": 2098,
+          "sha256": "6e99e6c661513dfa4c657468563d255ee0d51b0e715f28e0aa9deb857b257cbc"
+        },
+        {
+          "bucket": "1986",
+          "items": 2227,
+          "sha256": "06db7f8bd5bc738979e8b8bc5ee8499cd7125eb63696340bd5c679624898a668"
+        },
+        {
+          "bucket": "1987",
+          "items": 2756,
+          "sha256": "68892364c11679493bca5cd94f4f4edda22c3f46d0c3dc7353ccc6926270cc68"
+        },
+        {
+          "bucket": "1988",
+          "items": 2947,
+          "sha256": "521775a6773e4aee66bac063939567069ccc4a2af37d641aeb2dbdd9ce3ede68"
+        },
+        {
+          "bucket": "1989",
+          "items": 2626,
+          "sha256": "e3042cfa6728902bc5cc38f0d700fa05f2b6c57b4ea4c7739afc5250c794e10d"
+        },
+        {
+          "bucket": "1990",
+          "items": 3095,
+          "sha256": "7ab0ee07bf744cf24eccc0e0b81f930b6e08211d03dd8efc71b8b39c5a304670"
+        },
+        {
+          "bucket": "1991",
+          "items": 2881,
+          "sha256": "db0a31d307cdcb8e0eb3432dda5f335ee195a8431922e21c14a2b37eca51f783"
+        },
+        {
+          "bucket": "1992",
+          "items": 2824,
+          "sha256": "6d66b8ead75969d1eecced2449d1c26da87d2367dfb1248aba998bd039d458e7"
+        },
+        {
+          "bucket": "1993",
+          "items": 2620,
+          "sha256": "c21b75ec50363eb7a7774d93d3854c468e114c24265f7c2dc8fc625c73a1d2e6"
+        },
+        {
+          "bucket": "1994",
+          "items": 2360,
+          "sha256": "08d280be324d88df3c6943ed3c7e0cc5d8d32c5ab150f05258d0158677b56ce8"
+        },
+        {
+          "bucket": "1995",
+          "items": 2477,
+          "sha256": "4f0f11f2aadd2cc524e3d5cbedb3e87517bea15fc45cf21f1f11fa96cabcd998"
+        },
+        {
+          "bucket": "1996",
+          "items": 2709,
+          "sha256": "ad7464e0deb1d494af775009d3e2e55c098d1b4ba3d028c8046bc36e9f9b0ace"
+        },
+        {
+          "bucket": "1997",
+          "items": 3010,
+          "sha256": "c84f92637f3d13b08860d85ff7eaec68e03f690814216091229410c0184404f5"
+        },
+        {
+          "bucket": "1998",
+          "items": 3522,
+          "sha256": "24f3c0e2ca9a5c6db7265a1fc9b5917de1a777b982bda5e7cac4871705593aec"
+        },
+        {
+          "bucket": "1999",
+          "items": 3285,
+          "sha256": "5d9a3e4dcf7a2ba9dc4c57510419af1f099cd2c0d5c1066c4dbf02d218d3537d"
+        },
+        {
+          "bucket": "2000",
+          "items": 4768,
+          "sha256": "2060660d2f140823852a7ad90551e0402a5568a0215f0b2b80b82ac9fa7b7103"
+        },
+        {
+          "bucket": "2001",
+          "items": 4242,
+          "sha256": "7439e7e62a212b28b14cfb1079141108cc28d8ea19984162bca346caca17d9d1"
+        },
+        {
+          "bucket": "2002",
+          "items": 4786,
+          "sha256": "af438121134540ca9a75043a4d9efb4c5ad3f51f66214e962331e5819321e0e0"
+        },
+        {
+          "bucket": "2003",
+          "items": 4729,
+          "sha256": "c314ef0e33df60d1d60b39b79d24aa358de9e453741f78039535f5f3ba1cb601"
+        },
+        {
+          "bucket": "2004",
+          "items": 4950,
+          "sha256": "848346803bce68c8026ecb22bbfa2a5a34769355110c8d51020e00759e1bf082"
+        },
+        {
+          "bucket": "2005",
+          "items": 4363,
+          "sha256": "cebe5c37c8ad276e81ad6521a1ce0f3ffe9c3b8a61ffa7f448aa06c890c3cc01"
+        },
+        {
+          "bucket": "2006",
+          "items": 5292,
+          "sha256": "4ccfe27fc618843d86b9c810b892db65bcf93a7cfe7c3e5943cdc0389368026c"
+        },
+        {
+          "bucket": "2007",
+          "items": 5161,
+          "sha256": "9ee3b3ef6f2be042d71c8e7f61ce082a36faef6f6f52b1a3684debec6d9af3c2"
+        },
+        {
+          "bucket": "2008",
+          "items": 4729,
+          "sha256": "7ae8ead65d72c0f7ab0b2d8d63773880b16e7fb2d1bdd347c98cb207c1c8f379"
+        },
+        {
+          "bucket": "2009",
+          "items": 3710,
+          "sha256": "303019af9cc061614beaa5e0267c6d2b92bb44e2220996b319e1b75dded2a4f3"
+        },
+        {
+          "bucket": "2010",
+          "items": 3499,
+          "sha256": "b3bc6a6916c50d4d336c4cb22f621c1357f7b7646dcc32c41d53f468874720fc"
+        },
+        {
+          "bucket": "2011",
+          "items": 4353,
+          "sha256": "6d3283b4f878599f6c2cf8b228c08fd107167d6df17630d114e87ea2c356c6ca"
+        },
+        {
+          "bucket": "2012",
+          "items": 4809,
+          "sha256": "69da21e7b5d1870ccf2aefbedbdbb5ea44417bcf180bce3f65d9df44b17395ef"
+        },
+        {
+          "bucket": "2013",
+          "items": 6029,
+          "sha256": "f04e6ce77e3c3d201c77b33cb3364ee0cffd66ca077e87698089250c8b768e4d"
+        },
+        {
+          "bucket": "2014",
+          "items": 9996,
+          "sha256": "41e79fcfbba0b308a020777a36f1b55a709315daaf7e664e6434cb277329774e"
+        },
+        {
+          "bucket": "2015",
+          "items": 11515,
+          "sha256": "606141bda35399565ded580b136a0d785975788cac24d36a07f4afe49ca3cdfb"
+        },
+        {
+          "bucket": "2016",
+          "items": 10561,
+          "sha256": "d7535452d0a32871d3d46f46b794340a92c61cc3d04d4e7763bcbe0526d584d3"
+        },
+        {
+          "bucket": "2017",
+          "items": 10058,
+          "sha256": "74eb0430225448607a9f30514eed663dea497fb0a7dff6692b57b661c4b7fe8a"
+        },
+        {
+          "bucket": "2018",
+          "items": 10730,
+          "sha256": "b329c7c967af9f9da57f1e66963ff7b298a1864dbf00a03a87c33202165a12d8"
+        },
+        {
+          "bucket": "2019",
+          "items": 8541,
+          "sha256": "76465ac728d84fa19ed510d7e144f3c1d73c586809cc6a6c20c10bddaaf5b894"
+        },
+        {
+          "bucket": "2020",
+          "items": 7478,
+          "sha256": "99f369c4f125e055c1acfe6105968447c80e3ec7dceb6b460f2a529d1b081739"
+        },
+        {
+          "bucket": "2021",
+          "items": 8097,
+          "sha256": "630dd3abb2ba1202e8b828683433ef6eceb18055b4705a12f3075dbe119d4fdd"
+        },
+        {
+          "bucket": "2022",
+          "items": 7610,
+          "sha256": "ad89f73601f5f4aa4ffadbefce15587aa6145f6619ba1bee7929ed0cb26e8189"
+        },
+        {
+          "bucket": "2023",
+          "items": 5637,
+          "sha256": "c7f711938ce61967f44a2ce9e20a3d4a9d738f86b64689f75339b0ecbe6f9c54"
+        },
+        {
+          "bucket": "2024",
+          "items": 5449,
+          "sha256": "e353ca29f363382b98d2ef2c99e3258d28a4b7051614dd7b96fa1a7671e6d2e9"
+        },
+        {
+          "bucket": "2025",
+          "items": 5099,
+          "sha256": "71a3e7ce3b51a469ecd93f903811f773e3b599875307434a34ec473f34b557ff"
+        },
+        {
+          "bucket": "2026",
+          "items": 3665,
+          "sha256": "7ca498474816065a8d48bf88b18009db93cc632b4e8447b1af8246657b0516df"
+        }
+      ],
+      "id": "datasf-planning-projects",
+      "notes": {},
+      "raw": [
+        "6cfb99100994f36c32130b39cf89dd90724e21bc8229c05dc4ec5702525ec19b",
+        "1ef8df1ef5653d4e4eea0579244f4b7f08f4eef652315be3d0c699f1abc5819e"
+      ],
+      "redacted": {
+        "email": 4,
+        "phone": 2
+      },
+      "rows": 54779,
+      "skipped": {}
+    },
+    {
+      "claims": 228088,
+      "files": [
+        {
+          "bucket": "1974",
+          "items": 4,
+          "sha256": "69bfa6ef5039ebff8f4109e24eb4b84b22f9039a7b0e37d1b4d648f0c0adb169"
+        },
+        {
+          "bucket": "1975",
+          "items": 3,
+          "sha256": "723a762b00441799c7898d664be15b56df877689db058b8f9eb54369d7577d1c"
+        },
+        {
+          "bucket": "1976",
+          "items": 4,
+          "sha256": "57748c9f2ca529812dcbd3b987836f960f1b826065cccf7e842deda31f58c88d"
+        },
+        {
+          "bucket": "1977",
+          "items": 12,
+          "sha256": "3f801f85c0371ef4ad6e696dc225cd67c493ea88b87ae03bc5041c250c362d23"
+        },
+        {
+          "bucket": "1978",
+          "items": 12,
+          "sha256": "d89b0a4e5a895697e703265e19c514c848cd8dbef23fe31009eedada3f9ec6c9"
+        },
+        {
+          "bucket": "1979",
+          "items": 38,
+          "sha256": "e438b8d71b49177a2fb71e065580165127c25177630bbf6b3115620f99267a52"
+        },
+        {
+          "bucket": "1980",
+          "items": 24,
+          "sha256": "4128edc66f49d77c83d13e046530d812ab33ca10c62771ad85adb3dc761867d8"
+        },
+        {
+          "bucket": "1981",
+          "items": 2519,
+          "sha256": "d22a42b375d2773fac16b1e06294051039d84065ad5997b921d16ff3513a800b"
+        },
+        {
+          "bucket": "1982",
+          "items": 2117,
+          "sha256": "8e485da258e9b90b357284e275230ae50e675f4839648d7e3849384752195a7f"
+        },
+        {
+          "bucket": "1983",
+          "items": 2482,
+          "sha256": "becb58f05b8bdb9c0bec6c799aeefb76b7edc513add8c9266b371398efec94bc"
+        },
+        {
+          "bucket": "1984",
+          "items": 2527,
+          "sha256": "3365df7f49f1419fa13a4ccbb7f6fcf7a2c5a3ea0be75239917b725b2a353cde"
+        },
+        {
+          "bucket": "1985",
+          "items": 2762,
+          "sha256": "70b0aa7262266f20a85e4d2d86f147b60c1568bebfa300000737afc609d91984"
+        },
+        {
+          "bucket": "1986",
+          "items": 2976,
+          "sha256": "ad02ea6c106eec13d1e3997440eb272b7553c55c3459f5d6851edd7a05ed637e"
+        },
+        {
+          "bucket": "1987",
+          "items": 3510,
+          "sha256": "16aa8d4a5f2c9977ee80e285ec0501216fbbf5621f472755c817cade71f3e9ee"
+        },
+        {
+          "bucket": "1988",
+          "items": 3803,
+          "sha256": "ad235141bb81051586b8b9a86c540518297374c8aedbcd5aacdaee538c539c97"
+        },
+        {
+          "bucket": "1989",
+          "items": 2987,
+          "sha256": "d34fdd97f5cd6200b0d981aa8b50d2ff27bab67ac8fe7d85998ca131d8ee2c25"
+        },
+        {
+          "bucket": "1990",
+          "items": 3276,
+          "sha256": "1247b523c67b1b237da7870328dea6446e057893c698852b9fbe13ff707629eb"
+        },
+        {
+          "bucket": "1991",
+          "items": 2892,
+          "sha256": "ea3a3a0070fec704de0b61bd389c4d84c2e651c60e610b90abf3584961d73bba"
+        },
+        {
+          "bucket": "1992",
+          "items": 2593,
+          "sha256": "dec30ba24872e5bd52623ba804ce5a8e6c83c89430338a88249b0b379e06d5a2"
+        },
+        {
+          "bucket": "1993",
+          "items": 2647,
+          "sha256": "a55be3419b0f8370e0b7de48b3aa153de87a66149e5508dacfeede62660c2566"
+        },
+        {
+          "bucket": "1994",
+          "items": 2459,
+          "sha256": "d2f6b9a794cfd4a373f763c56820a01376f38f0ddaf74e2d95e1872d35727592"
+        },
+        {
+          "bucket": "1995",
+          "items": 2578,
+          "sha256": "795a84760a5e24b6195adcaf7649dc4af7e6cf68d92de82d146e223318673dca"
+        },
+        {
+          "bucket": "1996",
+          "items": 2831,
+          "sha256": "f949607792ce5d6400af280721a606106494a2906d925dbd08d887c2ca64523a"
+        },
+        {
+          "bucket": "1997",
+          "items": 3430,
+          "sha256": "3b4413e01d0c2ca97ed7ef5f84f4463cfa3525212a7b70713d3f009b78b31d0b"
+        },
+        {
+          "bucket": "1998",
+          "items": 4100,
+          "sha256": "17be66626d2859f926e8f22c6af54558c655d7dd52e66edadbf34f6cfc941f74"
+        },
+        {
+          "bucket": "1999",
+          "items": 3639,
+          "sha256": "9110289620cd41c6980420662812dfac7e42478434c596403fa5c434dfb871c5"
+        },
+        {
+          "bucket": "2000",
+          "items": 5107,
+          "sha256": "282cab37e2c28d86b41d11cbdacc6ae9483e5caf2467fcd569756e66cc822367"
+        },
+        {
+          "bucket": "2001",
+          "items": 4212,
+          "sha256": "14e19c0a974046ea81ec7b9621ed154c03f583fea575f62e63eb0d8e40204066"
+        },
+        {
+          "bucket": "2002",
+          "items": 4789,
+          "sha256": "9aa9f846598adb6a167ff9a7203bd22cc82014fdd3b4b5c9277d7b8b21c44882"
+        },
+        {
+          "bucket": "2003",
+          "items": 4615,
+          "sha256": "804b4ad635e50130195a3ac410c5f6e0a53e3f58f6b844cc5796becfbb6f72c2"
+        },
+        {
+          "bucket": "2004",
+          "items": 5996,
+          "sha256": "2ec64a35be87394cf630f004c6f692e07b462f664bbb72c69c7108b38a8a9a4a"
+        },
+        {
+          "bucket": "2005",
+          "items": 5757,
+          "sha256": "ad92adb604978b7e30ee43398860b864328709b1327f1309f42701d6e28cc240"
+        },
+        {
+          "bucket": "2006",
+          "items": 5561,
+          "sha256": "ad2f0850c1fee28784cf004bcd0b5845546f0781cf49193395730a52e3119135"
+        },
+        {
+          "bucket": "2007",
+          "items": 6381,
+          "sha256": "0038409d0a53416d14b74685232d3324e4537cbffaa4dc9c048ce88276141fd0"
+        },
+        {
+          "bucket": "2008",
+          "items": 5387,
+          "sha256": "0d95ab493dfda2e0ef4a353081ac0ea111c107ea8d4fcbbbda2efb43807a4e24"
+        },
+        {
+          "bucket": "2009",
+          "items": 4756,
+          "sha256": "d93aff71c2356c0413b6e351e08bcfc301997c7b709e6669c768c755ecdf3809"
+        },
+        {
+          "bucket": "2010",
+          "items": 4699,
+          "sha256": "fa3abf767f4096560bb99a62c1a0a7314a077e7869e47b402c5ec17034a7db50"
+        },
+        {
+          "bucket": "2011",
+          "items": 5691,
+          "sha256": "92cd1ac3d5533de1384f0c63b9268d95cfb0dec3518670369d2b863b3f14f6ec"
+        },
+        {
+          "bucket": "2012",
+          "items": 6835,
+          "sha256": "5505c9de304e06b7b33981962c9bffb1b10c0eed0df55c8fd061c7a95b483f41"
+        },
+        {
+          "bucket": "2013",
+          "items": 8312,
+          "sha256": "dce6ea24421223283210ca4c350dfa0ee20db09cd5b8dc0c14af5b0d1bad2c68"
+        },
+        {
+          "bucket": "2014",
+          "items": 9700,
+          "sha256": "9bc9d34d48d216d105b0141376e3739fe764747b970f2906cfaf6e6140aa0534"
+        },
+        {
+          "bucket": "2015",
+          "items": 8402,
+          "sha256": "f7997462c90fcdab461e120c0c7bcc3a047c5a816b191437803dfe1fbe945f93"
+        },
+        {
+          "bucket": "2016",
+          "items": 7356,
+          "sha256": "422e2ca3e5bb3eb9db3221b7b36603e84ad5f21e0fa0c87b08bf64e3dfb6f4c4"
+        },
+        {
+          "bucket": "2017",
+          "items": 6883,
+          "sha256": "80a57b2187e19249cf3a85357832198add5f65a340c0e729cb0d6477d0ecc1eb"
+        },
+        {
+          "bucket": "2018",
+          "items": 7038,
+          "sha256": "151ac9c21c8f845d8bac467c5472f67469b8b45855057891fd5d60915ec071b7"
+        },
+        {
+          "bucket": "2019",
+          "items": 5992,
+          "sha256": "a35fe63350e79477b0d15ef277b2f6a7b7075a7c9df0f10da316c48d669d1334"
+        },
+        {
+          "bucket": "2020",
+          "items": 4464,
+          "sha256": "c009ac84e7b3878127ce07102d24758a905b984d055a12aa1ba440ad93c317cc"
+        },
+        {
+          "bucket": "2021",
+          "items": 5262,
+          "sha256": "c19eb8adf728cb5967565cf02c8519b5fe45852f0eba42e7530695569702ebff"
+        },
+        {
+          "bucket": "2022",
+          "items": 4555,
+          "sha256": "bcc009eac48214f9e2e9afcd83eb9cf8a343a287da65904ada744ef135372d0d"
+        },
+        {
+          "bucket": "2023",
+          "items": 3692,
+          "sha256": "b9d5a9296ac1e75d54c881179fd9c3c05ba4a6083ec2273e7ba05db50467d155"
+        },
+        {
+          "bucket": "2024",
+          "items": 3738,
+          "sha256": "3a2a4dba2fae02dd44d994680677cacec4b87ac1cc4e45d534cc6347811a25cf"
+        },
+        {
+          "bucket": "2025",
+          "items": 3552,
+          "sha256": "2e8d2871d9ae935cb2f41348e77caafaf793086a49a57eb07db3018b7f2140ed"
+        },
+        {
+          "bucket": "2026",
+          "items": 2607,
+          "sha256": "c9d0fb66b47808aadd68255eac49fe6e144c15dbe68a0db9fd5963aeb1640727"
+        },
+        {
+          "bucket": "other",
+          "items": 20524,
+          "sha256": "a219371fe0956834864888f7dcfb7f1dee52bc7c90814b5547e5070da06f648e"
+        }
+      ],
+      "id": "datasf-planning-records",
+      "notes": {},
+      "raw": [
+        "936fd489aa9e97c4840463ac265a5ae3418d5dba06cec4f345fd08d58b5a4224"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 49819,
+      "skipped": {}
+    },
+    {
+      "claims": 31239,
+      "files": [
+        {
+          "bucket": "2000",
+          "items": 2,
+          "sha256": "9a8c9f20f87ba007d2e769d1caebeb4702d9cfb4c0ab4153667c3e4999f7718e"
+        },
+        {
+          "bucket": "2001",
+          "items": 2,
+          "sha256": "a4be391d03c20f2591822b6bffcc93b9f31ea5d4ea1de186fb29c18b0ca7f8bd"
+        },
+        {
+          "bucket": "2003",
+          "items": 2,
+          "sha256": "5471e94e33f6c4576abf5f3cb09115eca8c85f0de50ce610fed3da7f1f1b3f02"
+        },
+        {
+          "bucket": "2004",
+          "items": 8,
+          "sha256": "dad0477bab8d86c4c3fbb3aacf0eb9606766ad8966ed48422b9f92735b9fade8"
+        },
+        {
+          "bucket": "2005",
+          "items": 6,
+          "sha256": "ae1732c368fea5f5c0beab4591cd5cfceb8eb50ace87f6090b6cfddd0632e03d"
+        },
+        {
+          "bucket": "2006",
+          "items": 9,
+          "sha256": "fdf9b894dc0a1c3f9cd8be4c90a9bd40891b3f0382bae755922998876cc8e032"
+        },
+        {
+          "bucket": "2007",
+          "items": 21,
+          "sha256": "8e29419dabde6e7dc5842714bf4607b273a1fcb2ef6e0e33773218afdf88a70b"
+        },
+        {
+          "bucket": "2008",
+          "items": 4,
+          "sha256": "8ca7018f3bd1e45b17aa724738afd9c8e06dd492001cc4ffb4d6f9dc007ed6e8"
+        },
+        {
+          "bucket": "2009",
+          "items": 16,
+          "sha256": "96baaacea7776e8cf318f54841793bad8eda8c10f8f72df7b21a50850d69e4a8"
+        },
+        {
+          "bucket": "2010",
+          "items": 15,
+          "sha256": "36ad7d947f9a7b4c9e2936901a8a8faa0821063f12b991d90a871c463d4b6585"
+        },
+        {
+          "bucket": "2011",
+          "items": 13,
+          "sha256": "81f7ea6da33478817ede9808a2e002a574c2b37e240d098d13ef3b4e23ecad57"
+        },
+        {
+          "bucket": "2012",
+          "items": 31,
+          "sha256": "4027b9922ca84e727dd5a72f786f817a11151ee16fb401986bc5716a935f9402"
+        },
+        {
+          "bucket": "2013",
+          "items": 53,
+          "sha256": "c83b00bf2697f97746fbd119a1ea81642b1386119d237b57f8f2b85cd33720de"
+        },
+        {
+          "bucket": "2014",
+          "items": 1847,
+          "sha256": "958f3adadd7e8571982e420fdbcbc901b1e0e17b4ac95eab557dbfb390b8c0aa"
+        },
+        {
+          "bucket": "2015",
+          "items": 3784,
+          "sha256": "adfc5c2b33d16e704aee7a5731f224ca2a01c4db2ee0c060984f44d10985d6fe"
+        },
+        {
+          "bucket": "2016",
+          "items": 3426,
+          "sha256": "0bd261c0646211cf9453a612d173c99b34a750c209fa5c4e5cb4977a720dfca7"
+        },
+        {
+          "bucket": "2017",
+          "items": 3282,
+          "sha256": "1c8ae8c917a8ace85b3bdbb9be94d7e8fcc148f18f8c33752c54648dd2a37fcd"
+        },
+        {
+          "bucket": "2018",
+          "items": 3492,
+          "sha256": "621bbdb103a4cb3624cc0c243dbff7cb4e30506b630e5d9f6e6a149846886c34"
+        },
+        {
+          "bucket": "2019",
+          "items": 2766,
+          "sha256": "7aedbce1a1d2dcc8d8a4be6162cb90444ff8b2b0439fdeb00e41582c51cac2aa"
+        },
+        {
+          "bucket": "2020",
+          "items": 2474,
+          "sha256": "bbb4511d31e2f5c24399575d4f18ec183ad874ef4fbd9c72346a5c369fee0cb1"
+        },
+        {
+          "bucket": "2021",
+          "items": 2464,
+          "sha256": "0d877eab1679c0fa884c4da6f21e5befb0f47fb13468f6951df61856cd301694"
+        },
+        {
+          "bucket": "2022",
+          "items": 2212,
+          "sha256": "dbc5ca48f49a3f492e1eed8651c75b6b0c039037c17c5b6e620d8b16465f8658"
+        },
+        {
+          "bucket": "2023",
+          "items": 1586,
+          "sha256": "6d07f40b07e4171156106ad67902105216008eddcbb7c56e7d30fb6a6702f71b"
+        },
+        {
+          "bucket": "2024",
+          "items": 1473,
+          "sha256": "50e47b3c73a8b9acc593f02356dca76cdd1745d715655ed035d8a0430488fdda"
+        },
+        {
+          "bucket": "2025",
+          "items": 1429,
+          "sha256": "422d86b55832e4d26b5b986de2728cf6df4a7233f679cf07b075cce062812582"
+        },
+        {
+          "bucket": "2026",
+          "items": 822,
+          "sha256": "0d9daf6cd0aa82ae89d08f8521e5abe19b1c44b62eed4620672dfa9058f337d5"
+        }
+      ],
+      "id": "datasf-planning-review",
+      "notes": {},
+      "raw": [
+        "33d9d1f7726e69456742b6669d7ff029c024221c91b4e2d47100d05dca9ff789"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 16226,
+      "skipped": {}
+    },
+    {
+      "claims": 6041,
+      "files": [
+        {
+          "bucket": "1997",
+          "items": 3,
+          "sha256": "35841022a81d0998bdf0e7ff6e12c42aba41d9f17f48d842ac9fcf837d8e3f6d"
+        },
+        {
+          "bucket": "2006",
+          "items": 6,
+          "sha256": "d8c70b110bd09b8de3530fc0fc0efd3ef3e5ff0f3c33825be358e9d874a7f971"
+        },
+        {
+          "bucket": "2007",
+          "items": 14,
+          "sha256": "468a690577716262119438b1a261aba5831883ddbedcae51370f0405b519c0e2"
+        },
+        {
+          "bucket": "2009",
+          "items": 2,
+          "sha256": "86195a19081ae574c2b7ee444a2fb17fddeb39baed33d6b3d4d29a8237f79ef9"
+        },
+        {
+          "bucket": "2010",
+          "items": 4,
+          "sha256": "2bdb6620933d6454ab75d678fd73554e53b20920df4abf77e90336f7f64015ea"
+        },
+        {
+          "bucket": "2012",
+          "items": 4,
+          "sha256": "9cc5fd5fef9442c24870c7f4063c25861a371a1a7977c1517f9d5d0108de37e3"
+        },
+        {
+          "bucket": "2013",
+          "items": 8,
+          "sha256": "e99273f227ed728cca29c0e0d395e9599b14025651c0270cb3f65d5f57194b53"
+        },
+        {
+          "bucket": "2014",
+          "items": 32,
+          "sha256": "89d3ae01de24c674931044b3b8b86f73ab956e775d9adb2b869d30b52a638d3e"
+        },
+        {
+          "bucket": "2015",
+          "items": 53,
+          "sha256": "f47ad70a2c6b2ca18d7c48901f28597cd99e941f149e5fe7c6dfe2bd4bf8bf3a"
+        },
+        {
+          "bucket": "2016",
+          "items": 93,
+          "sha256": "85268143b2cf3562e7d3fe0bfc9a8d9a1129d75d7bd12a48af22ebaf8f6799f7"
+        },
+        {
+          "bucket": "2017",
+          "items": 96,
+          "sha256": "25672d5aa8394b3cc27b707d61b74bcefcaf054b4efe4950499ae3d6d02fe0d5"
+        },
+        {
+          "bucket": "2018",
+          "items": 141,
+          "sha256": "c4a2f35a42a3ebf2e33e7bd3fa347a3340165c4d87f2ff6c9b8445da13b8bcbb"
+        },
+        {
+          "bucket": "2019",
+          "items": 274,
+          "sha256": "bb8a960de394b8196f655f698ace955fd3b7b18f0a43ca1261eba6fce4547f1d"
+        },
+        {
+          "bucket": "2020",
+          "items": 327,
+          "sha256": "380ba87d73e7e47b1762ee33323c56d7b30841ffea45887b5a5862497021851c"
+        },
+        {
+          "bucket": "2021",
+          "items": 569,
+          "sha256": "e68d2a3306713f6e112db260aed1044d430fbbe09ae5a5a8e1c73c0e0a6ee61a"
+        },
+        {
+          "bucket": "2022",
+          "items": 901,
+          "sha256": "002248d14866d9e26056b4b61af5c14965165634f4015083ac28a78152db96fa"
+        },
+        {
+          "bucket": "2023",
+          "items": 741,
+          "sha256": "334355eab00b4168ca775d39e95f78f194764c52dc384fa3ee1a8ae31a7ed684"
+        },
+        {
+          "bucket": "2024",
+          "items": 902,
+          "sha256": "8adcabede0073d485f51d55eb312413079b1f1cd15ac06bb736f4550c347b91d"
+        },
+        {
+          "bucket": "2025",
+          "items": 1106,
+          "sha256": "3055a237e79102671cbd400bc9c17c66e0ce548c81c0c0ba3aeace74a759477e"
+        },
+        {
+          "bucket": "2026",
+          "items": 765,
+          "sha256": "b59e8ee740057cd8c46485ac550d8c8938ad2fe7357d13dceed0e337ede8a885"
+        }
+      ],
+      "id": "datasf-dev-pipeline",
+      "notes": {},
+      "raw": [
+        "352cf7a63a03a1a4beb046dc01b69176625504624295b51d461215d2dfdbf1de"
+      ],
+      "redacted": {
+        "email": 1,
+        "phone": 0
+      },
+      "rows": 1920,
+      "skipped": {}
+    },
+    {
+      "claims": 2574,
+      "files": [
+        {
+          "bucket": "2002",
+          "items": 2,
+          "sha256": "d62b167c428eabbdb5d85b4ff8de42f0d601ad03c3d37b24ddd9d25c0479a4b8"
+        },
+        {
+          "bucket": "2004",
+          "items": 6,
+          "sha256": "b34b956d2f9fa2a67fbc117b9601f9107f20e81318f7066b5d7d6057267cc182"
+        },
+        {
+          "bucket": "2005",
+          "items": 1,
+          "sha256": "5af6d22948ee9a0c07aed2c991f8f31ecefd2c482768c8b7e5d7236d97d62d78"
+        },
+        {
+          "bucket": "2006",
+          "items": 1,
+          "sha256": "f4699780ab4e13558c36665dc7e3fa1d74e0c3b851cff547a166d518398a7638"
+        },
+        {
+          "bucket": "2007",
+          "items": 7,
+          "sha256": "a48b1613a8e00cbb27f8c9a6d87ba774be9767262c5653cc6d015cf6296ffba9"
+        },
+        {
+          "bucket": "2008",
+          "items": 8,
+          "sha256": "b10732449f75f2b230e1499a12b7d98a74b1e1018aa2c779986902c4f5e77b50"
+        },
+        {
+          "bucket": "2009",
+          "items": 2,
+          "sha256": "0c20279bf0511c26eb20cbf64e848795b42d713dca15ac8639a118e95f65eef4"
+        },
+        {
+          "bucket": "2010",
+          "items": 34,
+          "sha256": "0b02dde291b853b3ba0a192650cb17a6e31515de0c016ebd0916c3b8c1c804be"
+        },
+        {
+          "bucket": "2011",
+          "items": 1,
+          "sha256": "581352389ebfa9b007e08cb8a31c50f3b0cbdd26e034c2a340e14b8b29846a60"
+        },
+        {
+          "bucket": "2012",
+          "items": 10,
+          "sha256": "cd5c9ee2e9d0314a10f8a6153b9652b4b675e8d63efe8449d192d0db9fb0eefe"
+        },
+        {
+          "bucket": "2013",
+          "items": 59,
+          "sha256": "125e5a64bbc0a5e19d11fee348eed664b54bda49d1d0c0e840b0b58005e3642d"
+        },
+        {
+          "bucket": "2014",
+          "items": 134,
+          "sha256": "42ae68ac964cd53872ecb07aa5ee852d523bf6b8eeb6cdc38a0d5d3acb7d6f36"
+        },
+        {
+          "bucket": "2015",
+          "items": 202,
+          "sha256": "c792c26bed966b2cf7bb754c5634e88e16da154620ccdc75bedfd7f867171307"
+        },
+        {
+          "bucket": "2016",
+          "items": 332,
+          "sha256": "c41bb2f1943ac1894c06be9bfc32d96e940ab0f1a3b010eb0831b75488ca2131"
+        },
+        {
+          "bucket": "2017",
+          "items": 350,
+          "sha256": "ad8fef3368bf970b4b59d7416a30c9100fe5529a0ccffbfc6072f8a35171a087"
+        },
+        {
+          "bucket": "2018",
+          "items": 326,
+          "sha256": "f22b1e8f6ecbc80b57274931af676dddad82560d170e21395c0eb6ae4380f621"
+        },
+        {
+          "bucket": "2019",
+          "items": 337,
+          "sha256": "a22c89d3e01bb8c17a91bd250dad727eba0b3554ef4735e711def8aec6c3787a"
+        },
+        {
+          "bucket": "2020",
+          "items": 191,
+          "sha256": "ebc456de822d4e59619f5fd6ba78cca5573e9aaa8b83f5c4a24f36e486a6838b"
+        },
+        {
+          "bucket": "2021",
+          "items": 157,
+          "sha256": "d32bfe92f36a8ca197b20e75eabd54ccb517eb6aed7e067fab391b978853fc62"
+        },
+        {
+          "bucket": "2022",
+          "items": 142,
+          "sha256": "2aa50f445b9297a4088f8ab386439244e5b1b7990b7f8012b012db6b6934543a"
+        },
+        {
+          "bucket": "2023",
+          "items": 89,
+          "sha256": "cd5847fe10df49af494794c216fa26abc89998cfa4ed74dad5aef7aee16847fa"
+        },
+        {
+          "bucket": "2024",
+          "items": 75,
+          "sha256": "b05c687c6938c768ec9d6cb2b5c60562b14d80234c6ccee248d6052f94528f08"
+        },
+        {
+          "bucket": "2025",
+          "items": 66,
+          "sha256": "79fc54428fae8dbc05d943c22cdbda140c9c93ea91bcd976c162d35de0f75f4c"
+        },
+        {
+          "bucket": "2026",
+          "items": 41,
+          "sha256": "2c5a134686370e5f3773d832f73191b989384620debf1302f4344c395cbc58a4"
+        },
+        {
+          "bucket": "other",
+          "items": 1,
+          "sha256": "087136d2169a882780ee6e8b8bfbe0644152e81a99f784cb51525a1d67226fc6"
+        }
+      ],
+      "id": "datasf-unit-completions",
+      "notes": {},
+      "raw": [
+        "36c9122fd1264dd83660d601a3eeeecdf370bb5e340126735cd487ff516e6329"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 2574,
+      "skipped": {}
+    },
+    {
+      "claims": 12344,
+      "files": [
+        {
+          "bucket": "2000",
+          "items": 112,
+          "sha256": "05be0358c91042ac4fb2b0eb41aac4ffd29d0d4646b212dd0b4614f8401de655"
+        },
+        {
+          "bucket": "2001",
+          "items": 126,
+          "sha256": "057854f6be21818ee345a4820a75a529bc9ee3fc1f2507f692d654d67f50475c"
+        },
+        {
+          "bucket": "2002",
+          "items": 316,
+          "sha256": "4bdaf397e6b1d32bc6461a3a23deb00bfdbca11df21c8c2a73cfd901522167b1"
+        },
+        {
+          "bucket": "2003",
+          "items": 492,
+          "sha256": "9f5d02cde1bf504652a9e74bdbced6c224b1e70173d5657eb1dd816c4bd93277"
+        },
+        {
+          "bucket": "2004",
+          "items": 568,
+          "sha256": "55bf1697f31d4bd628c25e508d2e4ae81d7964e2b4f3993454707f6e8d04227d"
+        },
+        {
+          "bucket": "2005",
+          "items": 854,
+          "sha256": "c096aeb8af480ef9822c40f1ac167ea949cb1e02ba4f46535252a9e57691444b"
+        },
+        {
+          "bucket": "2006",
+          "items": 470,
+          "sha256": "0055d2f61e6eb531bcb388271fe52cc2f14d27d2be52c1629aa367ba9cba9bb9"
+        },
+        {
+          "bucket": "2007",
+          "items": 410,
+          "sha256": "98b8dc544c568df656b5fbefef386fe463691e00f32c9d46931278e94c7615d8"
+        },
+        {
+          "bucket": "2008",
+          "items": 300,
+          "sha256": "5645db4693e34e6f6a681f9d3eddbd009341b6cec094725d124e5c8b9cb85e01"
+        },
+        {
+          "bucket": "2009",
+          "items": 238,
+          "sha256": "a8d56eb186ed0b66369244aa4c52f8cd01b24ff5b696cbd30e1754b5c9972d3f"
+        },
+        {
+          "bucket": "2010",
+          "items": 394,
+          "sha256": "8c7a3a84527bb7d63bce1f3ada89a80b8575eb6ca75b1888056fe530b0dca519"
+        },
+        {
+          "bucket": "2011",
+          "items": 220,
+          "sha256": "10008ccdfb47ef1b3444797647dce11854387b82a707ebc890d81bbd4751f68c"
+        },
+        {
+          "bucket": "2012",
+          "items": 456,
+          "sha256": "9a21665c142877f1939645c5ba772568b613dea7a374c0ff2ed47449dd9e27bb"
+        },
+        {
+          "bucket": "2013",
+          "items": 590,
+          "sha256": "4c787529b1a0b1b8c9032c5adbdee91f8031ef62ac19c43f052677bbe6b7972a"
+        },
+        {
+          "bucket": "2014",
+          "items": 736,
+          "sha256": "a16d22f9a48d14332fa1dd400ba8b7c30616568ed986dc12be602d8782faf672"
+        },
+        {
+          "bucket": "2015",
+          "items": 1070,
+          "sha256": "73f5f15333988dad2eae24be3a2101532f46e5da285197409084ee63f74e83a8"
+        },
+        {
+          "bucket": "2016",
+          "items": 934,
+          "sha256": "17c16feaf93437607b0786701b3fbf9515fef08eccee4eabe8d4ffb10bc6fd82"
+        },
+        {
+          "bucket": "2017",
+          "items": 794,
+          "sha256": "f46d5e3826faa4c489ee3810ab86b98dea2c7611754f9da0136e82571ca7672f"
+        },
+        {
+          "bucket": "2018",
+          "items": 808,
+          "sha256": "5b831f400fdab80319b6536828cb2a883e4c9f62b94a459df7ad5e4025d93aec"
+        },
+        {
+          "bucket": "2019",
+          "items": 826,
+          "sha256": "3e943581a8ab8d7bba55ba97656feec964e94121ab09642165ff8667850f3383"
+        },
+        {
+          "bucket": "2020",
+          "items": 416,
+          "sha256": "5de8103fd8ba848fd4ec6bb02122cac1ca9d12a93429eb92a0cb156a34d6849c"
+        },
+        {
+          "bucket": "2021",
+          "items": 358,
+          "sha256": "4365c20bc251063a257b49aafd095318c93d5a567d3d58e5aca54b7cd3332223"
+        },
+        {
+          "bucket": "2022",
+          "items": 300,
+          "sha256": "cac18601bd98af4474fc6e6fc6281094436a603a07b016ec30e7e9fc9031eea4"
+        },
+        {
+          "bucket": "2023",
+          "items": 154,
+          "sha256": "ba75dc665f17883eec951ab057a51afe42b3358f4487ee6f806abf3e70e3f90a"
+        },
+        {
+          "bucket": "2024",
+          "items": 106,
+          "sha256": "81c3b32e921c9e7f68b9a3c15b5c6de2c68857695395df9de454283e4679688d"
+        },
+        {
+          "bucket": "2025",
+          "items": 72,
+          "sha256": "e984ebfc730d61f898c6470eea16cfc64b266728b3bc583d6f7dfd7808c9bbff"
+        },
+        {
+          "bucket": "2026",
+          "items": 42,
+          "sha256": "f066802fbc1fe6f53ffde75fad50da105b46070d70643b511c7ee0bca5995200"
+        },
+        {
+          "bucket": "other",
+          "items": 182,
+          "sha256": "4aa8a11cc0c9127bc8932956e55f3cc9bae7a15532bf4fa4f755b33ea7892d60"
+        }
+      ],
+      "id": "datasf-housing-production",
+      "notes": {},
+      "raw": [
+        "773cd10f0e2a3e779eaeebd77b58723d6a29c0c4cbd3566230ba54f85edde2dc"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 6172,
+      "skipped": {}
+    },
+    {
+      "claims": 17945,
+      "files": [
+        {
+          "bucket": "2018",
+          "items": 2326,
+          "sha256": "1d40c9362532cade86351b122f4cc737984d435054e97783a0e06a23f73c38d3"
+        },
+        {
+          "bucket": "2019",
+          "items": 3225,
+          "sha256": "b7a44329166b6bb5113919bf659675f50421bacc5c9b5e259ca0a614cf1b1281"
+        },
+        {
+          "bucket": "2020",
+          "items": 1989,
+          "sha256": "b46f0e865402b01dd8b6995789e0935575a010ac1a7a8b7693b86756d646a896"
+        },
+        {
+          "bucket": "2021",
+          "items": 2408,
+          "sha256": "87a6dfaf2967dce643478a21628cfe134a90ac8c5f6a90eae5a8c84735940931"
+        },
+        {
+          "bucket": "2022",
+          "items": 2048,
+          "sha256": "fde0dfe5d20fd224e4a4912c7da18139ad50554784d7b58befc3d026ebd4cb5f"
+        },
+        {
+          "bucket": "2023",
+          "items": 1782,
+          "sha256": "c73289f8352ded214825830c4b03dd42d29d8cce47b83b784cde182ecd07519e"
+        },
+        {
+          "bucket": "2024",
+          "items": 2431,
+          "sha256": "bf6f0d9cd8bf49fea8749e77b6a7bea539876aca241b6fc840926d1049db028b"
+        },
+        {
+          "bucket": "2025",
+          "items": 1736,
+          "sha256": "d350aa7a7ec0b08c0dbf6ce7c976a3de3f729fef1a4479c7f30e786b71d87f28"
+        }
+      ],
+      "id": "hcd-apr-table-a2",
+      "notes": {},
+      "raw": [
+        "9de50678d040b13af99a4bcd6ab02943a8b33ebc0b2173a1140adfc27e742c84"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 928878,
+      "skipped": {
+        "other-jurisdiction": 922979
+      }
+    },
+    {
+      "claims": 9390,
+      "files": [
+        {
+          "bucket": "2018",
+          "items": 1725,
+          "sha256": "41ec94acc2a49f7afddb25b18cc04c47716bc06af646066c1e6a1899647d62b1"
+        },
+        {
+          "bucket": "2019",
+          "items": 1602,
+          "sha256": "53f5f551804fe9eea1fa7ec317251c723a7d340c261157eda1db9924a6b01e0e"
+        },
+        {
+          "bucket": "2020",
+          "items": 1452,
+          "sha256": "344cbf830a4702a0eab63926cacb8ffcd257d5954fd6c3db39b4d67a91dad019"
+        },
+        {
+          "bucket": "2021",
+          "items": 1260,
+          "sha256": "e89b1dfbca73de8ec1c7f9d6219520ec39363193d95c1912dac76f07814e0d7d"
+        },
+        {
+          "bucket": "2022",
+          "items": 825,
+          "sha256": "260504cc9977abd04f3233e79efd27e1635a5d274b266d1784540451b690d7d3"
+        },
+        {
+          "bucket": "2023",
+          "items": 675,
+          "sha256": "d7293f3cedc19e6c5933f07922341f08e49262a9a608952f0c3e3a302516c347"
+        },
+        {
+          "bucket": "2024",
+          "items": 747,
+          "sha256": "03d9d65d927de00bda232228b03013ca36d688e4488303352229acbac34a1d08"
+        },
+        {
+          "bucket": "2025",
+          "items": 1104,
+          "sha256": "3ad6a211c85788f9a78a1aa6401186d4441d108a2c6d780cd4059046e39751f3"
+        }
+      ],
+      "id": "hcd-apr-table-a",
+      "notes": {},
+      "raw": [
+        "05ec1511f08aea4b89bace53dd9067d5498e439eacbfbed8a8222bd00de7cd5d"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 358715,
+      "skipped": {
+        "other-jurisdiction": 355585
+      }
+    },
+    {
+      "claims": 76,
+      "files": [
+        {
+          "bucket": "all",
+          "items": 76,
+          "sha256": "1fd30fabc440a9619162b9cabf5f463567fe6cdab76920bb2c9eada6bd2a69e8"
+        }
+      ],
+      "id": "census-bps-place-annual",
+      "notes": {},
+      "raw": [
+        "21929d3214f23127e21e4af191170d63785aa18707db9a76ab2bcd6839779593",
+        "6498d02f0b8769636dbabb15d3d2391dacc44589635502896f3775b3a98c8363",
+        "f2b6246d2c064a56eaa00885a7ccdbb553699214bb5c3c4e95c6cfd41433c3b3",
+        "4d072c05ac0d53df0fef43874e8760e618840aaead511ca29b628410bac32476",
+        "1090ad802a0d3262f94b7adaed9ea8aa53e1a5d8d3af3a35ae2ec1305ab78e1a",
+        "f6eed3864b2dc5ceed58f62861fb5954d5cfdbb8a992f472dc79424ff9e5d120",
+        "ac76746cbcbca583f90b656069d1f6407bec3ac7905715735051729fbb8bb97c",
+        "562f1a5b23dad005a6ca731c1b5c4e5b33a8ff7c7e2223fc91fb9313f5325ae1",
+        "dea64da02bd9586d76315bffb88220e9197593b00ca29d8c81bde60e357f432e",
+        "ff6934aba507bb4986ef6dedd8747fa4fbffcc966b8a07a6592eb747fe97695a",
+        "840ecc89b7504407ed8b6fbf3a3bfe97c11ecffcb7e9fe44af8d5bfb26c21495",
+        "0560f24e51197bc5bad07d0e2434ec42ac15a215e322cb8888a6781e432732b3",
+        "e3e3dcffb655dd3300203528fcd2913032d65f8118d724add27b9c76c651d4bb",
+        "86fdb0ef030a681126d6581ac2c7984d73f9505da471c56b5059117c4ae98848",
+        "893ce2c9393cff2dd005baf43ed692ef3e1d039b8d483f2780094afd50b369fe",
+        "ed5114263009d8fd2dbb95a22676f3de2cce980ca045b764fdecd761b8e013fe",
+        "c5bcdabe0f3c960dfaa143d8c23873264614b9025eff6a385b406bf8bbd3f576",
+        "52ab04745122f7383e4ce274af3b4166a42f8c2556788f839306071b8117d864",
+        "c8208d2708ad75003c7c890e201dd522816e503a5fc1150f85b272b725f9d8c5"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 39257,
+      "skipped": {
+        "other-place": 39238
+      }
+    },
+    {
+      "claims": 100,
+      "files": [
+        {
+          "bucket": "all",
+          "items": 100,
+          "sha256": "8115886b88f47deb6a17459b3b69221452fbed1bda287db655244861bd42b1da"
+        }
+      ],
+      "id": "hand-housing-inventory-2025-table2",
+      "notes": {},
+      "raw": [
+        "62a940eb9edd7d960095364b224e6f94a8b946b1b3a0439c408e0a4626766c8f"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 20,
+      "skipped": {}
+    },
+    {
+      "claims": 3,
+      "files": [
+        {
+          "bucket": "all",
+          "items": 3,
+          "sha256": "2d129134afcb1b9100a6cd0b70c41fb53030a9db76de09781f55e65d0d3e17fd"
+        }
+      ],
+      "id": "hand-outside-permits",
+      "notes": {},
+      "raw": [
+        "80e3bbb30b9c4a1d101f9b908a2909252954877897f34cd522737808a66cea26"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 7,
+      "skipped": {
+        "not-confirmed": 4
+      }
+    },
+    {
+      "claims": 184014,
+      "files": [
+        {
+          "bucket": "2000",
+          "items": 2570,
+          "sha256": "23144d7e28fdec4f63cd9b9afb962b5d105398ed6f9dedc4cbab9038a0df30f1"
+        },
+        {
+          "bucket": "2001",
+          "items": 2960,
+          "sha256": "6b5c1c5274caa7552a8302fbae87582d347385194f15c79e4488a635192b1290"
+        },
+        {
+          "bucket": "2002",
+          "items": 2854,
+          "sha256": "b025d350aa7c2452eed83b657d36f78b5d35ba9dd952d5bf344106fcc8e02d4c"
+        },
+        {
+          "bucket": "2003",
+          "items": 2761,
+          "sha256": "3a090c953411a01672b474c16da423350c33f81ad39a212f9e90bb83c263b31e"
+        },
+        {
+          "bucket": "2004",
+          "items": 3237,
+          "sha256": "cfea7f6c9ca39e2a9af3477402956610a4014adb390798958ce16bbe67935f9a"
+        },
+        {
+          "bucket": "2005",
+          "items": 3781,
+          "sha256": "2ad427043e313f24cec99fb0ea6959f940576e56052a08c4221518281090a03c"
+        },
+        {
+          "bucket": "2006",
+          "items": 3294,
+          "sha256": "c8fd2dd29c65ac4f12feabeccb63adbcd11d281f263d19569a12761caf90ba24"
+        },
+        {
+          "bucket": "2007",
+          "items": 3603,
+          "sha256": "5c54d63e1813f92188e55ffffc84cfa0f866e9361ee061f1b4f0500df93b77ca"
+        },
+        {
+          "bucket": "2008",
+          "items": 2449,
+          "sha256": "df7ca89bde5e569a75c7b52d9b5288fb18610cb6b72983c01311ad5cf4fd8cc0"
+        },
+        {
+          "bucket": "2009",
+          "items": 2395,
+          "sha256": "fff27c8923803a4fd498362cc0d1fed895c768f0dd350e60b184c5480c29ab6c"
+        },
+        {
+          "bucket": "2010",
+          "items": 2957,
+          "sha256": "01dc883a67470cc736dc6665ca08095e9c30b3ff5ca4f01543a678d143a6819d"
+        },
+        {
+          "bucket": "2011",
+          "items": 2396,
+          "sha256": "a8c48715ff20c0c776ed2b6923d2d081da59282bce9158f9e2764b4cd759e886"
+        },
+        {
+          "bucket": "2012",
+          "items": 3583,
+          "sha256": "43a530268fdd4f58c107bff221238fa911ece05fba75f8fd44d9bd6be4c44c5e"
+        },
+        {
+          "bucket": "2013",
+          "items": 4339,
+          "sha256": "37f513cda02abf9cf5735657b14f2af880371e93462cda81986a4e4654841b3c"
+        },
+        {
+          "bucket": "2014",
+          "items": 10251,
+          "sha256": "69ecd8b1e320dfa293f8980ac7efe070fa5c98c6a5445f3e8425835a7ea3ca50"
+        },
+        {
+          "bucket": "2015",
+          "items": 16967,
+          "sha256": "cd0ae7bcfbdaa37ede2d04e971656de13ca1f1d9b83f154263dd67538f447714"
+        },
+        {
+          "bucket": "2016",
+          "items": 13192,
+          "sha256": "f0ac0c83e1c6f248794aa077e7edbab41d5784e1d17a17ccab9d5335a16bf9b2"
+        },
+        {
+          "bucket": "2017",
+          "items": 11287,
+          "sha256": "e14eabc7c06f220a55f5e52c0400c754fb318c2ba6efafc2e2f939cbdb57d6bf"
+        },
+        {
+          "bucket": "2018",
+          "items": 12105,
+          "sha256": "ddce1a3bc96a2b7937d74af64d4d37b40b2d2cd3ae95261664f63872e5f8c9ab"
+        },
+        {
+          "bucket": "2019",
+          "items": 9916,
+          "sha256": "e1f5aa2359e11c951b9cea25bdeb2e9e06a890171d390675285c80af32bf0289"
+        },
+        {
+          "bucket": "2020",
+          "items": 8313,
+          "sha256": "5df745010b269e03d2d49bef5bf5f5e55b42c1c8b195d5a368626ed96e7c166f"
+        },
+        {
+          "bucket": "2021",
+          "items": 8487,
+          "sha256": "0151d56dece7c6e457417efb8c64113811609c7022f8c5c7803125504fd23461"
+        },
+        {
+          "bucket": "2022",
+          "items": 8350,
+          "sha256": "81e5e7ce5f9d6b4b87632296dd1c6e99ef066aac8f69c41f1d11b490e626dfef"
+        },
+        {
+          "bucket": "2023",
+          "items": 5169,
+          "sha256": "3b8fabf47b8402fa3ec8d4d654ddc65e10db6f592ca77e759d24f331536db2f4"
+        },
+        {
+          "bucket": "2024",
+          "items": 2887,
+          "sha256": "d2fae9536d43cf53d0b2c4d9ba677716ebad9b4592e52e6f6d7a7229b440e7d0"
+        },
+        {
+          "bucket": "2025",
+          "items": 4177,
+          "sha256": "f309230a6d504e8d3699ee7909a4c09d9e6433f8b249a7f356134c1574ba9479"
+        },
+        {
+          "bucket": "2026",
+          "items": 3203,
+          "sha256": "a270d7e94819b66e3308fe0fa35bb26c73cc9de2a27914f5c5e97a9acd01662e"
+        },
+        {
+          "bucket": "other",
+          "items": 26531,
+          "sha256": "4b0348e36f94448dda15f68ed4396281216cee99d43d7a6010f26bdb94afc15f"
+        }
+      ],
+      "id": "datasf-permits-cited",
+      "notes": {
+        "asked": 47738,
+        "asked-not-found": 295,
+        "not-asked": 0
+      },
+      "raw": [
+        "5e798ad2e9d693f0f7ce8fb25242f3f5419f3b6f909d08c50f29f68d801872fa",
+        "7b926336d106f0459039391af5ac7672824f9f1f693d72073600c683cae510bb",
+        "5a6c098e8c70ed184b4293957ce6dacf9f73d022a4f886812fe3e1f92ea80b1d",
+        "1415e60010eddb6f21082d4abbde37601b1961548522dae60fa22b11a1ca9b64",
+        "2c240f1be672885950e8062f3270e2a0302acf3bac5b94ae01ceb4f57ea83a80",
+        "b7de162ea5211cfcdb4fddf586bd198e54b799b527283fe3b9d072c73d4e07b8",
+        "747ca2c7df040b97968152a4f29fd62dafdf81a339346c78b631b3184cab09e7",
+        "f8dbafea9244b4a6a556c971119d35c07b2ad67712ae45f63b0d57f87851e15d",
+        "939a420ee853304069673c140325ffb8ad5a75d6da5eafc5cfd3e4a110c50d5b",
+        "7063191a14a328a14755d7bcd0e0b3055aef5f22ca4c98d0fd118b4c0a3f1deb",
+        "609997f51e6c7327e40c57a76a8225840bec9797ed67c01d759c52c520bb10ec",
+        "8834117e29f72a2fcfbc46c53e7e00e8a34504fbb80780bbd82fa2fb59056281",
+        "e49866c52ca5f4784f01b1eee0cf9c281674bbf6b7a4b5039c5fc107433caa42",
+        "28f238849d29c0ab4530e6cc4b1eda7f7dbc334af768bfa142b3834044fd55de",
+        "0200fd5bbaec80c7edb90dc4f11c259b83551f42c9f23305c0c9d7cc8d0e5156",
+        "960b4ed6ff33b3d01f9673304843e042be4f143d1dc8601a261c69e737005c8c",
+        "035895fb215798603a18661278350fa5138ee331f9a316f975670ce8ac33dad6",
+        "c777bd38cf7050567f0f3cd9fc06f27a3f1bdac9e13cfed9b6b4739b20bfb6f4",
+        "f45c587d39cd639ec760488fddd05cb5049a69787a87491ee319cfcd82dff3cc",
+        "fe9b6a3bfabbe14577eb75a52bc35e8ba101682880a6167cf9ae5c15f59b5afa",
+        "b37d3f3368b398cb6ca8b889bfb181edc876665d099d3cd709080117d640c8f2",
+        "b7116b42985aa9beb01e660546cf2381bd6fc670619c88fc1cf43e0cd0a90e51",
+        "b136dbc09a1c88599203132ac8943045f723f6972d42427358278f5b9f0df7b8",
+        "7c142d409f89399ba0d5ba2183f235e85b9d9b35a9468c3456b238491da2c5a3",
+        "6aac3a0ed7da8ca31b9b840cc7d8d1d4028ef6de28817bede171ab954dfc1ed3",
+        "5569edf13ce21a900f0f6565da6378418fcf5b85053566c7957fb91b18a04563",
+        "bd90d941d90dd6e2e2c5fd83390378d4eddbb6ee7bb9a13da02fe42ef7060672",
+        "662baf86e509675db6ac331051d2ff112347134d644f9a454426b70e0d06da28",
+        "e2ce5507357fa189f4adb32de1f0a3f31cfc5a8a851d2975ce7cd31ebcc58954",
+        "88f136a87368f972d7f6d4ddf3767c88082e86d891f43dd5a17e7325a5a9da46",
+        "af1b1df4105aaffdd69c9236d63a9f422b884c77b215671b63dacff3986d7cea",
+        "cde0f9cb74ad18837cb14d36254ca139ccc609fff1f4ccfc83a62f867838ad6e",
+        "c71fcb2abb7bcc6ddfa989a4e93194f30eb42cf4cc5041f65fc20e107458766e",
+        "69b8cb9c204ce8b5797ea724717e0b4ea2acb1bf84149f35eb990c0ac63f2024",
+        "441d8a85b4fc543e3ef65041ad5839f8f6dd930c6b9c2132ee5ba33191402ff9",
+        "f989a2858a91b79fc27eeaaa186f3b98ec82b2456157da89d0c97807d8fbb622",
+        "4f0ce97a647758716bce0721273d9275abf1f9eef80c784fb8b1c767c5cdf1e4",
+        "fed9b51ac0f37c4672dd82b2f24d91b858a38d9e40cb38001358b54154681e59",
+        "10f0f458d08351048a462dd0f270bfb34d41d122643f87f2c2048716791782c7",
+        "5652a828266bed7eb69259af4c5b9f663250330bbf3409a7825e013df073779f",
+        "56c99eb931b45e4ee035166776ce8abbb3b771b12d798aa894e1670f26fced4b",
+        "b0effeae8b7d8520639da19b9872fc6b02fc506050e53fbbc5f01e209cf69353",
+        "5351083b4a3b2c88befdbc2fde9b09f2bf103be5e8cf83647b28dddcd3ddeddb",
+        "ac0aa20b5efb0d3e360f1b0bdfd0def35ce5a25b153f2614d24fa9a05cf764bd",
+        "da0c94fb47460e67953284daa85dea9ad4548c0b2273d6ab2da665961b8e7fe1",
+        "0cf59404dd88d463a478153f48b7a421735599e9a4494c5d0da94c4df79065f8",
+        "61b88fcf89801d992e854c6f931a5ec9f13897d3e9cfc736cae11027b798ad10",
+        "113cc62c3eb466db48ae20fd4e15a01dc7dc85f50ac8494c3b410e70f1ce3416",
+        "cc2485723811261f43e3c60b3e1520f860860fcb3e2d96bfaf86da0fea50d181",
+        "85ce6cd1a26c868e827f00abfdfc8e88071132f0ebcf85d4fb27d70eaf106adb",
+        "00951e1101e7c0ae6d0d5a9a4af76dbb8e28278c3f5cab2db6fa24df2e8ce0aa",
+        "5904a5871efe4eaa5b941d445bd57107d2460b02b94da0290718c46626c0c4f1",
+        "a0165614869b54edf5b0ee02127f2cc808243b768d0264573f44fab7ce5e75f1",
+        "c1b45b4d44f4e9c7abd002de40a2fb0133fb3b720b66382de39ddece65518260",
+        "d641035292e7509942e73c06f84c973954adb66be2066c947665cab88830a948",
+        "e58b1b521d96c0deaf00683b444f689c9d6b67d44d2d9f9583742bc42abf82a9",
+        "0767a0c51ee6197446585abeaac41dd9284f7be6c53476b4beda55a765bb1670",
+        "234b3aaaad800fec88964dda31bee7f77ee338b7d7bd1f80f30b3bb556ab9da8",
+        "95cc67d8a0a5aaf98ebe31efc26c9869c9a7e1fdb401a42464fa2f7701f81cad",
+        "f34983e2ce4a0b6b7f31ef745dc2bf15ccff47ff0058132623c3632ee100c57a",
+        "4d4e4ab3246280e59401ba7d6278042a54e13a4f47bc42c6aef4f9345d7a98a1",
+        "b50a1429a96ab9ada0523885a51756d6a0e4ec18149b8deeceba362d0082040a",
+        "f4ba21a14f4a279a14cb5c3943e60962e1c77f522c844bfaca352624bd9d4233",
+        "da7465ca30c7c55a3d097af81cd695584e431e185bb5868c4347fe469c6ef98e",
+        "09cf181b80995e01f4dfe93c6be2c99fbdd685bd0317bf7aeeb19ada0ba71996",
+        "b2ed692016bcb743964f40f7610128a5a2edb04f55c90e70824acb7947b29fe7",
+        "fed409913f8f52fc3c14184ba2bc57d2571cdbebdae3239ee569110626c12c54",
+        "98fbf66b338ecb3443a2198ca8f37d6227af149c28c4d5c470e29b831e6dac61",
+        "342f0f24941d444319bc0f5aec5c605fdf82cb90610626b095cc913d784c2c95",
+        "6243d044fdba8239daffbe0de52d7a7a188c3b0ba6d0068b953a8813ce07a51b",
+        "7a12ec24b0509e5e06bc6f29908bb92717cbc87fe47d82bcfbba970d865ca9ed",
+        "bf877ba265dc47cb35e4a6ad019f393bc4694dca26c3c301a6ab66d5a51fac3a",
+        "d3f0d8fd030c77a3405228a30294218e6a39d0897d9e8f754e862f81fe1d3764",
+        "91a7d53d8b0a1f6b3043ec3848f6ee37a1801b30fc677c98a2477af3b11771e1",
+        "50e5b8e68256167dc2efbb423c85a83de1815d115aba558e1794a4adba1512a1",
+        "cda1f8a779c0577f44a2a96e1f86d4b9d76bd953ef93642a9044462a03c3d94a",
+        "4fc17410b7a74c5b68e668888a00003a512a4b45cdef10d3febaf2b9fdb86ea1",
+        "1ae694bb0f49c00888bf531b16c7418ba4a74ce40db032b9abaf5a6306c220c7",
+        "cfdf8913dedf060ebb47e2d7151baa74fa218a1efe1453572a56b6260b6dbb6e",
+        "6a3e16780af5c5bc068ad29954078d627317290b0f9f8d14f2d6a1d700ecce96",
+        "ad6f7c379709e019e67348a731a437cdbd896f129c4ed7c9aa2e890a04589a67",
+        "ef8ca7ae859d2a35e9b9352366c533b6c4ed0221fb61c2bfc875cca17811eb53",
+        "f649cb493dd32b3275e6b242e7919ffc6c28a6f470b116b4ae463fa3fbf8db90",
+        "52e6d4b3a5e987240dd7eea09d08d7f3871a3fd00498b56eb505644a3ca1dd7c",
+        "3aefacb2a98f80363c4dd257ecb788d48b83081bf77b0c7bdbabf9ab9215fbb1",
+        "09de7c519a5971835dc8f6e63d46b7243941ccf914671bdbe0b0bccad2642dc8",
+        "cc50b37aa1d983a3e91b63cc488f66dc979ab4677a73e716223873128f9d7f62",
+        "e18bcd036b4cecb6e4177de92d31f95a35944f8d285fe745a5d3bbf64abbb4f1",
+        "1f6c235cf1f37ad05dedb036fbe40cf7b551db20476f75b060a1ba489fd41f98",
+        "1aea4e481c12a2e1741866845e429600c0550766db0467b7b6e90fb80fd86686",
+        "6d65fdcae2c13ade992fb21225e2b7f7421f59f1d353817bfb29ed4458df63e8",
+        "41c329e6f7ca2b306eb25444f5d6bae33100d7095aa21fe97d18778bbc0e4ce6",
+        "660ca27d53e003502e4d53d4c33935bb96e27cbfb88110f8035d58d9a65f302d",
+        "add4ee19e8a7557f41e136fd0491cf01b41fa26305257f84e65677466327c992",
+        "c67d4b869b7ccd8bd5f5181f6d5c0ba4032c444c1af0dd31f03c20ca01e816d6",
+        "bc5d92ecb46c2475231d3c25b89691e7130c98c527bbfc845fcbf55c86d6834d",
+        "b58453129c07eddf0363cf03108d33e50c442e1b6e7cc1a8d09bfe59c6caf227",
+        "de980e2ef67d0233656bc8e5de78cdf2443e90281ea40d28778107e2af65674d",
+        "576e595b7108949ccefce774484a106bf80ddf6cc1ba43b485edd6b9ef9df3ae",
+        "81c46feca57509122f827bce664cdea4cf8cb576b0b61ac53c3d886656957d08",
+        "5438b5ee672a715455b85d4e9b2130844b14f7f54c8096d90b48dbf24a39925c",
+        "60977e8c1325278ea78c3f8736a7d98acc71148a27a5c351296313e8638c4103",
+        "dede3ff177f3d3c95f14c849278a5ddf53455372c20cd4625dca79737db7c5c2",
+        "fa8493ec42565949d3bba539bdc8d38fb9bf9dd1d43ab091541afa6042b32f5e",
+        "7dc34afc42168d25f70698f1fd6550ff37e1827014da1185d5564e31cb50badb",
+        "76255cbdb49c44da199486f3c0aa38cea07731cc6c6cd597ca061fb70a1db200",
+        "6495e50f4be47a8432cbf9c777744c042b4759dc9d614e3f97214c028510b74d",
+        "f6427158b2a9e87732f11c33df0d98117fd0e245558fbe4396e1b7af6f720b96",
+        "5ca6d2879a297de554e7e6b237bcf9b2a451faa16d484111fd8069d064cb90bb",
+        "f45b838477ed06316c56b46a671af344890259173987f84cb52510201e3b99bc",
+        "aad0ce2e685e1af0bf6716cef834e096ff76a8539104f0e22ed36e56b707e232",
+        "ca3ccb94e1836502542eb468a396780df29dddb731e559152a7beec3525e8ec8",
+        "7600ed2149f1f79f973ad95c9c4c358a51c3bbc4f8fc435ef5060e2fc629199f",
+        "632740bd74ff705d22ee51429a9a00ad647fee5a49e30a335adf8467e94957e4",
+        "e59a53d43677e5bec7cb427256f01cb3466cefceba3eddfc5e9f6417e0ee37f8",
+        "bb9071213b402c46f3cff17ec0004f497e0414c359845b793e8d67e6784337e8",
+        "50cb4bab8d743efe85c291402d758fea927e85ebe1870e35209def34c82f593a",
+        "fc14c4627095971c1ed162822e336970683ec5228484e238269cd90830371dff",
+        "874c3678fd8495516c435436f3df111640a2e7e4cad85a6a0a7de9d3b0735927",
+        "6bbe9f2be9ac1ff3e7faedd91aaa76a8248de4963c61af96c426a0c0e6c7dc60",
+        "378ad1d64894f047af6c41daed385a20842c969cc3e47e5a051bd80aaac0c929",
+        "94cd47abf1a31f26247bbb6f40ab699c6e7ecb66e7eec4e8434ee6dfbb725c99",
+        "fe637a7776baa7257d1d699f1df6ed239c19788d5f9641f386caffc84e3a7cb0",
+        "503e18bc22ec42f207c21b1e66a6c5ab281715525369ddf67dff5c956a60f1b4",
+        "f1ea001d480a53f8a66c1e276380723105204ef14375b09dce64b8712b5d51a2",
+        "4e8d339fb51c0fd2104100cbb3c362fdee0c09179a67acccd89bf77bff84e619",
+        "fd404badaeb47778f88275ed1f70d5aab482b215f17dd417e7b57209c06d1c3c",
+        "ae870dcbbb1bf607002edbf6eb6e5785300826feb02a18b084f138e0525d2997",
+        "64cacdb010441c392f2fff5851a6719499013aed3748edf7a93248a0f58a7727",
+        "5cea9bbec97c0e59daf39c9ad18b2b431a627ad9085627fb8ef918edeb1d4efb",
+        "99bce2b648c4a1627587a7ef6952b3b55bdd71e1d56565cf48770a48f0bc8996",
+        "65b4215d18977ed813f741215a0668a88cc22bd358e9a01dca8d4abf3aacb4d5",
+        "791b6142beb064e823f1dd028dabf9c54298cff59d5c7463db02438f5a0f02e3",
+        "0156e8ca2e8c28d82144e69943206b86c615b73dc91d51729868d329faebe06e",
+        "c1ac8cbaa6a83df74d6bbc09aad512b3378564196b2748116e270676d3cca95e",
+        "d52739903289faffdc2ae967396af296252f8f7b8e1db764562d58ae8ddebbbc",
+        "67120bb6b658860699a5467eb3ed9cd566c61c403e0b20c18b497fc1bed80d07",
+        "d30e612ce417cc39f8471f523e12d776b0a7760436ba6637a49a261f6c9aef50",
+        "526e68c733f7d2fc9391ba7fd7efcd196c4622b3839c7a9417a3b801b90c9425",
+        "98a18abd5cd30acb294ed592fa80717214a49f670d6d18c0c3b6265497a5305d",
+        "a8b71b144c2c39906c0442745f62da7cc10c7c3a17b442be073ed41afa2e207e",
+        "93ad9e3948e2be2e3e6c78907096ddc5c30fc4612966159eeae066589ce60eec",
+        "20c077593cdec28d04e9105648948278e5d5e6adf2542dd382f4ba2441b402a0",
+        "21178f6748be4c0705c2904582c04e02983a3542b45aaaa0b04118658ac35747",
+        "b5f35cdda132fac3b611790b3d15c13e281ba43a36ba2c32a5a59e9b06a4be53",
+        "9c0ce58bc40b5757ac9c63a1cc98260b26b889fad5d1bf26a70e3064235f44e1",
+        "42d77dd80be8d8139f6101421e06612e6eb1ceb4c64b20e6e979593c5d7c3b5e",
+        "ee38d629cae9fc8d7411a6c4a0ff31d0d1ee61cc91cd7f4f2fcda9b4dc75a1eb",
+        "487a8053432e2341e6ed2770db28d6d0017a9c02b475886df14513d55fc675fa",
+        "d89dc8d72c9c8897a0c5691c8b71729b06aa495068eb1ecbfca705fb99f35ea9",
+        "bc1e8b0a4611eb64d6acfd72920dc4835c0a180c6b6d7d20ea8fd6c6f0d0c3de",
+        "fb496d4c76e5eb71828b683e7683da529bd9a447901e80f533176e6043f57eee",
+        "8a92bb14713d1f29494e17d69253e0cabfc8cbbe6ef108dc5ea52c383cb9e8ba",
+        "6a7d378c3fce06e554bafc424945adf7c5c8f51230dea75c4b2bc02747d8939a",
+        "362a4aa546d67d8914dc30dc49d3f54e1a5f11129d6156499af5352ad34bf213",
+        "583acf0f3738bca70469da78a92016ab1423be9dac08b648559157b47b2397b5",
+        "ccd13301cc38dc60b4b60a875916c235ba29fff76b44beb604372f7fed87ae1a",
+        "27ba023a420b25cd2868027d854b4a1b3f0540eff50876ee772be430b958e286",
+        "24b6edcab07eed18754557ac51e075be810a9c2af9b83a288ee7b622941bb3da",
+        "cbcb3b2d7a6db9caec976e65b73321cb0ed49a9060e62b3b4ff7b6d91bc47601",
+        "ab9802c2f52cafa36efa0c035a9a50f0c653fb16fb11d255d537edef766b2df1",
+        "15da2a1211a0d7b8222ce910671c2bde1106ce0cfecc9076e825e9d6384a2fcc",
+        "e424d1fe6abba66a756c5db3fd09d4b669217b1fb9103c3b472bf82abf37f6e5",
+        "d8bb87842bcbf9ff19b2d32c81145132afb01385ae3d5eef1d512a1f5351fc6b",
+        "6ddc184e64c4f732892e599665367dba6b7800ca35e466b7ece38dd42d642bba",
+        "60f9727c394db66a1edbde56d399b9712d023394438c83673e0f4e557d370229",
+        "a037f63a05488720a238515538ca979e41a8236159e41b349eb50d69fbbeac1f",
+        "5ac4d6c42d21e6fcf7f9e54c9aa17d7676f4f4ce0a0c0ae9c829bae76f74fc16",
+        "2ae60baf442235fea5b037cd690392bf881f5da270dbe36dd3357216f512f2e0",
+        "7cba4e6cfc3fdfd5b41e83f881a5a32eb99230e0dd51df6150c27615ed256125",
+        "e284e350f61800aff8a053cff5c67c2279018fa0fd17a93e266fe959c90b33f9",
+        "71321d239bfb3665937a1c8835baba5f85333ab4d3fa7b4acdd2892e0e81aedc",
+        "a8fdc7db40ff42eabe03444eb31122309285d6bcf7d1fdd3e54c32cc5b47eeda",
+        "949dd1bfcbac31e161938011822c0ef1f7e5b37e2adc63c44a69f2583e22bc3e",
+        "1801fea6195e8cbef45b8aed1d7fb07650ecf06f374a73f45231c064a77c1d1b",
+        "909e84a8b7995becf049b3187b8e042640f9b78fb0006d3e8426002ddb5e4129",
+        "65e081211090da12662285ec627aec459f62abe4fd809ed4c7e6d97c741806c7",
+        "81dafcc3dabc22b6238a359266f078484de82e8ae8ea22c183f583eb5051d3b2",
+        "d015f96169dca1106ed1c8bacb4b70c2e4833e95858efe4cbd593b00d802484c",
+        "c22c4388c87b80edf581bab54a6f26d4bbf7f15932b4e9f1a233162ec92715a3",
+        "04982ad2aa49300ca29d863a9b8de2fba49e840786846d4b53b3aa0628a4c1dc",
+        "c58939b11143c64ba9eb9a990e4234308c513e928eef8131b0e6c57cd51588f4",
+        "45d702f4025411e94521220e1b86bfebe78299fa5bf9769a53655ce7030d23bb",
+        "f66e7041f5a8d52e92bea1c05456487daad948f5baf80a961340c7ed6dc9b793",
+        "92755310faabe2546def3a419f263c1a5c167d9d1454d1ab8324fbc1d1a9b73f",
+        "df19c211af4eaa4d3be100a8d060794368c39594a644384976d82fee0bea44a5",
+        "dc9c6e2d5db37ce39c2bac041dc40c9795aa654ee013c70bc5bdb7d9b8c0cca2",
+        "5253b04394765acdd0b01484277a8a888e2a4e0bf79f1a1e5bfba3adb57b3a58",
+        "a8d7bd1cdafd73c336b06f3aa70a1a55f72eb80eb2571abf5e458e6cb5dad6a7",
+        "9b952cc02d5a6574cf7c99e0388df3936bc357e1b7c7ecf1619a972e5a873f70",
+        "385a1bc7347720a001aa5f5f0f7d69957f7fea647e6648f1f456169e1a4b2440",
+        "76372b18ca390c1423086b2095c1248d7f91769a12a5cff80b15fd7de73c0719",
+        "c2ba4630777bf727e84d71dcb25ad1b9d4ccdcabfd2a5a3891513c8ae6205563",
+        "fbe1b38daec9386104cfa9c8b5b65974f1cdf98f9ec61cb43f3f43576d4028d4",
+        "759fe6c62a8094dc005cb5106fd97cf5cb36d38b0e1a4633d06a9aa1faa5aacb",
+        "a89597a3b2bb561620ac23fe6f6d34d037ce9d9711d45f82384db773589fcc1a",
+        "4e35dcb7a0156d7226481da2c9e1dcc3e3c3f5d90292f09368b019c8649e94fe",
+        "5fe410ea25817ec858f922cb7bc531271ff91c816b0fb972cdb90fdadabba9cd",
+        "d753f8a7b16aea31a44e93f5fdad9408c22af9c275360c500fee70a81d6fff06",
+        "22960cb86c3d50121c74993b905d46c0f972368eceab85e48b222ef154c92a05",
+        "9a6b076604c22a7e76fe087240a9886c778071cab445f55ce759719ba25cc616",
+        "26ac4f2e191b54117197c145bd3c6777211ac8edd262cd010b716c0fc7dd873c",
+        "09ea1bcc6faed234f13770074101b6b069b0b9f660a9376964e0bb2f0fa5cfed",
+        "4f08131b28f29bafe42258a8e846a82a346ff7fc58736ab1f22609f2de0d3b1d",
+        "8c95a9897fb5b40175fea08b3508b7207ac9e8e1e69bc6e2c891bcb2dca7eddd",
+        "3543a73e61221c232752f4c29c72688ba0549a75c9f7997fc6fb42ffa7b2709d",
+        "bfdf427ebaaf48fe8d141de64de3900b092e19ad4d64933fcf8f187ba6e97f6c",
+        "9ed5e40cbcab2bc9bc01b63f7d0a47f4f76bb50fa2a8981b98bb95410f6ae62b",
+        "8a3274440ca82bb1df9d9f4571ebc99d1803d184934d51e2246a9632bbe5d3eb",
+        "0191ec641b535a1ddb925df6c97efd7dda6bde40d795533634ef8e515ecbeeeb",
+        "11d84697f4ccbf0e79737344a82db98fe6defc828fedb5c7c0c88b5c453daaa6",
+        "d450d5b4947dcc4027aae45b62a5e4a225f170bc8824fed115e6bb5c29334d43",
+        "dc3e9a7e5a6120e2ef41666f13933ad8b77319d9b67048429fdd8f982c04f4c9",
+        "16d6f9a03242f381c9743e4b1854231d512bf5e1aec355dbe4baf4750be293eb",
+        "47cb98f61c5a689ffa2c724a133d170b01715ffc2c9e30df01462012ade86121",
+        "2580e489325995fa011fc75304c829c88c282da91e28466aa0bc8b464bc6f865",
+        "a3e0080960b83adbf94706d06be8059bda01af66c5577d3e098da6755d9f75cd",
+        "2dfc5149763da3b1d7115acac4b10326e1b02caa3847f6d0c594314117859e0b",
+        "061c8c34236680429e036f55fe1f2ae4932e9121b94396add59113e97e73354e",
+        "085006e9abb557633d687c895462ad1850c5671ce6d9e153a4e565b0c29e98c4",
+        "7b29ce84ff5cb05c1aced01a38d606121ee97f70833c00b24e3340832b85ea9a",
+        "48984e6aa83292e662ba1d652d34ffb46704a90a29fcb671a1e0a50b58553819",
+        "812c52539f4ff077600886aab8773c6004ae1b3cfe8a7395c2a1de6d0b279b31",
+        "4f26c8435990b3c3dbffde11f356b2571d4ecaee9fc38fbf8c50386767673ce5",
+        "94c657adb5a1095ccb0ab242daf1527ea11f018efe817925d4daa5506a224f15",
+        "d4dcee8c94cd966efecf474deed21056c9bfd903a0b255db8be08fa9297dcc7a",
+        "78e124f8df6a434f4440c5c742dfe0ab9729bb3f893b02f6886fed6739a77c0e",
+        "12f89e318bd30a8734e1161c4ace8f6bc77d11c50903a2cb7f16827a4f83a098",
+        "55874cc3b58c93e14e99a16c7b939a8b5b9675ec0ad89fce7cfb0aa1d1f77d10",
+        "d027609999e79cc0db85e725fcd0b32dca5c68b576e0853a6c8a5a4c0c2d864c",
+        "441f380f5af533c1885a5b2d7a25185c5dd33796c7f4ce44c722bd711b58568a",
+        "b0cb30e6f12da5610bb4aa74e70d8defbe4fb0d3b400e7f17a5fb069889ff1a6",
+        "3bcd0c2e0d7d722a9165dd56eb0447cfd4fb5ad1491b372ee905d413ca1624b4",
+        "526d518b1ea59efe224098eeed5c52f723d87a5a069addb79da9d9468650ecaf",
+        "7a1a5a27edea2843a210f920b05bf295602275706473091f63219a445add9e2b",
+        "f50b459edc460ed70dc4058d345d8d635768426dda676149eb695d221a840277",
+        "4421d0a4e4f1ee68b968b30e8cd98d98a48ec5badc677400b747c68530c89384",
+        "9c6d0f5794ac640199de10f65c72367c15f5989784074e6bebad44b0a9ae5ca1",
+        "9ff209e4db0b12a68c1453b8ee42b841cd84147d04165992b818c4320db026cc",
+        "8e0ddf1e146646a71dcc7b3369076eb699d0bd5cfe699705035ac0d7904e0a40"
+      ],
+      "redacted": {
+        "email": 3,
+        "phone": 1
+      },
+      "rows": 56648,
+      "skipped": {
+        "held-no-description": 2437
+      }
+    },
+    {
+      "claims": 67418,
+      "files": [
+        {
+          "bucket": "2000",
+          "items": 33,
+          "sha256": "3f2256daf2fc5b392674230f7bfbafd4687507f4dc3223c5132bf1d8a2e918ff"
+        },
+        {
+          "bucket": "2001",
+          "items": 4,
+          "sha256": "5a77b70351dc1a7f51fc3329b0ee7ece868661c1fa17bb0d4388faa5879c795a"
+        },
+        {
+          "bucket": "2002",
+          "items": 22,
+          "sha256": "54160199b6d70f8858fadbc694f8063b8155b96d1ad8bd34bf57b002dc308073"
+        },
+        {
+          "bucket": "2003",
+          "items": 9,
+          "sha256": "2be6ad1b52f430918f56d150c826a61767df6366411126561e7a4858c8226131"
+        },
+        {
+          "bucket": "2004",
+          "items": 240,
+          "sha256": "98a5725585cd291e6a0e425eb0207b4a58cc280dcd93c49f523a14811f582c01"
+        },
+        {
+          "bucket": "2005",
+          "items": 233,
+          "sha256": "bedb3832090698fb828889473307b4ddc15272f7eae20abf893b8df30e205134"
+        },
+        {
+          "bucket": "2006",
+          "items": 422,
+          "sha256": "b142d52ba79f07132e50052afd85cf800936e8be75cbba43b85e3fa7e7e3ccfc"
+        },
+        {
+          "bucket": "2007",
+          "items": 583,
+          "sha256": "451537bf881696db3b67ce2190fd4dd99fbd983cda68878a0989e8fd559f73a4"
+        },
+        {
+          "bucket": "2008",
+          "items": 622,
+          "sha256": "a39606e740ef23e7c91eebd162220495a0f2308f9ac91614c61834f3de7065ee"
+        },
+        {
+          "bucket": "2009",
+          "items": 654,
+          "sha256": "05f8c30a5c8ab2bcb5b920ef672724a82658219bdaa5f9d9c956e15b6cb62f9a"
+        },
+        {
+          "bucket": "2010",
+          "items": 953,
+          "sha256": "1392ca6d68d39392af086225e4eb86b92f3811cad60a755f9b3579489400409c"
+        },
+        {
+          "bucket": "2011",
+          "items": 587,
+          "sha256": "726bcd159dfaaf3ff9f563a4cef120f7ca16438d65de819c05e029d03069e78e"
+        },
+        {
+          "bucket": "2012",
+          "items": 2642,
+          "sha256": "0b0bffc0def2ebf76954efcd30f65cd2465df54492b64536b61a2cc7cafab6bf"
+        },
+        {
+          "bucket": "2013",
+          "items": 6139,
+          "sha256": "e8df24344a434f95ed216d1a269852d58bd967f460e114858505165c23bfaba9"
+        },
+        {
+          "bucket": "2014",
+          "items": 6246,
+          "sha256": "39ded21ea9df2d96b16c39abea056890fe1eed07b5a4444967e731787d4df488"
+        },
+        {
+          "bucket": "2015",
+          "items": 7029,
+          "sha256": "5c67fa9314ac6203970409622fc1204ca667862ad4e6a6367c528da77124a0aa"
+        },
+        {
+          "bucket": "2016",
+          "items": 7428,
+          "sha256": "3efcb19eb50e4cf38ec7223cebad403430c469e6c61349b56865410eb62a4d56"
+        },
+        {
+          "bucket": "2017",
+          "items": 5468,
+          "sha256": "0b7d78aa54de3ccf712872430408e38fcadc9c0f3077edd3c3b8a4046800a6e9"
+        },
+        {
+          "bucket": "2018",
+          "items": 5314,
+          "sha256": "e53cd76771c434ac77a6c59674c9e1c4a36ec37253f20ee7ff0e8ef9f2fb58a4"
+        },
+        {
+          "bucket": "2019",
+          "items": 7366,
+          "sha256": "067b3243d4c37303f1b1b4e3e8d80570878be0164471c74d2a9fb8ad6d817620"
+        },
+        {
+          "bucket": "2020",
+          "items": 3625,
+          "sha256": "59db2eb51ed29858457c15fc2d70a3b368ec070148fb0b76f7ebb0de8f3e4096"
+        },
+        {
+          "bucket": "2021",
+          "items": 3471,
+          "sha256": "50cc1cda972d6428288b785f64561bf5c4b402efea5680c94ce9b9feafa938a3"
+        },
+        {
+          "bucket": "2022",
+          "items": 3409,
+          "sha256": "da32ef262c67d68a5c7361629f783a537605ec2bdd61f67e52b8e4fd47ed7cbf"
+        },
+        {
+          "bucket": "2023",
+          "items": 1603,
+          "sha256": "296c8f1d559ea64b66861e24548a3e109c09531b1dd4d6624d4bad3b32bddd80"
+        },
+        {
+          "bucket": "2024",
+          "items": 1393,
+          "sha256": "b730c0c50b342e52e516bae0b57b7de29e5dccb71b55bcacc2d5c97061e2142c"
+        },
+        {
+          "bucket": "2025",
+          "items": 1508,
+          "sha256": "4894b51c88514a1943606e6e53523abddd180b6cfc9fcdbd8cafe9015473e56f"
+        },
+        {
+          "bucket": "2026",
+          "items": 398,
+          "sha256": "20307da2bae67e912d06d7dfb27ed0fd1f8032d9bc4719f898013ef762a4ce57"
+        },
+        {
+          "bucket": "other",
+          "items": 17,
+          "sha256": "7da1dbaa628255c56e0a3a12a0109901a01c12e50c1ca0ffc6287cf88f429e2c"
+        }
+      ],
+      "id": "datasf-inspections",
+      "notes": {},
+      "raw": [
+        "d4bfee7cad813ef0284158f9405fc3c31346dab4444192eea96d62dc3fb26f40",
+        "6f0e8c915015a76a38a905e35bba884773d1df29c8efbfb41a20fc9445403433",
+        "73be86d0ced7681a0af04aa6ad3a27738a27f251134e621d0bdad847515a1793",
+        "6c82e1a8cda1956040008594557e96db21744e37987b15d77b15b019b9c122f5",
+        "3a3e822fb22a28a7eef9f37c9fe064e9e50e697638a48ab8786cbedc27239a5a",
+        "585d545743f2ffab2cc9ebe928f5c1bd8b13b25fc51ecddd06565f04a71bc405",
+        "46c9be6aa9ce14767e8c9b70ba50419f563f6a69b7aaee4c0608e9e68d3df867",
+        "f6cb124ca84e4c10833883ab60ca453c38da56b01904da149e8713b51cecc574",
+        "6a71db723293f389f24db1de557bcca9faa06e19e3cee450e8f23598ef046bff",
+        "82b6ec41d7184f89c67befb67e344ce35bfdfffea412586fc58f8329a2b7c6bb",
+        "c9df71ea3a896fecd0ec9b27803d4107ba96c1c3ef275fb14b788700b5291b90",
+        "9460f47009ee64c610999e4a9c304f432c64ecbf1508c9231f98f3b2c51373cb",
+        "fd98b4f2b16676e8a494e387f43eaebe30e4a5e7ae312a8efcbd3bbc36133800"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 633777,
+      "skipped": {
+        "permit-not-in-evidence": 566359
+      }
+    }
+  ]
+}

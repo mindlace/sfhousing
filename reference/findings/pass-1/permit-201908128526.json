@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-permit-201908128526-1",
+      "kind": "search",
+      "records": [{ "type": "permit", "id": "201908128526" }],
+      "looked": [
+        "Web search: 50 3rd St San Francisco, permits 200701091318 and 201402128356, 681 dwelling units and guest rooms",
+        "Web search: 50 Third Street San Francisco hotel apartments, Planning Commission motion, guest rooms and dwelling units"
+      ],
+      "asked": [
+        "\"50 3rd St\" San Francisco 681 dwelling units guest rooms permit 200701091318 OR 201402128356",
+        "\"50 Third Street\" San Francisco hotel apartments Planning Commission motion guest rooms dwelling units 2007 OR 2014"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "permit:201908128526"
+    }
+  ]
+}

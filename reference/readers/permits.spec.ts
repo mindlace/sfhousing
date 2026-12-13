@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixtureInput } from '../test/fixture';
-import { permitsReader } from './permits';
+import { permitRowClaims, permitsReader } from './permits';
 
 const fixture = (name: string): string =>
   readFileSync(join(import.meta.dirname, '../test/fixtures', name), 'utf8');
@@ -62,6 +62,21 @@ describe('permitsReader', () => {
       figures: { proposedHomes: 89, existingHomes: 58, stories: 4 },
       row: { key: '200205317949' }
     });
+  });
+
+  it('makes a row claim that holds the description only when asked to', () => {
+    const input = fixtureInput('datasf-permits-newcon', []);
+    const ref = { source: 'datasf-permits-newcon', file: 'f'.repeat(64), row: 0, key: 'k' };
+    const r = {
+      ...(JSON.parse(newconFixture) as Record<string, unknown>[])[0],
+      description: ' d '
+    };
+    const plain = permitRowClaims(r, ref, input.ctx);
+    const described = permitRowClaims(r, ref, input.ctx, { description: true });
+    expect(plain[0].values.description).toBeUndefined();
+    expect(described[0].values).toEqual({ ...plain[0].values, description: 'd' });
+    expect(described.slice(1)).toEqual(plain.slice(1));
+    expect(plain.map((c) => c.tag)).toContain('status');
   });
 
   it('counts a row with no permit number as skipped', async () => {

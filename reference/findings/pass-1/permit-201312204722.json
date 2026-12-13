@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-permit-201312204722-1",
+      "kind": "search",
+      "records": [{ "type": "permit", "id": "201312204722" }],
+      "looked": [
+        "Web search results for the permit number and its referenced permit 201304114273 at 55 Cyril Magnin St (BuildZoom contractor listing, Wikipedia, PCAD); none names permit 201312204722 or says how the two relate; no Planning Commission motion, case report, environmental review or owner statement found"
+      ],
+      "asked": ["\"201312204722\" OR \"201304114273\" 55 Cyril Magnin permit"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "permit:201312204722"
+    }
+  ]
+}

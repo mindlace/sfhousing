@@ -1,0 +1,82 @@
+{
+  "entries": [
+    {
+      "by": "worked",
+      "case": "edinburgh-547",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-13",
+        "sha256": "dd85008635a8ea4c03951aba32439bd57aac3fbd1173065f8206614e0302b46f",
+        "text": null,
+        "title": "Planning Department Projects, record 2018-016508PRJ (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-016508PRJ"
+      },
+      "id": "worked-edinburgh-547-1",
+      "kind": "finding",
+      "quote": "\"building_permits\":\"201812077751\"",
+      "records": [
+        {
+          "id": "2018-016508PRJ",
+          "type": "case"
+        },
+        {
+          "id": "201812077751",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "edinburgh-547",
+      "document": {
+        "publisher": "San Francisco Department of Building Inspection",
+        "retrieved": "2026-12-13",
+        "sha256": "264c2c2f854daff3fad0608605024b4f07e0051f1a6d72c0df362b2256a9e582",
+        "text": null,
+        "title": "Building Permit Addenda with Routing, permit 202510107242 (DataSF)",
+        "url": "https://data.sfgov.org/resource/87xy-gk8d.json?application_number=202510107242"
+      },
+      "id": "worked-edinburgh-547-2",
+      "kind": "finding",
+      "quote": "10/10/2025: pending completeness check. require to withdrawal of pa# 201812077751.",
+      "records": [
+        {
+          "id": "201812077751",
+          "type": "permit"
+        },
+        {
+          "id": "202510107242",
+          "type": "permit"
+        }
+      ],
+      "relation": "resumed"
+    },
+    {
+      "by": "worked",
+      "case": "edinburgh-547",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-13",
+        "sha256": "8ac6e510948d81a455d2a528b6af344e42f8b57e43b565ec1b568b1b18d9144c",
+        "text": null,
+        "title": "Planning Department Projects, record 2025-006514PRJ (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-006514PRJ"
+      },
+      "id": "worked-edinburgh-547-3",
+      "kind": "finding",
+      "quote": "\"building_permits\":\"202510107242\"",
+      "records": [
+        {
+          "id": "2025-006514PRJ",
+          "type": "case"
+        },
+        {
+          "id": "202510107242",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    }
+  ]
+}

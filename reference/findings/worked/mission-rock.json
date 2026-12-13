@@ -1,0 +1,134 @@
+{
+  "entries": [
+    {
+      "by": "worked",
+      "case": "mission-rock",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-12",
+        "sha256": "ba08569b543f851f5816b76422761bdbf6bd8274b7b92d0c84907e9dbd3aaa23",
+        "text": null,
+        "title": "Mission Rock (project page: approval documents and design review records)",
+        "url": "https://sfplanning.org/project/mission-rock"
+      },
+      "id": "worked-mission-rock-1",
+      "kind": "finding",
+      "quote": "Block A: CPC Record No. 2013.0208PHA-02",
+      "records": [
+        {
+          "id": "2013.0208",
+          "type": "case"
+        },
+        {
+          "id": "2013.0208PHA-02",
+          "type": "case"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "worked",
+      "case": "mission-rock",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-12",
+        "sha256": "ba08569b543f851f5816b76422761bdbf6bd8274b7b92d0c84907e9dbd3aaa23",
+        "text": null,
+        "title": "Mission Rock (project page: approval documents and design review records)",
+        "url": "https://sfplanning.org/project/mission-rock"
+      },
+      "id": "worked-mission-rock-2",
+      "kind": "finding",
+      "quote": "Block F: CPC Record No. 2013.0208PHA-03",
+      "records": [
+        {
+          "id": "2013.0208",
+          "type": "case"
+        },
+        {
+          "id": "2013.0208PHA-03",
+          "type": "case"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "worked",
+      "case": "mission-rock",
+      "document": {
+        "publisher": "Council on Tall Buildings and Urban Habitat (Skyscraper Center)",
+        "retrieved": "2026-12-12",
+        "sha256": "2ac9466419156b29b8daf7c96ad45b54e1ac86282ee97442df402a99a2ddfc65",
+        "text": null,
+        "title": "The Canyon at Mission Rock",
+        "url": "https://www.skyscrapercenter.com/building/the-canyon-at-mission-rock/36144"
+      },
+      "id": "worked-mission-rock-3",
+      "kind": "finding",
+      "quote": "Mission Rock Building A, 1001-1049 3rd Street",
+      "records": [
+        {
+          "id": "201910073782",
+          "type": "permit"
+        },
+        {
+          "id": "2013.0208PHA-02",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "mission-rock",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-12",
+        "sha256": "d06ddfc4d376f0f4d523ba9ce9d7fbd68dd067c55f6a4b617fb2879fb73c75bc",
+        "text": "d434610bd9b26cd9064b741056cb1ccb00129a15c3074c5ccccc9ac5d05dcb2a",
+        "title": "Memo to the Planning Director, Case No. 2013.0208PHA-03, Mission Rock Block F (staff report, March 18, 2020)",
+        "url": "https://citypln-m-extnl.sfgov.org/REST/sharedlinks/%7ba4a7dacd-b0dc-4322-bd29-f6f07103c6e0%7d/63cb5f57169577ae8160d9b7f79a907fd21c1dfe364bc9b25b4f87bf6e1504c2/content"
+      },
+      "id": "worked-mission-rock-4",
+      "kind": "finding",
+      "quote": "Block F is proposed to be developed with a 23 story, 240-foot tall, 310,183 square foot residential building",
+      "records": [
+        {
+          "id": "201910073784",
+          "type": "permit"
+        },
+        {
+          "id": "2013.0208PHA-03",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "mission-rock",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-12",
+        "sha256": "7d6e0e0cacd4c139823e172cbdbde8e511d31f65d00a71661ca35cad8790dd7d",
+        "text": "fe1a386c80ae3f424018914dfb126487f1af6f26c885da8e2b7dc2eaba64ba60",
+        "title": "Memo to the Planning Commission, Case No. 2013.0208 PHA, with the Summary of Mission Rock Phase 1 Submittal (hearing of July 25, 2019)",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2013.0208PHA.pdf"
+      },
+      "id": "worked-mission-rock-5",
+      "kind": "finding",
+      "quote": "The two residential parcels in Phase One will be A and F. These are both 240’ tall buildings, and together",
+      "records": [
+        {
+          "id": "201910073782",
+          "type": "permit"
+        },
+        {
+          "id": "201910073784",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    }
+  ]
+}

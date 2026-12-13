@@ -49,6 +49,22 @@
       "measure": { "default": "permit-desk" }
     },
     {
+      "id": "datasf-parcels",
+      "label": "DataSF Parcels, active lots with their outlines",
+      "held": "build",
+      "claims": false,
+      "feeds": "lots",
+      "measure": { "default": "assessor" }
+    },
+    {
+      "id": "datasf-parcel-attrs",
+      "label": "DataSF Parcels, every lot active and retired, with its centre",
+      "held": "build",
+      "claims": false,
+      "feeds": "lots",
+      "measure": { "default": "assessor" }
+    },
+    {
       "id": "datasf-inspections",
       "label": "DataSF Building Inspections (permit inspections)",
       "held": "reference",
@@ -61,6 +77,21 @@
         "dataset": "vckc-dh2h",
         "select": ":id,reference_number,reference_number_type,block,lot,scheduled_date,rescheduled_date,appointment_date,request_date,code,inspection_description,result,data_as_of",
         "where": "reference_number_type='permit'"
+      }
+    },
+    {
+      "id": "datasf-permits-cited",
+      "label": "DataSF Building Permits (every permit a claim is about or names)",
+      "held": "reference",
+      "measure": { "default": "permit-desk" },
+      "license": "PDDL-1.0",
+      "homepage": "https://data.sf.gov/d/i98e-djp9",
+      "fetch": {
+        "type": "socrata-ids",
+        "domain": "data.sf.gov",
+        "dataset": "i98e-djp9",
+        "select": "permit_number,permit_type,block,lot,street_number,street_name,street_suffix,status,status_date,filed_date,permit_creation_date,issued_date,first_construction_document_date,completed_date,last_permit_activity_date,number_of_proposed_stories,proposed_construction_type,existing_units,proposed_units,estimated_cost,revised_cost,site_permit,primary_address_flag,description",
+        "column": "permit_number"
       }
     },
     {

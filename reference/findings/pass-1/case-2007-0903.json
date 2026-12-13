@@ -1,0 +1,97 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2007-0903-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2007.0903" },
+        { "type": "case", "id": "2024-003158PRJ" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Treasure Island Development Authority, Agenda Item 9, meeting of July 13, 2022: Resolution Approving the Use of a Portion of Authority Parcel E1.2 for Residential Stepdown, Transitional Housing and Treatment Programs",
+        "publisher": "Treasure Island Development Authority",
+        "url": "https://media.api.sf.gov/documents/071322_Item9_E12Site_XQuGSJL.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "d93bd9400524e89d9dd8d7db96ef10ccf6a707ce7b26a52b2139f1eca12cf6ff",
+        "text": "4958e1e2c5e76e71e4d8497fac33b8e2326d97711b602a5ef0b5e4df1e68d4db"
+      },
+      "quote": "Parcel E1.2 will be the third Authority development to move forward on Treasure Island as part of Major Phase 1 of the Treasure Island/Yerba Buena Island Development Plan.",
+      "by": "agent",
+      "case": "case:2007.0903"
+    },
+    {
+      "id": "pass-1-case-2007-0903-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2007.0903" },
+        { "type": "permit", "id": "202011199306" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Sub-Phase Application 2, Treasure Island, Sub-Phases 1B, 1C & 1E (June 25, 2015)",
+        "publisher": "Treasure Island Development Authority (sf.gov)",
+        "url": "https://sf.gov/sites/default/files/2024-01/TI%20Subphase%201B%201C%201E%20Application.pdf",
+        "retrieved": "2026-12-13",
+        "sha256": "323cf0335d7185be47f29e6e31ad483c2d55d2493c4a6027d4e1b9b11a2872d2",
+        "text": "4a70bb4f590d0716b1338639af90274be7e5ce0e785313dbc8bff9723149a3ff"
+      },
+      "quote": "1E                C3            LOT C3.4          28,750",
+      "by": "agent",
+      "case": "case:2007.0903"
+    },
+    {
+      "id": "pass-1-case-2007-0903-3",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2007.0903" },
+        { "type": "permit", "id": "201706300838" }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects, record 2007.0903 (its building_permits list does not name 201706300838)",
+        "SFPUC news 'SFPUC Celebrates Milestone in Yerba Buena Island Redevelopment' (names the water tank and pump facility, not the plan's record)"
+      ],
+      "asked": [
+        "Yerba Buena Island water tanks 1.37 MG booster pump station Treasure Island development project"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2007.0903"
+    },
+    {
+      "id": "pass-1-case-2007-0903-4",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2007.0903" },
+        { "type": "case", "id": "2009.0806" },
+        { "type": "permit", "id": "201601046310" },
+        { "type": "permit", "id": "201808288503" }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects, records 2007.0903 and 2009.0806 (2009.0806 names no permits; 2007.0903's building_permits list names neither 201601046310 nor 201808288503)",
+        "Planning Commission memo 2007.0903PHA (Subphase 1C: C2.1 & C2.4, August 22, 2019)"
+      ],
+      "asked": ["Treasure Island parcel C3.4 148 units building permit 202011199306"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2007.0903"
+    },
+    {
+      "id": "pass-1-case-2007-0903-5",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2024-003158PRJ" },
+        { "type": "permit", "id": "201601046310" },
+        { "type": "permit", "id": "9830001S" }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects, record 2024-003158PRJ (names permit 202403258532 only)",
+        "TIDA agenda item 6b, Treasure Island Behavioral Health Building (Parcel E1.2), BHCIP award"
+      ],
+      "asked": ["Treasure Island Parcel E1.2 behavioral health building 120 units Mercy Housing"],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2007.0903"
+    }
+  ]
+}

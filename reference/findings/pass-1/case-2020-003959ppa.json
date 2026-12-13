@@ -1,0 +1,45 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-2020-003959ppa-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2023-007953PRJ" },
+        { "type": "case", "id": "2025-007438PRJ" }
+      ],
+      "relation": "replaced",
+      "document": {
+        "title": "Revised plans submitted for 24-story structure at 2700 Sloat Boulevard",
+        "publisher": "Richmond Review / Sunset Beacon (Richmond Sunset News)",
+        "url": "https://richmondsunsetnews.com/2025/11/12/revised-plans-submitted-for-24-story-structure-at-2700-sloat-boulevard/",
+        "retrieved": "2026-12-13",
+        "sha256": "55224a79cfe21936e5ae536331c732c3f585518532f80754a43ba8759dcee979",
+        "text": null
+      },
+      "quote": "In the end, the developers withdrew that plan and are now submitting this new proposal.",
+      "by": "agent",
+      "case": "case:2020-003959PPA"
+    },
+    {
+      "id": "pass-1-case-2020-003959ppa-2",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "2020-003959PPA" },
+        { "type": "case", "id": "2020-003960PPA" },
+        { "type": "case", "id": "2023-007953PRJ" },
+        { "type": "case", "id": "2025-007438PRJ" }
+      ],
+      "looked": [
+        "Web search results (SF YIMBY 2700 Sloat articles of Dec 2024 and Sep 2025, Richmond Sunset News Nov 2025, Skyscraper Center, Board of Appeals filings)",
+        "Richmond Sunset News article (says a 2020 proposal of eight stories and 213 homes by the same developer, but names no record number)"
+      ],
+      "asked": [
+        "2700 Sloat Blvd 2023-007953PRJ 2025-007438PRJ",
+        "\"2020-003959PPA\" OR \"2020-003960PPA\" Sloat"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:2020-003959PPA"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { moveIntoPlace, tempSibling } from '../../pipeline/lib/atomic';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { BuildError } from '../../pipeline/lib/build-error';
 import { readLock, verifyRaw, type Lock, type LockEntry } from '../../pipeline/lib/lock';
 import {
@@ -12,17 +12,19 @@ import {
   type SourceSpec
 } from './catalogue';
 import { CannotRun } from './cannot-run';
+import { citedPermitNumbers, commit, type Claim } from './claim';
 import { readDayRules, type DayRules } from './days';
-import { keyInputs, referenceKey, retrievedDayOf } from './key';
-import type { ReaderEntry, ReadInput } from './reader';
 import {
   evidenceDir,
-  writeEvidence,
-  writeManifest,
-  readManifest,
+  MANIFEST,
+  readManifestOrNull,
   type EvidenceManifest,
-  type SourceCount
-} from './store';
+  type SourceEntry
+} from './evidence';
+import { evidenceInputs, keyOf, retrievedDayOf } from './key';
+import { EXTRACT_SOURCES, type ReaderEntry, type ReadInput } from './reader';
+import { redact } from './redact';
+import { prepare, writeJson, writePrepared, yearOf, type Prepared } from './store';
 
 export interface Inputs {
   catalogue: Catalogue;
@@ -51,7 +53,10 @@ function entryOf(spec: SourceSpec, inputs: Inputs): LockEntry | null {
   return spec.held === 'hand' ? null : locate(spec, inputs.buildLock, inputs.refLock);
 }
 
-/** The sources a build reads: those with a reader, other than documents held for their bytes. */
+/**
+ * The sources a build reads: those with a reader, other than documents held for their bytes and
+ * files a later step reads (both `claims: false`).
+ */
 function readSources(inputs: Inputs, readers: ReaderEntry[]): SourceSpec[] {
   return inputs.catalogue.sources.filter(
     (s) => s.claims !== false && readers.some((r) => r.id === s.id)
@@ -72,22 +77,9 @@ export function unmatched(catalogue: Catalogue, readers: ReaderEntry[]): string[
   return [...noReader, ...noSource];
 }
 
-/** Every catalogue source with its lock entry; one not yet fetched (or a hand source) has none. */
-function lockedSources(inputs: Inputs): { id: string; entry: LockEntry | null }[] {
-  return inputs.catalogue.sources.map((spec) => {
-    const lock = spec.held === 'build' ? inputs.buildLock : inputs.refLock;
-    return { id: spec.id, entry: lock.sources.find((s) => s.id === spec.id) ?? null };
-  });
-}
-
-/** The key over every catalogue source, documents and hand sources included. */
-export function currentKey(repoRoot: string, inputs: Inputs, _readers: ReaderEntry[]): string {
-  return referenceKey(keyInputs(repoRoot, lockedSources(inputs)));
-}
-
 export interface BuildOptions {
   repoRoot: string;
-  cacheRoot: string;
+  dataDir: string;
   rawDir: string;
   inputs: Inputs;
   readers: ReaderEntry[];
@@ -95,23 +87,50 @@ export interface BuildOptions {
   out: (l: string) => void;
 }
 
-/** A key folder's manifest when every source file it names is there; null otherwise. */
-function trusted(dir: string): EvidenceManifest | null {
-  const m = readManifest(dir);
-  if (!m) return null;
-  return m.sources.every((s) => existsSync(join(dir, `${s.id}.ndjson.gz`))) ? m : null;
+/** The manifest when it holds the key and every file it names exists; null otherwise. */
+function upToDate(dataDir: string, key: string): EvidenceManifest | null {
+  const m = readManifestOrNull(dataDir);
+  if (!m || m.key !== key) return null;
+  const dir = evidenceDir(dataDir);
+  const whole = m.sources.every((s) =>
+    s.files.every((f) => existsSync(join(dir, s.id, `${f.bucket}.ndjson.br`)))
+  );
+  return whole ? m : null;
 }
 
-const skippedText = (skipped: Record<string, number>): string =>
-  Object.entries(skipped)
+const pairs = (m: Record<string, number>): string =>
+  Object.entries(m)
     .map(([reason, n]) => `${reason}=${n}`)
     .join(' ');
 
+/** The bucket a claim is filed in, by its reader's split. */
+function bucketOf(split: ReaderEntry['split'], c: Claim): string {
+  if (split === 'none') return 'all';
+  if (split === 'about-year') return yearOf(c.about.id);
+  return yearOf(c.row.key ?? '');
+}
+
+const sha256 = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
+
+/** The sha256 of each file a source's reader reads: its locked files, or the hand file's own. */
+function rawOf(repoRoot: string, spec: SourceSpec, entry: LockEntry | null): string[] {
+  if (entry) return entry.files.map((f) => f.sha256);
+  if (!spec.path) return [];
+  const full = join(repoRoot, spec.path);
+  if (!existsSync(full)) throw new CannotRun(`${spec.path}: missing`);
+  return [sha256(readFileSync(full))];
+}
+
+/**
+ * Builds the evidence into <dataDir>/evidence. Every reader runs and its claims are prepared
+ * before anything is written; a bucket whose rows did not change is left alone; the manifest is
+ * written last.
+ */
 export async function buildEvidence(o: BuildOptions): Promise<{
   key: string;
-  dir: string;
   manifest: EvidenceManifest;
   reused: boolean;
+  written: string[];
 }> {
   const { inputs } = o;
   const mismatch = unmatched(inputs.catalogue, o.readers);
@@ -133,90 +152,112 @@ export async function buildEvidence(o: BuildOptions): Promise<{
     );
   }
 
-  const keyIn = keyInputs(o.repoRoot, lockedSources(inputs));
-  const key = referenceKey(keyIn);
-  const dir = evidenceDir(key, o.cacheRoot);
-
-  const existing = trusted(dir);
-  if (existing && !o.force) {
+  const keyIn = evidenceInputs(o.repoRoot, inputs);
+  const key = keyOf(keyIn);
+  const current = upToDate(o.dataDir, key);
+  if (current && !o.force) {
     o.out(`evidence ${key} is up to date`);
-    return { key, dir, manifest: existing, reused: true };
+    return { key, manifest: current, reused: true, written: [] };
   }
-  // A key folder with no manifest, or with a file its manifest names missing, is rebuilt.
-  const replace = o.force === true || existsSync(dir);
 
-  mkdirSync(dirname(dir), { recursive: true });
-  const tmp = tempSibling(dir);
-  mkdirSync(tmp);
-  try {
-    const permits = new Set<string>();
-    const counts: SourceCount[] = [];
-    for (const reader of o.readers) {
-      const spec = reading.find((s) => s.id === reader.id);
-      if (!spec) continue;
-      const entry = entries.get(spec.id) ?? null;
-      const input: ReadInput = {
-        spec,
-        entry,
-        rawDir: o.rawDir,
-        repoRoot: o.repoRoot,
-        ctx: {
-          source: spec.id,
-          // A hand source has no retrieval day: no value from the clock reaches a reader.
-          retrievedDay: retrievedDayOf(entry),
-          days: inputs.days,
-          measure: spec.measure
-        },
-        scope: { permits }
-      };
-      let result;
-      try {
-        result = await reader.read(input);
-      } catch (e) {
-        if (e instanceof BuildError) throw new CannotRun(e.message);
-        throw e;
-      }
-      // Every row read is a claim or a counted skip (the first global constraint).
-      const claimed = new Set(result.claims.map((c) => `${c.row.file}:${c.row.row}`)).size;
-      const skippedRows = Object.values(result.skipped).reduce((a, b) => a + b, 0);
-      if (claimed + skippedRows !== result.rows) {
-        throw new CannotRun(
-          `${spec.id}: ${claimed} rows with a claim + ${skippedRows} skipped != ${result.rows} rows read`
-        );
-      }
-      await writeEvidence(tmp, spec.id, result.claims);
-      counts.push({
+  // First phase: read, commit, redact and prepare every source. Nothing is on disk yet.
+  const permits = new Set<string>();
+  const extractPermits = new Set<string>();
+  const named = new Set<string>();
+  const extracts: readonly string[] = EXTRACT_SOURCES;
+  const done: { entry: Omit<SourceEntry, 'files'>; prepared: Prepared[] }[] = [];
+  for (const reader of o.readers) {
+    const spec = reading.find((s) => s.id === reader.id);
+    if (!spec) continue;
+    const entry = entries.get(spec.id) ?? null;
+    const input: ReadInput = {
+      spec,
+      entry,
+      rawDir: o.rawDir,
+      repoRoot: o.repoRoot,
+      ctx: {
+        source: spec.id,
+        // A hand source has no retrieval day: no value from the clock reaches a reader.
+        retrievedDay: retrievedDayOf(entry),
+        days: inputs.days,
+        measure: spec.measure
+      },
+      scope: { permits, extractPermits, named }
+    };
+    let result;
+    try {
+      result = await reader.read(input);
+    } catch (e) {
+      if (e instanceof BuildError) throw new CannotRun(e.message);
+      throw e;
+    }
+    // Every row read is a claim or a counted skip (the first global constraint).
+    const claimed = new Set(result.claims.map((c) => `${c.row.file}:${c.row.row}`)).size;
+    const skippedRows = Object.values(result.skipped).reduce((a, b) => a + b, 0);
+    if (claimed + skippedRows !== result.rows) {
+      throw new CannotRun(
+        `${spec.id}: ${claimed} rows with a claim + ${skippedRows} skipped != ${result.rows} rows read`
+      );
+    }
+    const { claims, counts } = redact(commit(result.claims));
+    const notes = result.notes ?? {};
+    const buckets = new Map<string, Claim[]>();
+    for (const c of claims) {
+      const b = bucketOf(reader.split, c);
+      const list = buckets.get(b);
+      if (list) list.push(c);
+      else buckets.set(b, [c]);
+    }
+    done.push({
+      entry: {
         id: spec.id,
         rows: result.rows,
-        claims: result.claims.length,
-        skipped: result.skipped
-      });
-      const skipped = skippedText(result.skipped);
-      o.out(
-        `${spec.id} rows ${result.rows} claims ${result.claims.length}${skipped ? ` skipped ${skipped}` : ''}`
-      );
-      // Every permit some claim is about, from any reader; a permit only a link names is not.
-      for (const c of result.claims) if (c.about.type === 'permit') permits.add(c.about.id);
+        claims: claims.length,
+        skipped: result.skipped,
+        redacted: counts,
+        notes,
+        raw: rawOf(o.repoRoot, spec, entry)
+      },
+      prepared: prepare(buckets)
+    });
+    const skipped = pairs(result.skipped);
+    const redacted = counts.email + counts.phone > 0 ? ` redacted ${pairs(counts)}` : '';
+    const noted = Object.keys(notes).length > 0 ? ` notes ${pairs(notes)}` : '';
+    o.out(
+      `${spec.id} rows ${result.rows} claims ${claims.length}${skipped ? ` skipped ${skipped}` : ''}${redacted}${noted}`
+    );
+    if ((notes['not-asked'] ?? 0) > 0)
+      o.out(`run npx tsx reference/cli.ts fetch --refresh ${spec.id}`);
+    // Every permit some claim is about, from any reader that scopes; a permit only a link names is
+    // not. The two extracts' permits apart; every permit number named, from every reader.
+    for (const c of claims) {
+      if (c.about.type !== 'permit') continue;
+      if (reader.scopes !== false) permits.add(c.about.id);
+      if (extracts.includes(spec.id)) extractPermits.add(c.about.id);
     }
-    const manifest: EvidenceManifest = {
-      key,
-      inputs: keyIn,
-      sources: counts,
-      builtAt: new Date().toISOString()
-    };
-    writeManifest(tmp, manifest);
-    if (replace) rmSync(dir, { recursive: true, force: true });
-    try {
-      moveIntoPlace(tmp, dir);
-    } catch (e) {
-      // Another build of the same key finished first: its folder is the evidence.
-      const other = replace ? null : trusted(dir);
-      if (!other) throw e;
-      o.out(`evidence ${key} is up to date`);
-      return { key, dir, manifest: other, reused: true };
-    }
-    return { key, dir, manifest, reused: false };
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
+    for (const id of citedPermitNumbers(claims).ids) named.add(id);
   }
+
+  // Second phase, only when every reader ran: each source's changed buckets, the folder of a
+  // source no longer read removed, the manifest last.
+  const dir = evidenceDir(o.dataDir);
+  const old = readManifestOrNull(o.dataDir);
+  const written: string[] = [];
+  const sources: SourceEntry[] = [];
+  for (const { entry, prepared } of done) {
+    const before = old?.sources.find((s) => s.id === entry.id)?.files ?? [];
+    const w = writePrepared(join(dir, entry.id), prepared, before);
+    written.push(...w.written.map((b) => `${entry.id}/${b}`));
+    sources.push({ ...entry, files: w.files });
+  }
+  if (existsSync(dir)) {
+    const kept = new Set(sources.map((s) => s.id));
+    for (const name of readdirSync(dir).sort()) {
+      if (kept.has(name) || !statSync(join(dir, name)).isDirectory()) continue;
+      rmSync(join(dir, name), { recursive: true, force: true });
+    }
+  }
+  const manifest: EvidenceManifest = { form: 2, key, inputs: keyIn, sources };
+  writeJson(join(dir, MANIFEST), manifest);
+  return { key, manifest, reused: false, written };
 }

@@ -1,0 +1,204 @@
+{
+  "id": "21st-3347",
+  "title": "3347 21st Street: one unpermitted rear unit (3347-B) put forward for legalization three times, beside a gate and a reroof",
+  "why": "A small lot where the same unpermitted second unit (3347-B) is put forward three times: a 2019 Legalization Program case and permit that closed with the permit never issued, a 2026 case by a new applicant that legalizes and enlarges the same ADU in answer to an enforcement complaint, and a second 2026 case that legalizes the unit for that same complaint. Beside them sit a 2018 front-gate permit that the 2026 case names but does not take up, and a reroof permit whose Planning record is filed on the neighbouring lot. No record went to the Commission, so the only documents are the City's records, and a grouping must link records seven years apart by unit and complaint, not by a shared permit number.",
+  "written": "2026-12-13",
+  "records": [
+    {
+      "type": "case",
+      "id": "2018-007244PRJ"
+    },
+    {
+      "type": "permit",
+      "id": "201805078439"
+    },
+    {
+      "type": "permit",
+      "id": "201908300287"
+    },
+    {
+      "type": "case",
+      "id": "2019-016117PRJ"
+    },
+    {
+      "type": "permit",
+      "id": "202311281515"
+    },
+    {
+      "type": "case",
+      "id": "2023-011197PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2026-000165PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2026-006632PRJ"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "case",
+        "id": "2018-007244PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "201805078439"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "201908300287"
+      },
+      {
+        "type": "case",
+        "id": "2019-016117PRJ"
+      },
+      {
+        "type": "case",
+        "id": "2026-000165PRJ"
+      },
+      {
+        "type": "case",
+        "id": "2026-006632PRJ"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "202311281515"
+      },
+      {
+        "type": "case",
+        "id": "2023-011197PRJ"
+      }
+    ]
+  ],
+  "relations": [
+    {
+      "a": {
+        "type": "case",
+        "id": "2018-007244PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201805078439"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2018-007244PRJ (Planning Department Records - Projects)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2018-007244PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "af5946042d7cb356464a1011bf8be9da458e7677ed43d99457f5db32ac2ce429",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2018-05-17T00:00:00.000\",\"close_date\":\"2019-12-17T00:00:00.000\",\"building_permits\":\"201805078439\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201908300287"
+      },
+      "b": {
+        "type": "case",
+        "id": "2019-016117PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2019-016117PRJ (Planning Department Records - Projects)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-016117PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "b3834c7ecaf27dd6db1120d47cb8383a6ee4387b64091b2da928cb49b086b7f9",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2019-09-11T00:00:00.000\",\"close_date\":\"2020-12-11T00:00:00.000\",\"building_permits\":\"201908300287\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2026-000165PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2026-006632PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2026-006632PRJ (Planning Department Records - Projects)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2026-006632PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "3bae395a7994d4d4c8aa5ef5b19136f214c27a1f3d99f13e2a2589d69da3b246",
+        "text": null
+      },
+      "quote": "\"description\":\"The project proposes legalizing unpermitted dwelling unit. The scope of work includes interior alterations at the main and lower levels to comply with complaint No. 2018-010030ENF.\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2018-007244PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2026-000165PRJ"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Planning record 2026-000165PRJ (Planning Department Records - Projects)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2026-000165PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "d90f45637ee5b04145154ae7da6f4d8b27f56c6252d64afaa5d3329de95a084f",
+        "text": null
+      },
+      "quote": "permit acknowledgment and final resolution of the case regarding a gable at the front gate previously installed and removed by the prior owner (now deceased). The COA for this was approved by the Historic Preservation Commission pursuant to Motion no. 0387 (case no. 2018-007244COA)."
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "202311281515"
+      },
+      "b": {
+        "type": "case",
+        "id": "2023-011197PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2023-011197PRJ (Planning Department Records - Projects)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2023-011197PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "cafd178d5062bcd2811eb07f84cd6bc91e06b27f75c677a55951e2d4ca1630af",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2023-12-07T00:00:00.000\",\"close_date\":\"2024-02-01T00:00:00.000\",\"building_permits\":\"202311281515\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2019-016117PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2023-011197PRJ"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Planning record 2023-011197PRJ (Planning Department Records - Projects)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2023-011197PRJ",
+        "retrieved": "2026-12-13",
+        "sha256": "cafd178d5062bcd2811eb07f84cd6bc91e06b27f75c677a55951e2d4ca1630af",
+        "text": null
+      },
+      "quote": "\"description\":\"Project proposes to tear off the existing shingle roof and install new in-kind composite shingles roof. Repair IB membrane transition from neighbor's siding to IB section of roof. Install two sun tunnels.\""
+    }
+  ],
+  "status": "open",
+  "note": "Lot 3617/094 holds these records in the claims, in DataSF's permit list (queried by block 3617, lot 094) and in Planning's non-project records; the non-project children (2018-007244COA, 2019-016117PIC, 2018-010030ENF, 2026-000165COA, 2026-006632COA) were read but are not listed as records. Permits 201205231099 and 201210021054 (reroofing), M734347 (street space) and 202602256489 (bathroom remodel) are in DataSF's permit list but not in the claims and are left out as minor work. No Commission motion, approval letter or news report was found; the PIM and Accela pages could not be read. The 2019 to 2026 'resumed' link is read from both records naming the same unit (3347-B, 3347B) as unpermitted and to be legalized, with the 2019 permit never issued (status filed); no document says in words that the 2026 filing takes up the 2019 one. The 2026-006632PRJ 'same' link rests on its naming complaint 2018-010030ENF, which 2026-000165PRJ answers and whose Planning record (y673-d69b, record_id=2018-010030ENF: \"Unpermitted window and fence/gate replacement and potential UDU\") has parent 2026-000165PRJ; 006632 does not name 3347B and may be the follow-on filing rather than a revision. The 2018 gate permit is read as unrelated: the 2026 record calls the gate the prior owner's work, acknowledged for final resolution only. Case 2023-011197PRJ is filed on lot 3617/095 (3347A) but carries permit 202311281515, which DataSF places on lot 094. The resumed relation between case 2019-016117PRJ and case 2026-000165PRJ that the reader gave was left out because no document says it, as the reader's own note records; the projects stand as the reader grouped them."
+}

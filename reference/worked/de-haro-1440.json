@@ -1,0 +1,128 @@
+{
+  "id": "de-haro-1440",
+  "title": "1440 De Haro Street: a two-family site permit altered into a fourplex",
+  "why": "One new building on a vacant Potrero Hill lot carried by two Planning project records and two permits seven years apart: a 2016 site permit for a two-family building, issued in 2020 and never built, then a 2023 permit and Planning record that alter that same site permit to four homes under the Fourplex program. The unit count, the height and the applicant change, but the records call it the same site permit altered, not a new building where a stalled one stood.",
+  "written": "2026-12-13",
+  "records": [
+    {
+      "type": "case",
+      "id": "2016-016390PRJ"
+    },
+    {
+      "type": "permit",
+      "id": "201612155108"
+    },
+    {
+      "type": "case",
+      "id": "2023-008191PRJ"
+    },
+    {
+      "type": "permit",
+      "id": "202308043834"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "case",
+        "id": "2016-016390PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "201612155108"
+      },
+      {
+        "type": "case",
+        "id": "2023-008191PRJ"
+      },
+      {
+        "type": "permit",
+        "id": "202308043834"
+      }
+    ]
+  ],
+  "relations": [
+    {
+      "a": {
+        "type": "case",
+        "id": "2016-016390PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201612155108"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2016-016390PRJ (Planning Department Records - Projects)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-016390PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "e4ea2da16f2e36278e33c4a2f885ee664cf6c04e0506e73994d62d607a649cfc",
+        "text": null
+      },
+      "quote": "\"project_address\":\"1440 DE HARO ST 94107\",\"block\":\"4282A\",\"lot\":\"001C\",\"open_date\":\"2016-12-23T00:00:00.000\",\"close_date\":\"2019-08-13T00:00:00.000\",\"building_permits\":\"201612155108\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201612155108"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202308043834"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Building permit 202308043834 (Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202308043834",
+        "retrieved": "2026-12-12",
+        "sha256": "fa36892652950697f0a114fee825ec1b339baeec4fa38706a729213f164ec7bb",
+        "text": null
+      },
+      "quote": "\"description\":\"altered site permit to #201612155108. pursuant to fourplex legislation/density exceptions. (a 4-story over 1 basement residential bldg, type va).\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "201612155108"
+      },
+      "b": {
+        "type": "case",
+        "id": "2023-008191PRJ"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2023-008191PRJ (Planning Department Records - Projects)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2023-008191PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "1644ec9cdbedeac9ec23ce77ed9194854882b35255ee21db41abb6ef5f105dd0",
+        "text": null
+      },
+      "quote": "\"description\":\"New construction of a 3-story-over-basement residential building containing 4 Dwelling Units through the \\\"Fourplex\\\" program; alteration to site permit no. 201612155108.\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2023-008191PRJ"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202308043834"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2023-008191PRJ (Planning Department Records - Projects)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2023-008191PRJ",
+        "retrieved": "2026-12-12",
+        "sha256": "1644ec9cdbedeac9ec23ce77ed9194854882b35255ee21db41abb6ef5f105dd0",
+        "text": null
+      },
+      "quote": "\"block\":\"4282A\",\"lot\":\"001C\",\"open_date\":\"2023-09-04T00:00:00.000\",\"close_date\":\"2025-01-06T00:00:00.000\",\"building_permits\":\"202308043834\""
+    }
+  ],
+  "status": "holds",
+  "note": "Lot 4282A/001C holds only these four records in the City's Planning and building-permit lists (queried by block 4282A). The 2023 permit and Planning record each call themselves an alteration of site permit 201612155108, so the change is read as a revision (same), not a replacement. Neither record went to the Commission (both took an exemption and a staff decision), so the documents are the Planning and permit records themselves."
+}

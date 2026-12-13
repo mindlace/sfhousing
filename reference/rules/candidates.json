@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "pairLimit": 1000,
+  "homesFloor": 10,
+  "preliminaryTypes": ["PPA"],
+  "statedHiddenSample": 2000,
+  "repeatSample": 500
+}

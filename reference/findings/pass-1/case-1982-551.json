@@ -1,0 +1,81 @@
+{
+  "entries": [
+    {
+      "id": "pass-1-case-1982-551-1",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2017-011878PRJ" },
+        { "type": "case", "id": "2017-011878PHA-09" },
+        { "type": "permit", "id": "202212229038" }
+      ],
+      "relation": "part",
+      "document": {
+        "title": "Planning Department Records - Non-Projects, record 2017-011878PHA-09 (DataSF)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2017-011878PHA-09",
+        "retrieved": "2026-12-13",
+        "sha256": "19526d8e4bd246e6a1af3907d9189e4d16966197bc6b9cacab02badefab620ae",
+        "text": null
+      },
+      "quote": "\"parent_id\":\"2017-011878PRJ\",\"open_date\":\"2022-06-30T00:00:00.000\",\"close_date\":\"2022-11-15T00:00:00.000\",\"building_permits\":\"202212229038\"",
+      "by": "agent",
+      "case": "case:1982.551"
+    },
+    {
+      "id": "pass-1-case-1982-551-2",
+      "kind": "finding",
+      "records": [
+        { "type": "case", "id": "2006.1537" },
+        { "type": "permit", "id": "200804280819" }
+      ],
+      "relation": "same",
+      "document": {
+        "title": "Building Permits, permit 200804280819 (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200804280819",
+        "retrieved": "2026-12-13",
+        "sha256": "d5bc5ae6db95d6b6f7a2311bde573706d558479e852cd83f918cb22d57822669",
+        "text": null
+      },
+      "quote": "transbay cable project: erect 1-story, type ii-b building for",
+      "by": "agent",
+      "case": "case:1982.551"
+    },
+    {
+      "id": "pass-1-case-1982-551-3",
+      "kind": "search",
+      "records": [
+        { "type": "case", "id": "1982.551" },
+        { "type": "case", "id": "1994.438" },
+        { "type": "case", "id": "2001.0575" },
+        { "type": "case", "id": "2002.0336" },
+        { "type": "case", "id": "2004.0829" },
+        { "type": "case", "id": "2015-002174PRJ" },
+        { "type": "case", "id": "2015-007150PRJ" },
+        { "type": "case", "id": "2015-012119PRJ" },
+        { "type": "case", "id": "2017-011878PRJ" },
+        { "type": "case", "id": "2018-004423PRJ" },
+        { "type": "permit", "id": "8402662" },
+        { "type": "permit", "id": "8711566" },
+        { "type": "permit", "id": "9203650S" },
+        { "type": "permit", "id": "9515241" },
+        { "type": "permit", "id": "201409176513" },
+        { "type": "permit", "id": "201503161011" }
+      ],
+      "looked": [
+        "DataSF Planning Department Projects (qvu5-m3a2): records 2017-011878PRJ, 2006.1537, 2007.0208, 2015-007150PRJ, 2015-012119PRJ, 2015-002174PRJ, 2018-004423PRJ",
+        "DataSF Planning Department Records - Non-Projects (y673-d69b): every record 2017-011878*, and children of 1982.551, 1994.438, 2004.0829, 2006.1537, 2007.0208",
+        "DataSF Planning projects and non-project records whose building_permits name 201409176513, 201503161011, 8711566, 9515241, 8402662, 9203650 or 200804280819 (none)",
+        "DataSF Building Permits (i98e-djp9): permits 202212229038, 200804280815, 200804280817, 200804280819",
+        "DataSF Building Permit Addenda with Routing (87xy-gk8d): permit 202212229038"
+      ],
+      "asked": [
+        "Does any Planning or permit record tie the older Potrero power plant buildings and demolitions (1982.551, 1994.438, 2004.0829, permits 8402662, 8711566, 9203650S, 9515241, 201409176513, 201503161011) to the Potrero Power Station project 2017-011878PRJ, or to each other?",
+        "Which Planning record lists permit 202212229038 (Block 7b)?"
+      ],
+      "day": "2026-12-13",
+      "by": "agent",
+      "case": "case:1982.551"
+    }
+  ]
+}

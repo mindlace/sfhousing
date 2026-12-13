@@ -1,0 +1,108 @@
+{
+  "entries": [
+    {
+      "by": "worked",
+      "case": "12th-1359",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-13",
+        "sha256": "b4d6b26317df32fcbb4278cb6ed290c77450c5a985f02fdf6f8e402507701ef3",
+        "text": null,
+        "title": "Planning Department Projects, record 2019-001737PRJ (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2019-001737PRJ"
+      },
+      "id": "worked-12th-1359-1",
+      "kind": "finding",
+      "quote": "\"building_permits\":\"201909050842\"",
+      "records": [
+        {
+          "id": "2019-001737PRJ",
+          "type": "case"
+        },
+        {
+          "id": "201909050842",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "12th-1359",
+      "document": {
+        "publisher": "San Francisco Department of Building Inspection",
+        "retrieved": "2026-12-13",
+        "sha256": "14d106c3826aa472bb66c3403d7e16ae0bf8f82510a73fe8a1bb7658822804b5",
+        "text": null,
+        "title": "Building Permits, permit 202410032280 (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202410032280"
+      },
+      "id": "worked-12th-1359-2",
+      "kind": "finding",
+      "quote": "altered site permit for pa# 201909050842. new 2nd unit replacing (e) udu on ground floor in back.",
+      "records": [
+        {
+          "id": "201909050842",
+          "type": "permit"
+        },
+        {
+          "id": "202410032280",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "12th-1359",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-13",
+        "sha256": "0cf0261abc9af0541c01265e0df8132ed2fa161bf79aef71b319e049d9b83db0",
+        "text": null,
+        "title": "Planning Department Projects, record 2025-002464PRJ (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-002464PRJ"
+      },
+      "id": "worked-12th-1359-3",
+      "kind": "finding",
+      "quote": "Modifications to scope of work under #2019-001737PRJ to construct a three-story horizontal addition at the rear",
+      "records": [
+        {
+          "id": "2019-001737PRJ",
+          "type": "case"
+        },
+        {
+          "id": "2025-002464PRJ",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "12th-1359",
+      "document": {
+        "publisher": "San Francisco Planning Department",
+        "retrieved": "2026-12-13",
+        "sha256": "0cf0261abc9af0541c01265e0df8132ed2fa161bf79aef71b319e049d9b83db0",
+        "text": null,
+        "title": "Planning Department Projects, record 2025-002464PRJ (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2025-002464PRJ"
+      },
+      "id": "worked-12th-1359-4",
+      "kind": "finding",
+      "quote": "\"building_permits\":\"202410032280\"",
+      "records": [
+        {
+          "id": "202410032280",
+          "type": "permit"
+        },
+        {
+          "id": "2025-002464PRJ",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    }
+  ]
+}
