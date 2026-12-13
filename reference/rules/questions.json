@@ -1,6 +1,7 @@
 {
   "version": 2,
   "model": "jev-1.14.0",
+  "supportsVersion": 3,
   "questions": {
     "relation": {
       "type": "choice",
@@ -44,7 +45,7 @@
     },
     "supports": {
       "type": "noul",
-      "instructions": "`quote` is a line from the document named in `document`. `records` are records of building work in San Francisco, and `claimed` says how they are related, with what that relation means in `meaning`. Does the line, read with nothing added, support that these records stand in that relation? Answer no when the line is about other records or another site, or does not speak to the relation."
+      "instructions": "`quote` is a line of the document named in `document`. `records` are records of building work in San Francisco, and `claimed` says how they are related, with what that relation means in `meaning`. Read the line as a line of that document. When the document's title says it is the record, page or row of one of the `records`, a line of it that names or lists another of the `records` ties the two. Does the line support that these records stand in the relation claimed? Answer no when the line is about other records or another site; when it ties the records but does not speak to the relation claimed; and when it is a note about a document and not a line of one."
     }
   }
 }

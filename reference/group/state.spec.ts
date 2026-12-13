@@ -12,7 +12,7 @@ const NEW = 'datasf-permits-newcon';
 const P = '201910073782';
 const PK = `permit:${P}`;
 const CK = 'case:2015-000453PRJ';
-const Q: Questions = { version: 1, model: 'jev-1.14.0', questions: {} };
+const Q: Questions = { version: 1, model: 'jev-1.14.0', supportsVersion: 3, questions: {} };
 const NO_LOTS = new Map<string, string>();
 
 const world = (cs: Claim[]) => {

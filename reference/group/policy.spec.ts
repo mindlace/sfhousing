@@ -281,8 +281,8 @@ describe('decide', () => {
       earlier_built: { type: 'noul', noul: 0.7 },
       earlier_stopped: { type: 'noul', noul: 0.2 }
     };
-    const q1: Questions = { version: 2, model: 'jev-1.14.0', questions: {} };
-    const q2: Questions = { version: 2, model: 'jev-1.15.0', questions: {} };
+    const q1: Questions = { version: 2, model: 'jev-1.14.0', supportsVersion: 3, questions: {} };
+    const q2: Questions = { version: 2, model: 'jev-1.15.0', supportsVersion: 3, questions: {} };
     const item = (q: Questions, day: string) =>
       judgmentItem({
         a,

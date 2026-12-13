@@ -23,6 +23,9 @@ says which of its records belong together, and write what you found, or that you
   unbuilt); `unrelated` (different work on the lot).
 - Write a finding only when a line of the document says it. Quote that line exactly, 300 characters
   at most, from the text `findings fetch` stored. Your own reading of the records is not a finding.
+  Give the document the title it has; when it is the City's own record, page or row of one
+  record, say so in the title, as in "Planning Department Projects, record 2019-001737PRJ
+  (DataSF)". Quote a line of the document, never a note of your own about it.
 - If nothing says, write a search: where you looked and what you asked.
 
 ## The file

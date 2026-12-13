@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { HttpResponse } from '../../pipeline/lib/http';
+import { canonicalJson } from '../../pipeline/lib/lock';
 import { CannotRun } from '../lib/cannot-run';
 import type { DerivedItem, Subject } from '../lib/claim';
 import { USER_AGENT, type Fetcher } from '../lib/http';
@@ -17,10 +18,12 @@ import {
   importWorked,
   pdftotextOnPath,
   plainText,
+  planChecks,
   readChecks,
   readFindings,
   rulings,
   supportRequest,
+  supportRequestHash,
   textCheck,
   writeChecks,
   type Finding
@@ -253,8 +256,23 @@ describe('findingHash and checkItem', () => {
       figures: { supports: 0.9 },
       values: { finding: findingHash(f), text: 'found', model: Q.model },
       link: P1,
-      rule: { id: 'check/finding', version: Q.version },
+      rule: { id: 'check/finding', version: Q.supportsVersion },
       from: ['finding#pass-1-a-1']
+    });
+    // The request it was made for is kept with it.
+    const withRequest = checkItem({
+      finding: f,
+      text: 'found',
+      supports: 0.9,
+      q: Q,
+      day: DAY,
+      request: 'b'.repeat(64)
+    });
+    expect(withRequest.values).toEqual({
+      finding: findingHash(f),
+      text: 'found',
+      model: Q.model,
+      request: 'b'.repeat(64)
     });
     expect(
       checkItem({ finding: f, text: 'not-found', supports: null, q: Q, day: DAY }).figures
@@ -457,6 +475,76 @@ describe('supportRequest', () => {
     expect(text).not.toContain(f.case!);
     expect(text).not.toContain(f.id);
     expect(text).not.toContain(DAY);
+  });
+});
+
+describe('planChecks keeps a check only for the request it was made for', () => {
+  const indexWith = (description: string) =>
+    buildIndex(
+      [
+        claim('datasf-planning-projects', kase('2015-000453PRJ'), 'filed', {
+          values: { description, address: '1 Example St' },
+          key: 'c1'
+        }),
+        claim('datasf-permits-newcon', permit('201910073782'), 'filed', {
+          values: { description: 'Erect a building' },
+          key: 'p1'
+        })
+      ],
+      new Map()
+    );
+  const index = indexWith('New building with 40 homes');
+  const f = finding();
+  const bytesOf = (h: string) => (h === sha(DOC_BYTES) ? DOC_BYTES : null);
+  const made = (o: { q?: typeof Q; request?: string | undefined } = {}) =>
+    checkItem({
+      finding: f,
+      text: 'found',
+      supports: 0.9,
+      q: o.q ?? Q,
+      day: DAY,
+      ...('request' in o ? { request: o.request } : { request: supportRequestHash(f, index, Q) })
+    });
+  const plan = (check: DerivedItem, at = index, q = Q) =>
+    planChecks({ findings: [f], checks: checksOf([check]), index: at, q, bytesOf });
+
+  it('hashes the model, the supports version and the state sent', () => {
+    const h = supportRequestHash(f, index, Q);
+    const req = supportRequest(f, index, Q);
+    expect(h).toBe(
+      sha(canonicalJson({ model: Q.model, supports: Q.supportsVersion, state: req.state }))
+    );
+    expect(supportRequestHash(f, index, { ...Q, supportsVersion: Q.supportsVersion + 1 })).not.toBe(
+      h
+    );
+  });
+
+  it('keeps a check that matches', () => {
+    const check = made();
+    const p = plan(check);
+    expect(p.keep).toEqual([check]);
+    expect(p.todo).toEqual([]);
+    expect(p.had).toBe(1);
+  });
+
+  it('asks again a check made under another supports version', () => {
+    const q2 = { ...Q, supportsVersion: Q.supportsVersion + 1 };
+    const p = plan(made(), index, q2);
+    expect(p.keep).toEqual([]);
+    expect(p.todo.map((t) => t.finding.id)).toEqual([f.id]);
+    expect(p.had).toBe(0);
+  });
+
+  it('asks again a check whose request differs from the one built now', () => {
+    const p = plan(made(), indexWith('Nine stories with 120 homes'));
+    expect(p.todo.map((t) => t.finding.id)).toEqual([f.id]);
+    expect(p.had).toBe(0);
+  });
+
+  it('asks again a check with no request kept', () => {
+    const p = plan(made({ request: undefined }));
+    expect(p.todo.map((t) => t.finding.id)).toEqual([f.id]);
+    expect(p.todo[0].old).not.toBeNull();
   });
 });
 

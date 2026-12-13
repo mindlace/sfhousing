@@ -294,14 +294,29 @@ export function supportRequest(f: Finding, index: Index, q: Questions): JevReque
   };
 }
 
+/** sha256 of canonicalJson({ model, supports: <the supports version>, state }) of the request a
+ *  finding's check would send now: a check is kept only while this is unchanged. */
+export function supportRequestHash(f: Finding, index: Index, q: Questions): string {
+  const { state } = supportRequest(f, index, q);
+  return sha(canonicalJson({ model: q.model, supports: q.supportsVersion, state }));
+}
+
+/** `request`: the hash of the request the check was made for (`supportRequestHash`). */
 export function checkItem(o: {
   finding: Finding;
   text: TextCheck;
   supports: number | null;
   q: Questions;
   day: string;
+  request?: string;
 }): DerivedItem {
   const [a, b] = o.finding.records;
+  const values: Record<string, string> = {
+    finding: findingHash(o.finding),
+    text: o.text,
+    model: o.q.model
+  };
+  if (o.request !== undefined) values.request = o.request;
   return {
     id: `check#${o.finding.id}`,
     origin: 'derived',
@@ -311,9 +326,9 @@ export function checkItem(o: {
     rawWhen: null,
     implausible: null,
     figures: o.supports === null ? {} : { supports: o.supports },
-    values: { finding: findingHash(o.finding), text: o.text, model: o.q.model },
+    values,
     link: { type: b.type, id: b.id },
-    rule: { id: 'check/finding', version: o.q.version },
+    rule: { id: 'check/finding', version: o.q.supportsVersion },
     from: [`finding#${o.finding.id}`]
   };
 }
@@ -349,20 +364,22 @@ export function writeChecks(dataDir: string, items: DerivedItem[]): void {
 export interface CheckPlan {
   /** Checks kept as they are. */
   keep: DerivedItem[];
-  /** Findings to check, with the text result to record. */
-  todo: { finding: Finding; text: TextCheck; old: DerivedItem | null }[];
+  /** Findings to check, with the text result to record and the hash of the request built now. */
+  todo: { finding: Finding; text: TextCheck; old: DerivedItem | null; request: string }[];
   had: number;
 }
 
 /**
- * Which findings need a check: one with no check of its current hash and questions version, whose
- * records are all held. A text result of found or not-found is kept from an earlier check of the
- * same finding when the bytes are not here. A check whose finding is gone or changed is dropped.
+ * Which findings need a check: one whose records are all held and that has no check made for its
+ * current hash, the current `supports` version and the request that would be sent now (a check
+ * kept from before the request hash was stored is asked again). A text result of found or
+ * not-found is kept from an earlier check of the same finding when the bytes are not here. A
+ * check whose finding is gone or changed is dropped.
  */
 export function planChecks(o: {
   findings: Finding[];
   checks: ReadonlyMap<string, DerivedItem>;
-  held: (key: string) => boolean;
+  index: Index;
   q: Questions;
   bytesOf: (sha256: string) => Buffer | null;
 }): CheckPlan {
@@ -373,19 +390,20 @@ export function planChecks(o: {
     const hash = findingHash(f);
     const c = o.checks.get(f.id);
     const same = c !== undefined && c.values.finding === hash ? c : null;
-    if (same && same.rule.version === o.q.version) {
-      keep.push(same);
-      had++;
+    if (!f.records.every((r) => o.index.things.has(thingKey(r)))) {
+      if (same) keep.push(same);
       continue;
     }
-    if (!f.records.every((r) => o.held(thingKey(r)))) {
-      if (same) keep.push(same);
+    const request = supportRequestHash(f, o.index, o.q);
+    if (same && same.rule.version === o.q.supportsVersion && same.values.request === request) {
+      keep.push(same);
+      had++;
       continue;
     }
     let text = textCheck(f, o.bytesOf);
     const before = same?.values.text;
     if (text === 'no-bytes' && (before === 'found' || before === 'not-found')) text = before;
-    todo.push({ finding: f, text, old: same });
+    todo.push({ finding: f, text, old: same, request });
   }
   return { keep, todo, had };
 }
@@ -416,7 +434,14 @@ export async function runChecks(o: {
     }
     if (t.text === 'not-found') {
       items.push(
-        checkItem({ finding: t.finding, text: t.text, supports: null, q: o.q, day: o.today })
+        checkItem({
+          finding: t.finding,
+          text: t.text,
+          supports: null,
+          q: o.q,
+          day: o.today,
+          request: t.request
+        })
       );
       checked++;
       continue;
@@ -428,7 +453,16 @@ export async function runChecks(o: {
       if (typeof used === 'number' && Number.isFinite(used)) tokens += used;
       const a = readAnswers(reply, req)[SUPPORT_QUESTION];
       const supports = a.type === 'noul' ? a.noul : null;
-      items.push(checkItem({ finding: t.finding, text: t.text, supports, q: o.q, day: o.today }));
+      items.push(
+        checkItem({
+          finding: t.finding,
+          text: t.text,
+          supports,
+          q: o.q,
+          day: o.today,
+          request: t.request
+        })
+      );
       checked++;
     } catch (e) {
       if (t.old) items.push(t.old);

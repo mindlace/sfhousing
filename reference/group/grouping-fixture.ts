@@ -35,7 +35,7 @@ export const POLICY: Policy = {
   ownerNeedsSupport: false
 };
 
-export const Q: Questions = { version: 2, model: 'jev-1.14.0', questions: {} };
+export const Q: Questions = { version: 2, model: 'jev-1.14.0', supportsVersion: 3, questions: {} };
 export const DAY = '2026-12-12';
 
 /** What a judgment comes to under POLICY: `apart` is a re-filing not told apart, `unclear` unsettled. */

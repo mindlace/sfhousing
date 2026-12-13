@@ -3,7 +3,15 @@ import type { DerivedItem, Subject } from '../lib/claim';
 import { allClaims, readEvidenceManifest } from '../lib/evidence';
 import { readLots } from '../lots/run';
 import { candidates, readCandidateRules, type Pair } from './candidates';
-import { planChecks, rawBytes, readChecks, readFindings, runChecks, writeChecks } from './findings';
+import {
+  planChecks,
+  rawBytes,
+  readChecks,
+  readFindings,
+  runChecks,
+  supportRequest,
+  writeChecks
+} from './findings';
 import { JevError, jevAsk, type Ask } from './jev';
 import {
   BadReply,
@@ -234,7 +242,7 @@ export async function judgeCommand(o: {
     const plan = planChecks({
       findings,
       checks,
-      held: (k) => index.things.has(k),
+      index,
       q,
       bytesOf: rawBytes(o.rawDir)
     });
@@ -245,8 +253,15 @@ export async function judgeCommand(o: {
       o.out(
         `${prefix}wanted ${distinct.size} had ${had} to ask ${open.length} about ${Math.round(chars / 4)} tokens`
       );
-      if (withFindings)
-        o.out(`findings ${findings.length} had ${plan.had} to check ${plan.todo.length}`);
+      if (withFindings) {
+        // The requests a real run would send: those whose line was not found send none.
+        const fchars = plan.todo
+          .filter((t) => t.text !== 'not-found')
+          .reduce((n, t) => n + JSON.stringify(supportRequest(t.finding, index, q)).length, 0);
+        o.out(
+          `findings ${findings.length} had ${plan.had} to check ${plan.todo.length} about ${Math.round(fchars / 4)} tokens`
+        );
+      }
       return 0;
     }
     const key = o.env.TYPESAFE_API_KEY;
@@ -282,7 +297,7 @@ export async function judgeCommand(o: {
     if (!withFindings) return 0;
     const c = await runChecks({ plan, index, ask, q, today: o.today });
     writeChecks(o.dataDir, c.items);
-    o.out(`findings ${findings.length} checked ${c.checked} had ${plan.had}`);
+    o.out(`findings ${findings.length} checked ${c.checked} had ${plan.had} tokens ${c.tokens}`);
     for (const u of c.unread) o.err(`unread ${u}`);
     if (c.failed !== null) {
       o.err(c.failed);

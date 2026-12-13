@@ -15,7 +15,14 @@ import type { Claim, DerivedItem, Subject } from '../lib/claim';
 import { repoRoot } from '../test/fixture';
 import { CANDIDATE_RULES_PATH, candidates, readCandidateRules } from './candidates';
 import { claim, kase, linkClaim, lot, permit } from './fixture';
-import { FINDINGS_DIR, findingHash, readChecks, type Finding } from './findings';
+import {
+  FINDINGS_DIR,
+  findingHash,
+  readChecks,
+  supportRequest,
+  supportRequestHash,
+  type Finding
+} from './findings';
 import { JevError, type Ask, type JevReply } from './jev';
 import { judge, judgeCommand, wantedPairs, type Wanted } from './judge';
 import { judgmentItem, readAnswers, readJudgments, readRepeats } from './judgments';
@@ -742,7 +749,7 @@ describe('judgeCommand and findings', () => {
     const jev = withSupport();
     const first = await run(r, jev.ask);
     expect(first.code).toBe(0);
-    expect(first.out[1]).toBe('findings 1 checked 1 had 0');
+    expect(first.out[1]).toBe('findings 1 checked 1 had 0 tokens 10');
     expect(jev.support).toHaveLength(1);
     expect(jev.support[0].questions).toEqual({ supports: Q.questions.supports });
     const checks = readChecks(r.dataDir);
@@ -750,7 +757,8 @@ describe('judgeCommand and findings', () => {
     expect(checks.get('pass-1-a-1')!.values).toEqual({
       finding: findingHash(findingOf()),
       text: 'found',
-      model: Q.model
+      model: Q.model,
+      request: supportRequestHash(findingOf(), world().index, Q)
     });
     expect(checks.get('pass-1-a-1')!.figures).toEqual({ supports: 0.9 });
 
@@ -758,7 +766,7 @@ describe('judgeCommand and findings', () => {
     const second = await run(r, jev.ask);
     expect(second.out).toEqual([
       `asked 0 had ${n} removed 0 unread 0 tokens 0`,
-      'findings 1 checked 0 had 1'
+      'findings 1 checked 0 had 1 tokens 0'
     ]);
     expect(jev.support).toHaveLength(1);
     expect(jev.pairs).toHaveLength(n);
@@ -766,15 +774,47 @@ describe('judgeCommand and findings', () => {
     const dry = await run(r, jev.ask, ['--dry-run']);
     expect(dry.out).toEqual([
       `wanted ${n} had ${n} to ask 0 about 0 tokens`,
-      'findings 1 had 1 to check 0'
+      'findings 1 had 1 to check 0 about 0 tokens'
     ]);
+  });
+
+  it('estimates the tokens of the findings it would check on a dry run', async () => {
+    const r = findingsRepo([findingOf()]);
+    const jev = withSupport();
+    const dry = await run(r, jev.ask, ['--dry-run']);
+    const req = supportRequest(findingOf(), world().index, Q);
+    const about = Math.round(JSON.stringify(req).length / 4);
+    expect(dry.out[1]).toBe(`findings 1 had 0 to check 1 about ${about} tokens`);
+    expect(jev.support).toHaveLength(0);
+  });
+
+  it('keeps the pairs as they are when only the supports question changes', async () => {
+    const r = findingsRepo([findingOf()]);
+    const jev = withSupport();
+    await run(r, jev.ask);
+    const n = jev.pairs.length;
+    const held = [...readJudgments(r.dataDir).keys()].sort();
+    const q = readQuestions(repoRoot);
+    const q2 = {
+      ...q,
+      supportsVersion: q.supportsVersion + 1,
+      questions: { ...q.questions, supports: { type: 'noul', instructions: 'Another wording.' } }
+    };
+    writeFileSync(join(r.root, 'reference/rules/questions.json'), JSON.stringify(q2));
+    const again = await run(r, jev.ask);
+    expect(again.out).toEqual([
+      `asked 0 had ${n} removed 0 unread 0 tokens 0`,
+      'findings 1 checked 1 had 0 tokens 10'
+    ]);
+    expect([...readJudgments(r.dataDir).keys()].sort()).toEqual(held);
+    expect(jev.support.at(-1)!.questions.supports.instructions).toBe('Another wording.');
   });
 
   it('does not ask Jev about a finding whose line is not in its document', async () => {
     const r = findingsRepo([findingOf({ quote: 'the case was withdrawn' })]);
     const jev = withSupport();
     const first = await run(r, jev.ask);
-    expect(first.out[1]).toBe('findings 1 checked 1 had 0');
+    expect(first.out[1]).toBe('findings 1 checked 1 had 0 tokens 0');
     expect(jev.support).toHaveLength(0);
     const check = readChecks(r.dataDir).get('pass-1-a-1')!;
     expect(check.values.text).toBe('not-found');
@@ -792,7 +832,7 @@ describe('judgeCommand and findings', () => {
     const changed = findingOf({ quote: 'carries out case 2015-000453PRJ' });
     writeFindingsFile(r.root, [changed]);
     const again = await run(r, jev.ask);
-    expect(again.out[1]).toBe('findings 1 checked 1 had 0');
+    expect(again.out[1]).toBe('findings 1 checked 1 had 0 tokens 10');
     const checks = readChecks(r.dataDir);
     expect([...checks.keys()]).toEqual(['pass-1-a-1']);
     expect(checks.get('pass-1-a-1')!.values.finding).toBe(findingHash(changed));
@@ -800,7 +840,7 @@ describe('judgeCommand and findings', () => {
 
     writeFindingsFile(r.root, []);
     const none = await run(r, jev.ask);
-    expect(none.out[1]).toBe('findings 0 checked 0 had 0');
+    expect(none.out[1]).toBe('findings 0 checked 0 had 0 tokens 0');
     expect(readChecks(r.dataDir).size).toBe(0);
   });
 
@@ -808,15 +848,18 @@ describe('judgeCommand and findings', () => {
     const r = findingsRepo([findingOf()]);
     const jev = withSupport();
     await run(r, jev.ask);
-    // The questions change, so the finding is checked again, on a machine with no bytes.
-    const q2 = { ...readQuestions(repoRoot), version: Q.version + 1 };
+    // The supports question changes, so the finding is checked again, on a machine with no bytes.
+    const q2 = { ...readQuestions(repoRoot), supportsVersion: Q.supportsVersion + 1 };
     writeFileSync(join(r.root, 'reference/rules/questions.json'), JSON.stringify(q2));
     const bare = { ...r, rawDir: join(r.root, 'empty') };
     const again = await run(bare, jev.ask);
     expect(again.code).toBe(0);
-    expect(again.out.at(-1)).toBe('findings 1 checked 1 had 0');
+    expect(again.out).toEqual([
+      expect.stringMatching(/^asked 0 had \d+ removed 0 unread 0 tokens 0$/),
+      'findings 1 checked 1 had 0 tokens 10'
+    ]);
     const check = readChecks(r.dataDir).get('pass-1-a-1')!;
-    expect(check.rule.version).toBe(Q.version + 1);
+    expect(check.rule.version).toBe(Q.supportsVersion + 1);
     expect(check.values.text).toBe('found');
   });
 
@@ -826,7 +869,7 @@ describe('judgeCommand and findings', () => {
     ]);
     const jev = withSupport();
     const first = await run(r, jev.ask);
-    expect(first.out[1]).toBe('findings 1 checked 0 had 0');
+    expect(first.out[1]).toBe('findings 1 checked 0 had 0 tokens 0');
     expect(jev.support).toHaveLength(0);
 
     const plain = repo();

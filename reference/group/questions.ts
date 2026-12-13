@@ -11,8 +11,11 @@ export type Question =
   | { type: 'choice'; instructions: string; criteria: Record<string, string> }
   | { type: 'score'; instructions: string; criteria: string[] };
 export interface Questions {
+  /** The pair questions' version: a pair judgment's hash takes it. */
   version: number;
   model: string;
+  /** The `supports` question's own version: a finding's check takes it. */
+  supportsVersion: number;
   questions: Record<string, Question>;
 }
 
@@ -65,6 +68,7 @@ const questionSchema = z.discriminatedUnion('type', [
 const fileSchema = z.strictObject({
   version: z.number().int().positive(),
   model: z.string().regex(/^jev-\d+\.\d+\.\d+$/, 'must be a pinned model such as jev-1.14.0'),
+  supportsVersion: z.number().int().positive(),
   questions: z.record(z.string().min(1), questionSchema)
 });
 

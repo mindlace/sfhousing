@@ -6,8 +6,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { canonicalJson } from '../../pipeline/lib/lock';
 import { CannotRun } from '../lib/cannot-run';
 import { claim, kase, permit } from './fixture';
-import { PAIR_QUESTIONS, QUESTIONS_PATH, pairRequest, readQuestions, RELATIONS } from './questions';
-import { pairState } from './state';
+import {
+  PAIR_QUESTIONS,
+  QUESTIONS_PATH,
+  pairRequest,
+  readQuestions,
+  RELATIONS,
+  SUPPORT_QUESTION
+} from './questions';
+import { pairState, stateHash } from './state';
 import { stated } from './stated';
 import { buildIndex } from './things';
 
@@ -77,6 +84,10 @@ describe('readQuestions', () => {
     two.questions.same_building.criteria.pop();
     expect(refusal(two)).toMatch(/reference\/rules\/questions\.json.*same_building/);
 
+    const noSupportsVersion = committed();
+    delete noSupportsVersion.supportsVersion;
+    expect(refusal(noSupportsVersion)).toMatch(/supportsVersion/);
+
     const wrongType = committed();
     wrongType.questions.takes_place = wrongType.questions.same_building;
     expect(refusal(wrongType)).toMatch(/takes_place/);
@@ -94,19 +105,61 @@ describe('readQuestions', () => {
 });
 
 // The hash of a state covers the questions' `version` only, so an edit without a new version
-// would reuse old judgments. This pin makes such an edit fail here.
+// would reuse old judgments. These pins make such an edit fail here: the model and the pair
+// questions under `version`, and the `supports` question under its own `supportsVersion`.
 const PIN_VERSION = 2;
-const PIN_SHA256 = '66fe3707590493c890d8dad91e410fb3b12fb32867d057cfe92728e7d5c44831';
+const PIN_SHA256 = '23b661e3766273df112860ac45d026077ccfc285bc29d0b9db5efb27004f06ae';
+const PIN_SUPPORTS_VERSION = 3;
+const PIN_SUPPORTS_SHA256 = '9d2dff7426657132bd412cd8ae7e741e29727dd5b928a14255c80ed98e1eb43c';
+
+const digest = (v: unknown): string => createHash('sha256').update(canonicalJson(v)).digest('hex');
 
 describe('the committed questions', () => {
-  it('are pinned beside their version', () => {
+  it('pin the model and the pair questions beside their version', () => {
     const q = readQuestions(repoRoot);
-    const sha = createHash('sha256')
-      .update(canonicalJson({ model: q.model, questions: q.questions }))
-      .digest('hex');
+    const pairs = Object.fromEntries(
+      Object.entries(q.questions).filter(([name]) => name !== SUPPORT_QUESTION)
+    );
     expect(
-      { version: q.version, sha },
-      'the questions or the model changed; take a new `version` in reference/rules/questions.json and update this pin'
+      { version: q.version, sha: digest({ model: q.model, questions: pairs }) },
+      'the pair questions or the model changed; take a new `version` in reference/rules/questions.json and update this pin'
     ).toEqual({ version: PIN_VERSION, sha: PIN_SHA256 });
+  });
+
+  it('pin the supports question beside its own version', () => {
+    const q = readQuestions(repoRoot);
+    expect(
+      {
+        version: q.supportsVersion,
+        sha: digest({ [SUPPORT_QUESTION]: q.questions[SUPPORT_QUESTION] })
+      },
+      'the supports question changed; take a new `supportsVersion` in reference/rules/questions.json and update this pin'
+    ).toEqual({ version: PIN_SUPPORTS_VERSION, sha: PIN_SUPPORTS_SHA256 });
+  });
+
+  it('give a pair the same request and hash whatever the supports question and its version', () => {
+    const q = readQuestions(repoRoot);
+    const index = buildIndex(
+      [
+        claim('datasf-permits-newcon', permit('201910073782'), 'filed', {
+          values: { description: 'Erect a building' }
+        }),
+        claim('datasf-planning-projects', kase('2015-000453PRJ'), 'filed', {
+          values: { description: 'New building with 40 homes' }
+        })
+      ],
+      new Map()
+    );
+    const state = pairState(index, stated(index), 'case:2015-000453PRJ', 'permit:201910073782');
+    const other = {
+      ...q,
+      supportsVersion: q.supportsVersion + 1,
+      questions: {
+        ...q.questions,
+        [SUPPORT_QUESTION]: { type: 'noul' as const, instructions: 'Another wording.' }
+      }
+    };
+    expect(stateHash(state, other)).toBe(stateHash(state, q));
+    expect(JSON.stringify(pairRequest(state, other))).toBe(JSON.stringify(pairRequest(state, q)));
   });
 });
