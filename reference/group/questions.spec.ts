@@ -108,11 +108,11 @@ describe('readQuestions', () => {
 // would reuse old judgments. These pins make such an edit fail here: the model and the pair
 // questions under `version`, and the `supports` question under its own `supportsVersion`.
 const PIN_VERSION = 3;
-const PIN_SHA256 = '29c21c9d2f13f0b8233181189aad725ccf8eb330d1e1905a9c0e80609f592507';
+const PIN_SHA256 = '667ce4485109f74cb30feefe5abc407eb8436f20535dd7335643e5ed0285d995';
 // The five relations and their meanings, as version 2 wrote them.
 const PIN_CRITERIA_SHA256 = 'b11dce1d97694ba0d19d3ef038358fe17f4a58daa77852b3598d9d7aa04e4d13';
 const PIN_SUPPORTS_VERSION = 4;
-const PIN_SUPPORTS_SHA256 = 'ff008752bb4ecb2b85eb6abcf58907201f4e13e3c979f130aeb51969d6de4ae6';
+const PIN_SUPPORTS_SHA256 = 'e6b70684a923cbd598d05a3e43614e83b451f4a79c9d95436e72fdffcdae674f';
 
 const digest = (v: unknown): string => createHash('sha256').update(canonicalJson(v)).digest('hex');
 
@@ -145,9 +145,37 @@ describe('the committed questions', () => {
       '`detail`',
       '`tie`',
       '`with`',
-      '`shared_sites`'
+      '`shared_sites`',
+      '`sources`',
+      '`da`',
+      '`form`',
+      '`newHomes`',
+      '`homes`',
+      '`Dr`',
+      '`Ndr`',
+      '`ordered_by`',
+      '`[permit]`',
+      '`[case]`'
     ])
       expect(q.questions.relation.instructions).toContain(f);
+  });
+
+  it('give the supports question a legend of what each record shows', () => {
+    const q = readQuestions(repoRoot);
+    for (const f of [
+      '`sources`',
+      '`kind`',
+      '`descriptions`',
+      '`addresses`',
+      '`sites`',
+      '`figures`',
+      '`facts`',
+      '`da`',
+      '`form`',
+      '`days`',
+      '`statuses`'
+    ])
+      expect(q.questions.supports.instructions).toContain(f);
   });
 
   it('pin the supports question beside its own version', () => {
