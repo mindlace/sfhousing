@@ -3,6 +3,7 @@ import type { DerivedItem, Subject } from '../lib/claim';
 import { allClaims, readEvidenceManifest } from '../lib/evidence';
 import { readLots } from '../lots/run';
 import { candidates, readCandidateRules, type Pair } from './candidates';
+import { planChecks, rawBytes, readChecks, readFindings, runChecks, writeChecks } from './findings';
 import { JevError, jevAsk, type Ask } from './jev';
 import {
   BadReply,
@@ -175,12 +176,16 @@ function parseArgs(args: string[]): Args {
  * reviews, the worked cases) it holds no judgment for. A known pair that is also a candidate has
  * the same hash and is asked once, unless its statement is hidden. `--repeat` asks again the first
  * `repeatSample` candidate pairs by hash that have a judgment and writes them apart, to
- * `reference/data/repeats/`. 0 ran, 1 the service failed (after writing what it has), 2 could
- * not run.
+ * `reference/data/repeats/`. After the pairs, a plain run checks each finding with no check of
+ * its current hash and questions version (the text check, then `supports` unless the line is not
+ * found) and writes `reference/data/checks/`. 0 ran, 1 the service failed (after writing what it
+ * has), 2 could not run.
  */
 export async function judgeCommand(o: {
   repoRoot: string;
   dataDir: string;
+  /** The shared raw cache, where a finding's document bytes are looked for. */
+  rawDir: string;
   args: string[];
   env: Record<string, string | undefined>;
   today: string;
@@ -222,15 +227,30 @@ export async function judgeCommand(o: {
     const had = distinct.size - missing.length;
     const prefix = args.repeat ? 'repeat ' : '';
 
+    // Findings are checked on a plain run only; with none and no checks, nothing is said or written.
+    const { findings } = args.repeat ? { findings: [] } : readFindings(o.repoRoot);
+    const checks = args.repeat ? new Map<string, DerivedItem>() : readChecks(o.dataDir);
+    const withFindings = findings.length > 0 || checks.size > 0;
+    const plan = planChecks({
+      findings,
+      checks,
+      held: (k) => index.things.has(k),
+      q,
+      bytesOf: rawBytes(o.rawDir)
+    });
+    const toAskFindings = plan.todo.filter((t) => t.text !== 'not-found').length;
+
     if (args.dryRun) {
       const chars = open.reduce((n, w) => n + JSON.stringify(w.request).length, 0);
       o.out(
         `${prefix}wanted ${distinct.size} had ${had} to ask ${open.length} about ${Math.round(chars / 4)} tokens`
       );
+      if (withFindings)
+        o.out(`findings ${findings.length} had ${plan.had} to check ${plan.todo.length}`);
       return 0;
     }
     const key = o.env.TYPESAFE_API_KEY;
-    if (!key && open.length > 0) {
+    if (!key && (open.length > 0 || toAskFindings > 0)) {
       o.err(NO_KEY);
       return 2;
     }
@@ -257,6 +277,15 @@ export async function judgeCommand(o: {
     );
     if (r.failed !== null) {
       o.err(r.failed);
+      return 1;
+    }
+    if (!withFindings) return 0;
+    const c = await runChecks({ plan, index, ask, q, today: o.today });
+    writeChecks(o.dataDir, c.items);
+    o.out(`findings ${findings.length} checked ${c.checked} had ${plan.had}`);
+    for (const u of c.unread) o.err(`unread ${u}`);
+    if (c.failed !== null) {
+      o.err(c.failed);
       return 1;
     }
     return 0;

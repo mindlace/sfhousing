@@ -1,0 +1,316 @@
+{
+  "entries": [
+    {
+      "by": "multiphase",
+      "case": null,
+      "document": {
+        "publisher": "sf.gov",
+        "retrieved": "2026-10-17",
+        "sha256": null,
+        "text": null,
+        "title": "Treasure Island / Yerba Buena Island, Major Phase 1, Sub-Phase 1A, Lot IC4.3 (Authority lot, 401 California Ave)",
+        "url": "https://sf.gov/sites/default/files/2024-07/TI%20Sub-Phase%20Application%203%20Book-Revision%201%20-%20reduced.pdf"
+      },
+      "id": "multiphase-2007-0903prx-202506209120",
+      "kind": "finding",
+      "quote": "Sub-Phase Application 3 (Rev. 1, 2024), Table 2.3, PDF p. 34: IC4.3, 61,180 sf, Authority, 140 units (the 6jgi-cpb4 row shows 150 units)",
+      "records": [
+        {
+          "id": "2007.0903PRX",
+          "type": "case"
+        },
+        {
+          "id": "202506209120",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "multiphase",
+      "case": null,
+      "document": {
+        "publisher": "data.sf.gov",
+        "retrieved": "2026-10-16",
+        "sha256": null,
+        "text": null,
+        "title": "Candlestick Point / Hunters Point Shipyard Phase 2, CP Major Phase 2 - 99 Harney Way (separately tracked building)",
+        "url": "https://data.sf.gov/resource/6jgi-cpb4.json?bpa_no=201712277403"
+      },
+      "id": "multiphase-2007-0946prx-201712277403",
+      "kind": "finding",
+      "quote": "6jgi-cpb4 row bpa_no 201712277403, proposed_units 120, da \"Candlestick / Hunters Point Shipyard II\"",
+      "records": [
+        {
+          "id": "2007.0946PRX",
+          "type": "case"
+        },
+        {
+          "id": "201712277403",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "multiphase",
+      "case": null,
+      "document": {
+        "publisher": "data.sf.gov",
+        "retrieved": "2026-10-16",
+        "sha256": null,
+        "text": null,
+        "title": "Candlestick Point / Hunters Point Shipyard Phase 2, CP Major Phase 2 - 95 Harney Way (separately tracked building)",
+        "url": "https://data.sf.gov/resource/6jgi-cpb4.json?bpa_no=201712277404"
+      },
+      "id": "multiphase-2007-0946prx-201712277404",
+      "kind": "finding",
+      "quote": "6jgi-cpb4 row bpa_no 201712277404, proposed_units 123, da \"Candlestick / Hunters Point Shipyard II\"",
+      "records": [
+        {
+          "id": "2007.0946PRX",
+          "type": "case"
+        },
+        {
+          "id": "201712277404",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "multiphase",
+      "case": null,
+      "document": {
+        "publisher": "data.sf.gov",
+        "retrieved": "2026-10-16",
+        "sha256": null,
+        "text": null,
+        "title": "Candlestick Point / Hunters Point Shipyard Phase 2, CP Major Phase 2 - 89 Harney Way (separately tracked building)",
+        "url": "https://data.sf.gov/resource/6jgi-cpb4.json?bpa_no=201712297625"
+      },
+      "id": "multiphase-2007-0946prx-201712297625",
+      "kind": "finding",
+      "quote": "6jgi-cpb4 row bpa_no 201712297625, proposed_units 124, da \"Candlestick / Hunters Point Shipyard II\"",
+      "records": [
+        {
+          "id": "2007.0946PRX",
+          "type": "case"
+        },
+        {
+          "id": "201712297625",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "multiphase",
+      "case": null,
+      "document": {
+        "publisher": "data.sf.gov",
+        "retrieved": "2026-10-16",
+        "sha256": null,
+        "text": null,
+        "title": "Candlestick Point / Hunters Point Shipyard Phase 2, CP Major Phase 2 - 83 Harney Way (separately tracked building)",
+        "url": "https://data.sf.gov/resource/6jgi-cpb4.json?bpa_no=201804136325"
+      },
+      "id": "multiphase-2007-0946prx-201804136325",
+      "kind": "finding",
+      "quote": "6jgi-cpb4 row bpa_no 201804136325, proposed_units 176, da \"Candlestick / Hunters Point Shipyard II\"",
+      "records": [
+        {
+          "id": "2007.0946PRX",
+          "type": "case"
+        },
+        {
+          "id": "201804136325",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "multiphase",
+      "case": null,
+      "document": {
+        "publisher": "data.sf.gov",
+        "retrieved": "2026-10-16",
+        "sha256": null,
+        "text": null,
+        "title": "Candlestick Point / Hunters Point Shipyard Phase 2, CP Major Phase 3 - 625 Gilman Ave (separately tracked building)",
+        "url": "https://data.sf.gov/resource/6jgi-cpb4.json?bpa_no=201804257356"
+      },
+      "id": "multiphase-2007-0946prx-201804257356",
+      "kind": "finding",
+      "quote": "6jgi-cpb4 row bpa_no 201804257356, proposed_units 156 (affordable), da \"Candlestick / Hunters Point Shipyard II\"",
+      "records": [
+        {
+          "id": "2007.0946PRX",
+          "type": "case"
+        },
+        {
+          "id": "201804257356",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "multiphase",
+      "case": null,
+      "document": {
+        "publisher": "media.api.sf.gov",
+        "retrieved": "2026-11-28",
+        "sha256": null,
+        "text": null,
+        "title": "HOPE SF Sunnydale, Phase 4 (DA Phases 1B, 1C and 3C), Block 7 (City list 2015-033d; Planning bpa 202211297323, 1501 Sunnydale Ave)",
+        "url": "https://media.api.sf.gov/documents/Approved_-_Sunnydale_Phase_3_Infra_Gap_Loan_Evaluation_-_LC_4-19-2024.pdf"
+      },
+      "id": "multiphase-2010-0305prx-202211297323",
+      "kind": "finding",
+      "quote": "Sunnydale Phase 3 Infrastructure Gap Loan Evaluation (LC 2024-04-19), p. 2: \"Block 7 with 89 units\"; the City list row AFF:2015-033d (Sunnydale Block 7, 89 homes, Construction) and 6jgi-cpb4 bpa 202211297323 (89 units, Construction) agree. The plan prints 69: DSG Figure 3.6 (doc p. 40, PDF p. 42) Bl",
+      "records": [
+        {
+          "id": "2010.0305PRX",
+          "type": "case"
+        },
+        {
+          "id": "202211297323",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "multiphase",
+      "case": null,
+      "document": {
+        "publisher": "media.api.sf.gov",
+        "retrieved": "2026-11-28",
+        "sha256": null,
+        "text": null,
+        "title": "HOPE SF Sunnydale, Phase 4 (DA Phases 1B, 1C and 3C), Block 9 (City list 2015-033e; Planning bpa 202211146447, 1652 Sunnydale Ave)",
+        "url": "https://media.api.sf.gov/documents/Approved_-_Sunnydale_Phase_3_Infra_Gap_Loan_Evaluation_-_LC_4-19-2024.pdf"
+      },
+      "id": "multiphase-2010-0305prx-202211146447",
+      "kind": "finding",
+      "quote": "Sunnydale Phase 3 Infrastructure Gap Loan Evaluation (LC 2024-04-19), p. 2: \"Block 9 with 95 units\"; the City list row AFF:2015-033e (Sunnydale Block 9, 95 homes, Construction) and 6jgi-cpb4 bpa 202211146447 (95 units, Construction) agree. The plan prints 100: DSG Figure 3.6 (doc p. 40, PDF p. 42) B",
+      "records": [
+        {
+          "id": "2010.0305PRX",
+          "type": "case"
+        },
+        {
+          "id": "202211146447",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "multiphase",
+      "case": null,
+      "document": {
+        "publisher": "default.sfplanning.org",
+        "retrieved": "2026-10-16",
+        "sha256": null,
+        "text": null,
+        "title": "Parkmerced, Phase 1, Subphase A (Proposed Blocks 01, 06)",
+        "url": "https://default.sfplanning.org/publications_reports/parkmerced/Parkmerced_Dev_Phase_App_01.pdf"
+      },
+      "id": "multiphase-2014-1370prx-201510230640",
+      "kind": "finding",
+      "quote": "Fig. 1 Phase Application Table, PDF p. 18, row 1/A: 390 new units constructed (Blocks affected (proposed) 01, 06); also narrative p. 6",
+      "records": [
+        {
+          "id": "2014.1370PRX",
+          "type": "case"
+        },
+        {
+          "id": "201510230640",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "multiphase",
+      "case": null,
+      "document": {
+        "publisher": "default.sfplanning.org",
+        "retrieved": "2026-10-16",
+        "sha256": null,
+        "text": null,
+        "title": "Parkmerced, Phase 1, Subphase B (Proposed Blocks 20, 22)",
+        "url": "https://default.sfplanning.org/publications_reports/parkmerced/Parkmerced_Dev_Phase_App_01.pdf"
+      },
+      "id": "multiphase-2014-1370prx-201511092111",
+      "kind": "finding",
+      "quote": "Fig. 1 Phase Application Table, PDF p. 18, row 1/B: 567 new units constructed (Blocks affected (proposed) 20, 22)",
+      "records": [
+        {
+          "id": "2014.1370PRX",
+          "type": "case"
+        },
+        {
+          "id": "201511092111",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "multiphase",
+      "case": null,
+      "document": {
+        "publisher": "default.sfplanning.org",
+        "retrieved": "2026-10-16",
+        "sha256": null,
+        "text": null,
+        "title": "Parkmerced, Phase 1, Subphase C (Proposed Blocks 03AW, 04)",
+        "url": "https://default.sfplanning.org/publications_reports/parkmerced/Parkmerced_Dev_Phase_App_01.pdf"
+      },
+      "id": "multiphase-2014-1370prx-202212208799",
+      "kind": "finding",
+      "quote": "Fig. 1 Phase Application Table, PDF p. 18, row 1/C: 333 new units constructed (Blocks affected (proposed) 03AW, 04)",
+      "records": [
+        {
+          "id": "2014.1370PRX",
+          "type": "case"
+        },
+        {
+          "id": "202212208799",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "multiphase",
+      "case": null,
+      "document": {
+        "publisher": "default.sfplanning.org",
+        "retrieved": "2026-10-16",
+        "sha256": null,
+        "text": null,
+        "title": "Parkmerced, Phase 1, Subphase D (Proposed Block 21AS)",
+        "url": "https://default.sfplanning.org/publications_reports/parkmerced/Parkmerced_Dev_Phase_App_01.pdf"
+      },
+      "id": "multiphase-2014-1370prx-202212138195",
+      "kind": "finding",
+      "quote": "Fig. 1 Phase Application Table, PDF p. 18, row 1/D: 378 new units constructed (Blocks affected (proposed) 21AS)",
+      "records": [
+        {
+          "id": "2014.1370PRX",
+          "type": "case"
+        },
+        {
+          "id": "202212138195",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    }
+  ]
+}

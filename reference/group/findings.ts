@@ -1,0 +1,753 @@
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { z } from 'zod';
+import { canonicalJson } from '../../pipeline/lib/lock';
+import { storeBytes } from '../../pipeline/lib/raw';
+import { CannotRun } from '../lib/cannot-run';
+import type { DerivedItem, Subject } from '../lib/claim';
+import { allClaims, readEvidenceManifest } from '../lib/evidence';
+import type { Fetcher } from '../lib/http';
+import { readBuckets, readJson, writeBuckets, writeJson, type FileEntry } from '../lib/store';
+import { readLots } from '../lots/run';
+import { JevError, type Ask } from './jev';
+import { BadReply, readAnswers } from './judgments';
+import { readPolicy, type Policy } from './policy';
+import {
+  RELATIONS,
+  SUPPORT_QUESTION,
+  type JevRequest,
+  type Questions,
+  type Relation
+} from './questions';
+import { buildIndex, thingKey, type Index } from './things';
+import { readWorked, type Doc, type WorkedCase } from './worked';
+
+export const FINDINGS_DIR = 'reference/findings';
+/** The phased-project file the build keeps, read as a file. */
+export const MULTIPHASE_SOURCE = 'pipeline/enrichment/multiphase.json';
+
+export type By = 'agent' | 'owner' | 'multiphase' | 'worked';
+export interface Finding {
+  id: string;
+  kind: 'finding';
+  records: Subject[];
+  relation: Relation;
+  document: Doc;
+  quote: string;
+  by: By;
+  case: string | null;
+}
+export interface Search {
+  id: string;
+  kind: 'search';
+  records: Subject[];
+  looked: string[];
+  asked: string[];
+  day: string;
+  by: By;
+  case: string | null;
+}
+export interface Refused {
+  file: string;
+  id: string | null;
+  why: string;
+}
+
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const sha = (b: Uint8Array | string): string => createHash('sha256').update(b).digest('hex');
+const HEX64 = /^[0-9a-f]{64}$/;
+const QUOTE_MAX = 300;
+
+// ---- the form ----
+
+const text = z.string().min(1);
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be a day YYYY-MM-DD');
+const id = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9.-]*$/, 'the id must be lower case letters, digits, dots and hyphens');
+const subject = z.strictObject({
+  type: z.enum(['permit', 'case', 'building', 'lot', 'city', 'project']),
+  id: text
+});
+const by = z.enum(['agent', 'owner', 'multiphase', 'worked']);
+const docSchema = z.strictObject({
+  title: text,
+  publisher: text,
+  url: z
+    .string()
+    .url()
+    .refine((u) => /^https?:\/\//i.test(u), 'the address must be https or http'),
+  retrieved: day,
+  sha256: z.string().regex(HEX64, 'must be a sha256 in hex').nullable(),
+  text: z.string().regex(HEX64, 'must be the text hash in hex').nullable()
+});
+const findingSchema = z
+  .strictObject({
+    id,
+    kind: z.literal('finding'),
+    records: z.array(subject).min(2, 'a finding names two or more records'),
+    relation: z.enum(RELATIONS),
+    document: docSchema,
+    quote: z.string().min(1, 'no quoted line').max(QUOTE_MAX, 'the quote is over 300 characters'),
+    by,
+    case: text.nullable()
+  })
+  .superRefine((f, ctx) => {
+    if (new Set(f.records.map(thingKey)).size !== f.records.length)
+      ctx.addIssue({ code: 'custom', path: ['records'], message: 'a record is named twice' });
+  });
+const searchSchema = z.strictObject({
+  id,
+  kind: z.literal('search'),
+  records: z.array(subject).min(1, 'a search names a record'),
+  looked: z.array(text).min(1, 'a search says where it looked'),
+  asked: z.array(text).min(1, 'a search says what it asked'),
+  day,
+  by,
+  case: text.nullable()
+});
+
+const problems = (e: z.ZodError): string =>
+  e.issues.map((i) => `${i.path.join('.') || '(entry)'}: ${i.message}`).join('; ');
+
+type Read = { ok: true; entry: Finding | Search } | { ok: false; why: string };
+
+function readEntry(e: unknown): Read {
+  if (!e || typeof e !== 'object' || Array.isArray(e)) return { ok: false, why: 'not an object' };
+  const o = e as Record<string, unknown>;
+  if (o.kind === 'finding') {
+    if (o.document === undefined || o.document === null) return { ok: false, why: 'no document' };
+    if (o.quote === undefined || o.quote === null || o.quote === '')
+      return { ok: false, why: 'no quoted line' };
+    const p = findingSchema.safeParse(e);
+    if (!p.success) return { ok: false, why: problems(p.error) };
+    const f = p.data as Finding;
+    if (f.document.sha256 === null && f.by !== 'multiphase')
+      return { ok: false, why: 'the document has no hash' };
+    return { ok: true, entry: f };
+  }
+  if (o.kind === 'search') {
+    const p = searchSchema.safeParse(e);
+    return p.success
+      ? { ok: true, entry: p.data as Search }
+      : { ok: false, why: problems(p.error) };
+  }
+  return { ok: false, why: 'kind must be finding or search' };
+}
+
+/** Every *.json under `dir`, at any depth, as paths relative to `root` with '/'. */
+function jsonFiles(root: string, rel: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(join(root, rel)).sort(cmp)) {
+    const r = `${rel}/${name}`;
+    if (statSync(join(root, r)).isDirectory()) out.push(...jsonFiles(root, r));
+    else if (name.endsWith('.json')) out.push(r);
+  }
+  return out;
+}
+
+/** Every *.json under reference/findings/, at any depth, each `{ "entries": [...] }`, by path. */
+export function readFindings(repoRoot: string): {
+  findings: Finding[];
+  searches: Search[];
+  refused: Refused[];
+} {
+  if (!existsSync(join(repoRoot, FINDINGS_DIR))) return { findings: [], searches: [], refused: [] };
+  const read: { file: string; id: string | null; r: Read }[] = [];
+  for (const file of jsonFiles(repoRoot, FINDINGS_DIR)) {
+    let json: unknown;
+    try {
+      json = JSON.parse(readFileSync(join(repoRoot, file), 'utf8'));
+    } catch (e) {
+      throw new CannotRun(`${file}: not JSON (${(e as Error).message})`);
+    }
+    const entries = (json as { entries?: unknown } | null)?.entries;
+    if (!Array.isArray(entries)) throw new CannotRun(`${file}: must be { "entries": [...] }`);
+    for (const e of entries) {
+      const raw = (e as { id?: unknown } | null)?.id;
+      read.push({ file, id: typeof raw === 'string' ? raw : null, r: readEntry(e) });
+    }
+  }
+  const uses = new Map<string, number>();
+  for (const x of read) if (x.id !== null) uses.set(x.id, (uses.get(x.id) ?? 0) + 1);
+  const findings: Finding[] = [];
+  const searches: Search[] = [];
+  const refused: Refused[] = [];
+  for (const x of read) {
+    if (!x.r.ok) refused.push({ file: x.file, id: x.id, why: x.r.why });
+    else if ((uses.get(x.id!) ?? 0) > 1)
+      refused.push({ file: x.file, id: x.id, why: 'the id is used twice' });
+    else if (x.r.entry.kind === 'finding') findings.push(x.r.entry);
+    else searches.push(x.r.entry);
+  }
+  findings.sort((a, b) => cmp(a.id, b.id));
+  searches.sort((a, b) => cmp(a.id, b.id));
+  return { findings, searches, refused };
+}
+
+/** sha256 of canonicalJson({ records, relation, url, sha256, text, quote }). */
+export function findingHash(f: Finding): string {
+  return sha(
+    canonicalJson({
+      records: f.records.map((r) => ({ type: r.type, id: r.id })),
+      relation: f.relation,
+      url: f.document.url,
+      sha256: f.document.sha256,
+      text: f.document.text,
+      quote: f.quote
+    })
+  );
+}
+
+// ---- the text check ----
+
+export type TextCheck = 'found' | 'not-found' | 'no-bytes';
+
+const NAMED: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  // Typographic marks, which pages write as entities as often as not.
+  ldquo: '“',
+  rdquo: '”',
+  lsquo: '‘',
+  rsquo: '’',
+  ndash: '–',
+  mdash: '—'
+};
+
+function decode(s: string): string {
+  return s.replace(/&(#[xX][0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (all, body: string) => {
+    if (body[0] === '#') {
+      const n =
+        body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : Number(body.slice(1));
+      return Number.isInteger(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : all;
+    }
+    return NAMED[body.toLowerCase()] ?? all;
+  });
+}
+
+/** null for a PDF; otherwise the UTF-8 text with scripts, styles and tags removed, entities decoded. */
+export function plainText(bytes: Buffer): string | null {
+  if (bytes.subarray(0, 4).toString('latin1') === '%PDF') return null;
+  const s = bytes
+    .toString('utf8')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, ' ')
+    .replace(/<\/?[a-zA-Z!?][^>]*>/g, ' ');
+  return decode(s);
+}
+
+/** Lower case, curly quotes and dashes made plain, each run of white space one space. */
+function normal(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/­/g, '')
+    .replace(/[‘’‚‛′]/g, "'")
+    .replace(/[“”„‟″]/g, '"')
+    .replace(/[‐-―−]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function textCheck(f: Finding, bytesOf: (sha256: string) => Buffer | null): TextCheck {
+  const hash = f.document.text ?? f.document.sha256;
+  if (!hash) return 'no-bytes';
+  const bytes = bytesOf(hash);
+  if (!bytes) return 'no-bytes';
+  const t = plainText(bytes);
+  if (t === null) return 'no-bytes';
+  return normal(t).includes(normal(f.quote)) ? 'found' : 'not-found';
+}
+
+// ---- the support question ----
+
+/** The one question `supports`, on the quote, the document's title and publisher and the records. */
+export function supportRequest(f: Finding, index: Index, q: Questions): JevRequest {
+  const relation = q.questions.relation;
+  const meaning = relation?.type === 'choice' ? relation.criteria[f.relation] : null;
+  return {
+    model: q.model,
+    state: {
+      quote: f.quote,
+      document: { title: f.document.title, publisher: f.document.publisher },
+      claimed: f.relation,
+      meaning,
+      records: f.records.map((r) => {
+        const key = thingKey(r);
+        const t = index.things.get(key);
+        return {
+          id: key,
+          kind: t?.kind ?? null,
+          address: t?.address ?? null,
+          description: t?.descriptions[0] ?? null
+        };
+      })
+    },
+    questions: { [SUPPORT_QUESTION]: q.questions[SUPPORT_QUESTION] }
+  };
+}
+
+export function checkItem(o: {
+  finding: Finding;
+  text: TextCheck;
+  supports: number | null;
+  q: Questions;
+  day: string;
+}): DerivedItem {
+  const [a, b] = o.finding.records;
+  return {
+    id: `check#${o.finding.id}`,
+    origin: 'derived',
+    about: { type: a.type, id: a.id },
+    event: 'judgment',
+    when: { day: o.day },
+    rawWhen: null,
+    implausible: null,
+    figures: o.supports === null ? {} : { supports: o.supports },
+    values: { finding: findingHash(o.finding), text: o.text, model: o.q.model },
+    link: { type: b.type, id: b.id },
+    rule: { id: 'check/finding', version: o.q.version },
+    from: [`finding#${o.finding.id}`]
+  };
+}
+
+interface ChecksManifest {
+  form: 1;
+  files: FileEntry[];
+}
+const checksDir = (dataDir: string): string => join(dataDir, 'checks');
+const MANIFEST = 'manifest.json';
+const CHECK = 'check#';
+
+/** Every check by finding id; empty when there are none. */
+export function readChecks(dataDir: string): Map<string, DerivedItem> {
+  const dir = checksDir(dataDir);
+  const m = readJson<ChecksManifest>(join(dir, MANIFEST));
+  const out = new Map<string, DerivedItem>();
+  if (!m) return out;
+  for (const i of readBuckets(dir, m.files)) out.set(i.id.slice(CHECK.length), i as DerivedItem);
+  return out;
+}
+
+/** Writes `<dataDir>/checks/all.ndjson.br` and its manifest. */
+export function writeChecks(dataDir: string, items: DerivedItem[]): void {
+  const dir = checksDir(dataDir);
+  const before = readJson<ChecksManifest>(join(dir, MANIFEST))?.files ?? [];
+  const files = writeBuckets(dir, new Map([['all', items]]), before);
+  writeJson(join(dir, MANIFEST), { form: 1, files } satisfies ChecksManifest);
+}
+
+// ---- checking findings, for judge ----
+
+export interface CheckPlan {
+  /** Checks kept as they are. */
+  keep: DerivedItem[];
+  /** Findings to check, with the text result to record. */
+  todo: { finding: Finding; text: TextCheck; old: DerivedItem | null }[];
+  had: number;
+}
+
+/**
+ * Which findings need a check: one with no check of its current hash and questions version, whose
+ * records are all held. A text result of found or not-found is kept from an earlier check of the
+ * same finding when the bytes are not here. A check whose finding is gone or changed is dropped.
+ */
+export function planChecks(o: {
+  findings: Finding[];
+  checks: ReadonlyMap<string, DerivedItem>;
+  held: (key: string) => boolean;
+  q: Questions;
+  bytesOf: (sha256: string) => Buffer | null;
+}): CheckPlan {
+  const keep: DerivedItem[] = [];
+  const todo: CheckPlan['todo'] = [];
+  let had = 0;
+  for (const f of o.findings) {
+    const hash = findingHash(f);
+    const c = o.checks.get(f.id);
+    const same = c !== undefined && c.values.finding === hash ? c : null;
+    if (same && same.rule.version === o.q.version) {
+      keep.push(same);
+      had++;
+      continue;
+    }
+    if (!f.records.every((r) => o.held(thingKey(r)))) {
+      if (same) keep.push(same);
+      continue;
+    }
+    let text = textCheck(f, o.bytesOf);
+    const before = same?.values.text;
+    if (text === 'no-bytes' && (before === 'found' || before === 'not-found')) text = before;
+    todo.push({ finding: f, text, old: same });
+  }
+  return { keep, todo, had };
+}
+
+/** Makes the checks a plan holds: asks `supports` unless the text is not found. */
+export async function runChecks(o: {
+  plan: CheckPlan;
+  index: Index;
+  ask: Ask;
+  q: Questions;
+  today: string;
+}): Promise<{
+  items: DerivedItem[];
+  checked: number;
+  unread: string[];
+  tokens: number;
+  failed: string | null;
+}> {
+  const items = [...o.plan.keep];
+  const unread: string[] = [];
+  let checked = 0;
+  let tokens = 0;
+  let failed: string | null = null;
+  for (const t of o.plan.todo) {
+    if (failed !== null) {
+      if (t.old) items.push(t.old);
+      continue;
+    }
+    if (t.text === 'not-found') {
+      items.push(
+        checkItem({ finding: t.finding, text: t.text, supports: null, q: o.q, day: o.today })
+      );
+      checked++;
+      continue;
+    }
+    const req = supportRequest(t.finding, o.index, o.q);
+    try {
+      const reply = await o.ask(req);
+      const used = reply?.usage?.input_tokens;
+      if (typeof used === 'number' && Number.isFinite(used)) tokens += used;
+      const a = readAnswers(reply, req)[SUPPORT_QUESTION];
+      const supports = a.type === 'noul' ? a.noul : null;
+      items.push(checkItem({ finding: t.finding, text: t.text, supports, q: o.q, day: o.today }));
+      checked++;
+    } catch (e) {
+      if (t.old) items.push(t.old);
+      if (e instanceof BadReply) unread.push(`${t.finding.id}: ${e.message}`);
+      else if (e instanceof JevError) failed = e.message;
+      else throw e;
+    }
+  }
+  items.sort((x, y) => cmp(x.id, y.id));
+  return { items, checked, unread, tokens, failed };
+}
+
+/** The bytes at `<rawDir>/<sha256>`, or null. */
+export function rawBytes(rawDir: string): (sha256: string) => Buffer | null {
+  return (h) => {
+    if (!HEX64.test(h)) return null;
+    const p = join(rawDir, h);
+    return existsSync(p) ? readFileSync(p) : null;
+  };
+}
+
+// ---- rulings ----
+
+export type Status =
+  'counts' | 'unchecked' | 'text-not-found' | 'not-supported' | 'unknown-record' | 'conflict';
+export interface Standing {
+  finding: string;
+  status: Status;
+  note: string;
+}
+/** Thing keys, a < b. */
+export interface Ruling {
+  a: string;
+  b: string;
+  relation: Relation;
+  finding: string;
+}
+
+function pairsOf(f: Finding): [string, string][] {
+  const keys = [...new Set(f.records.map(thingKey))].sort(cmp);
+  const out: [string, string][] = [];
+  for (let i = 0; i < keys.length; i++)
+    for (let j = i + 1; j < keys.length; j++) out.push([keys[i], keys[j]]);
+  return out;
+}
+
+/**
+ * What each finding stands as, in order: a record no claim is about; no check of its current
+ * hash; its line not in its document; not supported (unless an owner's and the policy does not
+ * ask it of the owner); a conflict with another that passed; otherwise it counts, and gives its
+ * relation to every pair of its records (the smallest id when several agree).
+ */
+export function rulings(
+  findings: Finding[],
+  checks: ReadonlyMap<string, DerivedItem>,
+  held: (key: string) => boolean,
+  p: Policy
+): { rulings: Ruling[]; standings: Standing[] } {
+  const sorted = [...findings].sort((a, b) => cmp(a.id, b.id));
+  const standing = new Map<string, Standing>();
+  const passed: Finding[] = [];
+  for (const f of sorted) {
+    const set = (status: Status, note: string) =>
+      standing.set(f.id, { finding: f.id, status, note });
+    const missing = f.records.map(thingKey).filter((k) => !held(k));
+    if (missing.length > 0) {
+      set('unknown-record', `not held: ${missing.join(' ')}`);
+      continue;
+    }
+    const c = checks.get(f.id);
+    if (!c || c.values.finding !== findingHash(f)) {
+      set('unchecked', 'no check of the finding as it stands');
+      continue;
+    }
+    if (c.values.text === 'not-found') {
+      set('text-not-found', 'the quoted line is not in the document');
+      continue;
+    }
+    const supports = c.figures.supports;
+    const excused = f.by === 'owner' && !p.ownerNeedsSupport;
+    if (!excused && (supports === undefined || supports < p.supports)) {
+      set(
+        'not-supported',
+        supports === undefined ? 'supports not asked' : `supports ${supports} below ${p.supports}`
+      );
+      continue;
+    }
+    passed.push(f);
+  }
+  const given = new Map<string, { relation: Relation; finding: string }[]>();
+  for (const f of passed)
+    for (const [a, b] of pairsOf(f)) {
+      const k = `${a}|${b}`;
+      const list = given.get(k) ?? [];
+      list.push({ relation: f.relation, finding: f.id });
+      given.set(k, list);
+    }
+  const out = new Map<string, Ruling>();
+  for (const f of passed) {
+    const against = new Set<string>();
+    for (const [a, b] of pairsOf(f))
+      for (const g of given.get(`${a}|${b}`)!)
+        if (g.relation !== f.relation) against.add(`${g.finding} (${g.relation})`);
+    if (against.size > 0) {
+      standing.set(f.id, {
+        finding: f.id,
+        status: 'conflict',
+        note: `disagrees with ${[...against].sort(cmp).join(', ')}`
+      });
+      continue;
+    }
+    const pairs = pairsOf(f);
+    standing.set(f.id, {
+      finding: f.id,
+      status: 'counts',
+      note: `${f.relation}, ${pairs.length} ${pairs.length === 1 ? 'pair' : 'pairs'}`
+    });
+    for (const [a, b] of pairs) {
+      const k = `${a}|${b}`;
+      // `passed` runs in id order: the first to rule a pair has the smallest id.
+      if (!out.has(k)) out.set(k, { a, b, relation: f.relation, finding: f.id });
+    }
+  }
+  return {
+    rulings: [...out.values()].sort((x, y) => cmp(x.a, y.a) || cmp(x.b, y.b)),
+    standings: sorted.map((f) => standing.get(f.id)!)
+  };
+}
+
+// ---- imports ----
+
+const fact = z.object({ url: z.string().url(), retrieved: day, locator: z.string() });
+const multiphaseSchema = z.object({
+  schema: z.literal(1),
+  projects: z.array(
+    z.object({
+      caseNo: text,
+      label: text,
+      phases: z.array(
+        z.object({
+          name: text,
+          facts: z.object({
+            units: fact.optional(),
+            blklots: fact.optional(),
+            affordable: fact.optional()
+          }),
+          separateRef: z.object({ dataset: z.string(), id: text, key: text }).optional().nullable()
+        })
+      )
+    })
+  )
+});
+
+/** A finding of a part for each phase that names a permit (`separateRef.key` bpa_no) and a fact. */
+export function importMultiphase(file: unknown): Finding[] {
+  const parsed = multiphaseSchema.safeParse(file);
+  if (!parsed.success) throw new CannotRun(`${MULTIPHASE_SOURCE}: ${problems(parsed.error)}`);
+  const out: Finding[] = [];
+  for (const p of parsed.data.projects)
+    for (const ph of p.phases) {
+      if (ph.separateRef?.key !== 'bpa_no') continue;
+      const f = ph.facts.units ?? ph.facts.blklots ?? ph.facts.affordable;
+      if (!f || f.locator.length === 0) continue;
+      const permit = ph.separateRef.id;
+      out.push({
+        id: `multiphase-${p.caseNo.toLowerCase().replace(/\./g, '-')}-${permit.toLowerCase()}`,
+        kind: 'finding',
+        records: [
+          { type: 'case', id: p.caseNo },
+          { type: 'permit', id: permit }
+        ],
+        relation: 'part',
+        document: {
+          title: `${p.label}, ${ph.name}`,
+          publisher: new URL(f.url).host,
+          url: f.url,
+          retrieved: f.retrieved,
+          sha256: null,
+          text: null
+        },
+        quote: f.locator.slice(0, QUOTE_MAX),
+        by: 'multiphase',
+        case: null
+      });
+    }
+  return out;
+}
+
+const slug = (s: string): string =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9.-]+/g, '-')
+    .replace(/^[^a-z0-9]+/, '')
+    .replace(/-+$/, '');
+
+/** One finding per relation of a worked case, by 'worked'. */
+export function importWorked(c: WorkedCase): Finding[] {
+  return c.relations.map((r, i) => ({
+    id: `worked-${slug(c.id)}-${i + 1}`,
+    kind: 'finding',
+    records: [
+      { type: r.a.type, id: r.a.id },
+      { type: r.b.type, id: r.b.id }
+    ],
+    relation: r.relation,
+    document: { ...r.document },
+    quote: r.quote,
+    by: 'worked',
+    case: c.id
+  }));
+}
+
+// ---- fetching a document ----
+
+/** `pdftotext -layout <path> -` when the program is on the PATH; it parses the file, nothing in
+ *  the file is run. null when it is absent or fails. */
+export function pdftotextOnPath(path: string): Buffer | null {
+  try {
+    return execFileSync('pdftotext', ['-layout', path, '-'], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+      maxBuffer: 1024 * 1024 * 1024
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Fetches `url`, keeps the bytes at `<rawDir>/<sha256>`, and a PDF's text beside them. */
+export async function fetchDocument(o: {
+  url: string;
+  rawDir: string;
+  http: Fetcher;
+  pdftotext?: (path: string) => Buffer | null;
+}): Promise<{ sha256: string; path: string; text: string | null }> {
+  const res = await o.http.get(o.url);
+  if (res.status !== 200) throw new Error(`GET ${o.url}: HTTP ${res.status}`);
+  const stored = storeBytes(o.rawDir, 'document', o.url, res.body);
+  const path = join(o.rawDir, stored.sha256);
+  let text: string | null = null;
+  if (Buffer.from(res.body.subarray(0, 4)).toString('latin1') === '%PDF' && o.pdftotext) {
+    const out = o.pdftotext(path);
+    if (out && out.length > 0) text = storeBytes(o.rawDir, 'document.txt', o.url, out).sha256;
+  }
+  return { sha256: stored.sha256, path, text };
+}
+
+// ---- the command ----
+
+const USAGE =
+  'usage: npx tsx reference/cli.ts findings list | fetch <url> | import-multiphase' +
+  ' | import-worked <case id>...';
+
+/** `findings`: list, fetch, import-multiphase, import-worked. 0 ran, 1 a fetch failed, 2 could not run. */
+export async function findingsCommand(o: {
+  repoRoot: string;
+  dataDir: string;
+  rawDir: string;
+  args: string[];
+  http: Fetcher;
+  pdftotext?: (path: string) => Buffer | null;
+  out: (l: string) => void;
+  err: (l: string) => void;
+}): Promise<number> {
+  const [sub, ...rest] = o.args;
+  try {
+    if (sub === 'list' && rest.length === 0) {
+      const { findings, searches, refused } = readFindings(o.repoRoot);
+      const policy = readPolicy(o.repoRoot);
+      readEvidenceManifest(o.dataDir);
+      const index = buildIndex(allClaims(o.dataDir), readLots(o.dataDir));
+      const r = rulings(findings, readChecks(o.dataDir), (k) => index.things.has(k), policy);
+      for (const s of r.standings) o.out(`${s.finding} ${s.status} ${s.note}`);
+      for (const x of refused) o.out(`refused ${x.file} ${x.id ?? '-'}: ${x.why}`);
+      o.out(`searches ${searches.length}`);
+      return 0;
+    }
+    if (sub === 'fetch' && rest.length === 1) {
+      const url = rest[0];
+      if (!/^https?:\/\/\S+$/i.test(url)) throw new CannotRun(`not an http address: ${url}`);
+      try {
+        const got = await fetchDocument({
+          url,
+          rawDir: o.rawDir,
+          http: o.http,
+          pdftotext: o.pdftotext
+        });
+        o.out(`sha256 ${got.sha256}`);
+        o.out(`path ${got.path}`);
+        if (got.text !== null) o.out(`text ${got.text} ${join(o.rawDir, got.text)}`);
+        return 0;
+      } catch (e) {
+        o.err((e as Error).message);
+        return 1;
+      }
+    }
+    if (sub === 'import-multiphase' && rest.length === 0) {
+      const file = readJson<unknown>(join(o.repoRoot, MULTIPHASE_SOURCE));
+      if (file === null) throw new CannotRun(`${MULTIPHASE_SOURCE}: missing`);
+      const entries = importMultiphase(file);
+      writeJson(join(o.repoRoot, FINDINGS_DIR, 'multiphase.json'), { entries });
+      o.out(`multiphase ${entries.length} findings`);
+      return 0;
+    }
+    if (sub === 'import-worked' && rest.length > 0) {
+      const cases = new Map(readWorked(o.repoRoot).map((c) => [c.id, c]));
+      for (const want of rest) {
+        const c = cases.get(want);
+        if (!c) throw new CannotRun(`no worked case ${want}`);
+        const entries = importWorked(c);
+        const rel = `${FINDINGS_DIR}/worked/${slug(c.id)}.json`;
+        writeJson(join(o.repoRoot, rel), { entries });
+        o.out(`${rel} ${entries.length} findings`);
+      }
+      return 0;
+    }
+    throw new CannotRun(USAGE);
+  } catch (e) {
+    if (!(e instanceof CannotRun)) throw e;
+    o.err(e.message);
+    return 2;
+  }
+}

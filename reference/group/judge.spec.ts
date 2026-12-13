@@ -1,4 +1,13 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -6,6 +15,7 @@ import type { Claim, DerivedItem, Subject } from '../lib/claim';
 import { repoRoot } from '../test/fixture';
 import { CANDIDATE_RULES_PATH, candidates, readCandidateRules } from './candidates';
 import { claim, kase, linkClaim, lot, permit } from './fixture';
+import { FINDINGS_DIR, findingHash, readChecks, type Finding } from './findings';
 import { JevError, type Ask, type JevReply } from './jev';
 import { judge, judgeCommand, wantedPairs, type Wanted } from './judge';
 import { judgmentItem, readAnswers, readJudgments, readRepeats } from './judgments';
@@ -353,6 +363,7 @@ describe('judgeCommand', () => {
     const t = io();
     const code = await judgeCommand({
       repoRoot: root,
+      rawDir: join(root, 'raw'),
       dataDir,
       args: ['--dry-run'],
       env: {},
@@ -371,6 +382,7 @@ describe('judgeCommand', () => {
     const limited = io();
     await judgeCommand({
       repoRoot: root,
+      rawDir: join(root, 'raw'),
       dataDir,
       args: ['--dry-run', '--limit', '2'],
       env: {},
@@ -390,6 +402,7 @@ describe('judgeCommand', () => {
     expect(
       await judgeCommand({
         repoRoot: root,
+        rawDir: join(root, 'raw'),
         dataDir,
         args: [],
         env: {},
@@ -405,6 +418,7 @@ describe('judgeCommand', () => {
     expect(
       await judgeCommand({
         repoRoot: root,
+        rawDir: join(root, 'raw'),
         dataDir,
         args: [],
         env: KEYED,
@@ -422,6 +436,7 @@ describe('judgeCommand', () => {
     expect(
       await judgeCommand({
         repoRoot: root,
+        rawDir: join(root, 'raw'),
         dataDir,
         args: [],
         env: {},
@@ -440,6 +455,7 @@ describe('judgeCommand', () => {
     const a = io();
     await judgeCommand({
       repoRoot: root,
+      rawDir: join(root, 'raw'),
       dataDir,
       args: ['--limit', '2'],
       env: KEYED,
@@ -451,6 +467,7 @@ describe('judgeCommand', () => {
     const b = io();
     await judgeCommand({
       repoRoot: root,
+      rawDir: join(root, 'raw'),
       dataDir,
       args: ['--limit', '2', '--concurrency', '1'],
       env: KEYED,
@@ -468,6 +485,7 @@ describe('judgeCommand', () => {
     const t = io();
     const code = await judgeCommand({
       repoRoot: root,
+      rawDir: join(root, 'raw'),
       dataDir,
       args: ['--concurrency', '1'],
       env: KEYED,
@@ -487,6 +505,7 @@ describe('judgeCommand', () => {
     expect(
       await judgeCommand({
         repoRoot: root,
+        rawDir: join(root, 'raw'),
         dataDir,
         args: ['--limit', 'x'],
         env: KEYED,
@@ -499,6 +518,7 @@ describe('judgeCommand', () => {
     expect(
       await judgeCommand({
         repoRoot: root,
+        rawDir: join(root, 'raw'),
         dataDir: join(root, 'nowhere'),
         args: [],
         env: KEYED,
@@ -543,6 +563,7 @@ describe('judgeCommand', () => {
     expect(
       await judgeCommand({
         repoRoot: root,
+        rawDir: join(root, 'raw'),
         dataDir,
         args: [],
         env: KEYED,
@@ -579,6 +600,7 @@ describe('judgeCommand', () => {
     const jev = standIn();
     await judgeCommand({
       repoRoot: root,
+      rawDir: join(root, 'raw'),
       dataDir,
       args: [],
       env: KEYED,
@@ -598,6 +620,7 @@ describe('judgeCommand', () => {
     const t = io();
     const code = await judgeCommand({
       repoRoot: root,
+      rawDir: join(root, 'raw'),
       dataDir,
       args: ['--repeat'],
       env: KEYED,
@@ -628,6 +651,7 @@ describe('judgeCommand', () => {
     const again = io();
     await judgeCommand({
       repoRoot: root,
+      rawDir: join(root, 'raw'),
       dataDir,
       args: ['--repeat'],
       env: KEYED,
@@ -638,5 +662,176 @@ describe('judgeCommand', () => {
     expect(again.out).toEqual(['repeat asked 0 had 2 removed 0 unread 0 tokens 0']);
     expect(jev.requests).toHaveLength(n + 2);
     expect(bytes()).toEqual(before);
+  });
+});
+
+// ---- judgeCommand and findings ----
+
+const DOC = Buffer.from('<p>The permit 201910073782 carries out case 2015-000453PRJ.</p>');
+const docSha = createHash('sha256').update(DOC).digest('hex');
+function findingOf(o: Partial<Finding> = {}): Finding {
+  return {
+    id: 'pass-1-a-1',
+    kind: 'finding',
+    records: [kase('2015-000453PRJ'), permit('201910073782')],
+    relation: 'same',
+    document: {
+      title: 'Motion 1',
+      publisher: 'San Francisco Planning',
+      url: 'https://sfplanning.example/m1',
+      retrieved: DAY,
+      sha256: docSha,
+      text: null
+    },
+    quote: 'the permit 201910073782 carries out case 2015-000453PRJ',
+    by: 'agent',
+    case: null,
+    ...o
+  };
+}
+/** A repository with the findings given and the document's bytes in its raw cache. */
+function findingsRepo(findings: Finding[]): { root: string; dataDir: string; rawDir: string } {
+  const r = repo();
+  const rawDir = join(r.root, 'raw');
+  mkdirSync(rawDir, { recursive: true });
+  writeFileSync(join(rawDir, docSha), DOC);
+  writeFindingsFile(r.root, findings);
+  return { ...r, rawDir };
+}
+function writeFindingsFile(root: string, findings: Finding[]): void {
+  mkdirSync(join(root, FINDINGS_DIR), { recursive: true });
+  writeFileSync(join(root, FINDINGS_DIR, 'a.json'), JSON.stringify({ entries: findings }));
+}
+/** Answers pair requests as `standIn` does and a support request with `supports`. */
+function withSupport(supports = 0.9) {
+  const pairs = standIn();
+  const support: JevRequest[] = [];
+  const ask: Ask = async (req) => {
+    if (!req.questions.supports) return pairs.ask(req);
+    support.push(req);
+    return {
+      model: req.model,
+      answers: { supports: { type: 'noul', noul: supports } },
+      usage: { input_tokens: 10 }
+    };
+  };
+  return { ask, support, pairs: pairs.requests };
+}
+async function run(
+  r: { root: string; dataDir: string; rawDir: string },
+  ask: Ask,
+  args: string[] = []
+) {
+  const t = io();
+  const code = await judgeCommand({
+    repoRoot: r.root,
+    dataDir: r.dataDir,
+    rawDir: r.rawDir,
+    args,
+    env: KEYED,
+    today: DAY,
+    ask,
+    ...t.o
+  });
+  return { code, out: t.out, err: t.err };
+}
+
+describe('judgeCommand and findings', () => {
+  it('checks a new finding once and keeps the check', async () => {
+    const r = findingsRepo([findingOf()]);
+    const jev = withSupport();
+    const first = await run(r, jev.ask);
+    expect(first.code).toBe(0);
+    expect(first.out[1]).toBe('findings 1 checked 1 had 0');
+    expect(jev.support).toHaveLength(1);
+    expect(jev.support[0].questions).toEqual({ supports: Q.questions.supports });
+    const checks = readChecks(r.dataDir);
+    expect([...checks.keys()]).toEqual(['pass-1-a-1']);
+    expect(checks.get('pass-1-a-1')!.values).toEqual({
+      finding: findingHash(findingOf()),
+      text: 'found',
+      model: Q.model
+    });
+    expect(checks.get('pass-1-a-1')!.figures).toEqual({ supports: 0.9 });
+
+    const n = jev.pairs.length;
+    const second = await run(r, jev.ask);
+    expect(second.out).toEqual([
+      `asked 0 had ${n} removed 0 unread 0 tokens 0`,
+      'findings 1 checked 0 had 1'
+    ]);
+    expect(jev.support).toHaveLength(1);
+    expect(jev.pairs).toHaveLength(n);
+
+    const dry = await run(r, jev.ask, ['--dry-run']);
+    expect(dry.out).toEqual([
+      `wanted ${n} had ${n} to ask 0 about 0 tokens`,
+      'findings 1 had 1 to check 0'
+    ]);
+  });
+
+  it('does not ask Jev about a finding whose line is not in its document', async () => {
+    const r = findingsRepo([findingOf({ quote: 'the case was withdrawn' })]);
+    const jev = withSupport();
+    const first = await run(r, jev.ask);
+    expect(first.out[1]).toBe('findings 1 checked 1 had 0');
+    expect(jev.support).toHaveLength(0);
+    const check = readChecks(r.dataDir).get('pass-1-a-1')!;
+    expect(check.values.text).toBe('not-found');
+    expect(check.figures).toEqual({});
+  });
+
+  it('removes the check of a finding that is gone or changed', async () => {
+    const two = [findingOf(), findingOf({ id: 'pass-1-a-2', relation: 'part' })];
+    const r = findingsRepo(two);
+    const jev = withSupport();
+    await run(r, jev.ask);
+    expect([...readChecks(r.dataDir).keys()]).toEqual(['pass-1-a-1', 'pass-1-a-2']);
+
+    // The first is changed, the second gone.
+    const changed = findingOf({ quote: 'carries out case 2015-000453PRJ' });
+    writeFindingsFile(r.root, [changed]);
+    const again = await run(r, jev.ask);
+    expect(again.out[1]).toBe('findings 1 checked 1 had 0');
+    const checks = readChecks(r.dataDir);
+    expect([...checks.keys()]).toEqual(['pass-1-a-1']);
+    expect(checks.get('pass-1-a-1')!.values.finding).toBe(findingHash(changed));
+    expect(jev.support).toHaveLength(3);
+
+    writeFindingsFile(r.root, []);
+    const none = await run(r, jev.ask);
+    expect(none.out[1]).toBe('findings 0 checked 0 had 0');
+    expect(readChecks(r.dataDir).size).toBe(0);
+  });
+
+  it('keeps a text result found elsewhere when the bytes are not here', async () => {
+    const r = findingsRepo([findingOf()]);
+    const jev = withSupport();
+    await run(r, jev.ask);
+    // The questions change, so the finding is checked again, on a machine with no bytes.
+    const q2 = { ...readQuestions(repoRoot), version: Q.version + 1 };
+    writeFileSync(join(r.root, 'reference/rules/questions.json'), JSON.stringify(q2));
+    const bare = { ...r, rawDir: join(r.root, 'empty') };
+    const again = await run(bare, jev.ask);
+    expect(again.code).toBe(0);
+    expect(again.out.at(-1)).toBe('findings 1 checked 1 had 0');
+    const check = readChecks(r.dataDir).get('pass-1-a-1')!;
+    expect(check.rule.version).toBe(Q.version + 1);
+    expect(check.values.text).toBe('found');
+  });
+
+  it('checks no finding about a record the evidence does not hold, and writes no checks without findings', async () => {
+    const r = findingsRepo([
+      findingOf({ records: [kase('2015-000453PRJ'), permit('209901010001')] })
+    ]);
+    const jev = withSupport();
+    const first = await run(r, jev.ask);
+    expect(first.out[1]).toBe('findings 1 checked 0 had 0');
+    expect(jev.support).toHaveLength(0);
+
+    const plain = repo();
+    const t = await run({ ...plain, rawDir: join(plain.root, 'raw') }, jev.ask);
+    expect(t.out).toHaveLength(1);
+    expect(existsSync(join(plain.dataDir, 'checks'))).toBe(false);
   });
 });

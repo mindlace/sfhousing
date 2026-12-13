@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
+import { findingsCommand, pdftotextOnPath } from './group/findings';
 import { judgeCommand } from './group/judge';
 import { knownCommand } from './group/known';
 import { buildEvidence, loadInputs } from './lib/build';
@@ -15,7 +16,9 @@ import { lotsCommand, lotsKeyCommand } from './lots/run';
 const USAGE =
   'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force]' +
   ' | key [--files evidence] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
-  ' | judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>] | known [import-refiles]';
+  ' | judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>] | known [import-refiles]' +
+  ' | findings list | findings fetch <url> | findings import-multiphase' +
+  ' | findings import-worked <case id>...';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -79,10 +82,22 @@ export async function main(argv: string[]): Promise<number> {
     return judgeCommand({
       repoRoot,
       dataDir: dataDir(repoRoot),
+      rawDir: sharedCache().raw,
       args: rest,
       env: process.env,
       // The one clock read of the step, taken once: the day asked, in UTC like a lock's retrievedAt.
       today: new Date().toISOString().slice(0, 10),
+      ...io
+    });
+  }
+  if (command === 'findings') {
+    return findingsCommand({
+      repoRoot,
+      dataDir: dataDir(repoRoot),
+      rawDir: sharedCache().raw,
+      args: rest,
+      http: nodeFetcher,
+      pdftotext: pdftotextOnPath,
       ...io
     });
   }
