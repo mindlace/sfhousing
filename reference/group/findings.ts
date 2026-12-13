@@ -13,6 +13,7 @@ import { readBuckets, readJson, writeBuckets, writeJson, type FileEntry } from '
 import { readLots } from '../lots/run';
 import { JevError, type Ask } from './jev';
 import { BadReply, readAnswers } from './judgments';
+import { decode, normalChars } from './passage';
 import { readPolicy, type Policy } from './policy';
 import {
   RELATIONS,
@@ -215,33 +216,6 @@ export function findingHash(f: Finding): string {
 
 export type TextCheck = 'found' | 'not-found' | 'no-bytes';
 
-const NAMED: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-  // Typographic marks, which pages write as entities as often as not.
-  ldquo: '“',
-  rdquo: '”',
-  lsquo: '‘',
-  rsquo: '’',
-  ndash: '–',
-  mdash: '—'
-};
-
-function decode(s: string): string {
-  return s.replace(/&(#[xX][0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (all, body: string) => {
-    if (body[0] === '#') {
-      const n =
-        body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : Number(body.slice(1));
-      return Number.isInteger(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : all;
-    }
-    return NAMED[body.toLowerCase()] ?? all;
-  });
-}
-
 /** null for a PDF; otherwise the UTF-8 text with scripts, styles and tags removed, entities decoded. */
 export function plainText(bytes: Buffer): string | null {
   if (bytes.subarray(0, 4).toString('latin1') === '%PDF') return null;
@@ -254,19 +228,9 @@ export function plainText(bytes: Buffer): string | null {
   return decode(s);
 }
 
-/**
- * Lower case, curly quotes and dashes made plain, and all white space removed: a tag leaves a
- * space where it was, so a link before a comma (`boulevard , the`) or a tag inside a word
- * (`1 st`) is found only when both sides are compared without white space.
- */
+/** The text check's normal form: each character's part, joined. */
 function normal(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/­/g, '')
-    .replace(/[‘’‚‛′]/g, "'")
-    .replace(/[“”„‟″]/g, '"')
-    .replace(/[‐-―−]/g, '-')
-    .replace(/\s+/g, '');
+  return Array.from(s, normalChars).join('');
 }
 
 export function textCheck(f: Finding, bytesOf: (sha256: string) => Buffer | null): TextCheck {
