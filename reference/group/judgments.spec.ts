@@ -95,12 +95,12 @@ describe('a judgment', () => {
     expect(j.link).toEqual(P);
     expect(j.event).toBe('judgment');
     expect(j.when).toEqual({ day: DAY });
-    expect(j.rule).toEqual({ id: 'judge/jev', version: 2 });
+    expect(j.rule).toEqual({ id: 'judge/jev', version: Q.version });
     expect(j.from).toEqual(['datasf-planning-projects#c:filed', 'datasf-permits-newcon#p:filed']);
     expect(j.values).toEqual({
       state: HASH,
       model: 'jev-1.14.0',
-      questions: '2',
+      questions: String(Q.version),
       rules: 'site/unnamed,site/groups',
       relation: 'resumed'
     });

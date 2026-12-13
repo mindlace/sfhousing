@@ -139,7 +139,9 @@ describe('statedHidden', () => {
     const st = pairState(index, s, pairs[0].a, pairs[0].b, pairs[0].hide);
     const permitSide = st.earlier.id === '201910070001' ? st.earlier : st.later;
     expect(permitSide.with).toEqual([]);
-    expect(permitSide.descriptions).toEqual(['Erect a building under permit [permit]']);
+    expect(permitSide.descriptions.map((d) => d.text)).toEqual([
+      'Erect a building under permit [permit]'
+    ]);
     expect(stateHash(st, Q)).not.toBe(stateHash(pairState(index, s, pairs[0].a, pairs[0].b), Q));
   });
 

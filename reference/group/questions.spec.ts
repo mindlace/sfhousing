@@ -47,7 +47,7 @@ describe('readQuestions', () => {
   it('reads the committed questions: seven for a pair and one for a finding', () => {
     const q = readQuestions(repoRoot);
     expect(q.model).toBe('jev-1.14.0');
-    expect(q.version).toBe(2);
+    expect(q.version).toBe(3);
     const index = buildIndex(
       [
         claim('datasf-permits-newcon', permit('201910073782'), 'filed'),
@@ -107,8 +107,10 @@ describe('readQuestions', () => {
 // The hash of a state covers the questions' `version` only, so an edit without a new version
 // would reuse old judgments. These pins make such an edit fail here: the model and the pair
 // questions under `version`, and the `supports` question under its own `supportsVersion`.
-const PIN_VERSION = 2;
-const PIN_SHA256 = '23b661e3766273df112860ac45d026077ccfc285bc29d0b9db5efb27004f06ae';
+const PIN_VERSION = 3;
+const PIN_SHA256 = '29c21c9d2f13f0b8233181189aad725ccf8eb330d1e1905a9c0e80609f592507';
+// The five relations and their meanings, as version 2 wrote them.
+const PIN_CRITERIA_SHA256 = 'b11dce1d97694ba0d19d3ef038358fe17f4a58daa77852b3598d9d7aa04e4d13';
 const PIN_SUPPORTS_VERSION = 3;
 const PIN_SUPPORTS_SHA256 = '9d2dff7426657132bd412cd8ae7e741e29727dd5b928a14255c80ed98e1eb43c';
 
@@ -124,6 +126,28 @@ describe('the committed questions', () => {
       { version: q.version, sha: digest({ model: q.model, questions: pairs }) },
       'the pair questions or the model changed; take a new `version` in reference/rules/questions.json and update this pin'
     ).toEqual({ version: PIN_VERSION, sha: PIN_SHA256 });
+  });
+
+  it('keep the five relations and their meanings as version 2 had them', () => {
+    const relation = readQuestions(repoRoot).questions.relation;
+    expect(relation.type).toBe('choice');
+    expect(relation.type === 'choice' && digest(relation.criteria)).toBe(PIN_CRITERIA_SHA256);
+  });
+
+  it('describe every field of the state in the relation question', () => {
+    const q = readQuestions(repoRoot);
+    for (const f of [
+      '`stated_tie`',
+      '`facts`',
+      '`addresses`',
+      '`lots`',
+      '`year_only`',
+      '`detail`',
+      '`tie`',
+      '`with`',
+      '`shared_sites`'
+    ])
+      expect(q.questions.relation.instructions).toContain(f);
   });
 
   it('pin the supports question beside its own version', () => {

@@ -598,7 +598,9 @@ describe('judgeCommand', () => {
       .find((st) => stateHash(st, Q) === hidden)!;
     const permitSide = asked.earlier.id === '201910073782' ? asked.earlier : asked.later;
     expect(permitSide.with).toEqual([]);
-    expect(permitSide.descriptions).toEqual(['Erect a building, permit [permit]']);
+    expect(permitSide.descriptions.map((d) => d.text)).toEqual([
+      'Erect a building, permit [permit]'
+    ]);
   });
 
   it('asks the hand-read pairs it holds no judgment for, once with a candidate of the same hash', async () => {
