@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JEV_URL, JevError, jevAsk } from './jev';
+import { isRefusal, JEV_URL, JevError, jevAsk } from './jev';
 import type { JevRequest } from './questions';
 
 const KEY = 'test-key-not-real-0123456789';
@@ -252,5 +252,16 @@ describe('jevAsk', () => {
       expect(e.message).not.toContain('Bearer');
       expect(e.message).not.toContain('user-agent');
     }
+  });
+});
+
+describe('isRefusal', () => {
+  it('takes a 4xx but 429 as the one request refused, and nothing else', () => {
+    expect(isRefusal(new JevError(400, 'x'))).toBe(true);
+    expect(isRefusal(new JevError(422, 'x'))).toBe(true);
+    expect(isRefusal(new JevError(429, 'x'))).toBe(false);
+    expect(isRefusal(new JevError(500, 'x'))).toBe(false);
+    expect(isRefusal(new JevError(null, 'x'))).toBe(false);
+    expect(isRefusal(new Error('x'))).toBe(false);
   });
 });

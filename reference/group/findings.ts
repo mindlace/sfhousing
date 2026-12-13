@@ -12,7 +12,7 @@ import type { Fetcher } from '../lib/http';
 import { redactText } from '../lib/redact';
 import { readBuckets, readJson, writeBuckets, writeJson, type FileEntry } from '../lib/store';
 import { readLots } from '../lots/run';
-import { JevError, MAX_REQUEST_CHARS, type Ask } from './jev';
+import { isRefusal, JevError, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from './jev';
 import { BadReply, readAnswers } from './judgments';
 import { decode, documentText, normalChars, passageOf } from './passage';
 import { readPolicy, type Policy } from './policy';
@@ -503,27 +503,37 @@ export function planChecks(o: {
   return { keep, todo, tooLarge, had };
 }
 
-/** Makes the checks a plan holds: asks `supports` unless the text is not found. */
+/**
+ * Makes the checks a plan holds: asks `supports` unless the text is not found. A finding the
+ * service refuses with a 4xx (`isRefusal`) goes in `refused`, keeps its earlier check if it had
+ * one, and the rest are asked, until more than `MAX_REFUSED` are refused in the run (counting
+ * `refusedBefore`, the pairs refused before), which sets `stopped` and asks no more.
+ */
 export async function runChecks(o: {
   plan: CheckPlan;
   index: Index;
   ask: Ask;
   q: Questions;
   today: string;
+  refusedBefore?: number;
 }): Promise<{
   items: DerivedItem[];
   checked: number;
   unread: string[];
+  refused: { finding: string; chars: number; message: string }[];
+  stopped: boolean;
   tokens: number;
   failed: string | null;
 }> {
   const items = [...o.plan.keep];
   const unread: string[] = [];
+  const refused: { finding: string; chars: number; message: string }[] = [];
+  let stopped = false;
   let checked = 0;
   let tokens = 0;
   let failed: string | null = null;
   for (const t of o.plan.todo) {
-    if (failed !== null) {
+    if (failed !== null || stopped) {
       if (t.old) items.push(t.old);
       continue;
     }
@@ -564,12 +574,19 @@ export async function runChecks(o: {
     } catch (e) {
       if (t.old) items.push(t.old);
       if (e instanceof BadReply) unread.push(`${t.finding.id}: ${e.message}`);
-      else if (e instanceof JevError) failed = e.message;
+      else if (isRefusal(e)) {
+        refused.push({
+          finding: t.finding.id,
+          chars: JSON.stringify(req).length,
+          message: e.message
+        });
+        if ((o.refusedBefore ?? 0) + refused.length > MAX_REFUSED) stopped = true;
+      } else if (e instanceof JevError) failed = e.message;
       else throw e;
     }
   }
   items.sort((x, y) => cmp(x.id, y.id));
-  return { items, checked, unread, tokens, failed };
+  return { items, checked, unread, refused, stopped, tokens, failed };
 }
 
 /** The bytes at `<rawDir>/<sha256>`, or null. */

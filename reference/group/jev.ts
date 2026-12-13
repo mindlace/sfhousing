@@ -28,6 +28,21 @@ export class JevError extends Error {
   }
 }
 
+/** A refusal of the one request (a 4xx other than 429, which is the run's rate and is retried):
+ *  the run goes on without it. */
+export function isRefusal(e: unknown): e is JevError {
+  return (
+    e instanceof JevError &&
+    e.status !== null &&
+    e.status >= 400 &&
+    e.status < 500 &&
+    e.status !== 429
+  );
+}
+
+/** More requests refused than this in one run stop it: something is wrong with every request. */
+export const MAX_REFUSED = 100;
+
 const TRIES = 5;
 const RETRIED = new Set([429, 529]);
 /** The whole request, body included; a timeout is tried again like a network error. */

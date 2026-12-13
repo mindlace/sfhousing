@@ -12,7 +12,7 @@ import {
   supportRequest,
   writeChecks
 } from './findings';
-import { JevError, jevAsk, MAX_REQUEST_CHARS, type Ask } from './jev';
+import { isRefusal, JevError, jevAsk, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from './jev';
 import {
   BadReply,
   judgmentItem,
@@ -65,6 +65,10 @@ export interface JudgeResult {
   unread: number;
   /** Pairs with no judgment whose request is over `MAX_REQUEST_CHARS`: never sent. Thing keys. */
   tooLarge: { a: string; b: string; chars: number }[];
+  /** Pairs the service refused with a 4xx (`isRefusal`): nothing written, asked again next run. */
+  refused: { a: string; b: string; chars: number; message: string }[];
+  /** More than `MAX_REFUSED` were refused, and no more was asked. */
+  stopped: boolean;
   tokens: number;
   failed: string | null;
 }
@@ -88,7 +92,9 @@ function splitBySize(missing: Wanted[]): { fit: Wanted[]; tooLarge: JudgeResult[
 /**
  * Asks Jev about each wanted pair it holds no judgment for, `concurrency` at once, at most `limit`.
  * A pair whose request is over `MAX_REQUEST_CHARS` is set apart in `tooLarge` before asking and
- * takes no place under `limit`. A reply it cannot read is counted in `unread`; a `JevError` stops
+ * takes no place under `limit`. A reply it cannot read is counted in `unread`; a pair the service
+ * refuses with a 4xx (`isRefusal`) goes in `refused` and the rest are asked, until more than
+ * `MAX_REFUSED` are refused, which sets `stopped` and asks no more; any other `JevError` stops
  * new requests, waits for those in flight and sets `failed`. `items` is every judgment to keep,
  * sorted by id.
  */
@@ -126,6 +132,8 @@ export async function judge(o: {
   let tokens = 0;
   let failed: string | null = null;
   let unexpected: unknown = null;
+  const refused: JudgeResult['refused'] = [];
+  let stopped = false;
   let next = 0;
   const current = (): DerivedItem[] => [...kept, ...fresh].sort(byId);
 
@@ -150,12 +158,16 @@ export async function judge(o: {
       if (fresh.length % saveEvery === 0) o.save?.(current());
     } catch (e) {
       if (e instanceof BadReply) unread++;
-      else if (e instanceof JevError) failed ??= e.message;
+      else if (isRefusal(e)) {
+        refused.push({ a: thingKey(w.a), b: thingKey(w.b), chars: sizeOf(w), message: e.message });
+        if (refused.length > MAX_REFUSED) stopped = true;
+      } else if (e instanceof JevError) failed ??= e.message;
       else unexpected ??= e;
     }
   };
   const worker = async (): Promise<void> => {
-    while (failed === null && unexpected === null && next < toAsk.length) await one(toAsk[next++]);
+    while (failed === null && unexpected === null && !stopped && next < toAsk.length)
+      await one(toAsk[next++]);
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, toAsk.length) }, worker));
   const items = current();
@@ -169,12 +181,15 @@ export async function judge(o: {
     removed,
     unread,
     tooLarge,
+    refused,
+    stopped,
     tokens,
     failed
   };
 }
 
 const NO_KEY = 'no key: run jev with-key -- npx tsx reference/cli.ts judge';
+const STOPPED = `stopped: more than ${MAX_REFUSED} refused`;
 const USAGE =
   'usage: npx tsx reference/cli.ts judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>]';
 
@@ -213,7 +228,9 @@ function parseArgs(args: string[]): Args {
  * its current hash and questions version (the text check, then `supports` unless the line is not
  * found) and writes `reference/data/checks/`. A finding's request over `MAX_REQUEST_CHARS` is
  * never sent either: the dry run counts it under `too large` on the findings line, apart from
- * `to check`, and a run names it on a line of its own. 0 ran, 1 the service failed (after writing what it
+ * `to check`, and a run names it on a line of its own. A pair or finding the service refuses with
+ * a 4xx is named on a `refused` line with its size and the service's message, nothing is written
+ * for it, the run goes on, and it exits 1; more than 100 refused in one run stop it. 0 ran, 1 the service failed (after writing what it
  * has), 2 could not run.
  */
 export async function judgeCommand(o: {
@@ -321,24 +338,43 @@ export async function judgeCommand(o: {
         args.repeat ? writeRepeats(o.dataDir, items) : writeJudgments(o.dataDir, items)
     });
     o.out(
-      `${prefix}asked ${r.asked} had ${r.had} removed ${r.removed} unread ${r.unread} too large ${r.tooLarge.length} tokens ${r.tokens}`
+      `${prefix}asked ${r.asked} had ${r.had} removed ${r.removed} unread ${r.unread} too large ${r.tooLarge.length} refused ${r.refused.length} tokens ${r.tokens}`
     );
     for (const t of r.tooLarge) o.out(`too large ${t.a} ${t.b} ${t.chars}`);
+    for (const t of r.refused) o.out(`refused ${t.a} ${t.b} ${t.chars} ${t.message}`);
     if (r.failed !== null) {
       o.err(r.failed);
       return 1;
     }
-    if (!withFindings) return 0;
-    const c = await runChecks({ plan, index, ask, q, today: o.today });
+    if (r.stopped) {
+      o.err(STOPPED);
+      return 1;
+    }
+    if (!withFindings) return r.refused.length > 0 ? 1 : 0;
+    const c = await runChecks({
+      plan,
+      index,
+      ask,
+      q,
+      today: o.today,
+      refusedBefore: r.refused.length
+    });
     writeChecks(o.dataDir, c.items);
-    o.out(`findings ${findings.length} checked ${c.checked} had ${plan.had} tokens ${c.tokens}`);
+    o.out(
+      `findings ${findings.length} checked ${c.checked} had ${plan.had} refused ${c.refused.length} tokens ${c.tokens}`
+    );
     for (const t of plan.tooLarge) o.out(`too large ${t.finding} ${t.chars}`);
+    for (const t of c.refused) o.out(`refused ${t.finding} ${t.chars} ${t.message}`);
     for (const u of c.unread) o.err(`unread ${u}`);
     if (c.failed !== null) {
       o.err(c.failed);
       return 1;
     }
-    return 0;
+    if (c.stopped) {
+      o.err(STOPPED);
+      return 1;
+    }
+    return r.refused.length > 0 || c.refused.length > 0 ? 1 : 0;
   } catch (e) {
     if (!(e instanceof CannotRun)) throw e;
     o.err(e.message);
