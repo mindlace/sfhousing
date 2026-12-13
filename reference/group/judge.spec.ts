@@ -236,6 +236,35 @@ describe('judge', () => {
     expect(b.max()).toBe(8);
   });
 
+  it('saves what it has before an unexpected error leaves it', async () => {
+    const jev = standIn();
+    let calls = 0;
+    const ask: Ask = async (req) => {
+      calls++;
+      if (calls === 3) throw new RangeError('a programming error');
+      return jev.ask(req);
+    };
+    const saves: DerivedItem[][] = [];
+    const run = judge({
+      wanted: [1, 2, 3, 4, 5].map(wantedOf),
+      have: mapOf([haveOf(1)]),
+      ask,
+      q: Q,
+      today: DAY,
+      concurrency: 1,
+      save: (items) => void saves.push(items)
+    });
+    await expect(run).rejects.toThrow(RangeError);
+    expect(calls).toBe(3);
+    expect(saves.length).toBeGreaterThan(0);
+    expect(
+      saves
+        .at(-1)!
+        .map((i) => i.values.state)
+        .sort()
+    ).toEqual([1, 2, 3].map(hashOf).sort());
+  });
+
   it('saves every `saveEvery` answers and at the end', async () => {
     const jev = standIn();
     const saves: number[] = [];

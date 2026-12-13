@@ -83,6 +83,9 @@ export function jevAsk(o: {
     let last: JevError | null = null;
     for (let n = 0; n < TRIES; n++) {
       let res: Response;
+      let text: string;
+      // The body is read inside the retried try: a timeout or a reset while it is read is a
+      // network error like any other.
       try {
         res = await doFetch(JEV_URL, {
           method: 'POST',
@@ -94,12 +97,12 @@ export function jevAsk(o: {
           body,
           signal: AbortSignal.timeout(TIMEOUT_MS)
         });
+        text = await res.text();
       } catch (e) {
         last = new JevError(null, scrub(`Jev could not be reached: ${(e as Error).message}`));
         if (n < TRIES - 1) await sleep(1000 * 2 ** n);
         continue;
       }
-      const text = await res.text();
       if (res.status === 200) {
         try {
           return JSON.parse(text) as JevReply;

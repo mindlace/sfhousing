@@ -125,10 +125,10 @@ export async function judge(o: {
     while (failed === null && unexpected === null && next < toAsk.length) await one(toAsk[next++]);
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, toAsk.length) }, worker));
-  if (unexpected !== null) throw unexpected;
-
   const items = current();
+  // What was answered is paid for: it is saved before an unexpected error leaves.
   o.save?.(items);
+  if (unexpected !== null) throw unexpected;
   return { items, asked: fresh.length, had: kept.length, removed, unread, tokens, failed };
 }
 

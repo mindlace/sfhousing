@@ -150,4 +150,42 @@ describe('jevAsk', () => {
     expect((err as JevError).message).not.toContain(KEY);
     expect(calls).toHaveLength(1);
   });
+
+  it('asks again when the body cannot be read, like a network error, five times at most', async () => {
+    /** A response whose headers came but whose body read fails. */
+    const broken = (e: Error): Response =>
+      ({
+        status: 200,
+        headers: new Headers(),
+        text: () => Promise.reject(e)
+      }) as unknown as Response;
+    const timeout = (): Error =>
+      new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    const reset = (): Error => new TypeError('terminated');
+
+    const one = fakeFetch([broken(reset()), broken(timeout()), json(200, REPLY)]);
+    const s1 = sleeper();
+    await expect(jevAsk({ key: KEY, fetch: one.fetch, sleep: s1.sleep })(REQ)).resolves.toEqual(
+      REPLY
+    );
+    expect(one.calls).toHaveLength(3);
+    expect(s1.waits).toEqual([1000, 2000]);
+
+    for (const make of [reset, timeout]) {
+      const all = fakeFetch(Array.from({ length: 9 }, () => broken(make())));
+      const s = sleeper();
+      const err = await jevAsk({ key: KEY, fetch: all.fetch, sleep: s.sleep })(REQ).catch(
+        (e: unknown) => e
+      );
+      expect(err).toBeInstanceOf(JevError);
+      const e = err as JevError;
+      expect(e.status).toBeNull();
+      expect(all.calls).toHaveLength(5);
+      expect(s.waits).toEqual([1000, 2000, 4000, 8000]);
+      expect(e.message).not.toContain(KEY);
+      expect(e.message.toLowerCase()).not.toContain('authorization');
+      expect(e.message).not.toContain('Bearer');
+      expect(e.message).not.toContain('user-agent');
+    }
+  });
 });
