@@ -93,6 +93,7 @@ function input(o: Partial<ReportInput> = {}): ReportInput {
     repeats: null,
     lots: { lots: 50, unmatched: 4 },
     findings: { counts: 2, 'text-not-found': 1 },
+    marks: null,
     ...o
   };
 }
@@ -226,6 +227,48 @@ describe('formatReport', () => {
   });
 });
 
+describe('formatReport and the marks', () => {
+  const marks = {
+    rows: [
+      {
+        finding: 'pass-1-a-1',
+        mark: 'stated' as const,
+        supports: 0.31,
+        status: 'not-supported' as const
+      },
+      {
+        finding: 'pass-1-b-1',
+        mark: 'not stated' as const,
+        supports: null,
+        status: 'counts' as const
+      }
+    ],
+    stated: 1,
+    statedTurnedDown: 1,
+    notStated: 1,
+    notStatedThrough: 1
+  };
+
+  it('prints the marks beside the checks when there are marks, and nothing when there are none', () => {
+    const none = formatReport(input());
+    expect(none).not.toContain('The document check against the marks');
+    const text = formatReport(input({ marks }));
+    const lines = text.split('\n');
+    expect(text.indexOf('Findings by standing')).toBeLessThan(
+      text.indexOf('The document check against the marks')
+    );
+    expect(text.indexOf('The document check against the marks')).toBeLessThan(
+      text.indexOf('The list by reason')
+    );
+    expect(lines.some((l) => /pass-1-a-1\s+stated\s+0\.31\s+not-supported/.test(l))).toBe(true);
+    expect(text).toContain('stated turned down 1 of 1; not stated let through 1 of 1');
+    const md = formatReport(input({ marks }), { markdown: true });
+    expect(md).toContain('## The document check against the marks');
+    expect(md).toContain('| pass-1-a-1 | stated | 0.31 | not-supported |');
+    expect(formatReport(input(), { markdown: true })).not.toContain('against the marks');
+  });
+});
+
 describe('pairsByRule', () => {
   const policyLink = (candidates: string | undefined, verdict: string): DerivedItem => ({
     id: `link#x${Math.random()}`,
@@ -335,6 +378,7 @@ describe('reportInput', () => {
     const worked = r.known.find((k) => k.set === 'worked' && k.label === 'same')!;
     expect(worked).toMatchObject({ pairs: 1, joined: 0, turnedDown: 1, agree: 0, disagree: 1 });
     expect(r.repeats).toBeNull();
+    expect(r.marks).toBeNull();
     // The candidate pair is counted under its rule by Jev's judgment, before the ruling.
     expect(r.byRule).toEqual(pairsByRule(out.links));
     expect(r.byRule['site/groups']['turned-down']).toBe(1);

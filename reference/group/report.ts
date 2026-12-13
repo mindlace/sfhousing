@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readLotsManifest } from '../lots/run';
 import type { Counts, GroupOutput, Mark, Reason } from './assemble';
-import type { Status } from './findings';
+import { readChecks, type Status } from './findings';
 import type { DerivedItem } from '../lib/claim';
 import { RULE_ORDER, type RuleId } from './candidates';
 import { answersOf, readRepeats, type Answers } from './judgments';
@@ -11,15 +11,19 @@ import {
   barSweep,
   formatBars,
   formatKnown,
+  formatMarks,
   handReadPairs,
   knownHash,
+  readCheckMarks,
   refilePairs,
   repeatShare,
   scoreKnown,
+  scoreMarks,
   statedHidden,
   type BarRow,
   type KnownPair,
-  type KnownRow
+  type KnownRow,
+  type MarkScore
 } from './known';
 import { decide, type Outcome, type Verdict } from './policy';
 import type { Loaded } from './run';
@@ -38,6 +42,8 @@ export interface ReportInput {
   lots: { lots: number; unmatched: number };
   /** By standing. */
   findings: Record<string, number>;
+  /** The document check against the committed marks; null when there are none. */
+  marks: MarkScore | null;
   against?: AgainstResult;
 }
 /** Declared here, in step 2, so the report does not depend on the droppable step 6. */
@@ -137,6 +143,7 @@ export function reportInput(
     : null;
   const lots = readLotsManifest(dataDir);
   const findings: Record<string, number> = {};
+  const marksOf = readCheckMarks(repoRoot);
   for (const s of standings) findings[s.status] = (findings[s.status] ?? 0) + 1;
   return {
     counts: out.counts,
@@ -151,7 +158,8 @@ export function reportInput(
     ),
     repeats,
     lots: { lots: lots.lots ?? 0, unmatched: lots.byHow?.unmatched ?? 0 },
-    findings
+    findings,
+    marks: marksOf.length === 0 ? null : scoreMarks(marksOf, standings, readChecks(dataDir))
   };
 }
 
@@ -235,6 +243,10 @@ function plain(r: ReportInput): string {
   lines.push(`  ${repeatLine(r.repeats)}`);
   lines.push('Findings by standing');
   lines.push(...aligned(STANDINGS.map((s): [string, number] => [s, r.findings[s] ?? 0])));
+  if (r.marks) {
+    lines.push('The document check against the marks');
+    for (const l of formatMarks(r.marks).split('\n')) lines.push(`  ${l}`);
+  }
   lines.push('The list by reason');
   lines.push(...aligned(REASONS.map((x): [string, number] => [x, c.list[x]])));
   if (r.against) {
@@ -328,6 +340,25 @@ function markdown(r: ReportInput): string {
       [1]
     )
   );
+  if (r.marks) {
+    const m = r.marks;
+    section(
+      'The document check against the marks',
+      table(
+        ['Finding', 'Mark', 'Supports', 'Standing'],
+        m.rows.map((x) => [
+          x.finding,
+          x.mark,
+          x.supports === null ? '-' : x.supports.toFixed(2),
+          x.status
+        ]),
+        [2]
+      ),
+      [
+        `Stated turned down ${m.statedTurnedDown} of ${m.stated}; not stated let through ${m.notStatedThrough} of ${m.notStated}`
+      ]
+    );
+  }
   section(
     'The list by reason',
     table(

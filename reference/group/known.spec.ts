@@ -13,24 +13,31 @@ import {
   barSweep,
   formatBars,
   formatKnown,
+  formatMarks,
+  CHECK_MARKS_PATH,
   HAND_READ_PATH,
   handReadPairs,
   importRefiles,
   knownCommand,
   knownHash,
   knownWanted,
+  outsideDocument,
+  readCheckMarks,
   readHandRead,
   refilePairs,
   REFILES_PATH,
   repeatShare,
   scoreKnown,
+  scoreMarks,
   statedHidden,
+  type CheckMark,
   type HandReadPair,
   type KnownPair,
   type Reading
 } from './known';
 import type { Outcome, Policy } from './policy';
 import { readQuestions, type Relation } from './questions';
+import { checkItem, readFindings, type Finding, type Standing } from './findings';
 import { pairState, stateHash } from './state';
 import { stated } from './stated';
 import { writeRepo } from './test-repo';
@@ -712,5 +719,174 @@ describe('knownCommand and the hand-read pairs', () => {
       })
     ).toBe(0);
     expect(out.filter((l) => /hand-read|^bar/.test(l))).toEqual([]);
+  });
+});
+
+const markFinding = (id: string, by: Finding['by'], url: string): Finding => ({
+  id,
+  kind: 'finding',
+  records: [
+    { type: 'case', id: '2015-000453PRJ' },
+    { type: 'permit', id: '201910073782' }
+  ],
+  relation: 'same',
+  document: {
+    title: 'A document',
+    publisher: 'A publisher',
+    url,
+    retrieved: '2026-12-01',
+    sha256: 'a'.repeat(64),
+    text: null
+  },
+  quote: 'the same building',
+  by,
+  case: 'case:2015-000453PRJ'
+});
+
+const writeFindingsAt = (root: string, entries: Finding[]): void => {
+  mkdirSync(join(root, 'reference/findings/pass-1'), { recursive: true });
+  writeFileSync(join(root, 'reference/findings/pass-1/x.json'), JSON.stringify({ entries }));
+};
+const writeMarks = (root: string, marks: unknown, extra: object = {}): void => {
+  mkdirSync(join(root, 'reference/known'), { recursive: true });
+  writeFileSync(
+    join(root, CHECK_MARKS_PATH),
+    JSON.stringify({ reader: 'r', read: '2026-12-13', brief: 'b', marks, ...extra })
+  );
+};
+const mk = (finding: string, mark: string, by = 'reader') => ({
+  finding,
+  mark,
+  reason: 'a reason',
+  by
+});
+
+describe('outsideDocument', () => {
+  it("takes a finding outside the City's rows as an outside document, and no other", () => {
+    expect(outsideDocument(markFinding('a', 'agent', 'https://sfyimby.com/post'))).toBe(true);
+    expect(outsideDocument(markFinding('a', 'agent', 'https://sf.gov/x'))).toBe(true);
+    expect(outsideDocument(markFinding('a', 'agent', 'https://data.sfgov.org/d/abcd'))).toBe(false);
+    expect(outsideDocument(markFinding('a', 'multiphase', 'https://sfyimby.com/post'))).toBe(false);
+    expect(outsideDocument(markFinding('a', 'worked', 'https://sfyimby.com/post'))).toBe(false);
+    expect(outsideDocument(markFinding('a', 'owner', 'https://sfyimby.com/post'))).toBe(false);
+  });
+
+  it('finds the 25 outside-document findings among the committed ones', () => {
+    expect(readFindings(repoRoot).findings.filter(outsideDocument)).toHaveLength(25);
+  });
+});
+
+describe('readCheckMarks', () => {
+  const held = [
+    markFinding('pass-1-a-1', 'agent', 'https://sfyimby.com/a'),
+    markFinding('pass-1-b-1', 'agent', 'https://sfyimby.com/b')
+  ];
+
+  it('reads no marks when the file is absent', () => {
+    const root = temp();
+    writeFindingsAt(root, held);
+    expect(readCheckMarks(root)).toEqual([]);
+  });
+
+  it('reads the marks sorted by finding', () => {
+    const root = temp();
+    writeFindingsAt(root, held);
+    writeMarks(root, [mk('pass-1-b-1', 'not stated'), mk('pass-1-a-1', 'stated', 'owner')]);
+    expect(readCheckMarks(root).map((m) => [m.finding, m.mark, m.by])).toEqual([
+      ['pass-1-a-1', 'stated', 'owner'],
+      ['pass-1-b-1', 'not stated', 'reader']
+    ]);
+  });
+
+  it('refuses marks that name a finding not held, mark one twice or use another mark', () => {
+    const root = temp();
+    writeFindingsAt(root, held);
+    writeMarks(root, [mk('pass-1-zz-1', 'stated')]);
+    expect(() => readCheckMarks(root)).toThrow(CannotRun);
+    expect(() => readCheckMarks(root)).toThrow(/check-marks\.json: marks\.0\.finding.*not held/);
+    writeMarks(root, [mk('pass-1-a-1', 'stated'), mk('pass-1-a-1', 'not stated')]);
+    expect(() => readCheckMarks(root)).toThrow(/marks\.1\.finding.*twice/);
+    writeMarks(root, [mk('pass-1-a-1', 'maybe')]);
+    expect(() => readCheckMarks(root)).toThrow(/marks\.0\.mark/);
+    writeMarks(root, [mk('pass-1-a-1', 'stated', 'jev')]);
+    expect(() => readCheckMarks(root)).toThrow(/marks\.0\.by/);
+    writeMarks(root, [mk('pass-1-a-1', 'stated')], { extra: 1 });
+    expect(() => readCheckMarks(root)).toThrow(CannotRun);
+  });
+});
+
+describe('scoreMarks and formatMarks', () => {
+  const marks: CheckMark[] = [
+    { finding: 'f-1', mark: 'stated', reason: 'r', by: 'reader' },
+    { finding: 'f-2', mark: 'stated', reason: 'r', by: 'reader' },
+    { finding: 'f-3', mark: 'not stated', reason: 'r', by: 'rule' }
+  ];
+  const standings: Standing[] = [
+    { finding: 'f-1', status: 'counts', note: '' },
+    { finding: 'f-2', status: 'not-supported', note: '' },
+    { finding: 'f-3', status: 'counts', note: '' }
+  ];
+  const finding = markFinding('x', 'agent', 'https://sfyimby.com/a');
+  const check = (id: string, supports: number | null): [string, DerivedItem] => [
+    id,
+    checkItem({ finding: { ...finding, id }, text: 'found', supports, q: Q, day: '2026-12-01' })
+  ];
+  const checks = new Map([check('f-1', 0.9), check('f-2', 0.31), check('f-3', null)]);
+
+  it('scores the marks: stated turned down, not stated let through', () => {
+    const s = scoreMarks(marks, standings, checks);
+    expect({
+      stated: s.stated,
+      statedTurnedDown: s.statedTurnedDown,
+      notStated: s.notStated,
+      notStatedThrough: s.notStatedThrough
+    }).toEqual({ stated: 2, statedTurnedDown: 1, notStated: 1, notStatedThrough: 1 });
+    expect(s.rows).toEqual([
+      { finding: 'f-1', mark: 'stated', supports: 0.9, status: 'counts' },
+      { finding: 'f-2', mark: 'stated', supports: 0.31, status: 'not-supported' },
+      { finding: 'f-3', mark: 'not stated', supports: null, status: 'counts' }
+    ]);
+  });
+
+  it('reads a finding with no standing as unchecked, which turns a stated mark down', () => {
+    const s = scoreMarks([marks[0]], [], new Map());
+    expect(s.rows).toEqual([
+      { finding: 'f-1', mark: 'stated', supports: null, status: 'unchecked' }
+    ]);
+    expect(s.statedTurnedDown).toBe(1);
+  });
+
+  it("prints each mark beside Jev's answer, then the two counts", () => {
+    const lines = formatMarks(scoreMarks(marks, standings, checks)).split('\n');
+    expect(lines).toHaveLength(5);
+    expect(lines[2]).toMatch(/^f-2\s+stated\s+0\.31\s+not-supported$/);
+    expect(lines[3]).toMatch(/^f-3\s+not stated\s+-\s+counts$/);
+    expect(lines[4]).toBe('stated turned down 1 of 2; not stated let through 1 of 1');
+  });
+});
+
+describe('knownCommand and the marks', () => {
+  it('prints the marks after the bars when the file holds marks, and nothing otherwise', () => {
+    const root = temp();
+    const dataDir = writeRepo(root, []);
+    writeFindingsAt(root, [markFinding('pass-1-a-1', 'agent', 'https://sfyimby.com/a')]);
+    const run = (): string[] => {
+      const out: string[] = [];
+      expect(
+        knownCommand({
+          repoRoot: root,
+          dataDir,
+          args: [],
+          out: (l) => void out.push(l),
+          err: () => {}
+        })
+      ).toBe(0);
+      return out;
+    };
+    expect(run().some((l) => l.startsWith('stated turned down'))).toBe(false);
+    writeMarks(root, [mk('pass-1-a-1', 'stated')]);
+    const out = run();
+    expect(out).toContain('stated turned down 1 of 1; not stated let through 0 of 0');
+    expect(out.some((l) => /^pass-1-a-1\s+stated\s+-\s+unknown-record$/.test(l))).toBe(true);
   });
 });

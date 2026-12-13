@@ -8,6 +8,15 @@ import { allClaims, readEvidenceManifest } from '../lib/evidence';
 import { writeJson } from '../lib/store';
 import { readLots } from '../lots/run';
 import { readCandidateRules } from './candidates';
+import {
+  currentCheck,
+  readChecks,
+  readFindings,
+  rulings,
+  type Finding,
+  type Standing,
+  type Status
+} from './findings';
 import type { Wanted } from './judge';
 import { answersOf, readJudgments, readRepeats, type Answers } from './judgments';
 import { decide, readPolicy, type Outcome, type Policy } from './policy';
@@ -20,6 +29,8 @@ import { readWorked, workedPairs } from './worked';
 export const REFILES_PATH = 'reference/known/refiles.json';
 /** The reviews of re-filings, read as a file and never imported. */
 export const REFILES_SOURCE = 'pipeline/enrichment/refiles.json';
+
+export const CHECK_MARKS_PATH = 'reference/known/check-marks.json';
 
 export const HAND_READ_PATH = 'reference/known/hand-read.json';
 
@@ -184,6 +195,150 @@ export function refilePairs(repoRoot: string): KnownPair[] {
     b: thingKey(p.b as Subject),
     expect: [...ALLOWS[p.label]]
   }));
+}
+
+export type Mark = 'stated' | 'not stated';
+export interface CheckMark {
+  finding: string;
+  mark: Mark;
+  reason: string;
+  by: 'reader' | 'rule' | 'owner';
+}
+export interface CheckMarksFile {
+  reader: string;
+  read: string;
+  brief: string;
+  marks: CheckMark[];
+}
+
+/** A first-pass agent finding whose document is not on data.sfgov.org. */
+export function outsideDocument(f: Finding): boolean {
+  if (f.by !== 'agent') return false;
+  try {
+    return new URL(f.document.url).hostname.toLowerCase() !== 'data.sfgov.org';
+  } catch {
+    return false;
+  }
+}
+
+const marksSchema = z.strictObject({
+  reader: z.string().min(1),
+  read: z.string().min(1),
+  brief: z.string().min(1),
+  marks: z.array(
+    z.strictObject({
+      finding: z.string().min(1),
+      mark: z.enum(['stated', 'not stated']),
+      reason: z.string().min(1),
+      by: z.enum(['reader', 'rule', 'owner'])
+    })
+  )
+});
+
+/**
+ * The committed marks, sorted by finding; [] when the file is absent. CannotRun names the file
+ * and the field for a bad file, a finding id that `readFindings` does not hold, or an id marked
+ * twice. A yardstick for the document check: nothing that groups reads them.
+ */
+export function readCheckMarks(repoRoot: string): CheckMark[] {
+  const path = join(repoRoot, CHECK_MARKS_PATH);
+  if (!existsSync(path)) return [];
+  let json: unknown;
+  try {
+    json = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    throw new CannotRun(`${CHECK_MARKS_PATH}: cannot read (${(e as Error).message})`);
+  }
+  const parsed = marksSchema.safeParse(json);
+  if (!parsed.success) {
+    const problems = parsed.error.issues
+      .map((i) => `${i.path.join('.') || '(file)'}: ${i.message}`)
+      .slice(0, 5)
+      .join('; ');
+    throw new CannotRun(`${CHECK_MARKS_PATH}: ${problems}`);
+  }
+  const held = new Set(readFindings(repoRoot).findings.map((f) => f.id));
+  const seen = new Set<string>();
+  parsed.data.marks.forEach((m, i) => {
+    if (!held.has(m.finding))
+      throw new CannotRun(`${CHECK_MARKS_PATH}: marks.${i}.finding: ${m.finding} is not held`);
+    if (seen.has(m.finding))
+      throw new CannotRun(`${CHECK_MARKS_PATH}: marks.${i}.finding: ${m.finding} is marked twice`);
+    seen.add(m.finding);
+  });
+  return [...parsed.data.marks].sort((a, b) => cmp(a.finding, b.finding));
+}
+
+export interface MarkRow {
+  finding: string;
+  mark: Mark;
+  supports: number | null;
+  status: Status;
+}
+export interface MarkScore {
+  rows: MarkRow[];
+  stated: number;
+  statedTurnedDown: number;
+  notStated: number;
+  notStatedThrough: number;
+}
+
+/** Turned down: any status but 'counts'; let through: 'counts'. A finding with no standing reads
+ *  as unchecked. */
+export function scoreMarks(
+  marks: CheckMark[],
+  standings: Standing[],
+  checks: ReadonlyMap<string, DerivedItem>
+): MarkScore {
+  const status = new Map(standings.map((s) => [s.finding, s.status]));
+  const score: MarkScore = {
+    rows: [],
+    stated: 0,
+    statedTurnedDown: 0,
+    notStated: 0,
+    notStatedThrough: 0
+  };
+  for (const m of marks) {
+    const st = status.get(m.finding) ?? 'unchecked';
+    const supports = checks.get(m.finding)?.figures.supports;
+    score.rows.push({
+      finding: m.finding,
+      mark: m.mark,
+      supports: supports === undefined ? null : supports,
+      status: st
+    });
+    if (m.mark === 'stated') {
+      score.stated++;
+      if (st !== 'counts') score.statedTurnedDown++;
+    } else {
+      score.notStated++;
+      if (st === 'counts') score.notStatedThrough++;
+    }
+  }
+  return score;
+}
+
+/** Each mark beside Jev's answer (supports, standing), then the two counts. */
+export function formatMarks(s: MarkScore): string {
+  const head = ['finding', 'mark', 'supports', 'standing'];
+  const cells = s.rows.map((r) => [
+    r.finding,
+    r.mark,
+    r.supports === null ? '-' : r.supports.toFixed(2),
+    r.status
+  ]);
+  const all = [head, ...cells];
+  const width = head.map((_, i) => Math.max(...all.map((row) => row[i].length)));
+  const table = all.map((row) =>
+    row
+      .map((c, i) => (i === 2 ? c.padStart(width[i]) : c.padEnd(width[i])))
+      .join('  ')
+      .trimEnd()
+  );
+  return [
+    ...table,
+    `stated turned down ${s.statedTurnedDown} of ${s.stated}; not stated let through ${s.notStatedThrough} of ${s.notStated}`
+  ].join('\n');
 }
 
 export type Reading = 'RIGHT' | 'WRONG' | 'THIN' | 'UNSURE';
@@ -570,6 +725,18 @@ export function knownCommand(o: {
       );
       const bars = barSweep(handReadPairs(o.repoRoot), answersFor, policy, BARS);
       for (const line of formatBars(bars).split('\n')) o.out(line);
+    }
+    const marks = readCheckMarks(o.repoRoot);
+    if (marks.length > 0) {
+      const checks = readChecks(o.dataDir);
+      const { standings } = rulings(
+        readFindings(o.repoRoot).findings,
+        checks,
+        (k) => index.things.has(k),
+        policy,
+        currentCheck(index, q)
+      );
+      for (const line of formatMarks(scoreMarks(marks, standings, checks)).split('\n')) o.out(line);
     }
     const records = [...new Set(cases.flatMap((c) => c.records.map(thingKey)))].sort(cmp);
     const notHeld = records.filter((k) => !index.things.has(k));
