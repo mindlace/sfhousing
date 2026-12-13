@@ -3,8 +3,8 @@
     "dangling": 705,
     "homes": {
       "contradicted": 812,
-      "settled": 278227,
-      "unsettled": 347621
+      "settled": 278229,
+      "unsettled": 347608
     },
     "links": {
       "policy - unsettled": 19773,
@@ -13,6 +13,8 @@
       "policy resumed joined": 275,
       "policy same joined": 5022,
       "policy unrelated turned-down": 6791,
+      "ruling resumed joined": 1,
+      "ruling same joined": 5,
       "stated/dangling - dangling": 705,
       "stated/parent same joined": 41783,
       "stated/permit same joined": 27707
@@ -22,13 +24,13 @@
       "no-planning-project": 438,
       "not-told-apart": 1761,
       "pair-limit": 2,
-      "unsettled": 5561
+      "unsettled": 5560
     },
     "notAsked": 0,
     "projects": {
       "contradicted": 34,
-      "settled": 59617,
-      "unsettled": 19819
+      "settled": 59618,
+      "unsettled": 19815
     },
     "things": 152238
   },
@@ -281,23 +283,23 @@
       },
       {
         "bucket": "2023",
-        "items": 2766,
-        "sha256": "b9f447edd82010459f5fc8983b986f9ae8e83c1ac3216882bc28a0ba1692426a"
+        "items": 2768,
+        "sha256": "3c8c70c880a44349707630c85c44298fd75df542a2a5685501c9392242dc76c4"
       },
       {
         "bucket": "2024",
-        "items": 2282,
-        "sha256": "72f17a450f5df5da10af176e3d9020f0884f2a4f460d29c06e3d8b31a61d41ae"
+        "items": 2283,
+        "sha256": "205cc446a55670197a5e775c1172cda693c31465a174fc2601ef476d26e4c291"
       },
       {
         "bucket": "2025",
-        "items": 2687,
-        "sha256": "b57b8af8b65d23aea7748eb2c8889dec713527ba11f656ad987fcac29970ebac"
+        "items": 2688,
+        "sha256": "6f4b2fe36f156c415720de2cc67947d6ce46c81f234696de7f501af6cde66128"
       },
       {
         "bucket": "2026",
-        "items": 2224,
-        "sha256": "289c30b98657b1811c51fb321964b8d419ef357c6e55a08547de54665244760a"
+        "items": 2226,
+        "sha256": "e357df141d4b907e745820c0cea984d0ada13c65272cebbfe765f7a46241fd8a"
       },
       {
         "bucket": "2040",
@@ -317,8 +319,8 @@
     ],
     "list": {
       "bucket": "list",
-      "items": 6679,
-      "sha256": "0ccd0b5e92c413bdadefb78a75c706435e368363ee1e72fe2741da21e5c29c2a"
+      "items": 6678,
+      "sha256": "dfa87a93227b7d0b868f36cc67c59f7f96bd77f49eab37b32d61348cf4d4d6d3"
     },
     "members": [
       {
@@ -534,7 +536,7 @@
       {
         "bucket": "2016",
         "items": 6376,
-        "sha256": "f53ab4820227333cf0f852452d2042388e00edb54eb83ffa9abfe7017b0583a3"
+        "sha256": "8bf21ffd7a630905ea2dfe54728b43c44e3c67e82ed2dce0b1aa57fb9e4f5125"
       },
       {
         "bucket": "2017",
@@ -549,7 +551,7 @@
       {
         "bucket": "2019",
         "items": 5692,
-        "sha256": "4a9a7394a7f4fd199b96ce05f4373346f218bad3345d86e0e73145313b65d8ef"
+        "sha256": "dbf1d2fc3c7450d81054897f73307d4d6a09acd8ccc472dcb85451bfdd7c9705"
       },
       {
         "bucket": "2020",
@@ -559,7 +561,7 @@
       {
         "bucket": "2021",
         "items": 4884,
-        "sha256": "3dae7ac815e7a34b05108c01be0c70a6bc6835aa6c9c472c27d1c776e353808f"
+        "sha256": "6702ee45f2622563df46917d03d9223b58fff44d233726543970e4eb4ec76ea5"
       },
       {
         "bucket": "2022",
@@ -569,22 +571,22 @@
       {
         "bucket": "2023",
         "items": 3366,
-        "sha256": "f331d06d1532da3c2ca04ed254380b49cf35b1016d1c5f7c32a3eb0bc837f421"
+        "sha256": "fa18184c5e1b6263c306fc934992475d71e1cfe55ee9d9a39ddd9d933629bf1c"
       },
       {
         "bucket": "2024",
         "items": 2902,
-        "sha256": "eac37009769eed199f69600c9e26bb15097c2e66ea0684f6edc5af1b32c55ff6"
+        "sha256": "a7ec9d48127bbf8f25eec5d4e660d660c34b7a42a638680feab25fb10064e16a"
       },
       {
         "bucket": "2025",
         "items": 3222,
-        "sha256": "a53bf78b6ce7a24f7af9664f8e6fc29f9bbfab2ef5e0451727d0f3637f67484d"
+        "sha256": "d9899f5990f80c53004410dac44f4d6df31145c661794bcbe00a18aa1c423736"
       },
       {
         "bucket": "2026",
         "items": 2784,
-        "sha256": "99f930c2c7bbc3677fb7bee5490ba27de9bbf0263e95b1e24c4764d06440e3c3"
+        "sha256": "de99240096a4d64fd61d0bad858e2f718a931f490e6282368cb0fcaa7e75d050"
       },
       {
         "bucket": "other",
@@ -806,7 +808,7 @@
       {
         "bucket": "2016",
         "items": 2851,
-        "sha256": "fd9586de0e20b50935b5bd59de2c9cdb546fc2b4c121117409ad63f3b65f5ca1"
+        "sha256": "a3c4d3f0da66df77bfbdb0f2584829b7b90cff32bc9308372414e32cc095e6f5"
       },
       {
         "bucket": "2017",
@@ -821,7 +823,7 @@
       {
         "bucket": "2019",
         "items": 2551,
-        "sha256": "868b0c0acad864ed7d0e98da2efc7c54c0f95028d42ea1826544724276452f06"
+        "sha256": "5787821f3be51cff34d600d6b24b52231f1165b7d5da25f6a48e3ef206cccb8d"
       },
       {
         "bucket": "2020",
@@ -831,7 +833,7 @@
       {
         "bucket": "2021",
         "items": 2239,
-        "sha256": "a28526912eea7c9240c47a8b31dbce138f2a61bde3a2f7a1c1cdd5a1d16e1783"
+        "sha256": "390fb7ec202fff1f566590e424a96d8c52fb6f01b41ed1e18f6496ff27133260"
       },
       {
         "bucket": "2022",
@@ -840,8 +842,8 @@
       },
       {
         "bucket": "2023",
-        "items": 1611,
-        "sha256": "f62060f6386ad5041a8b2c998b7582d15773a469de72ffbe1655731ea440793b"
+        "items": 1610,
+        "sha256": "e060fa824224769dee51d2e6456eafbb6bac964c9014cace45ce8c006e84c223"
       },
       {
         "bucket": "2024",
@@ -850,13 +852,13 @@
       },
       {
         "bucket": "2025",
-        "items": 1586,
-        "sha256": "4349b203f5385e15176243a631a5a0d01a202a70057a65f380a2d1695dd942c0"
+        "items": 1585,
+        "sha256": "1d595d0bb2bb365d3fc26c0fa4a5014b59803cb4cd36addd85d7a9e978f719f7"
       },
       {
         "bucket": "2026",
-        "items": 1509,
-        "sha256": "fc2737e097ee2f60389ec2788ecf6cf0de6a4ff788d073efbfaa92a9d0cceaaf"
+        "items": 1508,
+        "sha256": "26223088d8ba4c12cc87c81c5a87d6e76e732f4934ed7bcb1723a36295ccfa95"
       },
       {
         "bucket": "other",
@@ -867,7 +869,7 @@
   },
   "form": 1,
   "inputs": {
-    "checks": "45dd3cf1450e953f",
+    "checks": "d288c57bf83cd614",
     "evidence": "160d53216dc35f7d",
     "files": [
       {
@@ -893,6 +895,34 @@
       {
         "path": "reference/findings/multiphase.json",
         "sha256": "e5037d6cec0d2c87397ff30a34d57c66d7af141c8f47fc7f4bef1708cc95ffe0"
+      },
+      {
+        "path": "reference/findings/worked/12th-1359.json",
+        "sha256": "0853ce5360524d4a4cca744779693b07ca62bfb25d8d8fa78f4d8a78dd034b45"
+      },
+      {
+        "path": "reference/findings/worked/de-haro-1440.json",
+        "sha256": "c24e895975de35efdb8228b1f2b1977a3def6d1910246b486539e4c19bb9c24f"
+      },
+      {
+        "path": "reference/findings/worked/edinburgh-547.json",
+        "sha256": "a0ba6e3665e9a5257049d178bee8ed6e93894faf51ec7b84aa6cfca863089f06"
+      },
+      {
+        "path": "reference/findings/worked/geary-2828.json",
+        "sha256": "96138da879a177bc204d24b35e653e8eb4c1b04511021d1ddf8a30de04fb117d"
+      },
+      {
+        "path": "reference/findings/worked/hampshire-1090.json",
+        "sha256": "6e34b7249e8b005e9057d38fa99dd5ee589fad6faecfa4b9c008b3dc28598dcd"
+      },
+      {
+        "path": "reference/findings/worked/mission-rock.json",
+        "sha256": "453388e31d00b86db38e2783ccdc7f8980940786b4418434eee92cb586cd1a89"
+      },
+      {
+        "path": "reference/findings/worked/porter-134.json",
+        "sha256": "99b2cc6504bd32f63a25b4df9427f450bde7a5729633f4102363f7eda380f315"
       },
       {
         "path": "reference/group/assemble.ts",
@@ -1051,5 +1081,5 @@
     "lots": "2ee23f019a1b9de8",
     "step": "groups"
   },
-  "key": "d4b4d288072d85ec"
+  "key": "d61527b99ade2f41"
 }
