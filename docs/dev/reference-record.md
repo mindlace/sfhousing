@@ -322,7 +322,7 @@ Each finding has two checks, made by `judge` and kept in `reference/data/checks/
 
 A finding counts when no record it names is missing from the evidence, its current hash has a check, its line was found in the bytes, its `supports` answer was given under the current `supportsVersion` and for the request that would be sent now (`supportRequestHash`; otherwise it stands `unchecked`), and `supports` is at least 0.7 (`rulings`). An owner's finding needs no `supports` answer (`ownerNeedsSupport` false): the version and the request do not apply to it, and its text check alone does; a phased-project finding, which has no bytes by its form, stands on `supports` alone. Two counting findings that give one pair different relations are both `conflict`, and neither rules. A counting finding is a ruling on every pair of its records (the smallest id when several agree): a `ruling` link in effect, the pair's policy link overruled; on a stated join, `same`, `part` or `resumed` keeps it joined and `unrelated` or `replaced` turns it down.
 
-The 208 findings stand: 59 count, 148 not supported, 1 text not found. They make 59 ruling links (`same` joined 57, `resumed` joined 1, `replaced` tied 1). Of the first pass's 166 findings, 141 quote a field of one of the City's own rows (66 `building_permits`, 51 `child_id`, the rest descriptions) and 25 an outside document (motions, ordinances, staff reports, agency sheets, news); 48 count, and only one of those quotes an outside document. A line of a motion or a news report names a site or a plan and seldom the record numbers, and the check turns it down; an owner's finding is the way in for those. `supports` answers move about 0.05 from run to run near the 0.7 bar, and the wording of the question moves standings: two wordings tried on 42 findings moved 10 of them.
+The 208 findings stand: 59 count, 149 not supported, none text not found. They make 59 ruling links (`same` joined 57, `resumed` joined 1, `replaced` tied 1). Of the first pass's 166 findings, 141 quote a field of one of the City's own rows (66 `building_permits`, 51 `child_id`, the rest descriptions) and 25 an outside document (motions, ordinances, staff reports, agency sheets, news); 48 count, and only one of those quotes an outside document. A line of a motion or a news report names a site or a plan and seldom the record numbers, and the check turns it down; an owner's finding is the way in for those. `supports` answers move about 0.05 from run to run near the 0.7 bar, and the wording of the question moves standings: two wordings tried on 42 findings moved 10 of them.
 
 A later pass: take `worklist --top <n>`; give each case's `worklist <id>` output and `reference/briefs/collect.md` to one session, which fetches documents only with `findings fetch` and writes only `reference/findings/<pass>/<case file>.json`; run `findings list` and Prettier and commit the findings; run `jev with-key -- npx tsx reference/cli.ts judge`, which checks the new findings and asks no pair; run `group` and commit `reference/data/checks/` and `reference/data/groups/` in a `chore(reference)` commit of their own. The first pass took the top 40 entries (28 cases, 12 single permits); its findings left 20 fewer projects and took 2 of the 40 cases off the list (`case:2021-012382AHB`, settled by a `replaced` finding, and `permit:202110180665`, joined to the permit it revises). One of its findings, that Planning's row for 2007.0946 lists three permits as part of it, disagrees with the worked `candlestick-shipyard` reader, who placed those permits in Shipyard Phase 1; neither counts.
 
@@ -344,7 +344,7 @@ Projects are union-find over every thing, united by each link in effect whose ve
 
 ## The report
 
-`group --markdown` on 13 December 2026 (groups key `3107d646734bcc42`), less its first line, `not asked 0`:
+`group --markdown` on 13 December 2026 (groups key `96b4e3bf70894b78`), less its first line, `not asked 0`:
 
 ### Projects
 
@@ -405,8 +405,8 @@ The table of "Known answers" above, then `repeat check 500 pairs, 36 differ (7.2
 | -------------- | -------: |
 | counts         |       59 |
 | unchecked      |        0 |
-| text-not-found |        1 |
-| not-supported  |      148 |
+| text-not-found |        0 |
+| not-supported  |      149 |
 | unknown-record |        0 |
 | conflict       |        0 |
 
