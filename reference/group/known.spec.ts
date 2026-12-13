@@ -890,3 +890,19 @@ describe('knownCommand and the marks', () => {
     expect(out.some((l) => /^pass-1-a-1\s+stated\s+-\s+unknown-record$/.test(l))).toBe(true);
   });
 });
+
+describe('the committed marks', () => {
+  it('reads the committed marks: the 25 outside-document findings and the twelve phased notes', () => {
+    const marks = readCheckMarks(repoRoot);
+    const { findings } = readFindings(repoRoot);
+    const want = findings
+      .filter((f) => outsideDocument(f) || f.by === 'multiphase')
+      .map((f) => f.id);
+    expect(marks.map((m) => m.finding)).toEqual([...want].sort());
+    expect(marks).toHaveLength(37);
+    const phased = new Set(findings.filter((f) => f.by === 'multiphase').map((f) => f.id));
+    expect(marks.filter((m) => phased.has(m.finding)).every((m) => m.mark === 'not stated')).toBe(
+      true
+    );
+  });
+});
