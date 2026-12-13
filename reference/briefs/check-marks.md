@@ -34,13 +34,16 @@ makes of the same findings.
 ## The task
 
 For each finding, mark `stated` when the document states that those records stand in the claimed
-relation: its words say so of this site, these buildings, these cases or permits, whether or not
-the quoted line is the one that says it. Mark `not stated` in every other case: the document is
-about something near, the same project under another name that the records do not tie to it, a
-relation weaker or different from the one claimed, or a line that says nothing of these records.
-Where the document and a record disagree, for example on the address, the dates or the number of
-homes, mark `not stated` and say what differs. Do not mark `stated` because the claim is
-plausible, or because you believe it from other sources: the document must say it.
+relation: its words say so of this site, these buildings, these cases or permits, whether or not the
+quoted line is the one that says it. Mark `not stated` in every other case: the document is about
+something near, the same project under another name that the records do not tie to it, a relation
+weaker or different from the one claimed, or a line that says nothing of these records. A document
+and a record often differ in small things: a count of homes revised between filings, an address
+written another way, a date a few days apart. A difference of that kind does not undo a relation the
+document states: mark `stated` and name the difference in the reason. Mark `not stated` for a
+disagreement only when it shows the document is about other work: another site, another building, or
+a project these records are not part of. Do not mark `stated` because the claim is plausible, or
+because you believe it from other sources: the document must say it.
 
 Give one sentence of reason for each mark. It names where in the document the matter is stated or
 missing (the section, the page, the paragraph or the heading), and the record's value it was held
