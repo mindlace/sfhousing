@@ -1028,6 +1028,52 @@ describe('judgeCommand', () => {
     expect(jev.requests).toHaveLength(pairs.length + 3);
   });
 
+  it('sends a repeat refused as too long once more in long context and writes it long', async () => {
+    const root = temp();
+    const rules = { ...readCandidateRules(repoRoot), repeatSample: 2 };
+    const dataDir = writeRepo(root, claims(), { rules: { [CANDIDATE_RULES_PATH]: rules } });
+    const jev = standIn();
+    const args = { repoRoot: root, rawDir: join(root, 'raw'), dataDir, ask: jev.ask };
+    await judgeCommand({ ...args, args: [], env: KEYED, today: DAY, ...io().o });
+    const firstTwo = [...readJudgments(dataDir).keys()].sort().slice(0, 2);
+    const target = firstTwo[0];
+    const sent: { hash: string; long: boolean }[] = [];
+    const ask: Ask = async (req, opts) => {
+      const hash = stateHash(req.state as PairState, Q);
+      sent.push({ hash, long: opts?.long === true });
+      if (hash === target && !opts?.long) throw new JevError(400, TOO_LONG, true);
+      return jev.ask(req);
+    };
+    const t = io();
+    const code = await judgeCommand({
+      ...args,
+      ask,
+      args: ['--repeat', '--concurrency', '1'],
+      env: KEYED,
+      today: '2026-12-14',
+      ...t.o
+    });
+    expect(code).toBe(0);
+    expect(t.out[0]).toBe(
+      'repeat asked 2 had 0 removed 0 unread 0 too large 0 refused 0 long 1 tokens 200'
+    );
+    expect(t.out[1]).toMatch(/^long \S+ \S+ \d+$/);
+    expect(sent.filter((x) => x.hash === target).map((x) => x.long)).toEqual([false, true]);
+    expect(sent.filter((x) => x.hash !== target).map((x) => x.long)).toEqual([false]);
+    const repeats = readRepeats(dataDir);
+    expect(repeats.get(target)!.values.long).toBe('true');
+    expect('long' in repeats.get(firstTwo[1])!.values).toBe(false);
+    // The judgments are not touched by a repeat.
+    expect('long' in readJudgments(dataDir).get(target)!.values).toBe(false);
+
+    const again = io();
+    await judgeCommand({ ...args, ask, args: ['--repeat'], env: KEYED, today: DAY, ...again.o });
+    expect(again.out).toEqual([
+      'repeat asked 0 had 2 removed 0 unread 0 too large 0 refused 0 long 0 tokens 0'
+    ]);
+    expect(readRepeats(dataDir).get(target)!.values.long).toBe('true');
+  });
+
   it('asks the repeats again and writes them apart, leaving the judgments as they were', async () => {
     const root = temp();
     const rules = { ...readCandidateRules(repoRoot), repeatSample: 2 };
@@ -1289,6 +1335,47 @@ describe('judgeCommand and findings', () => {
     expect(first.out[1]).toBe('findings 1 checked 0 had 0 refused 1 long 0 tokens 0');
     expect(first.out[2]).toMatch(new RegExp(`^refused pass-1-a-1 \\d+ ${REFUSAL}$`));
     expect(readChecks(r.dataDir).size).toBe(0);
+  });
+
+  it("counts the pairs refused toward the findings' 100 stop, and keeps what was answered", async () => {
+    const { index, s, pairs } = world();
+    const k = wantedPairs(index, s, pairs, Q).length;
+    expect(k).toBeGreaterThan(0);
+    expect(k).toBeLessThan(100);
+    // One finding answered first (by id), then enough refused that pairs and findings pass 100.
+    const answered = findingOf({ id: 'pass-1-a-000', relation: 'part' });
+    const refusedFindings = Array.from({ length: 110 - k }, (_, i) =>
+      findingOf({ id: `pass-1-a-${String(i + 1).padStart(3, '0')}` })
+    );
+    const r = findingsRepo([answered, ...refusedFindings]);
+    const supportsAsked: string[] = [];
+    const ask: Ask = async (req) => {
+      if (!req.questions.supports) throw new JevError(400, REFUSAL);
+      const claimed = (req.state as CheckState).claimed;
+      supportsAsked.push(claimed);
+      if (claimed !== 'part') throw new JevError(400, REFUSAL);
+      return {
+        model: req.model,
+        answers: { supports: { type: 'noul', noul: 0.9 } },
+        usage: { input_tokens: 10 }
+      };
+    };
+    const t = await run(r, ask, ['--concurrency', '1']);
+    expect(t.code).toBe(1);
+    // The pairs alone do not stop the run: k refused, at most 100.
+    expect(t.out[0]).toBe(
+      `asked 0 had 0 removed 0 unread 0 too large 0 refused ${k} long 0 tokens 0`
+    );
+    // The findings stop when pairs and findings together pass 100: 101 - k findings refused.
+    expect(supportsAsked).toHaveLength(1 + (101 - k));
+    expect(t.out).toContain(
+      `findings ${110 - k + 1} checked 1 had 0 refused ${101 - k} long 0 tokens 10`
+    );
+    expect(t.out.filter((l) => /^refused pass-1-a-\d+ /.test(l))).toHaveLength(101 - k);
+    expect(t.err).toEqual(['stopped: more than 100 refused']);
+    const checks = readChecks(r.dataDir);
+    expect([...checks.keys()]).toEqual(['pass-1-a-000']);
+    expect(checks.get('pass-1-a-000')!.figures).toEqual({ supports: 0.9 });
   });
 
   it('estimates the tokens of the findings it would check on a dry run', async () => {
