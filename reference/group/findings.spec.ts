@@ -15,6 +15,7 @@ import {
   cityRowsDocument,
   currentCheck,
   fetchDocument,
+  findingsCommand,
   FINDINGS_DIR,
   findingHash,
   findingRulings,
@@ -41,6 +42,7 @@ import { MAX_REQUEST_CHARS, type Ask, type JevReply } from './jev';
 import type { Policy } from './policy';
 import { readQuestions, type JevRequest } from './questions';
 import { recordView } from './state';
+import { writeRepo } from './test-repo';
 import { buildIndex, thingKey } from './things';
 import type { Doc, WorkedCase } from './worked';
 
@@ -466,32 +468,90 @@ describe('rulings', () => {
     }
   });
 
-  it('lets a phased-project finding with no bytes count on supports alone, and a found line still counts', () => {
+  it('never lets a phased note count on supports, however high; a found line still counts', () => {
     const mp = finding({ id: 'mp-1', by: 'multiphase', document: doc({ sha256: null }) });
+    const low = finding({
+      id: 'mp-2',
+      by: 'multiphase',
+      records: [C1, P2],
+      document: doc({ sha256: null })
+    });
     const agent = finding({ id: 'agent-1', by: 'agent', records: [C1, P2] });
+    const note = (f: Finding, supports: number) =>
+      checkItem({
+        finding: f,
+        text: 'no-bytes',
+        supports,
+        q: Q,
+        day: DAY,
+        request: NOW.requestOf(f)
+      });
     const r = rulings(
-      [mp, agent],
-      checksOf([
-        checkItem({
-          finding: mp,
-          text: 'no-bytes',
-          supports: 0.9,
-          q: Q,
-          day: DAY,
-          request: NOW.requestOf(mp)
-        }),
-        passed(agent, 0.9)
-      ]),
+      [mp, low, agent],
+      checksOf([note(mp, 0.95), note(low, 0.3), passed(agent, 0.95)]),
       ALL,
       policy,
       NOW
     );
-    expect(r.standings.map((s) => [s.finding, s.status])).toEqual([
-      ['agent-1', 'counts'],
-      ['mp-1', 'counts']
+    expect(r.standings).toEqual([
+      { finding: 'agent-1', status: 'counts', note: 'same, 1 pair' },
+      {
+        finding: 'mp-1',
+        status: 'not-supported',
+        note: 'a note about a document, with no bytes to check: it does not count'
+      },
+      { finding: 'mp-2', status: 'not-supported', note: 'supports 0.3 below 0.7' }
     ]);
-    expect(r.rulings.map((x) => x.finding)).toEqual(['mp-1', 'agent-1']);
+    // Its relation joins nothing: only the finding with its line found rules.
+    expect(r.rulings.map((x) => x.finding)).toEqual(['agent-1']);
   });
+
+  it("prints a phased note's reason in findings list", async () => {
+    const root = temp();
+    const claims = [
+      claim('datasf-planning-projects', kase('2015-000453PRJ'), 'filed', {
+        values: { description: 'New building with 40 homes' }
+      }),
+      claim('datasf-permits-newcon', permit('201910073782'), 'filed', {
+        values: { description: 'Erect a building' }
+      })
+    ];
+    const dataDir = writeRepo(root, claims);
+    const mp = finding({
+      id: 'multiphase-a-1',
+      by: 'multiphase',
+      case: null,
+      document: doc({ sha256: null })
+    });
+    writeFindings(root, 'multiphase.json', { entries: [mp] });
+    const index = buildIndex(claims, new Map());
+    writeChecks(dataDir, [
+      checkItem({
+        finding: mp,
+        text: 'no-bytes',
+        supports: 0.95,
+        q: Q,
+        day: DAY,
+        request: checkRequestHash(mp, index, Q),
+        passage: 'none'
+      })
+    ]);
+    const out: string[] = [];
+    const code = await findingsCommand({
+      repoRoot: root,
+      dataDir,
+      rawDir: join(root, 'raw'),
+      args: ['list'],
+      http: { get: async () => ({ status: 500, body: new Uint8Array() }) } as unknown as Fetcher,
+      out: (l) => void out.push(l),
+      err: () => {}
+    });
+    expect(code).toBe(0);
+    expect(out[0]).toBe(
+      'multiphase-a-1 not-supported a note about a document, with no bytes to check: it does not count'
+    );
+  });
+
   it('holds a finding unchecked when its check was made under another supports version', () => {
     const f = finding();
     const older = checkItem({

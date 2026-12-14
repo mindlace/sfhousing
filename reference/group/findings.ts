@@ -640,6 +640,9 @@ export interface CurrentCheck {
   requestOf: (f: Finding) => string;
 }
 
+/** The reason a phased-project note at or above the bar does not count. */
+export const PHASED_NOTE = 'a note about a document, with no bytes to check: it does not count';
+
 /** The current check of the committed questions and records, as `planChecks` keeps one. */
 export function currentCheck(index: Index, q: Questions): CurrentCheck {
   return { supportsVersion: q.supportsVersion, requestOf: (f) => checkRequestHash(f, index, q) };
@@ -666,7 +669,9 @@ export function madeForNow(c: DerivedItem, f: Finding, now: CurrentCheck): boole
  * passed; otherwise it counts, and gives its relation to every pair of its records (the smallest
  * id when several agree). An owner's finding, when the policy does not ask support of the owner,
  * needs no `supports` answer: the version and the request do not apply to it, its text check
- * alone does.
+ * alone does. A phased-project note has no document bytes to check its words against, so it never
+ * counts on Jev's answer: it is unknown-record, unchecked, or not supported (below the bar as any
+ * finding, at or above it with the reason `PHASED_NOTE`), and rules no pair.
  */
 export function rulings(
   findings: Finding[],
@@ -695,7 +700,7 @@ export function rulings(
       set('text-not-found', 'the quoted line is not in the document');
       continue;
     }
-    // Only a finding with no hash by its form (a phased-project note) stands on supports alone.
+    // A finding with no hash by its form (a phased-project note) is still asked, but never counts.
     if (c.values.text !== 'found' && f.by !== 'multiphase') {
       set('unchecked', "the document's bytes were not at hand: its line was not looked for");
       continue;
@@ -711,6 +716,10 @@ export function rulings(
         'not-supported',
         supports === undefined ? 'supports not asked' : `supports ${supports} below ${p.supports}`
       );
+      continue;
+    }
+    if (f.by === 'multiphase') {
+      set('not-supported', PHASED_NOTE);
       continue;
     }
     passed.push(f);
