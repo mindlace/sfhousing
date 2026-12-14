@@ -990,7 +990,7 @@ describe('planChecks keeps a check only for the request it was made for', () => 
   });
 
   it('sets apart a finding whose request is over the size, keeps no check of it, and group holds it unchecked', () => {
-    const big = indexWith('New building with 40 homes. '.repeat(8_000));
+    const big = indexWith('New building with 40 homes. '.repeat(18_000));
     const chars = JSON.stringify(supportRequest(f, big, Q, passageNow)).length;
     expect(chars).toBeGreaterThan(MAX_REQUEST_CHARS);
     const old = made();

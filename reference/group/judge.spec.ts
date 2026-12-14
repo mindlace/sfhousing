@@ -378,19 +378,23 @@ describe('judge', () => {
     expect(r.items.map((i) => i.values.state)).not.toContain(hashOf(2));
   });
 
-  it('sends no request over 200,000 characters and sets it apart, not unread', async () => {
+  it('sends no request over 500,000 characters and sets it apart, not unread', async () => {
+    expect(MAX_REQUEST_CHARS).toBe(500_000);
     const jev = standIn();
     const big = wantedOf(2);
-    big.request = { ...big.request, state: { n: 2, pad: 'x'.repeat(200_001) } };
+    big.request = { ...big.request, state: { n: 2, pad: 'x'.repeat(500_001) } };
+    // One of the 55 pairs' size, over the old 200,000, is sent.
+    const long = wantedOf(4);
+    long.request = { ...long.request, state: { n: 4, pad: 'x'.repeat(263_000) } };
     const r = await judge({
-      wanted: [wantedOf(1), big],
+      wanted: [wantedOf(1), big, long],
       have: new Map(),
       ask: jev.ask,
       q: Q,
       today: DAY
     });
-    expect(jev.requests).toHaveLength(1);
-    expect(r).toMatchObject({ asked: 1, unread: 0, failed: null });
+    expect(jev.requests).toHaveLength(2);
+    expect(r).toMatchObject({ asked: 2, unread: 0, failed: null });
     expect(r.tooLarge).toEqual([
       {
         a: 'case:2015-000453PRJ',
@@ -821,11 +825,11 @@ describe('judgeCommand', () => {
     expect(readJudgments(dataDir).size).toBe(0);
   });
 
-  it('counts a request over 200,000 characters apart from to ask, and names its pair', async () => {
+  it('counts a request over 500,000 characters apart from to ask, and names its pair', async () => {
     // One permit's description is long enough that every pair holding it is over the size.
     const big = claims().map((c) =>
       c.about.id === '201910073782' && c.event === 'filed'
-        ? { ...c, values: { ...c.values, description: 'Erect a building. '.repeat(11_200) } }
+        ? { ...c, values: { ...c.values, description: 'Erect a building. '.repeat(28_000) } }
         : c
     );
     const root = temp();
@@ -839,8 +843,8 @@ describe('judgeCommand', () => {
       Q
     );
     const size = (w: Wanted) => JSON.stringify(w.request).length;
-    const over = wanted.filter((w) => size(w) > 200_000);
-    const fit = wanted.filter((w) => size(w) <= 200_000);
+    const over = wanted.filter((w) => size(w) > MAX_REQUEST_CHARS);
+    const fit = wanted.filter((w) => size(w) <= MAX_REQUEST_CHARS);
     expect(over.length).toBeGreaterThan(0);
     expect(fit.length).toBeGreaterThan(0);
     const key = (x: Subject) => `${x.type}:${x.id}`;
@@ -1374,14 +1378,14 @@ describe('judgeCommand and findings', () => {
     expect(check.values.text).toBe('found');
   });
 
-  it('sends no finding request over 200,000 characters: counted apart, named, and unchecked in group', async () => {
+  it('sends no finding request over 500,000 characters: counted apart, named, and unchecked in group', async () => {
     // The case's description is long enough that the finding's request is over the size, while
     // the pairs, whose sides are the permits, are not all over it.
     const big = claims().map((c) =>
       c.about.id === '2015-000453PRJ' && c.event === 'filed'
         ? {
             ...c,
-            values: { ...c.values, description: 'New building with 40 homes. '.repeat(8_000) }
+            values: { ...c.values, description: 'New building with 40 homes. '.repeat(18_000) }
           }
         : c
     );

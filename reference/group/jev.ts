@@ -7,9 +7,11 @@ export const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
  * A request longer than this, as JSON, is not sent. The service's own limits are in tokens: 64k
  * for the request and 32k for the state with one question; long context
  * (`LONG_CONTEXT_HEADER`) raises both to 262k. No token counter is documented, so the service's
- * refusal is the only exact test; this character guard is a backstop, not a measure of either.
+ * refusal is the only exact test: a request over the default limits is refused and sent again in
+ * long context. This guard is a backstop under the long-context limit (262k tokens at about two
+ * characters a token), and nothing below it is left out for size.
  */
-export const MAX_REQUEST_CHARS = 200_000;
+export const MAX_REQUEST_CHARS = 500_000;
 
 /** The header that asks for the service's long-context mode; a request that fits the default
  *  limits behaves the same with or without it. */
