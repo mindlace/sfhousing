@@ -1,0 +1,229 @@
+{
+  "reader": "claude-fable-5-2",
+  "read": "2026-12-13",
+  "brief": "reference/briefs/check-marks.md",
+  "marks": [
+    {
+      "finding": "multiphase-2007-0903prx-202506209120",
+      "mark": "not stated",
+      "reason": "A curator's note about a document, not a line of one.",
+      "by": "rule"
+    },
+    {
+      "finding": "multiphase-2007-0946prx-201712277403",
+      "mark": "not stated",
+      "reason": "A curator's note about a document, not a line of one.",
+      "by": "rule"
+    },
+    {
+      "finding": "multiphase-2007-0946prx-201712277404",
+      "mark": "not stated",
+      "reason": "A curator's note about a document, not a line of one.",
+      "by": "rule"
+    },
+    {
+      "finding": "multiphase-2007-0946prx-201712297625",
+      "mark": "not stated",
+      "reason": "A curator's note about a document, not a line of one.",
+      "by": "rule"
+    },
+    {
+      "finding": "multiphase-2007-0946prx-201804136325",
+      "mark": "not stated",
+      "reason": "A curator's note about a document, not a line of one.",
+      "by": "rule"
+    },
+    {
+      "finding": "multiphase-2007-0946prx-201804257356",
+      "mark": "not stated",
+      "reason": "A curator's note about a document, not a line of one.",
+      "by": "rule"
+    },
+    {
+      "finding": "multiphase-2010-0305prx-202211146447",
+      "mark": "not stated",
+      "reason": "A curator's note about a document, not a line of one.",
+      "by": "rule"
+    },
+    {
+      "finding": "multiphase-2010-0305prx-202211297323",
+      "mark": "not stated",
+      "reason": "A curator's note about a document, not a line of one.",
+      "by": "rule"
+    },
+    {
+      "finding": "multiphase-2014-1370prx-201510230640",
+      "mark": "not stated",
+      "reason": "A curator's note about a document, not a line of one.",
+      "by": "rule"
+    },
+    {
+      "finding": "multiphase-2014-1370prx-201511092111",
+      "mark": "not stated",
+      "reason": "A curator's note about a document, not a line of one.",
+      "by": "rule"
+    },
+    {
+      "finding": "multiphase-2014-1370prx-202212138195",
+      "mark": "not stated",
+      "reason": "A curator's note about a document, not a line of one.",
+      "by": "rule"
+    },
+    {
+      "finding": "multiphase-2014-1370prx-202212208799",
+      "mark": "not stated",
+      "reason": "A curator's note about a document, not a line of one.",
+      "by": "rule"
+    },
+    {
+      "finding": "pass-1-case-1981-630-4",
+      "mark": "stated",
+      "reason": "The executive summary's Issues and Other Considerations (Central SoMa Area Plan item), finding 7C of the draft motion and the sponsor's letter of January 6, 2017 say the parking lot under case 2016-010298CUA at 610 Brannan Street, Block 3778 Lot 047, is only an interim use of the existing lot until the separate, larger Flower Mart project is approved and built on the site, which was held against the second record's name Flower Mart on lot 3778047.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-1985-441-1",
+      "mark": "stated",
+      "reason": "The article's first two paragraphs and its last say the new building permits carry out the 1,100-unit Balboa Reservoir master plan and that Blocks C and D were filed together for 243 market-rate units, Type 3A over Type 1A, at 198 Wisteria Lane, which agrees with the permit's address, blocks, construction and 243 homes and with the case's Balboa Reservoir name and 1,100 homes.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-1985-441-2",
+      "mark": "stated",
+      "reason": "The Summary of Potential Environmental Issues and its footnote 18 (page 24) say the Phelan Loop Site is a separate near-term project of the area plan, now built as residential above ground-floor retail and bounded by Balboa Reservoir to the north, while the Balboa Reservoir Project is a new proposal on Block 3180 Lot 190, so the two are different work; the document writes the site's address as 1100 Ocean Avenue where record 2009.1117 has 11 Phelan Av (lot 3180001, a mixed-use building of 71 affordable homes over retail), a difference of the street the address is taken from that does not show another site, and the document gives no count of homes or case number for it.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-1987-564-1",
+      "mark": "stated",
+      "reason": "The City and County Surveyor's notice for 5M-H1 (subject line and special note 2) and the plan sheet's title block \"H1 (5M PHASE 1) 415 NATOMA ST.\" say the new building at 415 Natoma Street is Phase 1 of 5M, and the summary sheet and the attached EIR pages name 5M as Case No. 2011.0409E (925 Mission Street and various parcels) with its Building H-1, which agrees with the permit's address 415 Natoma St and the case's 925 Mission St (the notice's Lot 129 is not in the records, whose permit is on lot 008 with a merger of lots 005, 006, 008, 009, 012 and 098, and case 2018-012827PRJ is reached only through that permit, its own address 172 05th St not being in the document).",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-1987-564-2",
+      "mark": "stated",
+      "reason": "The City and County Surveyor's notice for 5M-M2 (subject line, \"For this M2 phase\" in special note 1 and special note 3) says the new mixed-use building fronting Block 3725 Lots 089-091, called Phase 2 or 434 Minna Street, is one of the two applications that make up 5M, and the summary sheet and the attached EIR pages name 5M as Case No. 2011.0409E, which agrees with the permit's and case 2018-011363PRJ's address 434 Minna St and the permit's lots 089, 090 and 091.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-1987-564-3",
+      "mark": "stated",
+      "reason": "Preamble paragraph 3 and Attachment A (section I.A.2.e Construction, Building H-1, and Impact CP-1) say the 5M Project of Case No. 2011.0409 demolishes the buildings at 912 Howard Street, 924-926 Howard Street and 190 Fifth Street, and section I.D.5.c lists the Department of Building Inspection's demolition permits among the Project's approvals, which agrees with the three demolition permits' addresses 912 Howard St, 926 Howard St and 190 05th St on lots 009, 012 and 006 of Block 3725, all in the motion's lot list.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-1989-394-1",
+      "mark": "stated",
+      "reason": "The article's one paragraph says the 440-unit building at 1188 Mission Street, with 12 below-market homes, is Phase I of Trinity Place and that Trinity Plaza, the Market Street apartment complex, is to be demolished for Phase II, which is the permit's 440 homes (12 affordable) at 1188 Mission St as one phase of the case's plan to demolish the apartment complex at 1167-1171 Market St and build in its place.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-1989-394-2",
+      "mark": "stated",
+      "reason": "The paragraph on the first two phases says that once the second phase began the developer razed a small portion of the old hotel and added 418 units to the project as Phase 2 at 1190 Mission St., finished in 2013 (22 stories, in the later paragraph on heights), which is the demolition of part of the existing building's wing (permit 201010263766, 1167 Market St, completed 2011-09-20) and the 22-story, 418-home building at 1190 Mission St (permit 201012166843, completed 2013-10-03) as steps of one phased plan; its 60 rent-controlled units kept is a count neither permit carries.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-1989-394-3",
+      "mark": "stated",
+      "reason": "Section 1, findings E, F, I and J, says the general plan amendment the Planning Commission initiated on November 30, 2006 (case 2006.1343's filing date, its height and bulk change for Trinity Plaza at 1167 Market Street and Block 3702 Lot 039) is within the scope of the project to demolish the 377-unit apartment building there for three buildings, whose EIR was certified on August 3, 2006 (case 2002.1179's 377 units, three buildings, lot and decision date); the ordinance gives that project as approximately 1,943,000 gross square feet where case 2002.1179 gives 1,500,000gsf, a difference of size on the same site and buildings.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-1989-394-4",
+      "mark": "stated",
+      "reason": "The motion's title and first paragraph say Conditional Use Application No. 2002.0628CEKVX is for the construction of a 23-story apartment building at 1160 Mission Street on Lots 37, 38 and 56 of Block 3702, which is the building permit 200212203957 erects (23 stories, 1160 Mission St, lots 3702037, 3702038 and 3702056); the motion gives up to 246 dwelling units where the permit has 250, and says the application was approved on December 4, 2003 and then by the Board where the case's record gives it as withdrawn on that day, and it names no permit number.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-1999-152-1",
+      "mark": "stated",
+      "reason": "The preamble of the draft resolution for the Planning Code, Zoning Map and General Plan amendments (Exhibit 1, its page 2) says Home Depot proposed a retail store on the vacant Schlage site in 2000, that it met opposition and the Board of Supervisors imposed interim controls, and that the plan under Case 2006.1308 for up to 1,679 homes is now proposed for that site, vacant since 1999 and held on lots that include 5087-003, which agrees with the Home Depot case on lot 5087003 (filed 1999-03-10, its description dated 01/21/2000) and with the plan record's 1,679 proposed homes.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-1999-152-2",
+      "mark": "stated",
+      "reason": "Exhibit C (List of Community Improvements), the Community Facilities findings of the draft resolution and Exhibit Q (the notice of special restrictions for the Old Office Building under Case 2006.1308EMTZ) make the retention and rehabilitation of the Schlage Old Office Building, with at least 25 percent kept for Community Uses under Section 4.6 of the Development Agreement, one building of the Schlage Lock project of up to 1,679 homes, which is what the 2015 record describes (rehabilitation of the historic building, 25% Community Use per DA Section 4.6 and Exhibit Q) beside the plan record's 1,679 proposed homes on the same lot 5087003.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2000-1073-7",
+      "mark": "stated",
+      "reason": "The Executive Summary's \"Issues and Other Considerations\" names the five permits by number as filed on July 12, 2012 for the 201 Folsom Street project on Block 3746 Lot 003, and the sponsor's letter (section B.2) says they are five building permits to construct the various components of the Project, which agrees with the permits' filed date, lot 3746003 and their podium, tower B, tower D, plaza A and plaza C descriptions.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2003-0262-2",
+      "mark": "stated",
+      "reason": "Finding 4, Project History, says that of the Case No. 2003.0262E project on Block 3507 Lot 039 the office building was never approved and the Tenth Street housing was approved in 2004 but not built, and that in 2007 a \"newly proposed\" two-tower Market Street Residential Building was put forward for those two locations, which is the 2006.0584 record's new mixed-use residential building on lot 3507039 at a Market Street address approved in April 2007; the motion does not give that case's number or its 719 homes, writes the address as 1401 Market Street where the record has 1411 Market Street, and puts the purchase in 2007 where the case was filed in May 2006, none of which shows other work.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2007-0903-1",
+      "mark": "stated",
+      "reason": "The last paragraph of the Exhibit A letter (page 2 of 2) says Parcel E1.2 moves forward as part of Major Phase 1 of the Treasure Island/Yerba Buena Island Development Plan, and the Background section describes the same stepdown and treatment building with the Department of Public Health and Mercy Housing that case 2024-003158PRJ's description places on Treasure Island Parcel E1.2; the differences are small and do not point to other work: that case's address field reads 150 04TH ST 94103 with lot 3724070, its 120 sleeping units sit under the document's up to 150 bedrooms, and case 2007.0903 gives about 6,000 homes and a 2011-04-11 decision where the document gives 8,000 homes and April 21, 2011.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2007-0903-2",
+      "mark": "stated",
+      "reason": "Section 1.2 names the Development Plan and its Major Phases, and Table 2.3 (section 2.3, page 32), Table 2.5 (section 2.5, page 36, the quoted row) and Appendix C (page 131) place Lot C3.4 and its low-rise residential project in Sub-Phase 1E, Block C3 of Major Phase 1 of that plan, the lot the permit's description names as bldg c3.4; the differences are of the small kind: the document programmes 90 rental homes (13 inclusionary) at up to 60 feet where the permit has 148 homes (7 affordable) in six storeys, it gives the plan up to 8,000 homes against the case's about 6,000, and it does not give the permit's lot 8901002 or address 1 Avenue of the Palms.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2013-0208prx-1",
+      "mark": "stated",
+      "reason": "The Context, Phase 1 and Housing Elements of Phase One sections say the Mission Rock project at Seawall Lot 337, bounded by 3rd Street, is built as separate parcels by phase and that the Phase 1 residential buildings on parcels A and F are both 240-foot buildings delivered under the Mission Rock Development Agreement, which fits the permit's 24-story residential building on the case's lot at 1011 3rd St, its 283 homes lying between the table's indicative 294 and 266.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2013-0659-22",
+      "mark": "stated",
+      "reason": "The preamble, finding 4 (Project Description) and finding 18.B of the motion for Case No. 2013.0659C on Block 7308 Lot 001 say the whole of that case's work is nine Verizon panel antennas and basement equipment on an existing thirteen-story Parkmerced tower with no residential use displaced or altered, which is different work from the new residential development the Parkmerced Phase 1 record describes on the same lot.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2015-004568cua-12",
+      "mark": "stated",
+      "reason": "The fifth paragraph of the article on 10 South Van Ness Avenue says the formal application submitted that week (the record's filing of 2025-03-04) is for a 67-story tower of 1,104 units and that the developer had previously been pursuing a 55-story iteration for the lot with 1,012 units, the earlier case's 55 stories and 1,012 proposed homes, so a different building is proposed where the earlier one went unbuilt.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2015-012490env-11",
+      "mark": "stated",
+      "reason": "The second and third paragraphs of the article on 88 Bluxome Street say the office complex with a new tennis club planned for the Bay Club tennis site (the earlier case's project) lost its anchor tenant in 2020 and the cleared block has sat empty since 2021, and that the application filed the day before (the record's 2025-05-27) shifts the site from that commercial project to two residential towers of 1,500 homes.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2020-003959ppa-1",
+      "mark": "stated",
+      "reason": "The history paragraphs and the closing line say that at 2700 Sloat Boulevard the developer's 2023 plan was withdrawn and that it now submits a different building of 24 stories and 682 homes, which is the case filed 25 August 2023 and closed withdrawn (2023-007953PRJ) and the 682-home case 2025-007438PRJ on the same lot; the article gives the 2023 plan 50 stories and 712 homes where the record has 714 homes in its figures, 650 dwelling units in its description and no height, and the later record writes the address 2750 Sloat.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2020-006887dva-1",
+      "mark": "not stated",
+      "reason": "The second paragraph of the About text says only that the Freedom West project \"is adjacent to\" the entitled 115-home senior building at 880 McAllister, which sets that building beside the project and not as a building or phase of its plan or development agreement, and the milestones table and document lists on the page do not name 880 McAllister at all.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2020-006887dva-2",
+      "mark": "stated",
+      "reason": "The first paragraph says the demolition permits serve the construction of the 115-home senior building at 880 McAllister (80 one-bedrooms and 35 two-bedrooms, as in case 2024-003742PRJ) and the second-to-last paragraph says the new structure will occupy the floor area at 870 and 880 McAllister, where the permit demolishes the building at 870; the article gives each demolished structure 36 homes where the permit has 12, and it is dated 1 June 2026 where the permit's filed date is 3 June 2026.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2021-012382ahb-6",
+      "mark": "stated",
+      "reason": "The opening paragraph and the two history paragraphs say the previous developer withdrew its 50-story, 680-apartment tower at 2700 Sloat Boulevard (first filed in December 2021 as 12 stories and 400 apartments) and a new joint venture has submitted a 22-story AB 2011 plan of 446 apartments, 207 affordable, in towers of 203 and 233 feet, which is each record's own description, the article's May withdrawal and 110 affordable homes standing beside the earlier record's close on 3 June 2024 and its 115.",
+      "by": "reader"
+    },
+    {
+      "finding": "pass-1-case-2021-012382ahb-7",
+      "mark": "stated",
+      "reason": "The first paragraph and the last say a previous developer's 50-story tower on the Sloat Garden Center site was rescinded in May and that a new development team now proposes an AB 2011 development of 446 homes, 207 affordable, 22 stories at its tallest, which is the withdrawn 50-story case 2021-012382PRJ (closed 3 June 2024) and the 22-story, 446-home case 2024-011334PRJ filed 17 December 2024.",
+      "by": "reader"
+    }
+  ]
+}

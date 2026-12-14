@@ -17,8 +17,7 @@ import { buildIndex } from './things';
 
 const NO_LOTS = new Map<string, string>();
 const RULES: CandidateRules = {
-  version: 1,
-  pairLimit: 1000,
+  version: 2,
   homesFloor: 10,
   preliminaryTypes: ['PPA'],
   statedHiddenSample: 2000,
@@ -31,9 +30,9 @@ const PIPE = 'datasf-dev-pipeline';
 
 const onLot = (source: string, about: Subject, id: string): Claim =>
   linkClaim(source, about, lot(id), 'blklot');
-const run = (cs: Claim[], rules: CandidateRules = RULES) => {
+const run = (cs: Claim[], o?: { pairLimit?: number }) => {
   const index = buildIndex(cs, NO_LOTS);
-  return candidates(index, stated(index), rules);
+  return candidates(index, stated(index), RULES, o);
 };
 const project = (id: string, l: string, homes = 0): Claim[] => [
   claim(PRJ, kase(id), 'filed', homes ? { figures: { proposedHomes: homes } } : {}),
@@ -219,7 +218,7 @@ describe('candidates', () => {
     const cs = ['201910000001', '201910000002', '201910000003', '201910000004'].flatMap((p) =>
       newPermit(p, 'L1')
     );
-    const r = run(cs, { ...RULES, pairLimit: 3 });
+    const r = run(cs, { pairLimit: 3 });
     expect(r.pairs).toEqual([]);
     expect(r.overLimit).toEqual([
       {
@@ -244,7 +243,7 @@ describe('candidates', () => {
       onLot(NEW, permit('201910000001'), 'L2'),
       onLot(NEW, permit('201910000002'), 'L2')
     ];
-    const r = run(cs, { ...RULES, pairLimit: 3 });
+    const r = run(cs, { pairLimit: 3 });
     expect(r.overLimit.map((o) => o.id)).toEqual(['L1']);
     expect(r.pairs).toEqual([
       { a: 'permit:201910000001', b: 'permit:201910000002', rules: ['site/groups'] }
@@ -269,10 +268,7 @@ describe('candidates', () => {
     it('counts such a pair at the site that proposed it and drops it when that site is over', () => {
       const r = run(
         [...g1(), ...newPermit('201910000002', 'B'), ...newPermit('201910000003', 'B')],
-        {
-          ...RULES,
-          pairLimit: 2
-        }
+        { pairLimit: 2 }
       );
       expect(r.pairs).toEqual([]);
       expect(r.overLimit).toEqual([
@@ -309,7 +305,7 @@ describe('candidates', () => {
         claim(REC, ppa, 'filed', { values: { recordType: 'PPA' } }),
         onLot(REC, ppa, 'B')
       ],
-      { ...RULES, pairLimit: 1 }
+      { pairLimit: 1 }
     );
     expect(r.pairs).toEqual([]);
     expect(r.overLimit).toEqual([
@@ -330,7 +326,7 @@ describe('candidates', () => {
         ...ks.map((k) => claim(PRJ, kase(k), 'filed')),
         ...ks.map((k) => linkClaim(PRJ, kase(k), permit('201910073782'), 'building_permits'))
       ],
-      { ...RULES, pairLimit: 2 }
+      { pairLimit: 2 }
     );
     expect(r.overLimit).toEqual([
       {
@@ -385,22 +381,49 @@ describe('readCandidateRules', () => {
     return root;
   };
 
-  it('loads the committed rule file', () => {
+  it('loads the committed rule file, version 2, with no pair limit', () => {
+    expect(readCandidateRules(repoRoot)).toEqual({
+      version: 2,
+      homesFloor: 10,
+      preliminaryTypes: ['PPA'],
+      statedHiddenSample: 2000,
+      repeatSample: 500
+    });
     expect(readCandidateRules(repoRoot)).toEqual(RULES);
   });
 
-  it('refuses a rule file with a field missing or a limit below 1, naming the field', () => {
-    const { pairLimit: _drop, ...missing } = RULES;
+  it('refuses a rule file that still names a pair limit', () => {
+    const root = withFile(JSON.stringify({ ...RULES, pairLimit: 1000 }));
+    try {
+      expect(() => readCandidateRules(root)).toThrow(CannotRun);
+      expect(() => readCandidateRules(root)).toThrow(
+        /reference\/rules\/candidates\.json.*pairLimit/s
+      );
+    } finally {
+      rmSync(root, { recursive: true });
+    }
+  });
+
+  it('refuses a rule file with a field missing, naming the field', () => {
+    const { homesFloor: _drop, ...missing } = RULES;
     const a = withFile(JSON.stringify(missing));
-    const b = withFile(JSON.stringify({ ...RULES, pairLimit: 0 }));
     try {
       expect(() => readCandidateRules(a)).toThrow(CannotRun);
-      expect(() => readCandidateRules(a)).toThrow(/candidates\.json.*pairLimit/s);
-      expect(() => readCandidateRules(b)).toThrow(/candidates\.json.*pairLimit/s);
+      expect(() => readCandidateRules(a)).toThrow(/candidates\.json.*homesFloor/s);
       expect(() => readCandidateRules('/nonexistent-root')).toThrow(/candidates\.json/);
     } finally {
       rmSync(a, { recursive: true });
-      rmSync(b, { recursive: true });
     }
+  });
+});
+
+describe('the pair limit', () => {
+  it('applies none when none is given', () => {
+    const cs = ['201910000001', '201910000002', '201910000003', '201910000004'].flatMap((p) =>
+      newPermit(p, 'L1')
+    );
+    const r = run(cs);
+    expect(r.overLimit).toEqual([]);
+    expect(r.pairs).toHaveLength(6);
   });
 });

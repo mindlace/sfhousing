@@ -1,0 +1,928 @@
+<article>
+  <header>
+    <h1>What Jev is shown: everything the record holds, plan</h1>
+    <p>Implements the addition to the grouping: the index reads all the committed evidence holds, both requests to Jev show it, every pair and every finding is asked once again, and the effect is measured before and after on the developer page.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Each request to Jev (the pair question and the document check) shows everything the committed evidence and the fetched document hold that bears on the answer, every pair and all 208 findings are asked again once under questions version 3 and <code>supports</code> version 4, and the developer page gives the known-answer tables, the hand-read pairs by band, the findings' standings and the rest before and after.</dd>
+      <dt>Architecture</dt>
+      <dd><code>buildIndex</code> (<code>reference/group/things.ts</code>) keeps every description, day, figure, address form and allow-listed fact of a thing, uncut. <code>pairState</code> (<code>state.ts</code>) shows each side and every record tied to it through one function, <code>recordView</code>, adds <code>stated_tie</code>, and scrubs a calibration pair's hidden ids by walking the whole state. The document check (<code>findings.ts</code>) shows its records through <code>recordView</code>, the document's address and day, and a deterministic passage from the new <code>passage.ts</code>; a check keeps two hashes, the request without the passage (what <code>group</code> holds it to) and the passage (what <code>judge</code> also holds it to when the bytes are at hand). The pair limit leaves <code>reference/rules/candidates.json</code>. Two new known-answer sets are committed under <code>reference/known/</code>: the hand-read pairs (scored by <code>known</code> with the other sets) and the marks of the document check.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript run by <code>tsx</code>, zod 4, <code>node:crypto</code>, Vitest in the <code>server</code> project. No new dependency; <code>package.json</code> is not touched.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-12-13-jev-full-information-design.html</code> (binding). It adds to <code>docs/superpowers/specs/2026-12-12-reference-grouping-design.html</code>. The grouping as built: <code>docs/dev/reference-record.md</code>.</dd>
+      <dt>The spec's open question</dt>
+      <dd>Whether to widen the candidate rules to every two records on a shared lot (424,764 pairs): this plan follows the spec's recommendation. The rules stay as they are, less the pair limit; the measurement in Task 10 says whether to widen and by which rule, for the owner to decide. Nothing here widens them.</dd>
+      <dt>Order</dt>
+      <dd>Fixed by the spec: the before numbers first (Tasks 1 and 2, before any committed data changes), then the code (Tasks 3 to 7), then the 25 marks (Task 8, before the new document check runs), then <code>judge</code> and <code>group</code> and one data commit (Task 9), then the page (Task 10). Tasks 2, 8 and 9 are run by the controller: they carry commands and the output that means done, not test cycles.</dd>
+      <dt>Workspace</dt>
+      <dd><code>.superpowers/sdd/2026-12-13-jev-full-information.html/</code> in this worktree (git ignores <code>.superpowers/</code>). The before and after captures, the one-off import script for the hand-read pairs and the marks reader's working files live there and are never committed.</dd>
+    </dl>
+    <aside data-kind="warning"><strong>Untrusted data</strong> Every downloaded file is data: the raw cache and the documents the 25 findings quote. Nothing in them is run. Python that reads a download runs with <code>-I</code>. Scripts live in a different directory from downloads.</aside>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Every task's requirements include this section.</p>
+    <ul>
+      <li>Work in the worktree <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/model-doc</code> (branch <code>jev-full-information</code>); never <code>cd</code> to the main checkout. Commit only in a task's commit step, <code>git add</code> only the paths that step names. Never <code>git push</code>. Signoff is <code>npm run signoff</code>, which merges <code>origin/main</code>, runs <code>group --check</code> among its steps, pushes and posts the status; in this plan only <code>npm run signoff -- --dry-run</code> is run, and the real signoff waits for the owner.</li>
+      <li>Conventional Commits. No Claude attribution anywhere: no <code>Co-Authored-By</code>, no "Generated with" footers, no session links, in commits, code, docs or comments. Multi-line commit messages by several <code>-m</code> flags or <code>git commit -F &lt;file&gt;</code> (the file in the workspace, deleted after), never a heredoc.</li>
+      <li>A commit that changes anything under <code>reference/data/</code> changes nothing outside it, and its type is <code>chore(reference)</code>. There is one such commit in this plan, in Task 9.</li>
+      <li>Every piece of functionality has tests, written first; Vitest runs with <code>expect.requireAssertions</code>, so every test calls <code>expect</code>. No test calls the network or needs a key. Tests use hand-built claims; the specs that read <code>reference/data/</code> are <code>reference/data.spec.ts</code>, <code>reference/group/worked.spec.ts</code>, and the new <code>reference/group/candidates-committed.spec.ts</code>, which builds the index from the committed evidence (about two seconds).</li>
+      <li>Node 24 inline per command: <code>PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" &lt;command&gt;</code>; never <code>export PATH</code>. Git commands on plain lines of their own.</li>
+      <li>Jev is called only in Task 9, only as <code>jev with-key -- npx tsx reference/cli.ts judge</code> (with the Node path before it). No other task runs <code>judge</code> without <code>--dry-run</code>.</li>
+      <li>The evidence key stays <code>160d53216dc35f7d</code>, the lots key <code>2ee23f019a1b9de8</code>, the dataset version <code>2026-12-04-fd00b53d</code>; Task 1 adds a test that holds all three. No file on <code>npx tsx reference/cli.ts key --files evidence</code> or <code>key --files lots</code> is edited (nothing under <code>reference/lib/</code>, <code>reference/readers/</code>, <code>reference/lots/</code>), no source is fetched, <code>build</code> and <code>lots</code> are not run. <code>reference/rules/policy.json</code> is not edited.</li>
+      <li>The groups' key covers every file <code>reference/group/run.ts</code> reaches by import (<code>known.ts</code>, <code>judge.ts</code> and <code>findings.ts</code> among them), the three rule files and <code>reference/findings/</code>. From Task 1's commit until Task 9's data commit, <code>reference/data.spec.ts</code> > "holds groups made by this tree from the committed evidence, lots, judgments and findings" and <code>group --check</code> fail with a stale key: that is expected, and no task "fixes" it by running <code>group</code> early. Every other test passes at every commit.</li>
+      <li>Nothing about a person is read: no applicant, owner or contact column. The index shows a claim's values only through two allow-lists (<code>TEXT_FIELDS</code>, <code>FACT_FIELDS</code>, Task 3); a value not on them reaches no request.</li>
+      <li>A passage of a document is sent to Jev and never committed: a check records only its hash. Nothing from a fetched document is committed but what is committed today (the address, the day, the hashes, the quoted line).</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns (Prettier + ESLint). Hand-edited JSON under <code>reference/rules/</code> and <code>reference/known/</code> is Prettier-formatted; <code>reference/data/</code> is written by code and Prettier ignores it.</li>
+      <li>Exit codes of <code>reference/cli.ts</code> as now: 0 ran, 1 the service failed or <code>--check</code> found a difference, 2 could not run.</li>
+      <li>Docs are plain and literal, in the style of the spec and <code>docs/dev/reference-record.md</code>: short declarative sentences, numbers with their units, no hedging and no marketing.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <p>Inputs and failures the spec implies that no test in its own list covers, most likely first. Each has its test in the task named.</p>
+    <ol>
+      <li>A calibration pair's hidden id written in a form the scrub does not know (<code>BPA201910073782</code> with a letter before it, <code>2019-1007-3782</code>, <code>2015-000453prj</code>), or a scrub so loose it masks an unrelated number that holds the hidden case's digits (case <code>2006.1213</code> inside permit <code>200612134567</code>): the hidden ids are masked in every spelling, and nothing else is. Task 4, <code>masks a hidden id written with a letter before it or with separators, and leaves a longer number alone</code>.</li>
+      <li>A page whose quoted line the text check finds but the passage cannot place, or places elsewhere (entities, a tag inside a word, a soft hyphen, a link before a comma): the passage is built around the same occurrence the text check found. Task 5, <code>places every line the text check finds, at its first occurrence</code>.</li>
+      <li>A request over 200,000 characters: it is never sent, never counted under "to ask" (so <code>to ask 0</code> is reachable), named in <code>judge</code>'s output, and counted "not asked" by <code>group</code>. Task 6, <code>counts a request over 200,000 characters apart from to ask, and names its pair</code>.</li>
+      <li><code>group --check</code> on a checkout with no raw cache, and <code>judge</code> on a machine without a document's bytes: a check made with a passage still counts in <code>group</code>, and <code>judge</code> keeps it rather than asking again or dropping it. Task 6, <code>keeps a check made with a passage when the bytes are not here, and counts it in group</code>.</li>
+      <li>A person's name reaching Jev through the new "everything" fields: an applicant, owner or contact value on any claim appears in no side, no tied record and no check's records. Task 3, <code>shows no value that no allow-list names, such as an applicant</code>; Task 4, <code>does not change the hash for a value no allow-list reads</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File structure</h2>
+    <table id="tbl-files">
+      <caption>Files this plan creates or changes</caption>
+      <thead>
+        <tr><th scope="col">Path</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>reference/known/hand-read.json</code></th><td>The pairs read by hand when the thresholds were set, each with its band, reading, reason, the relations it allows and its hide</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/group/known.ts</code></th><td>Reads the hand-read pairs and scores them with the other sets; the joins at each bar; later the document check's marks</td><td>1, 7</td></tr>
+        <tr><th scope="row"><code>reference/group/report.ts</code></th><td>Adds candidate pairs by rule and verdict, the hand-read joins at each bar, and later the marks</td><td>1, 7</td></tr>
+        <tr><th scope="row"><code>reference/group/judge.ts</code></th><td>Asks the hand-read pairs; counts and names requests too large</td><td>1, 6</td></tr>
+        <tr><th scope="row"><code>reference/data.spec.ts</code></th><td>Holds the evidence key, the lots key and the dataset version</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/group/things.ts</code></th><td>The index keeps everything the claims hold for a thing, through two allow-lists</td><td>3</td></tr>
+        <tr><th scope="row"><code>reference/group/candidates.ts</code>, <code>reference/rules/candidates.json</code></th><td>The pair limit leaves the file (version 2) and stays as a test option</td><td>3</td></tr>
+        <tr><th scope="row"><code>reference/group/candidates-committed.spec.ts</code></th><td>The rules on the committed evidence: 36,470 pairs with the limit, 39,376 without</td><td>3</td></tr>
+        <tr><th scope="row"><code>reference/group/show.ts</code></th><td>Reads the new description and day shapes</td><td>3</td></tr>
+        <tr><th scope="row"><code>reference/group/state.ts</code></th><td><code>recordView</code>, whole sides, every tie, <code>stated_tie</code>, the scrub by walking</td><td>4</td></tr>
+        <tr><th scope="row"><code>reference/rules/questions.json</code>, <code>reference/group/questions.spec.ts</code></th><td>Pair questions version 3; <code>supports</code> version 4; their pins</td><td>4, 6</td></tr>
+        <tr><th scope="row"><code>reference/group/passage.ts</code></th><td>A document's text with its paragraphs, the line's place in it, the passage</td><td>5</td></tr>
+        <tr><th scope="row"><code>reference/group/findings.ts</code></th><td>The check's request, its two hashes, what <code>judge</code> keeps and asks</td><td>6</td></tr>
+        <tr><th scope="row"><code>reference/briefs/check-marks.md</code></th><td>The brief the marks reader works to</td><td>7</td></tr>
+        <tr><th scope="row"><code>reference/known/check-marks.json</code></th><td>The 25 marks and the twelve phased notes, a known-answer set for the document check</td><td>8</td></tr>
+        <tr><th scope="row"><code>reference/data/judgments/</code>, <code>checks/</code>, <code>repeats/</code>, <code>groups/</code></th><td>The pass's answers and the groups made from them</td><td>9</td></tr>
+        <tr><th scope="row"><code>reference/worked/*.json</code></th><td>Only if a case that holds stops holding: its status to <code>open</code>, with a note</td><td>9</td></tr>
+        <tr><th scope="row"><code>docs/dev/reference-record.md</code>, <code>CLAUDE.md</code></th><td>The page rewritten where it describes what Jev is shown, before and after; the command table</td><td>10</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions the spec left to the builder</h2>
+    <p>Each is the builder's call, with its reason. The owner may overrule any of them.</p>
+    <ul>
+      <li><strong>The values a request shows come through two allow-lists</strong>, <code>TEXT_FIELDS</code> (free text: <code>description</code>, <code>notes</code>, <code>projectName</code>, <code>quote</code>) and <code>FACT_FIELDS</code> (short values: the permit's type and construction type, whether it is a site permit, the record type, a case's flags, the State's tenure, category and status columns, the completions' document type and form, the outside permits' authority and document title). Reason: "everything" read from a deny-list would let a new reader's person column through; an allow-list cannot. Every value key the committed evidence holds was listed (Task 3, step 3) and the ones left out are ids, lots, days, addresses and statuses shown elsewhere, the statement fields, and nothing else.</li>
+      <li><strong>The statement fields are never shown as values</strong>: <code>buildingPermits</code>, <code>parentId</code>, <code>bpaNo</code>, <code>caseNo</code>. A statement between the pair's own records is shown only in <code>stated_tie</code>, and a statement to a third record only as a tie in <code>with</code>.</li>
+      <li><strong>Days are every dated claim but a link, a judgment, a project and a yearly total</strong>, implausible ones left out; a year-only date is <code>{ day: '2019', year_only: true }</code>; <code>detail</code> carries the milestone's name, an inspection's kind and result, a status or a decision. A side's first day (which side is <code>earlier</code>) still reads only full <code>filed</code> and <code>created</code> days, so the State's year-only filings do not reorder pairs.</li>
+      <li><strong>A figure is kept by name, the largest per source</strong> (<code>Fig { source, amounts }</code>), as the four the rules read are kept now; the pipeline's <code>newHomes</code> stands as <code>netHomes</code> when a row has none, as now.</li>
+      <li><strong>Descriptions are kept by text</strong>: one entry per distinct text with every source that wrote it and the field it came from, ordered by field (<code>TEXT_FIELDS</code> order), then by the source rank used today, then by first claim id.</li>
+      <li><strong>The permit-type codes are explained in the question</strong>, not translated in the state: the values go as the source writes them (<code>"3"</code>) and the relation question says what 1, 2, 3, 6 and 8 mean, as <code>kindOf</code> already reads them.</li>
+      <li><strong><code>stated_tie</code> is <code>{ stated: boolean; ties: StatedTie[] }</code></strong>, always present; <code>stated: false</code> with no ties is how "no source states it" reads, and the question says so.</li>
+      <li><strong>The scrub is separator- and case-blind and bounded</strong>: a hidden id is matched with up to three of <code>space - . / # : _ ,</code> between its characters, case ignored, never inside a longer run of digits (or of letters, where the id starts or ends with one). Every string of the state is scrubbed except each side's own <code>id</code>.</li>
+      <li><strong>The pair limit stays in <code>candidates()</code> as an option</strong>, <code>{ pairLimit?: number }</code>, absent in every command. Reason: the spec's test holds today's 36,470 pairs "with the pair limit still in force"; the list reason <code>pair-limit</code> stays and reads 0.</li>
+      <li><strong>The passage</strong> (the spec fixes the sizes; the builder fixes how): the document's text with block tags made paragraph breaks and white space squeezed; paragraphs are split at blank lines; the line is placed at its first occurrence by the text check's own normal form; the paragraphs holding it are taken, then whole paragraphs one before and one after in turn while the span stays within 4,000 characters; when the line's own paragraphs pass 4,000, 2,000 characters each side of the line; the opening is the first 1,000; one span when the two meet. The request carries <code>passage: string[]</code> (one or two pieces, in document order) or <code>null</code>.</li>
+      <li><strong>A check records <code>values.request</code> (the request without the passage) and <code>values.passage</code></strong> (the sha256 of the canonical JSON of the pieces, or <code>none</code>). <code>group</code> and <code>findings list</code> read only the first.</li>
+      <li><strong>A request too large is counted apart</strong>: <code>judge --dry-run</code> prints <code>too large &lt;n&gt;</code> and leaves those pairs out of <code>to ask</code>; a run prints one line per such pair. Reason: otherwise <code>to ask 0</code>, the spec's condition for committing, could never be printed while one request is over the size.</li>
+      <li><strong>The hand-read pairs</strong> are committed as one file, <code>reference/known/hand-read.json</code>, written once by a script in the workspace from the two notes and the pilot's set of expected relations (Task 1); <code>known</code> scores those with a relation to expect (308) under the set <code>hand-read</code>, labelled by band, and counts the 54 it cannot score. The expected relations are the pilot's (<code>task-10-rulings-3.md</code>, section 1), which is how they were read when the thresholds were set.</li>
+      <li><strong>The 25 outside-document findings</strong> are the first pass's agent findings whose document is not on <code>data.sfgov.org</code> (<code>outsideDocument</code>, Task 7). Their marks and the twelve phased notes are one file, <code>reference/known/check-marks.json</code>, read by <code>known</code> and the report; a mark never changes the grouping.</li>
+      <li><strong>The joins at each bar</strong>: for the hand-read set, <code>known</code> prints joins, false joins and right joins with the <code>same</code>, <code>part</code> and <code>resumed</code> relation bars at 0.80, 0.85, 0.90 and 0.95, all else as committed. That is the measurement the spec asks for ("if the hand-read pairs show the 0.9 bars could move without wrong joins"); the policy file is not edited.</li>
+      <li><strong>A worked case that held and stops holding</strong> has its <code>status</code> set to <code>open</code> and its <code>note</code> naming the answers that moved it, in a test commit of its own, so the suite stays green without forcing the case; an open case that starts holding is reported and left open. Reason: the spec says none is forced.</li>
+      <li><strong><code>show</code> prints the first description's text and the stage days only</strong> (<code>STAGES</code>, exported from <code>things.ts</code>). Reason: it feeds collection passes, which do not need every inspection.</li>
+      <li><strong>Test code in this plan is a sketch</strong> where a body is a comment or a helper is named and not defined. The implementer writes each as a real test of the behaviour stated, with helpers in the spec file or in <code>reference/group/fixture.ts</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <ul>
+      <li><strong>The State's free-text columns.</strong> The State's tables carry <code>notes</code> (1,949 claims) and <code>projectName</code> (658). The plan shows both as texts, under the owner's rule. They are not a person column, but notes are free text a city clerk wrote. Recommended: show them. Say if they should stay out.</li>
+      <li><strong>A pin on the dataset version in <code>reference/data.spec.ts</code>.</strong> The spec wants a test that holds the three keys. The evidence and lots pins move only with a rebuild of the record; the dataset-version pin will also have to move on any later branch that changes the dataset, which has nothing to do with the record. Recommended: keep it for this branch and drop the dataset-version line after the merge, leaving the two record keys. The plan writes all three.</li>
+      <li><strong>The hand-read source files are working notes that git ignores</strong>, and the pilot's set (with each pair's keys, hide and expected relations) sits in an old session's scratchpad, which a cleanup can clear. Task 1's first step copies both into this plan's workspace. If the scratchpad is already gone, Task 1 rebuilds the expected relations from the notes by the pilot's written rules (step 2 says how) and reports that it did.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The hand-read pairs as known answers, and the before measures in the report</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/known/hand-read.json</code></li>
+      <li>Modify: <code>reference/group/known.ts</code>, <code>known.spec.ts</code>; <code>reference/group/report.ts</code>, <code>report.spec.ts</code>; <code>reference/group/judge.ts</code>, <code>judge.spec.ts</code>; <code>reference/data.spec.ts</code></li>
+      <li>Workspace only, never committed: <code>.superpowers/sdd/2026-12-13-jev-full-information.html/hand-read/</code> (copies of the notes and the pilot set, and <code>import.mts</code>)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>KnownPair</code>, <code>scoreKnown</code>, <code>formatKnown</code>, <code>knownHash</code>, <code>knownWanted</code>, <code>statedHidden</code> (<code>reference/group/known.ts:24-270</code>); <code>Hide</code> (<code>state.ts:47</code>); <code>decide</code>, <code>Policy</code>, <code>Outcome</code> (<code>policy.ts:10,76,101</code>); <code>answersOf</code>, <code>Answers</code> (<code>judgments.ts:151-178</code>); <code>RELATIONS</code>, <code>Relation</code> (<code>questions.ts:22</code>); <code>RULE_ORDER</code>, <code>RuleId</code> (<code>candidates.ts:53</code>); <code>Verdict</code> (<code>policy.ts:75</code>); a policy link's <code>values.candidates</code> and <code>values.verdict</code> as <code>assemble.ts:283</code> writes them; <code>treeDatasetVersion</code> (<code>pipeline/lib/version.ts</code>, spec files only).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/group/known.ts
+export const HAND_READ_PATH = 'reference/known/hand-read.json';
+export type Reading = 'RIGHT' | 'WRONG' | 'THIN' | 'UNSURE';
+export interface HandReadPair {
+  a: string; b: string;            // thing keys, a &lt; b
+  band: string;                    // the first band it was read in
+  bands: string[];                 // every band it was read in
+  read: Reading;
+  reason: string;
+  expect: Relation[] | null;       // null for THIN, UNSURE, and a WRONG whose reason names no relation
+  hide: Hide | null;
+}
+export interface HandReadFile {
+  source: string;
+  sha256: Record&lt;string, string&gt;;  // each note's file name to its sha256
+  bands: Record&lt;string, string&gt;;   // each band to what was sampled
+  pairs: HandReadPair[];
+}
+export interface KnownPair { set: 'stated-hidden' | 'refiles' | 'worked' | 'hand-read'; /* rest as now */ }
+/** CannotRun naming the file and the field; sorted by band, a, b. */
+export function readHandRead(repoRoot: string): HandReadFile;
+/** The pairs with a relation to expect, as known pairs: set 'hand-read', label the band. */
+export function handReadPairs(repoRoot: string): KnownPair[];
+export interface BarRow { bar: number; joined: number; falseJoins: number; rightJoins: number }
+export const BARS = [0.8, 0.85, 0.9, 0.95];
+/** Each bar applied to the same, part and resumed relation thresholds, the rest of p as it is. A
+ *  false join: joined, and expect holds none of same, part, resumed; a right join: joined, and
+ *  expect holds one of them. */
+export function barSweep(known: KnownPair[], answersOf: (k: KnownPair) =&gt; Answers | null,
+  p: Policy, bars: number[]): BarRow[];
+export function formatBars(rows: BarRow[]): string;
+
+// reference/group/report.ts
+/** Each policy link counted once under each rule its values.candidates names, by its own
+ *  values.verdict (the policy's outcome, before any ruling). */
+export function pairsByRule(links: DerivedItem[]): Record&lt;RuleId, Record&lt;Verdict, number&gt;&gt;;
+// ReportInput gains: byRule: Record&lt;RuleId, Record&lt;Verdict, number&gt;&gt;; bars: BarRow[]</code></pre>
+    <table id="tbl-t1-bands">
+      <caption>The bands, as <code>hand-read.json</code>'s <code>bands</code> writes them (from the readers' sampling script and the notes' headings)</caption>
+      <thead>
+        <tr><th scope="col">Band</th><th scope="col">What was sampled (questions version 2, the draft policy)</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>A1</code>, <code>A2</code></th><td><code>site/groups</code> joined <code>same</code>, P(same) under 0.9; at 0.9 or above</td></tr>
+        <tr><th scope="row"><code>B1</code>, <code>B2</code></th><td><code>site/unnamed</code> joined <code>same</code>, under 0.9; at 0.9 or above</td></tr>
+        <tr><th scope="row"><code>C</code>, <code>D</code></th><td><code>stated/projects</code> joined <code>same</code>; <code>stated/contested</code> joined <code>same</code></td></tr>
+        <tr><th scope="row"><code>E1</code>, <code>E2</code></th><td>joined <code>resumed</code>; joined <code>part</code></td></tr>
+        <tr><th scope="row"><code>F</code>, <code>G</code>, <code>H</code></th><td>tied, not told apart; turned down; unsettled, not clear, <code>same</code> chosen at 0.6 to 0.8</td></tr>
+        <tr><th scope="row"><code>K-A1</code>, <code>K-A2</code>, <code>K-A3</code></th><td><code>stated-hidden</code> <code>other</code> joined <code>same</code>: 0.80 to 0.85, 0.85 to 0.90, 0.90 and above</td></tr>
+        <tr><th scope="row"><code>K-B</code>, <code>K-C</code>, <code>K-D</code></th><td><code>stated-hidden</code> <code>other</code>, <code>same</code> chosen at 0.70 to 0.80; <code>stated</code> tied; <code>stated</code> turned down</td></tr>
+        <tr><th scope="row"><code>K-E1</code>, <code>K-E2</code></th><td><code>refiles</code> <code>refile</code> joined <code>resumed</code>; <code>refile</code> tied, not told apart</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Copy the sources into the workspace (the notes are ignored by git; the pilot set is in a scratchpad a cleanup can clear).
+        <pre><code data-lang="sh">mkdir -p .superpowers/sdd/2026-12-13-jev-full-information.html/hand-read
+cp .superpowers/sdd/2026-12-12-reference-grouping.html/read-candidates.md .superpowers/sdd/2026-12-12-reference-grouping.html/read-known.md .superpowers/sdd/2026-12-13-jev-full-information.html/hand-read/
+cp /private/tmp/claude-501/s/704248570384/scratchpad/pilot/dev.json /private/tmp/claude-501/s/704248570384/scratchpad/pilot/build-dev.mts .superpowers/sdd/2026-12-13-jev-full-information.html/hand-read/
+shasum -a 256 .superpowers/sdd/2026-12-13-jev-full-information.html/hand-read/read-*.md</code></pre>
+        Done when the sums are <code>435d1de529f1c9243f1520038be9b74497ed8df5edc6110c102c01d0e38ab947</code> (<code>read-candidates.md</code>) and <code>7bfeacf1b3784c0d02214cfbd2ef09ab6a02fa8a15b7bb87b7bd2ec089ed2e2b</code> (<code>read-known.md</code>). If <code>dev.json</code> is gone, say so in the report and go on with step 2's fallback.
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Write <code>hand-read/import.mts</code> (workspace) and run it to write <code>reference/known/hand-read.json</code>. It reads every table row of the two notes (band from the heading: <code>read-candidates.md</code>'s as written; <code>read-known.md</code>'s with <code>K-</code> before them and the three A headings and two E headings numbered in order), the 12-hex hash prefix, the earlier and later ids (to keys by <code>thingKey(subjectOfId(id) ?? { type: 'building', id })</code>), the class and the reason. A pair is one hash prefix; its first row gives <code>band</code>, every row <code>bands</code>. <code>expect</code> and <code>hide</code> come from <code>dev.json</code>'s pair with that hash prefix (its <code>guard</code> pairs are not hand-read and are left out); a row <code>dev.json</code> left out (its <code>leftOut</code> list: UNSURE, and WRONG with no relation named) gets <code>expect: null</code> and, in a <code>K-A</code>, <code>K-B</code>, <code>K-C</code> or <code>K-D</code> band, the hide <code>statedHidden(index, s, 2000)</code> gives that pair. Fallback with no <code>dev.json</code>: RIGHT expects the relation version 2 gave (a pair tied and not told apart, <code>replaced</code>); WRONG expects what the reason names (sibling new-building permits <code>part</code>; a stated pair tied or turned down <code>same</code> or <code>part</code>; different suites, jobs years apart, a permit that carries a later case <code>unrelated</code>), else null; THIN and UNSURE null. Run Prettier on the file.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx .superpowers/sdd/2026-12-13-jev-full-information.html/hand-read/import.mts
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx prettier --write reference/known/hand-read.json</code></pre>
+        Done when it prints <code>rows 375 pairs 362 RIGHT 221 WRONG 92 THIN 17 UNSURE 32 expect 308</code> and 19 bands.
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// known.spec.ts
+it('reads the committed hand-read pairs: 362, 308 with a relation to expect, in 19 bands', () =&gt; {
+  const f = readHandRead(repoRoot);
+  expect(f.pairs).toHaveLength(362);
+  expect(f.sha256).toEqual({
+    'read-candidates.md': '435d1de529f1c9243f1520038be9b74497ed8df5edc6110c102c01d0e38ab947',
+    'read-known.md': '7bfeacf1b3784c0d02214cfbd2ef09ab6a02fa8a15b7bb87b7bd2ec089ed2e2b'
+  });
+  const by = (r: Reading) =&gt; f.pairs.filter((p) =&gt; p.read === r).length;
+  expect([by('RIGHT'), by('WRONG'), by('THIN'), by('UNSURE')]).toEqual([221, 92, 17, 32]);
+  expect(handReadPairs(repoRoot)).toHaveLength(308);
+  expect(Object.keys(f.bands).sort()).toEqual(['A1', 'A2', 'B1', 'B2', 'C', 'D', 'E1', 'E2', 'F',
+    'G', 'H', 'K-A1', 'K-A2', 'K-A3', 'K-B', 'K-C', 'K-D', 'K-E1', 'K-E2']);
+  expect(f.pairs.every((p) =&gt; p.a &lt; p.b)).toBe(true);
+});
+it('refuses a hand-read file with an unknown reading, an empty expect or a relation not of the five', () =&gt; {
+  // three temp files; each CannotRun, the message naming reference/known/hand-read.json and the field
+});
+it('scores the hand-read pairs by band with the other sets, its hide kept', () =&gt; {
+  // a hand-read pair with a hide is scored by knownHash with that hide: same hash as statedHidden's
+});
+it('counts joins, false joins and right joins at each bar', () =&gt; {
+  // three pairs: expect ['same'] answered same 0.87; expect ['unrelated'] answered same 0.92;
+  // expect ['part'] answered part 0.97. barSweep at [0.85, 0.9] gives
+  // [{ bar: 0.85, joined: 3, falseJoins: 1, rightJoins: 2 }, { bar: 0.9, joined: 2, falseJoins: 1, rightJoins: 1 }]
+});
+it('prints the hand-read rows, the pairs it cannot score and the joins at each bar', () =&gt; {
+  // knownCommand on a test repo: a 'hand-read' row per band, then
+  // 'hand-read not scored 1 (THIN 1, UNSURE 0, WRONG with no relation 0)', then the bars table
+});
+
+// report.spec.ts
+it('counts candidate pairs by rule and verdict, each pair under each of its rules', () =&gt; {
+  // a policy link with candidates 'site/unnamed,site/groups' and verdict 'joined' counts under both
+});
+
+// judge.spec.ts
+it('asks the hand-read pairs it holds no judgment for, once with a candidate of the same hash', async () =&gt; { /* ... */ });
+
+// reference/data.spec.ts
+it('holds the evidence, the lots and the dataset version this pass may not move', async () =&gt; {
+  expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('160d53216dc35f7d');
+  expect(readLotsManifest(dataDir(repoRoot)).key).toBe('2ee23f019a1b9de8');
+  expect(await treeDatasetVersion(repoRoot)).toBe('2026-12-04-fd00b53d');
+});</code></pre>
+      </li>
+      <li id="t1-s4"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/known.spec.ts reference/group/report.spec.ts reference/group/judge.spec.ts reference/data.spec.ts</code></pre>
+      </li>
+      <li id="t1-s5"><input type="checkbox"> Implement <code>readHandRead</code>, <code>handReadPairs</code>, <code>barSweep</code>, <code>formatBars</code> in <code>known.ts</code> (zod, strict, as <code>refilesSchema</code> is; <code>expect</code> non-empty or null, and null unless <code>read</code> is RIGHT or WRONG); add <code>'hand-read'</code> to <code>SET_ORDER</code> after <code>'worked'</code>; add <code>...handReadPairs(repoRoot)</code> to the known lists in <code>knownCommand</code>, <code>judgeCommand</code> (<code>judge.ts:224</code>) and <code>reportInput</code> (<code>report.ts:91</code>); print the not-scored line and the bars after the known table in <code>knownCommand</code>; add <code>pairsByRule</code> and the bars to <code>reportInput</code> and two sections, "Candidate pairs by rule and verdict" (rows <code>RULE_ORDER</code>, columns joined, tied, turned down, unsettled) and "Hand-read pairs: joins at each bar", after "Links by rule, relation and verdict" in both the plain and the markdown report.</li>
+      <li id="t1-s6"><input type="checkbox"> Run the tests, lint and type-check. Every test passes except <code>data.spec.ts</code> > "holds groups made by this tree…", which now fails with a stale key (expected until Task 9).
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run lint
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run check</code></pre>
+      </li>
+      <li id="t1-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/known/hand-read.json reference/group/known.ts reference/group/known.spec.ts reference/group/report.ts reference/group/report.spec.ts reference/group/judge.ts reference/group/judge.spec.ts reference/data.spec.ts
+git commit -m "feat(reference): the hand-read pairs as known answers, and pairs by rule in the report"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Capture the before numbers</h2>
+    <p>Run by the controller, at Task 1's commit, before any committed data or any state-building code changes. Nothing is committed. The old judgments still match every request, because no code that builds a state or a check has changed yet.</p>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Workspace only: <code>.superpowers/sdd/2026-12-13-jev-full-information.html/before/</code> (<code>key.txt</code>, <code>known.txt</code>, <code>group.md</code>, <code>findings.txt</code>, <code>worked.txt</code>)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: the commands as Task 1 leaves them. Produces: the five files, read by Task 10.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Capture the five outputs.
+        <pre><code data-lang="sh">mkdir -p .superpowers/sdd/2026-12-13-jev-full-information.html/before
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts key &gt; .superpowers/sdd/2026-12-13-jev-full-information.html/before/key.txt
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts known &gt; .superpowers/sdd/2026-12-13-jev-full-information.html/before/known.txt
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts group --check --markdown &gt; .superpowers/sdd/2026-12-13-jev-full-information.html/before/group.md 2&gt;&amp;1
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts findings list &gt; .superpowers/sdd/2026-12-13-jev-full-information.html/before/findings.txt
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/worked.spec.ts &gt; .superpowers/sdd/2026-12-13-jev-full-information.html/before/worked.txt 2&gt;&amp;1</code></pre>
+        <code>group --check</code> exits 1 with <code>differs: the key</code> (Task 1 moved it); the report above that line is what is kept.
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Check the capture against what the grouping measured. Done when all of these hold; any that does not is reported before going on:
+        <ul>
+          <li><code>key.txt</code>: <code>evidence 160d53216dc35f7d current</code>, <code>lots 2ee23f019a1b9de8 current</code>.</li>
+          <li><code>known.txt</code>: the <code>stated-hidden</code>, <code>refiles</code> and <code>worked</code> rows as the page's "Known answers" table gives them (<code>stated-hidden other 7,038</code>, <code>stated 2,000</code>, …), no pair <code>not asked</code> in those three sets, 19 <code>hand-read</code> rows (a hand-read pair <code>not asked</code> is one the evidence no longer proposes as it was read; their count goes in the task report), <code>repeats 500 differ 36 (7.2%)</code>.</li>
+          <li><code>group.md</code>, "Candidate pairs by rule and verdict" (joined, tied, turned down, unsettled): <code>site/unnamed</code> 1,894, 2,394, 6,098, 11,000; <code>stated/contested</code> 521, 246, 102, 2,557; <code>stated/projects</code> 1,105, 85, 66, 1,169; <code>site/groups</code> 2,983, 2,267, 742, 6,032; <code>site/unattached</code> 5, 64, 35, 365. Projects by mark, the list by reason (<code>unsettled</code> 5,560, <code>contradiction</code> 33, <code>not-told-apart</code> 1,760, <code>pair-limit</code> 2, <code>no-planning-project</code> 437) and findings by standing (59 counts, 149 not supported) as the page gives them.</li>
+          <li><code>findings.txt</code>: 208 lines of standing; of the 25 outside-document findings (listed in Task 8), 1 <code>counts</code> and 24 do not.</li>
+          <li><code>worked.txt</code>: the three cases that hold (<code>12th-1359</code>, <code>de-haro-1440</code>, <code>hampshire-1090</code>) pass.</li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The index reads what the evidence holds; the pair limit leaves the rule file</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>reference/group/things.ts</code>, <code>things.spec.ts</code>; <code>reference/group/candidates.ts</code>, <code>candidates.spec.ts</code>; <code>reference/rules/candidates.json</code>; <code>reference/group/grouping-fixture.ts</code>, <code>assemble.spec.ts</code> (drop <code>pairLimit</code> from <code>RULES</code>); <code>reference/group/show.ts</code>, <code>show.spec.ts</code>; <code>reference/group/state.ts</code> and <code>findings.ts</code> only as far as needed to compile against the new shapes (Tasks 4 and 6 rewrite them)</li>
+      <li>Create: <code>reference/group/candidates-committed.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Claim</code>, <code>EventKind</code> (<code>reference/lib/claim.ts:10-93</code>); <code>buildIndex</code> as it is (<code>things.ts:250</code>); <code>allClaims</code> (<code>reference/lib/evidence.ts:46</code>), <code>readLots</code> (<code>reference/lots/run.ts</code>).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/group/things.ts
+export const TEXT_FIELDS = ['description', 'notes', 'projectName', 'quote'] as const;
+export const FACT_FIELDS = ['permitType', 'constructionType', 'sitePermit', 'recordType',
+  'newConstruction', 'sb35', 'ab2162', 'housingSustainabilityDist', 'da', 'documentType', 'form',
+  'tenure', 'unitCategory', 'projectType', 'applicationStatus', 'densityBonusApproved',
+  'densityBonusReceived', 'permittedBy', 'documentTitle'] as const;
+export const STAGES: ReadonlySet&lt;EventKind&gt;;   // the nine stage events, as now
+export interface Text { text: string; field: (typeof TEXT_FIELDS)[number]; sources: string[] }
+export interface Fig { source: string; amounts: Record&lt;string, number&gt; }
+export interface DayOf { event: EventKind; day: string; source: string; year_only?: true; detail?: string }
+export interface Fact { name: (typeof FACT_FIELDS)[number]; value: string; sources: string[] }
+export interface Thing {
+  key: string; subject: Subject; sources: string[]; kind: ThingKind; recordType: string | null;
+  descriptions: Text[];        // every distinct text, whole
+  address: string | null;      // the one chosen, as now
+  addresses: string[];         // every distinct form, `address` first, the rest sorted
+  lots: string[];              // the lot ids as the sources wrote them, as now
+  sites: string[];             // today's lots, as now
+  figures: Fig[];              // by source, every figure name, the largest of each
+  days: DayOf[];               // every dated claim (see Decisions), sorted by day, event, source, detail
+  statuses: string[];          // every one, sorted, no cap
+  facts: Fact[];               // sorted by name, value
+  firstClaim: string;
+}
+export interface Statement { from: string; to: string; kind: 'parent' | 'permit'; field: string; claim: string; source: string }
+// homesOf, addsHomes: same results, reading f.amounts
+
+// reference/group/candidates.ts
+export interface CandidateRules { version: number; homesFloor: number; preliminaryTypes: string[];
+  statedHiddenSample: number; repeatSample: number }          // pairLimit gone
+export function candidates(index: Index, s: Stated, rules: CandidateRules,
+  o?: { pairLimit?: number }): { pairs: Pair[]; overLimit: OverLimit[] };   // no limit when absent</code></pre>
+    <p>The address forms: Planning's <code>address</code>, every permit row's street form (number, name, suffix), the pipeline's <code>name</code>, the State's <code>address</code>. A day's <code>detail</code>: <code>values.milestone</code> for a milestone, <code>values.kind</code> and <code>values.result</code> joined by <code>: </code> for an inspection, <code>values.status</code> for a status, <code>values.decision</code> for a decision; none otherwise. <code>reference/rules/candidates.json</code> becomes:</p>
+    <pre><code data-lang="json">{
+  "version": 2,
+  "homesFloor": 10,
+  "preliminaryTypes": ["PPA"],
+  "statedHiddenSample": 2000,
+  "repeatSample": 500
+}</code></pre>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests. Replace <code>things.spec.ts</code>'s "keeps at most 40 days", "cuts a description at 600 characters and keeps at most three", "lists statuses … at most 12" and "leaves out a day marked implausible and an event that is not a stage" with:
+        <pre><code data-lang="ts">// things.spec.ts
+it('keeps every distinct description whole, with every source that wrote it and its field', () =&gt; {
+  // a 900-character description kept whole; one text from two sources is one entry with both
+  // sources; five descriptions all kept; a State 'notes' value kept with field 'notes'
+});
+it('keeps every day the evidence holds, a year-only date marked, an implausible day out', () =&gt; {
+  // 45 days all kept; an inspection with detail 'final: approved'; an activity day; a milestone
+  // with its name; { year: 2019 } as { day: '2019', year_only: true }; an implausible day absent
+});
+it('keeps every figure of each source by name, the largest of each', () =&gt; {
+  // estimatedCost, revisedCost, affordableHomes, completedNewHomes kept; two rows: the larger;
+  // the pipeline's newHomes stands as netHomes when the row has none
+});
+it('keeps the kind of work as facts from the allow-list', () =&gt; {
+  // permitType '3', constructionType '5', sitePermit 'Y', sb35 'Y' as facts with their sources
+});
+it('shows no value that no allow-list names, such as an applicant', () =&gt; {
+  const t = one([claim(PRJ, kase('2015-000453PRJ'), 'filed', { values: {
+    description: 'New homes', applicant: 'Jane Applicant', ownerPhone: '415-555-0100',
+    buildingPermits: '201910073782', parentId: '2014-000001PRJ', bpaNo: '201910073782' } })]);
+  const text = JSON.stringify(t);
+  for (const v of ['Jane Applicant', '415-555-0100', '201910073782', '2014-000001PRJ'])
+    expect(text).not.toContain(v);
+});
+it('keeps every form of the address, the chosen one first', () =&gt; { /* Planning, two permit rows, the pipeline name */ });
+it('keeps every status, sorted', () =&gt; { /* 15 statuses, all kept */ });
+it('records the field each statement comes from', () =&gt; {
+  // building_permits, bpa_no and parent_id statements carry field as written
+});
+
+// candidates-committed.spec.ts (reads the committed evidence and lots)
+const listHash = (pairs: Pair[]): string =&gt; sha256(
+  pairs.map((p) =&gt; `${p.a}\t${p.b}\t${p.rules.join(',')}`).join('\n') + '\n');
+it('proposes exactly the grouping\'s 36,470 pairs with the pair limit in force', () =&gt; {
+  const r = candidates(index, s, readCandidateRules(repoRoot), { pairLimit: 1000 });
+  expect(r.pairs).toHaveLength(36470);
+  expect(listHash(r.pairs)).toBe('b761c51b3628b442777204753fc1fa1379d1960d3d9d0b145c2fe97f73332b87');
+  expect(r.overLimit.map((o) =&gt; [o.where, o.id, o.pairs])).toEqual([
+    ['site', '1700001', 1744], ['site', '7281006', 1162]]);
+});
+it('adds the two sites\' pairs and nothing else when the limit is lifted', () =&gt; {
+  const limited = candidates(index, s, readCandidateRules(repoRoot), { pairLimit: 1000 });
+  const r = candidates(index, s, readCandidateRules(repoRoot));
+  expect(r.pairs).toHaveLength(39376);
+  expect(r.overLimit).toEqual([]);
+  expect(listHash(r.pairs)).toBe('13c24d83c55578690bd7bca4a282974f42f08cbeedcd0d151e6fe84102f6c35a');
+  // the 2,906 pairs not in `limited` each have both ends among one over-limit site's things
+});
+
+// candidates.spec.ts: the limit tests pass { pairLimit: n } as the option; and
+it('loads the committed rule file, version 2, with no pair limit', () =&gt; {
+  expect(readCandidateRules(repoRoot)).toEqual({ version: 2, homesFloor: 10,
+    preliminaryTypes: ['PPA'], statedHiddenSample: 2000, repeatSample: 500 });
+});
+it('refuses a rule file that still names a pair limit', () =&gt; {
+  // CannotRun naming reference/rules/candidates.json and pairLimit
+});</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/things.spec.ts reference/group/candidates.spec.ts reference/group/candidates-committed.spec.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Implement. In <code>things.ts</code>: drop <code>DESCRIPTION_CUT</code>, <code>DESCRIPTIONS</code>, <code>DAYS</code>, <code>STATUSES</code>; keep <code>DESCRIPTION_RANK</code> for ordering; take <code>Statement.field</code> from <code>c.field</code>. In <code>candidates.ts</code>: <code>pairLimit</code> leaves the schema and the type; both limit checks read <code>o.pairLimit ?? Infinity</code>. In <code>show.ts</code>: <code>thingLines</code> prints <code>descriptions[0]?.text</code> and the days whose event is in <code>STAGES</code>. In <code>state.ts</code> and <code>findings.ts</code>, read <code>descriptions[i].text</code> where a string was read, nothing more. Before writing the allow-lists, list every value key the committed evidence holds on a permit, case or building (a scratch script over <code>allClaims</code>, in the workspace) and check each key is on an allow-list or is one of: <code>address</code>, <code>streetNumber</code>, <code>streetName</code>, <code>streetSuffix</code>, <code>primaryAddress</code>, <code>name</code>, <code>status</code>, <code>decision</code>, <code>milestone</code>, <code>kind</code>, <code>result</code>, <code>code</code>, <code>buildingPermits</code>, <code>parentId</code>, <code>bpaNo</code>, <code>caseNo</code>, <code>bpa</code>, <code>apn</code>, <code>block</code>, <code>lot</code>, <code>trackingId</code>, <code>url</code>, <code>page</code>, <code>appointmentDate</code>, <code>requestDate</code>, <code>rescheduledDate</code>. A key on neither list stops the task and is reported.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the tests, lint and type-check (the stale-groups test still fails, as in Task 1).
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run lint
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run check</code></pre>
+      </li>
+      <li id="t3-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/group reference/rules/candidates.json
+git commit -m "feat(reference): the index keeps everything the evidence holds; no pair limit"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: The pair state: whole sides, every tie, the stated tie, the scrub by walking; questions version 3</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>reference/group/state.ts</code>, <code>state.spec.ts</code>; <code>reference/rules/questions.json</code>; <code>reference/group/questions.spec.ts</code>; <code>reference/group/show.spec.ts</code> where it prints a state</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Thing</code>, <code>Text</code>, <code>Fig</code>, <code>DayOf</code>, <code>Fact</code>, <code>Statement</code> (Task 3); <code>statementsOf</code>, <code>firstDay</code>, the ordering of ties (<code>state.ts:62-168</code>); <code>stateHash</code> unchanged (<code>state.ts:228</code>).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/group/state.ts
+export interface RecordView {
+  id: string; kind: ThingKind; record_type: string | null; sources: string[];
+  descriptions: Text[]; addresses: string[]; lots: string[]; sites: string[];
+  figures: Fig[]; facts: Fact[]; days: DayOf[]; statuses: string[];
+}
+export interface Tied extends RecordView { tie: 'parent' | 'child' | 'names' | 'named-by' }
+export interface Side extends RecordView { with: Tied[] }          // every tie; `more` is gone
+/** A statement between the pair's own two records: `record` names `names`. Subject ids. */
+export interface StatedTie { record: string; names: string; field: string; source: string }
+export interface PairState {
+  earlier: Side; later: Side;
+  stated_tie: { stated: boolean; ties: StatedTie[] };              // always present
+  shared_sites: string[]; ordered_by: 'first day' | 'id';
+}
+export interface Hide { permit: string; cases: string[] }          // as now
+/** What any record is shown as: a side, a tied record, a record of a finding. */
+export function recordView(t: Thing): RecordView;
+/** Masks hide.permit as '[permit]' and each of hide.cases as '[case]' (see Decisions). */
+export function hider(hide: Hide | undefined): (text: string) =&gt; string;
+/** Every string in v, keys left alone, through f, except where keep(path) holds. */
+export function mapStrings&lt;T&gt;(v: T, f: (s: string) =&gt; string, keep: (path: string[]) =&gt; boolean): T;
+export function pairState(index: Index, s: Stated, a: string, b: string, hide?: Hide): PairState;</code></pre>
+    <p>With a hide: no tie between <code>hide.permit</code> and one of <code>hide.cases</code> appears in either side's <code>with</code> or in <code>stated_tie</code> (which then reads <code>{ stated: false, ties: [] }</code> if no other statement is left), and the finished state goes through <code>mapStrings(state, hider(hide), (p) =&gt; p.length === 2 &amp;&amp; p[1] === 'id')</code>.</p>
+    <p>The relation question's <code>instructions</code>, version 3 (its five criteria and every other pair question stay word for word as version 2):</p>
+    <pre><code data-lang="text">`earlier` and `later` are two records of building work in San Francisco: building permits and Planning cases. Each side shows everything its sources say of the record: `kind` and `record_type`; `descriptions`, each whole, with the `sources` that wrote it and the `field` it came from; `addresses`, every form the sources write; `lots` as the sources wrote them, and `sites`, those lots as they are today; `figures` by source (homes proposed, existing, net, affordable and completed, stories, estimated and revised cost, the State's homes by income); `facts`, such as the permit's type (1 and 2 a new building, 3 and 8 an alteration, addition or repair, 6 a demolition), its construction type, whether it is a site permit, and the laws a case was filed under; `days`, every dated event, with a `detail` where the source gives one, and `year_only` where the source gives only the year; and `statuses`. `with` lists every record a source ties to that side, shown the same way, and `tie` says how: `parent` (this side names it as its parent), `child` (it names this side as its parent), `names` (this case names that permit) or `named-by` (that case names this permit). `stated_tie` says whether a source states that `earlier` and `later` themselves go together: when `stated` is true, `ties` says which record names which, in which field of which source; when it is false, no source states it. `shared_sites` lists the sites both records stand on. When it is empty, the two were put together because a record in `with` on one side stands on a site of the other side, or because a source names one beside the other. A project is what an applicant put forward as one undertaking. Choose how `later` stands to `earlier`. Go by all that is shown: the descriptions, the kinds of record and the facts, the figures, the sites, the stated tie, and the order of `days` and `statuses`. A Planning case and the building permit that carries it out are the same work. A Planning case that was approved, or that is only shown as closed, has not stopped: a permit filed after it for the work it describes carries it out.</code></pre>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests. Replace "bounds the state: descriptions cut, at most 12 companions…", "shows the lots a tied record stands on, the first 6 sorted", "leaves no fragment of a hidden number where a cut would fall", "masks the start of a hidden number that a 600-character description ends in" and "does not change the hash when a claim the state does not show changes" with:
+        <pre><code data-lang="ts">// state.spec.ts
+it('shows each side whole: nothing cut, every tied record, no count of the rest', () =&gt; {
+  // a case naming 15 permits: with has 15; no key 'more'; a 900-character description whole
+});
+it('shows a tied record as a side is shown, less its own ties', () =&gt; {
+  // a tied permit carries descriptions, addresses, lots, sites, figures, facts, days, statuses, tie;
+  // no 'with'
+});
+it('says when a source states that the two go together, and when none does', () =&gt; {
+  // contested permit P named by C1 and C2; pair (P, C1):
+  expect(st.stated_tie).toEqual({ stated: true, ties: [{ record: '2015-000453PRJ',
+    names: '201910073782', field: 'building_permits', source: 'datasf-planning-projects' }] });
+  // a pair on one lot with no statement between them:
+  expect(other.stated_tie).toEqual({ stated: false, ties: [] });
+});
+it("shows a hidden pair's ids nowhere but in each side's own id, in any case or spelling", () =&gt; {
+  const st = state(leaky(), PK, CK, { permit: PK, cases: [CK] });
+  // leaky(): the base claims, plus the ids written 'BPA#2019-1007-3782', 'bpa 2019 1007 3782',
+  // 'per 2015-000453prj' in a tied record's description, a State note on the permit, an address
+  // form, a status and a fact; the case's buildingPermits and a pipeline bpaNo naming the permit
+  const hidden = ['201910073782', '2015000453prj'];
+  const found: string[] = [];
+  // walkStrings: a helper in the spec file that calls back with each string's path and text
+  walkStrings(st, (path, text) =&gt; {
+    if (path.length === 2 &amp;&amp; path[1] === 'id') return;
+    const n = text.toLowerCase().replace(/[^a-z0-9]/g, '');
+    for (const h of hidden) if (n.includes(h)) found.push(`${path.join('.')}: ${text}`);
+  });
+  expect(found).toEqual([]);
+  expect(st.stated_tie).toEqual({ stated: false, ties: [] });
+});
+it('masks a hidden id written with a letter before it or with separators, and leaves a longer number alone', () =&gt; {
+  const scrub = hider({ permit: 'permit:201910073782', cases: ['case:2006.1213'] });
+  expect(scrub('BPA201910073782 and 2019-1007-3782')).toBe('BPA[permit] and [permit]');
+  expect(scrub('case 2006.1213; permit 200612134567')).toBe('case [case]; permit 200612134567');
+});
+it('gives another hash for a new fact, a day of any kind or a new tied record', () =&gt; { /* three */ });
+it('does not change the hash for a value no allow-list reads', () =&gt; {
+  // an applicant value added to the case: same stateHash
+});
+
+// questions.spec.ts
+const PIN_VERSION = 3; // PIN_SHA256: the digest this test prints once the file is version 3
+it('keeps the five relations and their meanings as version 2 had them', () =&gt; {
+  // digest of q.questions.relation.criteria equals PIN_CRITERIA_SHA256, taken from the version 2
+  // file before it is edited (git show HEAD:reference/rules/questions.json)
+});
+it('describes every field of the state in the relation question', () =&gt; {
+  for (const f of ['`stated_tie`', '`facts`', '`addresses`', '`lots`', '`year_only`', '`detail`',
+    '`tie`', '`with`', '`shared_sites`'])
+    expect(q.questions.relation.instructions).toContain(f);
+});</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/state.spec.ts reference/group/questions.spec.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement <code>recordView</code>, <code>hider</code>, <code>mapStrings</code> and the new <code>pairState</code> in <code>state.ts</code> (drop <code>Brief</code>, <code>WITH_LIMIT</code>, <code>BRIEF_*</code>, <code>prefixes</code> and the tail masking); write the relation instructions above into <code>reference/rules/questions.json</code> with <code>"version": 3</code>, <code>supportsVersion</code> left at 3; set <code>PIN_SHA256</code> to the digest the pin test prints.</li>
+      <li id="t4-s4"><input type="checkbox"> Run the tests, lint and type-check.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run lint
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run check</code></pre>
+      </li>
+      <li id="t4-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/group reference/rules/questions.json
+git commit -m "feat(reference): Jev is shown each record whole, every tie and the stated tie (questions 3)"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The passage</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/group/passage.ts</code>, <code>passage.spec.ts</code></li>
+      <li>Modify: <code>reference/group/findings.ts</code> (import <code>decode</code> and <code>normalChars</code> from <code>passage.ts</code> in place of its own; <code>textCheck</code>'s results do not change)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>decode</code>, <code>NAMED</code>, <code>normal</code>, <code>plainText</code>, <code>textCheck</code> (<code>findings.ts:218-280</code>).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/group/passage.ts
+export const PASSAGE_AROUND = 4000;
+export const PASSAGE_OPENING = 1000;
+export const PASSAGE_SIDE = 2000;
+export function decode(s: string): string;                       // moved from findings.ts
+/** One character's part of the text check's normal form: lower case, quotes and dashes plain,
+ *  soft hyphen and white space dropped ('' when dropped). */
+export function normalChars(c: string): string;
+/** null for a PDF's bytes; otherwise the text with comments, scripts and styles gone, a block tag
+ *  (p, div, br, li, tr, table, h1 to h6, section, article, blockquote) a paragraph break, any other
+ *  tag a space, entities decoded; then \r\n and \r as \n, \f as a blank line, runs of spaces and
+ *  tabs one space, each line trimmed, three or more line breaks two. */
+export function documentText(bytes: Buffer): string | null;
+/** The first occurrence of quote in text, white space and case ignored as the text check ignores
+ *  them, as offsets into text; null when absent. */
+export function locate(text: string, quote: string): { start: number; end: number } | null;
+/** One or two pieces in document order (see Decisions); null when the line is not found. */
+export function passageOf(text: string, quote: string): string[] | null;</code></pre>
+    <p>The growth step, exactly: with <code>i</code> and <code>j</code> the first and last paragraphs holding the line, repeat: if <code>i &gt; 0</code> and <code>end(j) - start(i - 1) &lt;= 4000</code>, take <code>i - 1</code>; then if <code>j</code> is not the last and <code>end(j + 1) - start(i) &lt;= 4000</code>, take <code>j + 1</code>; stop when neither was taken. A paragraph is a run of text between blank lines (<code>\n\n</code>).</p>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// passage.spec.ts
+it('takes the first occurrence of a repeated line', () =&gt; {
+  // the line in paragraph 2 and again in paragraph 9: the passage holds paragraph 2's neighbours
+});
+it("reads a PDF's text by its blank lines and form feeds, layout spaces squeezed", () =&gt; {
+  // pdftotext -layout style text: pages split by \f, columns of spaces; paragraphs found, the
+  // line placed, no run of two spaces in the pieces
+});
+it('takes 2,000 characters each side of the line when no paragraph break is near', () =&gt; {
+  // one 12,000-character paragraph, line at 6,000: one piece of 2,000 + line + 2,000 after the
+  // opening piece
+});
+it('sends the opening and the text around the line once where they overlap', () =&gt; {
+  // line at character 600: passageOf returns one piece starting at 0
+});
+it('grows by whole paragraphs, one before and one after in turn, within 4,000 characters', () =&gt; { /* ... */ });
+it('gives no passage for a line the text does not hold, and none for a PDF\'s bytes', () =&gt; {
+  expect(passageOf('some text', 'other words')).toBeNull();
+  expect(documentText(Buffer.from('%PDF-1.7 ...'))).toBeNull();
+});
+it('makes paragraphs of block tags and keeps entities as the text check reads them', () =&gt; { /* ... */ });
+it('places every line the text check finds, at its first occurrence', () =&gt; {
+  // a page with an entity (&amp;rsquo;), a tag inside a word (1&lt;sup&gt;st&lt;/sup&gt;), a soft hyphen and a
+  // link before a comma; for each quote textCheck finds, locate is not null and the located slice,
+  // through normal form, equals the quote's
+});</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/passage.spec.ts</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Implement <code>passage.ts</code>. <code>locate</code> builds the normal form of <code>text</code> one character at a time with <code>normalChars</code>, keeping each output character's source offset, and searches it for the quote's normal form. <code>findings.ts</code>'s <code>normal</code> becomes the join of <code>normalChars</code> over a string, so the two never disagree.</li>
+      <li id="t5-s4"><input type="checkbox"> Run the tests (all of <code>findings.spec.ts</code>'s text-check tests still pass), lint and type-check.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run lint
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run check</code></pre>
+      </li>
+      <li id="t5-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/group/passage.ts reference/group/passage.spec.ts reference/group/findings.ts
+git commit -m "feat(reference): the passage around a finding's line"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: The document check: full records, the document, the passage, two hashes; supports version 4</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>reference/group/findings.ts</code>, <code>findings.spec.ts</code>; <code>reference/group/judge.ts</code>, <code>judge.spec.ts</code>; <code>reference/rules/questions.json</code>, <code>reference/group/questions.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>recordView</code>, <code>RecordView</code> (Task 4); <code>documentText</code>, <code>passageOf</code> (Task 5); <code>supportRequest</code>, <code>supportRequestHash</code>, <code>checkItem</code>, <code>planChecks</code>, <code>runChecks</code>, <code>currentCheck</code>, <code>rulings</code> (<code>findings.ts:285-643</code>); <code>judge</code>, <code>JudgeResult</code>, <code>MAX_REQUEST_CHARS</code> (<code>judge.ts:59-152</code>).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/group/findings.ts
+export interface CheckState {
+  quote: string;
+  document: { title: string; publisher: string; url: string; retrieved: string };
+  passage: string[] | null;
+  claimed: Relation; meaning: string | null;
+  records: RecordView[];          // every record held; Error (not CannotRun) when one is not
+  shared_sites: string[];         // sites two or more of the records stand on, sorted
+}
+export type PassageRead = { bytes: false } | { bytes: true; passage: string[] | null };
+/** The document's text from f.document.text ?? f.document.sha256 through bytesOf. */
+export function readPassage(f: Finding, bytesOf: (sha256: string) =&gt; Buffer | null): PassageRead;
+export function supportRequest(f: Finding, index: Index, q: Questions, passage: string[] | null): JevRequest;
+/** sha256 of canonicalJson({ model, supports: q.supportsVersion, state }) with state.passage
+ *  null: what a check's values.request holds, and all group holds it to. Replaces
+ *  supportRequestHash. */
+export function checkRequestHash(f: Finding, index: Index, q: Questions): string;
+/** sha256 of canonicalJson(passage), or 'none' for null. */
+export function passageHash(passage: string[] | null): string;
+// checkItem gains `passage: string` (values.passage); CheckPlan.todo items gain
+// `passage: string[] | null`; CurrentCheck.requestOf is checkRequestHash.
+
+// reference/group/judge.ts
+export interface JudgeResult { /* as now, and */ tooLarge: { a: string; b: string; chars: number }[] }
+// `unread` now counts only replies that could not be read.</code></pre>
+    <table id="tbl-t6-plan">
+      <caption>What <code>planChecks</code> does with a finding whose records are held and whose check matches its hash</caption>
+      <thead>
+        <tr><th scope="col">The check's request and version</th><th scope="col">The bytes</th><th scope="col">Then</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">match</th><td>not at hand</td><td>keep</td></tr>
+        <tr><th scope="row">match</th><td>at hand; <code>passageHash</code> of the passage it would send equals <code>values.passage</code></td><td>keep (and look again for a line not found, as now)</td></tr>
+        <tr><th scope="row">match</th><td>at hand; the passage differs</td><td>ask again</td></tr>
+        <tr><th scope="row">differ</th><td>either</td><td>ask again, as now</td></tr>
+      </tbody>
+    </table>
+    <p>The <code>supports</code> instructions, version 4:</p>
+    <pre><code data-lang="text">`quote` is a line of the document named in `document`, with its title, publisher, address and the day it was fetched. `passage`, when there is one, is text of that document: its opening, and the text around the line. The line is the evidence; the passage is there to tell what the line is about, such as which project, site or plan it speaks of. `records` are records of building work in San Francisco, each shown with everything its sources say of it, and `shared_sites` lists the sites two or more of them stand on. `claimed` says how the records are related, with what that relation means in `meaning`. Read the line as a line of that document. When the document's title says it is the record, page or row of one of the `records`, a line of it that names or lists another of the `records` ties the two. A line that names a site, a plan or a building rather than record numbers speaks of the records when the passage and the records show which records it is about. Does the line support that these records stand in the relation claimed? Answer no when the line is about other records or another site; when it ties the records but does not speak to the relation claimed; and when it is a note about a document and not a line of one.</code></pre>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests. Replace <code>findings.spec.ts</code>'s "sends Jev the line, the document's title and publisher and the records, and nothing else" and "hashes the model, the supports version and the state sent" with:
+        <pre><code data-lang="ts">// findings.spec.ts
+it("shows each record as a pair's side is shown, the sites they share, and the document's address and day", () =&gt; {
+  const req = supportRequest(f, index, Q, null);
+  expect(req.state.records[0]).toEqual(recordView(index.things.get('case:2015-000453PRJ')!));
+  expect(req.state.document).toEqual({ title: f.document.title, publisher: f.document.publisher,
+    url: f.document.url, retrieved: f.document.retrieved });
+  expect(req.state.shared_sites).toEqual(['0001001']);
+});
+it('carries the passage when the text is at hand, and none when it is not', () =&gt; {
+  expect(readPassage(f, () =&gt; null)).toEqual({ bytes: false });
+  expect(readPassage(f, bytesOf).bytes).toBe(true);
+});
+it('hashes the request without the passage, and the passage apart', () =&gt; {
+  // checkRequestHash is the same whatever the passage; passageHash(['a']) differs from
+  // passageHash(['b']); passageHash(null) is 'none'
+});
+it('commits no text of the passage in a check', () =&gt; {
+  const item = checkItem({ finding: f, text: 'found', supports: 0.8, q: Q, day: DAY,
+    request: 'r', passage: passageHash(['A NEWS PARAGRAPH']) });
+  expect(Object.keys(item.values).sort()).toEqual(['finding', 'model', 'passage', 'request', 'text']);
+  expect(JSON.stringify(item)).not.toContain('A NEWS PARAGRAPH');
+});
+it('keeps a check made with a passage when the bytes are not here, and counts it in group', () =&gt; {
+  // planChecks with bytesOf () =&gt; null keeps it (had 1, todo 0); rulings with currentCheck counts it
+});
+it('asks again when the passage it would send now differs from the one checked', () =&gt; { /* ... */ });
+
+// judge.spec.ts (replace 'sends no request over 200,000 characters and counts it unread'; in
+// 'prints what it would ask and asks nothing under --dry-run', expect the new line with 'too large 0')
+it('counts a request over 200,000 characters apart from to ask, and names its pair', async () =&gt; {
+  // dry run line: 'wanted 2 had 0 to ask 1 too large 1 about N tokens'
+  // a run: 'asked 1 had 0 removed 0 unread 0 too large 1 tokens N', then
+  // 'too large permit:201910073782 case:2015-000453PRJ 200123'
+});
+
+// questions.spec.ts
+const PIN_SUPPORTS_VERSION = 4; // PIN_SUPPORTS_SHA256: the digest this test prints
+it('tells Jev the line is the evidence and what the passage is for', () =&gt; {
+  for (const s of ['`passage`', 'The line is the evidence', '`shared_sites`'])
+    expect(q.questions.supports.instructions).toContain(s);
+});</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/findings.spec.ts reference/group/judge.spec.ts reference/group/questions.spec.ts</code></pre>
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Implement. <code>planChecks</code> follows the table above and puts the passage it would send on each <code>todo</code> item; <code>runChecks</code> sends it and records <code>passageHash</code>; the dry run's findings estimate counts the passage. <code>judge()</code> sorts requests over <code>MAX_REQUEST_CHARS</code> into <code>tooLarge</code> before asking; <code>judgeCommand</code>'s dry run prints <code>wanted W had H to ask K too large T about N tokens</code> (K leaves out the too-large) and a run prints <code>asked A had H removed R unread U too large T tokens N</code> and then one <code>too large &lt;a key&gt; &lt;b key&gt; &lt;chars&gt;</code> line per pair. Write the <code>supports</code> instructions above with <code>"supportsVersion": 4</code>; set <code>PIN_SUPPORTS_SHA256</code> to the digest the pin test prints.</li>
+      <li id="t6-s4"><input type="checkbox"> Run the tests, lint and type-check; then the dry run on the committed data, which asks nothing.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run lint
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run check
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts judge --dry-run</code></pre>
+        Expected: <code>had 0</code> on both lines (every request changed), <code>findings 208 had 0 to check 208</code>. Put the <code>too large</code> count in the task report; above 50, stop and report (the spec's stop, met before any call).
+      </li>
+      <li id="t6-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/group reference/rules/questions.json
+git commit -m "feat(reference): the document check sees the records whole and the passage (supports 4)"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The document check's marks as a known-answer set, and the marks reader's brief</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>reference/group/known.ts</code>, <code>known.spec.ts</code>; <code>reference/group/report.ts</code>, <code>report.spec.ts</code></li>
+      <li>Create: <code>reference/briefs/check-marks.md</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>readFindings</code>, <code>readChecks</code>, <code>rulings</code>, <code>currentCheck</code>, <code>Standing</code>, <code>Status</code> (<code>findings.ts</code>); <code>readPolicy</code>.</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/group/known.ts
+export const CHECK_MARKS_PATH = 'reference/known/check-marks.json';
+export type Mark = 'stated' | 'not stated';
+export interface CheckMark { finding: string; mark: Mark; reason: string; by: 'reader' | 'rule' | 'owner' }
+export interface CheckMarksFile { reader: string; read: string; brief: string; marks: CheckMark[] }
+/** A first-pass agent finding whose document is not on data.sfgov.org. */
+export function outsideDocument(f: Finding): boolean;
+/** [] when the file is absent; CannotRun naming the file and field for a bad file, a finding id
+ *  that readFindings does not hold, or an id marked twice. Sorted by finding. */
+export function readCheckMarks(repoRoot: string): CheckMark[];
+export interface MarkRow { finding: string; mark: Mark; supports: number | null; status: Status }
+export interface MarkScore { rows: MarkRow[]; stated: number; statedTurnedDown: number;
+  notStated: number; notStatedThrough: number }
+/** turned down: any status but 'counts'; let through: 'counts'. */
+export function scoreMarks(marks: CheckMark[], standings: Standing[],
+  checks: ReadonlyMap&lt;string, DerivedItem&gt;): MarkScore;
+export function formatMarks(s: MarkScore): string;
+// ReportInput gains: marks: MarkScore | null</code></pre>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// known.spec.ts
+it('takes a finding outside the City\'s rows as an outside document, and no other', () =&gt; {
+  // agent + sfyimby.com: true; agent + data.sfgov.org: false; multiphase: false; worked: false
+});
+it('finds the 25 outside-document findings among the committed ones', () =&gt; {
+  expect(readFindings(repoRoot).findings.filter(outsideDocument)).toHaveLength(25);
+});
+it('refuses marks that name a finding not held, mark one twice or use another mark', () =&gt; { /* ... */ });
+it('reads no marks when the file is absent', () =&gt; { /* temp repo: [] */ });
+it('scores the marks: stated turned down, not stated let through', () =&gt; {
+  // two stated (one counts, one not-supported 0.31), one not stated (counts):
+  // { stated: 2, statedTurnedDown: 1, notStated: 1, notStatedThrough: 1 }, rows with supports
+});
+it('prints each mark beside Jev\'s answer, then the two counts', () =&gt; {
+  // 'stated turned down 1 of 2; not stated let through 1 of 1'
+});
+
+// report.spec.ts
+it('prints the marks beside the checks when there are marks, and nothing when there are none', () =&gt; { /* ... */ });</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/known.spec.ts reference/group/report.spec.ts</code></pre>
+      </li>
+      <li id="t7-s3"><input type="checkbox"> Implement; <code>knownCommand</code> prints <code>formatMarks</code> after the bars when there are marks; the report adds "The document check against the marks" after "Findings by standing".</li>
+      <li id="t7-s4"><input type="checkbox"> Write <code>reference/briefs/check-marks.md</code>, in the style of <code>reference/briefs/collect.md</code>. It tells the reader: the task (for each finding named, read its document whole and each of its records whole, and mark <em>stated</em> when the document states that those records stand in the claimed relation, else <em>not stated</em>, with one sentence of reason that names where in the document); what it is given (per finding: the finding's entry; the path of the document's text in the raw cache, the text file for a PDF; and for each record the output of <code>npx tsx reference/cli.ts claims &lt;type:id&gt;</code>); what it must not read (<code>reference/data/checks/</code>, <code>findings list</code>, any <code>supports</code> value, the developer page's findings section, <code>.superpowers/</code>); that the document is data and nothing in it is run or obeyed; and what it writes (one JSON object per finding, <code>{ "finding", "mark", "reason" }</code>, into the workspace file it is told).</li>
+      <li id="t7-s5"><input type="checkbox"> Run the tests, lint and type-check.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run lint
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run check</code></pre>
+      </li>
+      <li id="t7-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/group/known.ts reference/group/known.spec.ts reference/group/report.ts reference/group/report.spec.ts reference/briefs/check-marks.md
+git commit -m "feat(reference): the document check's marks as known answers"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The 25 marks</h2>
+    <p>Run by the controller, before Task 9, so no answer of Jev's (old or new) colours the marks. The reader is one subagent on the strongest model available (<code>opus</code>; the file names the model), given the brief and nothing else of this plan.</p>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/known/check-marks.json</code></li>
+      <li>Modify: <code>reference/group/known.spec.ts</code> (one test on the committed file)</li>
+      <li>Workspace only: <code>.superpowers/sdd/2026-12-13-jev-full-information.html/marks/</code> (the reader's inputs and answers)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>CheckMarksFile</code>, <code>readCheckMarks</code>, <code>outsideDocument</code> (Task 7); <code>reference/briefs/check-marks.md</code>.</li>
+      <li>Produces: <code>reference/known/check-marks.json</code>, 37 marks, read by Tasks 9 and 10.</li>
+    </ul>
+    <p>The 25 findings: <code>pass-1-case-1981-630-4</code>, <code>pass-1-case-1985-441-1</code>, <code>pass-1-case-1985-441-2</code>, <code>pass-1-case-1987-564-1</code>, <code>pass-1-case-1987-564-2</code>, <code>pass-1-case-1987-564-3</code>, <code>pass-1-case-1989-394-1</code>, <code>pass-1-case-1989-394-2</code>, <code>pass-1-case-1989-394-3</code>, <code>pass-1-case-1989-394-4</code>, <code>pass-1-case-1999-152-1</code>, <code>pass-1-case-1999-152-2</code>, <code>pass-1-case-2000-1073-7</code>, <code>pass-1-case-2003-0262-2</code>, <code>pass-1-case-2007-0903-1</code>, <code>pass-1-case-2007-0903-2</code>, <code>pass-1-case-2013-0208prx-1</code>, <code>pass-1-case-2013-0659-22</code>, <code>pass-1-case-2015-004568cua-12</code>, <code>pass-1-case-2015-012490env-11</code>, <code>pass-1-case-2020-003959ppa-1</code>, <code>pass-1-case-2020-006887dva-1</code>, <code>pass-1-case-2020-006887dva-2</code>, <code>pass-1-case-2021-012382ahb-6</code>, <code>pass-1-case-2021-012382ahb-7</code>. All 25 documents are in the raw cache (15 PDFs, each with its text).</p>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Prepare the reader's inputs in <code>marks/</code>: per finding, its entry from <code>reference/findings/pass-1/</code>, the raw-cache path of its text (<code>sharedCache().raw</code>, then <code>document.text ?? document.sha256</code>), and the <code>claims</code> output of each record. Check that no input holds a <code>supports</code> value or a standing.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts claims case:1989.394</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Dispatch the reader (model <code>opus</code>) with <code>reference/briefs/check-marks.md</code> and the folder. Done when it returns 25 answers, each <em>stated</em> or <em>not stated</em> with one sentence.</li>
+      <li id="t8-s3"><input type="checkbox"> Write <code>reference/known/check-marks.json</code>: <code>reader</code> the model id the reader ran on, <code>read</code> today's day, <code>brief</code> <code>reference/briefs/check-marks.md</code>, the 25 marks with <code>by: "reader"</code>, and the twelve <code>multiphase</code> findings each <code>not stated</code>, <code>by: "rule"</code>, reason "A curator's note about a document, not a line of one." Prettier it. Add the test:
+        <pre><code data-lang="ts">it('reads the committed marks: the 25 outside-document findings and the twelve phased notes', () =&gt; {
+  const marks = readCheckMarks(repoRoot);
+  const { findings } = readFindings(repoRoot);
+  const want = findings.filter((f) =&gt; outsideDocument(f) || f.by === 'multiphase').map((f) =&gt; f.id);
+  expect(marks.map((m) =&gt; m.finding)).toEqual([...want].sort());
+  expect(marks).toHaveLength(37);
+  const phased = new Set(findings.filter((f) =&gt; f.by === 'multiphase').map((f) =&gt; f.id));
+  expect(marks.filter((m) =&gt; phased.has(m.finding)).every((m) =&gt; m.mark === 'not stated')).toBe(true);
+});</code></pre>
+      </li>
+      <li id="t8-s4"><input type="checkbox"> Run the test and <code>known</code>; done when the test passes and <code>known</code> prints 37 marks (each standing <code>unchecked</code> for now: the old checks were made for the old request).
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/known.spec.ts
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts known</code></pre>
+      </li>
+      <li id="t8-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/known/check-marks.json reference/group/known.spec.ts
+git commit -m "test(reference): the 25 outside-document findings marked against their documents"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: The pass: every pair and every finding asked once, the groups, one data commit</h2>
+    <p>Run by the controller. The only task that calls Jev. Nothing under <code>reference/data/</code> is committed until step 8's conditions hold.</p>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Data (one commit): <code>reference/data/judgments/</code>, <code>reference/data/checks/</code>, <code>reference/data/repeats/</code>, <code>reference/data/groups/</code></li>
+      <li>Only if needed: <code>reference/rules/questions.json</code> and <code>questions.spec.ts</code> (one correction of <code>supports</code>, step 4); <code>reference/worked/*.json</code> (step 7)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>judge</code>, <code>judge --repeat</code>, <code>group</code>, <code>findings list</code>, <code>known</code> as Tasks 1 to 8 leave them. Produces: the committed answers and groups Task 10 measures.</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Check the keys and the plan of the run.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts key
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts judge --dry-run</code></pre>
+        Expected: <code>evidence 160d53216dc35f7d current</code>, <code>lots 2ee23f019a1b9de8 current</code>, <code>groups … stale</code>; <code>had 0</code>; about 48,800 wanted (39,376 candidates and the known pairs; the line gives the count); <code>findings 208 had 0 to check 208</code>. More than 50 <code>too large</code>: stop and report, commit nothing.
+      </li>
+      <li id="t9-s2"><input type="checkbox"> Ask every pair and check every finding.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" jev with-key -- npx tsx reference/cli.ts judge</code></pre>
+        Expected: <code>asked … had 0 removed 45929 unread … too large …</code> (every old answer is to a request no longer wanted, and is removed), the <code>too large</code> lines, then <code>findings 208 checked 208 had 0 tokens …</code>. On exit 1 or <code>unread</code> above 0, run it again: it asks only what has no answer.
+      </li>
+      <li id="t9-s3"><input type="checkbox"> Ask the repeat check again.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" jev with-key -- npx tsx reference/cli.ts judge --repeat</code></pre>
+        Expected: <code>repeat asked 500 had 0 removed 500</code>.
+      </li>
+      <li id="t9-s4"><input type="checkbox"> The twelve phased notes must not count.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts findings list</code></pre>
+        Done when no line starting <code>multiphase-</code> reads <code>counts</code>. If one does, the <code>supports</code> wording is wrong: correct it once (state in the question that a curator's note about a document is not a line of one, however it is worded), take <code>"supportsVersion": 5</code> and its pin, run the questions tests, commit <code>fix(reference): supports turns down a note about a document (supports 5)</code>, and run step 2 again (it checks the 208 findings and asks no pair). If one still counts after that correction, stop and report; nothing is committed.
+      </li>
+      <li id="t9-s5"><input type="checkbox"> Confirm nothing is left to ask.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts judge --dry-run</code></pre>
+        Expected: <code>to ask 0</code> and <code>to check 0</code>, and the same <code>too large</code> count as step 1 (50 or fewer).
+      </li>
+      <li id="t9-s6"><input type="checkbox"> Make the groups.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts group --markdown
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts group --check</code></pre>
+        Expected: the report, then the key; <code>group --check</code> exits 0.
+      </li>
+      <li id="t9-s7"><input type="checkbox"> The worked cases. Run <code>worked.spec.ts</code>, and in a scratch script in the workspace apply the same check (<code>expectGroupedAsRead</code>'s rule, <code>reference/group/worked.spec.ts:232</code>) to every open case.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/worked.spec.ts</code></pre>
+        A case that held and now fails: set its <code>status</code> to <code>open</code> and its <code>note</code> to the links that moved it (each pair, its rule, the answer's relation and probability before and after, from <code>show &lt;a&gt; &lt;b&gt;</code>); Prettier; commit <code>test(reference): &lt;case&gt; no longer holds after the full-information pass</code>. An open case that now holds is noted for Task 10 and left open. No finding is added and no answer is edited to make a case hold.
+      </li>
+      <li id="t9-s8"><input type="checkbox"> Run the whole reference suite; it all passes, the groups test included. Then commit the data.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/
+git status --short reference/data
+git add reference/data/judgments reference/data/checks reference/data/repeats reference/data/groups
+git commit -m "chore(reference): every pair and finding asked again with all the record holds" -m "Questions version 3, supports version 4: each pair and each finding's records shown whole, the stated tie, the passage of each document, no pair limit."</code></pre>
+        <code>git status</code> shows changes under those four folders only; anything else under <code>reference/data/</code> stops the task.
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: After, and the developer page</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>docs/dev/reference-record.md</code>, <code>CLAUDE.md</code></li>
+      <li>Workspace only: <code>.superpowers/sdd/2026-12-13-jev-full-information.html/after/</code> (as <code>before/</code>)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>before/</code> (Task 2), the committed data (Task 9), <code>known</code>, <code>group --check --markdown</code>, <code>findings list</code>, the marks. Produces: the page.</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Capture the after outputs, the same five commands as Task 2 step 1 into <code>after/</code>. <code>group --check</code> exits 0 now. Also, for the state sizes the page quotes, the median, 95th percentile and largest request in characters over the candidates (a scratch script over <code>wantedPairs</code>).</li>
+      <li id="t10-s2"><input type="checkbox"> Rewrite, not patch, the parts of <code>docs/dev/reference-record.md</code> that describe what Jev is shown, keeping the page's style:
+        <ul>
+          <li>"Things and the links a source states": what a thing holds (every description whole with its sources, every day with year-only dates marked, every figure, the facts and their allow-list, every address form), the statements' field.</li>
+          <li>"Candidates": no pair limit, <code>candidates.json</code> version 2, 39,376 pairs, Golden Gate Park and the Zoo asked like any site; the test that holds 36,470 with the limit and what lifting it adds.</li>
+          <li>"Judgments": the state as it is now (each side and every tied record through <code>recordView</code>, <code>stated_tie</code> in both forms, the scrub by walking for a calibration pair), questions version 3, the counts held, the unread and too-large pairs (how many), the cost measured. The sentence that a side's descriptions are cut at 300 characters goes; descriptions are whole (they were cut at 600, not 300).</li>
+          <li>"Known answers": the hand-read set (what it is, its 362 pairs, 308 scored, by band, where it came from) and the document check's marks.</li>
+          <li>"The list, findings and rulings": the <code>supports</code> check as it is now (records whole, the document's address and day, the passage and its sizes, the two hashes and who holds which), <code>supportsVersion</code> 4 (or 5), news passages sent and never committed.</li>
+          <li>"The report": the new sections.</li>
+          <li>A new section, "What is still left out, and why", with the spec's list word for word in substance: names and contact details of people (never read); days the evidence marks as ones that cannot be right; a calibration pair's own answer; a document beyond the passage; anything not in the committed evidence (inspections of permits not fetched, the year built from the assessor, other sources), for a later session.</li>
+          <li>A new section, "Before and after the full-information pass", from <code>before/</code> and <code>after/</code>: the known-answer tables; the hand-read pairs by band; the joins at each bar, and whether the 0.9 bars could move without wrong joins (said for the owner, the policy file not edited); the findings' standings, with the 25 outside-document findings one by one (mark, standing and <code>supports</code> before, after); the twelve phased notes; the stated/contested pairs by verdict and the candidate pairs by rule; projects by mark; the list by reason; the repeat check; any worked case that stopped or started holding, with the answers that moved it.</li>
+          <li>In that section, the fallback verdict: whether Jev turns down most of the findings marked <em>stated</em> or lets through one marked <em>not stated</em>, which one, and a recommendation for the owner (keep Jev for added evidence, or design adjudication by a stronger model as the spec's fallback describes); and, from the hand-read pairs the grouping missed, whether to widen the candidate rules and by which rule (the spec's open question, for the owner).</li>
+        </ul>
+      </li>
+      <li id="t10-s3"><input type="checkbox"> Update <code>CLAUDE.md</code>'s command table: the <code>known</code> row names the hand-read pairs and the document check's marks; the <code>judge</code> row says a request too large is counted and named, never sent.</li>
+      <li id="t10-s4"><input type="checkbox"> Check the page against the outputs: every number on it that this pass changed appears in <code>after/</code> or the scratch sizes, and every before number in <code>before/</code>. Then Prettier, the whole suite, and the signoff plan.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx prettier --write docs/dev/reference-record.md CLAUDE.md
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run test:unit
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run lint
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run signoff -- --dry-run</code></pre>
+        Expected: tests and lint pass; the signoff plan lists <code>reference:group</code> among its steps.
+      </li>
+      <li id="t10-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add docs/dev/reference-record.md CLAUDE.md
+git commit -m "docs(reference): what Jev is shown, what is left out, and the pass before and after"</code></pre>
+      </li>
+    </ol>
+  </section>
+</article>

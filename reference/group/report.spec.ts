@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import type { Claim, Subject } from '../lib/claim';
+import type { Claim, DerivedItem, Subject } from '../lib/claim';
 import { writeJson } from '../lib/store';
 import { repoRoot } from '../test/fixture';
 import { assemble } from './assemble';
@@ -13,7 +13,7 @@ import { answersFor, DAY, newPermit } from './grouping-fixture';
 import { judgmentItem, writeJudgments } from './judgments';
 import type { KnownRow } from './known';
 import { readQuestions } from './questions';
-import { formatReport, reportInput, type ReportInput } from './report';
+import { formatReport, pairsByRule, reportInput, type ReportInput } from './report';
 import { load } from './run';
 import { pairState, stateHash } from './state';
 import { stated } from './stated';
@@ -77,9 +77,23 @@ function input(o: Partial<ReportInput> = {}): ReportInput {
         disagree: 0
       })
     ],
+    byRule: {
+      'site/unnamed': { joined: 5, tied: 1, 'turned-down': 2, unsettled: 3 },
+      'stated/contested': { joined: 0, tied: 0, 'turned-down': 0, unsettled: 0 },
+      'stated/projects': { joined: 7, tied: 0, 'turned-down': 1, unsettled: 0 },
+      'site/groups': { joined: 11, tied: 2, 'turned-down': 4, unsettled: 6 },
+      'site/unattached': { joined: 0, tied: 0, 'turned-down': 0, unsettled: 1 }
+    },
+    bars: [
+      { bar: 0.8, joined: 40, falseJoins: 9, rightJoins: 31 },
+      { bar: 0.85, joined: 30, falseJoins: 5, rightJoins: 25 },
+      { bar: 0.9, joined: 20, falseJoins: 2, rightJoins: 18 },
+      { bar: 0.95, joined: 10, falseJoins: 0, rightJoins: 10 }
+    ],
     repeats: null,
     lots: { lots: 50, unmatched: 4 },
     findings: { counts: 2, 'text-not-found': 1 },
+    marks: null,
     ...o
   };
 }
@@ -88,6 +102,8 @@ const HEADINGS = [
   'not asked',
   'Projects',
   'Links',
+  'Candidate pairs by rule and verdict',
+  'Hand-read pairs: joins at each bar',
   'Homes',
   'Dangling',
   'Known answers',
@@ -152,6 +168,37 @@ describe('formatReport', () => {
     expect(ran).not.toContain('repeat check not run');
   });
 
+  it('prints the candidate pairs by rule and verdict, and the joins at each bar', () => {
+    const lines = formatReport(input()).split('\n');
+    const rule = (id: string) => lines.find((l) => l.trim().startsWith(`${id} `))!;
+    expect(rule('site/groups')).toMatch(/site\/groups\s+11\s+2\s+4\s+6$/);
+    expect(rule('site/unattached')).toMatch(/site\/unattached\s+0\s+0\s+0\s+1$/);
+    const head = lines.findIndex((l) => /joined\s+tied\s+turned down\s+unsettled/.test(l));
+    expect(head).toBeGreaterThan(lines.indexOf('Candidate pairs by rule and verdict'));
+    // Rows in rule order.
+    expect(lines.slice(head + 1, head + 6).map((l) => l.trim().split(/\s+/)[0])).toEqual([
+      'site/unnamed',
+      'stated/contested',
+      'stated/projects',
+      'site/groups',
+      'site/unattached'
+    ]);
+    const bars = lines.indexOf('Hand-read pairs: joins at each bar');
+    expect(lines[bars + 1]).toMatch(/^\s+bar\s+joined\s+false joins\s+right joins$/);
+    expect(lines[bars + 2]).toMatch(/^\s+0\.80\s+40\s+9\s+31$/);
+    expect(lines[bars + 5]).toMatch(/^\s+0\.95\s+10\s+0\s+10$/);
+
+    const md = formatReport(input(), { markdown: true });
+    expect(md).toContain('## Candidate pairs by rule and verdict');
+    expect(md).toContain('| Rule | Joined | Tied | Turned down | Unsettled |');
+    expect(md).toContain('| site/groups | 11 | 2 | 4 | 6 |');
+    expect(md).toContain('## Hand-read pairs: joins at each bar');
+    expect(md).toContain('| Bar | Joined | False joins | Right joins |');
+    expect(md).toContain('| 0.90 | 20 | 2 | 18 |');
+    expect(md.indexOf('## Links')).toBeLessThan(md.indexOf('## Candidate pairs'));
+    expect(md.indexOf('## Hand-read pairs')).toBeLessThan(md.indexOf('## Homes'));
+  });
+
   it('prints markdown tables', () => {
     const text = formatReport(input({ repeats: { pairs: 500, differ: 12 } }), { markdown: true });
     expect(text.split('\n')[0]).toBe('not asked 3');
@@ -177,6 +224,94 @@ describe('formatReport', () => {
     for (let i = 0; i < lines.length; i++)
       if (lines[i].startsWith('| ') && (i === 0 || !lines[i - 1].startsWith('|')))
         expect(lines[i + 1]).toMatch(/^\|( -+:? \|)+$/);
+  });
+});
+
+describe('formatReport and the marks', () => {
+  const marks = {
+    rows: [
+      {
+        finding: 'pass-1-a-1',
+        mark: 'stated' as const,
+        supports: 0.31,
+        status: 'not-supported' as const
+      },
+      {
+        finding: 'pass-1-b-1',
+        mark: 'not stated' as const,
+        supports: null,
+        status: 'counts' as const
+      }
+    ],
+    stated: 1,
+    statedTurnedDown: 1,
+    notStated: 1,
+    notStatedThrough: 1,
+    noCurrent: 2
+  };
+
+  it('prints the marks beside the checks when there are marks, and nothing when there are none', () => {
+    const none = formatReport(input());
+    expect(none).not.toContain('The document check against the marks');
+    const text = formatReport(input({ marks }));
+    const lines = text.split('\n');
+    expect(text.indexOf('Findings by standing')).toBeLessThan(
+      text.indexOf('The document check against the marks')
+    );
+    expect(text.indexOf('The document check against the marks')).toBeLessThan(
+      text.indexOf('The list by reason')
+    );
+    expect(lines.some((l) => /pass-1-a-1\s+stated\s+0\.31\s+not-supported/.test(l))).toBe(true);
+    expect(text).toContain(
+      'stated turned down 1 of 1; not stated let through 1 of 1; no current check 2'
+    );
+    expect(formatReport(input({ marks }), { markdown: true })).toContain(
+      'Stated turned down 1 of 1; not stated let through 1 of 1; no current check 2'
+    );
+    const md = formatReport(input({ marks }), { markdown: true });
+    expect(md).toContain('## The document check against the marks');
+    expect(md).toContain('| pass-1-a-1 | stated | 0.31 | not-supported |');
+    expect(formatReport(input(), { markdown: true })).not.toContain('against the marks');
+  });
+});
+
+describe('pairsByRule', () => {
+  const policyLink = (candidates: string | undefined, verdict: string): DerivedItem => ({
+    id: `link#x${Math.random()}`,
+    origin: 'derived',
+    about: { type: 'case', id: 'A' },
+    event: 'link',
+    when: null,
+    rawWhen: null,
+    implausible: null,
+    figures: {},
+    values: { verdict, reason: 'r', ...(candidates ? { candidates } : {}) },
+    link: { type: 'case', id: 'B' },
+    rule: { id: candidates ? 'policy' : 'ruling', version: 1 },
+    from: []
+  });
+
+  it('counts candidate pairs by rule and verdict, each pair under each of its rules', () => {
+    const got = pairsByRule([
+      policyLink('site/unnamed,site/groups', 'joined'),
+      policyLink('site/groups', 'joined'),
+      policyLink('site/groups', 'turned-down'),
+      policyLink('stated/projects', 'unsettled'),
+      policyLink('stated/contested,site/unattached', 'tied'),
+      policyLink(undefined, 'joined')
+    ]);
+    expect(got['site/unnamed']).toEqual({ joined: 1, tied: 0, 'turned-down': 0, unsettled: 0 });
+    expect(got['site/groups']).toEqual({ joined: 2, tied: 0, 'turned-down': 1, unsettled: 0 });
+    expect(got['stated/projects']).toEqual({ joined: 0, tied: 0, 'turned-down': 0, unsettled: 1 });
+    expect(got['stated/contested']).toEqual({ joined: 0, tied: 1, 'turned-down': 0, unsettled: 0 });
+    expect(got['site/unattached']).toEqual({ joined: 0, tied: 1, 'turned-down': 0, unsettled: 0 });
+    expect(Object.keys(got)).toEqual([
+      'site/unnamed',
+      'stated/contested',
+      'stated/projects',
+      'site/groups',
+      'site/unattached'
+    ]);
   });
 });
 
@@ -248,7 +383,14 @@ describe('reportInput', () => {
     // ...and the known answers still score Jev's judgment.
     const worked = r.known.find((k) => k.set === 'worked' && k.label === 'same')!;
     expect(worked).toMatchObject({ pairs: 1, joined: 0, turnedDown: 1, agree: 0, disagree: 1 });
+    // No source states the two permits' tie, so the row is not the stated one.
+    expect(r.known.some((k) => k.label === 'same, stated')).toBe(false);
     expect(r.repeats).toBeNull();
+    expect(r.marks).toBeNull();
+    // The candidate pair is counted under its rule by Jev's judgment, before the ruling.
+    expect(r.byRule).toEqual(pairsByRule(out.links));
+    expect(r.byRule['site/groups']['turned-down']).toBe(1);
+    expect(r.bars.map((b) => b.bar)).toEqual([0.8, 0.85, 0.9, 0.95]);
     expect(r.findings.counts).toBe(1);
     expect(r.sizes).toEqual([2]);
     expect(r.lots).toEqual({ lots: 0, unmatched: 0 });

@@ -1,0 +1,202 @@
+<article>
+  <header>
+    <h1>What Jev is shown: everything the record holds</h1>
+    <p>An addition to the grouping (session 2 of the reference record): both requests to Jev show all that the repository holds about what is being judged, and each thing left out is named with its reason.</p>
+  </header>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>The owner's rule, 13 December 2026: <strong>"Jev should get as much information as we have to make a decision."</strong></p>
+    <p>The grouping as built shows Jev less than the repository holds in two requests, and both cost answers:</p>
+    <ul>
+      <li><strong>The document check.</strong> A finding is a line quoted from a document, with a claim about City records ("case A was replaced by case B"). Jev is shown the line, the document's title and publisher, and for each record its id, kind, address and first description. It is not shown any of the document around the line, the document's address or day, or the records' days, figures, sites, statuses and ties. Of the first pass's 25 findings quoted from motions, staff reports and news, 24 do not count. A news line says "the developers withdrew that plan": a reader knows which case that is from the article and the cases' own details; Jev is given neither.</li>
+      <li><strong>The pair question.</strong> When a source itself states that the two records of a pair go together, that statement is left out of what Jev sees, for every pair. The grouping spec left it out only of calibration pairs, where it is the answer being tested. Of the 3,426 pairs in which a permit is named by more than one case, 74% are unsettled.</li>
+    </ul>
+    <p>The pair question also carries caps and cuts chosen to keep requests small, and the index it is built from never reads some of what the evidence holds (costs, the permit's type, completed homes). None of those was put to the owner as a decision.</p>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals, non-goals, anti-goals</h2>
+    <ul>
+      <li><strong>Goal.</strong> Each request shows everything the committed evidence and the fetched document hold that bears on the answer. What is still left out is listed on the developer page with its reason.</li>
+      <li><strong>Goal.</strong> The effect is measured: the known-answer tables, the hand-read pairs and the findings' standings, before and after, on the page.</li>
+      <li><strong>Non-goal.</strong> The thresholds do not change here. A false join is still worse than a missed one. If the new answers show a different bar is as safe, that is reported for the owner to decide.</li>
+      <li><strong>Non-goal.</strong> No new source is fetched and the evidence is not rebuilt: its key stays <code>160d53216dc35f7d</code>, the lots' key <code>2ee23f019a1b9de8</code>, the dataset version <code>2026-12-04-fd00b53d</code>.</li>
+      <li><strong>Anti-goal.</strong> A calibration pair must not be shown its own answer in any new field. A known-answer table that improves because the answer leaked is a failure.</li>
+      <li><strong>Anti-goal.</strong> Nothing about a person is added: no applicant, owner or contact column is read, as now.</li>
+    </ul>
+  </section>
+
+  <section id="sec-today">
+    <h2>What is shown today and what is held</h2>
+    <table id="tbl-pair">
+      <caption>The pair question: one side of a pair, and each record tied to it</caption>
+      <thead>
+        <tr><th scope="col">What</th><th scope="col">Shown today</th><th scope="col">Held and not shown</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">A statement between the pair's two records</th><td>Never</td><td>3,426 candidate pairs have one (all are a permit named by more than one case), and 237 hand-read pairs</td></tr>
+        <tr><th scope="row">Descriptions</th><td>Up to 3 distinct texts, each cut at 600 characters, with no source named</td><td>Every distinct text, whole, and which source wrote it</td></tr>
+        <tr><th scope="row">Days</th><td>Stage events only (filed, approved, issued, completed and the like), at most 40</td><td>Days of other kinds the evidence holds (last activity, milestones, status changes, year built) and year-only dates</td></tr>
+        <tr><th scope="row">Figures</th><td>Homes (proposed, existing, net) and stories, the largest per source</td><td>Estimated and revised cost; affordable homes; completed new homes</td></tr>
+        <tr><th scope="row">The kind of work</th><td>Kind and record type</td><td>The permit's type and construction type, whether it is a site permit; a case's flags (new construction, the streamlining laws it is filed under, a development agreement)</td></tr>
+        <tr><th scope="row">Address</th><td>One</td><td>The other forms the sources write</td></tr>
+        <tr><th scope="row">Lots</th><td>Today's lots</td><td>The lot ids as the sources wrote them</td></tr>
+        <tr><th scope="row">Records tied to a side</th><td>At most 12, each with its first description cut at 300 characters, homes, its first 6 days and first 6 sites; the rest only counted</td><td>Every tied record (434 pairs have more than 12, at most 66), each with all that a side shows</td></tr>
+      </tbody>
+    </table>
+    <table id="tbl-check">
+      <caption>The document check</caption>
+      <thead>
+        <tr><th scope="col">What</th><th scope="col">Shown today</th><th scope="col">Held and not shown</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">The document</th><td>Title and publisher</td><td>Its address, the day it was fetched, and its text (in the raw cache when <code>judge</code> runs)</td></tr>
+        <tr><th scope="row">The line</th><td>The quoted line, at most 300 characters</td><td>The text around it</td></tr>
+        <tr><th scope="row">Each record</th><td>Id, kind, address, first description</td><td>Everything a side of a pair shows, and the lots the records share</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <ol>
+      <li><strong>The two gaps only.</strong> The document check gains the passage and the full records; the pair question gains the stated tie where one exists. About 3,650 pairs and 208 checks are asked again, under a dollar. It leaves every cap and every unread column as it is, so the rule is met in two places and not in the rest.</li>
+      <li><strong>Everything, in one pass (chosen).</strong> As the first, and the pair question also loses its caps and cuts and gains what the evidence holds and the index never read. Every pair's request changes, so all 45,929 are asked again, once. Measured before and after.</li>
+      <li><strong>The two gaps now, the rest later.</strong> The same end as the second, but the 3,650 pairs are paid for twice and the grouping is rebuilt and re-read twice.</li>
+    </ol>
+    <aside data-kind="decision"><strong>Decision</strong> The second. The owner's rule is general, and one before-and-after measurement covers all of it. How much Jev is used is not a consideration (the owner, 13 December 2026: "i really don't care how much jev is used"): no cap, cut or skipped re-ask in this design is there to save calls.</aside>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-index">
+      <h3>The index reads what the evidence holds</h3>
+      <p>The index of things (<code>reference/group/things.ts</code>) is built from the committed claims. It gains, for each thing, from claims already in the evidence:</p>
+      <ul>
+        <li>every distinct description, whole, each with the source that wrote it;</li>
+        <li>every day the evidence holds for it, with the kind of event, year-only dates marked as such; days the evidence marks as ones that cannot be right stay out;</li>
+        <li>estimated and revised cost, affordable homes, completed new homes;</li>
+        <li>the permit's type, construction type and whether it is a site permit; a case's flags;</li>
+        <li>every form of its address, and its lot ids as written beside today's lots.</li>
+      </ul>
+      <p>The candidate rules read the same fields as now. With the pair limit still in force they must propose exactly today's 36,470 pairs: a test holds the count and the list's hash. Lifting the limit then adds the two sites' pairs and nothing else, and the test holds that too.</p>
+    </section>
+
+    <section id="sec-pair">
+      <h3>The pair question</h3>
+      <ul>
+        <li>A side shows everything the index holds for its record. Nothing is cut or capped.</li>
+        <li>Each record tied to a side shows what a side shows (less its own ties), and all of them are listed. <code>more</code> goes away.</li>
+        <li><strong>The stated tie.</strong> When a source states that the two records of the pair go together, the state says so: which record names which, in which field, in which source. When no source does, the state says that too, in the same field, so Jev never has to guess whether the field was left out.</li>
+        <li><strong>Calibration.</strong> For a pair with a hide (the 2,000 hidden stated pairs and the "other" pairs made from them), the stated tie between the hidden permit and the hidden case is not shown, the field reads as it would if no source stated it, and every new text field is scrubbed as descriptions are now. A case's own list of its building permits is the stated link itself and is never shown as text. A test builds a hidden pair's state and holds that neither id appears anywhere in it but in the side's own <code>id</code>.</li>
+        <li><strong>The pair limit goes.</strong> A site with more than 1,000 pairs proposes none today, to save calls: Golden Gate Park (1,744 pairs) and the Zoo (1,162). Both are asked like any other site.</li>
+        <li>The one limit that stays is the request's size (200,000 characters; Jev takes 64,000 tokens). A request over it is not sent and its pair is listed as unread, as now. The page says how many.</li>
+        <li>The questions' text is brought in line with the fields it describes and takes version 3. Only the description of the state changes; the relations and their meanings do not.</li>
+      </ul>
+    </section>
+
+    <section id="sec-check">
+      <h3>The document check</h3>
+      <ul>
+        <li>Each record is shown as a side of a pair is, built by the same code, with the lots the records share.</li>
+        <li>The document is shown with its title, publisher, address and the day it was fetched.</li>
+        <li><strong>The passage.</strong> When the document's text is at hand, the request carries the text around the quoted line and the document's opening. The question says the line is the evidence and the passage is there to tell what the line is about.</li>
+        <li>The <code>supports</code> question takes version 4 and all 208 findings are checked again.</li>
+        <li><strong>What a check records.</strong> The passage is sent and not committed. A check records the hash of the request without the passage, and the hash of the passage. <code>group</code>, which runs without the raw cache, holds a check to the first; <code>judge</code>, with the bytes at hand, holds it to both.</li>
+      </ul>
+      <aside data-kind="decision"><strong>Decision (mine)</strong> The passage is the paragraphs around the line up to 4,000 characters, and the document's first 1,000 characters (a headline and opening, or a motion's caption). A whole document can be a hundred pages; these are the parts that say what the line is about. Say if you want more.</aside>
+      <aside data-kind="decision"><strong>Decision (mine)</strong> The passage of a news report is sent to Jev like any other document's, and never committed. Until now only the quoted line (300 characters) left the machine; this sends up to 5,000 characters of an article for one judgment. It follows from the owner's rule. Say if news passages should stay on the machine: news lines would then keep failing.</aside>
+    </section>
+
+    <section id="sec-measure">
+      <h3>Measuring it</h3>
+      <ul>
+        <li>The pairs read by hand when the thresholds were set (their labels are in working notes today) are committed as a known-answer set, so a threshold can be checked against them after any pass.</li>
+        <li>Before the pass and after it, the page gives: the known-answer tables; the hand-read pairs by band; the findings' standings, with the 25 outside-document findings one by one; the stated/contested pairs by verdict; projects by mark; the list by reason; the repeat check.</li>
+        <li>The twelve phased notes, which are not lines of any document, must still not count. If one does, the <code>supports</code> wording is wrong and is corrected once before the result is kept.</li>
+        <li>A hand-read case that stops holding, or starts, is reported with the answers that moved it. None is forced.</li>
+        <li>The policy file is not edited. If the hand-read pairs show the 0.9 bars could move without wrong joins, the page says so and the owner decides.</li>
+      </ul>
+    </section>
+
+    <section id="sec-unsettled">
+      <h3>What the unsettled pairs are</h3>
+      <p>Measured on the grouping as merged. A pair is a question a rule proposes, nearly always because two records stand on one lot; it joins nothing until Jev answers clearly.</p>
+      <table id="tbl-unsettled">
+        <caption>The 36,470 pairs by the rule that proposed them</caption>
+        <thead>
+          <tr><th scope="col">Rule</th><th scope="col">Joined</th><th scope="col">Tied</th><th scope="col">Turned down</th><th scope="col">Unsettled</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">A permit no source names, with a case on its lot</th><td>1,894</td><td>2,394</td><td>6,098</td><td>11,000</td></tr>
+          <tr><th scope="row">Two groups that build on one lot (alone)</th><td>1,858</td><td>1,734</td><td>490</td><td>4,682</td></tr>
+          <tr><th scope="row">A permit two or more cases name</th><td>521</td><td>246</td><td>102</td><td>2,557</td></tr>
+          <tr><th scope="row">Two cases the statements tie into one set</th><td>1,105</td><td>85</td><td>66</td><td>1,169</td></tr>
+          <tr><th scope="row">A preliminary record with no parent</th><td>5</td><td>64</td><td>35</td><td>365</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>Of the 19,773 unsettled, 18,811 are "not clear": no relation reached its bar. 9,243 of those lean <em>same</em>, and 5,401 of them miss joining only because P(same) is under 0.9. 5,475 lean <em>unrelated</em> under 0.7. In 5,444 no relation passes 0.5.</li>
+        <li>The largest group is a permit against a case on its lot: 59% of those permits are alterations, 38% new buildings; 2,333 pairs are more than ten years apart. Two of three such pairs drawn at fixed positions hold a 1980s permit with no description; how many do is not yet counted. For those the fuller record (type, cost, every day, the lot ids as written) is all there is to add.</li>
+      </ul>
+      <aside data-kind="question"><strong>Question</strong> The rules pair only a group's lead record, and 10 of the 13 hand-read pairs the grouping missed were never asked. Asking every two records on a shared lot is 424,764 pairs against 36,470. Calls are no object, but each pair asked is a chance of a wrong join (about 4 in 100 of the joins read by hand at 0.9 were wrong), and one wrong join merges two whole projects. My recommendation: this pass keeps the rules and shows everything; the measurement then says whether to widen the rules, and by which rule. Or widen now?</aside>
+    </section>
+
+    <section id="sec-fallback">
+      <h3>If Jev is still not enough for added evidence</h3>
+      <p>The owner, 13 December 2026: "if jev proves to be insufficient even after that modification, we may need to use a more sophisticated model for added-evidence adjudication."</p>
+      <ul>
+        <li><strong>How we will know.</strong> Before the pass, each of the 25 outside-document findings is read against its document and its records and marked <em>stated</em> or <em>not stated</em>, with one sentence of reason. The marks are committed as a known-answer set for the document check, beside the twelve phased notes (all <em>not stated</em>). After the pass the page gives Jev's answer beside each mark.</li>
+        <li><strong>What counts as not enough.</strong> Jev turns down most of the findings marked <em>stated</em>, or lets through one marked <em>not stated</em>. The page says which, and I give a recommendation; the owner decides.</li>
+        <li><strong>The next step, not built here.</strong> A stronger model adjudicates added evidence only: it reads the document and the records whole and rules on the finding, and its ruling is committed as a check with the model named, in the place Jev's check holds now. Jev keeps the pair questions, where it gives tens of thousands of fast answers. That is a design of its own if the measurement calls for it: which model, how its ruling is recorded and re-checked, and what it costs for each finding.</li>
+      </ul>
+      <aside data-kind="decision"><strong>Decision (mine)</strong> The 25 marks are made by a reader on the strongest model, each with its reason, and the owner can overrule any of them. They are a yardstick for the check, never a finding: a mark does not change the grouping.</aside>
+    </section>
+
+    <section id="sec-left-out">
+      <h3>What is still left out, and why</h3>
+      <ul>
+        <li>Names and contact details of people: never read.</li>
+        <li>Days the evidence marks as ones that cannot be right.</li>
+        <li>A calibration pair's own answer.</li>
+        <li>A document beyond the passage (the decision above).</li>
+        <li>Anything not in the committed evidence: inspections of permits not fetched, the year built from the assessor, other sources. Those are for a later session.</li>
+      </ul>
+      <p>The developer page carries this list, and its sentence that a side's descriptions are cut at 300 characters (they are cut at 600 today) is corrected with the rest.</p>
+    </section>
+  </section>
+
+  <section id="sec-settled">
+    <h2>Settled after a builder's read</h2>
+    <p>A reviewer read this design as a builder would and asked twelve questions. One is the owner's (whether to widen the rules, above). The rest are answered here; each is my call unless it says the code decides it.</p>
+    <ul>
+      <li><strong>What a stated tie is</strong> (the code decides): a case's link claim that names the other record of the pair, in the fields the index already reads as statements (<code>parent_id</code>, <code>building_permits</code>, <code>bpa_no</code>). Only a statement between the pair's own two records goes in the new field. A tie through a third record is already shown, as a record tied to a side.</li>
+      <li><strong>Hiding.</strong> For a pair with a hide, every string in the state is scrubbed, by walking the whole state and not field by field. The hidden other record is dropped from the tied records, as now, and from any count. The test serialises the state and holds that neither hidden id appears outside the side's own <code>id</code>, in any letter case and with separators removed.</li>
+      <li><strong>A check's identity</strong> is the hash of the request without the passage; <code>group</code> reads only that, so <code>group --check</code> needs no raw cache. The passage's hash is kept beside it. <code>judge</code>, when the bytes are at hand, compares it and asks again if the passage it would send differs; without the bytes it keeps the check.</li>
+      <li><strong>The passage is deterministic.</strong> The line's first occurrence in the document's text, found as the text check finds it (white space ignored). From there outward to paragraph breaks, then further by whole paragraphs while the total stays within 4,000 characters; with no break near, 2,000 characters each side. The opening is the first 1,000 characters; where the two overlap they are sent once. A line not found gets no request, as now. Tests cover a repeated line, a PDF's text, no paragraph break and an overlap.</li>
+      <li><strong>No mixing of old and new answers.</strong> The questions' version is in each request's hash, so a pair with no answer to its present request is "not asked" and joins nothing. Answers to requests no longer wanted are removed from the committed data, as on the last change of version. The data is committed only when <code>judge --dry-run</code> prints <code>to ask 0</code> and <code>to check 0</code>. The repeat check is asked again against the new answers.</li>
+      <li><strong>Unread pairs.</strong> The largest request today is 18,269 characters against a limit of 200,000 (about 50,000 tokens; Jev takes 64,000), so few should pass it. If more than 50 pairs are unread, the builder stops and reports before anything is committed.</li>
+      <li><strong>The pair limit</strong> leaves <code>reference/rules/candidates.json</code>, which takes version 2.</li>
+      <li><strong>The hand-read pairs</strong> are the ones the thresholds were set from, in the grouping's working notes (<code>read-candidates.md</code> and <code>read-known.md</code> in that plan's workspace). They are committed under <code>reference/</code> in the form the other known answers take and scored by <code>known</code>. They are a different set from the 237 pairs of the worked cases.</li>
+      <li><strong>The 25 marks</strong> are a task of the plan, done before the new document check is run, so Jev's new answers cannot colour them. The twelve phased notes are the findings entered as <code>multiphase</code>.</li>
+      <li><strong>Keys.</strong> The evidence and lots keys must not move (a test holds them); the groups' key does, and <code>group --check</code> fails until the groups are rebuilt, so the order is: code, <code>judge</code>, <code>group</code>, one data commit.</li>
+      <li><strong>The page</strong> is rewritten where it describes what Jev is shown, not patched.</li>
+    </ul>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>The names and shapes of the new fields, and the questions' new wording, within what is said above.</li>
+      <li>How the paragraphs around a line are found in a page's or a PDF's text.</li>
+      <li>The order of the work, so long as every pair is asked once.</li>
+    </ul>
+  </section>
+
+  <section id="sec-branch">
+    <h2>Where it lands</h2>
+    <p>On a branch of its own, cut from <code>main</code> after the grouping is merged (the owner, 13 December 2026: "let's get what we have merged, then we can go further with the next round"). The pass replaces the grouping's committed judgments, checks and projects.</p>
+  </section>
+</article>

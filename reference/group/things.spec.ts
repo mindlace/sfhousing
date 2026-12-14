@@ -10,6 +10,7 @@ const one = (claims: Claim[], lots = NO_LOTS): Thing => {
   return t[0];
 };
 const P = '201910073782';
+const PRJ = 'datasf-planning-projects';
 
 describe('thingKey', () => {
   it('writes each type its own way', () => {
@@ -89,50 +90,94 @@ describe('buildIndex', () => {
     expect(idx.bySite.get('0099X')).toEqual(['permit:201910073782']);
   });
 
-  it('leaves out a day marked implausible and an event that is not a stage', () => {
+  it('keeps every distinct description whole, with every source that wrote it and its field', () => {
+    const k = kase('2015-000453PRJ');
+    const c = (source: string, text: string, id: string, field = 'description') =>
+      claim(source, k, 'status', { values: { [field]: text }, id });
+    const long = 'x'.repeat(900);
     const t = one([
-      claim('s', permit(P), 'filed', { day: '2019-10-07' }),
-      claim('s', permit(P), 'filed', { day: '2019-10-07' }),
-      claim('s', permit(P), 'issued', { day: '2999-01-01', implausible: true }),
-      claim('s', permit(P), 'inspection', { day: '2020-01-01' }),
-      claim('s', permit(P), 'activity', { day: '2020-02-01' }),
-      claim('s', permit(P), 'completed', { day: '2021-01-02' }),
-      claim('s', permit(P), 'created')
+      c('datasf-dev-pipeline', 'from the pipeline', 'p#1'),
+      c('datasf-planning-projects', long, 'b#1'),
+      c('datasf-permits-cited', 'cited text', 'z#1'),
+      c('datasf-planning-projects', long, 'b#2'),
+      c('datasf-dev-pipeline', long, 'p#2'),
+      c('datasf-planning-projects', 'second', 'b#3'),
+      c('datasf-planning-projects', '', 'b#4'),
+      c('other', 'other source', 'a#1'),
+      c('hcd-apr-table-a', 'State notes', 'h#1', 'notes'),
+      c('hcd-apr-table-a2', 'A State project', 'h#2', 'projectName')
     ]);
-    expect(t.days).toEqual([
-      { event: 'filed', day: '2019-10-07', source: 's' },
-      { event: 'completed', day: '2021-01-02', source: 's' }
+    expect(t.descriptions).toEqual([
+      { text: 'cited text', field: 'description', sources: ['datasf-permits-cited'] },
+      {
+        text: long,
+        field: 'description',
+        sources: ['datasf-dev-pipeline', 'datasf-planning-projects']
+      },
+      { text: 'second', field: 'description', sources: ['datasf-planning-projects'] },
+      { text: 'from the pipeline', field: 'description', sources: ['datasf-dev-pipeline'] },
+      { text: 'other source', field: 'description', sources: ['other'] },
+      { text: 'State notes', field: 'notes', sources: ['hcd-apr-table-a'] },
+      { text: 'A State project', field: 'projectName', sources: ['hcd-apr-table-a2'] }
     ]);
+    expect(t.descriptions[1].text).toHaveLength(900);
   });
 
-  it('keeps at most 40 days, earliest first', () => {
-    const many = Array.from({ length: 60 }, (_, i) =>
+  it('keeps every day the evidence holds, a year-only date marked, an implausible day out', () => {
+    const many = Array.from({ length: 45 }, (_, i) =>
       claim('s', permit(P), 'closed', {
         day: `20${10 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-01`
       })
     );
-    const t = one(many.reverse());
-    expect(t.days).toHaveLength(40);
-    expect(t.days[0].day).toBe('2010-01-01');
-    expect(t.days[39].day).toBe('2013-04-01');
-  });
+    const all = one(many.reverse());
+    expect(all.days).toHaveLength(45);
+    expect(all.days[0].day).toBe('2010-01-01');
+    expect(all.days[44].day).toBe('2013-09-01');
 
-  it('cuts a description at 600 characters and keeps at most three, in source order', () => {
-    const k = kase('2015-000453PRJ');
-    const c = (source: string, text: string, id: string) =>
-      claim(source, k, 'status', { values: { description: text }, id });
+    const yearOnly: Claim = {
+      ...claim('hcd-apr-table-a', permit(P), 'status'),
+      when: { year: 2019 }
+    };
     const t = one([
-      c('datasf-dev-pipeline', 'from the pipeline', 'p#1'),
-      c('datasf-planning-projects', 'x'.repeat(700), 'b#1'),
-      c('datasf-permits-cited', 'cited text', 'z#1'),
-      c('datasf-planning-projects', 'x'.repeat(700), 'b#2'),
-      c('datasf-planning-projects', 'second', 'b#3'),
-      c('datasf-planning-projects', '', 'b#4'),
-      c('other', 'other source', 'a#1')
+      claim('s', permit(P), 'filed', { day: '2019-10-07' }),
+      claim('s', permit(P), 'filed', { day: '2019-10-07' }),
+      claim('s', permit(P), 'issued', { day: '2999-01-01', implausible: true }),
+      claim('datasf-inspections', permit(P), 'inspection', {
+        day: '2020-01-01',
+        values: { kind: 'final', result: 'approved', code: '1800' }
+      }),
+      claim('s', permit(P), 'activity', { day: '2020-02-01' }),
+      claim('datasf-planning-review', permit(P), 'milestone', {
+        day: '2020-03-01',
+        values: { milestone: 'Plan check' }
+      }),
+      claim('s', permit(P), 'status', { day: '2020-04-01', values: { status: 'issued' } }),
+      claim('s', permit(P), 'decided', { day: '2020-05-01', values: { decision: 'Approved' } }),
+      claim('s', permit(P), 'completed', { day: '2021-01-02' }),
+      claim('s', permit(P), 'link', { day: '2021-02-01', link: lot('1'), field: 'blklot' }),
+      claim('s', permit(P), 'created'),
+      yearOnly
     ]);
-    expect(t.descriptions).toEqual(['cited text', 'x'.repeat(600), 'second']);
-    const few = one([c('datasf-dev-pipeline', 'p', 'p#1'), c('other', 'o', 'a#1')]);
-    expect(few.descriptions).toEqual(['p', 'o']);
+    expect(t.days).toEqual([
+      { event: 'status', day: '2019', source: 'hcd-apr-table-a', year_only: true },
+      { event: 'filed', day: '2019-10-07', source: 's' },
+      {
+        event: 'inspection',
+        day: '2020-01-01',
+        source: 'datasf-inspections',
+        detail: 'final: approved'
+      },
+      { event: 'activity', day: '2020-02-01', source: 's' },
+      {
+        event: 'milestone',
+        day: '2020-03-01',
+        source: 'datasf-planning-review',
+        detail: 'Plan check'
+      },
+      { event: 'status', day: '2020-04-01', source: 's', detail: 'issued' },
+      { event: 'decided', day: '2020-05-01', source: 's', detail: 'Approved' },
+      { event: 'completed', day: '2021-01-02', source: 's' }
+    ]);
   });
 
   it('reads the address from Planning, then the permit row, then the pipeline name', () => {
@@ -175,12 +220,37 @@ describe('buildIndex', () => {
       claim('c', k, 'status', { figures: {} })
     ]);
     expect(t.figures).toEqual([
-      { source: 'a', proposedHomes: 8 },
-      { source: 'b', proposedHomes: 12, existingHomes: 2, stories: 5 },
-      { source: 'datasf-dev-pipeline', existingHomes: 3, netHomes: 40 }
+      { source: 'a', amounts: { proposedHomes: 8 } },
+      { source: 'b', amounts: { existingHomes: 2, proposedHomes: 12, stories: 5 } },
+      { source: 'datasf-dev-pipeline', amounts: { existingHomes: 3, netHomes: 40, newHomes: 40 } }
     ]);
     expect(homesOf(t)).toBe(12);
     expect(addsHomes(t)).toBe(true);
+  });
+
+  it('keeps every figure of each source by name, the largest of each', () => {
+    const k = kase('2015-000453PRJ');
+    const t = one([
+      claim('datasf-permits-cited', k, 'status', {
+        figures: { estimatedCost: 100000, revisedCost: 250000 }
+      }),
+      claim('datasf-permits-cited', k, 'status', {
+        figures: { estimatedCost: 300000, revisedCost: 200000 }
+      }),
+      claim('datasf-planning-projects', k, 'status', { figures: { affordableHomes: 12 } }),
+      claim('datasf-dev-pipeline', k, 'status', {
+        figures: { completedNewHomes: 0, newHomes: 40 }
+      }),
+      claim('datasf-dev-pipeline', k, 'status', { figures: { netHomes: 7, newHomes: 9 } })
+    ]);
+    expect(t.figures).toEqual([
+      {
+        source: 'datasf-dev-pipeline',
+        amounts: { completedNewHomes: 0, netHomes: 40, newHomes: 40 }
+      },
+      { source: 'datasf-permits-cited', amounts: { estimatedCost: 300000, revisedCost: 250000 } },
+      { source: 'datasf-planning-projects', amounts: { affordableHomes: 12 } }
+    ]);
   });
 
   it('prefers the pipeline net homes to its new homes', () => {
@@ -189,7 +259,9 @@ describe('buildIndex', () => {
         figures: { netHomes: 7, newHomes: 40 }
       })
     ]);
-    expect(t.figures).toEqual([{ source: 'datasf-dev-pipeline', netHomes: 7 }]);
+    expect(t.figures).toEqual([
+      { source: 'datasf-dev-pipeline', amounts: { netHomes: 7, newHomes: 40 } }
+    ]);
     expect(homesOf(t)).toBe(7);
   });
 
@@ -206,7 +278,7 @@ describe('buildIndex', () => {
     expect(homesOf(f({}))).toBe(0);
   });
 
-  it('lists statuses, with a decision for a decided claim, sorted and at most 12', () => {
+  it('lists statuses, with a decision for a decided claim, sorted', () => {
     const k = kase('2015-000453PRJ');
     const t = one([
       claim('s', k, 'status', { values: { status: 'Open' } }),
@@ -215,10 +287,85 @@ describe('buildIndex', () => {
       claim('a', k, 'filed')
     ]);
     expect(t.statuses).toEqual(['a: Closed', 'a: decided Approved', 's: Open']);
-    const many = Array.from({ length: 20 }, (_, i) =>
-      claim('s', k, 'status', { values: { status: `S${String(i).padStart(2, '0')}` } })
+  });
+
+  it('keeps every status, sorted', () => {
+    const k = kase('2015-000453PRJ');
+    const many = Array.from({ length: 15 }, (_, i) =>
+      claim('s', k, 'status', { values: { status: `S${String(14 - i).padStart(2, '0')}` } })
     );
-    expect(one(many).statuses).toHaveLength(12);
+    const t = one(many);
+    expect(t.statuses).toHaveLength(15);
+    expect(t.statuses).toEqual(
+      Array.from({ length: 15 }, (_, i) => `s: S${String(i).padStart(2, '0')}`)
+    );
+  });
+
+  it('keeps the kind of work as facts from the allow-list', () => {
+    const t = one([
+      claim('datasf-permits-newcon', permit(P), 'filed', {
+        values: { permitType: '3', constructionType: '5', sitePermit: 'Y' }
+      }),
+      claim('datasf-permits-cited', permit(P), 'filed', {
+        values: { permitType: '3', constructionType: '1' }
+      }),
+      claim('hcd-apr-table-a', permit(P), 'filed', { values: { sb35: 'Y' } })
+    ]);
+    expect(t.facts).toEqual([
+      { name: 'constructionType', value: '1', sources: ['datasf-permits-cited'] },
+      { name: 'constructionType', value: '5', sources: ['datasf-permits-newcon'] },
+      {
+        name: 'permitType',
+        value: '3',
+        sources: ['datasf-permits-cited', 'datasf-permits-newcon']
+      },
+      { name: 'sb35', value: 'Y', sources: ['hcd-apr-table-a'] },
+      { name: 'sitePermit', value: 'Y', sources: ['datasf-permits-newcon'] }
+    ]);
+  });
+
+  it('shows no value that no allow-list names, such as an applicant', () => {
+    const t = one([
+      claim(PRJ, kase('2015-000453PRJ'), 'filed', {
+        values: {
+          description: 'New homes',
+          applicant: 'Jane Applicant',
+          ownerPhone: '415-555-0100',
+          buildingPermits: '201910073782',
+          parentId: '2014-000001PRJ',
+          bpaNo: '201910073782'
+        }
+      })
+    ]);
+    const text = JSON.stringify(t);
+    expect(text).toContain('New homes');
+    for (const v of ['Jane Applicant', '415-555-0100', '201910073782', '2014-000001PRJ'])
+      expect(text).not.toContain(v);
+  });
+
+  it('keeps every form of the address, the chosen one first', () => {
+    const k = kase('2015-000453PRJ');
+    const row = (n: string) =>
+      claim('datasf-permits-named', k, 'status', {
+        values: { streetNumber: n, streetName: 'Mission', streetSuffix: 'St' }
+      });
+    const t = one([
+      claim('datasf-dev-pipeline', k, 'status', { values: { name: 'The Mission Homes' } }),
+      row('20'),
+      row('10'),
+      claim(PRJ, k, 'status', { values: { address: '10 MISSION ST' } }),
+      claim(PRJ, k, 'status', { values: { address: '10 MISSION ST' } }),
+      claim('hcd-apr-table-a', k, 'status', { values: { address: '10-20 Mission Street' } })
+    ]);
+    expect(t.address).toBe('10 MISSION ST');
+    expect(t.addresses).toEqual([
+      '10 MISSION ST',
+      '10 Mission St',
+      '10-20 Mission Street',
+      '20 Mission St',
+      'The Mission Homes'
+    ]);
+    expect(one([claim('s', k, 'filed')]).addresses).toEqual([]);
   });
 
   it('does not make a thing of a lot or of the city', () => {
@@ -255,6 +402,7 @@ describe('buildIndex', () => {
         from: 'case:2015-000453CUA',
         to: 'case:2015-000453PRJ',
         kind: 'parent',
+        field: 'parent_id',
         claim: 'r#1',
         source: 'datasf-planning-records'
       },
@@ -262,6 +410,7 @@ describe('buildIndex', () => {
         from: 'case:2015-000453PRJ',
         to: 'permit:201910073782',
         kind: 'permit',
+        field: 'bpa_no',
         claim: 'q#1',
         source: 'datasf-dev-pipeline'
       },
@@ -269,9 +418,27 @@ describe('buildIndex', () => {
         from: 'case:2015-000453PRJ',
         to: 'permit:9005216S',
         kind: 'permit',
+        field: 'building_permits',
         claim: 'p#1',
         source: 'datasf-planning-projects'
       }
+    ]);
+  });
+
+  it('records the field each statement comes from', () => {
+    const k = kase('2015-000453PRJ');
+    const idx = buildIndex(
+      [
+        linkClaim('datasf-planning-projects', k, permit(P), 'building_permits'),
+        linkClaim('datasf-dev-pipeline', k, permit('201910073783'), 'bpa_no'),
+        linkClaim('datasf-planning-records', kase('2015-000453CUA'), k, 'parent_id')
+      ],
+      NO_LOTS
+    );
+    expect(idx.statements.map((s) => [s.from, s.to, s.kind, s.field])).toEqual([
+      ['case:2015-000453CUA', 'case:2015-000453PRJ', 'parent', 'parent_id'],
+      ['case:2015-000453PRJ', 'permit:201910073782', 'permit', 'building_permits'],
+      ['case:2015-000453PRJ', 'permit:201910073783', 'permit', 'bpa_no']
     ]);
   });
 

@@ -47,7 +47,7 @@ describe('readQuestions', () => {
   it('reads the committed questions: seven for a pair and one for a finding', () => {
     const q = readQuestions(repoRoot);
     expect(q.model).toBe('jev-1.14.0');
-    expect(q.version).toBe(2);
+    expect(q.version).toBe(3);
     const index = buildIndex(
       [
         claim('datasf-permits-newcon', permit('201910073782'), 'filed'),
@@ -107,10 +107,12 @@ describe('readQuestions', () => {
 // The hash of a state covers the questions' `version` only, so an edit without a new version
 // would reuse old judgments. These pins make such an edit fail here: the model and the pair
 // questions under `version`, and the `supports` question under its own `supportsVersion`.
-const PIN_VERSION = 2;
-const PIN_SHA256 = '23b661e3766273df112860ac45d026077ccfc285bc29d0b9db5efb27004f06ae';
-const PIN_SUPPORTS_VERSION = 3;
-const PIN_SUPPORTS_SHA256 = '9d2dff7426657132bd412cd8ae7e741e29727dd5b928a14255c80ed98e1eb43c';
+const PIN_VERSION = 3;
+const PIN_SHA256 = '667ce4485109f74cb30feefe5abc407eb8436f20535dd7335643e5ed0285d995';
+// The five relations and their meanings, as version 2 wrote them.
+const PIN_CRITERIA_SHA256 = 'b11dce1d97694ba0d19d3ef038358fe17f4a58daa77852b3598d9d7aa04e4d13';
+const PIN_SUPPORTS_VERSION = 5;
+const PIN_SUPPORTS_SHA256 = '659b88f8a7ad918f37238a6c6fd3fb9f0dff0f9707d66b66cba0cef39b62f3bc';
 
 const digest = (v: unknown): string => createHash('sha256').update(canonicalJson(v)).digest('hex');
 
@@ -126,6 +128,61 @@ describe('the committed questions', () => {
     ).toEqual({ version: PIN_VERSION, sha: PIN_SHA256 });
   });
 
+  it('keep the five relations and their meanings as version 2 had them', () => {
+    const relation = readQuestions(repoRoot).questions.relation;
+    expect(relation.type).toBe('choice');
+    expect(relation.type === 'choice' && digest(relation.criteria)).toBe(PIN_CRITERIA_SHA256);
+  });
+
+  it('describe every field of the state in the relation question', () => {
+    const q = readQuestions(repoRoot);
+    for (const f of [
+      '`stated_tie`',
+      '`facts`',
+      '`addresses`',
+      '`lots`',
+      '`year_only`',
+      '`detail`',
+      '`tie`',
+      '`with`',
+      '`shared_sites`',
+      '`sources`',
+      '`da`',
+      '`form`',
+      '`newHomes`',
+      '`homes`',
+      '`Dr`',
+      '`Ndr`',
+      '`ordered_by`',
+      '`[permit]`',
+      '`[case]`'
+    ])
+      expect(q.questions.relation.instructions).toContain(f);
+  });
+
+  it('give the supports question a legend of what each record shows', () => {
+    const q = readQuestions(repoRoot);
+    for (const f of [
+      '`sources`',
+      '`kind`',
+      '`descriptions`',
+      '`addresses`',
+      '`sites`',
+      '`figures`',
+      '`facts`',
+      '`da`',
+      '`form`',
+      '`days`',
+      '`statuses`',
+      '`newHomes`',
+      '`netHomes`',
+      '`homes`',
+      '`Dr`',
+      '`Ndr`'
+    ])
+      expect(q.questions.supports.instructions).toContain(f);
+  });
+
   it('pin the supports question beside its own version', () => {
     const q = readQuestions(repoRoot);
     expect(
@@ -135,6 +192,12 @@ describe('the committed questions', () => {
       },
       'the supports question changed; take a new `supportsVersion` in reference/rules/questions.json and update this pin'
     ).toEqual({ version: PIN_SUPPORTS_VERSION, sha: PIN_SUPPORTS_SHA256 });
+  });
+
+  it('tells Jev the line is the evidence and what the passage is for', () => {
+    const q = readQuestions(repoRoot);
+    for (const s of ['`passage`', 'The line is the evidence', '`shared_sites`', '`records`'])
+      expect(q.questions.supports.instructions).toContain(s);
   });
 
   it('give a pair the same request and hash whatever the supports question and its version', () => {

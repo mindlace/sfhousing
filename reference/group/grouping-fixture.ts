@@ -13,8 +13,7 @@ export const NEW = 'datasf-permits-newcon';
 export const PRJ = 'datasf-planning-projects';
 
 export const RULES: CandidateRules = {
-  version: 1,
-  pairLimit: 1000,
+  version: 2,
   homesFloor: 10,
   preliminaryTypes: ['PPA'],
   statedHiddenSample: 2000,

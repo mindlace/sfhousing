@@ -1,0 +1,4040 @@
+{
+  "source": "hand-read notes of 2026-12-12, questions version 2, the draft policy",
+  "sha256": {
+    "read-candidates.md": "435d1de529f1c9243f1520038be9b74497ed8df5edc6110c102c01d0e38ab947",
+    "read-known.md": "7bfeacf1b3784c0d02214cfbd2ef09ab6a02fa8a15b7bb87b7bd2ec089ed2e2b"
+  },
+  "bands": {
+    "A1": "site/groups joined same, P(same) under 0.9",
+    "A2": "site/groups joined same, P(same) at 0.9 or above",
+    "B1": "site/unnamed joined same, P(same) under 0.9",
+    "B2": "site/unnamed joined same, P(same) at 0.9 or above",
+    "C": "stated/projects joined same",
+    "D": "stated/contested joined same",
+    "E1": "joined resumed",
+    "E2": "joined part",
+    "F": "tied, not told apart",
+    "G": "turned down",
+    "H": "unsettled, not clear, same chosen at 0.6 to 0.8",
+    "K-A1": "stated-hidden other joined same, P(same) 0.80 to 0.85",
+    "K-A2": "stated-hidden other joined same, P(same) 0.85 to 0.90",
+    "K-A3": "stated-hidden other joined same, P(same) 0.90 and above",
+    "K-B": "stated-hidden other, same chosen at 0.70 to 0.80",
+    "K-C": "stated-hidden stated tied",
+    "K-D": "stated-hidden stated turned down",
+    "K-E1": "refiles refile joined resumed",
+    "K-E2": "refiles refile tied, not told apart"
+  },
+  "pairs": [
+    {
+      "a": "case:2000.327",
+      "b": "case:2001.0334",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "RIGHT",
+      "reason": "two variances for one permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2001.0378",
+      "b": "permit:200112135196",
+      "band": "A1",
+      "bands": ["A1", "B1"],
+      "read": "RIGHT",
+      "reason": "withdrawn first filing of the case's 67-unit building",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2004.0552",
+      "b": "permit:200509193271",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "RIGHT",
+      "reason": "case approves 340 Fremont tower, permit builds it",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2006.1213",
+      "b": "case:2015-007242PRJ",
+      "band": "A1",
+      "bands": ["A1", "C"],
+      "read": "RIGHT",
+      "reason": "both name permit 201006104250, same 61-unit building",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2014.1549",
+      "b": "permit:200804038738",
+      "band": "A1",
+      "bands": ["A1", "D"],
+      "read": "RIGHT",
+      "reason": "case and its 2-unit permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2016-010950PRJ",
+      "b": "case:2023-001196PRJ",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "RIGHT",
+      "reason": "later case alters the earlier permit for the same unit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "permit:200108115845",
+      "b": "permit:200108115847",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "1603 vs 1613 Ingalls, separate houses",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:200504200400",
+      "b": "permit:200504200485",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "bldg 9 vs bldg 24, separate buildings",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:200504200419",
+      "b": "permit:200504200485",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "bldg 29 vs bldg 24, separate buildings",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:200504200483",
+      "b": "permit:200504200486",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "bldg 23 vs bldg 20, separate buildings",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:8716557S",
+      "b": "permit:8716558S",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "1851 vs 1825 Eddy, two 12-unit buildings",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:8901498",
+      "b": "permit:8901499",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "71 vs 67 Hallam St, separate houses",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9024607",
+      "b": "permit:9024632",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "two-family and single-family permits same day, separate buildings",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9115851S",
+      "b": "permit:9115870S",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "sibling SFD permits same day, 2 vs 3 stories, separate houses",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9115860S",
+      "b": "permit:9115866S",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "sibling SFD permits same day, 3 vs 2 stories",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9320768",
+      "b": "permit:9320779",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "49 vs 17 Kiska Rd, bldg 18 vs bldg 7",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9706403S",
+      "b": "permit:9706405S",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "618 vs 638 San Jose Av, separate townhouses",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9912211S",
+      "b": "permit:9912214S",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "99 vs 83 Karen Ct, separate houses",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9912212S",
+      "b": "permit:9912220S",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "93 vs 57 Karen Ct, separate houses",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9912213S",
+      "b": "permit:9912216S",
+      "band": "A1",
+      "bands": ["A1"],
+      "read": "WRONG",
+      "reason": "89 vs 75 Karen Ct, separate houses",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "case:2000.157",
+      "b": "case:2000.917",
+      "band": "A2",
+      "bands": ["A2", "C"],
+      "read": "RIGHT",
+      "reason": "both name permit 9913021S",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2000.158",
+      "b": "case:2000.197",
+      "band": "A2",
+      "bands": ["A2", "C"],
+      "read": "RIGHT",
+      "reason": "both condo cases name permit 9913021S",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2000.233",
+      "b": "case:2000.894",
+      "band": "A2",
+      "bands": ["A2", "C"],
+      "read": "RIGHT",
+      "reason": "both name permit 9913021S",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2000.833",
+      "b": "case:2000.894",
+      "band": "A2",
+      "bands": ["A2", "C"],
+      "read": "RIGHT",
+      "reason": "both name permit 9913021S",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2000.893",
+      "b": "case:2000.910",
+      "band": "A2",
+      "bands": ["A2", "C"],
+      "read": "RIGHT",
+      "reason": "both name permit 9913021S",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2001.0853",
+      "b": "case:2002.0793",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "RIGHT",
+      "reason": "shadow study and condo case for one 4-unit building",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2002.0653",
+      "b": "case:2002.0678",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "RIGHT",
+      "reason": "two identical condo cases same day same lot",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2017-015648PRJ",
+      "b": "case:2024-008539PRJ",
+      "band": "A2",
+      "bands": ["A2", "C"],
+      "read": "RIGHT",
+      "reason": "revision case to the same permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "permit:200504200395",
+      "b": "permit:200504200495",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "bldg 4 vs bldg 17, separate buildings",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:200504200418",
+      "b": "permit:200504200494",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "bldg 28 vs bldg 16, separate buildings",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:8200222",
+      "b": "permit:8200223",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "UNSURE",
+      "reason": "outdoor theater and theatre seating, parts or one work",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:8403032",
+      "b": "permit:8403036",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "THIN",
+      "reason": "no description either side, lot and dates only",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:8513505",
+      "b": "permit:8513510",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "separate storage bins",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:8513508",
+      "b": "permit:8513525",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "separate storage bins",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:8513509",
+      "b": "permit:8513519",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "separate storage bins",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:8513511",
+      "b": "permit:8513515",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "separate storage bins",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:8513512",
+      "b": "permit:8513533",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "separate storage bins",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:8513519",
+      "b": "permit:8513531",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "separate storage bins",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:8513519",
+      "b": "permit:8513535",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "separate storage bins",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:8513520",
+      "b": "permit:8513530",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "separate storage bins",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:8513527",
+      "b": "permit:8513528",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "separate storage bins, no homes",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:8513533",
+      "b": "permit:8513535",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "separate storage bins, 701 3rd St cluster, no homes",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9010302",
+      "b": "permit:9010303",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "UNSURE",
+      "reason": "two identical SFD permits same day",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:9010303",
+      "b": "permit:9010314",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "UNSURE",
+      "reason": "two identical SFD permits same day, duplicate or two houses",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:9808146",
+      "b": "permit:9808150",
+      "band": "A2",
+      "bands": ["A2"],
+      "read": "WRONG",
+      "reason": "two 2-unit buildings of a 24-townhouse plan, part not same",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "case:1989.168",
+      "b": "permit:9219228",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "RIGHT",
+      "reason": "permit cites the variance it carries out",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:1991.629",
+      "b": "permit:201309278018",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "THIN",
+      "reason": "variance 1992 vs final for 1996 permit, nothing ties them",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:1996.093",
+      "b": "permit:201108243120",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "UNSURE",
+      "reason": "condo conversion case vs final for permit 9519506S",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:1996.559",
+      "b": "permit:9821515",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "UNSURE",
+      "reason": "wireless facility case vs radio equipment building 2 years on",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:1998.865",
+      "b": "permit:200201287841",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "UNSURE",
+      "reason": "COA amendment vs unit-count clarification, ties not shown",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:2003.0715",
+      "b": "permit:200401264771",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "RIGHT",
+      "reason": "conforming permit for the same 304-unit building",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2005.0868",
+      "b": "permit:200512281142",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "WRONG",
+      "reason": "enabling amendment for a whole plan vs one 8-unit building",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:2008.0662",
+      "b": "permit:200912012338",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "RIGHT",
+      "reason": "mechanical permit cites the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2011.1065",
+      "b": "permit:201706280606",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "RIGHT",
+      "reason": "admin revision of the case's new-building permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2013.0284",
+      "b": "permit:201303212751",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "RIGHT",
+      "reason": "variance for the new SFD and its permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2014-003088PRJ",
+      "b": "permit:201902153118",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "RIGHT",
+      "reason": "shoring for the case's new building",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2016-002796PRJ",
+      "b": "permit:201903124995",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "RIGHT",
+      "reason": "revision to the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2018-008664PRJ",
+      "b": "permit:201911137210",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "RIGHT",
+      "reason": "structural plans for the case's ADU permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2019-022661PRJ",
+      "b": "permit:202604219781",
+      "band": "B1",
+      "bands": ["B1"],
+      "read": "WRONG",
+      "reason": "final inspection cites other permits than the case's",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:1988.018",
+      "b": "permit:8911692",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "permit carries out the hotel-to-8-units case",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:1989.343",
+      "b": "permit:9007740",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "6-unit permit carries out the case",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:1997.813",
+      "b": "permit:9814650",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "garage variance then garage permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:1998.528",
+      "b": "permit:9810640",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "shadow study for the 6-unit building",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2001.0249",
+      "b": "permit:200909257693",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "footing revision for the addition the case approved",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2009.0258",
+      "b": "permit:202511179803",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "final for the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2013.0050",
+      "b": "permit:201708043917",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "revision to the Pagoda Theater permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2015-005164PRJ",
+      "b": "permit:202012241718",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "revision to the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2016-000314PRJ",
+      "b": "permit:201807245406",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "revision to the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2016-010257PRJ",
+      "b": "permit:201802232155",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "revision to the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2016-011063PRJ",
+      "b": "permit:202205113989",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "revision to the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2017-013805PRJ",
+      "b": "permit:201907024971",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "revision to the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2019-001872PRJ",
+      "b": "permit:201907317437",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "revision to the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2019-015467PRJ",
+      "b": "permit:202010136362",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "revision cites the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2019-015737PRJ",
+      "b": "permit:201304094098",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "case revises the permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2020-000085PRJ",
+      "b": "permit:202207077917",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "revision to the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2020-009533PRJ",
+      "b": "permit:202206307533",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "revision to the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2022-005382PRJ",
+      "b": "permit:202407247187",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "revision to the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2023-010341PRJ",
+      "b": "permit:202601214258",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "revision to the case's permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2026-005461PRJ",
+      "b": "permit:202604089074",
+      "band": "B2",
+      "bands": ["B2"],
+      "read": "RIGHT",
+      "reason": "same office-to-residential conversion",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:1999.025",
+      "b": "case:1999.540",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "two condo cases naming one permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2000.148",
+      "b": "case:2000.894",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "both name permit 9913021S",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2000.157",
+      "b": "case:2000.908",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "both name permit 9913021S",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2000.169",
+      "b": "case:2000.917",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "both name permit 9913021S",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2000.177",
+      "b": "case:2000.178",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "both name permit 9913021S",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2004.0640",
+      "b": "case:2006.1129",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "DR case and condo case for one 2-unit permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2004.1087",
+      "b": "case:2004.1136",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "DR and exemption for one demolition permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2005.0540",
+      "b": "case:2013.1051",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "amendment of conditions for the same building",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2009.0411",
+      "b": "case:2009.0912",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "two DR cases for one permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2014-000564PRJ",
+      "b": "case:2024-002833PRJ",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "revision case to the same permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2015-002951PRJ",
+      "b": "case:2015-007616PRJ",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "identical cases, one permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2015-010787PRJ",
+      "b": "case:2017-003134PRJ",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "72 Ellis hotel, extension of the same approval",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2015-014560PRJ",
+      "b": "case:2015-015622PRJ",
+      "band": "C",
+      "bands": ["C"],
+      "read": "RIGHT",
+      "reason": "both name the same revision permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:1998.116",
+      "b": "permit:9716641S",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "variance for the 3-unit building",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2001.0800",
+      "b": "permit:200107113418",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "case and its 3-unit permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2002.0706",
+      "b": "permit:200201106632",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "case and its 3-unit permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2002.1127",
+      "b": "permit:200003305887",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "demolition permit and condo case, one project",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2004.0091",
+      "b": "permit:200206108643",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "demolition permit of the DR project",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2004.0885",
+      "b": "permit:200404131125",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "case and its 3-unit permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2005.0490",
+      "b": "permit:200605010369",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "case and its 17-unit permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2005.0937",
+      "b": "permit:200602084114",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "case and its 8-unit permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2005.1192",
+      "b": "permit:200512200777",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "demolition permit of the case's project",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2006.0699",
+      "b": "permit:200002232514",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "demolition permit of the 5-unit project",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2006.1079",
+      "b": "permit:200609152416",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "demolition permit of the 2-unit project",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2012.1456",
+      "b": "permit:201211194485",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "unit merger case and its permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2015-009600PRJ",
+      "b": "permit:201507232246",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "case and its SFD permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2016-012099PRJ",
+      "b": "permit:201903225974",
+      "band": "D",
+      "bands": ["D"],
+      "read": "RIGHT",
+      "reason": "deck variance and the deck permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2003.1154",
+      "b": "permit:200305285699",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "RIGHT",
+      "reason": "cancelled 8-unit permit then case for same building",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2007.0310",
+      "b": "case:2012.0527",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "RIGHT",
+      "reason": "CU withdrawn to proceed under new controls, same 3 units",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2019-023049PRJ",
+      "b": "case:2024-011655PRJ",
+      "band": "E1",
+      "bands": ["E1", "K-E1"],
+      "read": "RIGHT",
+      "reason": "withdrawn 2 ADUs then same 2 ADUs refiled",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2023-006245PRJ",
+      "b": "case:2024-006362PRJ",
+      "band": "E1",
+      "bands": ["E1", "K-E1"],
+      "read": "RIGHT",
+      "reason": "withdrawn 19-unit project refiled at 20 units",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2024-001375PRJ",
+      "b": "case:2024-010150PRJ",
+      "band": "E1",
+      "bands": ["E1", "K-E1"],
+      "read": "RIGHT",
+      "reason": "cancelled ADU case refiled",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2026-000451PRJ",
+      "b": "permit:202512040936",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "RIGHT",
+      "reason": "cancelled ADU permit then Planning case for the same ADU",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2026-003928PRJ",
+      "b": "permit:202605010464",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "RIGHT",
+      "reason": "cancelled permit then case for the same scope",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "permit:200012047074",
+      "b": "permit:200609152421",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "RIGHT",
+      "reason": "cancelled 2-unit permit then built",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "permit:200101179980",
+      "b": "permit:200801253322",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "RIGHT",
+      "reason": "same 4-story 2-unit building refiled",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "permit:200101179986",
+      "b": "permit:200802043968",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "RIGHT",
+      "reason": "same 2-unit building refiled",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "permit:8201690",
+      "b": "permit:8413517",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "THIN",
+      "reason": "earlier has no description",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:8202169",
+      "b": "permit:8209862",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "THIN",
+      "reason": "no description either side",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:8305929",
+      "b": "permit:9016263",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "THIN",
+      "reason": "earlier has no description",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:8306780",
+      "b": "permit:8605206",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "THIN",
+      "reason": "earlier has no description",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:8410137",
+      "b": "permit:8814681",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "THIN",
+      "reason": "earlier has no description",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:8410521",
+      "b": "permit:8814692",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "THIN",
+      "reason": "earlier has no description",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:9001432",
+      "b": "permit:9009837",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "RIGHT",
+      "reason": "same retail structure refiled",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "permit:9115857S",
+      "b": "permit:9115858S",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "UNSURE",
+      "reason": "Newhall SFD series, which refiling matches cannot tell",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:9115857S",
+      "b": "permit:9115860S",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "UNSURE",
+      "reason": "Newhall SFD series, which refiling matches cannot tell",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:9118319",
+      "b": "permit:9621603",
+      "band": "E1",
+      "bands": ["E1"],
+      "read": "RIGHT",
+      "reason": "expired SFD permit refiled",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "permit:200103235127",
+      "b": "permit:9924080S",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one 198-unit PUD",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:200103235131",
+      "b": "permit:9924075S",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one 198-unit PUD",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:200103235131",
+      "b": "permit:9924076S",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one 198-unit PUD",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:200103235131",
+      "b": "permit:9924078S",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one 198-unit PUD",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:200103235131",
+      "b": "permit:9924081S",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one 198-unit PUD",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:200103235135",
+      "b": "permit:9924079S",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one 198-unit PUD",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:200309094190",
+      "b": "permit:200309094191",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one PUD",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:202312152623",
+      "b": "permit:202312152632",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one SFPUC campus",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:202312152623",
+      "b": "permit:202312152634",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one SFPUC campus",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:202512161871",
+      "b": "permit:202512172072",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "phases 1 and 2 of Mission Bay block 4E",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9902389S",
+      "b": "permit:9902390S",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "two buildings of one lot-split variance",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9924075S",
+      "b": "permit:9924081S",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one 198-unit PUD",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9924076S",
+      "b": "permit:9924077S",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one 198-unit PUD",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9924077S",
+      "b": "permit:9924078S",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one 198-unit PUD",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "permit:9924078S",
+      "b": "permit:9924081S",
+      "band": "E2",
+      "bands": ["E2"],
+      "read": "RIGHT",
+      "reason": "buildings of one 198-unit PUD",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "case:1990.124",
+      "b": "permit:8707334",
+      "band": "F",
+      "bands": ["F"],
+      "read": "RIGHT",
+      "reason": "reader: replaced, 5 units then a 24-unit PUD",
+      "expect": ["replaced"],
+      "hide": null
+    },
+    {
+      "a": "case:1991.187",
+      "b": "permit:8819679",
+      "band": "F",
+      "bands": ["F"],
+      "read": "UNSURE",
+      "reason": "reader: cannot tell, condo case vs expired permit",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:1996.192",
+      "b": "permit:8712303",
+      "band": "F",
+      "bands": ["F"],
+      "read": "WRONG",
+      "reason": "reader: unrelated, caissons 1987 vs addition 1996",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2003.0688",
+      "b": "permit:200005089375",
+      "band": "F",
+      "bands": ["F"],
+      "read": "WRONG",
+      "reason": "reader: unrelated, cooling tower vs lot subdivision",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2004.0181",
+      "b": "permit:9802162",
+      "band": "F",
+      "bands": ["F"],
+      "read": "UNSURE",
+      "reason": "reader: cannot tell, building split vs lot split",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:2007.1469",
+      "b": "permit:200706194378",
+      "band": "F",
+      "bands": ["F"],
+      "read": "WRONG",
+      "reason": "reader: same, DR case for the withdrawn permit's work",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2008.0072",
+      "b": "permit:200411139089",
+      "band": "F",
+      "bands": ["F"],
+      "read": "UNSURE",
+      "reason": "reader: part of the Travelodge plan, none of the five",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:2011.0236",
+      "b": "permit:8917177",
+      "band": "F",
+      "bands": ["F"],
+      "read": "WRONG",
+      "reason": "reader: unrelated, garage 1989 vs garage rebuild 2011",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2012.1561",
+      "b": "permit:200510064981",
+      "band": "F",
+      "bands": ["F"],
+      "read": "WRONG",
+      "reason": "reader: unrelated, legalization vs condo conversion",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2015-003010PRJ",
+      "b": "permit:201411030594",
+      "band": "F",
+      "bands": ["F"],
+      "read": "WRONG",
+      "reason": "reader: resumed, same change of use refiled",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2016-010298PRJ",
+      "b": "case:2026-000246PRX",
+      "band": "F",
+      "bands": ["F"],
+      "read": "WRONG",
+      "reason": "reader: unrelated, interim parking lot vs Flower Mart",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2016-015876PRJ",
+      "b": "case:2025-000470PRJ",
+      "band": "F",
+      "bands": ["F"],
+      "read": "RIGHT",
+      "reason": "reader: replaced, 67 units in 4 buildings then 45 on a larger site",
+      "expect": ["replaced"],
+      "hide": null
+    },
+    {
+      "a": "case:2017-009472PRJ",
+      "b": "case:2019-019614PRJ",
+      "band": "F",
+      "bands": ["F"],
+      "read": "RIGHT",
+      "reason": "reader: replaced, group housing dropped for a seismic upgrade",
+      "expect": ["replaced"],
+      "hide": null
+    },
+    {
+      "a": "case:2017-015384PRJ",
+      "b": "case:2019-021841PRJ",
+      "band": "F",
+      "bands": ["F", "K-E2"],
+      "read": "WRONG",
+      "reason": "reader: resumed, same rear-building unit refiled as ADU",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2019-000445PRJ",
+      "b": "permit:201901100076",
+      "band": "F",
+      "bands": ["F"],
+      "read": "WRONG",
+      "reason": "reader: resumed, withdrawn ADU permit refiled",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2019-001228PRJ",
+      "b": "permit:201808238149",
+      "band": "F",
+      "bands": ["F"],
+      "read": "WRONG",
+      "reason": "reader: resumed, same rear-building addition",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2022-008444PRJ",
+      "b": "case:2024-007305PRJ",
+      "band": "F",
+      "bands": ["F"],
+      "read": "THIN",
+      "reason": "reader: resumed, earlier only Site permit no",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:2022-012262PRJ",
+      "b": "case:2023-005720PRJ",
+      "band": "F",
+      "bands": ["F"],
+      "read": "WRONG",
+      "reason": "reader: same, both name one permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "permit:8403209",
+      "b": "permit:8704949",
+      "band": "F",
+      "bands": ["F"],
+      "read": "UNSURE",
+      "reason": "reader: cannot tell, earlier has no description",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:8406828",
+      "b": "permit:8410333",
+      "band": "F",
+      "bands": ["F"],
+      "read": "THIN",
+      "reason": "reader: resumed, earlier has no description",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:1982.532",
+      "b": "permit:8207188",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "sidewalk widening vs 2-unit building",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2000.197",
+      "b": "permit:9912794S",
+      "band": "G",
+      "bands": ["G"],
+      "read": "UNSURE",
+      "reason": "Shriners renovation vs 2-unit condo case, maybe one site plan",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:2003.0339",
+      "b": "permit:8502063",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "finished 8-unit building vs later 3-unit addition",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2005.0249",
+      "b": "case:2020-010987PRJ",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "new SFD vs later ADU on its own application",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2006.0596",
+      "b": "permit:200902252815",
+      "band": "G",
+      "bands": ["G"],
+      "read": "WRONG",
+      "reason": "variance for the office-to-residential conversion and a revision to that conversion permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2009.0615",
+      "b": "permit:200408242334",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "unit merger vs later condo conversion",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2009.0831",
+      "b": "permit:201906173535",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "DAS install vs fire alarm",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2010.0710",
+      "b": "permit:201905039686",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "restaurant use vs laundry work",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2011.0198",
+      "b": "permit:8505596",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "1985 building vs antenna upgrade",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2013.0778",
+      "b": "permit:8811282",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "renewal 1988 vs studio 2013",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2016-004519PRJ",
+      "b": "permit:8600674",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "1986 building vs ADA ramp",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2018-002839PRJ",
+      "b": "permit:202009023333",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "exterior lighting vs unit remodel",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2019-000140PRJ",
+      "b": "permit:200710175689",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "restroom building vs park lighting",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2021-006987PRJ",
+      "b": "permit:201608155027",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "revision 2016 vs COA for elevator 2021",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2022-005692PRJ",
+      "b": "permit:8506892",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "1985 building vs 2022 legalization",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2022-012031PRJ",
+      "b": "permit:201912139573",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "unit addition vs later 4th-floor addition",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2023-009363PRJ",
+      "b": "case:2024-001320PRJ",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "ADU vs separate decks job",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2024-004467PRJ",
+      "b": "permit:200103224976",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "detention building vs later remodel",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "case:2024-005211PRJ",
+      "b": "permit:200907223200",
+      "band": "G",
+      "bands": ["G"],
+      "read": "RIGHT",
+      "reason": "condo building vs small cell",
+      "expect": ["unrelated"],
+      "hide": null
+    },
+    {
+      "a": "permit:8106770",
+      "b": "permit:9016266",
+      "band": "G",
+      "bands": ["G"],
+      "read": "UNSURE",
+      "reason": "1981 building without description vs 1990 SFD",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:1983.592",
+      "b": "permit:8210537",
+      "band": "H",
+      "bands": ["H"],
+      "read": "THIN",
+      "reason": "no description either side",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:1984.394",
+      "b": "permit:8311323",
+      "band": "H",
+      "bands": ["H"],
+      "read": "THIN",
+      "reason": "permit says only erect, case has no description",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:1986.555",
+      "b": "permit:8608274",
+      "band": "H",
+      "bands": ["H"],
+      "read": "THIN",
+      "reason": "permit has no description",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:1998.393",
+      "b": "permit:9705028S",
+      "band": "H",
+      "bands": ["H"],
+      "read": "RIGHT",
+      "reason": "condo case for the 3-unit permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2003.0686",
+      "b": "permit:9803230",
+      "band": "H",
+      "bands": ["H"],
+      "read": "WRONG",
+      "reason": "condo case names a different building of the 3-building plan",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "case:2005.0449",
+      "b": "permit:200506084589",
+      "band": "H",
+      "bands": ["H"],
+      "read": "RIGHT",
+      "reason": "variance and legalization permit for one unit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2005.0671",
+      "b": "permit:200603156691",
+      "band": "H",
+      "bands": ["H"],
+      "read": "RIGHT",
+      "reason": "demolition permit of the case's project",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2006.0764",
+      "b": "permit:200512029382",
+      "band": "H",
+      "bands": ["H"],
+      "read": "RIGHT",
+      "reason": "condo map for the whole project the site permit is part of",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2008.0726",
+      "b": "permit:201208036480",
+      "band": "H",
+      "bands": ["H"],
+      "read": "RIGHT",
+      "reason": "underpinning for the case's new building",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2008.0755",
+      "b": "case:2008.0756",
+      "band": "H",
+      "bands": ["H"],
+      "read": "WRONG",
+      "reason": "32-unit and 39-unit buildings, different permits",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:2011.0311",
+      "b": "permit:201307051236",
+      "band": "H",
+      "bands": ["H"],
+      "read": "RIGHT",
+      "reason": "sprinkler cites the case's conversion permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2015-000688PRJ",
+      "b": "permit:201501135602",
+      "band": "H",
+      "bands": ["H"],
+      "read": "RIGHT",
+      "reason": "identical permit and case",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2015-002204PRJ",
+      "b": "permit:201503171056",
+      "band": "H",
+      "bands": ["H"],
+      "read": "RIGHT",
+      "reason": "case and its change-of-use permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2016-015989PRJ",
+      "b": "permit:202602125837",
+      "band": "H",
+      "bands": ["H"],
+      "read": "RIGHT",
+      "reason": "sprinkler for the case's ADU permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2017-004562PRJ",
+      "b": "permit:202506239198",
+      "band": "H",
+      "bands": ["H"],
+      "read": "RIGHT",
+      "reason": "as-built sprinkler cites the case's ADU permit",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2017-014169PRJ",
+      "b": "permit:201807053781",
+      "band": "H",
+      "bands": ["H"],
+      "read": "UNSURE",
+      "reason": "address change cites another permit",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:2019-016117PRJ",
+      "b": "case:2026-000165PRJ",
+      "band": "H",
+      "bands": ["H"],
+      "read": "RIGHT",
+      "reason": "same unit legalization taken up again",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "case:2024-006231PRJ",
+      "b": "case:2024-011580PRJ",
+      "band": "H",
+      "bands": ["H"],
+      "read": "RIGHT",
+      "reason": "two cases for one 4-unit Mandelman addition",
+      "expect": ["same"],
+      "hide": null
+    },
+    {
+      "a": "permit:8503319",
+      "b": "permit:8503324",
+      "band": "H",
+      "bands": ["H"],
+      "read": "UNSURE",
+      "reason": "two identical storage permits same day",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "permit:9812427S",
+      "b": "permit:9812428S",
+      "band": "H",
+      "bands": ["H"],
+      "read": "WRONG",
+      "reason": "1400 vs 1406 South Van Ness, separate 2-unit buildings",
+      "expect": ["part"],
+      "hide": null
+    },
+    {
+      "a": "case:1987.153",
+      "b": "permit:9101326",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "same 12-unit building",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:9101326",
+        "cases": ["case:1999.655"]
+      }
+    },
+    {
+      "a": "case:1991.512",
+      "b": "permit:9318450S",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "PUD with 27 units and the 28-unit building",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:9318450S",
+        "cases": ["case:1997.599"]
+      }
+    },
+    {
+      "a": "case:1996.190",
+      "b": "permit:9705617",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "same school parking lot work",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:9705617",
+        "cases": ["case:1997.765"]
+      }
+    },
+    {
+      "a": "case:1996.675",
+      "b": "permit:201604124593",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "WRONG",
+      "reason": "20 years apart; different remodels",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201604124593",
+        "cases": ["case:2016-006749PRJ"]
+      }
+    },
+    {
+      "a": "case:2000.471",
+      "b": "permit:200705111100",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "WRONG",
+      "reason": "7 years apart; variance vs report-compliance permit",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:200705111100",
+        "cases": ["case:2007.0619"]
+      }
+    },
+    {
+      "a": "case:2002.0329",
+      "b": "permit:200305134482",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "demolition permit carries out the case demolition",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200305134482",
+        "cases": ["case:2002.0308"]
+      }
+    },
+    {
+      "a": "case:2004.0323",
+      "b": "permit:201508184568",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "WRONG",
+      "reason": "permit 11 years after the case; carries a later case",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201508184568",
+        "cases": ["case:2015-010995PRJ"]
+      }
+    },
+    {
+      "a": "case:2004.0622",
+      "b": "permit:200401285109",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "UNSURE",
+      "reason": "two demolition permits on the lot; case names the other one",
+      "expect": null,
+      "hide": {
+        "permit": "permit:200401285109",
+        "cases": ["case:2004.0621"]
+      }
+    },
+    {
+      "a": "case:2004.0849",
+      "b": "permit:201503039845",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "WRONG",
+      "reason": "11 years apart: CU condition change vs later bank remodel",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201503039845",
+        "cases": ["case:2015-005651PRJ"]
+      }
+    },
+    {
+      "a": "case:2005.0838",
+      "b": "permit:200610245909",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "antenna CU and the wireless shelter",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200610245909",
+        "cases": ["case:2022-002407PRJ"]
+      }
+    },
+    {
+      "a": "case:2006.0157",
+      "b": "permit:201503049884",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "WRONG",
+      "reason": "8 years after approval; at most a re-filing",
+      "expect": null,
+      "hide": {
+        "permit": "permit:201503049884",
+        "cases": ["case:2006.0211"]
+      }
+    },
+    {
+      "a": "case:2009.0104",
+      "b": "permit:201407181653",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "UNSURE",
+      "reason": "cottage legalization vs later revision to the case named permit",
+      "expect": null,
+      "hide": {
+        "permit": "permit:201407181653",
+        "cases": ["case:2014-001062PRJ"]
+      }
+    },
+    {
+      "a": "case:2010.1147",
+      "b": "permit:201702099047",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "WRONG",
+      "reason": "7 years apart; separate storefront jobs",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201702099047",
+        "cases": ["case:2017-007847PRJ"]
+      }
+    },
+    {
+      "a": "case:2012.1459",
+      "b": "permit:201510139437",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "UNSURE",
+      "reason": "admin institutional-use permit 3 years after change-of-use case",
+      "expect": null,
+      "hide": {
+        "permit": "permit:201510139437",
+        "cases": ["case:2015-014513PRJ"]
+      }
+    },
+    {
+      "a": "case:2014.0103",
+      "b": "permit:201706209775",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "deferred submittal to the case building permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201706209775",
+        "cases": ["case:2017-009305PRJ"]
+      }
+    },
+    {
+      "a": "case:2014.0329",
+      "b": "permit:201503100426",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "same garage and addition",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201503100426",
+        "cases": ["case:2015-003686PRJ"]
+      }
+    },
+    {
+      "a": "case:2015-009145PRJ",
+      "b": "permit:201602028622",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "UNSURE",
+      "reason": "NSR documentation permit for the whole site vs one 79-unit building case",
+      "expect": null,
+      "hide": {
+        "permit": "permit:201602028622",
+        "cases": ["case:2016-001751PRJ"]
+      }
+    },
+    {
+      "a": "case:2016-014106PRJ",
+      "b": "permit:201912129381",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "UNSURE",
+      "reason": "later unit addition in conjunction with the case permit",
+      "expect": null,
+      "hide": {
+        "permit": "permit:201912129381",
+        "cases": ["case:2019-022948PRJ"]
+      }
+    },
+    {
+      "a": "case:2017-012524PRJ",
+      "b": "permit:201807104097",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "WRONG",
+      "reason": "later permit says the legalization is on a separate permit (the one the case names)",
+      "expect": null,
+      "hide": {
+        "permit": "permit:201807104097",
+        "cases": ["case:2019-004645PRJ"]
+      }
+    },
+    {
+      "a": "case:2017-016171PRJ",
+      "b": "permit:202010076077",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "same two ADUs filed again (resumed rather than same)",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:202010076077",
+        "cases": ["case:2021-001656PRJ"]
+      }
+    },
+    {
+      "a": "case:2021-012053PRJ",
+      "b": "permit:202111303306",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "ADU travelling with the building permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:202111303306",
+        "cases": ["case:2020-006404PRJ"]
+      }
+    },
+    {
+      "a": "case:2022-010737PRJ",
+      "b": "permit:202101042033",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "case calls itself a revision to this permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:202101042033",
+        "cases": ["case:2020-012104PRJ"]
+      }
+    },
+    {
+      "a": "case:2023-008669PRJ",
+      "b": "permit:202305016790",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "same tiny-home village",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:202305016790",
+        "cases": ["case:2023-001440PRJ"]
+      }
+    },
+    {
+      "a": "case:2025-004017PRJ",
+      "b": "permit:201904016779",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "case calls itself a revision to this permit (6 years on, new scope)",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201904016779",
+        "cases": ["case:2019-004529PRJ"]
+      }
+    },
+    {
+      "a": "case:2026-005598PRJ",
+      "b": "permit:202510086967",
+      "band": "K-A1",
+      "bands": ["K-A1"],
+      "read": "RIGHT",
+      "reason": "same remodel scope",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:202510086967",
+        "cases": ["case:2025-011244PRJ"]
+      }
+    },
+    {
+      "a": "case:1987.576",
+      "b": "permit:8820462",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "same third unit vertical addition",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:8820462",
+        "cases": ["case:1989.380"]
+      }
+    },
+    {
+      "a": "case:1990.105",
+      "b": "permit:200401144014",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "UNSURE",
+      "reason": "1990 lot split vs 2004 subdivision work; a 2002 split case also exists",
+      "expect": null,
+      "hide": {
+        "permit": "permit:200401144014",
+        "cases": ["case:2002.0897"]
+      }
+    },
+    {
+      "a": "case:1997.470",
+      "b": "permit:200102272999",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "THIN",
+      "reason": "permit only renews four permits",
+      "expect": null,
+      "hide": {
+        "permit": "permit:200102272999",
+        "cases": ["case:1999.566"]
+      }
+    },
+    {
+      "a": "case:2000.552",
+      "b": "permit:200107204160",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "same 16-story residential building",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200107204160",
+        "cases": ["case:2001.0669"]
+      }
+    },
+    {
+      "a": "case:2002.0036",
+      "b": "permit:202609248604",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "WRONG",
+      "reason": "24 years apart; 2002 COA vs 2026 permit",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:202609248604",
+        "cases": ["case:2026-003234PRJ"]
+      }
+    },
+    {
+      "a": "case:2002.1107",
+      "b": "permit:200401144014",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "fire work to meet the lot split",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200401144014",
+        "cases": ["case:2002.0897"]
+      }
+    },
+    {
+      "a": "case:2003.0808",
+      "b": "permit:200307189872",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "THIN",
+      "reason": "case says only Environmental Exemption",
+      "expect": null,
+      "hide": {
+        "permit": "permit:200307189872",
+        "cases": ["case:2004.1334"]
+      }
+    },
+    {
+      "a": "case:2004.0773",
+      "b": "permit:201602028622",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "NSR documentation for the master plan building 2",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201602028622",
+        "cases": ["case:2016-001751PRJ"]
+      }
+    },
+    {
+      "a": "case:2008.0237",
+      "b": "permit:201004281288",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "same lift and garage",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201004281288",
+        "cases": ["case:2011.1135"]
+      }
+    },
+    {
+      "a": "case:2012.1105",
+      "b": "permit:201710302555",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "WRONG",
+      "reason": "5 years apart; separate sign jobs",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201710302555",
+        "cases": ["case:2017-014203PRJ"]
+      }
+    },
+    {
+      "a": "case:2012.1534",
+      "b": "permit:201501286921",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "revision to the permits the case names",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201501286921",
+        "cases": ["case:2014.0352"]
+      }
+    },
+    {
+      "a": "case:2013.0523",
+      "b": "permit:201404183625",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "Jessie St loading entrance in the case scope",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201404183625",
+        "cases": ["case:2014.0702"]
+      }
+    },
+    {
+      "a": "case:2013.0885",
+      "b": "permit:201605177644",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "office TI in the case scope",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201605177644",
+        "cases": ["case:2016-007166PRJ"]
+      }
+    },
+    {
+      "a": "case:2013.1809",
+      "b": "permit:201308225041",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "same storefront",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201308225041",
+        "cases": ["case:2013.1283"]
+      }
+    },
+    {
+      "a": "case:2015-009009PRJ",
+      "b": "permit:201303051508",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "UNSURE",
+      "reason": "new building on the split lot vs addition to the old one: part, not same",
+      "expect": null,
+      "hide": {
+        "permit": "permit:201303051508",
+        "cases": ["case:2013.0205"]
+      }
+    },
+    {
+      "a": "case:2016-004150PRJ",
+      "b": "permit:202506128551",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "WRONG",
+      "reason": "9 years apart; later NOV roof deck work",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:202506128551",
+        "cases": ["case:2025-000642PRJ"]
+      }
+    },
+    {
+      "a": "case:2016-005761PRJ",
+      "b": "permit:201605177569",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "same addition, same words",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201605177569",
+        "cases": ["case:2016-007350PRJ"]
+      }
+    },
+    {
+      "a": "case:2016-008110PRJ",
+      "b": "permit:201608185378",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "the TI the case says is under separate permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201608185378",
+        "cases": ["case:2016-011616PRJ"]
+      }
+    },
+    {
+      "a": "case:2018-001398PRJ",
+      "b": "permit:201902052139",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "same addition and ADU",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201902052139",
+        "cases": ["case:2019-001434PRJ"]
+      }
+    },
+    {
+      "a": "case:2018-002379PRJ",
+      "b": "permit:202511199953",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "WRONG",
+      "reason": "demo permit 8 years after the case; carries a later case",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:202511199953",
+        "cases": ["case:2025-001412PRJ"]
+      }
+    },
+    {
+      "a": "case:2018-005504PRJ",
+      "b": "permit:201803294988",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "WRONG",
+      "reason": "different suite (213 vs 208), case names its own permit",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201803294988",
+        "cases": ["case:2018-005509PRJ"]
+      }
+    },
+    {
+      "a": "case:2018-005537PRJ",
+      "b": "permit:201803294988",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "WRONG",
+      "reason": "different suite (213 vs 209)",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201803294988",
+        "cases": ["case:2018-005509PRJ"]
+      }
+    },
+    {
+      "a": "case:2019-015333PRJ",
+      "b": "permit:201908088326",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "UNSURE",
+      "reason": "companion legalization permits filed the same day, each its own unit",
+      "expect": null,
+      "hide": {
+        "permit": "permit:201908088326",
+        "cases": ["case:2017-011296PRJ"]
+      }
+    },
+    {
+      "a": "case:2020-001294PRJ",
+      "b": "permit:201803194044",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "UNSURE",
+      "reason": "admin change of use vs later CU case for the same conversion",
+      "expect": null,
+      "hide": {
+        "permit": "permit:201803194044",
+        "cases": ["case:2018-003897PRJ"]
+      }
+    },
+    {
+      "a": "case:2026-002663PRJ",
+      "b": "permit:202512161892",
+      "band": "K-A2",
+      "bands": ["K-A2"],
+      "read": "RIGHT",
+      "reason": "same 36-unit amendment",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:202512161892",
+        "cases": ["case:2021-007313PRJ"]
+      }
+    },
+    {
+      "a": "case:1999.858",
+      "b": "permit:200005220612",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "same 14 live/work units",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200005220612",
+        "cases": ["case:2001.1194"]
+      }
+    },
+    {
+      "a": "case:2002.0329",
+      "b": "permit:200209055694",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "same self-storage building",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200209055694",
+        "cases": ["case:2002.0308"]
+      }
+    },
+    {
+      "a": "case:2002.0812",
+      "b": "permit:200008299159",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "case converts this building, names its revision",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200008299159",
+        "cases": ["case:2000.191"]
+      }
+    },
+    {
+      "a": "case:2005.1085",
+      "b": "permit:201608296231",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "revision to the case building permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201608296231",
+        "cases": ["case:2016-011656PRJ"]
+      }
+    },
+    {
+      "a": "case:2006.0122",
+      "b": "permit:200911231881",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "case has no description but names the permit this one finals",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200911231881",
+        "cases": ["case:2010.0338"]
+      }
+    },
+    {
+      "a": "case:2008.0380",
+      "b": "permit:200811076130",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "same hotel rehabilitation",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200811076130",
+        "cases": ["case:2008.0392"]
+      }
+    },
+    {
+      "a": "case:2008.0406",
+      "b": "permit:201502037359",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "construction phase changes to the case permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201502037359",
+        "cases": ["case:2015-001719PRJ"]
+      }
+    },
+    {
+      "a": "case:2011.1106",
+      "b": "permit:201211295086",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "Section 106 review and the 9-story building",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201211295086",
+        "cases": ["case:2011.0119"]
+      }
+    },
+    {
+      "a": "case:2012.0257",
+      "b": "permit:201605056637",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "addendum revision of the tower permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201605056637",
+        "cases": ["case:2016-006015PRJ"]
+      }
+    },
+    {
+      "a": "case:2012.0865",
+      "b": "permit:201802070616",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "BMR NSR revision to the case building permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201802070616",
+        "cases": ["case:2015-009707PRJ"]
+      }
+    },
+    {
+      "a": "case:2013.0258",
+      "b": "permit:201301188353",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "same laundry-to-restaurant conversion",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201301188353",
+        "cases": ["case:2014.1238"]
+      }
+    },
+    {
+      "a": "case:2014-000570PRJ",
+      "b": "permit:201512225772",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "revision to the case permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201512225772",
+        "cases": ["case:2016-001649PRJ"]
+      }
+    },
+    {
+      "a": "case:2014.0655",
+      "b": "permit:202105250999",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "revision to the case named permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:202105250999",
+        "cases": ["case:2021-005156PRJ"]
+      }
+    },
+    {
+      "a": "case:2015-007288PRJ",
+      "b": "permit:202105250999",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "revision to the case named permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:202105250999",
+        "cases": ["case:2021-005156PRJ"]
+      }
+    },
+    {
+      "a": "case:2015-007472PRJ",
+      "b": "permit:201701096743",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "revision to the case permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201701096743",
+        "cases": ["case:2017-006279PRJ"]
+      }
+    },
+    {
+      "a": "case:2017-004015PRJ",
+      "b": "permit:201705055801",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "same retaining wall violation",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201705055801",
+        "cases": ["case:2017-006524PRJ"]
+      }
+    },
+    {
+      "a": "case:2018-004674PRJ",
+      "b": "permit:201803294988",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "WRONG",
+      "reason": "different suite (213 vs 200)",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201803294988",
+        "cases": ["case:2018-005509PRJ"]
+      }
+    },
+    {
+      "a": "case:2018-005590PRJ",
+      "b": "permit:201803294988",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "WRONG",
+      "reason": "different suite (213 vs 204)",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201803294988",
+        "cases": ["case:2018-005509PRJ"]
+      }
+    },
+    {
+      "a": "case:2018-005609PRJ",
+      "b": "permit:201803294988",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "WRONG",
+      "reason": "different suite (213 vs 210)",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201803294988",
+        "cases": ["case:2018-005509PRJ"]
+      }
+    },
+    {
+      "a": "case:2018-008863PRJ",
+      "b": "permit:202008312935",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "NOV foundation revision during the case work",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:202008312935",
+        "cases": ["case:2020-007988PRJ"]
+      }
+    },
+    {
+      "a": "case:2020-001950PRJ",
+      "b": "permit:201809129879",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "case reduces this permit scope",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201809129879",
+        "cases": ["case:2018-012651PRJ"]
+      }
+    },
+    {
+      "a": "case:2020-004768PRJ",
+      "b": "permit:202111051937",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "revision to the case permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:202111051937",
+        "cases": ["case:2022-000347PRJ"]
+      }
+    },
+    {
+      "a": "case:2023-001196PRJ",
+      "b": "permit:201704254772",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "case alters this permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201704254772",
+        "cases": ["case:2016-010950PRJ"]
+      }
+    },
+    {
+      "a": "case:2023-006361PRJ",
+      "b": "permit:201706219947",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "case revises this site permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201706219947",
+        "cases": ["case:2014.0482"]
+      }
+    },
+    {
+      "a": "case:2025-001377PRJ",
+      "b": "permit:202309066000",
+      "band": "K-A3",
+      "bands": ["K-A3"],
+      "read": "RIGHT",
+      "reason": "case revises this permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:202309066000",
+        "cases": ["case:2023-008437PRJ"]
+      }
+    },
+    {
+      "a": "case:1986.522",
+      "b": "permit:8817405",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "THIN",
+      "reason": "permit says only refer to memo",
+      "expect": null,
+      "hide": {
+        "permit": "permit:8817405",
+        "cases": ["case:1989.495"]
+      }
+    },
+    {
+      "a": "case:1987.030",
+      "b": "permit:201303222819",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "WRONG",
+      "reason": "26 years apart; separate signs",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201303222819",
+        "cases": ["case:2014-001205PRJ"]
+      }
+    },
+    {
+      "a": "case:1988.062",
+      "b": "permit:8902366",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "WRONG",
+      "reason": "landmark storefront vs interior demolition in a large complex",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:8902366",
+        "cases": ["case:1989.139"]
+      }
+    },
+    {
+      "a": "case:1991.354",
+      "b": "permit:9120505",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "RIGHT",
+      "reason": "demolition for the case building",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:9120505",
+        "cases": ["case:1997.203"]
+      }
+    },
+    {
+      "a": "case:1996.238",
+      "b": "permit:201711274780",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "WRONG",
+      "reason": "21 years apart; separate signs",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201711274780",
+        "cases": ["case:2017-015649PRJ"]
+      }
+    },
+    {
+      "a": "case:1999.555",
+      "b": "permit:200003285592",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "RIGHT",
+      "reason": "same small apartment building",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200003285592",
+        "cases": ["case:2002.0027"]
+      }
+    },
+    {
+      "a": "case:2002.0771",
+      "b": "permit:200302288546",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "RIGHT",
+      "reason": "demolition for the case building",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200302288546",
+        "cases": ["case:2008.0165"]
+      }
+    },
+    {
+      "a": "case:2004.0234",
+      "b": "permit:200502014516",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "RIGHT",
+      "reason": "same units above commercial",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200502014516",
+        "cases": ["case:2006.0911"]
+      }
+    },
+    {
+      "a": "case:2005.0651",
+      "b": "permit:201610241020",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "WRONG",
+      "reason": "storefront revision to a 2013 permit, not the case 2008 building",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201610241020",
+        "cases": ["case:2012.0903"]
+      }
+    },
+    {
+      "a": "case:2006.0826",
+      "b": "permit:200711148040",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "RIGHT",
+      "reason": "demolition for the case building",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200711148040",
+        "cases": ["case:2008.0166"]
+      }
+    },
+    {
+      "a": "case:2008.0427",
+      "b": "permit:200601242851",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "UNSURE",
+      "reason": "permit names another CU case; front-entrance overlap",
+      "expect": null,
+      "hide": {
+        "permit": "permit:200601242851",
+        "cases": ["case:2005.0252"]
+      }
+    },
+    {
+      "a": "case:2013.0983",
+      "b": "permit:202206065713",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "WRONG",
+      "reason": "9 years apart; different park works",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:202206065713",
+        "cases": ["case:2019-003705PRJ"]
+      }
+    },
+    {
+      "a": "case:2013.1076",
+      "b": "permit:201408214434",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "RIGHT",
+      "reason": "demolition for the case building",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201408214434",
+        "cases": ["case:2014-000040PRJ"]
+      }
+    },
+    {
+      "a": "case:2013.1861",
+      "b": "permit:201712146498",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "WRONG",
+      "reason": "coffee shop TI in the finished building, 4 years later",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201712146498",
+        "cases": ["case:2018-000577PRJ"]
+      }
+    },
+    {
+      "a": "case:2016-002729PRJ",
+      "b": "permit:200708079023",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "RIGHT",
+      "reason": "case revises this site permit",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:200708079023",
+        "cases": ["case:2007.0178"]
+      }
+    },
+    {
+      "a": "case:2016-015518PRJ",
+      "b": "permit:201602089004",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "RIGHT",
+      "reason": "condo subdivision of the same new building",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:201602089004",
+        "cases": ["case:2013.1049"]
+      }
+    },
+    {
+      "a": "case:2018-005526PRJ",
+      "b": "permit:201803294988",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "WRONG",
+      "reason": "different suite (213 vs 214)",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201803294988",
+        "cases": ["case:2018-005509PRJ"]
+      }
+    },
+    {
+      "a": "case:2018-005528PRJ",
+      "b": "permit:201803294988",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "WRONG",
+      "reason": "different suite (213 vs 211)",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201803294988",
+        "cases": ["case:2018-005509PRJ"]
+      }
+    },
+    {
+      "a": "case:2018-005608PRJ",
+      "b": "permit:201803294988",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "WRONG",
+      "reason": "different suite (213 vs 202)",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201803294988",
+        "cases": ["case:2018-005509PRJ"]
+      }
+    },
+    {
+      "a": "case:2024-004424PRJ",
+      "b": "permit:202107154427",
+      "band": "K-B",
+      "bands": ["K-B"],
+      "read": "RIGHT",
+      "reason": "case permit is a revision to this one",
+      "expect": ["same"],
+      "hide": {
+        "permit": "permit:202107154427",
+        "cases": ["case:2021-007345PRJ"]
+      }
+    },
+    {
+      "a": "case:1988.180",
+      "b": "permit:8614914",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit has no description and expired; read as resumed",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:8614914",
+        "cases": ["case:1988.180"]
+      }
+    },
+    {
+      "a": "case:1988.326",
+      "b": "permit:8804908",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit cancelled (no day); same third story",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:8804908",
+        "cases": ["case:1988.326"]
+      }
+    },
+    {
+      "a": "case:1989.044",
+      "b": "permit:8901623",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "case disapproved, mixed use vs 2-unit permit; read as replaced",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:8901623",
+        "cases": ["case:1989.044"]
+      }
+    },
+    {
+      "a": "case:1994.121",
+      "b": "permit:9319954",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit cancelled (no day); floor work for the gym the case legalizes",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:9319954",
+        "cases": ["case:1994.121"]
+      }
+    },
+    {
+      "a": "case:2001.0907",
+      "b": "permit:200104066201",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit withdrawn (no day); same third story and garage; case also withdrawn",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:200104066201",
+        "cases": ["case:2001.0907"]
+      }
+    },
+    {
+      "a": "case:2002.0737",
+      "b": "permit:200206280252",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit cancelled (no day); same entertainment use",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:200206280252",
+        "cases": ["case:2002.0737"]
+      }
+    },
+    {
+      "a": "case:2003.0350",
+      "b": "permit:200202048340",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "demolition permit withdrawn; case adds new buildings; read as replaced",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:200202048340",
+        "cases": ["case:2003.0350"]
+      }
+    },
+    {
+      "a": "case:2003.1102",
+      "b": "permit:200308081577",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "demolition permit vs demolish-and-replace case; read as replaced",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:200308081577",
+        "cases": ["case:2003.1102"]
+      }
+    },
+    {
+      "a": "case:2004.0369",
+      "b": "permit:200309174990",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit withdrawn (no day); variance for its five units",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:200309174990",
+        "cases": ["case:2004.0369"]
+      }
+    },
+    {
+      "a": "case:2008.1185",
+      "b": "permit:200806305655",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit filed first, status cancelled (no day); same stair work",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:200806305655",
+        "cases": ["case:2008.1185"]
+      }
+    },
+    {
+      "a": "case:2013.0021",
+      "b": "permit:201211154309",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "sign permit cancelled (no day); same signs",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:201211154309",
+        "cases": ["case:2013.0021"]
+      }
+    },
+    {
+      "a": "case:2014-000184PRJ",
+      "b": "permit:201406168502",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit withdrawn (no day) before case; same addition",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:201406168502",
+        "cases": ["case:2014-000184PRJ"]
+      }
+    },
+    {
+      "a": "case:2015-007110PRJ",
+      "b": "permit:201504173894",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit cancelled (no day); same words; case withdrawn",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:201504173894",
+        "cases": ["case:2015-007110PRJ"]
+      }
+    },
+    {
+      "a": "case:2016-008387PRJ",
+      "b": "permit:201606069143",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit cancelled (no day); same words",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:201606069143",
+        "cases": ["case:2016-008387PRJ"]
+      }
+    },
+    {
+      "a": "case:2017-014354PRJ",
+      "b": "permit:201608225613",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit withdrawn (no day); same retrofit",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:201608225613",
+        "cases": ["case:2017-014354PRJ"]
+      }
+    },
+    {
+      "a": "case:2018-002116PRJ",
+      "b": "permit:201802060570",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "sign permit cancelled (no day); same words",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:201802060570",
+        "cases": ["case:2018-002116PRJ"]
+      }
+    },
+    {
+      "a": "case:2018-007778PRJ",
+      "b": "permit:201805229853",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit cancelled (no day), same words in both",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:201805229853",
+        "cases": ["case:2018-007778PRJ"]
+      }
+    },
+    {
+      "a": "case:2019-020618PRJ",
+      "b": "permit:201911076716",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit withdrawn (no day); same ADU",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:201911076716",
+        "cases": ["case:2019-020618PRJ"]
+      }
+    },
+    {
+      "a": "case:2020-011762PRJ",
+      "b": "permit:202010106287",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit withdrawn (no day); same rear addition",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:202010106287",
+        "cases": ["case:2020-011762PRJ"]
+      }
+    },
+    {
+      "a": "case:2024-006927PRJ",
+      "b": "permit:202407196954",
+      "band": "K-C",
+      "bands": ["K-C"],
+      "read": "WRONG",
+      "reason": "permit cancelled (no day); same legalization",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:202407196954",
+        "cases": ["case:2024-006927PRJ"]
+      }
+    },
+    {
+      "a": "case:1987.052",
+      "b": "permit:8716808",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "UNSURE",
+      "reason": "shed demolition on next lot; may be site clearing for the case",
+      "expect": null,
+      "hide": {
+        "permit": "permit:8716808",
+        "cases": ["case:1987.052"]
+      }
+    },
+    {
+      "a": "case:1988.225",
+      "b": "permit:8715147",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "RIGHT",
+      "reason": "different lots, different addresses: the source link is wrong",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:8715147",
+        "cases": ["case:1988.225"]
+      }
+    },
+    {
+      "a": "case:1989.139",
+      "b": "permit:8902366",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "RIGHT",
+      "reason": "interior demolition vs landmark awning sign",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:8902366",
+        "cases": ["case:1989.139"]
+      }
+    },
+    {
+      "a": "case:1991.143",
+      "b": "permit:9025748",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "RIGHT",
+      "reason": "horizontal addition vs garden structure variance",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:9025748",
+        "cases": ["case:1991.143"]
+      }
+    },
+    {
+      "a": "case:1991.676",
+      "b": "permit:9116158",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "WRONG",
+      "reason": "horizontal addition and a rear-yard variance for its stairs, months apart",
+      "expect": ["same", "part"],
+      "hide": {
+        "permit": "permit:9116158",
+        "cases": ["case:1991.676"]
+      }
+    },
+    {
+      "a": "case:1992.542",
+      "b": "permit:9114541",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "UNSURE",
+      "reason": "skylight and deck vs parking variance; variance may be the permit approval",
+      "expect": null,
+      "hide": {
+        "permit": "permit:9114541",
+        "cases": ["case:1992.542"]
+      }
+    },
+    {
+      "a": "case:2003.1290",
+      "b": "permit:200202269985",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "UNSURE",
+      "reason": "4-unit condo map after the 3-unit building was completed",
+      "expect": null,
+      "hide": {
+        "permit": "permit:200202269985",
+        "cases": ["case:2003.1290"]
+      }
+    },
+    {
+      "a": "case:2007.1145",
+      "b": "permit:200606073385",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "RIGHT",
+      "reason": "third floor vs later garage car lift",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:200606073385",
+        "cases": ["case:2007.1145"]
+      }
+    },
+    {
+      "a": "case:2009.0666",
+      "b": "permit:200808199486",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "UNSURE",
+      "reason": "sidewalk work vs withdrawn retrofit; case names many site permits",
+      "expect": null,
+      "hide": {
+        "permit": "permit:200808199486",
+        "cases": ["case:2009.0666"]
+      }
+    },
+    {
+      "a": "case:2010.0461",
+      "b": "permit:200508170559",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "UNSURE",
+      "reason": "unit legalization vs 3-unit condo record 5 years on",
+      "expect": null,
+      "hide": {
+        "permit": "permit:200508170559",
+        "cases": ["case:2010.0461"]
+      }
+    },
+    {
+      "a": "case:2010.0964",
+      "b": "permit:201009291854",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "RIGHT",
+      "reason": "shoring legalization vs terra cotta repair",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201009291854",
+        "cases": ["case:2010.0964"]
+      }
+    },
+    {
+      "a": "case:2014.1238",
+      "b": "permit:201301188353",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "RIGHT",
+      "reason": "rear facade vs later outdoor dining case",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201301188353",
+        "cases": ["case:2014.1238"]
+      }
+    },
+    {
+      "a": "case:2015-010013PRJ",
+      "b": "permit:202106152481",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "RIGHT",
+      "reason": "sign on the finished tower; case lists it among its permits",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:202106152481",
+        "cases": ["case:2015-010013PRJ"]
+      }
+    },
+    {
+      "a": "case:2016-002648PRJ",
+      "b": "permit:201602129477",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "RIGHT",
+      "reason": "sign vs roof A/C support; no shared lot",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:201602129477",
+        "cases": ["case:2016-002648PRJ"]
+      }
+    },
+    {
+      "a": "case:2022-002407PRJ",
+      "b": "permit:200610245909",
+      "band": "K-D",
+      "bands": ["K-D"],
+      "read": "RIGHT",
+      "reason": "2006 shelter vs 2022 antenna swap",
+      "expect": ["unrelated"],
+      "hide": {
+        "permit": "permit:200610245909",
+        "cases": ["case:2022-002407PRJ"]
+      }
+    },
+    {
+      "a": "case:2016-001897PRJ",
+      "b": "case:2016-002914PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same unit merger",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2016-011456PRJ",
+      "b": "case:2024-010391PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same four units, 8 years on",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2017-001095PRJ",
+      "b": "case:2018-015983PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same demolish and 2-unit building",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2017-012925PRJ",
+      "b": "case:2018-007776PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same unit C under another ordinance",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2018-001711PRJ",
+      "b": "case:2019-020764PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same two ADUs",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2019-013343PRJ",
+      "b": "case:2020-001794PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same legalization",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2020-008058PRJ",
+      "b": "case:2021-011845PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same four ADUs",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2021-007458PRJ",
+      "b": "case:2021-010891PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same 8-unit building",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2021-010516PRJ",
+      "b": "case:2024-001791PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same garage ADU",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2021-013034PRJ",
+      "b": "case:2024-006078PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same church replacement",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2022-000556PRJ",
+      "b": "case:2024-007690PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same ground floor ADU",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2022-003512PRJ",
+      "b": "case:2022-006002PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same legalization",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2023-001548PRJ",
+      "b": "case:2025-003856PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same 2-unit building",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2023-005955PRJ",
+      "b": "case:2024-003328PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same fifth unit and JADU",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2024-000917PRJ",
+      "b": "case:2025-008734PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same garage ADU",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2024-005337PRJ",
+      "b": "case:2024-006220PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same words",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2025-002055PRJ",
+      "b": "case:2025-006431PRJ",
+      "band": "K-E1",
+      "bands": ["K-E1"],
+      "read": "RIGHT",
+      "reason": "same three ADUs",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2016-016546PRJ",
+      "b": "case:2018-006555PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "RIGHT",
+      "reason": "tellable replaced: demolish-rebuild vs addition",
+      "expect": ["replaced"],
+      "hide": null
+    },
+    {
+      "a": "case:2018-000990PRJ",
+      "b": "case:2020-010610PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "WRONG",
+      "reason": "tellable: same unit B (resumed)",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2018-006085PRJ",
+      "b": "case:2019-014997PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "WRONG",
+      "reason": "tellable: same unit, same NOV (resumed)",
+      "expect": ["resumed"],
+      "hide": null
+    },
+    {
+      "a": "case:2018-010777PRJ",
+      "b": "case:2022-008658PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "RIGHT",
+      "reason": "not tellable: legalization vs ADU and JADU",
+      "expect": ["replaced"],
+      "hide": null
+    },
+    {
+      "a": "case:2019-003900PRJ",
+      "b": "case:2020-003608PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "RIGHT",
+      "reason": "not tellable: rear cottage vs smaller detached ADU",
+      "expect": ["replaced"],
+      "hide": null
+    },
+    {
+      "a": "case:2020-006283PRJ",
+      "b": "case:2024-010667PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "RIGHT",
+      "reason": "tellable replaced: seven buildings vs one",
+      "expect": ["replaced"],
+      "hide": null
+    },
+    {
+      "a": "case:2020-011255PRJ",
+      "b": "case:2021-011490PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "RIGHT",
+      "reason": "tellable replaced: garage ADU vs detached ADU",
+      "expect": ["replaced"],
+      "hide": null
+    },
+    {
+      "a": "case:2021-002447PRJ",
+      "b": "case:2021-002920PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "UNSURE",
+      "reason": "detached ADU vs ground-floor ADU 12 days later; one undertaking switched type?",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:2021-012570PRJ",
+      "b": "case:2022-011376PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "RIGHT",
+      "reason": "tellable replaced: ADU vs demolish and new house",
+      "expect": ["replaced"],
+      "hide": null
+    },
+    {
+      "a": "case:2022-000613PRJ",
+      "b": "case:2025-011975PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "RIGHT",
+      "reason": "tellable replaced: 92 market vs 124 affordable",
+      "expect": ["replaced"],
+      "hide": null
+    },
+    {
+      "a": "case:2022-003099PRJ",
+      "b": "case:2022-004051PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "THIN",
+      "reason": "earlier side only Site permit: no",
+      "expect": null,
+      "hide": null
+    },
+    {
+      "a": "case:2022-003705PRJ",
+      "b": "case:2024-000917PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "RIGHT",
+      "reason": "not tellable: two ADUs cut to one",
+      "expect": ["replaced"],
+      "hide": null
+    },
+    {
+      "a": "case:2022-009842PRJ",
+      "b": "case:2023-011593PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "RIGHT",
+      "reason": "tellable replaced: legalize vs demolish and rebuild (earlier side has no description)",
+      "expect": ["replaced"],
+      "hide": null
+    },
+    {
+      "a": "case:2023-009501PRJ",
+      "b": "case:2026-010056PRJ",
+      "band": "K-E2",
+      "bands": ["K-E2"],
+      "read": "RIGHT",
+      "reason": "tellable replaced: later says it supersedes with a different design",
+      "expect": ["replaced"],
+      "hide": null
+    }
+  ]
+}
