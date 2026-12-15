@@ -67,6 +67,16 @@ describe('supportOf', () => {
     );
   });
 
+  it('is conflicting when a third claim is more than 31 days from two that agree', () => {
+    expect(
+      supportOf([
+        day('2019-01-01', 'permit-desk'),
+        day('2019-01-10', 'planning-cases'),
+        day('2019-04-01', 'frozen-report')
+      ])
+    ).toBe('conflicting');
+  });
+
   it('is single for no candidates', () => {
     expect(supportOf([])).toBe('single');
   });

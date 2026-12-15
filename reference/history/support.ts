@@ -10,7 +10,8 @@ export interface Candidate {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const dayNumber = (day: string): number => Date.parse(`${day}T00:00:00Z`) / DAY_MS;
-const yearOf = (when: When): number => ('year' in when ? when.year : Number(when.day.slice(0, 4)));
+export const yearOf = (when: When): number =>
+  'year' in when ? when.year : Number(when.day.slice(0, 4));
 
 function conflict(a: When, b: When): boolean {
   if ('day' in a && 'day' in b) return Math.abs(dayNumber(a.day) - dayNumber(b.day)) > AGREE_DAYS;

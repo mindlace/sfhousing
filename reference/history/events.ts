@@ -2,7 +2,7 @@ import type { Measure, When } from '../lib/claim';
 import type { HeldClaim, ThingClaims } from './gather';
 import type { HistoryEvent, HistoryKind } from './kinds';
 import { matches, type EventRow, type HistoryRules, type UnusedReason } from './rules';
-import { supportOf, type Candidate, type Support } from './support';
+import { supportOf, yearOf, type Candidate, type Support } from './support';
 
 export interface ResolvedEvent {
   /** `event#<key>:<event>`; a certificate adds its day and document, a reported year its year. */
@@ -31,9 +31,11 @@ export interface EventsResult {
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const whenKey = (w: When): string => ('day' in w ? w.day : String(w.year));
-const yearOf = (w: When): number => ('year' in w ? w.year : Number(w.day.slice(0, 4)));
 /** Orders days and years on one line; a day sorts before a year of the same year. */
-const orderKey = (w: When): string => ('day' in w ? `${w.day}a` : `${w.year}-01-01b`);
+const orderKey = (w: When): string => ('day' in w ? `${w.day}a` : `${w.year}-12-31z`);
+
+const figuresKey = (c: HeldClaim): string =>
+  JSON.stringify(Object.entries(c.figures).sort(([a], [b]) => cmp(a, b)));
 
 function setAsideReason(claim: HeldClaim): UnusedReason {
   return claim.implausible?.endsWith('/placeholder') ? 'placeholder' : 'cannot-be-right';
@@ -70,6 +72,28 @@ function pickFrom(row: EventRow, group: Speaker[]): Speaker {
   return [...dated].sort(order)[0];
 }
 
+/**
+ * The claims support is computed over. On a preference row, every dated speaking claim. On an
+ * earliest row (work began, the first certificate), each source's own earliest plausible day is
+ * that source's claim of the event: a later inspection or certificate of the same source is not a
+ * rival claim, only a later step. Every speaking claim stays in `from` either way.
+ */
+function candidatesOf(row: EventRow, group: Speaker[]): Candidate[] {
+  const dated = group.filter((s) => s.claim.when);
+  const chosen = new Map<string, Speaker>();
+  for (const s of dated) {
+    const key = row.pick === 'earliest' ? s.claim.source : s.claim.id;
+    const held = chosen.get(key);
+    const order = held ? cmp(orderKey(s.claim.when!), orderKey(held.claim.when!)) : -1;
+    if (order < 0 || (order === 0 && s.claim.id < held!.claim.id)) chosen.set(key, s);
+  }
+  return [...chosen.values()].map((s) => ({
+    id: s.claim.id,
+    when: s.claim.when!,
+    measure: s.claim.measure
+  }));
+}
+
 function build(
   thing: string,
   kind: HistoryKind,
@@ -80,9 +104,7 @@ function build(
 ): ResolvedEvent | null {
   const picked = pickFrom(row, group);
   if (!picked) return null;
-  const candidates: Candidate[] = group
-    .filter((s) => s.claim.when)
-    .map((s) => ({ id: s.claim.id, when: s.claim.when!, measure: s.claim.measure }));
+  const candidates = candidatesOf(row, group);
   const from = [
     picked.claim.id,
     ...group
@@ -104,7 +126,11 @@ function build(
   };
 }
 
-/** The earliest issued or authorised day of the thing's claims, else its earliest filed day. */
+/**
+ * The earliest issued or authorised day of the thing's claims, else its earliest filed day; null
+ * when it has none of the three, and work began then resolves normally (nothing says the
+ * inspections start before the permit's life).
+ */
 function coverageDay(
   kind: HistoryKind,
   rules: HistoryRules,
@@ -143,17 +169,24 @@ export function resolveEvents(
     const base = `event#${t.key}:${row.event}`;
     const made: ResolvedEvent[] = [];
     if (row.each || row.groupBy) {
+      // A year groups by year. A certificate is the same one only when its day, document type and
+      // figures are all equal; any other repeat is its own event, numbered by content order.
       const groups = new Map<string, Speaker[]>();
       for (const s of speaking) {
         const w = s.claim.when;
         if (!w) continue;
         const key = row.groupBy
           ? String(yearOf(w))
-          : `${whenKey(w)}${s.claim.values.documentType ? `:${s.claim.values.documentType}` : ''}`;
+          : `${whenKey(w)}${s.claim.values.documentType ? `:${s.claim.values.documentType}` : ''}\u0000${figuresKey(s.claim)}`;
         groups.set(key, [...(groups.get(key) ?? []), s]);
       }
-      for (const [key, group] of groups) {
-        const event = build(t.key, kind, row, rules, `${base}:${key}`, group);
+      const seen = new Map<string, number>();
+      for (const key of [...groups.keys()].sort(cmp)) {
+        const label = key.split('\u0000')[0];
+        const n = seen.get(label) ?? 0;
+        seen.set(label, n + 1);
+        const id = `${base}:${label}${n ? `#${n + 1}` : ''}`;
+        const event = build(t.key, kind, row, rules, id, groups.get(key)!);
         if (event) made.push(event);
       }
       made.sort((a, b) => cmp(orderKey(a.when), orderKey(b.when)) || cmp(a.id, b.id));

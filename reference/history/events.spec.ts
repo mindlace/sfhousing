@@ -18,6 +18,7 @@ interface Spec {
   measure?: Measure;
   values?: Record<string, string>;
   implausible?: string;
+  figures?: Record<string, number>;
 }
 function held(s: Spec): HeldClaim {
   const when: When | null = s.day ? { day: s.day } : s.year ? { year: s.year } : null;
@@ -29,7 +30,7 @@ function held(s: Spec): HeldClaim {
     field: s.field,
     when,
     implausible: s.implausible ?? null,
-    figures: {},
+    figures: s.figures ?? {},
     values: s.values ?? {},
     link: null
   };
@@ -224,6 +225,85 @@ describe('resolveEvents', () => {
       inspection('i1', '122', 'PASSED', '2016-05-10')
     ]);
     expect(one(later, 'work-began').when).toEqual({ day: '2016-05-10' });
+  });
+
+  it('is single for work began from one source whose inspections run over a year', () => {
+    const r = run([
+      desk('issued', NEWCON, 'issued', 'issued_date', '2015-12-01'),
+      inspection('i1', '122', 'PASSED', '2016-01-10'),
+      inspection('i2', '126', 'PASSED', '2016-06-10'),
+      inspection('i3', '126', 'PASSED', '2017-03-10')
+    ]);
+    const e = one(r, 'work-began');
+    expect(e.support).toBe('single');
+    expect(e.from).toEqual(['i1', 'i2', 'i3']);
+  });
+
+  it("compares each source's earliest day for the first certificate", () => {
+    const certificate = (id: string, source: string, field: string, day: string, m: Measure) =>
+      ({ id, source, event: 'certificate', field, day, measure: m }) as Spec;
+    const base = [
+      certificate('u1', 'datasf-unit-completions', 'date_issued', '2020-01-10', 'permit-desk'),
+      certificate('u2', 'datasf-unit-completions', 'date_issued', '2021-09-10', 'permit-desk')
+    ];
+    const near = run([
+      ...base,
+      certificate('s1', 'hcd-apr-table-a2', 'CO_ISSUE_DT1', '2020-02-01', 'frozen-report')
+    ]);
+    expect(one(near, 'first-certificate').support).toBe('corroborated');
+    const far = run([
+      ...base,
+      certificate('s1', 'hcd-apr-table-a2', 'CO_ISSUE_DT1', '2020-04-01', 'frozen-report')
+    ]);
+    expect(one(far, 'first-certificate').support).toBe('conflicting');
+    expect(one(far, 'first-certificate').from).toEqual(['u1', 's1', 'u2']);
+  });
+
+  it('sorts a day before a year of the same year on an earliest row', () => {
+    const r = run([
+      {
+        id: 'a-year',
+        source: 'hcd-apr-table-a2',
+        event: 'certificate',
+        field: 'CO_ISSUE_DT1',
+        year: 2020,
+        measure: 'frozen-report'
+      },
+      desk('b-day', 'datasf-unit-completions', 'certificate', 'date_issued', '2020-12-31')
+    ]);
+    const e = one(r, 'first-certificate');
+    expect(e.when).toEqual({ day: '2020-12-31' });
+    expect(e.support).toBe('corroborated');
+  });
+
+  it('resolves work began when the thing has no issued, authorised or filed day', () => {
+    const r = run([inspection('i1', '122', 'PASSED', '2012-01-10')]);
+    expect(one(r, 'work-began').when).toEqual({ day: '2012-01-10' });
+  });
+
+  it('keeps two different certificates of one day and type apart, and counts an identical repeat once', () => {
+    const cert = (id: string, homes: number): Spec => ({
+      id,
+      source: 'datasf-unit-completions',
+      event: 'certificate',
+      field: 'date_issued',
+      day: '2018-05-29',
+      values: { documentType: 'Amended TCO' },
+      figures: { homes }
+    });
+    const apart = run([cert('c1', 12), cert('c2', 8)]);
+    const events = apart.events.filter((e) => e.event === 'certificate');
+    expect(events).toHaveLength(2);
+    expect(new Set(events.map((e) => e.id)).size).toBe(2);
+    const swapped = run([cert('c2', 8), cert('c1', 12)]).events.filter(
+      (e) => e.event === 'certificate'
+    );
+    expect(swapped.map((e) => [e.id, e.picked])).toEqual(events.map((e) => [e.id, e.picked]));
+    const same = run([cert('c1', 12), cert('c2', 12)]).events.filter(
+      (e) => e.event === 'certificate'
+    );
+    expect(same).toHaveLength(1);
+    expect(same[0].from).toEqual(['c1', 'c2']);
   });
 
   it('keeps each certificate apart, and the first and final certificates as their own events', () => {
