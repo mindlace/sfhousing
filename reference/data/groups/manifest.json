@@ -13,10 +13,10 @@
       "policy resumed joined": 426,
       "policy same joined": 5279,
       "policy unrelated turned-down": 12821,
-      "ruling part joined": 9,
+      "ruling part joined": 11,
       "ruling replaced tied": 4,
       "ruling resumed joined": 2,
-      "ruling same joined": 39,
+      "ruling same joined": 42,
       "stated/dangling - dangling": 705,
       "stated/parent part joined": 2,
       "stated/parent same joined": 41781,
@@ -33,7 +33,7 @@
     "projects": {
       "contradicted": 59,
       "settled": 59305,
-      "unsettled": 27796
+      "unsettled": 27794
     },
     "things": 160366
   },
@@ -206,8 +206,8 @@
       },
       {
         "bucket": "2007",
-        "items": 3160,
-        "sha256": "33e17433c306f50f40d41e47c5e289c2f050fe272efc9b4b0d14c03374ab0758"
+        "items": 3163,
+        "sha256": "45235357f2427661e5f949210017a63826ba143ab0c5123c100b66e36f317c6e"
       },
       {
         "bucket": "2008",
@@ -216,8 +216,8 @@
       },
       {
         "bucket": "2009",
-        "items": 2298,
-        "sha256": "6977fa36e93fb50df43dd8ec8ad4c1a4ae67358e58168bc5b022e7831202e67f"
+        "items": 2299,
+        "sha256": "2b9b848eac73a7d2adccb112ff01c4f973b2941d06a5e582f30dcc9373090f3d"
       },
       {
         "bucket": "2010",
@@ -281,8 +281,8 @@
       },
       {
         "bucket": "2022",
-        "items": 3936,
-        "sha256": "f31fd79b97a23599eb2cf6268c44541493728d0fa6fd0f06520a9e21fcc796b1"
+        "items": 3937,
+        "sha256": "bf23325394c43898bf32a829e2cd0406f95a66ff722a46ae690f1e405c069099"
       },
       {
         "bucket": "2023",
@@ -323,7 +323,7 @@
     "list": {
       "bucket": "list",
       "items": 8937,
-      "sha256": "f813e27b5945e9812f8de87e769429582ec37e5492f899bf8f61273581831db8"
+      "sha256": "eaca820f4298031db86b9581829ded45af67bc853e39bafbd72c91a019bbd6f4"
     },
     "members": [
       {
@@ -494,7 +494,7 @@
       {
         "bucket": "2007",
         "items": 3573,
-        "sha256": "bdd864224b735861a6d5e9d96b5b0dcb9a6cd04ebe488e20e22fb725ec05b44d"
+        "sha256": "a0d0550eaddaae490bd0ba9274ff77bb35c059be80af1b38ffd2fc07f3e7dc92"
       },
       {
         "bucket": "2008",
@@ -504,7 +504,7 @@
       {
         "bucket": "2009",
         "items": 2646,
-        "sha256": "26d220259d80bb385fd15ff51a9b924179dc2bc03a65010a7562e5cbab2343d1"
+        "sha256": "a0142d255ba29040ef96b94f18b6446b1007f185add9d49597bad6e03c109dae"
       },
       {
         "bucket": "2010",
@@ -569,7 +569,7 @@
       {
         "bucket": "2022",
         "items": 4574,
-        "sha256": "e8a111b862dcd7e9cfe5904f1b3c49a281c74fcec3e15c3fc740278914ec9ae5"
+        "sha256": "d52234d5cd8b6feacf4304869e4e9ae7c9869767f04216dca8b21ac554721ec3"
       },
       {
         "bucket": "2023",
@@ -775,8 +775,8 @@
       },
       {
         "bucket": "2009",
-        "items": 1328,
-        "sha256": "c8eacd1ff9d3362a66d250b347c39f62e92f473d90826f1d3b25f250d079b287"
+        "items": 1327,
+        "sha256": "5de5b90eba429e12111173240735647e279656b5fdded23f2f5e0e87576dd22a"
       },
       {
         "bucket": "2010",
@@ -840,8 +840,8 @@
       },
       {
         "bucket": "2022",
-        "items": 2049,
-        "sha256": "69a0b568831173375b8c9d8b8400a669a3a452f39974144a344f51094a8fa7c2"
+        "items": 2048,
+        "sha256": "3e2e5d459b1644c31ab3caac41d2d9630986bfec5604691970a03366c1719020"
       },
       {
         "bucket": "2023",
@@ -872,7 +872,7 @@
   },
   "form": 1,
   "inputs": {
-    "checks": "11ac01960ba47f07",
+    "checks": "609218f548cb0b82",
     "evidence": "68a2f8b2d082ba53",
     "files": [
       {
@@ -1064,6 +1064,14 @@
         "sha256": "0853ce5360524d4a4cca744779693b07ca62bfb25d8d8fa78f4d8a78dd034b45"
       },
       {
+        "path": "reference/findings/worked/200-folsom.json",
+        "sha256": "7d25854ed2a5f21a7e3875ca9513bdcaaf57ccaaf7c7315dbd7872f57ba2fd17"
+      },
+      {
+        "path": "reference/findings/worked/broderick-1831.json",
+        "sha256": "0be0511bf164e30a1a24b7a1da1131805265daf475c5ca72b69a6c3d0174e09f"
+      },
+      {
         "path": "reference/findings/worked/de-haro-1440.json",
         "sha256": "c24e895975de35efdb8228b1f2b1977a3def6d1910246b486539e4c19bb9c24f"
       },
@@ -1072,12 +1080,20 @@
         "sha256": "a0ba6e3665e9a5257049d178bee8ed6e93894faf51ec7b84aa6cfca863089f06"
       },
       {
+        "path": "reference/findings/worked/ellsworth-989.json",
+        "sha256": "364b37738032a28a72829f4d2192b70bd9353c9ee8dddfc5b70c2785f995d6ac"
+      },
+      {
         "path": "reference/findings/worked/geary-2828.json",
         "sha256": "96138da879a177bc204d24b35e653e8eb4c1b04511021d1ddf8a30de04fb117d"
       },
       {
         "path": "reference/findings/worked/hampshire-1090.json",
         "sha256": "6e34b7249e8b005e9057d38fa99dd5ee589fad6faecfa4b9c008b3dc28598dcd"
+      },
+      {
+        "path": "reference/findings/worked/hunters-view.json",
+        "sha256": "f40c7cec65154c654849ed14fdeff3d31ec5a3d01779de3930467c83518c4e36"
       },
       {
         "path": "reference/findings/worked/mission-rock.json",
@@ -1248,9 +1264,9 @@
         "sha256": "c0521f0e41a6de0e7b7d88f507cb102f705ea2046f7686eb03e1811f5fb0831e"
       }
     ],
-    "judgments": "ef37a44f9d4941fd",
+    "judgments": "bb62b56a2b6dd19c",
     "lots": "42f8c62278ab920d",
     "step": "groups"
   },
-  "key": "98f2a70913ce0877"
+  "key": "a08f848e302ff9b8"
 }
