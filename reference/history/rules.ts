@@ -20,6 +20,8 @@ export interface ClaimMatch {
   event: EventKind;
   field: string | null;
   values?: Record<string, string[]>;
+  /** Names of `values` keys the claim must not carry, or carry as an empty string. */
+  absent?: string[];
 }
 export interface EventRow {
   kind: HistoryKind;
@@ -114,8 +116,17 @@ const match = {
   source: text,
   event: z.enum(EVENT_KINDS),
   field: z.string().min(1).nullable(),
-  values: z.record(text, z.array(z.string()).min(1)).optional()
+  values: z.record(text, z.array(z.string()).min(1)).optional(),
+  absent: z.array(text).min(1).optional()
 };
+/** A claim match with the fields a row adds; a key is in `values` or `absent`, not both. */
+const claimMatch = <T extends z.ZodRawShape>(extra: T) =>
+  z
+    .strictObject({ ...match, ...extra })
+    .refine((m) => !m.absent?.some((key) => key in (m.values ?? {})), {
+      path: ['absent'],
+      message: 'a key is in values or absent, not both'
+    });
 const eventsSchema = z.strictObject({
   version,
   rows: z.array(
@@ -124,7 +135,7 @@ const eventsSchema = z.strictObject({
         kind,
         event,
         pick: z.enum(['preference', 'earliest']),
-        speaks: z.array(z.strictObject(match)).min(1),
+        speaks: z.array(claimMatch({})).min(1),
         each: z.literal(true).optional(),
         onSite: z.literal(true).optional(),
         how: text.optional(),
@@ -135,7 +146,7 @@ const eventsSchema = z.strictObject({
         message: 'a row has each or groupBy, not both'
       })
   ),
-  noEvent: z.array(z.strictObject({ ...match, why: text }))
+  noEvent: z.array(claimMatch({ why: text }))
 });
 const figuresSchema = z.strictObject({
   version,
@@ -144,7 +155,7 @@ const figuresSchema = z.strictObject({
       kind,
       event,
       figure: text,
-      speaks: z.array(z.strictObject({ ...match, figure: text })).min(1)
+      speaks: z.array(claimMatch({ figure: text })).min(1)
     })
   )
 });
@@ -239,7 +250,7 @@ export function readHistoryRules(repoRoot: string): HistoryRules {
   };
 }
 
-/** Whether a claim is one this row reads: source, event and field equal, each named value in its list. */
+/** Whether a claim is one this row reads: source, event and field equal, each named value in its list, each absent key missing or empty. */
 export function matches(
   m: ClaimMatch,
   c: { source: string; event: EventKind; field: string | null; values: Record<string, string> }
@@ -249,5 +260,6 @@ export function matches(
     const got = c.values[key];
     if (got === undefined || !allowed.includes(got)) return false;
   }
+  for (const key of m.absent ?? []) if (c.values[key]) return false;
   return true;
 }

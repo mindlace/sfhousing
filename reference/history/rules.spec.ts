@@ -116,6 +116,17 @@ describe('readHistoryRules', () => {
     expect(message).toContain('rows.0.endings.0');
   });
 
+  it('refuses a key in both values and absent', () => {
+    const dir = tempRepo({
+      events: (j) => {
+        const entry = j.noEvent.find((n: { absent?: string[] }) => n.absent);
+        entry.values = { decision: ['x'] };
+      }
+    });
+    expect(problemOf(dir)).toContain('noEvent.');
+    expect(problemOf(dir)).toContain('values or absent');
+  });
+
   it('leaves the not-homes question to Task 9 as optional fields', () => {
     const r = readHistoryRules(repoRoot);
     expect(r.notHomes.bar).toBeNull();
@@ -142,6 +153,17 @@ describe('matches', () => {
         claim
       )
     ).toBe(true);
+  });
+  it('honours absent: missing or empty matches, present does not', () => {
+    const row = {
+      source: 'datasf-planning-projects',
+      event: 'decided' as const,
+      field: 'project_decision_date',
+      absent: ['decision']
+    };
+    expect(matches(row, { ...claim, values: {} })).toBe(true);
+    expect(matches(row, { ...claim, values: { decision: '' } })).toBe(true);
+    expect(matches(row, claim)).toBe(false);
   });
   it('does not match another source, event, field or value', () => {
     const row = {

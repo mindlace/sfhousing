@@ -669,6 +669,13 @@
       "why": "A decision day whose decision is not an approval, a withdrawal, a disapproval or a cancellation states none of the history's events."
     },
     {
+      "source": "datasf-planning-projects",
+      "event": "decided",
+      "field": "project_decision_date",
+      "absent": ["decision"],
+      "why": "A decision day with no decision word states none of the history's events."
+    },
+    {
       "source": "datasf-dev-pipeline",
       "event": "link",
       "field": "bpa_no",
