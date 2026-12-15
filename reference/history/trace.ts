@@ -45,6 +45,7 @@ export const WHY = {
   siteEventMissing: 'a site names an event that no event item holds',
   siteEventDiffers: "a site's event differs from its event item",
   siteNotInFrom: "a site's thing or event is not in its from",
+  siteOutOfOrder: "a site's things are not in the order of what happened on the lot",
   claimedDiffers: "the claimed list is not what the from's claims say, in the from's order",
   fallbackInFrom:
     "a claim of a fallback speaker is in the event's from though a speaker ranked before it gives a day",
@@ -490,13 +491,44 @@ export function traceProject(
   return out;
 }
 
+/** A day before a year of the same year, as one line of text. */
+const placeKey = (w: When): string => ('day' in w ? `${w.day}a` : `${w.year}-12-31z`);
+
+/**
+ * Where the thing stands in its lot's order, re-read from its own event items: a demolition by its
+ * permit-completed day; a building by its work-began day, else its authorised day; else, either,
+ * by its earliest event of any name. Null when it has no dated event.
+ */
+function placeOf(s: ThingSummary | undefined): string | null {
+  if (!s) return null;
+  const earliest = (names: string[] | null): string | null =>
+    s.events
+      .filter((e) => e.when !== null && (names === null || names.includes(e.values.event)))
+      .map((e) => placeKey(e.when!))
+      .sort()[0] ?? null;
+  const steps: string[][] =
+    s.thing.values.kind === 'demolition'
+      ? [['permit-completed']]
+      : s.thing.values.kind === 'building'
+        ? [['work-began'], ['authorised']]
+        : [];
+  for (const names of steps) {
+    const found = earliest(names);
+    if (found !== null) return found;
+  }
+  return earliest(null);
+}
+
 /**
  * A site item: each event its order names exists as an event item of that id, with the same event
- * name, day and support, and is in the from, as is each thing item the order names.
+ * name, day and support, and is in the from, as is each thing item the order names. Its things
+ * follow what happened on the lot, re-read from each thing's event items (`placeOf`): ties by key,
+ * a thing with no dated event last. The first thing out of that order is named.
  */
 export function traceSite(
   item: DerivedItem,
-  events: ReadonlyMap<string, DerivedItem>
+  events: ReadonlyMap<string, DerivedItem>,
+  things: ReadonlyMap<string, ThingSummary>
 ): Unexplained[] {
   const out: Unexplained[] = [];
   const thing = subjectText(item);
@@ -521,6 +553,22 @@ export function traceSite(
         out.push({ thing, item: item.id, claim: e.id, why: WHY.siteEventDiffers });
     }
   }
+  const placed = order.map((t) => ({ key: t.key, place: placeOf(things.get(t.key)) }));
+  const outOfOrder = placed.findIndex((b, i) => {
+    if (i === 0) return false;
+    const a = placed[i - 1];
+    if (a.place === b.place) return a.key > b.key;
+    if (a.place === null) return true;
+    if (b.place === null) return false;
+    return a.place > b.place;
+  });
+  if (outOfOrder > 0)
+    out.push({
+      thing,
+      item: item.id,
+      claim: `thing#${placed[outOfOrder].key}`,
+      why: WHY.siteOutOfOrder
+    });
   return out;
 }
 
@@ -582,7 +630,7 @@ export function traceRecord(o: {
   }
   for (const item of o.upper) {
     if (item.event === 'history-project') unexplained.push(...traceProject(item, summaryOf));
-    if (item.event === 'history-site') unexplained.push(...traceSite(item, eventItems));
+    if (item.event === 'history-site') unexplained.push(...traceSite(item, eventItems, summaryOf));
   }
   const upperFrom = new Map<string, string[]>();
   for (const item of o.upper) {

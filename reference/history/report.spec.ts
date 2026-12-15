@@ -326,8 +326,7 @@ describe('the report inputs', () => {
   it('counts the cleared sites by days, from the site items alone', () => {
     expect(
       clearedSites([
-        // Filed before the demolition completed, so first in the site's order; work began before
-        // it, the first certificate after it.
+        // Work began before the demolition completed, the first certificate after it.
         site([
           {
             kind: 'building',
@@ -386,6 +385,26 @@ describe('the report inputs', () => {
       buildingsNotAfter: 2,
       noBuilding: 1
     });
+  });
+
+  it("counts the cleared sites the same whatever the site's order", () => {
+    const building: SiteRead = {
+      kind: 'building',
+      events: [
+        ['work-began', '2015-05-01'],
+        ['first-certificate', '2017-01-01']
+      ]
+    };
+    const earlier: SiteRead = { kind: 'building', events: [['work-began', '2010-01-01']] };
+    const orders = [
+      [demolished('2015-03-01'), building, earlier],
+      [building, earlier, demolished('2015-03-01')],
+      [earlier, demolished('2015-03-01'), building]
+    ];
+    const counts = orders.map((order) => clearedSites([site(order)]));
+    expect(counts[0]).toMatchObject({ withDemolition: 1, buildingAfter: 1, buildingBeganAfter: 1 });
+    expect(counts[1]).toEqual(counts[0]);
+    expect(counts[2]).toEqual(counts[0]);
   });
 
   it('counts the figures by name and support', () => {

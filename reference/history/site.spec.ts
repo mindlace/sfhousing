@@ -88,6 +88,103 @@ describe('the site of a lot', () => {
     expect(hd.events.some((e) => e.event === 'permit-completed')).toBe(false);
   });
 
+  it('puts a building filed before the demolitions but authorised after their completion after them (399 Fremont)', () => {
+    const building = history(
+      B,
+      'building',
+      ['L'],
+      [
+        ['permit-filed', day('2006-05-16')],
+        ['permit-issued', day('2014-02-10')],
+        ['authorised', day('2014-02-10')]
+      ]
+    );
+    const first = history(
+      'permit:D1',
+      'demolition',
+      ['L'],
+      [
+        ['permit-filed', day('2007-01-10')],
+        ['permit-completed', day('2008-11-24')]
+      ]
+    );
+    const second = history(
+      'permit:D2',
+      'demolition',
+      ['L'],
+      [
+        ['permit-filed', day('2007-01-11')],
+        ['permit-completed', day('2008-11-24')]
+      ]
+    );
+    expect(keysOf(sitesOf([building, second, first]))).toEqual([
+      { lot: 'L', things: ['permit:D1', 'permit:D2', B] }
+    ]);
+  });
+
+  it('puts a building filed before the demolitions but begun after them after them, by its work-began day (65 Ocean)', () => {
+    const building = history(
+      B,
+      'building',
+      ['L'],
+      [
+        ['permit-filed', day('2019-12-03')],
+        ['authorised', day('2021-03-01')],
+        ['work-began', day('2021-08-06')]
+      ]
+    );
+    // Authorised before the second demolition's completion; work began after it: work began places it.
+    const late = history(
+      'permit:D2',
+      'demolition',
+      ['L'],
+      [
+        ['permit-filed', day('2020-01-01')],
+        ['permit-completed', day('2021-06-16')]
+      ]
+    );
+    const early = history(
+      'permit:D1',
+      'demolition',
+      ['L'],
+      [
+        ['permit-filed', day('2020-02-01')],
+        ['permit-completed', day('2021-06-09')]
+      ]
+    );
+    expect(keysOf(sitesOf([building, late, early]))).toEqual([
+      { lot: 'L', things: ['permit:D1', 'permit:D2', B] }
+    ]);
+  });
+
+  it('places a demolition by its completed day, not by its filing', () => {
+    const hd = history(
+      D,
+      'demolition',
+      ['L'],
+      [
+        ['permit-filed', day('2001-01-01')],
+        ['permit-completed', day('2012-03-01')]
+      ]
+    );
+    const hb = history(B, 'building', ['L'], [['work-began', day('2005-01-01')]]);
+    expect(keysOf(sitesOf([hd, hb]))).toEqual([{ lot: 'L', things: [B, D] }]);
+  });
+
+  it('places a building with neither work began nor authorised by its first day, and a year after the days of its year', () => {
+    const filedOnly = history(
+      'permit:B2',
+      'building',
+      ['L'],
+      [['permit-filed', day('2010-06-01')]]
+    );
+    const yearBegan = history('permit:B3', 'building', ['L'], [['work-began', { year: 2010 }]]);
+    const hd = history(D, 'demolition', ['L'], [['permit-completed', day('2010-12-31')]]);
+    expect(keysOf(sitesOf([yearBegan, hd, filedOnly]))).toEqual([
+      { lot: 'L', things: ['permit:B2', D, 'permit:B3'] }
+    ]);
+  });
+
   it('keeps a site cleared with nothing built after it', () => {
     const hd = history(D, 'demolition', ['L'], [['permit-completed', day('2012-03-01')]]);
     expect(keysOf(sitesOf([hd]))).toEqual([{ lot: 'L', things: [D] }]);
@@ -160,7 +257,7 @@ describe('the site item', () => {
       about: { type: 'lot', id: 'L' },
       event: 'history-site',
       when: null,
-      rule: { id: 'history/site', version: 1 }
+      rule: { id: 'history/site', version: 2 }
     });
     expect(JSON.parse(item.values.order)).toEqual([
       {

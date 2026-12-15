@@ -54,8 +54,8 @@ export function cityTotalsOf(claims: Iterable<Claim>): CityYear[] {
 
 /**
  * The lots with a demolition completed on a day, and the buildings dated after it, from the site
- * items alone, by days (never by the site's order, which is by the first day each thing is heard
- * of, so a replacing building filed before the demolition completed sorts ahead of it). Where a
+ * items alone, by days, never by the site's order (a building with no work began or authorised
+ * day is placed by its first day, which can fall before the demolition's completion). Where a
  * lot has several demolitions completed on a day, the earliest of those days counts. A building's
  * events here are those the site item carries: work began, first certificate, permit completed.
  * After is strictly later; a building event on the demolition's own day is not after it. A

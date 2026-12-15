@@ -6,6 +6,7 @@ import type { LotOf } from './lot-hows';
 import { resolveThing, thingItems } from './resolve';
 import { readHistoryRules } from './rules';
 import type { ThingSummary } from './projects';
+import { sitesOf } from './site';
 import { traceProject, traceRecord, traceSite, traceThing, unexplainedKind, WHY } from './trace';
 
 const rules = readHistoryRules(resolve(import.meta.dirname, '../..'));
@@ -713,34 +714,121 @@ describe('traceSite', () => {
     from: [thingItem.id, eventItem.id]
   });
   const own = { thing: 'lot:1', item: 'site#1' };
+  const summaries = new Map<string, ThingSummary>([
+    [
+      KEY,
+      {
+        thing: thingItem,
+        events: items.filter((i) => i.event === 'history-event'),
+        figures: []
+      }
+    ]
+  ]);
 
   it('passes a site whose events are the event items', () => {
-    expect(traceSite(site(eventItem.when!), events)).toEqual([]);
+    expect(traceSite(site(eventItem.when!), events, summaries)).toEqual([]);
   });
 
   it("names a site day that is not its event item's", () => {
-    expect(traceSite(site({ day: '2001-01-01' }), events)).toEqual([
+    expect(traceSite(site({ day: '2001-01-01' }), events, summaries)).toEqual([
       { ...own, claim: eventItem.id, why: WHY.siteEventDiffers }
     ]);
   });
 
   it("names a site support that is not its event item's", () => {
-    expect(traceSite(site(eventItem.when!, 'conflicting'), events)).toEqual([
+    expect(traceSite(site(eventItem.when!, 'conflicting'), events, summaries)).toEqual([
       { ...own, claim: eventItem.id, why: WHY.siteEventDiffers }
     ]);
   });
 
   it('names a site event that no event item holds', () => {
-    expect(traceSite(site(eventItem.when!), new Map())).toEqual([
+    expect(traceSite(site(eventItem.when!), new Map(), summaries)).toEqual([
       { ...own, claim: eventItem.id, why: WHY.siteEventMissing }
     ]);
   });
 
   it('names a site event that is not in its from', () => {
     const bad = { ...site(eventItem.when!), from: [thingItem.id] };
-    expect(traceSite(bad, events)).toEqual([
+    expect(traceSite(bad, events, summaries)).toEqual([
       { ...own, claim: eventItem.id, why: WHY.siteNotInFrom }
     ]);
+  });
+});
+
+describe("traceSite, the lot's order by what happened on it", () => {
+  /** A thing of the kind with event items of the given days, as the trace reads them. */
+  const summary = (key: string, kind: string, dated: [string, When][]): ThingSummary => ({
+    thing: {
+      ...thingItem,
+      id: `thing#${key}`,
+      values: { ...thingItem.values, kind }
+    },
+    events: dated.map(([event, when]) => ({
+      ...eventItem,
+      id: `event#${key}:${event}`,
+      when,
+      values: { ...eventItem.values, event }
+    })),
+    figures: []
+  });
+  const DEMOLITION = 'permit:D1';
+  const BUILDING = 'permit:B1';
+  // 399 Fremont's shape: the building filed before the demolition completed, authorised after.
+  const things = new Map<string, ThingSummary>([
+    [
+      DEMOLITION,
+      summary(DEMOLITION, 'demolition', [
+        ['permit-filed', { day: '2007-01-10' }],
+        ['permit-completed', { day: '2008-11-24' }]
+      ])
+    ],
+    [
+      BUILDING,
+      summary(BUILDING, 'building', [
+        ['permit-filed', { day: '2006-05-16' }],
+        ['authorised', { day: '2014-02-10' }]
+      ])
+    ]
+  ]);
+  const siteOf = (keys: string[]): DerivedItem => ({
+    id: 'site#L',
+    about: { type: 'lot', id: 'L' },
+    event: 'history-site',
+    when: null,
+    rawWhen: null,
+    implausible: null,
+    link: null,
+    origin: 'derived',
+    rule: { id: 'history/site', version: 2 },
+    figures: {},
+    values: { order: JSON.stringify(keys.map((key) => ({ key, events: [] }))) },
+    from: keys.map((k) => `thing#${k}`)
+  });
+
+  it('passes a demolition before the building begun after it, though the building was filed first', () => {
+    expect(traceSite(siteOf([DEMOLITION, BUILDING]), new Map(), things)).toEqual([]);
+  });
+
+  it('names a site ordered by when each thing was first heard of', () => {
+    expect(traceSite(siteOf([BUILDING, DEMOLITION]), new Map(), things)).toEqual([
+      { thing: 'lot:L', item: 'site#L', claim: `thing#${DEMOLITION}`, why: WHY.siteOutOfOrder }
+    ]);
+  });
+
+  it('agrees with the site the history writes for the same things', () => {
+    const resolved = sitesOf([
+      {
+        entry: { kind: 'demolition', key: DEMOLITION, lots: ['L'] },
+        events: things.get(DEMOLITION)!.events.map((e) => ({ event: e.values.event, when: e.when }))
+      },
+      {
+        entry: { kind: 'building', key: BUILDING, lots: ['L'] },
+        events: things.get(BUILDING)!.events.map((e) => ({ event: e.values.event, when: e.when }))
+      }
+    ] as never);
+    const keys = resolved[0].things.map((t) => t.key);
+    expect(keys).toEqual([DEMOLITION, BUILDING]);
+    expect(traceSite(siteOf(keys), new Map(), things)).toEqual([]);
   });
 });
 
