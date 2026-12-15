@@ -395,14 +395,14 @@ Projects are union-find over every thing, united by each link in effect whose ve
 
 ## The report
 
-`group --check --markdown` after the two whole-type permit sources (evidence key `68a2f8b2d082ba53`, groups key `98f2a70913ce0877`), less its first line, `not asked 0`. The report's sections and their order are the full-information pass's; the figures of that pass (13 December 2026, groups key `540e39f5c1784f2e`) are in git history.
+`group --check --markdown` after the two whole-type permit sources (evidence key `68a2f8b2d082ba53`, groups key `a08f848e302ff9b8`), less its first line, `not asked 0`. The report's sections and their order are the full-information pass's; the figures of that pass (13 December 2026, groups key `540e39f5c1784f2e`) are in git history.
 
 ### Projects
 
 | Things in the project | Projects |
 | --------------------- | -------: |
-| 1                     |   44,836 |
-| 2                     |   24,464 |
+| 1                     |   44,833 |
+| 2                     |   24,465 |
 | 3 to 5                |   16,447 |
 | 6 to 20               |    1,387 |
 | 21 and more           |       26 |
@@ -410,7 +410,7 @@ Projects are union-find over every thing, united by each link in effect whose ve
 | Mark         | Projects |
 | ------------ | -------: |
 | settled      |   59,305 |
-| unsettled    |   27,796 |
+| unsettled    |   27,794 |
 | contradicted |       59 |
 
 ### Links by rule, relation and verdict
@@ -423,10 +423,10 @@ Projects are union-find over every thing, united by each link in effect whose ve
 | policy          | resumed   | joined      |    426 |
 | policy          | same      | joined      |  5,279 |
 | policy          | unrelated | turned-down | 12,821 |
-| ruling          | part      | joined      |      9 |
+| ruling          | part      | joined      |     11 |
 | ruling          | replaced  | tied        |      4 |
 | ruling          | resumed   | joined      |      2 |
-| ruling          | same      | joined      |     39 |
+| ruling          | same      | joined      |     42 |
 | stated/dangling | -         | dangling    |    705 |
 | stated/parent   | part      | joined      |      2 |
 | stated/parent   | same      | joined      | 41,781 |
@@ -478,10 +478,10 @@ The table of "Known answers" above with the hand-read rows (below), then `repeat
 
 | Standing       | Findings |
 | -------------- | -------: |
-| counts         |       55 |
+| counts         |       60 |
 | unchecked      |        0 |
 | text-not-found |        0 |
-| not-supported  |      153 |
+| not-supported  |      193 |
 | unknown-record |        0 |
 | conflict       |        0 |
 
@@ -498,7 +498,7 @@ Each marked finding with its mark, Jev's current `supports` and its standing (th
 | not-told-apart      |   2,702 |
 | pair-limit          |       0 |
 | no-planning-project |     598 |
-| 98f2a70913ce0877    |
+| a08f848e302ff9b8    |
 
 The largest project is `case:2007.0903` (Treasure Island), 74 things. The homes are `projectHomes` summed over projects, so they hold every miscount the list's order shows. 399,974 homes, more than half of all, are in projects whose grouping is not settled.
 
