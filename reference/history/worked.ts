@@ -299,19 +299,41 @@ const kindPhrase = (kind: string): string => {
 /** The history's way of naming a thing the reading names. */
 const nameOf = (s: Subject): string => thingKey(s);
 
+/** The most assignments the exhaustive pairing tries for one thing's readings of one name. */
+export const PAIRING_SEARCH_LIMIT = 10_000;
+
+interface Pairing {
+  found: (DerivedItem | null)[];
+  /** Set when the assignments exceed the limit and the nearest-first matching was used. */
+  fallback: string | null;
+}
+interface PairOption {
+  item: DerivedItem;
+  gap: number;
+  differs: number;
+}
+const byId = (x: DerivedItem, y: DerivedItem): number => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+
 /**
- * One-to-one, and complete whenever a complete assignment exists. Readings with a day are taken in
- * order; each tries the history items within 31 days of its day, those of an equal value first
- * (for a figure reading), then nearest, then by item id, and when all are taken, asks the reading that holds one to move to another (augmenting
- * paths), so an early reading never starves a later one. Each reading with a year then takes a
- * free item of that year. A reading left with none is null. An item with no day is taken by
- * neither.
+ * Pairs readings with history items, one-to-one; an item with no day is taken by none. Readings
+ * with a day may take an item within 31 days. Among every assignment of those readings (each
+ * reading an item in reach or none, no item twice), it takes one that pairs the most readings;
+ * among those, the fewest whose value differs from its item's (a reading with no value never
+ * differs); then the smallest total gap in days; then the smallest list of item ids, read in the
+ * readings' order by day, then value, with an unpaired reading after any id. Readings equal in
+ * day and value are interchangeable, so the result does not depend on the readings' file order.
+ * When the assignments (the product of each reading's items in reach plus one) exceed `limit`,
+ * the nearest-first matching is used instead (equal value first, then nearest, then id, with
+ * augmenting paths: complete whenever a complete assignment exists, but neither of the other
+ * guarantees), and `fallback` says so. Each reading with a year then takes a free item of that
+ * year, by id. A reading left with none is null.
  */
 function assign(
   reads: { day?: string; year?: number; value?: number }[],
-  items: DerivedItem[]
-): (DerivedItem | null)[] {
-  const options = reads.map((r) =>
+  items: DerivedItem[],
+  limit: number = PAIRING_SEARCH_LIMIT
+): Pairing {
+  const options: PairOption[][] = reads.map((r) =>
     r.day === undefined
       ? []
       : items
@@ -321,38 +343,91 @@ function assign(
             const differs = r.value !== undefined && item.figures.value !== r.value ? 1 : 0;
             return gap <= AGREE_DAYS ? [{ differs, gap, item }] : [];
           })
-          .sort(
-            (x, y) => x.differs - y.differs || x.gap - y.gap || (x.item.id < y.item.id ? -1 : 1)
-          )
-          .map((o) => o.item)
+          .sort((x, y) => x.differs - y.differs || x.gap - y.gap || byId(x.item, y.item))
   );
+  const dated = reads.flatMap((r, i) => (r.day === undefined ? [] : [i]));
+  const size = dated.reduce((n, i) => n * (options[i].length + 1), 1);
   const holder = new Map<DerivedItem, number>();
-  const place = (read: number, seen: Set<DerivedItem>): boolean => {
-    for (const item of options[read]) {
-      if (seen.has(item)) continue;
-      seen.add(item);
-      const held = holder.get(item);
-      if (held === undefined || place(held, seen)) {
-        holder.set(item, read);
-        return true;
+  let fallback: string | null = null;
+  if (size <= limit) {
+    // Readings in day, then value, order: the tie-break list follows it.
+    const order = [...dated].sort(
+      (a, b) =>
+        (reads[a].day! < reads[b].day! ? -1 : reads[a].day! > reads[b].day! ? 1 : 0) ||
+        (reads[a].value ?? -Infinity) - (reads[b].value ?? -Infinity) ||
+        a - b
+    );
+    type Score = { paired: number; differs: number; gap: number; ids: string[] };
+    const better = (x: Score, y: Score): boolean => {
+      if (x.paired !== y.paired) return x.paired > y.paired;
+      if (x.differs !== y.differs) return x.differs < y.differs;
+      if (x.gap !== y.gap) return x.gap < y.gap;
+      for (let k = 0; k < x.ids.length; k++) if (x.ids[k] !== y.ids[k]) return x.ids[k] < y.ids[k];
+      return false;
+    };
+    // An unpaired reading sorts after any id.
+    const NONE = '\uffff';
+    let best: { score: Score; chosen: (PairOption | null)[] } | null = null;
+    const chosen: (PairOption | null)[] = [];
+    const used = new Set<DerivedItem>();
+    const search = (k: number): void => {
+      if (k === order.length) {
+        const picked = chosen.filter((c): c is PairOption => c !== null);
+        const score: Score = {
+          paired: picked.length,
+          differs: picked.reduce((n, c) => n + c.differs, 0),
+          gap: picked.reduce((n, c) => n + c.gap, 0),
+          ids: chosen.map((c) => c?.item.id ?? NONE)
+        };
+        if (!best || better(score, best.score)) best = { score, chosen: [...chosen] };
+        return;
       }
-    }
-    return false;
-  };
-  reads.forEach((_, read) => place(read, new Set()));
+      for (const option of options[order[k]]) {
+        if (used.has(option.item)) continue;
+        used.add(option.item);
+        chosen.push(option);
+        search(k + 1);
+        chosen.pop();
+        used.delete(option.item);
+      }
+      chosen.push(null);
+      search(k + 1);
+      chosen.pop();
+    };
+    search(0);
+    const found = best as { chosen: (PairOption | null)[] } | null;
+    found?.chosen.forEach((c, k) => {
+      if (c) holder.set(c.item, order[k]);
+    });
+  } else {
+    fallback = `paired nearest first: ${size} assignments of ${dated.length} readings exceed the search limit of ${limit}`;
+    const place = (read: number, seen: Set<DerivedItem>): boolean => {
+      for (const { item } of options[read]) {
+        if (seen.has(item)) continue;
+        seen.add(item);
+        const held = holder.get(item);
+        if (held === undefined || place(held, seen)) {
+          holder.set(item, read);
+          return true;
+        }
+      }
+      return false;
+    };
+    for (const read of dated) place(read, new Set());
+  }
   const taken = new Map<number, DerivedItem>();
   for (const [item, read] of holder) taken.set(read, item);
   reads.forEach((r, read) => {
     if (r.year === undefined) return;
     const item = items
       .filter((i) => i.when && !holder.has(i) && yearOfWhen(i.when) === r.year)
-      .sort((x, y) => (x.id < y.id ? -1 : 1))[0];
+      .sort(byId)[0];
     if (item) {
       holder.set(item, read);
       taken.set(read, item);
     }
   });
-  return reads.map((_, read) => taken.get(read) ?? null);
+  return { found: reads.map((_, read) => taken.get(read) ?? null), fallback };
 }
 const daysOf = (items: DerivedItem[]): string =>
   list(items.map((i) => (i.when ? whenText(i.when) : 'no day')));
@@ -362,10 +437,11 @@ function eventFaults(
   thing: Subject,
   event: HistoryEvent,
   reads: ReadEvent[],
-  items: DerivedItem[]
+  items: DerivedItem[],
+  limit: number
 ): string[] {
   const head = `${nameOf(thing)} ${event}:`;
-  const found = assign(reads, items);
+  const { found, fallback } = assign(reads, items, limit);
   const faults: string[] = [];
   reads.forEach((e, i) => {
     // Absent holds only when the history has no item for the event at all.
@@ -378,8 +454,12 @@ function eventFaults(
     const says = items.length === 0 ? 'absent' : daysOf(items);
     faults.push(`${head} the history says ${says}, the reading ${e.day ?? e.year}`);
   });
-  return faults;
+  return faults.map((f) => withFallback(f, fallback));
 }
+
+/** A fault from a pairing that fell back to the nearest-first matching says so. */
+const withFallback = (fault: string, fallback: string | null): string =>
+  fallback === null ? fault : `${fault} (${fallback})`;
 
 /**
  * [] when the history holds the reading: a day within 31 days, a year equal, absent absent, a
@@ -391,8 +471,10 @@ export function historyFaults(
     thing: (s: Subject) => ThingSummary | null;
     site: (lot: string) => DerivedItem | null;
     project?: (s: Subject) => DerivedItem | null;
-  }
+  },
+  options: { searchLimit?: number } = {}
 ): string[] {
+  const limit = options.searchLimit ?? PAIRING_SEARCH_LIMIT;
   const faults: string[] = [];
   const missing = new Set<string>();
   const summaryOf = (s: Subject): ThingSummary | null => {
@@ -421,7 +503,8 @@ export function historyFaults(
         reads[0].thing,
         event,
         reads,
-        found.events.filter((i) => i.values.event === event)
+        found.events.filter((i) => i.values.event === event),
+        limit
       )
     );
   }
@@ -441,27 +524,31 @@ export function historyFaults(
       (i) => i.values.event === where.event && i.values.figure === where.figure
     );
     // A reading with no day is held against any item of the name; one with a day, one-to-one.
-    const matched = assign(
+    const { found: matched, fallback } = assign(
       reads.map((r) => ({ day: r.day, value: r.value })),
-      items
+      items,
+      limit
     );
+    const figureFaults: string[] = [];
     reads.forEach((f, i) => {
       const label = `${nameOf(f.thing)} ${name}${f.day ? ` ${f.day}` : ''}`;
       if (f.day === undefined) {
         if (items.some((i2) => i2.figures.value === f.value)) return;
         const says =
           items.length === 0 ? 'absent' : list(items.map((i2) => String(i2.figures.value)));
-        faults.push(`${label}: the history says ${says}, the reading ${f.value}`);
+        figureFaults.push(`${label}: the history says ${says}, the reading ${f.value}`);
         return;
       }
       const hit = matched[i];
       if (hit) {
         if (hit.figures.value !== f.value)
-          faults.push(`${label}: the history says ${hit.figures.value}, the reading ${f.value}`);
+          figureFaults.push(
+            `${label}: the history says ${hit.figures.value}, the reading ${f.value}`
+          );
         return;
       }
       if (items.length === 0) {
-        faults.push(`${label}: the history says absent, the reading ${f.value}`);
+        figureFaults.push(`${label}: the history says absent, the reading ${f.value}`);
         return;
       }
       const near = items.some(
@@ -470,10 +557,11 @@ export function historyFaults(
           'day' in it.when &&
           Math.abs(dayNumber(it.when.day) - dayNumber(f.day!)) <= AGREE_DAYS
       );
-      faults.push(
+      figureFaults.push(
         `${label}: the history has none ${near ? 'left ' : ''}within ${AGREE_DAYS} days (${daysOf(items)}), the reading ${f.value}`
       );
     });
+    faults.push(...figureFaults.map((f) => withFallback(f, fallback)));
   }
   for (const s of w.sites) {
     const item = of.site(s.lot);

@@ -225,6 +225,9 @@ describe('the history report', () => {
     );
     expect(text).toContain('no building: 4 of 8 (50.0%)');
     expect(text).not.toContain('later building');
+    expect(text).toContain(
+      "a building event known only to a year counts as after only when its year is later than the demolition's year"
+    );
   });
 });
 

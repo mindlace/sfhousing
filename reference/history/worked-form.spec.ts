@@ -297,6 +297,58 @@ describe('historyFaults', () => {
     expect(historyFaults(reading({ figures: [second, first] }), history)).toEqual([]);
   });
 
+  it('pairs readings with the fewest disagreeing certificates, in either file order', () => {
+    const history = ofThing(
+      summaryOf(
+        [],
+        [
+          ['certificate', 'homes', 13, '2020-01-06'],
+          ['certificate', 'homes', 12, '2020-01-21'],
+          ['certificate', 'homes', 12, '2020-02-15']
+        ]
+      )
+    );
+    const read = (day: string) => ({
+      thing: permit,
+      figure: 'homes-on-certificate' as const,
+      value: 12,
+      day,
+      document,
+      quote: 'q'
+    });
+    const early = read('2020-01-01');
+    const late = read('2020-01-31');
+    expect(historyFaults(reading({ figures: [early, late] }), history)).toEqual([]);
+    expect(historyFaults(reading({ figures: [late, early] }), history)).toEqual([]);
+  });
+
+  it('falls back to the nearest-first matching past the search limit, and says so', () => {
+    const history = ofThing(
+      summaryOf(
+        [],
+        [
+          ['certificate', 'homes', 13, '2020-01-06'],
+          ['certificate', 'homes', 12, '2020-01-21'],
+          ['certificate', 'homes', 12, '2020-02-15']
+        ]
+      )
+    );
+    const read = (day: string) => ({
+      thing: permit,
+      figure: 'homes-on-certificate' as const,
+      value: 12,
+      day,
+      document,
+      quote: 'q'
+    });
+    const w = reading({ figures: [read('2020-01-01'), read('2020-01-31')] });
+    // Two readings with 2 and 3 certificates in reach: (2 + 1) x (3 + 1) = 12 assignments.
+    expect(historyFaults(w, history, { searchLimit: 12 })).toEqual([]);
+    expect(historyFaults(w, history, { searchLimit: 11 })).toEqual([
+      'permit:201604074244 homes-on-certificate 2020-01-01: the history says 13, the reading 12 (paired nearest first: 12 assignments of 2 readings exceed the search limit of 11)'
+    ]);
+  });
+
   it('names a figure reading of a thing of another kind with the right article', () => {
     const w = reading({
       figures: [{ thing: permit, figure: 'homes-removed', value: 3, document, quote: 'q' }]

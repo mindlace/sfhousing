@@ -424,7 +424,7 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
       `buildings, every dated event of each on or before that day: ${share(cs.buildingsNotAfter, cs.withDemolition)}`,
       `no building: ${share(cs.noBuilding, cs.withDemolition)}`
     ],
-    "Counted over lots by days, from the site items. A building's events here are its work began, first certificate and permit completed days; after is strictly later, and a building with none of them is on or before. The first, fifth and sixth lines after the count partition the lots; the second and third count within the first."
+    "Counted over lots by days, from the site items. A building's events here are its work began, first certificate and permit completed days; after is strictly later, a building event known only to a year counts as after only when its year is later than the demolition's year, and a building with none of them is on or before. The first, fifth and sixth lines after the count partition the lots; the second and third count within the first."
   );
 
   const years = (a: Record<string, number>, c: CityYear[], pick: (r: CityYear) => unknown) =>
