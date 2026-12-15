@@ -5,6 +5,7 @@ import type { Claim, DerivedItem, Subject, When } from '../lib/claim';
 import { allClaims } from '../lib/evidence';
 import { readBucket } from '../lib/store';
 import { projectHistory, projectOfThing, siteHistory, thingHistory } from './read';
+import { HISTORY_KINDS } from './kinds';
 import { readThingsManifest, thingsDir } from './store';
 import type { ThingSummary } from './summary';
 
@@ -16,10 +17,8 @@ import type { ThingSummary } from './summary';
 
 const USAGE =
   'usage: npx tsx reference/cli.ts history show <permit|case|building>:<id> | project:<id> | lot:<id>' +
-  ' | history sample [--count <n>]';
+  ' | history sample [--seed <text>] [--count <n>] [--kind <kind>]';
 const THING_TYPES = new Set(['permit', 'case', 'building']);
-/** The unused claims listed under each reason before "and n more". */
-export const UNUSED_SHOWN = 5;
 /** Things `history sample` shows when no `--count` is given. */
 export const SAMPLE_COUNT = 5;
 
@@ -29,15 +28,28 @@ const whenText = (w: When | null): string =>
 const orderKey = (w: When | null): string =>
   w === null ? '~' : 'day' in w ? `${w.day}a` : `${w.year}-12-31z`;
 
-/** One claim as a line: id, source, field, event, day or year, figures and the way it measures. */
+/** A claim's value as printed: cut at this many characters, then `...`. */
+export const VALUE_SHOWN = 120;
+const valueText = (v: string): string =>
+  v.length > VALUE_SHOWN ? `${v.slice(0, VALUE_SHOWN)}...` : v;
+
+/**
+ * One claim as a line: id, source, field, event, day or year, figures, the way it measures and
+ * the values it holds (document type, status: the record's own content). The evidence holds no
+ * column that names a person, so none can print.
+ */
 export function claimLine(c: Claim): string {
   const figures = Object.keys(c.figures)
     .sort(cmp)
     .map((k) => `${k} ${c.figures[k]}`)
     .join(', ');
+  const values = Object.keys(c.values)
+    .sort(cmp)
+    .map((k) => `${k}=${valueText(c.values[k])}`)
+    .join(' ');
   return (
     `${c.id}  ${c.row.source} ${c.field ?? '-'}  ${c.event} ${whenText(c.when)}` +
-    `${figures ? `  ${figures}` : ''}  ${c.measure}`
+    `${figures ? `  ${figures}` : ''}  ${c.measure}${values ? `  ${values}` : ''}`
   );
 }
 
@@ -133,10 +145,8 @@ function thingLines(
   const total = [...unused.values()].reduce((n, l) => n + l.length, 0);
   lines.push(`  claims not used ${total}`);
   for (const [reason, ids] of [...unused].sort(([a], [b]) => cmp(a, b))) {
-    const shown = ids.slice(0, UNUSED_SHOWN).join(', ');
-    lines.push(
-      `    ${reason} ${ids.length}: ${shown}${ids.length > UNUSED_SHOWN ? `, and ${ids.length - UNUSED_SHOWN} more` : ''}`
-    );
+    lines.push(`    ${reason} ${ids.length}`);
+    for (const id of ids) lines.push(claimOf(id, ' '));
   }
   lines.push(`  a marked line (*) is the claim the day or figure was taken from`);
   return lines;
@@ -261,43 +271,57 @@ export function showHistoryCommand(o: Io & { dataDir: string; args: string[] }):
   });
 }
 
-const hashOf = (key: string): string => createHash('sha256').update(key).digest('hex');
+/** The seed `history sample` uses when none is given. */
+export const DEFAULT_SEED = 'history';
+const hashOf = (seed: string, key: string): string =>
+  createHash('sha256').update(`${seed}\n${key}`).digest('hex');
 
-/** The first `count` keys by the hash of each key, ties by key: the same keys give the same draw. */
-export function sampleKeys(keys: string[], count: number): string[] {
+/** The first `count` keys by the hash of the seed and each key, ties by key: the same seed and keys give the same draw. */
+export function sampleKeys(keys: string[], count: number, seed: string): string[] {
   return keys
-    .map((k) => ({ k, h: hashOf(k) }))
+    .map((k) => ({ k, h: hashOf(seed, k) }))
     .sort((a, b) => cmp(a.h, b.h) || cmp(a.k, b.k))
     .slice(0, count)
     .map((x) => x.k);
 }
 
 /**
- * `history sample [--count <n>]`: the first n things (default 5) by the sha-256 of their key
- * among the things the history resolves to a kind (not the unresolved), each shown whole as
- * `show` does. No seed, clock or randomness: the same history gives the same sample.
+ * `history sample [--seed <text>] [--count <n>] [--kind <kind>]`: the first n things (default 5)
+ * by the sha-256 of the seed (default "history") and each key, among the things of the kind
+ * (default every kind the history resolves, not the unresolved), each shown whole as `show`
+ * does. No clock and no randomness: the same seed and history give the same sample.
  */
 export function sampleHistoryCommand(o: Io & { dataDir: string; args: string[] }): number {
   return guarded(o, () => {
     let count = SAMPLE_COUNT;
+    let seed = DEFAULT_SEED;
+    let kind: string | null = null;
     for (let i = 0; i < o.args.length; i++) {
-      const n = Number(o.args[i + 1]);
-      if (o.args[i] === '--count' && Number.isInteger(n) && n > 0) {
-        count = n;
-        i++;
-      } else {
-        o.err(USAGE);
+      const next = o.args[i + 1];
+      const n = Number(next);
+      if (o.args[i] === '--count' && Number.isInteger(n) && n > 0) count = n;
+      else if (o.args[i] === '--seed' && next !== undefined && next !== '') seed = next;
+      else if (
+        o.args[i] === '--kind' &&
+        next !== undefined &&
+        (HISTORY_KINDS as readonly string[]).includes(next)
+      )
+        kind = next;
+      else {
+        o.err(`${o.args[i]}${next === undefined ? '' : ` ${next}`}: not read\n${USAGE}`);
         return 2;
       }
+      i++;
     }
     const manifest = readThingsManifest(o.dataDir);
     const keys: string[] = [];
     for (const entry of manifest.files.things)
       for (const item of readBucket(join(thingsDir(o.dataDir), 'things'), entry) as DerivedItem[])
-        if (item.values.kind !== 'unresolved') keys.push(item.id.slice('thing#'.length));
-    const picked = sampleKeys(keys, count);
+        if (kind === null ? item.values.kind !== 'unresolved' : item.values.kind === kind)
+          keys.push(item.id.slice('thing#'.length));
+    const picked = sampleKeys(keys, count, seed);
     o.out(
-      `sample: the first ${picked.length} of ${keys.length} resolved things by the sha-256 of their key`
+      `sample: the first ${picked.length} of ${keys.length} ${kind ?? 'resolved'} things by the sha-256 of the seed "${seed}" and their key`
     );
     const summaries = picked.map((key) => {
       const subject = parseThing(key)!;

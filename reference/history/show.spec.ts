@@ -9,7 +9,13 @@ import { newPermit } from '../group/grouping-fixture';
 import { groupHere, historyRepo } from './history-repo';
 import { projectOfThing } from './read';
 import { historyCommand } from './run';
-import { claimLine, sampleHistoryCommand, sampleKeys, showHistoryCommand } from './show';
+import {
+  claimLine,
+  DEFAULT_SEED,
+  sampleHistoryCommand,
+  sampleKeys,
+  showHistoryCommand
+} from './show';
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -79,19 +85,40 @@ describe('history show', () => {
     expect(text).toContain('project permit:');
   });
 
-  it('names no person: a claim line holds source, field, event, day, figures and measure', () => {
-    const c = CLAIMS[0];
+  it('prints a claim as one line: id, source, field, event, day, figures, measure and values', () => {
+    const c = claim('datasf-unit-completions', permit('1'), 'certificate', {
+      day: '2021-01-01',
+      field: 'date_issued',
+      figures: { homes: 4, units: 2 },
+      values: { documentType: 'CFC', status: 'final' }
+    });
     expect(claimLine(c)).toBe(
-      `${c.id}  ${c.row.source} ${c.field ?? '-'}  ${c.event} ${c.when && 'day' in c.when ? c.when.day : '-'}` +
-        `${
-          Object.keys(c.figures).length
-            ? `  ${Object.keys(c.figures)
-                .sort()
-                .map((k) => `${k} ${c.figures[k]}`)
-                .join(', ')}`
-            : ''
-        }  ${c.measure}`
+      `${c.id}  datasf-unit-completions date_issued  certificate 2021-01-01  homes 4, units 2  permit-desk  documentType=CFC status=final`
     );
+    const bare = claim('datasf-unit-completions', permit('1'), 'certificate', {});
+    expect(claimLine(bare)).toBe(
+      `${bare.id}  datasf-unit-completions -  certificate -  permit-desk`
+    );
+    const long = claim('x', permit('1'), 'certificate', { values: { note: 'n'.repeat(200) } });
+    expect(claimLine(long)).toContain(`note=${'n'.repeat(120)}...`);
+  });
+
+  it('prints every unused claim as a claim line, none capped', () => {
+    const text = show([`permit:${P1}`]).out.join('\n');
+    const unused = text.split('claims not used')[1].split('\n');
+    const reasons = unused.filter((l) => /^ {4}[a-z-]+ \d+/.test(l));
+    expect(reasons.length).toBeGreaterThan(0);
+    for (const r of reasons) {
+      const n = Number(/ (\d+)/.exec(r)![1]);
+      const lines = unused
+        .slice(unused.indexOf(r) + 1)
+        .findIndex((l) => /^ {4}[a-z-]+ \d+/.test(l));
+      const body = unused.slice(
+        unused.indexOf(r) + 1,
+        lines < 0 ? undefined : unused.indexOf(r) + 1 + lines
+      );
+      expect(body.filter((l) => l.startsWith('      ')).length).toBe(n);
+    }
   });
 
   it('shows a project with its lines side by side, and a lot with the things on it in order', () => {
@@ -128,26 +155,45 @@ describe('history show', () => {
 describe('history sample', () => {
   const keys = ['permit:1', 'permit:2', 'permit:3', 'permit:4', 'case:5', 'case:6'];
 
-  it('draws the same keys from the same list and by the hash of each key, whatever the list order', () => {
-    expect(sampleKeys(keys, 3)).toEqual(sampleKeys(keys, 3));
-    expect(sampleKeys([...keys].reverse(), 3)).toEqual(sampleKeys(keys, 3));
-    expect(sampleKeys(keys, 2)).toEqual(sampleKeys(keys, 3).slice(0, 2));
-    expect(sampleKeys(keys, 10).sort()).toEqual([...keys].sort());
+  it('draws the same keys for the same seed, others for another, whatever the list order', () => {
+    expect(sampleKeys(keys, 3, 'a')).toEqual(sampleKeys(keys, 3, 'a'));
+    expect(sampleKeys([...keys].reverse(), 3, 'a')).toEqual(sampleKeys(keys, 3, 'a'));
+    expect(sampleKeys(keys, 3, 'a')).not.toEqual(sampleKeys(keys, 3, 'b'));
+    expect(sampleKeys(keys, 2, 'a')).toEqual(sampleKeys(keys, 3, 'a').slice(0, 2));
+    expect(sampleKeys(keys, 10, 'a').sort()).toEqual([...keys].sort());
   });
 
-  it('prints the same sample twice, states its rule and shows each thing whole', () => {
-    const first = show(['--count', '2'], sampleHistoryCommand);
-    const second = show(['--count', '2'], sampleHistoryCommand);
+  it('prints the same sample twice, states the seed and the rule, and shows each thing whole', () => {
+    const first = show(['--seed', 'by eye', '--count', '2'], sampleHistoryCommand);
+    const second = show(['--seed', 'by eye', '--count', '2'], sampleHistoryCommand);
     expect(first.code).toBe(0);
     expect(first.out).toEqual(second.out);
     expect(first.out[0]).toMatch(
-      /^sample: the first 2 of \d+ resolved things by the sha-256 of their key$/
+      /^sample: the first 2 of \d+ resolved things by the sha-256 of the seed "by eye" and their key$/
     );
     expect(first.out.filter((l) => /^(permit|case|building):/.test(l))).toHaveLength(2);
+    const other = show(['--seed', 'another', '--count', '1'], sampleHistoryCommand);
+    expect(other.out[0]).toContain('seed "another"');
+  });
+
+  it('uses a fixed default seed, printed', () => {
+    const { out } = show(['--count', '1'], sampleHistoryCommand);
+    expect(out[0]).toContain(`seed "${DEFAULT_SEED}"`);
+  });
+
+  it('keeps one kind with --kind, and refuses a kind that is not one', () => {
+    const buildings = show(['--kind', 'building', '--count', '5'], sampleHistoryCommand);
+    expect(buildings.code).toBe(0);
+    expect(buildings.out[0]).toContain('of 2 building things');
+    const heads = buildings.out.filter((l) => /^(permit|case|building):/.test(l));
+    expect(heads).toHaveLength(2);
+    for (const h of heads) expect(h).toContain('  building  ');
+    expect(show(['--kind', 'bogus'], sampleHistoryCommand).code).toBe(2);
   });
 
   it('refuses an argument it does not read', () => {
-    expect(show(['--seed', '3'], sampleHistoryCommand).code).toBe(2);
     expect(show(['--count', '0'], sampleHistoryCommand).code).toBe(2);
+    expect(show(['--seed'], sampleHistoryCommand).code).toBe(2);
+    expect(show(['--limit', '3'], sampleHistoryCommand).code).toBe(2);
   });
 });
