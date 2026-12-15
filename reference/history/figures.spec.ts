@@ -183,9 +183,84 @@ describe('resolveFigures', () => {
       ['event#permit:P1:certificate:2020-01-01', 5],
       ['event#permit:P1:certificate:2020-06-01', 9]
     ]);
-    expect(fig(r, 'first-certificate', 'homes').value).toBe(5);
+    expect(fig(r, 'first-certificate', 'homes')).toMatchObject({
+      value: 5,
+      support: 'single',
+      from: ['c1']
+    });
     expect(fig(r, 'first-certificate', 'netHomesHousingProduction').value).toBe(4);
     expect(fig(r, 'first-certificate', 'affordableHomes').value).toBe(1);
+  });
+
+  it('gives the first certificate only the homes of its own day, each certificate its own', () => {
+    const cert = (id: string, day: string, homes: number): Spec => ({
+      id,
+      source: 'datasf-unit-completions',
+      event: 'certificate',
+      field: 'date_issued',
+      day,
+      figures: { homes }
+    });
+    const r = run([
+      cert('c1', '2020-01-01', 35),
+      cert('c2', '2020-03-01', 12),
+      cert('c3', '2020-09-01', 8)
+    ]);
+    const first = fig(r, 'first-certificate', 'homes');
+    expect(first).toMatchObject({ value: 35, support: 'single', from: ['c1'] });
+    expect(
+      r.figures.filter((f) => f.event === 'certificate').map((f) => [f.eventId, f.value, f.from])
+    ).toEqual([
+      ['event#permit:P1:certificate:2020-01-01', 35, ['c1']],
+      ['event#permit:P1:certificate:2020-03-01', 12, ['c2']],
+      ['event#permit:P1:certificate:2020-09-01', 8, ['c3']]
+    ]);
+  });
+
+  it("keeps the State's 148 against the City's 4 on one certificate day as a conflict, both in from", () => {
+    const r = run([
+      {
+        id: 'a-city',
+        source: 'datasf-unit-completions',
+        event: 'certificate',
+        field: 'date_issued',
+        day: '2016-09-01',
+        figures: { homes: 4 }
+      },
+      {
+        id: 'b-state',
+        source: A2,
+        event: 'certificate',
+        field: 'CO_ISSUE_DT1',
+        day: '2016-09-01',
+        figures: { homes: 148 }
+      }
+    ]);
+    expect(fig(r, 'first-certificate', 'homes')).toMatchObject({
+      value: 4,
+      support: 'conflicting',
+      from: ['a-city', 'b-state']
+    });
+  });
+
+  it('calls an equal number from two permit-desk sources single', () => {
+    const r = run([
+      issued('2016-03-16'),
+      desk('a-newcon', '2016-03-16', { proposedHomes: 9 }),
+      {
+        id: 'b-cited',
+        source: 'datasf-permits-cited',
+        event: 'status',
+        field: 'status_date',
+        day: '2016-03-16',
+        figures: { proposedHomes: 9 }
+      }
+    ]);
+    expect(fig(r, 'permit-issued', 'homesPermitted')).toMatchObject({
+      value: 9,
+      support: 'single',
+      measures: ['permit-desk']
+    });
   });
 
   it('gives homes by income level at a certificate, stories at the permit and the State income levels at entitlement', () => {
@@ -231,7 +306,7 @@ describe('resolveFigures', () => {
   });
 
   it("keeps the State's demolished figure on the thing it is about, by year", () => {
-    const r = run([
+    const specs: Spec[] = [
       {
         id: 'y21',
         source: A2,
@@ -241,20 +316,19 @@ describe('resolveFigures', () => {
         figures: { demolished: 3, densityBonus: 2 }
       },
       desk('a', '2019-05-01', { proposedHomes: 8 })
-    ]);
-    expect(r.reported).toHaveLength(1);
-    expect(r.reported[0]).toMatchObject({
-      id: 'event#permit:P1:reported:2021',
-      event: 'reported',
-      when: { year: 2021 },
-      support: 'single',
-      rule: { id: 'history/reported' },
-      from: ['y21']
-    });
+    ];
+    const events = resolveEvents(thing('permit:P1', specs), 'building', rules).events;
+    const r = run(specs);
+    const reportedEvent = events.find((e) => e.event === 'reported')!;
+    expect(reportedEvent.id).toBe('event#permit:P1:reported:2021');
     const f = fig(r, 'reported', 'homesDemolishedReported');
-    expect(f).toMatchObject({ value: 3, when: { year: 2021 }, eventId: r.reported[0].id });
+    expect(f).toMatchObject({ value: 3, when: { year: 2021 }, eventId: reportedEvent.id });
     expect(f.id).toBe('figure#permit:P1:reported:2021:homesDemolishedReported');
-    expect(fig(r, 'reported', 'densityBonusReported').value).toBe(2);
+    const bonus = fig(r, 'reported', 'densityBonusReported');
+    expect(bonus).toMatchObject({ value: 2, eventId: reportedEvent.id, support: 'single' });
+    expect(bonus.from).toEqual(['y21']);
+    expect(f.from).toEqual(['y21']);
+    expect(r.figures.filter((x) => x.event === 'reported')).toHaveLength(2);
     expect(r.figures.some((x) => x.event === 'permit-completed')).toBe(false);
   });
 

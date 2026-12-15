@@ -58,4 +58,21 @@ describe('the committed tables against the committed evidence', () => {
         if (c.when.day < earliest) earliest = c.when.day;
     expect(earliest).toBe(rules.inspections.coverageFrom);
   });
+
+  it("gives every State yearly row a year, so a reported figure always has its year's event", () => {
+    let withoutYear = 0;
+    let rows = 0;
+    for (const c of allClaims(dataDir))
+      if (
+        c.origin === 'source' &&
+        c.event === 'status' &&
+        c.field === 'YEAR' &&
+        c.row.source.startsWith('hcd-apr-table-a')
+      ) {
+        rows++;
+        if (!c.when || !('year' in c.when)) withoutYear++;
+      }
+    expect(rows).toBeGreaterThan(0);
+    expect(withoutYear).toBe(0);
+  });
 });

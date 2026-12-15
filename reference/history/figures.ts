@@ -3,7 +3,7 @@ import type { HeldClaim, ThingClaims } from './gather';
 import type { HistoryEvent, HistoryKind } from './kinds';
 import type { ResolvedEvent } from './events';
 import { matches, type FigureRow, type HistoryRules } from './rules';
-import { supportOf, type Support } from './support';
+import { yearOf, type Support } from './support';
 
 export interface ResolvedFigure {
   /** `figure#<event id after #>:<figure>` */
@@ -31,12 +31,6 @@ export interface FiguresResult {
   used: Set<string>;
   /** Claims whose figure was left out as not homes (and gave no other figure). */
   notHomes: Set<string>;
-  /**
-   * One reported event per year of the State's yearly figures on the thing, for the thing item
-   * to write: id `event#<key>:reported:<year>`, when `{ year }`, from the year's claims, rule
-   * `history/reported`. Years ascending.
-   */
-  reported: ResolvedEvent[];
 }
 
 interface Candidate {
@@ -46,8 +40,11 @@ interface Candidate {
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-const yearOf = (w: When): number => ('year' in w ? w.year : Number(w.day.slice(0, 4)));
 
+/**
+ * Figures have no tolerance (spec, sec-support): any two different values at one event conflict,
+ * equal values from two ways of measuring corroborate, one way of measuring is single.
+ */
 function supportOfValues(candidates: Candidate[]): Support {
   if (new Set(candidates.map((c) => c.value)).size > 1) return 'conflicting';
   return new Set(candidates.map((c) => c.claim.measure)).size >= 2 ? 'corroborated' : 'single';
@@ -76,7 +73,6 @@ export function resolveFigures(
   const used = new Set<string>();
   const leftOutSeen = new Set<string>();
   const homesFigures = new Set(rules.notHomes.homesFigures);
-  const reportedClaims = new Map<number, Candidate[]>();
   const plausible = t.claims.filter((c) => !c.implausible);
 
   const candidatesOf = (row: FigureRow): Candidate[] => {
@@ -134,19 +130,31 @@ export function resolveFigures(
         if (!c.claim.when) continue;
         const year = yearOf(c.claim.when);
         years.set(year, [...(years.get(year) ?? []), c]);
-        reportedClaims.set(year, [...(reportedClaims.get(year) ?? []), c]);
       }
-      for (const [year, group] of years) {
+      for (const [year, group] of [...years].sort((x, y) => x[0] - y[0])) {
         const id = `event#${t.key}:reported:${year}`;
-        write(row, { id } as ResolvedEvent, id.slice('event#'.length), { year }, group);
+        const event = events.find((e) => e.id === id) ?? null;
+        write(row, event, id.slice('event#'.length), event?.when ?? { year }, group);
       }
       continue;
     }
     const base = `event#${t.key}:${row.event}`;
     const ofRow = events.filter((e) => e.thing === t.key && e.event === row.event);
+    const eventRow = rules.events.rows.find((r) => r.kind === kind && r.event === row.event);
     const single = ofRow.find((e) => e.id === base);
     if (single) {
-      write(row, single, base.slice('event#'.length), single.when, candidates);
+      // A claim that itself dates the event gives its figure to the event it dates, by its day.
+      const datesEvent = (c: HeldClaim): boolean =>
+        eventRow?.speaks.some((m) => matches(m, c)) ?? false;
+      const sameWhen = (c: HeldClaim): boolean =>
+        JSON.stringify(c.when) === JSON.stringify(single.when);
+      write(
+        row,
+        single,
+        base.slice('event#'.length),
+        single.when,
+        candidates.filter((c) => !datesEvent(c.claim) || sameWhen(c.claim))
+      );
       continue;
     }
     // One event per certificate: a claim goes to the events it speaks to; the rest to no event.
@@ -165,26 +173,6 @@ export function resolveFigures(
     );
   }
 
-  const reported: ResolvedEvent[] = [...reportedClaims.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([year, group]) => {
-      const sorted = [...group].sort(byPreference);
-      return {
-        id: `event#${t.key}:reported:${year}`,
-        thing: t.key,
-        event: 'reported' as const,
-        when: { year },
-        picked: sorted[0].claim.id,
-        support: supportOf(
-          group.map((c) => ({ id: c.claim.id, when: { year }, measure: c.claim.measure }))
-        ),
-        measures: measuresOf(group),
-        from: [...new Set(fromOf(sorted))],
-        rule: { id: 'history/reported', version: rules.figures.version },
-        how: null
-      };
-    });
-
   const notHomes = new Set([...leftOutSeen].filter((id) => !used.has(id)));
-  return { figures, used, notHomes, reported };
+  return { figures, used, notHomes };
 }
