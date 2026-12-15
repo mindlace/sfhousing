@@ -44,7 +44,7 @@ describe('readHistoryRules', () => {
   it('reads the committed tables', () => {
     const r = readHistoryRules(repoRoot);
     expect(r.unused.reasons.map((x) => x.id)).toEqual([...UNUSED_REASONS]);
-    const versions: Record<string, number> = { notHomes: 2, events: 2, unused: 2 };
+    const versions: Record<string, number> = { notHomes: 2, events: 3, unused: 2 };
     for (const [name, table] of Object.entries(r)) expect(table.version).toBe(versions[name] ?? 1);
   });
 
@@ -302,9 +302,55 @@ describe('the rows the spec decides', () => {
     );
     expect(
       r.events.rows
-        .filter((x) => x.event !== 'authorised')
+        .filter((x) => x.event !== 'authorised' && x.event !== 'entitlement-approved')
         .every((x) => x.speaks.every((m) => !('fallback' in m)))
     ).toBe(true);
+  });
+  it("lets an approved Planning record's close day stand in at entitlement-approved, after every decision day", () => {
+    const close = (source: string, status: string[]) => ({
+      source,
+      event: 'closed',
+      field: 'close_date',
+      values: { status },
+      fallback: true
+    });
+    expect(row('planning-case', 'entitlement-approved').speaks).toEqual([
+      {
+        source: 'datasf-planning-projects',
+        event: 'decided',
+        field: 'project_decision_date',
+        values: { decision: ['Approved'] }
+      },
+      {
+        source: 'datasf-planning-review',
+        event: 'milestone',
+        field: 'end_event_date',
+        values: { milestone: ['approval'] }
+      },
+      { source: 'datasf-dev-pipeline', event: 'entitled', field: 'approved_date_planning' },
+      { source: 'hcd-apr-table-a2', event: 'entitled', field: 'ENT_APPROVE_DT1' },
+      close('datasf-planning-projects', [
+        'Approved',
+        'Closed - Approval Ltr Issued',
+        'Closed - Approved'
+      ]),
+      close('datasf-planning-records', [
+        'Approved',
+        'Closed - Approval Ltr Issued',
+        'Closed - Approved',
+        'Closed - DR not taken-Approved',
+        'Closed - DR taken-Approved',
+        'Closed - No DR action-Approved'
+      ])
+    ]);
+    // No status of an ending stands in as an approval.
+    const endings = r.events.rows
+      .filter((x) => x.kind === 'planning-case' && x.event !== 'entitlement-approved')
+      .flatMap((x) => x.speaks.flatMap((m) => m.values?.status ?? []));
+    const approvals = row('planning-case', 'entitlement-approved').speaks.flatMap(
+      (m) => m.values?.status ?? []
+    );
+    expect(approvals.filter((s) => endings.includes(s))).toEqual([]);
   });
   it('holds the certificate rows', () => {
     expect(row('building', 'first-certificate')).toMatchObject({ pick: 'earliest' });

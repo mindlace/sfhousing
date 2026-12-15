@@ -83,7 +83,7 @@ describe('resolveEvents', () => {
     expect(e.from).toEqual(['a-newcon', 'b-cited']);
     expect(e.id).toBe('event#permit:P1:permit-filed');
     expect(e.thing).toBe('permit:P1');
-    expect(e.rule).toEqual({ id: 'history/events/building/permit-filed', version: 2 });
+    expect(e.rule).toEqual({ id: 'history/events/building/permit-filed', version: 3 });
     expect(e.how).toBeNull();
   });
 
@@ -199,7 +199,7 @@ describe('resolveEvents', () => {
       expect(e.support).toBe('single');
       expect(e.from).toEqual(['desk-first']);
       expect(e.how).toBeNull();
-      expect(e.rule).toEqual({ id: 'history/events/building/authorised', version: 2 });
+      expect(e.rule).toEqual({ id: 'history/events/building/authorised', version: 3 });
       // The issued day still speaks to its own event, so it is used. The events result marks it
       // fallback-not-needed for authorised; the thing drops that, since a used claim is never
       // listed unused.
@@ -292,6 +292,91 @@ describe('resolveEvents', () => {
       const e = one(run([state('2018-09-20')]), 'authorised');
       expect(e).toMatchObject({ when: { day: '2018-09-20' }, from: ['state'], support: 'single' });
       expect(e.how).toBeNull();
+    });
+  });
+
+  describe("an approved Planning record's close day standing in at entitlement-approved", () => {
+    const RECORDS = 'datasf-planning-records';
+    const PROJECTS = 'datasf-planning-projects';
+    const closed = (id: string, status: string, day: string, source = RECORDS) =>
+      desk(id, source, 'closed', 'close_date', day, { status });
+    const decided = (day: string) =>
+      desk('decided', PROJECTS, 'decided', 'project_decision_date', day, {
+        decision: 'Approved'
+      });
+    const planning = (specs: Spec[]) => run(specs, 'planning-case');
+
+    it("dates entitlement-approved by a record closed 'Closed - Approved' with no decision day, and says so", () => {
+      const r = planning([closed('close', 'Closed - Approved', '2006-06-15')]);
+      const e = one(r, 'entitlement-approved');
+      expect(e.when).toEqual({ day: '2006-06-15' });
+      expect(e.picked).toBe('close');
+      expect(e.from).toEqual(['close']);
+      expect(e.support).toBe('single');
+      expect(e.how).toBe('closed day standing in');
+      expect(e.rule).toEqual({
+        id: 'history/events/planning-case/entitlement-approved',
+        version: 3
+      });
+    });
+
+    it('reads every approval close status of either Planning source', () => {
+      for (const [status, source] of [
+        ['Closed - DR taken-Approved', RECORDS],
+        ['Closed - DR not taken-Approved', RECORDS],
+        ['Closed - No DR action-Approved', RECORDS],
+        ['Closed - Approval Ltr Issued', RECORDS],
+        ['Approved', RECORDS],
+        ['Closed - Approved', PROJECTS],
+        ['Closed - Approval Ltr Issued', PROJECTS],
+        ['Approved', PROJECTS]
+      ])
+        expect(
+          one(planning([closed('close', status, '2010-07-01', source)]), 'entitlement-approved').how
+        ).toBe('closed day standing in');
+    });
+
+    it('never reads a close of another status as an approval', () => {
+      for (const status of [
+        'Closed',
+        'Closed - Withdrawn',
+        'Closed - Disapproved',
+        'Closed - DR taken-Disapproved',
+        'Closed - Cancelled',
+        'Closed - CEQA Clearance Issued',
+        'Closed - Informational'
+      ])
+        absent(planning([closed('close', status, '2010-07-01')]), 'entitlement-approved');
+    });
+
+    it('lets a decision day win and never conflicts with the close day 11 months after it', () => {
+      const r = planning([
+        decided('2019-10-24'),
+        closed('close', 'Closed - Approved', '2020-09-29')
+      ]);
+      const e = one(r, 'entitlement-approved');
+      expect(e.when).toEqual({ day: '2019-10-24' });
+      expect(e.from).toEqual(['decided']);
+      expect(e.support).toBe('single');
+      expect(e.how).toBeNull();
+      expect(r.unused.get('close')).toBe('fallback-not-needed');
+    });
+
+    it("lets the State's entitled day and the review milestone stand the close day aside too", () => {
+      const state = desk('state', 'hcd-apr-table-a2', 'entitled', 'ENT_APPROVE_DT1', '2019-02-01');
+      const milestone = desk(
+        'milestone',
+        'datasf-planning-review',
+        'milestone',
+        'end_event_date',
+        '2018-09-26',
+        { milestone: 'approval' }
+      );
+      for (const speaker of [state, milestone]) {
+        const r = planning([speaker, closed('close', 'Closed - Approved', '2003-09-04')]);
+        expect(one(r, 'entitlement-approved').from).toEqual([speaker.id]);
+        expect(r.unused.get('close')).toBe('fallback-not-needed');
+      }
     });
   });
 

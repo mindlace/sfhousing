@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "rows": [
     {
       "kind": "planning-case",
@@ -29,7 +29,30 @@
           "values": { "milestone": ["approval"] }
         },
         { "source": "datasf-dev-pipeline", "event": "entitled", "field": "approved_date_planning" },
-        { "source": "hcd-apr-table-a2", "event": "entitled", "field": "ENT_APPROVE_DT1" }
+        { "source": "hcd-apr-table-a2", "event": "entitled", "field": "ENT_APPROVE_DT1" },
+        {
+          "source": "datasf-planning-projects",
+          "event": "closed",
+          "field": "close_date",
+          "values": { "status": ["Approved", "Closed - Approval Ltr Issued", "Closed - Approved"] },
+          "fallback": true
+        },
+        {
+          "source": "datasf-planning-records",
+          "event": "closed",
+          "field": "close_date",
+          "values": {
+            "status": [
+              "Approved",
+              "Closed - Approval Ltr Issued",
+              "Closed - Approved",
+              "Closed - DR not taken-Approved",
+              "Closed - DR taken-Approved",
+              "Closed - No DR action-Approved"
+            ]
+          },
+          "fallback": true
+        }
       ]
     },
     {

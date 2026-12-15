@@ -395,6 +395,87 @@ describe("traceThing, the City's issued day standing in at authorised", () => {
   });
 });
 
+describe("traceThing, an approved record's close day standing in at entitlement-approved", () => {
+  const CASE = 'case:2006.0358X';
+  const close = held({
+    id: 'close',
+    source: 'datasf-planning-records',
+    event: 'closed',
+    field: 'close_date',
+    day: '2006-06-15',
+    measure: 'planning-cases',
+    values: { status: 'Closed - Approved' }
+  });
+  const decided = held({
+    id: 'decided',
+    source: 'datasf-planning-projects',
+    event: 'decided',
+    field: 'project_decision_date',
+    day: '2006-05-25',
+    measure: 'planning-cases',
+    values: { decision: 'Approved' }
+  });
+  const planningCase = (cs: HeldClaim[]): ThingClaims => ({
+    key: CASE,
+    subject: { type: 'case', id: '2006.0358X' },
+    claims: cs
+  });
+  /** The table with the close-day speakers' fallback flag dropped: a resolver that ignores it. */
+  const noFlag = {
+    ...rules,
+    events: {
+      ...rules.events,
+      rows: rules.events.rows.map((r) => ({
+        ...r,
+        speaks: r.speaks.map((m) => {
+          const copy: Record<string, unknown> = { ...m };
+          if (r.event === 'entitlement-approved') delete copy.fallback;
+          return copy as unknown as typeof m;
+        })
+      }))
+    }
+  };
+  const itemsOf = (t: ThingClaims, r = rules) =>
+    thingItems(resolveThing(t, r, noLots, new Map()), r);
+  const approved = (its: DerivedItem[]) =>
+    its.find((i) => i.event === 'history-event' && i.values.event === 'entitlement-approved')!;
+
+  it('passes a close day standing in, and one standing aside for a decision day', () => {
+    const alone = planningCase([close]);
+    const aloneItems = itemsOf(alone);
+    expect(approved(aloneItems).values.how).toBe('closed day standing in');
+    expect(traceThing(alone, aloneItems, rules)).toEqual([]);
+    const both = planningCase([close, decided]);
+    const bothItems = itemsOf(both);
+    expect(approved(bothItems).from).toEqual(['decided']);
+    expect(traceThing(both, bothItems, rules)).toEqual([]);
+  });
+
+  it('names an approval built by a resolver that ignores the flag', () => {
+    const both = planningCase([close, decided]);
+    const its = itemsOf(both, noFlag);
+    expect(approved(its).from).toEqual(['decided', 'close']);
+    expect(traceThing(both, its, rules)).toEqual([
+      { thing: CASE, item: approved(its).id, claim: 'close', why: WHY.fallbackInFrom }
+    ]);
+  });
+
+  it('names a close day standing in that does not say so', () => {
+    const alone = planningCase([close]);
+    const its = itemsOf(alone);
+    const e = approved(its);
+    const values: Record<string, string> = { ...e.values };
+    delete values.how;
+    expect(
+      traceThing(
+        alone,
+        its.map((i) => (i.id === e.id ? { ...i, values } : i)),
+        rules
+      )
+    ).toEqual([{ thing: CASE, item: e.id, claim: 'close', why: WHY.standInHow }]);
+  });
+});
+
 describe('traceProject', () => {
   const summary = (): ThingSummary => ({
     thing: thingItem,
