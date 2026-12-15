@@ -13,7 +13,7 @@ import {
   writeChecks
 } from './findings';
 import { askPool } from './ask-pool';
-import { jevAsk, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from './jev';
+import { JevError, jevAsk, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from './jev';
 import {
   judgmentItem,
   readAnswers,

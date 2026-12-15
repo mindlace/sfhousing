@@ -233,7 +233,8 @@ describe('traceThing', () => {
   });
 
   it('names a reason outside the closed list', () => {
-    const values = { ...thingItem.values, 'unused.made-up': JSON.stringify(['d']) };
+    const values = { ...thingItem.values };
+    values['unused.made-up'] = JSON.stringify(['d']);
     delete values['unused.speaks-to-no-event'];
     const planted = swap(thingItem.id, { values });
     expect(traceThing(thing, planted, rules)).toEqual([

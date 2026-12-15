@@ -129,14 +129,18 @@ const match = {
   values: z.record(text, z.array(z.string()).min(1)).optional(),
   absent: z.array(text).min(1).optional()
 };
+/** True when a key is both in `values` and in `absent`; the match is read by its checked fields. */
+function keyInBoth(m: object): boolean {
+  const absent = 'absent' in m && Array.isArray(m.absent) ? m.absent : [];
+  const values = 'values' in m && typeof m.values === 'object' && m.values ? m.values : {};
+  return absent.some((key) => key in values);
+}
 /** A claim match with the fields a row adds; a key is in `values` or `absent`, not both. */
 const claimMatch = <T extends z.ZodRawShape>(extra: T) =>
-  z
-    .strictObject({ ...match, ...extra })
-    .refine((m) => !m.absent?.some((key) => key in (m.values ?? {})), {
-      path: ['absent'],
-      message: 'a key is in values or absent, not both'
-    });
+  z.strictObject({ ...match, ...extra }).refine((m) => !keyInBoth(m), {
+    path: ['absent'],
+    message: 'a key is in values or absent, not both'
+  });
 const eventsSchema = z.strictObject({
   version,
   rows: z.array(

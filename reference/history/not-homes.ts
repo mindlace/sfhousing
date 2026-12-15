@@ -258,7 +258,8 @@ export function readNotHomes(dataDir: string): Map<string, DerivedItem[]> {
   const m = readJson<Manifest>(join(dir, MANIFEST));
   const out = new Map<string, DerivedItem[]>();
   if (!m) return out;
-  for (const i of readBuckets(dir, m.files) as DerivedItem[]) {
+  for (const e of readBuckets(dir, m.files)) {
+    const i = e as DerivedItem;
     const list = out.get(i.values.state);
     if (list) list.push(i);
     else out.set(i.values.state, [i]);

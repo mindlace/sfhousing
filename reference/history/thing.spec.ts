@@ -396,7 +396,7 @@ describe('the thing entry', () => {
         values: { status: 'Cancelled' }
       }
     ]);
-    const h = resolveThing(t, rules, noLots, new Set());
+    const h = resolveThing(t, rules, noLots, new Map());
     expect(h.entry).toMatchObject({ state: 'ended', endedHow: 'cancelled' });
     expect(h.events.map((x) => x.event)).toEqual([]);
   });
@@ -436,7 +436,7 @@ describe('the thing entry', () => {
         values: { status: 'Disapproved' }
       }
     ]);
-    const h = resolveThing(t, rules, noLots, new Set());
+    const h = resolveThing(t, rules, noLots, new Map());
     expect(h.events.map((x) => x.event)).toEqual(['withdrawn', 'closed']);
     expect(h.entry).toMatchObject({ state: 'ended', endedHow: 'withdrawn' });
   });
