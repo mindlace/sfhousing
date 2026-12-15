@@ -337,6 +337,21 @@ describe("traceThing, the City's issued day standing in at authorised", () => {
     expect(traceThing(thing, items, rules)).toEqual([]);
   });
 
+  it("passes two desk extracts' issued days standing in together, both in from", () => {
+    const second = held({
+      id: 'b2',
+      source: 'datasf-permits-cited',
+      event: 'issued',
+      field: 'issued_date',
+      day: '2010-03-02',
+      values: { permitType: '1' }
+    });
+    const two: ThingClaims = { ...thing, claims: [...claims, second] };
+    const its = itemsOf(two);
+    expect(authorised(its).from).toEqual(['b', 'b2']);
+    expect(traceThing(two, its, rules)).toEqual([]);
+  });
+
   it('passes an issued day standing aside for a first construction document', () => {
     const its = itemsOf(withFirst);
     expect(authorised(its).from).toEqual(['f']);

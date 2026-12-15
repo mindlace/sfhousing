@@ -398,7 +398,7 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
       `State day within 31 days of the issued day, over permits with no first construction document day: ${share(d.matchIssuedNoFirstDocument, d.noCityFirstDocument)}; the evidence for the issued day standing in as authorised where no first construction document is given`,
       `State day within 31 days of neither desk day, over all permits: ${share(d.neither, d.permits)}`
     ],
-    'The first two lines partition the permits by whether the City gives a first construction document day.'
+    "The second and third lines' denominators partition the permits by whether the City gives a first construction document day."
   );
   section('Pairs of new-building permits the groups join as same', [
     `pairs ${o.projects.samePermitPairs}`

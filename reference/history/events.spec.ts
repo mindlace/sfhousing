@@ -6,6 +6,7 @@ import { loadInputs } from '../lib/build';
 import { readHistoryRules } from './rules';
 import type { HeldClaim, ThingClaims } from './gather';
 import type { HistoryEvent, HistoryKind } from './kinds';
+import { resolveThing, thingItems } from './resolve';
 import { resolveEvents, type EventsResult, type ResolvedEvent } from './events';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -199,10 +200,26 @@ describe('resolveEvents', () => {
       expect(e.from).toEqual(['desk-first']);
       expect(e.how).toBeNull();
       expect(e.rule).toEqual({ id: 'history/events/building/authorised', version: 2 });
-      // The issued day still speaks to its own event, so it is used, and listed unused nowhere.
+      // The issued day still speaks to its own event, so it is used. The events result marks it
+      // fallback-not-needed for authorised; the thing drops that, since a used claim is never
+      // listed unused.
       expect(one(r, 'permit-issued').from).toEqual(['desk-issued']);
       expect(r.used.has('desk-issued')).toBe(true);
       expect(r.unused.get('desk-issued')).toBe('fallback-not-needed');
+      const items = thingItems(
+        resolveThing(
+          thing('permit:P1', [
+            issued('desk-issued', '2018-08-26'),
+            firstDocument('desk-first', '2019-03-14')
+          ]),
+          rules,
+          new Map(),
+          new Map()
+        ),
+        rules
+      );
+      const entry = items.find((i) => i.event === 'history-thing')!;
+      expect(entry.values['unused.fallback-not-needed']).toBeUndefined();
     });
 
     it('dates authorised by the issued day where no first construction document is given, and says so', () => {

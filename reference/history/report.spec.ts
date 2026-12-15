@@ -1,10 +1,12 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { repoRoot } from '../test/fixture';
 import { kase, permit } from '../group/fixture';
 import { newPermit } from '../group/grouping-fixture';
+import { measureOf, type MeasureSpec } from '../lib/catalogue';
+import { readHistoryRules } from './rules';
 import { groupHere, historyRepo } from './history-repo';
 import { historyCommand } from './run';
 import { claim } from '../group/fixture';
@@ -81,7 +83,8 @@ const input: HistoryReportInput = {
     figures: { homes: 3 }
   },
   measures: [
-    { measure: 'permit-desk', sources: 'datasf-permits-newcon, hcd-apr-table-a2' },
+    { measure: 'permit-desk', sources: 'datasf-permits-newcon' },
+    { measure: 'state-report', sources: 'hcd-apr-table-a2' },
     { measure: 'planning-cases', sources: 'datasf-planning-projects' }
   ],
   sites: {
@@ -204,8 +207,56 @@ describe('the history report', () => {
     expect(text).toContain(
       "The permit desk can be corroborated by the State's report (authorised, the first certificate) and by Housing Production (the first certificate, a demolition's completed day); Planning by the State's report (application filed, entitlement approved)."
     );
-    expect(text).toContain('| permit-desk | datasf-permits-newcon, hcd-apr-table-a2 |');
+    expect(text).toContain('| permit-desk | datasf-permits-newcon |');
+    expect(text).toContain('| state-report | hcd-apr-table-a2 |');
     expect(text).toContain('two or more sources agree');
+  });
+
+  it('names exactly the events whose speakers have two or more ways of measuring, from the real tables', () => {
+    const rules = readHistoryRules(repoRoot);
+    const catalogue = (
+      JSON.parse(readFileSync(join(repoRoot, 'reference/sources.json'), 'utf8')) as {
+        sources: { id: string; measure: MeasureSpec }[];
+      }
+    ).sources;
+    // For each row with two or more ways of measuring, the pair of measures it can corroborate across.
+    const pairs = new Map<string, Set<string>>();
+    for (const row of rules.events.rows) {
+      const measures = [
+        ...new Set(
+          row.speaks.map((s) =>
+            measureOf(catalogue.find((c) => c.id === s.source)!.measure, s.event)
+          )
+        )
+      ].sort();
+      if (measures.length < 2) continue;
+      for (const m of measures.filter((x) => x !== 'permit-desk' && x !== 'planning-cases')) {
+        const base = measures.includes('permit-desk') ? 'permit-desk' : 'planning-cases';
+        const key = `${base} + ${m}`;
+        pairs.set(key, (pairs.get(key) ?? new Set()).add(row.event));
+      }
+    }
+    const words: Record<string, string> = {
+      authorised: 'authorised',
+      'first-certificate': 'the first certificate',
+      'permit-completed': "a demolition's completed day",
+      'application-filed': 'application filed',
+      'entitlement-approved': 'entitlement approved'
+    };
+    const clause = (key: string) => [...pairs.get(key)!].map((e) => words[e]).join(', ');
+    // The tables hold no other combination, and each is named as the note names it.
+    expect([...pairs.keys()].sort()).toEqual([
+      'permit-desk + housing-production',
+      'permit-desk + state-report',
+      'planning-cases + state-report'
+    ]);
+    const text = historyReport({ ...input, markdown: true });
+    expect(text).toContain(
+      `The permit desk can be corroborated by the State's report (${clause('permit-desk + state-report')}) and by Housing Production (${clause('permit-desk + housing-production')}); Planning by the State's report (${clause('planning-cases + state-report')}).`
+    );
+    expect(text).toContain(
+      "The second and third lines' denominators partition the permits by whether the City gives a first construction document day."
+    );
   });
 
   it('counts things, not claims, for work began left absent, and labels the trace as the writing run', () => {
