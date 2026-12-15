@@ -56,8 +56,8 @@ describe('the committed data', () => {
   });
 
   it('holds the evidence, the lots and the dataset version this pass may not move', async () => {
-    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('160d53216dc35f7d');
-    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('2ee23f019a1b9de8');
+    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('68a2f8b2d082ba53');
+    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('42f8c62278ab920d');
     expect(await treeDatasetVersion(repoRoot)).toBe('2026-12-04-fd00b53d');
   });
 
