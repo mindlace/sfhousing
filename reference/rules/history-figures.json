@@ -1222,6 +1222,19 @@
       ]
     },
     {
+      "kind": "demolition",
+      "event": "permit-completed",
+      "figure": "netHomesHousingProduction",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "netHomes"
+        }
+      ]
+    },
+    {
       "kind": "planning-case",
       "event": "reported",
       "figure": "homesDemolishedReported",

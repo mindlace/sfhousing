@@ -486,7 +486,12 @@
         { "source": "datasf-permits-named", "event": "completed", "field": "completed_date" },
         { "source": "datasf-permits-unit-change", "event": "completed", "field": "completed_date" },
         { "source": "datasf-permits-demolition", "event": "completed", "field": "completed_date" },
-        { "source": "datasf-permits-cited", "event": "completed", "field": "completed_date" }
+        { "source": "datasf-permits-cited", "event": "completed", "field": "completed_date" },
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date"
+        }
       ]
     },
     {

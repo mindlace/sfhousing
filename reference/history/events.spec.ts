@@ -338,6 +338,29 @@ describe('resolveEvents', () => {
     expect(completed.from).toEqual(['done']);
   });
 
+  it("reads Housing Production's first completion beside the desk's completed day on a demolition", () => {
+    const hp = (day: string): Spec => ({
+      id: 'hp',
+      source: 'datasf-housing-production',
+      event: 'completed',
+      field: 'first_completion_date',
+      day
+    });
+    const done = desk('done', NEWCON, 'completed', 'completed_date', '2021-03-01');
+    const near = one(run([done, hp('2021-03-11')], 'demolition'), 'permit-completed');
+    // The record carries Housing Production as the permit desk's measure: one way of measuring.
+    expect(near.support).toBe('single');
+    expect(near.from).toEqual(['done', 'hp']);
+    expect(near.picked).toBe('done');
+    const far = one(run([done, hp('2021-05-01')], 'demolition'), 'permit-completed');
+    expect(far.support).toBe('conflicting');
+    expect(far.from).toEqual(['done', 'hp']);
+    const alone = one(run([hp('2021-05-01')], 'demolition'), 'permit-completed');
+    expect(alone.support).toBe('single');
+    expect(alone.when).toEqual({ day: '2021-05-01' });
+    expect(alone.from).toEqual(['hp']);
+  });
+
   it('dates a stated ending on the status day, and reads suspend and reinstated as no ending', () => {
     const status = (id: string, value: string, day: string): Spec =>
       desk(id, NEWCON, 'status', 'status_date', day, { status: value });

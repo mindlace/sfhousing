@@ -158,6 +158,34 @@ describe('resolveFigures', () => {
     expect(f.when).toEqual({ day: '2020-01-01' });
   });
 
+  it("gives a demolition Housing Production's net homes beside, not instead of, the homes removed", () => {
+    const r = run(
+      [
+        desk('a', '2019-05-01', { existingHomes: 3 }),
+        {
+          id: 'b',
+          source: NEWCON,
+          event: 'completed',
+          field: 'completed_date',
+          day: '2020-01-01'
+        },
+        {
+          id: 'hp',
+          source: 'datasf-housing-production',
+          event: 'completed',
+          field: 'first_completion_date',
+          day: '2020-01-01',
+          figures: { netHomes: -1 }
+        }
+      ],
+      'demolition'
+    );
+    expect(fig(r, 'permit-completed', 'homesRemoved').value).toBe(3);
+    const net = fig(r, 'permit-completed', 'netHomesHousingProduction');
+    expect(net).toMatchObject({ value: -1, support: 'single', from: ['hp'] });
+    expect(net.eventId).toBe('event#permit:P1:permit-completed');
+  });
+
   it('gives each certificate its homes, and the first certificate the homes and the net homes of Housing Production', () => {
     const cert = (id: string, day: string, homes: number): Spec => ({
       id,
