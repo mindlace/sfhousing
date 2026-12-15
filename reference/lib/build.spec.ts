@@ -168,7 +168,10 @@ const SCOPE_FIXTURE: Record<string, Buffer | null> = {
  * Options for a build of the real readers on committed catalogue sources: each locked source's
  * one page is the body given; a hand source (null) reads its committed file.
  */
-function realOpts(pages: Record<string, Buffer | null>, over: Partial<BuildOptions> = {}) {
+function realOpts(
+  pages: Record<string, Buffer | [string, Buffer][] | null>,
+  over: Partial<BuildOptions> = {}
+) {
   const ids = Object.keys(pages);
   const sources = base.catalogue.sources.filter((s) => ids.includes(s.id));
   const entries = sources.flatMap((spec) => {
@@ -177,7 +180,12 @@ function realOpts(pages: Record<string, Buffer | null>, over: Partial<BuildOptio
     return [
       {
         spec,
-        entry: { ...lockWith(spec.id).sources[0], files: [storeBytes(rawDir, 'p.json', 'u', body)] }
+        entry: {
+          ...lockWith(spec.id).sources[0],
+          files: (Array.isArray(body) ? body : [['p.json', body] as [string, Buffer]]).map(
+            ([n, b]) => storeBytes(rawDir, n, 'u', b)
+          )
+        }
       }
     ];
   });
@@ -538,7 +546,7 @@ describe('buildEvidence', () => {
     });
   });
 
-  it("keeps a demolition's inspections and leaves the cited extract's claims as they were", async () => {
+  it("keeps a demolition's inspections", async () => {
     // 201901010001 is the subject of a demolition row only; its inspection is kept.
     const pages = {
       'datasf-permits-demolition': fixtureFile('datasf-permits-demolition.json'),
@@ -548,8 +556,35 @@ describe('buildEvidence', () => {
     const inspections = [...allClaims(data, { sources: ['datasf-inspections'] })];
     expect(inspections.map((c) => c.about)).toEqual([{ type: 'permit', id: '201901010001' }]);
     expect(r.manifest.sources.find((s) => s.id === 'datasf-inspections')?.skipped).toEqual({});
-    // Neither new source is an extract: the cited extract's scope sets are what they were.
-    expect(EXTRACT_SOURCES).toEqual(['datasf-permits-newcon', 'datasf-permits-named']);
+  });
+
+  it("leaves the cited extract's claims as they were with the two whole-type sources", async () => {
+    // The cited extract holds the demolition's permit too: were the demolition source an
+    // extract, that row would give a description only instead of its full claims.
+    const demolition = JSON.parse(fixtureFile('datasf-permits-demolition.json').toString());
+    const cited = [
+      ...JSON.parse(fixtureFile('datasf-permits-cited.json').toString()),
+      demolition[0]
+    ];
+    const asked = ['20000111784', '201901010001'];
+    const citedPages: [string, Buffer][] = [
+      ['datasf-permits-cited.asked.json', Buffer.from(JSON.stringify(asked))],
+      ['datasf-permits-cited.page-000.json', Buffer.from(JSON.stringify(cited))]
+    ];
+    const wholeType = {
+      'datasf-permits-demolition': fixtureFile('datasf-permits-demolition.json'),
+      'datasf-permits-unit-change': fixtureFile('datasf-permits-unit-change.json')
+    };
+    const without = await buildEvidence(realOpts({ 'datasf-permits-cited': citedPages }));
+    const before = [...allClaims(data, { sources: ['datasf-permits-cited'] })];
+    const otherData = join(tmp, 'other-data');
+    await buildEvidence(
+      realOpts({ ...wholeType, 'datasf-permits-cited': citedPages }, { dataDir: otherData })
+    );
+    const after = [...allClaims(otherData, { sources: ['datasf-permits-cited'] })];
+    expect(without.manifest.sources.map((s) => s.id)).toEqual(['datasf-permits-cited']);
+    expect(before.some((c) => c.about.id === '201901010001' && c.event === 'completed')).toBe(true);
+    expect(after).toEqual(before);
   });
 
   it('gives the same bytes, manifest included, when one fixture is built into two folders', async () => {

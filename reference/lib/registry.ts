@@ -21,8 +21,9 @@ import type { ReaderEntry } from './reader';
  * Scope.named holds them, and its claims do not widen Scope.permits: the inspections kept are the
  * same with it as without. The two whole-type permit sources (demolitions, unit-changing
  * alterations) follow it and scope: their permits' inspections are kept, and they are not
- * extracts, so the cited extract's claims are what they were without them. `split` says how the build files a reader's claims
- * (reference/lib/reader.ts); the default is the year of the row's key.
+ * extracts, so the cited extract's claims are what they were without them. `split` says how the
+ * build files a reader's claims (reference/lib/reader.ts); the default is the year of the row's
+ * key.
  */
 export const READERS: ReaderEntry[] = [
   permitsReader('datasf-permits-newcon'),
