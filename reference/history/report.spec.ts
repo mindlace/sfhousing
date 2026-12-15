@@ -1,10 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { repoRoot } from '../test/fixture';
+import { kase, permit } from '../group/fixture';
+import { newPermit } from '../group/grouping-fixture';
+import { groupHere, historyRepo } from './history-repo';
+import { historyCommand } from './run';
 import { claim } from '../group/fixture';
 import type { DerivedItem } from '../lib/claim';
 import {
+  agreementOf,
   cityTotalsOf,
   clearedSites,
   figureSupport,
+  measureTable,
+  reportOf,
   historyReport,
   type HistoryReportInput
 } from './report';
@@ -47,7 +58,13 @@ const input: HistoryReportInput = {
       matchIssuedNoFirstDocument: 30,
       neither: 5
     },
+    beforeCoverageThings: 4,
     certificateHomesByYear: { '2019': 100, '2020': 50 },
+    certificates: {
+      buildings: 10,
+      withHomes: 6,
+      byYear: { '2019': { buildings: 4, withHomes: 4 }, '2020': { buildings: 6, withHomes: 2 } }
+    },
     permittedHomesByYear: { '2019': 90, '2021': 10 }
   } as unknown as HistoryReportInput['things'],
   projects: {
@@ -58,14 +75,25 @@ const input: HistoryReportInput = {
   },
   trace: { things: 10, items: 50, claims: 200, used: 150, itemsByRule: { 'history/thing': 10 } },
   figureSupport: { homes: { single: 4, corroborated: 1, conflicting: 0 } },
+  agreement: {
+    events: { 'building first-certificate': 2, 'demolition permit-completed': 0 },
+    figures: { homes: 3 }
+  },
+  measures: [
+    { measure: 'permit-desk', sources: 'datasf-permits-newcon, hcd-apr-table-a2' },
+    { measure: 'planning-cases', sources: 'datasf-planning-projects' }
+  ],
   sites: {
     withDemolition: 8,
     laterBuildingBegan: 3,
     laterBuildingFirstCertificate: 2,
+    laterBuilding: 5,
+    onlyBuildingsBefore: 1,
     noBuilding: 4
   },
   cityTotals: [
     { year: 2019, housingInventoryCompleted: 120, housingInventoryAuthorized: 80, censusHomes: 95 },
+    { year: 2020, housingInventoryCompleted: 70 },
     { year: 2022, housingInventoryCompleted: 10 }
   ]
 };
@@ -75,13 +103,21 @@ describe('the history report', () => {
     const text = historyReport({ ...input, markdown: true });
     // 2019: history 100 beside 120, difference -20; 2020: history only; 2022: the City only.
     expect(text).toContain('| 2019 | 100 | 120 | -20 |');
-    expect(text).toContain('| 2020 | 50 | - | - |');
+    // 2020: only 2 of 6 buildings with a certificate carry a homes figure, so no difference.
+    expect(text).toContain('| 2020 | 50 | 70 | - |');
     expect(text).toContain('| 2022 | - | 10 | - |');
+    expect(text).toContain('no difference is printed for 2020');
+    expect(text).toContain(
+      'buildings with a certificate 10, of them with a homes figure on a certificate: 6 of 10 (60.0%)'
+    );
+    expect(text).toContain('| 2019 | 4 | 4 | 100.0% |');
+    expect(text).toContain('| 2020 | 6 | 2 | 33.3% |');
+    expect(text).toContain('gross');
     // Permitted: history 90 beside the Inventory's 80 and the Census's 95, each difference apart.
     expect(text).toContain('| 2019 | 90 | 80 | 95 | 10 | -5 |');
     expect(text).toContain('| 2021 | 10 | - | - | - | - |');
     expect(text).not.toContain('175');
-    expect(text).toContain("history: homes at a building's first certificate");
+    expect(text).toContain("history: homes on buildings' certificates");
     expect(text).toContain('Census: new private homes authorised');
   });
 
@@ -102,9 +138,9 @@ describe('the history report', () => {
       'Pairs of new-building permits the groups join as same',
       'Projects',
       'Cleared sites',
-      'Homes at first certificate, by year, beside the Housing Inventory',
+      'Homes on certificates, by year, beside the Housing Inventory',
       'Homes permitted, by year, beside the Housing Inventory and the Census',
-      'The trace'
+      'The trace, from the run that wrote the files'
     ]) {
       expect(md).toContain(`## ${title}`);
       expect(plain).toContain(`${title}\n`);
@@ -139,9 +175,29 @@ describe('the history report', () => {
 
   it('counts events by name across kinds', () => {
     const text = historyReport({ ...input, markdown: true });
-    expect(text).toContain('| first-certificate | 2 | 1 | 0 | 3 |');
-    expect(text).toContain('| permit-completed | 1 | 0 | 1 | 2 |');
-    expect(text).toContain('| homes | 4 | 1 | 0 | 5 |');
+    expect(text).toContain('| first-certificate | 2 | 1 | 0 | 3 | 2 |');
+    expect(text).toContain('| permit-completed | 1 | 0 | 1 | 2 | 0 |');
+    expect(text).toContain('| building first-certificate | 2 | 1 | 0 | 3 | 2 |');
+    expect(text).toContain('| homes | 4 | 1 | 0 | 5 | 3 |');
+  });
+
+  it('says that sources sharing a way of measuring count once, and lists the ways and their sources', () => {
+    const text = historyReport({ ...input, markdown: true });
+    expect(text).toContain('Sources that share a way of measuring count once');
+    expect(text).not.toContain('A demolition completed day is never corroborated');
+    expect(text).toContain('| permit-desk | datasf-permits-newcon, hcd-apr-table-a2 |');
+    expect(text).toContain('two or more sources agree');
+  });
+
+  it('counts things, not claims, for work began left absent, and labels the trace as the writing run', () => {
+    const text = historyReport(input);
+    expect(text).toContain(
+      "things with a claim left absent as before the inspections' record: 4 of 10 (40.0%)"
+    );
+    expect(text).toContain("claims left absent as before the inspections' record: 9");
+    expect(text).toContain('from the run that wrote the files');
+    expect(text).toContain('a later building of any state: 5 of 8 (62.5%)');
+    expect(text).toContain('only buildings before the demolition: 1 of 8 (12.5%)');
   });
 });
 
@@ -204,6 +260,8 @@ describe('the report inputs', () => {
       withDemolition: 4,
       laterBuildingBegan: 2,
       laterBuildingFirstCertificate: 1,
+      laterBuilding: 2,
+      onlyBuildingsBefore: 1,
       noBuilding: 1
     });
   });
@@ -217,5 +275,99 @@ describe('the report inputs', () => {
       homes: { single: 1, corroborated: 0, conflicting: 1 },
       stories: { single: 1, corroborated: 0, conflicting: 0 }
     });
+  });
+});
+
+describe('the agreement of sources', () => {
+  const item = (rule: string, support: string, from: string[]): DerivedItem =>
+    ({ rule: { id: rule }, values: { support }, from }) as unknown as DerivedItem;
+  it('counts items with claims from two or more sources and no conflict, by kind and event or by figure', () => {
+    const events = [
+      item('history/events/building/authorised', 'single', ['a#1:x', 'b#1:y']),
+      item('history/events/building/authorised', 'single', ['a#1:x', 'a#2:x']),
+      item('history/events/building/authorised', 'conflicting', ['a#1:x', 'b#1:y']),
+      item('history/events/demolition/permit-completed', 'corroborated', ['a#1', 'b#1', 'c#1'])
+    ];
+    expect(agreementOf(events, (i) => i.rule.id.split('/').slice(2, 4).join(' '))).toEqual({
+      'building authorised': 1,
+      'demolition permit-completed': 1
+    });
+    const figures = [
+      item('history/figures/building/certificate/homes', 'single', ['a#1', 'b#2']),
+      item('history/figures/building/first-certificate/homes', 'single', ['a#1'])
+    ];
+    expect(agreementOf(figures, (i) => i.rule.id.split('/').pop()!)).toEqual({ homes: 1 });
+  });
+  it('lists each way of measuring with its sources, and marks a source that measures one event another way', () => {
+    expect(
+      measureTable([
+        { id: 'a', measure: { default: 'permit-desk' } },
+        { id: 'b', measure: { default: 'permit-desk', byEvent: { entitled: 'planning-cases' } } },
+        { id: 'c', measure: { default: 'planning-cases' } }
+      ])
+    ).toEqual([
+      { measure: 'permit-desk', sources: 'a, b (except entitled)' },
+      { measure: 'planning-cases', sources: 'b (entitled only), c' }
+    ]);
+  });
+});
+
+describe('the report of a written history', () => {
+  const root = mkdtempSync(join(tmpdir(), 'history-report-'));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  const NEW = 'datasf-permits-newcon';
+  const certificate = (id: string, day: string, homes: number) =>
+    claim('datasf-unit-completions', permit(id), 'certificate', {
+      day,
+      field: 'date_issued',
+      figures: { homes },
+      values: { documentType: 'CFC' }
+    });
+  const claims = [
+    ...newPermit('201901010001', 'L1', 4),
+    claim(NEW, permit('201901010001'), 'issued', {
+      day: '2019-03-01',
+      field: 'issued_date',
+      values: { permitType: '1' }
+    }),
+    certificate('201901010001', '2020-01-01', 3),
+    certificate('201901010001', '2021-02-01', 1),
+    ...newPermit('201902020002', 'L1', 6),
+    claim(NEW, permit('201902020002'), 'issued', {
+      day: '2019-04-01',
+      field: 'issued_date',
+      values: { permitType: '1' }
+    }),
+    certificate('201902020002', '2021-05-01', 6),
+    claim('datasf-planning-projects', kase('2018-000001PRJ'), 'filed', {
+      day: '2018-01-01',
+      field: 'open_date',
+      measure: 'planning-cases'
+    })
+  ];
+  const dataDir = historyRepo(root, claims, { L1: '0001001' });
+  groupHere(root, dataDir);
+  historyCommand({ repoRoot, dataDir, out: () => {}, err: () => {} });
+  const text = reportOf(repoRoot, dataDir, true);
+
+  it('counts the things, the certificates by year and the coverage from the written files', () => {
+    expect(text).toContain('| building | 2 |');
+    expect(text).toContain('| planning-case | 1 |');
+    // The first building's certificates are 3 homes in 2020 and 1 in 2021; the second's 6 in 2021.
+    expect(text).toContain('| 2020 | 3 | - | - |');
+    expect(text).toContain('| 2021 | 7 | - | - |');
+    expect(text).toContain(
+      'buildings with a certificate 2, of them with a homes figure on a certificate: 2 of 2 (100.0%)'
+    );
+    expect(text).toContain('| 2020 | 1 | 1 | 100.0% |');
+    expect(text).toContain('| 2021 | 1 | 1 | 100.0% |');
+  });
+
+  it('prints the figure support, the sources of each way of measuring and the trace', () => {
+    expect(text).toContain('| homes | 5 | 0 | 0 | 5 | 0 |');
+    expect(text).toContain('| permit-desk | ');
+    expect(text).toContain('unexplained 0');
+    expect(text).toContain('things 3, items 19');
+    expect(text).toContain('claims 10, used 8');
   });
 });

@@ -16,7 +16,8 @@ vi.mock('./history/show', () => ({
   }
 }));
 vi.mock('./history/report', () => ({
-  reportOf: (dataDir: string, markdown: boolean) => `report ${markdown ? 'markdown' : 'plain'}`
+  reportOf: (repoRoot: string, dataDir: string, markdown: boolean) =>
+    `report ${markdown ? 'markdown' : 'plain'}`
 }));
 vi.mock('./history/run', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./history/run')>()),
@@ -103,11 +104,13 @@ describe('the command line', () => {
     shown.calls = [];
     routed.calls = [];
     expect((await run(['history', 'show', 'permit:201305015894'])).code).toBe(0);
-    expect((await run(['history', 'sample', '--count', '3'])).code).toBe(0);
+    expect(
+      (await run(['history', 'sample', '--seed', 'x', '--count', '3', '--kind', 'building'])).code
+    ).toBe(0);
     const dataDir = join(resolve(import.meta.dirname, '..'), 'reference/data');
     expect(shown.calls).toEqual([
       { command: 'show', dataDir, args: ['permit:201305015894'] },
-      { command: 'sample', dataDir, args: ['--count', '3'] }
+      { command: 'sample', dataDir, args: ['--seed', 'x', '--count', '3', '--kind', 'building'] }
     ]);
     expect(routed.calls).toEqual([]);
   });
@@ -116,7 +119,7 @@ describe('the command line', () => {
     const { err } = await run([]);
     expect(err).toContain('history [--check] [--force] [--markdown]');
     expect(err).toContain('history show <permit|case|building>:<id> | project:<id> | lot:<id>');
-    expect(err).toContain('history sample [--count <n>]');
+    expect(err).toContain('history sample [--seed <text>] [--count <n>] [--kind <kind>]');
   });
 
   it('refuses history with another step or argument, with the usage', async () => {

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Claim, DerivedItem } from '../lib/claim';
 import { allClaims } from '../lib/evidence';
@@ -59,6 +60,13 @@ export interface ClearedSites {
   laterBuildingBegan: number;
   /** Of those, lots with a later building that has a first certificate. */
   laterBuildingFirstCertificate: number;
+  /** Of those, lots with a building after the demolition in the site's order, of any state. */
+  laterBuilding: number;
+  /**
+   * Of those, lots with a building and every building before the demolition in the site's order
+   * (the order is by the first day each thing is heard of).
+   */
+  onlyBuildingsBefore: number;
   /** Of those, lots with no building at all. */
   noBuilding: number;
 }
@@ -73,6 +81,8 @@ export function clearedSites(sites: Iterable<DerivedItem>): ClearedSites {
     withDemolition: 0,
     laterBuildingBegan: 0,
     laterBuildingFirstCertificate: 0,
+    laterBuilding: 0,
+    onlyBuildingsBefore: 0,
     noBuilding: 0
   };
   for (const site of sites) {
@@ -86,7 +96,10 @@ export function clearedSites(sites: Iterable<DerivedItem>): ClearedSites {
     if (later.some((t) => t.events.some((e) => e.event === 'work-began'))) out.laterBuildingBegan++;
     if (later.some((t) => t.events.some((e) => e.event === 'first-certificate')))
       out.laterBuildingFirstCertificate++;
-    if (!order.some((t) => t.kind === 'building')) out.noBuilding++;
+    if (later.length > 0) out.laterBuilding++;
+    const buildings = order.filter((t) => t.kind === 'building');
+    if (buildings.length === 0) out.noBuilding++;
+    else if (later.length === 0) out.onlyBuildingsBefore++;
   }
   return out;
 }
@@ -103,20 +116,69 @@ export function figureSupport(
   return out;
 }
 
+const sourceOf = (claimId: string): string => claimId.slice(0, claimId.indexOf('#'));
+
+/**
+ * Items whose `from` holds claims of two or more sources and whose support is not conflicting, by
+ * `keyOf`. Support is computed over the same claims, so a non-conflicting item has days (events)
+ * or values (figures) that agree. A source is the claim id's prefix before `#`.
+ */
+export function agreementOf(
+  items: Iterable<DerivedItem>,
+  keyOf: (item: DerivedItem) => string
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const item of items) {
+    if (item.values.support === 'conflicting') continue;
+    if (new Set(item.from.map(sourceOf)).size < 2) continue;
+    const key = keyOf(item);
+    out[key] = (out[key] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** The catalogue's sources with their ways of measuring. */
+export interface MeasureSource {
+  id: string;
+  measure: { default: string; byEvent?: Record<string, string> };
+}
+
+/** Each way of measuring and the sources that use it, from the catalogue. */
+export function measureTable(sources: MeasureSource[]): { measure: string; sources: string }[] {
+  const by = new Map<string, string[]>();
+  const add = (measure: string, text: string): void => {
+    by.set(measure, [...(by.get(measure) ?? []), text]);
+  };
+  for (const src of sources) {
+    const events = Object.entries(src.measure.byEvent ?? {}).sort(([a], [b]) => cmp(a, b));
+    add(
+      src.measure.default,
+      events.length > 0 ? `${src.id} (except ${events.map(([e]) => e).join(', ')})` : src.id
+    );
+    for (const [event, measure] of events) add(measure, `${src.id} (${event} only)`);
+  }
+  return [...by]
+    .sort(([a], [b]) => cmp(a, b))
+    .map(([measure, list]) => ({ measure, sources: list.sort(cmp).join(', ') }));
+}
+
 export interface HistoryReportInput {
   things: HistoryThingsManifest['counts'];
   projects: HistoryProjectsManifest['counts'];
   trace: HistoryThingsManifest['trace'];
   figureSupport: Record<string, Record<Support, number>>;
+  /** Items with claims of two or more sources and no conflict: events by `<kind> <event>`, figures by name. */
+  agreement: { events: Record<string, number>; figures: Record<string, number> };
+  measures: { measure: string; sources: string }[];
   sites: ClearedSites;
   cityTotals: CityYear[];
 }
 
 /** The input from the written history under `dataDir` and the evidence's two yearly sources. */
-export function readReportInput(dataDir: string): HistoryReportInput {
+export function readReportInput(repoRoot: string, dataDir: string): HistoryReportInput {
   const things = readThingsManifest(dataDir);
   const projects = readProjectsManifest(dataDir);
-  const items = (folder: 'figures' | 'sites'): Generator<DerivedItem> =>
+  const items = (folder: 'events' | 'figures' | 'sites'): Generator<DerivedItem> =>
     (function* () {
       for (const entry of things.files[folder])
         yield* readBucket(join(thingsDir(dataDir), folder), entry) as DerivedItem[];
@@ -126,6 +188,17 @@ export function readReportInput(dataDir: string): HistoryReportInput {
     projects: projects.counts,
     trace: things.trace,
     figureSupport: figureSupport(items('figures')),
+    agreement: {
+      events: agreementOf(items('events'), (i) => i.rule.id.split('/').slice(2, 4).join(' ')),
+      figures: agreementOf(items('figures'), (i) => i.values.figure)
+    },
+    measures: measureTable(
+      (
+        JSON.parse(readFileSync(join(repoRoot, 'reference/sources.json'), 'utf8')) as {
+          sources: MeasureSource[];
+        }
+      ).sources
+    ),
     sites: clearedSites(items('sites')),
     cityTotals: cityTotalsOf(
       allClaims(dataDir, {
@@ -138,11 +211,16 @@ export function readReportInput(dataDir: string): HistoryReportInput {
 const share = (n: number, d: number): string =>
   d === 0 ? `${n} of 0` : `${n} of ${d} (${((100 * n) / d).toFixed(1)}%)`;
 
-function bySupport(rows: [string, Record<Support, number>][]): string[][] {
+/** Rows of name, the three supports, their total and the items where two or more sources agree. */
+function bySupport(
+  rows: [string, Record<Support, number>][],
+  agree: (name: string) => number
+): string[][] {
   return rows.map(([name, by]) => [
     name,
     ...SUPPORTS.map((s) => String(by[s])),
-    String(SUPPORTS.reduce((n, s) => n + by[s], 0))
+    String(SUPPORTS.reduce((n, s) => n + by[s], 0)),
+    String(agree(name))
   ]);
 }
 
@@ -211,33 +289,51 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
     ...(md ? [''] : []),
     `things ${totalThings}`
   ]);
-  const supportHead = ['name', ...SUPPORTS, 'events'];
+  const agreeEvents = o.agreement.events;
+  const agreeByName = (name: string): number =>
+    Object.entries(agreeEvents)
+      .filter(([k]) => k.slice(k.indexOf(' ') + 1) === name)
+      .reduce((n, [, v]) => n + v, 0);
+  const AGREE = 'two or more sources agree';
   section(
     'Events resolved, by event and support',
     [
-      ...table(supportHead, bySupport(eventsByName(t.events))),
+      ...table(
+        ['name', ...SUPPORTS, 'events', AGREE],
+        bySupport(eventsByName(t.events), agreeByName)
+      ),
       ...(md ? [''] : []),
       ...table(
-        ['kind and event', ...SUPPORTS, 'events'],
+        ['kind and event', ...SUPPORTS, 'events', AGREE],
         bySupport(
           Object.keys(t.events)
             .sort(cmp)
-            .map((k) => [k, t.events[k]])
+            .map((k) => [k, t.events[k]]),
+          (k) => agreeEvents[k] ?? 0
         )
+      ),
+      ...(md ? [''] : []),
+      ...table(
+        ['way of measuring', 'sources'],
+        o.measures.map((m) => [m.measure, m.sources])
       )
     ],
-    'Support is counted per event: single (one claim or one measure), corroborated, conflicting. A demolition completed day is never corroborated: both of its speakers share one measure.'
+    'Corroborated needs two ways of measuring to agree. Sources that share a way of measuring count once, and nearly every event is spoken to by sources of one way, so it can only be single or conflicting. "' +
+      AGREE +
+      '" counts the events whose claims come from two or more sources with no conflict among them; it is apart from the support columns.'
   );
   section(
     'Figures resolved, by figure and support',
     table(
-      ['figure', ...SUPPORTS, 'figures'],
+      ['figure', ...SUPPORTS, 'figures', AGREE],
       bySupport(
         Object.keys(o.figureSupport)
           .sort(cmp)
-          .map((k) => [k, o.figureSupport[k]])
+          .map((k) => [k, o.figureSupport[k]]),
+        (k) => o.agreement.figures[k] ?? 0
       )
-    )
+    ),
+    'Figures have no tolerance: two values at one event conflict. The same note on ways of measuring holds.'
   );
   section(
     'Absent events, by kind and event',
@@ -262,6 +358,7 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
   section('Alterations and lots', [
     `alterations with one count blank and no other figure: ${t.blankCountAlterations}`,
     `things whose only lots are unmatched: ${t.unmatchedLotThings} of ${totalThings}`,
+    `things with a claim left absent as before the inspections' record: ${share(t.beforeCoverageThings, totalThings)}`,
     `claims left absent as before the inspections' record: ${t.beforeCoverage}`
   ]);
   section('The State rows joined', [
@@ -307,6 +404,8 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
       `lots with a completed demolition: ${cs.withDemolition}`,
       `a later building whose work began: ${share(cs.laterBuildingBegan, cs.withDemolition)}`,
       `a later building with a first certificate: ${share(cs.laterBuildingFirstCertificate, cs.withDemolition)}`,
+      `a later building of any state: ${share(cs.laterBuilding, cs.withDemolition)}`,
+      `only buildings before the demolition: ${share(cs.onlyBuildingsBefore, cs.withDemolition)}`,
       `no building at all: ${share(cs.noBuilding, cs.withDemolition)}`
     ],
     'Counters over lots, not a partition.'
@@ -325,31 +424,69 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
     o.cityTotals,
     (r) => r.housingInventoryCompleted
   );
+  const cov = t.certificates;
+  const covYears = Object.keys(cov.byYear)
+    .filter((y) => cov.byYear[y].withHomes > 0)
+    .sort(cmp);
+  const thin = (y: string): boolean => {
+    const c = cov.byYear[y];
+    return c !== undefined && c.withHomes * 2 < c.buildings;
+  };
+  const thinYears = Object.keys(cov.byYear).filter(thin).sort(cmp);
   section(
-    'Homes at first certificate, by year, beside the Housing Inventory',
-    table(
-      [
-        'year',
-        "history: homes at a building's first certificate, by the year of that day",
-        'Housing Inventory: units completed from new construction',
-        'history minus Housing Inventory'
-      ],
-      certYears.map((y) => {
-        const mine = t.certificateHomesByYear[y];
-        const theirs = city.get(y)?.housingInventoryCompleted;
-        return [y, num(mine), num(theirs), diff(mine, theirs)];
-      })
-    ),
-    'Two tables, never blended: no column is a sum of another, nothing is adjusted to the City, and a difference is a comparison for a reader.'
+    'Homes on certificates, by year, beside the Housing Inventory',
+    [
+      ...table(
+        [
+          'year',
+          "history: homes on buildings' certificates, each certificate's own units, by the year of that certificate",
+          'Housing Inventory: units completed from new construction',
+          'history minus Housing Inventory'
+        ],
+        certYears.map((y) => {
+          const mine = t.certificateHomesByYear[y];
+          const theirs = city.get(y)?.housingInventoryCompleted;
+          return [y, num(mine), num(theirs), thin(y) ? '-' : diff(mine, theirs)];
+        })
+      ),
+      ...(md ? [''] : []),
+      `buildings with a certificate ${cov.buildings}, of them with a homes figure on a certificate: ${share(cov.withHomes, cov.buildings)}`,
+      thinYears.length === 0
+        ? 'every year has a homes figure on at least half of its buildings with a certificate'
+        : `no difference is printed for ${thinYears.join(', ')}: fewer than half of that year's buildings with a certificate carry a homes figure`,
+      ...(md ? [''] : []),
+      ...table(
+        [
+          'year of first certificate',
+          'buildings with a certificate',
+          'of them with a homes figure on a certificate',
+          'share'
+        ],
+        covYears.length === 0
+          ? []
+          : Object.keys(cov.byYear)
+              .filter((y) => y >= covYears[0])
+              .sort(cmp)
+              .map((y) => {
+                const c = cov.byYear[y];
+                return [
+                  y,
+                  String(c.buildings),
+                  String(c.withHomes),
+                  `${((100 * c.withHomes) / c.buildings).toFixed(1)}%`
+                ];
+              })
+      )
+    ],
+    "A certificate's homes are that certificate's own units, not the building's running total: a building of 74 homes has certificates of 35, 12, 8, 10 and 1. The history has a certificate figure only where the unit-completions record holds one. Two tables, never blended: no column is a sum of another, nothing is adjusted to the City, and a difference is a comparison for a reader."
   );
   const permitYears = years(
     t.permittedHomesByYear,
     o.cityTotals,
     (r) => r.housingInventoryAuthorized ?? r.censusHomes
   );
-  section(
-    'Homes permitted, by year, beside the Housing Inventory and the Census',
-    table(
+  section('Homes permitted, by year, beside the Housing Inventory and the Census', [
+    ...table(
       [
         'year',
         'history: homes permitted by a building, by the year it was authorised',
@@ -370,9 +507,11 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
           diff(mine, row?.censusHomes)
         ];
       })
-    )
-  );
-  section('The trace', [
+    ),
+    ...(md ? [''] : []),
+    "the history's column is gross (homes permitted by new buildings); the Housing Inventory's is net (units authorized after demolitions and alterations)"
+  ]);
+  section('The trace, from the run that wrote the files', [
     `things ${o.trace.things}, items ${o.trace.items}`,
     `claims ${o.trace.claims}, used ${o.trace.used}`,
     'unexplained 0',
@@ -388,6 +527,6 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
 }
 
 /** The report of the history written under `dataDir`. */
-export function reportOf(dataDir: string, markdown: boolean): string {
-  return historyReport({ ...readReportInput(dataDir), markdown });
+export function reportOf(repoRoot: string, dataDir: string, markdown: boolean): string {
+  return historyReport({ ...readReportInput(repoRoot, dataDir), markdown });
 }

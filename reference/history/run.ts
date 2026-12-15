@@ -122,7 +122,10 @@ export function historyCommand(o: {
   dataDir: string;
   check?: boolean;
   force?: boolean;
-  /** The text printed in place of the counts, called once the history is written (under `check`, with nothing written, it reads the committed one). */
+  /**
+   * The text printed in place of the counts, called once, after the writes, so it reads the
+   * history just written. The command line passes none under `check`.
+   */
   report?: () => string;
   out: (l: string) => void;
   err: (l: string) => void;

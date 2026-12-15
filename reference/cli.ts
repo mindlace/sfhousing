@@ -32,7 +32,7 @@ const USAGE =
   ' | worklist [--top <n>] [--json] [<case id>] | show <project id | type:id> | show <type:id> <type:id>' +
   ' | history [--check] [--force] [--markdown] | history ask [--dry-run] [--concurrency <n>]' +
   ' | history known [--sample [--seed <n>]]' +
-  ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--count <n>]';
+  ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--seed <text>] [--count <n>] [--kind <kind>]';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -162,7 +162,7 @@ export async function main(argv: string[]): Promise<number> {
       check,
       force,
       // The report reads what the run wrote; under --check nothing is written, so the counts stand.
-      ...(check ? {} : { report: () => reportOf(dataDir(repoRoot), markdown) }),
+      ...(check ? {} : { report: () => reportOf(repoRoot, dataDir(repoRoot), markdown) }),
       ...io
     });
   }
