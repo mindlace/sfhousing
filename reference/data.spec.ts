@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { treeDatasetVersion } from '../pipeline/lib/version';
 import { groupInputs } from './group/key';
+import { historyProjectsInputs, historyThingsInputs } from './history/key';
+import { readProjectsManifest, readThingsManifest } from './history/store';
 import { readGroupsManifest } from './group/run';
 import { loadInputs } from './lib/build';
 import { evidenceDir, readEvidenceManifest } from './lib/evidence';
@@ -55,6 +57,16 @@ describe('the committed data', () => {
     );
   });
 
+  it('holds the history made by this tree from the committed evidence, lots, answers and groups', () => {
+    const dir = dataDir(repoRoot);
+    expect(readThingsManifest(dir).key, 'stale: run npx tsx reference/cli.ts history').toBe(
+      keyOf(historyThingsInputs(repoRoot, dir))
+    );
+    expect(readProjectsManifest(dir).key, 'stale: run npx tsx reference/cli.ts history').toBe(
+      keyOf(historyProjectsInputs(repoRoot, dir))
+    );
+  });
+
   it('holds the evidence, the lots and the dataset version this pass may not move', async () => {
     expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('68a2f8b2d082ba53');
     expect(readLotsManifest(dataDir(repoRoot)).key).toBe('42f8c62278ab920d');
@@ -80,10 +92,19 @@ describe('the committed data', () => {
     expect(ids.filter((id) => !notice.includes(`\`${id}\``))).toEqual([]);
   });
 
-  it('holds every file the lots, judgments, repeats, checks and groups manifests name, as hashed', () => {
+  it('holds every file the lots, judgments, repeats, checks, groups, not-homes and history manifests name, as hashed', () => {
     const differ: string[] = [];
     let n = 0;
-    for (const rel of ['lots', 'judgments', 'repeats', 'checks', 'groups'])
+    for (const rel of [
+      'lots',
+      'judgments',
+      'repeats',
+      'checks',
+      'groups',
+      'not-homes',
+      'history/things',
+      'history/projects'
+    ])
       for (const [path, want] of named(rel)) {
         n++;
         const file = join(dataDir(repoRoot), path);
