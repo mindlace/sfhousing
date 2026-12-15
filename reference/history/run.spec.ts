@@ -328,12 +328,13 @@ describe('history', () => {
     const code = historyCommand({
       repoRoot,
       dataDir,
-      report: (t, p) => `report ${t.things.length} ${p.length}`,
+      report: () => 'report text',
       out: (l) => out.push(l),
       err: () => {}
     });
     expect(code).toBe(0);
-    expect(out[0]).toBe('report 3 6');
+    expect(out[0]).toBe('report text');
+    expect(out).toHaveLength(3);
     const plain = run(dataDir).out;
     expect(plain).toContain('things building 2');
     expect(plain).toContain('unexplained 0');

@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CannotRun } from '../lib/cannot-run';
-import type { DerivedItem } from '../lib/claim';
 import { keyOf } from '../lib/key';
 import { readJson, writeJson, type FileEntry, type Prepared } from '../lib/store';
 import { historyProjectsInputs, historyThingsInputs } from './key';
@@ -24,7 +23,7 @@ import {
   type ProjectsMade
 } from './projects-step';
 import { THINGS_RUN_HINT, type HistoryProjectsManifest, type HistoryThingsManifest } from './store';
-import { runThings, type ThingsOutput } from './things';
+import { runThings } from './things';
 import { WHY, type Unexplained, type UnexplainedKind } from './trace';
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -123,7 +122,8 @@ export function historyCommand(o: {
   dataDir: string;
   check?: boolean;
   force?: boolean;
-  report?: (t: ThingsOutput, p: DerivedItem[]) => string;
+  /** The text printed in place of the counts, called once the history is written (under `check`, with nothing written, it reads the committed one). */
+  report?: () => string;
   out: (l: string) => void;
   err: (l: string) => void;
 }): number {
@@ -141,7 +141,7 @@ export function historyCommand(o: {
       return 1;
     }
     const force = o.force === true;
-    const rebuild = Boolean(o.check || force || o.report);
+    const rebuild = Boolean(o.check || force);
     const thingsCurrent =
       !rebuild &&
       beforeThings?.key === thingsKey &&
@@ -180,12 +180,13 @@ export function historyCommand(o: {
         }
       : beforeThings!.trace;
     const projectsCounts = projects ? projects.counts : beforeProjects!.counts;
-    const text = o.report
-      ? o.report(made!, projects!.items)
-      : formatCounts(thingsCounts, trace, projectsCounts, 0);
-    for (const line of text.replace(/\n$/, '').split('\n')) o.out(line);
-    o.out(`history-things ${thingsKey}`);
-    o.out(`history-projects ${projectsKey}`);
+    const emit = (): void => {
+      const text = o.report ? o.report() : formatCounts(thingsCounts, trace, projectsCounts, 0);
+      for (const line of text.replace(/\n$/, '').split('\n')) o.out(line);
+      o.out(`history-things ${thingsKey}`);
+      o.out(`history-projects ${projectsKey}`);
+    };
+    if (o.check || !o.report) emit();
 
     if (o.check) {
       const differ = [
@@ -234,6 +235,8 @@ export function historyCommand(o: {
       });
       writeIfChanged(join(pDir, HISTORY_MANIFEST), manifest, force);
     }
+    // A report reads what is written, so it follows the writes.
+    if (o.report) emit();
     return 0;
   } catch (e) {
     if (!(e instanceof CannotRun)) throw e;

@@ -4,6 +4,20 @@ import { main } from './cli';
 
 // `history` is routed, never run, here: it would read and write the repository's data.
 const routed = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[] }));
+const shown = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[] }));
+vi.mock('./history/show', () => ({
+  showHistoryCommand: (o: Record<string, unknown>) => {
+    shown.calls.push({ command: 'show', dataDir: o.dataDir, args: o.args });
+    return 0;
+  },
+  sampleHistoryCommand: (o: Record<string, unknown>) => {
+    shown.calls.push({ command: 'sample', dataDir: o.dataDir, args: o.args });
+    return 0;
+  }
+}));
+vi.mock('./history/report', () => ({
+  reportOf: (dataDir: string, markdown: boolean) => `report ${markdown ? 'markdown' : 'plain'}`
+}));
 vi.mock('./history/run', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./history/run')>()),
   historyCommand: (o: Record<string, unknown>) => {
@@ -11,7 +25,8 @@ vi.mock('./history/run', async (importOriginal) => ({
       repoRoot: o.repoRoot,
       dataDir: o.dataDir,
       check: o.check,
-      force: o.force
+      force: o.force,
+      report: typeof o.report === 'function' ? (o.report as () => string)() : undefined
     });
     return 0;
   }
@@ -59,7 +74,7 @@ describe('the command line', () => {
 
   it('names history [--check] in its usage', async () => {
     const { err } = await run([]);
-    expect(err).toContain('history [--check] [--force]');
+    expect(err).toContain('history [--check] [--force] [--markdown]');
     expect(err).toContain('key [--files evidence|lots|groups|history-things|history-projects]');
   });
 
@@ -71,10 +86,37 @@ describe('the command line', () => {
     const at = { repoRoot: resolve(import.meta.dirname, '..') };
     const dataDir = join(at.repoRoot, 'reference/data');
     expect(routed.calls).toEqual([
-      { ...at, dataDir, check: false, force: false },
+      { ...at, dataDir, check: false, force: false, report: 'report plain' },
       { ...at, dataDir, check: true, force: false },
-      { ...at, dataDir, check: false, force: true }
+      { ...at, dataDir, check: false, force: true, report: 'report plain' }
     ]);
+  });
+
+  it('prints the report as markdown with history --markdown, and none under --check', async () => {
+    routed.calls = [];
+    expect((await run(['history', '--markdown'])).code).toBe(0);
+    expect((await run(['history', '--check', '--markdown'])).code).toBe(0);
+    expect(routed.calls.map((c) => c.report)).toEqual(['report markdown', undefined]);
+  });
+
+  it('routes history show and history sample, with their arguments, to the written history', async () => {
+    shown.calls = [];
+    routed.calls = [];
+    expect((await run(['history', 'show', 'permit:201305015894'])).code).toBe(0);
+    expect((await run(['history', 'sample', '--count', '3'])).code).toBe(0);
+    const dataDir = join(resolve(import.meta.dirname, '..'), 'reference/data');
+    expect(shown.calls).toEqual([
+      { command: 'show', dataDir, args: ['permit:201305015894'] },
+      { command: 'sample', dataDir, args: ['--count', '3'] }
+    ]);
+    expect(routed.calls).toEqual([]);
+  });
+
+  it('names history show, history sample and --markdown in its usage', async () => {
+    const { err } = await run([]);
+    expect(err).toContain('history [--check] [--force] [--markdown]');
+    expect(err).toContain('history show <permit|case|building>:<id> | project:<id> | lot:<id>');
+    expect(err).toContain('history sample [--count <n>]');
   });
 
   it('refuses history with another step or argument, with the usage', async () => {
@@ -85,7 +127,9 @@ describe('the command line', () => {
     ]) {
       const { code, err, out } = await run(argv);
       expect(code).toBe(2);
-      expect(err).toContain('history takes --check, --force, ask or known');
+      expect(err).toContain(
+        'history takes --check, --force, --markdown, show, sample, ask or known'
+      );
       expect(out).toEqual([]);
     }
     expect(routed.calls).toEqual([]);

@@ -11,7 +11,9 @@ import { groupCommand, groupsKeyCommand } from './group/run';
 import { showCommand } from './group/show';
 import { worklistCommand } from './group/worklist';
 import { askCommand, knownHomesCommand } from './history/ask';
+import { reportOf } from './history/report';
 import { historyCommand, historyKeyCommand } from './history/run';
+import { sampleHistoryCommand, showHistoryCommand } from './history/show';
 import { buildEvidence, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
 import { claimsCommand, coverageCommand, keyCommand } from './lib/coverage';
@@ -28,8 +30,9 @@ const USAGE =
   ' | findings list | findings fetch <url> | findings import-multiphase' +
   ' | findings import-worked <case id>... | group [--check] [--markdown] [--against <dir>]' +
   ' | worklist [--top <n>] [--json] [<case id>] | show <project id | type:id> | show <type:id> <type:id>' +
-  ' | history [--check] [--force] | history ask [--dry-run] [--concurrency <n>]' +
-  ' | history known [--sample [--seed <n>]]';
+  ' | history [--check] [--force] [--markdown] | history ask [--dry-run] [--concurrency <n>]' +
+  ' | history known [--sample [--seed <n>]]' +
+  ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--count <n>]';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -133,13 +136,23 @@ export async function main(argv: string[]): Promise<number> {
     if (sub === 'known') {
       return knownHomesCommand({ repoRoot, dataDir: dataDir(repoRoot), args, ...io });
     }
+    if (sub === 'show') {
+      return showHistoryCommand({ dataDir: dataDir(repoRoot), args, ...io });
+    }
+    if (sub === 'sample') {
+      return sampleHistoryCommand({ dataDir: dataDir(repoRoot), args, ...io });
+    }
     let check = false;
     let force = false;
+    let markdown = false;
     for (const a of rest) {
       if (a === '--check') check = true;
       else if (a === '--force') force = true;
+      else if (a === '--markdown') markdown = true;
       else {
-        console.error(`history takes --check, --force, ask or known\n${USAGE}`);
+        console.error(
+          `history takes --check, --force, --markdown, show, sample, ask or known\n${USAGE}`
+        );
         return 2;
       }
     }
@@ -148,6 +161,8 @@ export async function main(argv: string[]): Promise<number> {
       dataDir: dataDir(repoRoot),
       check,
       force,
+      // The report reads what the run wrote; under --check nothing is written, so the counts stand.
+      ...(check ? {} : { report: () => reportOf(dataDir(repoRoot), markdown) }),
       ...io
     });
   }
