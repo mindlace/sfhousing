@@ -180,9 +180,9 @@ describe('readHistoryRules', () => {
     expect(problemOf(dir)).toContain('values or absent');
   });
 
-  it('holds the not-homes question: model, meanings of each homes figure, the template, no bar yet', () => {
+  it('holds the not-homes question: model, meanings of each homes figure, the template, the bar', () => {
     const r = readHistoryRules(repoRoot);
-    expect(r.notHomes.bar).toBeNull();
+    expect(r.notHomes.bar).toBe(0.8);
     expect(r.notHomes.model).toBe('jev-1.14.0');
     expect(r.notHomes.homesFigures).toContain('proposedHomes');
     expect(Object.keys(r.notHomes.meanings).sort()).toEqual([...r.notHomes.homesFigures].sort());

@@ -195,7 +195,7 @@ describe('runThings', () => {
       asked: 0,
       notAsked: 2,
       leftOut: 0,
-      bar: null
+      bar: 0.8
     });
     expect(out.counts.beforeCoverage).toBe(0);
   });
