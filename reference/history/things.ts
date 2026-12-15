@@ -50,10 +50,10 @@ export interface ThingsCounts {
    * BP_ISSUE_DT1 day and a desk first construction document or issued day. These are counters,
    * not a partition: `cityFirstDocument` + `noCityFirstDocument` = `permits`;
    * `matchFirstDocument` (a State day within 31 days of a desk first-construction-document day)
-   * is of `cityFirstDocument`; `cityIssued` (the permit has a desk issued day) and `matchIssued`
-   * (within 31 days of it) are counted over all permits, either way; `neither` matches no day.
-   * The spec's shares are `matchFirstDocument` / `cityFirstDocument` and `matchIssued` /
-   * `cityIssued`.
+   * is of `cityFirstDocument`, and its share is the spec's 80% bar; `matchIssuedNoFirstDocument`
+   * (a State day within 31 days of the desk issued day) is of `noCityFirstDocument`, the permits
+   * the first-document day does not speak for; `cityIssued` and `matchIssued` are counted over all
+   * permits, either way, so `matchIssued` / `cityIssued` mixes both; `neither` matches no day.
    */
   stateDay: {
     permits: number;
@@ -62,6 +62,7 @@ export interface ThingsCounts {
     noCityFirstDocument: number;
     cityIssued: number;
     matchIssued: number;
+    matchIssuedNoFirstDocument: number;
     neither: number;
   };
   /** Homes at the first certificate of a building, summed by the year of the day. */
@@ -119,6 +120,7 @@ export function stateDayCounts(things: Iterable<ThingClaims>): ThingsCounts['sta
     noCityFirstDocument: 0,
     cityIssued: 0,
     matchIssued: 0,
+    matchIssuedNoFirstDocument: 0,
     neither: 0
   };
   for (const t of things) {
@@ -140,6 +142,7 @@ export function stateDayCounts(things: Iterable<ThingClaims>): ThingsCounts['sta
     if (issued.length > 0) counts.cityIssued++;
     if (matchFirst) counts.matchFirstDocument++;
     if (matchIssued) counts.matchIssued++;
+    if (first.length === 0 && matchIssued) counts.matchIssuedNoFirstDocument++;
     if (!matchFirst && !matchIssued) counts.neither++;
   }
   return counts;

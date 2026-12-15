@@ -96,14 +96,6 @@ export function writeFolders<F extends string>(
   return written;
 }
 
-export const entriesOf = <F extends string>(p: Record<F, Prepared[]>): Record<F, FileEntry[]> =>
-  Object.fromEntries(
-    Object.entries<Prepared[]>(p).map(([k, list]) => [
-      k,
-      list.map(({ bucket, items, sha256 }) => ({ bucket, items, sha256 }))
-    ])
-  ) as Record<F, FileEntry[]>;
-
 export const manifestText = (m: unknown): string => JSON.stringify(sortKeys(m), null, 2) + '\n';
 
 export interface ThingsManifest<Inputs> {

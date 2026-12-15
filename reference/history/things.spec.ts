@@ -81,12 +81,15 @@ describe('the State permit day counts', () => {
       noCityFirstDocument: 1,
       cityIssued: 3,
       matchIssued: 2,
+      matchIssuedNoFirstDocument: 1,
       neither: 1
     });
     // The first-document day is a subset of the permits and so is the issued one; they overlap.
     expect(counts.cityFirstDocument + counts.noCityFirstDocument).toBe(counts.permits);
     // The shares the spec asks for, each over the permits the desk gives that day for.
     expect(counts.matchFirstDocument / counts.cityFirstDocument).toBeCloseTo(1 / 3);
+    // The issued day is held to the permits with no first construction document day (C only).
+    expect(counts.matchIssuedNoFirstDocument / counts.noCityFirstDocument).toBe(1);
     expect(counts.matchIssued / counts.cityIssued).toBeCloseTo(2 / 3);
   });
 
@@ -217,6 +220,7 @@ describe('runThings', () => {
       noCityFirstDocument: 0,
       cityIssued: 1,
       matchIssued: 1,
+      matchIssuedNoFirstDocument: 0,
       neither: 0
     });
   });
