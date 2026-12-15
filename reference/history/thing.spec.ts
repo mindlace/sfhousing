@@ -6,6 +6,8 @@ import type { HeldClaim, ThingClaims } from './gather';
 import { historyKindOf } from './gather';
 import { resolveEvents } from './events';
 import { resolveFigures } from './figures';
+import { CannotRun } from '../lib/cannot-run';
+import { resolveThing } from './resolve';
 import { thingEntry, type ThingEntry } from './thing';
 import type { LotOf } from './lot-hows';
 
@@ -291,6 +293,8 @@ describe('the thing entry', () => {
   });
 
   it('uses or lists every claim exactly once, for every subset of a mixed pool', () => {
+    const lots = new Map<string, LotOf>([['1', { current: '1', how: 'active' }]]);
+    const leftOut = new Set(['proposed', 'c2']);
     const pool: Spec[] = [
       filed('a', '2010-01-05'),
       filed('a2', '2010-01-06'),
@@ -306,7 +310,40 @@ describe('the thing entry', () => {
         day: '2012-01-01'
       },
       { ...filed('ph', '1900-01-01'), implausible: 'days/v1/placeholder' },
-      { ...filed('bad', '2090-01-01'), implausible: 'days/v1/future' }
+      { ...filed('bad', '2090-01-01'), implausible: 'days/v1/future' },
+      {
+        id: 'proposed',
+        source: NEWCON,
+        event: 'status',
+        field: 'status_date',
+        day: '2010-02-02',
+        figures: { proposedHomes: 9 },
+        values: { status: 'issued' }
+      },
+      {
+        id: 'inspection',
+        source: 'datasf-inspections',
+        event: 'inspection',
+        field: 'scheduled_date',
+        day: '2010-06-01',
+        measure: 'inspection-schedule',
+        values: { code: '101', result: 'PASSED' }
+      },
+      {
+        id: 'tenure',
+        source: 'hand-outside-permits',
+        event: 'authority',
+        field: 'quote',
+        values: { tenure: 'rental' }
+      },
+      {
+        id: 'sign',
+        source: 'datasf-permits-cited',
+        event: 'filed',
+        field: 'filed_date',
+        day: '2010-01-05',
+        values: { permitType: '4' }
+      }
     ];
     for (let mask = 1; mask < 1 << pool.length; mask++) {
       const t = thingOf(
@@ -314,22 +351,127 @@ describe('the thing entry', () => {
         '201001010011',
         pool.filter((_, i) => mask & (1 << i))
       );
-      const e = entryOf(t, noLots, new Set(['c2']));
+      const e = entryOf(t, lots, leftOut);
       const listed = [...e.unused.values()].flat();
-      const used = usedByItems(t);
+      const used = usedByItems(t, leftOut);
       expect(new Set(listed).size).toBe(listed.length);
+      const resolved = e.kind !== 'unresolved';
       for (const claim of t.claims) {
+        // Independent of `from`: an event or figure uses it, or the thing item states it.
         const isUsed =
-          used.has(claim.id) || (e.from.includes(claim.id) && !listed.includes(claim.id));
-        expect(isUsed !== listed.includes(claim.id)).toBe(true);
+          resolved && (used.has(claim.id) || claim.link?.type === 'lot' || !!claim.values.tenure);
+        expect(listed.includes(claim.id)).toBe(!isUsed);
       }
     }
   });
+
+  it('ends a Planning case on a stated ending that carries no day, and uses that claim', () => {
+    const e = entryOf(
+      thingOf('case', '2015-004771PRJ', [
+        { id: 'a', source: CASES, event: 'filed', field: 'open_date', day: '2015-05-01' },
+        {
+          id: 'b',
+          source: CASES,
+          event: 'status',
+          field: 'record_status',
+          values: { status: 'Withdrawn' }
+        }
+      ])
+    );
+    expect(e).toMatchObject({ state: 'ended', endedHow: 'withdrawn', contradicted: null });
+    expect(e.from).toEqual(['b']);
+    expect(Object.fromEntries(e.unused)).toEqual({});
+  });
+
+  it('writes no ending event for a stated ending with no day', () => {
+    const t = thingOf('case', '2015-004772PRJ', [
+      {
+        id: 'b',
+        source: CASES,
+        event: 'status',
+        field: 'record_status',
+        values: { status: 'Cancelled' }
+      }
+    ]);
+    const h = resolveThing(t, rules, noLots, new Set());
+    expect(h.entry).toMatchObject({ state: 'ended', endedHow: 'cancelled' });
+    expect(h.events.map((x) => x.event)).toEqual([]);
+  });
+
+  it('leaves a case open when its undated status is not an ending', () => {
+    const e = entryOf(
+      thingOf('case', '2015-004773PRJ', [
+        { id: 'a', source: CASES, event: 'filed', field: 'open_date', day: '2015-05-01' },
+        {
+          id: 'b',
+          source: CASES,
+          event: 'status',
+          field: 'record_status',
+          values: { status: 'Closed' }
+        }
+      ])
+    );
+    expect(e).toMatchObject({ state: 'open', endedHow: null });
+    expect(Object.fromEntries(e.unused)).toEqual({ 'speaks-to-no-event': ['b'] });
+  });
+
+  it('gives a dated ending its event and ignores an undated one beside it', () => {
+    const t = thingOf('case', '2015-004774PRJ', [
+      {
+        id: 'b',
+        source: CASES,
+        event: 'closed',
+        field: 'close_date',
+        day: '2015-08-01',
+        values: { status: 'Closed - Withdrawn' }
+      },
+      {
+        id: 'c',
+        source: CASES,
+        event: 'status',
+        field: 'record_status',
+        values: { status: 'Disapproved' }
+      }
+    ]);
+    const h = resolveThing(t, rules, noLots, new Set());
+    expect(h.events.map((x) => x.event)).toEqual(['withdrawn', 'closed']);
+    expect(h.entry).toMatchObject({ state: 'ended', endedHow: 'withdrawn' });
+  });
+
+  it('settles an undated permit ending against a delivery by the contradictions table', () => {
+    const e = entryOf(
+      thingOf('permit', '201001010012', [
+        filed('a', '2010-01-05'),
+        {
+          id: 'u',
+          source: NEWCON,
+          event: 'status',
+          field: 'status',
+          values: { status: 'expired', permitType: '1' }
+        },
+        certificate('c', '2013-06-01', 40)
+      ])
+    );
+    expect(e).toMatchObject({
+      state: 'delivered',
+      endedHow: 'expired',
+      contradicted: 'permit-ending-delivered'
+    });
+  });
+
+  it('cannot run when a lot id is missing from the lots mapping', () => {
+    const t = thingOf('permit', '201001010013', [
+      filed('a', '2010-01-05'),
+      lotLink('l', '5551212')
+    ]);
+    expect(() => entryOf(t)).toThrow(CannotRun);
+    expect(() => entryOf(t)).toThrow(/5551212.*permit:201001010013/);
+  });
 });
 
-function usedByItems(t: ThingClaims): Set<string> {
+function usedByItems(t: ThingClaims, leftOut: ReadonlySet<string> = new Set()): Set<string> {
   const kind = historyKindOf(t);
   const r = resolveEvents(t, kind, rules);
-  const f = resolveFigures(t, kind, rules, r.events, new Set());
+  const f = resolveFigures(t, kind, rules, r.events, leftOut);
   return new Set([...r.used, ...f.used]);
 }

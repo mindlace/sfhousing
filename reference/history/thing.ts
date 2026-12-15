@@ -1,10 +1,17 @@
+import { CannotRun } from '../lib/cannot-run';
 import type { Subject, When } from '../lib/claim';
 import type { EventsResult, ResolvedEvent } from './events';
 import type { FiguresResult } from './figures';
-import type { ThingClaims } from './gather';
+import type { HeldClaim, ThingClaims } from './gather';
 import type { HistoryEvent, HistoryKind } from './kinds';
 import type { LotOf } from './lot-hows';
-import { UNUSED_REASONS, type HistoryRules, type UnusedReason } from './rules';
+import {
+  UNUSED_REASONS,
+  matches,
+  type EventRow,
+  type HistoryRules,
+  type UnusedReason
+} from './rules';
 
 export type ThingState = 'open' | 'ended' | 'delivered';
 export interface ThingEntry {
@@ -26,8 +33,10 @@ export interface ThingEntry {
   /** Claim ids, sorted. */
   unused: Map<UnusedReason, string[]>;
   /**
-   * The claims the item itself rests on: its lot links and the claims of its values; when there
-   * are none, a claim an event or figure uses, else the first claim.
+   * Provenance for the thing item, not use: the claims it rests on (its lot links, the claims of
+   * its values, a stated ending with no day); when there are none, a claim an event or figure
+   * uses, else the first claim. A claim here may also be listed unused (an unresolved thing's).
+   * Whether a claim is used is read from the events, the figures and `unused`, never from this.
    */
   from: string[];
 }
@@ -64,7 +73,8 @@ function heardOf(events: ResolvedEvent[]): {
 function stateOf(
   kind: HistoryKind,
   rules: HistoryRules,
-  events: ResolvedEvent[]
+  events: ResolvedEvent[],
+  undated: string | null
 ): { state: ThingState; endedHow: string | null; contradicted: string | null } {
   let endedHow: string | null = null;
   if (kind === 'planning-case') {
@@ -75,6 +85,7 @@ function stateOf(
   } else {
     endedHow = events.find((e) => e.event === 'ended')?.how ?? null;
   }
+  endedHow ??= undated;
   const delivered = events.some((e) => DELIVERY_EVENTS.includes(e.event));
   if (endedHow === null)
     return { state: delivered ? 'delivered' : 'open', endedHow, contradicted: null };
@@ -85,6 +96,35 @@ function stateOf(
   );
   if (row) return { state: row.wins, endedHow, contradicted: row.id };
   return { state: 'ended', endedHow, contradicted: null };
+}
+
+/**
+ * A stated ending that no event carries because it states no day: a claim of the same source and
+ * of the values an ending row of the table reads (its event and field are not read, since a status
+ * with no day is a different claim of the same source). The first ending row, then the claim id,
+ * decides; the event stays absent.
+ */
+function undatedEnding(
+  kind: HistoryKind,
+  rules: HistoryRules,
+  claims: HeldClaim[]
+): { how: string; claim: string } | null {
+  const rows = rules.events.rows.filter(
+    (r: EventRow) =>
+      r.kind === kind &&
+      (r.event === 'ended' || (kind === 'planning-case' && CASE_ENDINGS.includes(r.event)))
+  );
+  for (const row of rows)
+    for (const c of claims) {
+      if (c.when || c.implausible) continue;
+      const stated = row.speaks.some(
+        (m) => m.source === c.source && matches({ ...m, event: c.event, field: c.field }, c)
+      );
+      if (!stated) continue;
+      const how = row.event === 'ended' ? (row.how ? c.values[row.how] : undefined) : row.event;
+      if (how) return { how, claim: c.id };
+    }
+  return null;
 }
 
 export function thingEntry(o: {
@@ -116,11 +156,20 @@ export function thingEntry(o: {
         basis.add(c.id);
       }
     }
+  const datedEnding = events.some(
+    (e) => e.event === 'ended' || (kind === 'planning-case' && CASE_ENDINGS.includes(e.event))
+  );
+  const undated = unresolved || datedEnding ? null : undatedEnding(kind, rules, t.claims);
+  if (undated) basis.add(undated.claim);
   const today = new Set<string>();
   const unmatched = new Set<string>();
   for (const id of lotIds) {
     const m = lots.get(id);
-    if (!m || m.how === 'unmatched') unmatched.add(id);
+    if (!m)
+      throw new CannotRun(
+        `lot ${id} of ${t.key} is not in the lots mapping: run npx tsx reference/cli.ts lots`
+      );
+    if (m.how === 'unmatched') unmatched.add(id);
     else today.add(m.current);
   }
   const values: Record<string, string> = {};
@@ -163,7 +212,7 @@ export function thingEntry(o: {
     kind,
     lots: [...today].sort(cmp),
     unmatchedLots: [...unmatched].sort(cmp),
-    ...stateOf(kind, rules, events),
+    ...stateOf(kind, rules, events, undated?.how ?? null),
     firstHeardOf: first,
     lastHeardOf: last,
     values,
