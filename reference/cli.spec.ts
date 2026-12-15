@@ -33,4 +33,36 @@ describe('the command line', () => {
       expect(out).toEqual([]);
     }
   });
+
+  it('names history ask and history known in its usage', async () => {
+    const { code, err } = await run([]);
+    expect(code).toBe(2);
+    expect(err).toContain('history ask [--dry-run] [--concurrency <n>]');
+    expect(err).toContain('history known [--sample [--seed <n>]]');
+  });
+
+  it('refuses history with no step or another, with the usage', async () => {
+    for (const argv of [['history'], ['history', 'bogus']]) {
+      const { code, err, out } = await run(argv);
+      expect(code).toBe(2);
+      expect(err).toContain('history takes ask or known');
+      expect(out).toEqual([]);
+    }
+  });
+
+  it('refuses history ask and history known arguments they do not take, before reading anything', async () => {
+    for (const argv of [
+      ['history', 'ask', '--limit', '5'],
+      ['history', 'ask', '--concurrency'],
+      ['history', 'ask', '--concurrency', '0'],
+      ['history', 'known', '--bogus'],
+      ['history', 'known', '--seed', '3'],
+      ['history', 'known', '--sample', '--seed', 'x']
+    ]) {
+      const { code, err, out } = await run(argv);
+      expect(code).toBe(2);
+      expect(err).toContain('usage:');
+      expect(out).toEqual([]);
+    }
+  });
 });

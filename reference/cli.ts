@@ -10,6 +10,7 @@ import { groupReport } from './group/report';
 import { groupCommand, groupsKeyCommand } from './group/run';
 import { showCommand } from './group/show';
 import { worklistCommand } from './group/worklist';
+import { askCommand, knownHomesCommand } from './history/ask';
 import { buildEvidence, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
 import { claimsCommand, coverageCommand, keyCommand } from './lib/coverage';
@@ -25,7 +26,8 @@ const USAGE =
   ' | judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>] | known [import-refiles]' +
   ' | findings list | findings fetch <url> | findings import-multiphase' +
   ' | findings import-worked <case id>... | group [--check] [--markdown] [--against <dir>]' +
-  ' | worklist [--top <n>] [--json] [<case id>] | show <project id | type:id> | show <type:id> <type:id>';
+  ' | worklist [--top <n>] [--json] [<case id>] | show <project id | type:id> | show <type:id> <type:id>' +
+  ' | history ask [--dry-run] [--concurrency <n>] | history known [--sample [--seed <n>]]';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -103,6 +105,25 @@ export async function main(argv: string[]): Promise<number> {
       today: new Date().toISOString().slice(0, 10),
       ...io
     });
+  }
+  if (command === 'history') {
+    const [sub, ...args] = rest;
+    if (sub === 'ask') {
+      return askCommand({
+        repoRoot,
+        dataDir: dataDir(repoRoot),
+        args,
+        env: process.env,
+        // The one clock read of the step, taken once: the day asked, in UTC.
+        today: new Date().toISOString().slice(0, 10),
+        ...io
+      });
+    }
+    if (sub === 'known') {
+      return knownHomesCommand({ repoRoot, dataDir: dataDir(repoRoot), args, ...io });
+    }
+    console.error(`history takes ask or known\n${USAGE}`);
+    return 2;
   }
   if (command === 'findings') {
     return findingsCommand({

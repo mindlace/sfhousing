@@ -72,7 +72,11 @@ export function resolveFigures(
   const figures: ResolvedFigure[] = [];
   const used = new Set<string>();
   const leftOutSeen = new Set<string>();
-  const homesFigures = new Set(rules.notHomes.homesFigures);
+  // A claim left out as not homes loses its homes figures and those that go with them.
+  const homesFigures = new Set([
+    ...rules.notHomes.homesFigures,
+    ...rules.notHomes.withHomesFigures
+  ]);
   const plausible = t.claims.filter((c) => !c.implausible);
 
   const candidatesOf = (row: FigureRow): Candidate[] => {

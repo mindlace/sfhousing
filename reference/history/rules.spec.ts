@@ -127,10 +127,24 @@ describe('readHistoryRules', () => {
     expect(problemOf(dir)).toContain('values or absent');
   });
 
-  it('leaves the not-homes question to Task 9 as optional fields', () => {
+  it('holds the not-homes question: model, meanings of each homes figure, the template, no bar yet', () => {
     const r = readHistoryRules(repoRoot);
     expect(r.notHomes.bar).toBeNull();
+    expect(r.notHomes.model).toBe('jev-1.14.0');
     expect(r.notHomes.homesFigures).toContain('proposedHomes');
+    expect(Object.keys(r.notHomes.meanings).sort()).toEqual([...r.notHomes.homesFigures].sort());
+    for (const p of ['{source}', '{figure}', '{meaning}', '{value}'])
+      expect(r.notHomes.instructions).toContain(p);
+    expect(r.notHomes.withHomesFigures).toContain('lowIncomeDr');
+  });
+
+  it('refuses a not-homes table with no meaning for a homes figure, or no placeholder', () => {
+    const noMeaning = tempRepo({ notHomes: (j) => delete j.meanings.demolished });
+    expect(problemOf(noMeaning)).toContain('meanings.demolished');
+    const noValue = tempRepo({
+      notHomes: (j) => (j.instructions = j.instructions.replace('{value}', 'x'))
+    });
+    expect(problemOf(noValue)).toContain('{value}');
   });
 });
 

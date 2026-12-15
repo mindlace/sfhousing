@@ -1,0 +1,265 @@
+import { CannotRun } from '../lib/cannot-run';
+import type { DerivedItem } from '../lib/claim';
+import { allClaims, readEvidenceManifest } from '../lib/evidence';
+import { readLots } from '../lots/run';
+import { askPool } from '../group/ask-pool';
+import { jevAsk, JevError, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from '../group/jev';
+import { readAnswers } from '../group/judgments';
+import { buildIndex, type Index } from '../group/things';
+import { gather } from './gather';
+import {
+  chosenBar,
+  notHomesBars,
+  notHomesItems,
+  notHomesState,
+  notHomesWanted,
+  readHandReadNotHomes,
+  readNotHomes,
+  writeNotHomes,
+  type NotHomesWanted
+} from './not-homes';
+import { readHistoryRules, type NotHomesTable } from './rules';
+
+const NO_KEY = 'no key: run jev with-key -- npx tsx reference/cli.ts history ask';
+const STOPPED = `stopped: more than ${MAX_REFUSED} refused`;
+const ASK_USAGE = 'usage: npx tsx reference/cli.ts history ask [--dry-run] [--concurrency <n>]';
+const KNOWN_USAGE = 'usage: npx tsx reference/cli.ts history known [--sample [--seed <n>]]';
+
+const sizeOf = (w: NotHomesWanted): number => JSON.stringify(w.request).length;
+const questionsOf = (w: NotHomesWanted): number => Object.keys(w.request.questions).length;
+
+/** The table and every request the committed evidence and lots give. */
+function load(
+  repoRoot: string,
+  dataDir: string
+): { table: NotHomesTable; index: Index; wanted: NotHomesWanted[] } {
+  const table = readHistoryRules(repoRoot).notHomes;
+  readEvidenceManifest(dataDir);
+  const index = buildIndex(allClaims(dataDir), readLots(dataDir));
+  const wanted = notHomesWanted(index, gather(allClaims(dataDir)), table);
+  return { table, index, wanted };
+}
+
+interface AskArgs {
+  dryRun: boolean;
+  concurrency?: number;
+}
+function parseAskArgs(args: string[]): AskArgs {
+  const out: AskArgs = { dryRun: false };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--dry-run') out.dryRun = true;
+    else if (a === '--concurrency') {
+      const v = args[++i];
+      if (v === undefined || !/^[1-9]\d*$/.test(v))
+        throw new CannotRun(`--concurrency takes a whole number\n${ASK_USAGE}`);
+      out.concurrency = Number(v);
+    } else throw new CannotRun(`history ask does not take ${a}\n${ASK_USAGE}`);
+  }
+  return out;
+}
+
+/**
+ * `history ask`: asks, of every thing with a homes figure, whether each figure counts dwellings,
+ * for each request with no stored answer (`reference/data/not-homes/`). Nothing is capped or
+ * sampled: a request over `MAX_REQUEST_CHARS` is named and never sent; one refused as too long
+ * is sent once more in long context; one refused otherwise is named and the run goes on (exit 1),
+ * until more than `MAX_REFUSED`. 0 ran, 1 the service failed or a request was refused, 2 could
+ * not run.
+ */
+export async function askCommand(o: {
+  repoRoot: string;
+  dataDir: string;
+  args: string[];
+  env: Record<string, string | undefined>;
+  today: string;
+  ask?: Ask;
+  out: (l: string) => void;
+  err: (l: string) => void;
+}): Promise<number> {
+  try {
+    const args = parseAskArgs(o.args);
+    const { table, wanted } = load(o.repoRoot, o.dataDir);
+    const have = readNotHomes(o.dataDir);
+    const wantedHashes = new Set(wanted.map((w) => w.hash));
+    const kept = wanted.filter((w) => have.has(w.hash));
+    const missing = wanted.filter((w) => !have.has(w.hash));
+    const fit = missing.filter((w) => sizeOf(w) <= MAX_REQUEST_CHARS);
+    const tooLarge = missing.filter((w) => sizeOf(w) > MAX_REQUEST_CHARS);
+    if (args.dryRun) {
+      const chars = fit.reduce((n, w) => n + sizeOf(w), 0);
+      const questions = fit.reduce((n, w) => n + questionsOf(w), 0);
+      o.out(
+        `wanted ${wanted.length} had ${kept.length} to ask ${fit.length} too large ${tooLarge.length} questions ${questions} about ${Math.round(chars / 4)} tokens`
+      );
+      return 0;
+    }
+    const key = o.env.TYPESAFE_API_KEY;
+    if (!key && fit.length > 0) {
+      o.err(NO_KEY);
+      return 2;
+    }
+    const ask: Ask =
+      o.ask ??
+      (key
+        ? jevAsk({ key })
+        : async () => {
+            throw new JevError(null, NO_KEY);
+          });
+    const keptItems = kept.flatMap((w) => have.get(w.hash)!);
+    const current = (done: DerivedItem[][]): DerivedItem[] => [...keptItems, ...done.flat()];
+    const pool = await askPool({
+      jobs: fit.map((w) => ({ ...w, label: w.thing, chars: sizeOf(w) })),
+      ask,
+      concurrency: Math.max(1, args.concurrency ?? 8),
+      read: (w, reply, long) =>
+        notHomesItems(w, readAnswers(reply, w.request), table, o.today, long),
+      save: (done) => writeNotHomes(o.dataDir, current(done)),
+      saveEvery: 2000
+    });
+    const removed = [...have.keys()].filter((h) => !wantedHashes.has(h)).length;
+    const questions = pool.done.reduce((n, items) => n + items.length, 0);
+    o.out(
+      `asked ${pool.done.length} had ${kept.length} removed ${removed} unread ${pool.unread} too large ${tooLarge.length} refused ${pool.refused.length} long ${pool.long.length} tokens ${pool.tokens} questions ${questions}`
+    );
+    for (const w of tooLarge) o.out(`too large ${w.thing} ${sizeOf(w)}`);
+    for (const r of pool.refused) o.out(`refused ${r.label} ${r.chars} ${r.message}`);
+    for (const l of pool.long) o.out(`long ${l.label} ${l.chars}`);
+    if (pool.failed !== null) {
+      o.err(pool.failed);
+      return 1;
+    }
+    if (pool.stopped) {
+      o.err(STOPPED);
+      return 1;
+    }
+    return pool.refused.length > 0 ? 1 : 0;
+  } catch (e) {
+    if (!(e instanceof CannotRun)) throw e;
+    o.err(e.message);
+    return 2;
+  }
+}
+
+/** The bands of 1 - dwellings that `history known --sample` draws from, as [low, high). */
+export const SAMPLE_BANDS: { name: string; low: number; high: number }[] = [
+  { name: '[0.5,0.8)', low: 0.5, high: 0.8 },
+  { name: '[0.8,0.85)', low: 0.8, high: 0.85 },
+  { name: '[0.85,0.9)', low: 0.85, high: 0.9 },
+  { name: '[0.9,0.95)', low: 0.9, high: 0.95 },
+  { name: '[0.95,1]', low: 0.95, high: 1.000001 }
+];
+export const SAMPLE_PER_BAND = 20;
+
+/** A seeded generator of numbers in [0, 1): no clock, the same seed the same draw. */
+function seeded(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export interface SampleFigure {
+  band: string;
+  thing: string;
+  source: string;
+  figure: string;
+  value: number;
+  dwellings: number;
+}
+
+/** Up to `SAMPLE_PER_BAND` asked figures per band of 1 - dwellings, by a seeded draw. */
+export function sampleFigures(
+  wanted: NotHomesWanted[],
+  answers: Map<string, DerivedItem[]>,
+  seed: number
+): SampleFigure[] {
+  const rand = seeded(seed);
+  const pools = SAMPLE_BANDS.map(() => [] as SampleFigure[]);
+  for (const w of wanted)
+    for (const item of answers.get(w.hash) ?? []) {
+      const no = Math.round((1 - item.figures.dwellings) * 1e6) / 1e6;
+      const b = SAMPLE_BANDS.findIndex((x) => no >= x.low && no < x.high);
+      if (b >= 0)
+        pools[b].push({
+          band: SAMPLE_BANDS[b].name,
+          thing: w.thing,
+          source: item.values.source,
+          figure: item.values.figure,
+          value: item.figures.value,
+          dwellings: item.figures.dwellings
+        });
+    }
+  const out: SampleFigure[] = [];
+  for (const pool of pools) {
+    const n = Math.min(SAMPLE_PER_BAND, pool.length);
+    for (let i = 0; i < n; i++) {
+      const j = i + Math.floor(rand() * (pool.length - i));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    out.push(...pool.slice(0, n));
+  }
+  return out;
+}
+
+/**
+ * `history known`: the hand-read figures against the answers at each bar, and the chosen bar.
+ * `--sample [--seed <n>]` prints the drawn figures of each band with the record each is asked of.
+ */
+export function knownHomesCommand(o: {
+  repoRoot: string;
+  dataDir: string;
+  args: string[];
+  out: (l: string) => void;
+  err: (l: string) => void;
+}): number {
+  try {
+    let sample = false;
+    let seed = 1;
+    for (let i = 0; i < o.args.length; i++) {
+      const a = o.args[i];
+      if (a === '--sample') sample = true;
+      else if (a === '--seed') {
+        const v = o.args[++i];
+        if (v === undefined || !/^\d+$/.test(v))
+          throw new CannotRun(`--seed takes a whole number\n${KNOWN_USAGE}`);
+        seed = Number(v);
+      } else throw new CannotRun(`history known does not take ${a}\n${KNOWN_USAGE}`);
+    }
+    if (!sample && o.args.includes('--seed'))
+      throw new CannotRun(`--seed goes with --sample\n${KNOWN_USAGE}`);
+    const { index, wanted } = load(o.repoRoot, o.dataDir);
+    const answers = readNotHomes(o.dataDir);
+    if (sample) {
+      for (const s of sampleFigures(wanted, answers, seed)) {
+        o.out(
+          `${s.band} ${s.thing} ${s.figure} ${s.value} ${s.source} dwellings ${s.dwellings.toFixed(3)}`
+        );
+        o.out(JSON.stringify(notHomesState(index, s.thing).record));
+      }
+      return 0;
+    }
+    const cases = readHandReadNotHomes(o.repoRoot);
+    const count = (r: string): number => cases.filter((c) => c.reading === r).length;
+    o.out(
+      `hand-read ${cases.length} homes ${count('homes')} not-homes ${count('not-homes')} unsure ${count('unsure')}`
+    );
+    const asked = wanted.filter((w) => answers.has(w.hash)).length;
+    o.out(`things asked ${asked} of ${wanted.length}`);
+    const rows = notHomesBars(cases, answers, wanted);
+    for (const r of rows)
+      o.out(
+        `bar ${r.bar} left out ${r.leftOut} hand homes left out ${r.handHomesLeftOut} hand not-homes left out ${r.handNotHomesLeftOut} hand not-homes kept ${r.handNotHomesKept}`
+      );
+    o.out(`chosen bar ${chosenBar(rows) ?? 'none'}`);
+    return 0;
+  } catch (e) {
+    if (!(e instanceof CannotRun)) throw e;
+    o.err(e.message);
+    return 2;
+  }
+}

@@ -371,6 +371,48 @@ describe('resolveFigures', () => {
     expect(r.used.has('a')).toBe(true);
   });
 
+  it('leaves out a claim as not homes whole: no homes, no tier homes, no affordable homes; stories and events stay', () => {
+    const state = {
+      id: 'state-row',
+      source: A2,
+      event: 'issued' as const,
+      field: 'BP_ISSUE_DT1',
+      day: '2019-05-01',
+      figures: { homes: 90, lowIncomeDr: 20, aboveModIncome: 70 }
+    };
+    const production = {
+      id: 'production-row',
+      source: 'datasf-housing-production',
+      event: 'completed' as const,
+      field: 'first_completion_date',
+      day: '2021-06-01',
+      figures: { netHomes: 90, affordableHomes: 20, low: 20, moderate: 70, extremelyLow: 0 }
+    };
+    const stories = desk('a-desk', '2019-05-01', { stories: 12 });
+    const r = run(
+      [issued('2019-05-01'), stories, state, production],
+      'building',
+      new Set(['state-row', 'production-row'])
+    );
+    const names = r.figures.map((f) => f.figure);
+    for (const gone of [
+      'homesPermitted',
+      'lowIncomeDr',
+      'aboveModIncome',
+      'netHomesHousingProduction',
+      'affordableHomes',
+      'low',
+      'moderate',
+      'extremelyLow'
+    ])
+      expect(names).not.toContain(gone);
+    expect(fig(r, 'permit-issued', 'stories').value).toBe(12);
+    expect(r.notHomes).toEqual(new Set(['state-row', 'production-row']));
+    const t = thing('permit:P1', [issued('2019-05-01'), state]);
+    const events = resolveEvents(t, 'building', rules).events;
+    expect(events.some((e) => e.event === 'permit-issued')).toBe(true);
+  });
+
   it('gives an unresolved thing no figures', () => {
     const r = run([desk('a', '2019-05-01', { proposedHomes: 4 })], 'unresolved');
     expect(r.figures).toEqual([]);

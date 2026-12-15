@@ -90,13 +90,20 @@ export interface UnusedTable {
 }
 export interface NotHomesTable {
   version: number;
-  /** Task 9 writes the question and makes these three required. */
-  model?: string;
-  /** Claim figure names that are homes figures. */
+  /** The pinned model the question is asked of. */
+  model: string;
+  /** Claim figure names that are homes figures: each is asked about. */
   homesFigures: string[];
+  /**
+   * Claim figure names that go with a claim's homes: the State's and Housing Production's homes
+   * by income level and the bonus homes. A claim left out as not homes loses them too, never asked.
+   */
+  withHomesFigures: string[];
   /** What each homes figure means, for the question's wording. */
-  meanings?: Record<string, string>;
-  instructions?: string;
+  meanings: Record<string, string>;
+  /** The question: a template with {source}, {figure}, {meaning} and {value}. */
+  instructions: string;
+  /** A figure is left out at or below 1 minus this chance of dwellings; null leaves none out. */
   bar: number | null;
 }
 export interface HistoryRules {
@@ -182,15 +189,27 @@ const unusedSchema = z.strictObject({
 });
 const notHomesSchema = z.strictObject({
   version,
-  model: z
-    .string()
-    .regex(/^jev-\d+\.\d+\.\d+$/, 'must be a pinned model such as jev-1.14.0')
-    .optional(),
+  model: z.string().regex(/^jev-\d+\.\d+\.\d+$/, 'must be a pinned model such as jev-1.14.0'),
   homesFigures: z.array(text).min(1),
-  meanings: z.record(text, text).optional(),
-  instructions: text.optional(),
+  withHomesFigures: z.array(text),
+  meanings: z.record(text, text),
+  instructions: text,
   bar: z.number().min(0).max(1).nullable()
 });
+export const NOT_HOMES_PLACEHOLDERS = ['{source}', '{figure}', '{meaning}', '{value}'] as const;
+function checkNotHomes(t: NotHomesTable): void {
+  const path = HISTORY_RULE_PATHS.notHomes;
+  for (const f of t.homesFigures)
+    if (!t.meanings[f]) throw new CannotRun(`${path}: meanings.${f}: missing`);
+  for (const f of Object.keys(t.meanings))
+    if (!t.homesFigures.includes(f))
+      throw new CannotRun(`${path}: meanings.${f}: not a homes figure`);
+  for (const f of t.withHomesFigures)
+    if (t.homesFigures.includes(f))
+      throw new CannotRun(`${path}: withHomesFigures.${f}: already a homes figure`);
+  for (const p of NOT_HOMES_PLACEHOLDERS)
+    if (!t.instructions.includes(p)) throw new CannotRun(`${path}: instructions: no ${p}`);
+}
 
 function readTable<T>(repoRoot: string, path: string, schema: z.ZodType<T>): T {
   let raw: string;
@@ -240,13 +259,15 @@ export function readHistoryRules(repoRoot: string): HistoryRules {
         );
     })
   );
+  const notHomes = readTable(repoRoot, HISTORY_RULE_PATHS.notHomes, notHomesSchema);
+  checkNotHomes(notHomes);
   return {
     events,
     figures: readTable(repoRoot, HISTORY_RULE_PATHS.figures, figuresSchema) as FiguresTable,
     inspections: readTable(repoRoot, HISTORY_RULE_PATHS.inspections, inspectionsSchema),
     contradictions,
     unused,
-    notHomes: readTable(repoRoot, HISTORY_RULE_PATHS.notHomes, notHomesSchema)
+    notHomes
   };
 }
 

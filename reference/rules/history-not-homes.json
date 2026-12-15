@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "model": "jev-1.14.0",
   "homesFigures": [
     "proposedHomes",
     "existingHomes",
@@ -12,5 +13,36 @@
     "affordableHomes",
     "demolished"
   ],
+  "withHomesFigures": [
+    "extremelyLow",
+    "veryLow",
+    "low",
+    "moderate",
+    "aboveModIncome",
+    "acutelyLowIncomeDr",
+    "acutelyLowIncomeNdr",
+    "extremelyLowIncomeDr",
+    "extremelyLowIncomeNdr",
+    "vlowIncomeDr",
+    "vlowIncomeNdr",
+    "lowIncomeDr",
+    "lowIncomeNdr",
+    "modIncomeDr",
+    "modIncomeNdr",
+    "densityBonus"
+  ],
+  "meanings": {
+    "proposedHomes": "the homes the application proposes after the work, from a permit's or a Planning case's own count",
+    "existingHomes": "the homes the record says stand before the work, from a permit's or a Planning case's own count",
+    "netHomes": "the homes the record counts after the homes the work removes are taken off, or the net homes a source reports at a project's first certificate",
+    "newHomes": "the new homes the City's pipeline counts for a project",
+    "completedNewHomes": "the new homes the City's pipeline counts as completed for a project",
+    "homes": "the homes a completion certifies, or, in the State's rows, the sum of the State's homes by income level",
+    "approvedHomes": "the homes the State's table counts as approved for a project",
+    "disapprovedHomes": "the homes the State's table counts as disapproved for a project",
+    "affordableHomes": "the homes of a project that are affordable, as a source counts them",
+    "demolished": "the homes demolished, as the State's table reports them"
+  },
+  "instructions": "`record` is a record of building work in San Francisco with everything its sources say of it: `sources`, the sources that hold it; `kind` and `record_type`; `descriptions`, each whole, with the `sources` that wrote it and the `field` it came from; `addresses`; `lots` as the sources wrote them and `sites`, those lots as they are today; `figures` by source (homes proposed, existing, net, affordable and completed, stories, estimated and revised cost, the State's homes by income), where `newHomes` is the new homes the City's pipeline counts for a project and `netHomes` those less the homes it removes, `homes` is the homes a completion certifies or, in the State's rows, the sum of the State's homes by income, and a name ending `Dr` counts homes at that income held by a deed restriction, one ending `Ndr` homes at that income with none; `facts`, such as the permit's type (1 and 2 a new building, 3 and 8 an alteration, addition or repair, 6 a demolition), its construction type, whether it is a site permit, the laws a case was filed under, `form`, a completion's permit type in the same codes, and `da`, the development agreement the work is filed under, by name; `days`, every dated event, with a `detail` where the source gives one, and `year_only` where the source gives only the year; and `statuses`. `with` lists every record a source ties to it, shown the same way, and `tie` says how: `parent` (this record names it as its parent), `child` (it names this record as its parent), `names` (this case names that permit) or `named-by` (that case names this permit). Does the figure `{figure}` = `{value}`, given by `{source}`, which is {meaning}, count dwellings in this record? Answer no when the record shows it counts something else, such as a hotel's or a group housing's rooms or beds, or when the record's own description cannot hold it, such as thousands of homes on a permit for a two-family dwelling. Answer yes when it counts homes, including homes removed or lost.",
   "bar": null
 }
