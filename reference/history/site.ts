@@ -1,11 +1,33 @@
 import type { DerivedItem, When } from '../lib/claim';
+import type { HistoryEvent } from './kinds';
 import type { ThingHistory } from './resolve';
+import type { Support } from './support';
 
+/** One of the cleared site's events as the resolved event item states it. */
+export interface SiteEvent {
+  /** The resolved event's own item id. */
+  id: string;
+  event: HistoryEvent;
+  when: When;
+  support: Support;
+}
+export interface SiteThing {
+  key: string;
+  kind: 'demolition' | 'building';
+  /** The events the cleared site needs that the thing has, in the order of SITE_EVENTS. */
+  events: SiteEvent[];
+}
 export interface SiteEntry {
   lot: string;
   /** Demolitions and buildings, in day order. */
-  things: string[];
+  things: SiteThing[];
 }
+
+/** What the cleared site reads: the day the site was cleared, work began on it, it was delivered. */
+const SITE_EVENTS: Record<SiteThing['kind'], readonly HistoryEvent[]> = {
+  demolition: ['permit-completed'],
+  building: ['work-began', 'first-certificate', 'permit-completed']
+};
 
 const SITE_RULE = { id: 'history/site', version: 1 } as const;
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -29,13 +51,23 @@ function firstOf(h: ThingHistory): string | null {
  * it has. A thing on several lots is on each; a thing with only unmatched lots is on none.
  */
 export function sitesOf(histories: Iterable<ThingHistory>): SiteEntry[] {
-  const byLot = new Map<string, { key: string; first: string | null }[]>();
+  const byLot = new Map<string, { thing: SiteThing; first: string | null }[]>();
   for (const h of histories) {
     if (h.entry.kind !== 'demolition' && h.entry.kind !== 'building') continue;
     const first = firstOf(h);
+    const kind = h.entry.kind;
+    const thing: SiteThing = {
+      key: h.entry.key,
+      kind,
+      events: SITE_EVENTS[kind].flatMap((name) =>
+        h.events
+          .filter((e) => e.event === name)
+          .map((e) => ({ id: e.id, event: e.event, when: e.when, support: e.support }))
+      )
+    };
     for (const lot of h.entry.lots) {
       const list = byLot.get(lot) ?? [];
-      list.push({ key: h.entry.key, first });
+      list.push({ thing, first });
       byLot.set(lot, list);
     }
   }
@@ -45,18 +77,22 @@ export function sitesOf(histories: Iterable<ThingHistory>): SiteEntry[] {
       .get(lot)!
       .sort((a, b) =>
         a.first === b.first
-          ? cmp(a.key, b.key)
+          ? cmp(a.thing.key, b.thing.key)
           : a.first === null
             ? 1
             : b.first === null
               ? -1
               : cmp(a.first, b.first)
       )
-      .map((t) => t.key)
+      .map((t) => t.thing)
   }));
 }
 
-/** The lot's site as derived evidence: the order of its things, from their thing items. */
+/**
+ * The lot's site as derived evidence. `values.order` is the JSON of its things in order, each with
+ * its kind and the cleared site's events (id, when, support) the thing has; an event it lacks is
+ * absent. `from` is the thing item ids in order, then those events' item ids in the same order.
+ */
 export function siteItem(s: SiteEntry): DerivedItem {
   return {
     id: `site#${s.lot}`,
@@ -66,7 +102,10 @@ export function siteItem(s: SiteEntry): DerivedItem {
     figures: {},
     values: { order: JSON.stringify(s.things) },
     rule: SITE_RULE,
-    from: s.things.map((key) => `thing#${key}`),
+    from: [
+      ...s.things.map((t) => `thing#${t.key}`),
+      ...s.things.flatMap((t) => t.events.map((e) => e.id))
+    ],
     origin: 'derived',
     rawWhen: null,
     implausible: null,

@@ -3,14 +3,14 @@ import { evidenceSchema, type When } from '../lib/claim';
 import type { HistoryEvent, HistoryKind } from './kinds';
 import type { ResolvedEvent } from './events';
 import type { ThingHistory } from './resolve';
-import { siteItem, sitesOf } from './site';
+import { siteItem, sitesOf, type SiteEntry } from './site';
 
 const day = (d: string): When => ({ day: d });
 function history(
   key: string,
   kind: HistoryKind,
   lots: string[],
-  dated: [HistoryEvent, When][],
+  dated: [HistoryEvent, When, string?][],
   unmatchedLots: string[] = []
 ): ThingHistory {
   return {
@@ -29,8 +29,8 @@ function history(
       unused: new Map(),
       from: ['c']
     },
-    events: dated.map(([event, when]) => ({
-      id: `event#${key}:${event}`,
+    events: dated.map(([event, when, suffix]) => ({
+      id: `event#${key}:${event}${suffix ? `:${suffix}` : ''}`,
       thing: key,
       event,
       when,
@@ -44,6 +44,8 @@ function history(
     figures: []
   };
 }
+const keysOf = (sites: SiteEntry[]) =>
+  sites.map((s) => ({ lot: s.lot, things: s.things.map((t) => t.key) }));
 const eventOf = (h: ThingHistory, event: HistoryEvent): ResolvedEvent =>
   h.events.find((e) => e.event === event)!;
 
@@ -71,7 +73,7 @@ describe('the site of a lot', () => {
         ['first-certificate', day('2019-11-20')]
       ]
     );
-    expect(sitesOf([hb, hd])).toEqual([{ lot: 'L', things: [D, B] }]);
+    expect(keysOf(sitesOf([hb, hd]))).toEqual([{ lot: 'L', things: [D, B] }]);
     expect(eventOf(hd, 'permit-completed').when).toEqual({ day: '2012-03-01' });
     expect(eventOf(hb, 'work-began').when).toEqual({ day: '2017-02-10' });
     expect(eventOf(hb, 'first-certificate').when).toEqual({ day: '2019-11-20' });
@@ -81,13 +83,13 @@ describe('the site of a lot', () => {
     const hd = history(D, 'demolition', ['L'], [['permit-issued', day('2014-05-01')]]);
     const early = history('permit:B0', 'building', ['L'], [['permit-filed', day('2013-01-01')]]);
     const late = history(B, 'building', ['L'], [['work-began', day('2016-01-01')]]);
-    expect(sitesOf([late, hd, early])).toEqual([{ lot: 'L', things: ['permit:B0', D, B] }]);
+    expect(keysOf(sitesOf([late, hd, early]))).toEqual([{ lot: 'L', things: ['permit:B0', D, B] }]);
     expect(hd.events.some((e) => e.event === 'permit-completed')).toBe(false);
   });
 
   it('keeps a site cleared with nothing built after it', () => {
     const hd = history(D, 'demolition', ['L'], [['permit-completed', day('2012-03-01')]]);
-    expect(sitesOf([hd])).toEqual([{ lot: 'L', things: [D] }]);
+    expect(keysOf(sitesOf([hd]))).toEqual([{ lot: 'L', things: [D] }]);
   });
 
   it('puts a year after the days of that year and a thing with no day last, ties by key', () => {
@@ -96,7 +98,7 @@ describe('the site of a lot', () => {
     const none = history('permit:A', 'demolition', ['L'], []);
     const tieB = history('permit:T2', 'building', ['L'], [['permit-filed', day('2010-01-01')]]);
     const tieA = history('permit:T1', 'building', ['L'], [['permit-filed', day('2010-01-01')]]);
-    expect(sitesOf([year, dayOf, none, tieB, tieA])[0].things).toEqual([
+    expect(sitesOf([year, dayOf, none, tieB, tieA])[0].things.map((t) => t.key)).toEqual([
       'permit:T1',
       'permit:T2',
       'permit:Z',
@@ -107,7 +109,7 @@ describe('the site of a lot', () => {
 
   it('lists a thing on several lots on each of them', () => {
     const hb = history(B, 'building', ['L1', 'L2'], [['permit-filed', day('2015-06-01')]]);
-    expect(sitesOf([hb])).toEqual([
+    expect(keysOf(sitesOf([hb]))).toEqual([
       { lot: 'L1', things: [B] },
       { lot: 'L2', things: [B] }
     ]);
@@ -115,29 +117,133 @@ describe('the site of a lot', () => {
 
   it('makes no site from an unmatched lot', () => {
     const hb = history(B, 'building', [], [['permit-filed', day('2015-06-01')]], ['9999001']);
-    expect(sitesOf([hb])).toEqual([]);
+    expect(keysOf(sitesOf([hb]))).toEqual([]);
   });
 
   it('leaves alterations, Planning cases and unresolved things off the site', () => {
     const others = (['alteration', 'planning-case', 'unresolved'] as const).map((kind, i) =>
       history(`permit:O${i}`, kind, ['L'], [['permit-filed', day('2015-06-01')]])
     );
-    expect(sitesOf(others)).toEqual([]);
+    expect(keysOf(sitesOf(others))).toEqual([]);
   });
 });
 
 describe('the site item', () => {
-  it('names the lot, the order and the thing items it comes from', () => {
-    const item = siteItem({ lot: '3740035', things: [D, B] });
+  const hd = history(
+    D,
+    'demolition',
+    ['L'],
+    [
+      ['permit-filed', day('2011-09-01')],
+      ['permit-completed', day('2012-03-01')]
+    ]
+  );
+  const hb = history(
+    B,
+    'building',
+    ['L'],
+    [
+      ['permit-filed', day('2015-06-01')],
+      ['work-began', day('2017-02-10')],
+      ['certificate', day('2019-11-20'), '2019-11-20:doc1'],
+      ['first-certificate', day('2019-11-20'), '2019-11-20:doc1'],
+      ['permit-completed', day('2020-01-05')]
+    ]
+  );
+
+  it('names the lot, the order, the three days and their supports, and the items they come from', () => {
+    const [site] = sitesOf([hb, hd]);
+    const item = siteItem(site);
     expect(item).toMatchObject({
-      id: 'site#3740035',
-      about: { type: 'lot', id: '3740035' },
+      id: 'site#L',
+      about: { type: 'lot', id: 'L' },
       event: 'history-site',
       when: null,
-      values: { order: JSON.stringify([D, B]) },
-      rule: { id: 'history/site', version: 1 },
-      from: [`thing#${D}`, `thing#${B}`]
+      rule: { id: 'history/site', version: 1 }
     });
+    expect(JSON.parse(item.values.order)).toEqual([
+      {
+        key: D,
+        kind: 'demolition',
+        events: [
+          {
+            id: `event#${D}:permit-completed`,
+            event: 'permit-completed',
+            when: day('2012-03-01'),
+            support: 'single'
+          }
+        ]
+      },
+      {
+        key: B,
+        kind: 'building',
+        events: [
+          {
+            id: `event#${B}:work-began`,
+            event: 'work-began',
+            when: day('2017-02-10'),
+            support: 'single'
+          },
+          {
+            id: `event#${B}:first-certificate:2019-11-20:doc1`,
+            event: 'first-certificate',
+            when: day('2019-11-20'),
+            support: 'single'
+          },
+          {
+            id: `event#${B}:permit-completed`,
+            event: 'permit-completed',
+            when: day('2020-01-05'),
+            support: 'single'
+          }
+        ]
+      }
+    ]);
+    expect(item.from).toEqual([
+      `thing#${D}`,
+      `thing#${B}`,
+      `event#${D}:permit-completed`,
+      `event#${B}:work-began`,
+      `event#${B}:first-certificate:2019-11-20:doc1`,
+      `event#${B}:permit-completed`
+    ]);
     expect(evidenceSchema.safeParse(item).success).toBe(true);
+  });
+
+  it('gives a demolition with no completed day no permit-completed entry', () => {
+    const open = history(D, 'demolition', ['L'], [['permit-issued', day('2014-05-01')]]);
+    const [site] = sitesOf([open]);
+    expect(site.things[0].events).toEqual([]);
+    const item = siteItem(site);
+    expect(JSON.parse(item.values.order)).toEqual([{ key: D, kind: 'demolition', events: [] }]);
+    expect(item.from).toEqual([`thing#${D}`]);
+  });
+
+  it('keeps a year-only day as a year', () => {
+    const yearOnly = history(B, 'building', ['L'], [['work-began', { year: 2017 }]]);
+    expect(JSON.parse(siteItem(sitesOf([yearOnly])[0]).values.order)[0].events[0].when).toEqual({
+      year: 2017
+    });
+  });
+});
+
+describe('the lots of a site', () => {
+  it('makes a site of a lot with only buildings', () => {
+    const hb = history(B, 'building', ['L'], [['permit-filed', day('2015-06-01')]]);
+    expect(keysOf(sitesOf([hb]))).toEqual([{ lot: 'L', things: [B] }]);
+  });
+
+  it('puts a thing with a matched and an unmatched lot on the matched lot only', () => {
+    const hb = history(B, 'building', ['L'], [['permit-filed', day('2015-06-01')]], ['9999001']);
+    expect(keysOf(sitesOf([hb]))).toEqual([{ lot: 'L', things: [B] }]);
+  });
+
+  it('places a demolition whose only dated event is its ending by that day', () => {
+    const ended = history(D, 'demolition', ['L'], [['ended', day('2014-01-01')]]);
+    const other = history(B, 'building', ['L'], [['permit-filed', day('2013-01-01')]]);
+    const later = history('permit:C', 'building', ['L'], [['permit-filed', day('2015-01-01')]]);
+    expect(keysOf(sitesOf([later, ended, other]))).toEqual([
+      { lot: 'L', things: [B, D, 'permit:C'] }
+    ]);
   });
 });
