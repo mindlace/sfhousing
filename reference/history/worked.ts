@@ -29,11 +29,68 @@ export interface ReadEvent {
   quote: string | null;
   note: string | null;
 }
-/** The homes a document gives at an event; `day` picks one of several certificates' figures. */
+/**
+ * The names a reader may give a figure, each held against one (event, figure) of the history's
+ * figures table (`reference/rules/history-figures.json`; a test holds every mapping to it).
+ * The reader never sees the history's own names.
+ */
+export const FIGURE_NAMES = {
+  'homes-permitted': {
+    event: 'permit-issued',
+    figure: 'homesPermitted',
+    meaning: 'the homes a building permit allows, as issued'
+  },
+  'homes-on-certificate': {
+    event: 'certificate',
+    figure: 'homes',
+    meaning: "the homes of one certificate: that certificate's own units, never a running total"
+  },
+  'homes-entitled': {
+    event: 'entitlement-approved',
+    figure: 'homesEntitled',
+    meaning: 'the homes a Planning case entitles, as approved'
+  },
+  'homes-removed': {
+    event: 'permit-completed',
+    figure: 'homesRemoved',
+    meaning: "the homes a demolition removes, at the demolition's completion"
+  },
+  'homes-before': {
+    event: 'permit-issued',
+    figure: 'homesBefore',
+    meaning: 'the homes an alteration permit says the building has before the work'
+  },
+  'homes-after': {
+    event: 'permit-issued',
+    figure: 'homesAfter',
+    meaning: 'the homes an alteration permit says the building has after the work'
+  },
+  stories: {
+    event: 'permit-issued',
+    figure: 'stories',
+    meaning: 'the stories a building or alteration permit states'
+  }
+} as const satisfies Record<string, { event: HistoryEvent; figure: string; meaning: string }>;
+export type FigureName = keyof typeof FIGURE_NAMES;
+const FIGURE_KEYS = Object.keys(FIGURE_NAMES) as [FigureName, ...FigureName[]];
+
+/** The project lines a reader may state (each a line of a project item; a test holds it). */
+export const LINE_NAMES = {
+  homesEntitled: "the homes of the project's Planning cases, as entitled",
+  homesPermitted: "the homes of the project's building permits, as issued",
+  homesDelivered: "the sum of the units of every certificate of the project's buildings",
+  homesAltered: "the change in homes by the project's alterations (after less before)",
+  homesRemoved: "the homes the project's demolitions remove",
+  netHomesCompletedHousingProduction:
+    "the net homes the City's Housing Production report counts as completed"
+} as const;
+export type LineName = keyof typeof LINE_NAMES;
+const LINE_KEYS = Object.keys(LINE_NAMES) as [LineName, ...LineName[]];
+
+/** The homes a document gives; `day` picks one of several certificates' figures (needed for a certificate). */
 export interface ReadFigure {
   thing: Subject;
-  event: HistoryEvent;
-  figure: string;
+  figure: FigureName;
   value: number;
   day?: string;
   document: Doc;
@@ -42,7 +99,7 @@ export interface ReadFigure {
 /** A line of the project the thing is a member of (for example `homesDelivered`). */
 export interface ReadLine {
   thing: Subject;
-  line: string;
+  line: LineName;
   value: number;
   document: Doc;
   quote: string;
@@ -114,19 +171,35 @@ const schema: z.ZodType<WorkedHistory> = z.strictObject({
   read: day,
   events: z.array(readEvent),
   figures: z.array(
-    z.strictObject({
-      thing: subject,
-      event,
-      figure: text,
-      value: z.number(),
-      day: day.optional(),
-      document: doc,
-      quote
-    })
+    z
+      .strictObject({
+        thing: subject,
+        figure: z.enum(FIGURE_KEYS),
+        value: z.number(),
+        day: day.optional(),
+        document: doc,
+        quote
+      })
+      .superRefine((f, ctx) => {
+        if (f.figure === 'homes-on-certificate' && f.day === undefined)
+          ctx.addIssue({
+            code: 'custom',
+            path: ['day'],
+            message: 'a certificate figure names the day of its certificate'
+          });
+      })
   ),
   sites: z.array(z.strictObject({ lot: text, order: z.array(subject).min(1) })),
   lines: z
-    .array(z.strictObject({ thing: subject, line: text, value: z.number(), document: doc, quote }))
+    .array(
+      z.strictObject({
+        thing: subject,
+        line: z.enum(LINE_KEYS),
+        value: z.number(),
+        document: doc,
+        quote
+      })
+    )
     .default([])
 }) as never;
 
@@ -191,20 +264,70 @@ const list = (xs: string[]): string => xs.join(', ');
 /** The history's way of naming a thing the reading names. */
 const nameOf = (s: Subject): string => thingKey(s);
 
-/** [] when the history holds the reading: a day within 31 days, a year equal, absent absent. */
-function eventFault(e: ReadEvent, items: DerivedItem[]): string | null {
-  const whens = items.flatMap((i) => (i.when ? [i.when] : []));
-  const head = `${nameOf(e.thing)} ${e.event}:`;
-  const says = whens.length === 0 ? 'absent' : list(whens.map(whenText));
-  const reading = e.absent ? 'absent' : (e.day ?? String(e.year));
-  const holds = e.absent
-    ? whens.length === 0
-    : e.day !== undefined
-      ? whens.some(
-          (w) => 'day' in w && Math.abs(dayNumber(w.day) - dayNumber(e.day!)) <= AGREE_DAYS
-        )
-      : whens.some((w) => yearOfWhen(w) === e.year);
-  return holds ? null : `${head} the history says ${says}, the reading ${reading}`;
+/**
+ * One-to-one: each reading with a day takes the nearest history item whose own day is within 31
+ * days that no other reading has taken (nearest pairs first; ties by reading order, then item id),
+ * and each reading with a year then takes a free item of that year. A reading left with none is
+ * null. An item with no day is taken by neither.
+ */
+function assign(
+  reads: { day?: string; year?: number }[],
+  items: DerivedItem[]
+): (DerivedItem | null)[] {
+  const taken = new Map<number, DerivedItem>();
+  const used = new Set<DerivedItem>();
+  const pairs: { gap: number; read: number; item: DerivedItem }[] = [];
+  reads.forEach((r, read) => {
+    if (r.day === undefined) return;
+    for (const item of items)
+      if (item.when && 'day' in item.when) {
+        const gap = Math.abs(dayNumber(item.when.day) - dayNumber(r.day));
+        if (gap <= AGREE_DAYS) pairs.push({ gap, read, item });
+      }
+  });
+  pairs.sort((x, y) => x.gap - y.gap || x.read - y.read || (x.item.id < y.item.id ? -1 : 1));
+  for (const p of pairs)
+    if (!taken.has(p.read) && !used.has(p.item)) {
+      taken.set(p.read, p.item);
+      used.add(p.item);
+    }
+  reads.forEach((r, read) => {
+    if (r.year === undefined) return;
+    const item = items
+      .filter((i) => i.when && !used.has(i) && yearOfWhen(i.when) === r.year)
+      .sort((x, y) => (x.id < y.id ? -1 : 1))[0];
+    if (item) {
+      taken.set(read, item);
+      used.add(item);
+    }
+  });
+  return reads.map((_, read) => taken.get(read) ?? null);
+}
+const daysOf = (items: DerivedItem[]): string =>
+  list(items.map((i) => (i.when ? whenText(i.when) : 'no day')));
+
+/** The faults of one thing's readings of one event: a free history item for each reading. */
+function eventFaults(
+  thing: Subject,
+  event: HistoryEvent,
+  reads: ReadEvent[],
+  items: DerivedItem[]
+): string[] {
+  const head = `${nameOf(thing)} ${event}:`;
+  const found = assign(reads, items);
+  const faults: string[] = [];
+  reads.forEach((e, i) => {
+    // Absent holds only when the history has no item for the event at all.
+    if (e.absent) {
+      if (items.length > 0)
+        faults.push(`${head} the history says ${daysOf(items)}, the reading absent`);
+      return;
+    }
+    if (found[i]) return;
+    const says = items.length === 0 ? 'absent' : daysOf(items);
+    faults.push(`${head} the history says ${says}, the reading ${e.day ?? e.year}`);
+  });
+  return faults;
 }
 
 /**
@@ -229,29 +352,70 @@ export function historyFaults(
     }
     return found;
   };
-  for (const e of w.events) {
-    const found = summaryOf(e.thing);
+  const groupOf = <T extends { thing: Subject }>(reads: T[], by: (r: T) => string): T[][] => {
+    const groups = new Map<string, T[]>();
+    for (const r of reads)
+      groups.set(`${nameOf(r.thing)} ${by(r)}`, [
+        ...(groups.get(`${nameOf(r.thing)} ${by(r)}`) ?? []),
+        r
+      ]);
+    return [...groups.values()];
+  };
+  for (const reads of groupOf(w.events, (e) => e.event)) {
+    const found = summaryOf(reads[0].thing);
     if (!found) continue;
-    const fault = eventFault(
-      e,
-      found.events.filter((i) => i.values.event === e.event)
-    );
-    if (fault) faults.push(fault);
-  }
-  for (const f of w.figures) {
-    const found = summaryOf(f.thing);
-    if (!found) continue;
-    const mine = found.figures.filter(
-      (i) =>
-        i.values.event === f.event &&
-        i.values.figure === f.figure &&
-        (f.day === undefined || (i.when !== null && 'day' in i.when && i.when.day === f.day))
-    );
-    if (mine.some((i) => i.figures.value === f.value)) continue;
-    const says = mine.length === 0 ? 'absent' : list(mine.map((i) => String(i.figures.value)));
+    const event = reads[0].event;
     faults.push(
-      `${nameOf(f.thing)} ${f.event} ${f.figure}: the history says ${says}, the reading ${f.value}`
+      ...eventFaults(
+        reads[0].thing,
+        event,
+        reads,
+        found.events.filter((i) => i.values.event === event)
+      )
     );
+  }
+  for (const reads of groupOf(w.figures, (f) => f.figure)) {
+    const found = summaryOf(reads[0].thing);
+    if (!found) continue;
+    const name = reads[0].figure;
+    const where = FIGURE_NAMES[name];
+    const items = found.figures.filter(
+      (i) => i.values.event === where.event && i.values.figure === where.figure
+    );
+    // A reading with no day is held against any item of the name; one with a day, one-to-one.
+    const matched = assign(
+      reads.map((r) => ({ day: r.day })),
+      items
+    );
+    reads.forEach((f, i) => {
+      const label = `${nameOf(f.thing)} ${name}${f.day ? ` ${f.day}` : ''}`;
+      if (f.day === undefined) {
+        if (items.some((i2) => i2.figures.value === f.value)) return;
+        const says =
+          items.length === 0 ? 'absent' : list(items.map((i2) => String(i2.figures.value)));
+        faults.push(`${label}: the history says ${says}, the reading ${f.value}`);
+        return;
+      }
+      const hit = matched[i];
+      if (hit) {
+        if (hit.figures.value !== f.value)
+          faults.push(`${label}: the history says ${hit.figures.value}, the reading ${f.value}`);
+        return;
+      }
+      if (items.length === 0) {
+        faults.push(`${label}: the history says absent, the reading ${f.value}`);
+        return;
+      }
+      const near = items.some(
+        (it) =>
+          it.when &&
+          'day' in it.when &&
+          Math.abs(dayNumber(it.when.day) - dayNumber(f.day!)) <= AGREE_DAYS
+      );
+      faults.push(
+        `${label}: the history has none ${near ? 'left ' : ''}within ${AGREE_DAYS} days (${daysOf(items)}), the reading ${f.value}`
+      );
+    });
   }
   for (const s of w.sites) {
     const item = of.site(s.lot);
@@ -259,6 +423,7 @@ export function historyFaults(
       faults.push(`lot ${s.lot} order: the history holds no such site`);
       continue;
     }
+    // Only the keys, in order: a reading's `{type, id}` carries no kind and no events.
     const held = (JSON.parse(item.values.order ?? '[]') as { key: string }[]).map((t) => t.key);
     const read = s.order.map(nameOf);
     if (held.length !== read.length || held.some((k, i) => k !== read[i]))

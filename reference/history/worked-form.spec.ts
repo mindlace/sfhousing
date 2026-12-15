@@ -1,11 +1,20 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { DerivedItem, Subject } from '../lib/claim';
 import type { HistoryEvent } from './kinds';
 import type { ThingSummary } from './summary';
-import { WORKED_HISTORY_DIR, historyFaults, readWorkedHistory, type WorkedHistory } from './worked';
+import { readHistoryRules } from './rules';
+import { projectItems, type GroupsRead } from './projects';
+import {
+  FIGURE_NAMES,
+  LINE_NAMES,
+  WORKED_HISTORY_DIR,
+  historyFaults,
+  readWorkedHistory,
+  type WorkedHistory
+} from './worked';
 
 const permit: Subject = { type: 'permit', id: '201604074244' };
 const document = {
@@ -132,24 +141,133 @@ describe('historyFaults', () => {
   it('holds a figure equal and names one that differs', () => {
     const w = (value: number) =>
       reading({
+        figures: [{ thing: permit, figure: 'homes-permitted', value, document, quote: 'q' }]
+      });
+    const history = ofThing(summaryOf([], [['permit-issued', 'homesPermitted', 12]]));
+    expect(historyFaults(w(12), history)).toEqual([]);
+    expect(historyFaults(w(14), history)).toEqual([
+      'permit:201604074244 homes-permitted: the history says 12, the reading 14'
+    ]);
+    expect(historyFaults(w(14), ofThing(summaryOf([])))).toEqual([
+      'permit:201604074244 homes-permitted: the history says absent, the reading 14'
+    ]);
+  });
+
+  it('holds a certificate figure against the certificate its day matched', () => {
+    const history = ofThing(
+      summaryOf(
+        [],
+        [
+          ['certificate', 'homes', 35, '2015-01-10'],
+          ['certificate', 'homes', 12, '2019-06-01']
+        ]
+      )
+    );
+    const w = (day: string, value: number) =>
+      reading({
+        figures: [
+          { thing: permit, figure: 'homes-on-certificate', value, day, document, quote: 'q' }
+        ]
+      });
+    expect(historyFaults(w('2019-06-20', 12), history)).toEqual([]);
+    expect(historyFaults(w('2015-01-12', 35), history)).toEqual([]);
+    expect(historyFaults(w('2019-06-20', 35), history)).toEqual([
+      'permit:201604074244 homes-on-certificate 2019-06-20: the history says 12, the reading 35'
+    ]);
+    expect(historyFaults(w('2017-01-01', 12), history)).toEqual([
+      'permit:201604074244 homes-on-certificate 2017-01-01: the history has none within 31 days (2015-01-10, 2019-06-01), the reading 12'
+    ]);
+  });
+
+  it('matches a figure day within 31 days and a history figure with no day only to a reading with no day', () => {
+    const dated = (day: string) =>
+      reading({
         figures: [
           {
             thing: permit,
-            event: 'final-certificate',
-            figure: 'units',
-            value,
+            figure: 'homes-permitted',
+            value: 12,
+            day,
             document,
             quote: 'q'
           }
         ]
       });
-    const history = ofThing(summaryOf([], [['final-certificate', 'units', 12]]));
-    expect(historyFaults(w(12), history)).toEqual([]);
-    expect(historyFaults(w(14), history)).toEqual([
-      'permit:201604074244 final-certificate units: the history says 12, the reading 14'
+    const history = ofThing(summaryOf([], [['permit-issued', 'homesPermitted', 12, '2019-03-14']]));
+    expect(historyFaults(dated('2019-04-14'), history)).toEqual([]);
+    expect(historyFaults(dated('2019-04-15'), history)).toEqual([
+      'permit:201604074244 homes-permitted 2019-04-15: the history has none within 31 days (2019-03-14), the reading 12'
     ]);
-    expect(historyFaults(w(14), ofThing(summaryOf([])))).toEqual([
-      'permit:201604074244 final-certificate units: the history says absent, the reading 14'
+    const undated = ofThing(summaryOf([], [['permit-issued', 'homesPermitted', 12]]));
+    expect(historyFaults(dated('2019-03-14'), undated)).toEqual([
+      'permit:201604074244 homes-permitted 2019-03-14: the history has none within 31 days (no day), the reading 12'
+    ]);
+  });
+
+  it('does not let one history certificate hold two readings', () => {
+    const w = (days: string[]) =>
+      reading({
+        events: days.map((day) => ({
+          thing: permit,
+          event: 'certificate' as const,
+          day,
+          document,
+          quote: 'q',
+          note: null
+        }))
+      });
+    const one = ofThing(summaryOf([['certificate', { day: '2019-06-01' }]]));
+    expect(historyFaults(w(['2019-06-01', '2019-06-21']), one)).toEqual([
+      'permit:201604074244 certificate: the history says 2019-06-01, the reading 2019-06-21'
+    ]);
+    const two = ofThing(
+      summaryOf([
+        ['certificate', { day: '2019-06-01' }],
+        ['certificate', { day: '2019-06-30' }]
+      ])
+    );
+    expect(historyFaults(w(['2019-06-21', '2019-06-01']), two)).toEqual([]);
+  });
+
+  it('does not let one history certificate hold two certificate figures', () => {
+    const one = ofThing(summaryOf([], [['certificate', 'homes', 12, '2019-06-01']]));
+    const w = reading({
+      figures: ['2019-06-01', '2019-06-21'].map((day) => ({
+        thing: permit,
+        figure: 'homes-on-certificate' as const,
+        value: 12,
+        day,
+        document,
+        quote: 'q'
+      }))
+    });
+    expect(historyFaults(w, one)).toEqual([
+      'permit:201604074244 homes-on-certificate 2019-06-21: the history has none left within 31 days (2019-06-01), the reading 12'
+    ]);
+  });
+
+  it('does not count an event with no day as absent', () => {
+    const absent = reading({
+      events: [
+        {
+          thing: permit,
+          event: 'authorised',
+          absent: true,
+          document: null,
+          quote: null,
+          note: 'n'
+        }
+      ]
+    });
+    const undated = {
+      ...none,
+      thing: () => ({
+        ...summaryOf([]),
+        events: [item({ id: 'e', when: null, values: { event: 'authorised' } })]
+      })
+    };
+    expect(historyFaults(absent, undated)).toEqual([
+      'permit:201604074244 authorised: the history says no day, the reading absent'
     ]);
   });
 
@@ -198,6 +316,76 @@ describe('historyFaults', () => {
     expect(historyFaults(w(40), none)).toEqual([
       'project of permit:201604074244: the history holds no project for it'
     ]);
+  });
+});
+
+describe('the closed lists of names', () => {
+  it('maps every figure name to an event and figure the figures table has', () => {
+    const rows = readHistoryRules(resolve(import.meta.dirname, '../..')).figures.rows;
+    const held = new Set(rows.map((r) => `${r.event}/${r.figure}`));
+    const mapped = Object.entries(FIGURE_NAMES).map(([name, f]) => [
+      name,
+      `${f.event}/${f.figure}`
+    ]);
+    expect(mapped.filter(([, key]) => !held.has(key))).toEqual([]);
+    expect(mapped.length).toBeGreaterThanOrEqual(7);
+  });
+
+  it('names only project lines a project item carries', () => {
+    const built = (kind: string, figures: [string, string, number][], key: string) => ({
+      thing: item({
+        id: `thing#${key}`,
+        about: { type: key.startsWith('case') ? 'case' : 'permit', id: key.split(':')[1] },
+        event: 'history-thing',
+        values: { kind, state: 'delivered' }
+      }),
+      events: [],
+      figures: figures.map(([event, figure, value]) =>
+        item({
+          id: `figure#${key}:${event}:${figure}`,
+          about: { type: key.startsWith('case') ? 'case' : 'permit', id: key.split(':')[1] },
+          event: 'history-figure',
+          figures: { value },
+          values: { event, figure, eventId: `event#${key}:certificate` }
+        })
+      )
+    });
+    const things = new Map([
+      ['case:1', built('planning-case', [['entitlement-approved', 'homesEntitled', 10]], 'case:1')],
+      [
+        'permit:2',
+        built(
+          'building',
+          [
+            ['permit-issued', 'homesPermitted', 9],
+            ['certificate', 'homes', 8],
+            ['first-certificate', 'netHomesHousingProduction', 7]
+          ],
+          'permit:2'
+        )
+      ],
+      [
+        'permit:3',
+        built(
+          'alteration',
+          [
+            ['permit-issued', 'homesBefore', 1],
+            ['permit-issued', 'homesAfter', 3]
+          ],
+          'permit:3'
+        )
+      ],
+      ['permit:4', built('demolition', [['permit-completed', 'homesRemoved', 2]], 'permit:4')]
+    ]);
+    const groups: GroupsRead = {
+      members: new Map([['p', ['case:1', 'permit:2', 'permit:3', 'permit:4']]]),
+      marks: new Map([['p', 'settled' as const]]),
+      replaced: [],
+      replacedNotTold: [],
+      samePermitPairs: []
+    };
+    const project = projectItems(groups, things).find((i) => i.event === 'history-project')!;
+    expect(Object.keys(LINE_NAMES).filter((name) => !(name in project.figures))).toEqual([]);
   });
 });
 
@@ -292,6 +480,37 @@ describe('readWorkedHistory', () => {
     expect(() => readWorkedHistory(root({ 'porter-134.json': good([bad]) }))).toThrow(/contact/);
     const phone = { ...dated, note: 'call 415-555-0123' };
     expect(() => readWorkedHistory(root({ 'porter-134.json': good([phone]) }))).toThrow(/contact/);
+  });
+
+  it('refuses an event name the history does not have', () => {
+    const bad = { ...dated, event: 'permit-approved' };
+    expect(() => readWorkedHistory(root({ 'porter-134.json': good([bad]) }))).toThrow(
+      /permit-approved|event/
+    );
+  });
+
+  it('refuses a figure or line name outside the closed lists, and a certificate figure with no day', () => {
+    const figure = { thing: permit, figure: 'units', value: 3, document, quote: 'q' };
+    const withFigures = (figures: object[], lines: object[] = []) => ({
+      ...good([]),
+      figures,
+      lines
+    });
+    expect(() => readWorkedHistory(root({ 'porter-134.json': withFigures([figure]) }))).toThrow(
+      /figure/
+    );
+    const undated = { ...figure, figure: 'homes-on-certificate' };
+    expect(() => readWorkedHistory(root({ 'porter-134.json': withFigures([undated]) }))).toThrow(
+      /day/
+    );
+    const line = { thing: permit, line: 'homes', value: 3, document, quote: 'q' };
+    expect(() => readWorkedHistory(root({ 'porter-134.json': withFigures([], [line]) }))).toThrow(
+      /line/
+    );
+    const ok = { ...undated, day: '2019-06-01' };
+    expect(
+      readWorkedHistory(root({ 'porter-134.json': withFigures([ok]) }))[0].figures
+    ).toHaveLength(1);
   });
 
   it('refuses a file whose name is not its case id', () => {

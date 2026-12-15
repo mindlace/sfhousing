@@ -6,6 +6,9 @@ the history to the documents, so it must come from the documents and not from an
 
 ## Rules
 
+The rules of `reference/briefs/worked.md` apply here too (how to find records, how to fetch a
+document, naming no person); where this brief differs, this brief rules.
+
 - Work in the repository you were started in. Change one file only:
   `reference/worked/history/<case id>.json`, for a case that already exists as
   `reference/worked/<case id>.json`. Do not commit.
@@ -46,20 +49,44 @@ events, as `events`:
   certificates is within 31 days of it. `first-certificate` and `final-certificate` are the
   earliest and the latest.
 
-The homes at each event, as `figures`: `{ thing, event, figure, value, document, quote }`, `figure`
-the name the document's line has (units, dwelling units, net units), `value` the number the
-document states for that event's certificate or permit alone. A certificate's homes are that
-certificate's own units; do not add a building's certificates. For one of several certificates,
-add the `day` of the certificate.
+The homes a document states, as `figures`: `{ thing, figure, value, document, quote }` (and `day`
+where the table says). `figure` is one of these names, and no other is accepted:
+
+- `homes-permitted`: the homes a building permit allows, as issued.
+- `homes-on-certificate`: the homes of one certificate, that certificate's own units, never a
+  running total; do not add a building's certificates. Always give its `day`, the day of that
+  certificate.
+- `homes-entitled`: the homes a Planning case entitles, as approved.
+- `homes-removed`: the homes a demolition removes, at its completion.
+- `homes-before` and `homes-after`: the homes an alteration permit says the building has before and
+  after the work.
+- `stories`: the stories a permit states.
+
+`day` is optional on every figure but `homes-on-certificate`; give it where a document gives the day
+of the permit or certificate the figure belongs to. Two certificates are two readings, each with its
+own day; the history must hold a separate certificate for each.
 
 The project's lines, as `lines`, only where a document states them: `{ thing, line, value,
-document, quote }` with `thing` one member of the project and `line` one of `homesEntitled`,
-`homesPermitted`, `homesDelivered`, `homesAltered`, `homesRemoved`. `homesDelivered` is the sum of
-the units of all the building's certificates.
+document, quote }` with `thing` one member of the project and `line` one of these, and no other:
+
+- `homesEntitled`: the homes of the project's Planning cases, as entitled.
+- `homesPermitted`: the homes of its building permits, as issued.
+- `homesDelivered`: the sum of the units of every certificate of its buildings.
+- `homesAltered`: the change in homes by its alterations (after less before).
+- `homesRemoved`: the homes its demolitions remove.
+- `netHomesCompletedHousingProduction`: the net homes the City's Housing Production report counts
+  as completed.
 
 Where the site has had several buildings or a demolition, the site's order, as `sites`:
-`{ lot, order }`, `order` the things standing on the lot from the earliest to the latest, as
-`{ type, id }`. Give it only where documents give the days that put them in order.
+`{ lot, order }`, `order` the demolitions and buildings of the lot from the earliest to the latest, as
+`{ type, id }`; the test compares these in order, nothing else. Give it only where documents give
+the days that put them in order.
+
+A demolition with nothing built after it: give the lot's `order` with the demolition last, record
+the demolition's `permit-completed` day (and its other days where documents give them), and record
+the building events a later building would have, `work-began` and `first-certificate`, of any
+building the records name on the lot as `absent`, each with a `note` saying where you looked. Write
+no building that no document shows.
 
 ## The file
 
