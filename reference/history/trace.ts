@@ -35,6 +35,8 @@ export const WHY = {
   heardNotMember: "a heard of is no member's resolved day",
   cycle: 'the froms lead back to the item',
   speakerNotInFrom: "a claim that speaks to the event is not in the event's from",
+  coverageUnfounded:
+    'a claim listed before coverage is not an on-site claim of a thing that began before the inspections',
   listedButSpeaks: 'a claim listed as speaking to no event speaks to a row of the tables',
   figureWhenNotEvent: "the figure's day is not its event's",
   lineNoMemberFigure: 'a homes line has no member figure behind it',
@@ -199,6 +201,27 @@ function traceOne(t: ThingClaims, items: DerivedItem[], rules: HistoryRules): Th
         if (!listedBy.get(c.id)?.includes('before-coverage'))
           fault(null, c.id, WHY.speakerNotInFrom);
   }
+  // A claim listed before coverage speaks to an on-site row of a thing whose first issued (else
+  // filed) day is before the day the inspections' record begins.
+  const coverageDay = (names: string[]): string | null => {
+    const days = rules.events.rows
+      .filter((r) => r.kind === kind && names.includes(r.event))
+      .flatMap((r) => t.claims.filter((c) => !c.implausible && speaksTo(r, c, rules)))
+      .flatMap((c) => (c.when && 'day' in c.when ? [c.when.day] : []))
+      .sort();
+    return days[0] ?? null;
+  };
+  let began: string | null | undefined;
+  for (const [id, why] of listedBy) {
+    const c = byId.get(id);
+    if (!c || !why.includes('before-coverage')) continue;
+    began ??= coverageDay(['permit-issued', 'authorised']) ?? coverageDay(['permit-filed']);
+    const onSite = rules.events.rows.some(
+      (r) => r.kind === kind && r.onSite && speaksTo(r, c, rules)
+    );
+    if (c.implausible || !onSite || began === null || began >= rules.inspections.coverageFrom)
+      fault(own.id, id, WHY.coverageUnfounded);
+  }
   // A claim listed as speaking to no event matches no row of the thing's kind.
   for (const [id, why] of listedBy) {
     const c = byId.get(id);
@@ -250,13 +273,16 @@ const firstFigure = (s: ThingSummary, name: string, event?: string): DerivedItem
   );
 const valueOf = (f: DerivedItem | undefined): number[] => (f ? [f.figures.value] : []);
 
-/** The homes of a building's final certificate (else its first certificate's), from its items. */
+/**
+ * The homes of a building's final certificate: the homes figure of the certificate event whose
+ * from holds the claim the final-certificate event picked. Else the first certificate's homes.
+ */
 function deliveredOf(s: ThingSummary): number[] {
-  const final = s.events.find((e) => e.values.event === 'final-certificate')?.when;
-  if (final && 'day' in final) {
-    const finalIds = new Set(
+  const picked = s.events.find((e) => e.values.event === 'final-certificate')?.values.picked;
+  if (picked) {
+    const events = new Set(
       s.events
-        .filter((e) => new RegExp(`:certificate:${final.day}:(?:CFC|CFc)(?:#\\d+)?$`).test(e.id))
+        .filter((e) => e.values.event === 'certificate' && e.from.includes(picked))
         .map((e) => e.id)
     );
     const homes = s.figures
@@ -264,11 +290,10 @@ function deliveredOf(s: ThingSummary): number[] {
         (f) =>
           f.values.figure === 'homes' &&
           f.values.event === 'certificate' &&
-          finalIds.has(f.values.eventId ?? '')
+          events.has(f.values.eventId ?? '')
       )
-      .map((f) => f.id)
-      .sort();
-    if (homes.length > 0) return valueOf(s.figures.find((f) => f.id === homes[0]));
+      .sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+    if (homes.length > 0) return valueOf(homes[0]);
   }
   return valueOf(firstFigure(s, 'homes', 'first-certificate'));
 }
@@ -403,8 +428,8 @@ export function traceSite(
 }
 
 /**
- * The whole record. `things` yields each thing with its items (a generator keeps one thing in
- * memory); `upper` is the items above the things (sites, projects, members), whose from must name
+ * The whole record. `things` yields each thing with its items; every row is kept until the end,
+ * since the project and site traces read the member items and the event items; `upper` is the items above the things (sites, projects, members), whose from must name
  * a claim or an item that exists and must not lead back to the item itself. Reads only.
  */
 export function traceRecord(o: {

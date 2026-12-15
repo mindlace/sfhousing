@@ -337,6 +337,63 @@ describe('traceProject', () => {
   });
 });
 
+describe('traceProject, homes delivered', () => {
+  const at = (id: string, from: string[], extra: Partial<DerivedItem> = {}): DerivedItem => ({
+    ...eventItem,
+    id,
+    from,
+    ...extra
+  });
+  const certificate = (id: string, claim: string): DerivedItem =>
+    at(id, [claim], { values: { ...eventItem.values, event: 'certificate', picked: claim } });
+  const homes = (id: string, event: string, value: number): DerivedItem => ({
+    ...figureItem,
+    id,
+    figures: { value },
+    values: { ...figureItem.values, event: 'certificate', figure: 'homes', eventId: event }
+  });
+  // Two final certificates on one day; the final-certificate event picked the one whose id sorts later.
+  const earlier = 'event#permit:1:certificate:2012-06-01:CFC';
+  const later = 'event#permit:1:certificate:2012-06-01:CFC#2';
+  const twoFinals: ThingSummary = {
+    thing: thingItem,
+    events: [
+      certificate(earlier, 'x'),
+      certificate(later, 'y'),
+      at('event#permit:1:final-certificate', ['y'], {
+        values: { ...eventItem.values, event: 'final-certificate', picked: 'y' }
+      })
+    ],
+    figures: [homes('figure#a', earlier, 5), homes('figure#b', later, 7)]
+  };
+  const project = (value: number): DerivedItem => ({
+    ...eventItem,
+    id: 'history#project:p',
+    about: { type: 'project', id: 'p' },
+    event: 'history-project',
+    when: null,
+    figures: { homesDelivered: value },
+    values: {},
+    from: [thingItem.id]
+  });
+  const map = new Map([[KEY, twoFinals]]);
+
+  it("passes the homes of the certificate that holds the final certificate's picked claim", () => {
+    expect(traceProject(project(7), map)).toEqual([]);
+  });
+
+  it('names the homes of the certificate whose id sorts first', () => {
+    expect(traceProject(project(5), map)).toEqual([
+      {
+        thing: 'project:p',
+        item: 'history#project:p',
+        claim: 'homesDelivered',
+        why: WHY.lineValueDiffers
+      }
+    ]);
+  });
+});
+
 describe('traceSite', () => {
   const events = new Map(items.filter((i) => i.event === 'history-event').map((i) => [i.id, i]));
   const site = (when: When, support = eventItem.values.support): DerivedItem => ({
@@ -390,6 +447,47 @@ describe('traceSite', () => {
     expect(traceSite(bad, events)).toEqual([
       { ...own, claim: eventItem.id, why: WHY.siteNotInFrom }
     ]);
+  });
+});
+
+describe('claims listed before coverage', () => {
+  const inspection = held({
+    id: 'i',
+    source: 'datasf-inspections',
+    event: 'inspection',
+    field: 'scheduled_date',
+    day: '2016-02-01',
+    values: { code: '101', result: 'PASSED' }
+  });
+  const build = (filedDay: string): ThingClaims => ({
+    ...thing,
+    claims: [{ ...claims[0], when: { day: filedDay } }, inspection]
+  });
+
+  it('passes an on-site claim of a permit begun before the inspections record', () => {
+    const t = build('2010-01-05');
+    const its = thingItems(resolveThing(t, rules, noLots, new Map()), rules);
+    const listed = JSON.parse(
+      its.find((i) => i.event === 'history-thing')!.values['unused.before-coverage']
+    );
+    expect(listed).toEqual(['i']);
+    expect(traceThing(t, its, rules)).toEqual([]);
+  });
+
+  it('names a claim listed before coverage of a permit begun after it', () => {
+    const t = build('2016-01-05');
+    const its = thingItems(resolveThing(t, rules, noLots, new Map()), rules);
+    const planted = its.map((i) =>
+      i.event === 'history-thing'
+        ? { ...i, values: { ...i.values, 'unused.before-coverage': JSON.stringify(['i']) } }
+        : i
+    );
+    expect(traceThing(t, planted, rules)).toContainEqual({
+      thing: KEY,
+      item: `thing#${KEY}`,
+      claim: 'i',
+      why: WHY.coverageUnfounded
+    });
   });
 });
 
