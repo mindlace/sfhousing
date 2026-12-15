@@ -44,7 +44,8 @@ describe('readHistoryRules', () => {
   it('reads the committed tables', () => {
     const r = readHistoryRules(repoRoot);
     expect(r.unused.reasons.map((x) => x.id)).toEqual([...UNUSED_REASONS]);
-    for (const table of Object.values(r)) expect(table.version).toBe(1);
+    for (const [name, table] of Object.entries(r))
+      expect(table.version).toBe(name === 'notHomes' ? 2 : 1);
   });
 
   it('names the file and field of a problem', () => {

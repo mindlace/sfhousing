@@ -94,14 +94,18 @@ export interface NotHomesTable {
   model: string;
   /** Claim figure names that are homes figures: each is asked about. */
   homesFigures: string[];
+  /** The homes figures that state a thing's homes: a left-out one takes `withHomesFigures` with it. */
+  headline: string[];
   /**
-   * Claim figure names that go with a claim's homes: the State's and Housing Production's homes
-   * by income level and the bonus homes. A claim left out as not homes loses them too, never asked.
+   * Claim figure names that break a headline figure down: the State's and Housing Production's homes
+   * by income level, the affordable homes and the bonus homes. Never asked of their own.
    */
   withHomesFigures: string[];
   /** What each homes figure means, for the question's wording. */
   meanings: Record<string, string>;
-  /** The question: a template with {source}, {figure}, {meaning} and {value}. */
+  /** What the fields of the state are, given once in the request's state. */
+  guide: string;
+  /** The question: a template with {source}, {figure}, {meaning}, {value} and {claims}. */
   instructions: string;
   /** A figure is left out at or below 1 minus this chance of dwellings; null leaves none out. */
   bar: number | null;
@@ -191,12 +195,20 @@ const notHomesSchema = z.strictObject({
   version,
   model: z.string().regex(/^jev-\d+\.\d+\.\d+$/, 'must be a pinned model such as jev-1.14.0'),
   homesFigures: z.array(text).min(1),
+  headline: z.array(text).min(1),
   withHomesFigures: z.array(text),
   meanings: z.record(text, text),
+  guide: text,
   instructions: text,
   bar: z.number().min(0).max(1).nullable()
 });
-export const NOT_HOMES_PLACEHOLDERS = ['{source}', '{figure}', '{meaning}', '{value}'] as const;
+export const NOT_HOMES_PLACEHOLDERS = [
+  '{source}',
+  '{figure}',
+  '{meaning}',
+  '{value}',
+  '{claims}'
+] as const;
 function checkNotHomes(t: NotHomesTable): void {
   const path = HISTORY_RULE_PATHS.notHomes;
   for (const f of t.homesFigures)
@@ -204,9 +216,9 @@ function checkNotHomes(t: NotHomesTable): void {
   for (const f of Object.keys(t.meanings))
     if (!t.homesFigures.includes(f))
       throw new CannotRun(`${path}: meanings.${f}: not a homes figure`);
-  for (const f of t.withHomesFigures)
-    if (t.homesFigures.includes(f))
-      throw new CannotRun(`${path}: withHomesFigures.${f}: already a homes figure`);
+  for (const f of t.headline)
+    if (!t.homesFigures.includes(f))
+      throw new CannotRun(`${path}: headline.${f}: not a homes figure`);
   for (const p of NOT_HOMES_PLACEHOLDERS)
     if (!t.instructions.includes(p)) throw new CannotRun(`${path}: instructions: no ${p}`);
 }

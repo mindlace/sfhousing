@@ -5,7 +5,7 @@ import { readHistoryRules } from './rules';
 import type { HeldClaim, ThingClaims } from './gather';
 import type { HistoryKind } from './kinds';
 import { resolveEvents } from './events';
-import { resolveFigures, type FiguresResult, type ResolvedFigure } from './figures';
+import { resolveFigures, type FiguresResult, type LeftOut, type ResolvedFigure } from './figures';
 
 const rules = readHistoryRules(resolve(import.meta.dirname, '../..'));
 
@@ -52,11 +52,12 @@ const issued = (day: string): Spec => ({
 const run = (
   specs: Spec[],
   kind: HistoryKind = 'building',
-  leftOut: ReadonlySet<string> = new Set()
+  leftOut: LeftOut = new Map()
 ): FiguresResult => {
   const t = thing('permit:P1', specs);
   return resolveFigures(t, kind, rules, resolveEvents(t, kind, rules).events, leftOut);
 };
+const out = (claim: string, ...figures: string[]): LeftOut => new Map([[claim, new Set(figures)]]);
 const fig = (r: FiguresResult, event: string, figure: string): ResolvedFigure => {
   const found = r.figures.filter((f) => f.event === event && f.figure === figure);
   expect(found).toHaveLength(1);
@@ -352,7 +353,7 @@ describe('resolveFigures', () => {
     const r = run(
       [desk(HOTEL_CLAIM, '2019-05-01', { proposedHomes: 90 })],
       'building',
-      new Set([HOTEL_CLAIM])
+      out(HOTEL_CLAIM, 'proposedHomes')
     );
     expect(r.figures.find((f) => f.figure === 'homesPermitted')).toBeUndefined();
     expect([...r.notHomes]).toEqual([HOTEL_CLAIM]);
@@ -363,7 +364,7 @@ describe('resolveFigures', () => {
     const r = run(
       [desk('a', '2019-05-01', { proposedHomes: 90, stories: 12 })],
       'building',
-      new Set(['a'])
+      out('a', 'proposedHomes')
     );
     expect(fig(r, 'permit-issued', 'stories').value).toBe(12);
     expect(r.figures.some((f) => f.figure === 'homesPermitted')).toBe(false);
@@ -371,7 +372,7 @@ describe('resolveFigures', () => {
     expect(r.used.has('a')).toBe(true);
   });
 
-  it('leaves out a claim as not homes whole: no homes, no tier homes, no affordable homes; stories and events stay', () => {
+  it('takes the tier, affordable and bonus homes with a left-out headline figure; stories and events stay', () => {
     const state = {
       id: 'state-row',
       source: A2,
@@ -392,7 +393,10 @@ describe('resolveFigures', () => {
     const r = run(
       [issued('2019-05-01'), stories, state, production],
       'building',
-      new Set(['state-row', 'production-row'])
+      new Map([
+        ['state-row', new Set(['homes'])],
+        ['production-row', new Set(['netHomes'])]
+      ])
     );
     const names = r.figures.map((f) => f.figure);
     for (const gone of [
@@ -411,6 +415,50 @@ describe('resolveFigures', () => {
     const t = thing('permit:P1', [issued('2019-05-01'), state]);
     const events = resolveEvents(t, 'building', rules).events;
     expect(events.some((e) => e.event === 'permit-issued')).toBe(true);
+  });
+
+  it('leaves out only the figure judged not homes: the sibling existing homes are still given', () => {
+    const r = run(
+      [issued('2019-05-01'), desk('a', '2019-05-01', { proposedHomes: 5540, existingHomes: 2540 })],
+      'alteration',
+      out('a', 'proposedHomes')
+    );
+    expect(r.figures.some((f) => f.value === 5540)).toBe(false);
+    expect(r.figures.filter((f) => f.value === 2540).map((f) => f.figure)).toEqual(['homesBefore']);
+    const alteration = run(
+      [issued('2019-05-01'), desk('a', '2019-05-01', { proposedHomes: 900, existingHomes: 2 })],
+      'alteration',
+      out('a', 'proposedHomes')
+    );
+    const before = alteration.figures.filter((f) => f.value === 2);
+    expect(before.map((f) => f.figure)).toEqual(['homesBefore']);
+    expect(alteration.figures.some((f) => f.value === 900)).toBe(false);
+    expect(alteration.used.has('a')).toBe(true);
+    expect(alteration.notHomes.size).toBe(0);
+    expect(alteration.leftOutFigures).toEqual([{ claim: 'a', figure: 'proposedHomes' }]);
+  });
+
+  it('keeps the tiers of a State claim whose only left-out figure is existingHomes, loses them with its homes', () => {
+    const state = {
+      id: 'state-row',
+      source: A2,
+      event: 'issued' as const,
+      field: 'BP_ISSUE_DT1',
+      day: '2019-05-01',
+      figures: { homes: 90, lowIncomeDr: 20, aboveModIncome: 70, existingHomes: 4 }
+    };
+    const keep = run([issued('2019-05-01'), state], 'building', out('state-row', 'existingHomes'));
+    expect(fig(keep, 'permit-issued', 'homesPermitted').value).toBe(90);
+    expect(fig(keep, 'permit-issued', 'lowIncomeDr').value).toBe(20);
+    expect(keep.leftOutFigures).toEqual([{ claim: 'state-row', figure: 'existingHomes' }]);
+    const lose = run([issued('2019-05-01'), state], 'building', out('state-row', 'homes'));
+    expect(lose.figures.map((f) => f.figure)).toEqual([]);
+    expect(lose.leftOutFigures).toEqual([
+      { claim: 'state-row', figure: 'aboveModIncome' },
+      { claim: 'state-row', figure: 'homes' },
+      { claim: 'state-row', figure: 'lowIncomeDr' }
+    ]);
+    expect(lose.notHomes).toEqual(new Set(['state-row']));
   });
 
   it('gives an unresolved thing no figures', () => {

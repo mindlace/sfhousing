@@ -65,14 +65,14 @@ const t = thingOf('permit', '202001010001', [
 
 describe('the items of a thing', () => {
   it('writes items that pass the claim form, one id each', () => {
-    const items = thingItems(resolveThing(t, rules, lots, new Set()), rules);
+    const items = thingItems(resolveThing(t, rules, lots, new Map()), rules);
     expect(items.length).toBeGreaterThan(2);
     for (const i of items) expect(evidenceSchema.safeParse(i).success).toBe(true);
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
   });
 
   it('writes the thing item with its kind, state, lots and unused claims', () => {
-    const items = thingItems(resolveThing(t, rules, lots, new Set()), rules);
+    const items = thingItems(resolveThing(t, rules, lots, new Map()), rules);
     const item = items.find((i) => i.event === 'history-thing')!;
     expect(item).toMatchObject({
       id: 'thing#permit:202001010001',
@@ -92,7 +92,7 @@ describe('the items of a thing', () => {
   });
 
   it('writes event items with the pick, support and ways of measuring', () => {
-    const items = thingItems(resolveThing(t, rules, lots, new Set()), rules);
+    const items = thingItems(resolveThing(t, rules, lots, new Map()), rules);
     const event = items.find(
       (i) => i.event === 'history-event' && i.values.event === 'permit-filed'
     )!;
@@ -106,7 +106,7 @@ describe('the items of a thing', () => {
   });
 
   it('writes a figure item under its event name', () => {
-    const items = thingItems(resolveThing(t, rules, lots, new Set()), rules);
+    const items = thingItems(resolveThing(t, rules, lots, new Map()), rules);
     const figure = items.find((i) => i.event === 'history-figure')!;
     expect(figure).toMatchObject({
       figures: { value: 12 },
@@ -116,7 +116,7 @@ describe('the items of a thing', () => {
   });
 
   it('writes no event item for an absent event', () => {
-    const items = thingItems(resolveThing(t, rules, lots, new Set()), rules);
+    const items = thingItems(resolveThing(t, rules, lots, new Map()), rules);
     const names = items.filter((i) => i.event === 'history-event').map((i) => i.values.event);
     expect(names.sort()).toEqual(['permit-filed', 'permit-issued']);
   });
@@ -132,7 +132,7 @@ describe('the items of a thing', () => {
         values: { permitType: '4' }
       }
     ]);
-    const items = thingItems(resolveThing(sign, rules, lots, new Set()), rules);
+    const items = thingItems(resolveThing(sign, rules, lots, new Map()), rules);
     expect(items.map((i) => i.event)).toEqual(['history-thing']);
     expect(items[0].values['unused.not-a-thing-resolved']).toBe('["a"]');
   });

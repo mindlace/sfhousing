@@ -1,4 +1,4 @@
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -18,9 +18,12 @@ afterAll(() => {
 });
 
 /** Three permits with homes figures, one with none; the committed history rules. */
-function repo(extra: Claim[] = []): { root: string; dataDir: string } {
-  const root = mkdtempSync(join(tmpdir(), 'ask-'));
-  dirs.push(root);
+function repo(
+  extra: Claim[] = [],
+  o: { root?: string; describe11?: string } = {}
+): { root: string; dataDir: string } {
+  const root = o.root ?? mkdtempSync(join(tmpdir(), 'ask-'));
+  if (!o.root) dirs.push(root);
   const mk = (n: number, homes: number | null, description = 'A building'): Claim[] => [
     claim('datasf-permits-newcon', permit(`2019100737${n}`), 'status', {
       id: `c${n}`,
@@ -31,7 +34,7 @@ function repo(extra: Claim[] = []): { root: string; dataDir: string } {
   ];
   const dataDir = writeRepo(root, [
     ...mk(10, 5),
-    ...mk(11, 6),
+    ...mk(11, 6, o.describe11),
     ...mk(12, 7),
     ...mk(13, null),
     ...extra
@@ -94,7 +97,9 @@ describe('history ask', () => {
     const { code, out } = await run(r, ['--dry-run'], NO_KEY, s.ask);
     expect(code).toBe(0);
     expect(out).toHaveLength(1);
-    expect(out[0]).toMatch(/^wanted 3 had 0 to ask 3 too large 0 questions 3 about \d+ tokens$/);
+    expect(out[0]).toMatch(
+      /^wanted 3 had 0 to ask 3 too large 0 questions 3 about \d+ tokens zero figures not asked 0$/
+    );
     expect(s.sent).toEqual([]);
     expect(readNotHomes(r.dataDir).size).toBe(0);
   });
@@ -105,26 +110,62 @@ describe('history ask', () => {
     const a = await run(r, [], KEY, first.ask);
     expect(a.code).toBe(0);
     expect(a.out[0]).toBe(
-      'asked 3 had 0 removed 0 unread 0 too large 0 refused 0 long 0 tokens 30 questions 3'
+      'asked 3 had 0 removed 0 unread 0 too large 0 refused 0 long 0 tokens 30 questions 3 zero figures not asked 0'
     );
     expect(readNotHomes(r.dataDir).size).toBe(3);
 
-    // One more thing, one description changed: two requests are asked, two answers kept.
-    const second = repo([
-      claim('datasf-permits-newcon', permit('201910073714'), 'status', {
-        id: 'c14',
+    // One more thing and one changed description: two requests are asked, two answers kept.
+    const changed = repo(
+      [
+        claim('datasf-permits-newcon', permit('201910073714'), 'status', {
+          id: 'c14',
+          day: '2019-01-01',
+          figures: { proposedHomes: 8 }
+        })
+      ],
+      { root: r.root, describe11: 'A building, changed' }
+    );
+    const again = standIn();
+    const b = await run(changed, [], KEY, again.ask);
+    expect(b.out[0]).toBe(
+      'asked 2 had 2 removed 1 unread 0 too large 0 refused 0 long 0 tokens 20 questions 2 zero figures not asked 0'
+    );
+    expect(again.sent).toHaveLength(2);
+    expect(readNotHomes(changed.dataDir).size).toBe(4);
+    const third = standIn();
+    const c = await run(changed, [], KEY, third.ask);
+    expect(c.out[0]).toContain('asked 0 had 4 removed 0 ');
+    expect(third.sent).toEqual([]);
+  });
+
+  it('counts the figures of 0 it does not ask, and asks nothing of a thing with only those', async () => {
+    const r = repo([
+      claim('datasf-permits-newcon', permit('201910073720'), 'status', {
+        id: 'zero',
         day: '2019-01-01',
-        figures: { proposedHomes: 8 }
+        figures: { proposedHomes: 0, existingHomes: 0 }
+      }),
+      claim('datasf-permits-newcon', permit('201910073710'), 'issued', {
+        id: 'c10-zero',
+        day: '2019-02-01',
+        figures: { existingHomes: 0 }
       })
     ]);
-    await run(second, [], KEY, standIn().ask);
-    const again = standIn();
-    const b = await run(second, [], KEY, again.ask);
-    expect(b.out[0]).toBe(
-      'asked 0 had 4 removed 0 unread 0 too large 0 refused 0 long 0 tokens 0 questions 0'
+    const { out } = await run(r, ['--dry-run'], NO_KEY);
+    expect(out[0]).toMatch(
+      /^wanted 3 had 0 to ask 3 too large 0 questions 3 .* zero figures not asked 3$/
     );
-    expect(again.sent).toEqual([]);
-    expect(readNotHomes(second.dataDir).size).toBe(4);
+  });
+
+  it('writes nothing when there is nothing to ask and no key', async () => {
+    const r = repo();
+    await run(r, [], KEY, standIn().ask);
+    const manifest = join(r.dataDir, 'not-homes/manifest.json');
+    const before = statSync(manifest).mtimeMs;
+    const { code, out } = await run(r, [], NO_KEY);
+    expect(code).toBe(0);
+    expect(out[0]).toContain('asked 0 had 3 removed 0 ');
+    expect(statSync(manifest).mtimeMs).toBe(before);
   });
 
   it('counts a request over MAX_REQUEST_CHARS too large and never sends it', async () => {
@@ -210,7 +251,41 @@ describe('history known', () => {
     expect(out[0]).toBe('hand-read 0 homes 0 not-homes 0 unsure 0');
     expect(out[1]).toBe('things asked 3 of 3');
     expect(out.filter((l) => l.startsWith('bar '))).toHaveLength(4);
-    expect(out.at(-1)).toBe('chosen bar 0.8');
+    expect(out.at(-1)).toBe('chosen bar none');
+    expect(out).toContain('unmatched 0');
+  });
+
+  it('chooses a bar only from matched hand-read homes figures, and exits 1 on an unmatched one', async () => {
+    const r = repo();
+    await run(r, [], KEY, standIn().ask);
+    mkdirSync(join(r.root, 'reference/known'), { recursive: true });
+    const entry = (over: object) => ({
+      thing: 'permit:201910073710',
+      source: 'datasf-permits-newcon',
+      figure: 'proposedHomes',
+      value: 5,
+      reading: 'homes',
+      why: 'a house',
+      band: 'sample',
+      ...over
+    });
+    const file = (figures: object[]) =>
+      writeFileSync(join(r.root, 'reference/known/not-homes.json'), JSON.stringify({ figures }));
+    file([entry({})]);
+    const ok = known(r, []);
+    expect(ok.code).toBe(0);
+    expect(ok.out).toContain('unmatched 0');
+    expect(ok.out.at(-1)).toBe('chosen bar 0.8');
+    file([entry({}), entry({ value: 6 })]);
+    const bad = known(r, []);
+    expect(bad.code).toBe(1);
+    expect(bad.out).toContain('unmatched 1');
+    expect(bad.out.some((l) => l.startsWith('unmatched permit:201910073710 proposedHomes 6'))).toBe(
+      true
+    );
+    expect(bad.out.filter((l) => l.startsWith('bar '))).toHaveLength(4);
+    file([entry({ value: 6 })]);
+    expect(known(r, []).out.at(-1)).toBe('chosen bar none');
   });
 
   it('draws the sample by seed: the same seed the same draw, each with its record', async () => {

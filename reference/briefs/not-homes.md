@@ -17,8 +17,9 @@ test of a bar, so it must come from the records and not from any program's answe
   2. Every thing whose claims carry a homes figure and whose description names a hotel, motel,
      single-room occupancy or group housing. Find them with
      `PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts claims --find '<text>'`
-     for each of those words and their spellings, keeping the things whose claims carry
-     `proposedHomes`, `newHomes`, `homes` or another homes figure.
+     for each of those words and their spellings, keeping the things whose claims carry a homes figure: `proposedHomes`, `existingHomes`, `netHomes`,
+     `newHomes`, `completedNewHomes`, `homes`, `approvedHomes`, `disapprovedHomes`, `affordableHomes`
+     or `demolished` (the table's `homesFigures`). A figure of 0 is not asked; leave it out.
   3. The two permits keyed at 5,540 homes. Find them by scanning the `proposedHomes` of the permit
      desk's claims for 5540 (`claims permit:8308598` and `claims permit:8500988` are the two).
 - Read each record whole with

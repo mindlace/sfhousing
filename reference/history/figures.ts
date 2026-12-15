@@ -25,12 +25,16 @@ export interface ResolvedFigure {
   /** history/figures/<kind>/<event>/<figure> */
   rule: { id: string; version: number };
 }
+/** By claim id, the claim's figure names left out as not homes. */
+export type LeftOut = ReadonlyMap<string, ReadonlySet<string>>;
 export interface FiguresResult {
   figures: ResolvedFigure[];
   /** Claims that give a figure (in some from). */
   used: Set<string>;
   /** Claims whose figure was left out as not homes (and gave no other figure). */
   notHomes: Set<string>;
+  /** Every (claim, figure) left out as not homes, carried figures included, sorted. */
+  leftOutFigures: { claim: string; figure: string }[];
 }
 
 interface Candidate {
@@ -67,16 +71,21 @@ export function resolveFigures(
   kind: HistoryKind,
   rules: HistoryRules,
   events: ResolvedEvent[],
-  leftOut: ReadonlySet<string>
+  leftOut: LeftOut
 ): FiguresResult {
   const figures: ResolvedFigure[] = [];
   const used = new Set<string>();
   const leftOutSeen = new Set<string>();
-  // A claim left out as not homes loses its homes figures and those that go with them.
-  const homesFigures = new Set([
-    ...rules.notHomes.homesFigures,
-    ...rules.notHomes.withHomesFigures
-  ]);
+  // A left-out figure is not given by its claim. A left-out headline figure takes the figures
+  // that break it down (the table's `withHomesFigures`) with it; a left-out existingHomes takes none.
+  const headline = new Set(rules.notHomes.headline);
+  const withHeadline = new Set(rules.notHomes.withHomesFigures);
+  const isLeftOut = (claimId: string, figure: string): boolean => {
+    const names = leftOut.get(claimId);
+    if (!names) return false;
+    if (names.has(figure)) return true;
+    return withHeadline.has(figure) && [...names].some((n) => headline.has(n));
+  };
   const plausible = t.claims.filter((c) => !c.implausible);
 
   const candidatesOf = (row: FigureRow): Candidate[] => {
@@ -86,7 +95,7 @@ export function resolveFigures(
       if (rank < 0) continue;
       const value = claim.figures[row.speaks[rank].figure];
       if (value === undefined) continue;
-      if (leftOut.has(claim.id) && homesFigures.has(row.speaks[rank].figure)) {
+      if (isLeftOut(claim.id, row.speaks[rank].figure)) {
         leftOutSeen.add(claim.id);
         continue;
       }
@@ -178,5 +187,10 @@ export function resolveFigures(
   }
 
   const notHomes = new Set([...leftOutSeen].filter((id) => !used.has(id)));
-  return { figures, used, notHomes };
+  const leftOutFigures: FiguresResult['leftOutFigures'] = [];
+  for (const claim of plausible)
+    for (const figure of Object.keys(claim.figures))
+      if (isLeftOut(claim.id, figure)) leftOutFigures.push({ claim: claim.id, figure });
+  leftOutFigures.sort((x, y) => cmp(x.claim, y.claim) || cmp(x.figure, y.figure));
+  return { figures, used, notHomes, leftOutFigures };
 }

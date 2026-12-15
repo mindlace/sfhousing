@@ -5,7 +5,7 @@ import { readHistoryRules } from './rules';
 import type { HeldClaim, ThingClaims } from './gather';
 import { historyKindOf } from './gather';
 import { resolveEvents } from './events';
-import { resolveFigures } from './figures';
+import { resolveFigures, type LeftOut } from './figures';
 import { CannotRun } from '../lib/cannot-run';
 import { resolveThing } from './resolve';
 import { thingEntry, type ThingEntry } from './thing';
@@ -87,7 +87,7 @@ const noLots = new Map<string, LotOf>();
 function entryOf(
   t: ThingClaims,
   lots: ReadonlyMap<string, LotOf> = noLots,
-  leftOut: ReadonlySet<string> = new Set()
+  leftOut: LeftOut = new Map()
 ): ThingEntry {
   const kind = historyKindOf(t);
   const eventsResult = resolveEvents(t, kind, rules);
@@ -263,7 +263,7 @@ describe('the thing entry', () => {
         }
       ]),
       noLots,
-      new Set(['proposed'])
+      new Map([['proposed', new Set(['proposedHomes'])]])
     );
     expect(Object.fromEntries(e.unused)).toEqual({
       'speaks-to-no-event': ['activity'],
@@ -294,7 +294,10 @@ describe('the thing entry', () => {
 
   it('uses or lists every claim exactly once, for every subset of a mixed pool', () => {
     const lots = new Map<string, LotOf>([['1', { current: '1', how: 'active' }]]);
-    const leftOut = new Set(['proposed', 'c2']);
+    const leftOut: LeftOut = new Map([
+      ['proposed', new Set(['proposedHomes'])],
+      ['c2', new Set(['homes'])]
+    ]);
     const pool: Spec[] = [
       filed('a', '2010-01-05'),
       filed('a2', '2010-01-06'),
@@ -469,7 +472,7 @@ describe('the thing entry', () => {
   });
 });
 
-function usedByItems(t: ThingClaims, leftOut: ReadonlySet<string> = new Set()): Set<string> {
+function usedByItems(t: ThingClaims, leftOut: LeftOut = new Map()): Set<string> {
   const kind = historyKindOf(t);
   const r = resolveEvents(t, kind, rules);
   const f = resolveFigures(t, kind, rules, r.events, leftOut);

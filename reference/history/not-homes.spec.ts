@@ -11,7 +11,7 @@ import { repoRoot } from '../test/fixture';
 import { gather } from './gather';
 import {
   chosenBar,
-  leftOutClaims,
+  leftOutFigures,
   NOT_HOMES_BARS,
   notHomesBars,
   notHomesHash,
@@ -20,6 +20,8 @@ import {
   notHomesWanted,
   readHandReadNotHomes,
   readNotHomes,
+  unmatchedHandRead,
+  zeroFiguresNotAsked,
   writeNotHomes,
   type HandReadFigure,
   type NotHomesBarRow,
@@ -120,6 +122,52 @@ describe('notHomesWanted', () => {
     expect(wanted[1].asked.map((a) => a.figure)).toEqual(['existingHomes']);
   });
 
+  it('asks no figure of 0, counts them, and asks nothing of a thing whose homes figures are all 0', () => {
+    const claims = [
+      ...twoFigures(),
+      status(NEWCON, { existingHomes: 0 }, 'c-zero'),
+      claim(NEWCON, permit('201910073800'), 'status', {
+        figures: { proposedHomes: 0, existingHomes: 0 },
+        id: 'all-zero',
+        day: '2019-01-01'
+      })
+    ];
+    const { index, things } = world(claims);
+    const wanted = notHomesWanted(index, things, table);
+    expect(wanted.map((w) => w.thing)).toEqual(['permit:201910073782']);
+    expect(wanted[0].asked.map((a) => a.value)).toEqual([120, 118]);
+    expect(JSON.stringify(wanted[0].request.questions)).not.toContain('= `0`');
+    expect(zeroFiguresNotAsked(things, table)).toBe(3);
+  });
+
+  it('shows Jev a smaller, earlier value with its day, and the kind the history gives the thing', () => {
+    const claims = [
+      claim(A2, P1, 'issued', { figures: { homes: 10 }, id: 'y1', day: '2015-06-01' }),
+      claim(A2, P1, 'issued', { figures: { homes: 12 }, id: 'y2', day: '2017-06-01' }),
+      claim(NEWCON, P1, 'status', {
+        figures: { proposedHomes: 12 },
+        id: 'c',
+        day: '2017-01-01',
+        values: { permitType: '1' }
+      })
+    ];
+    const [w] = wantedOf(claims);
+    const state = w.request.state as import('./not-homes').NotHomesState;
+    expect(state.kind_in_history).toBe('building');
+    expect(state.figure_values.homes).toEqual([
+      { value: 10, claims: [{ source: A2, event: 'issued', when: { day: '2015-06-01' } }] },
+      { value: 12, claims: [{ source: A2, event: 'issued', when: { day: '2017-06-01' } }] }
+    ]);
+    // The record view keeps only the 12; the 10 and its day are in the state and the question.
+    expect(JSON.stringify(state.record.figures)).not.toContain('"homes":10');
+    const n = w.asked.findIndex((a) => a.figure === 'homes' && a.value === 10) + 1;
+    const q = (w.request.questions[`figure_${n}`] as { instructions: string }).instructions;
+    expect(n).toBeGreaterThan(0);
+    expect(q).toContain(`${A2} issued 2015-06-01 10`);
+    expect(state.guide).toBe(table.guide);
+    expect(q).not.toContain('`sources`, the sources that hold it');
+  });
+
   it('shows the records a source ties to the thing', () => {
     const c = kase('2015-000453PRJ');
     const claims = [
@@ -132,8 +180,8 @@ describe('notHomesWanted', () => {
       }),
       linkClaim('datasf-planning-projects', c, P1, 'building_permits', { id: 'c-link' })
     ];
-    const { index } = world(claims);
-    const state = notHomesState(index, 'permit:201910073782');
+    const { index, things } = world(claims);
+    const state = notHomesState(index, things.get('permit:201910073782')!, table);
     expect(state.record.id).toBe('201910073782');
     expect(state.with.map((t) => [t.id, t.tie])).toEqual([['2015-000453PRJ', 'named-by']]);
     expect(state.with[0].descriptions.map((d) => d.text)).toEqual(['A new building of 120 homes']);
@@ -186,11 +234,11 @@ describe('notHomesItems and the stored answers', () => {
       values: {
         state: w.hash,
         model: 'jev-1.14.0',
-        version: '1',
+        version: '2',
         source: A2,
         figure: 'homes'
       },
-      rule: { id: 'history/not-homes', version: 1 },
+      rule: { id: 'history/not-homes', version: 2 },
       from: ['c-state']
     });
     expect(items[0].from).toEqual(['c-cited', 'c-newcon']);
@@ -206,7 +254,7 @@ describe('notHomesItems and the stored answers', () => {
   });
 });
 
-describe('leftOutClaims', () => {
+describe('leftOutFigures', () => {
   const setup = () => {
     const [w] = wantedOf(twoFigures());
     const items = notHomesItems(w, replyTo(w, [0.97, 0.05]), table, DAY, false);
@@ -215,21 +263,29 @@ describe('leftOutClaims', () => {
 
   it('leaves nothing out while the bar is null', () => {
     const { w, answers } = setup();
-    const r = leftOutClaims([w], answers, { ...table, bar: null });
-    expect([...r.leftOut]).toEqual([]);
+    const r = leftOutFigures([w], answers, { ...table, bar: null });
+    expect(r.leftOut.size).toBe(0);
     expect(r).toMatchObject({ asked: 1, notAsked: 0 });
   });
 
-  it('leaves out the claims of a figure at or below 1 - bar, and counts a thing with no answer not asked', () => {
+  it('leaves out the figure of a claim at or below 1 - bar, and counts a thing with no answer not asked', () => {
     const { w, answers } = setup();
-    const r = leftOutClaims([w], answers, { ...table, bar: 0.95 });
-    expect([...r.leftOut]).toEqual(['c-state']);
-    expect(leftOutClaims([w], answers, { ...table, bar: 0.96 }).leftOut.size).toBe(0);
-    expect([...leftOutClaims([w], answers, { ...table, bar: 0.9 }).leftOut]).toEqual(['c-state']);
+    const r = leftOutFigures([w], answers, { ...table, bar: 0.95 });
+    expect([...r.leftOut]).toEqual([['c-state', new Set(['homes'])]]);
+    expect(leftOutFigures([w], answers, { ...table, bar: 0.96 }).leftOut.size).toBe(0);
+    expect(leftOutFigures([w], answers, { ...table, bar: 0.9 }).leftOut.size).toBe(1);
     // 0.05 is equal to 1 - 0.95: left out; above 1 - 0.96 it is kept; 0.97 is never left out.
-    const none = leftOutClaims([w], new Map(), { ...table, bar: 0.95 });
+    const none = leftOutFigures([w], new Map(), { ...table, bar: 0.95 });
     expect(none).toMatchObject({ asked: 0, notAsked: 1 });
     expect(none.leftOut.size).toBe(0);
+  });
+
+  it('leaves out one figure of a claim that gives two, by their own answers', () => {
+    const claims = [status(NEWCON, { proposedHomes: 5540, existingHomes: 2540 }, 'c-both')];
+    const [w] = wantedOf(claims);
+    const items = notHomesItems(w, replyTo(w, [0.9, 0.01]), table, DAY, false);
+    const r = leftOutFigures([w], new Map([[w.hash, items]]), { ...table, bar: 0.95 });
+    expect([...r.leftOut]).toEqual([['c-both', new Set(['proposedHomes'])]]);
   });
 });
 
@@ -263,6 +319,9 @@ describe('the bars', () => {
       band: 'x'
     });
     const rows = notHomesBars([hand(120, 'homes'), hand(118, 'not-homes')], answers, [w]);
+    // The sources are matched as a set, in any order.
+    const reordered = { ...hand(120, 'homes'), source: `${NEWCON},${CITED}` };
+    expect(notHomesBars([reordered], answers, [w])[0].handHomesLeftOut).toBe(1);
     expect(rows.map((r) => r.bar)).toEqual(NOT_HOMES_BARS);
     const at = (bar: number) => rows.find((r) => r.bar === bar)!;
     expect(at(0.8)).toEqual({
@@ -283,6 +342,40 @@ describe('the bars', () => {
     });
     expect(at(0.95)).toMatchObject({ leftOut: 1, handHomesLeftOut: 0 });
     expect(chosenBar(rows)).toBe(0.9);
+  });
+
+  it('counts a hand-read figure that matches no answer unmatched, never kept', () => {
+    const [w] = wantedOf(twoFigures());
+    const answers = new Map([
+      [w.hash, notHomesItems(w, replyTo(w, [0.9, 0.9]), table, DAY, false)]
+    ]);
+    const miss = (over: Partial<HandReadFigure>): HandReadFigure => ({
+      thing: w.thing,
+      source: A2,
+      figure: 'homes',
+      value: 118,
+      reading: 'not-homes',
+      why: 'read',
+      band: 'x',
+      ...over
+    });
+    const cases = [
+      miss({}),
+      miss({ value: 119 }),
+      miss({ source: NEWCON }),
+      miss({ thing: 'permit:9' })
+    ];
+    expect(unmatchedHandRead(cases, answers, [w]).map((c) => [c.thing, c.value, c.source])).toEqual(
+      [
+        [w.thing, 119, A2],
+        [w.thing, 118, NEWCON],
+        ['permit:9', 118, A2]
+      ]
+    );
+    const rows = notHomesBars(cases, answers, [w]);
+    // Only the one matched figure is counted at all.
+    expect(rows.every((r) => r.handNotHomesKept === 1 && r.handNotHomesLeftOut === 0)).toBe(true);
+    expect(unmatchedHandRead(cases, new Map(), [w])).toHaveLength(4);
   });
 
   it('reads the hand-read figures, none when the file is absent', () => {

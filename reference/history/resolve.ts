@@ -1,6 +1,6 @@
 import type { DerivedItem, When } from '../lib/claim';
 import { resolveEvents, type EventsResult, type ResolvedEvent } from './events';
-import { resolveFigures, type FiguresResult, type ResolvedFigure } from './figures';
+import { resolveFigures, type FiguresResult, type LeftOut, type ResolvedFigure } from './figures';
 import { historyKindOf, type ThingClaims } from './gather';
 import type { LotOf } from './lot-hows';
 import type { HistoryRules } from './rules';
@@ -13,14 +13,19 @@ export interface ThingHistory {
 }
 
 const emptyEvents: EventsResult = { events: [], used: new Set(), unused: new Map() };
-const emptyFigures: FiguresResult = { figures: [], used: new Set(), notHomes: new Set() };
+const emptyFigures: FiguresResult = {
+  figures: [],
+  used: new Set(),
+  notHomes: new Set(),
+  leftOutFigures: []
+};
 
-/** One thing, whole: its kind, events, figures and entry. `leftOut` holds the not-homes claim ids. */
+/** One thing, whole: its kind, events, figures and entry. `leftOut` holds, by claim id, the figures left out as not homes. */
 export function resolveThing(
   t: ThingClaims,
   rules: HistoryRules,
   lots: ReadonlyMap<string, LotOf>,
-  leftOut: ReadonlySet<string>
+  leftOut: LeftOut
 ): ThingHistory {
   const kind = historyKindOf(t);
   const eventsResult = kind === 'unresolved' ? emptyEvents : resolveEvents(t, kind, rules);

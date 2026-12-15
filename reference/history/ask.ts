@@ -1,18 +1,20 @@
 import { CannotRun } from '../lib/cannot-run';
-import type { DerivedItem } from '../lib/claim';
+import type { Claim, DerivedItem } from '../lib/claim';
 import { allClaims, readEvidenceManifest } from '../lib/evidence';
 import { readLots } from '../lots/run';
 import { askPool } from '../group/ask-pool';
 import { jevAsk, JevError, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from '../group/jev';
 import { readAnswers } from '../group/judgments';
 import { buildIndex, type Index } from '../group/things';
-import { gather } from './gather';
+import { gather, type ThingClaims } from './gather';
 import {
   chosenBar,
   notHomesBars,
   notHomesItems,
   notHomesState,
   notHomesWanted,
+  unmatchedHandRead,
+  zeroFiguresNotAsked,
   readHandReadNotHomes,
   readNotHomes,
   writeNotHomes,
@@ -28,16 +30,42 @@ const KNOWN_USAGE = 'usage: npx tsx reference/cli.ts history known [--sample [--
 const sizeOf = (w: NotHomesWanted): number => JSON.stringify(w.request).length;
 const questionsOf = (w: NotHomesWanted): number => Object.keys(w.request.questions).length;
 
-/** The table and every request the committed evidence and lots give. */
+const BATCH = 20_000;
+
+/** The table, the index, the held claims and every request: the evidence is read once. */
 function load(
   repoRoot: string,
   dataDir: string
-): { table: NotHomesTable; index: Index; wanted: NotHomesWanted[] } {
+): {
+  table: NotHomesTable;
+  index: Index;
+  things: Map<string, ThingClaims>;
+  wanted: NotHomesWanted[];
+} {
   const table = readHistoryRules(repoRoot).notHomes;
   readEvidenceManifest(dataDir);
-  const index = buildIndex(allClaims(dataDir), readLots(dataDir));
-  const wanted = notHomesWanted(index, gather(allClaims(dataDir)), table);
-  return { table, index, wanted };
+  const things = new Map<string, ThingClaims>();
+  let batch: Claim[] = [];
+  const flush = (): void => {
+    for (const [key, t] of gather(batch)) {
+      const have = things.get(key);
+      if (have) have.claims.push(...t.claims);
+      else things.set(key, t);
+    }
+    batch = [];
+  };
+  function* feed(): Generator<Claim> {
+    for (const c of allClaims(dataDir)) {
+      batch.push(c);
+      if (batch.length >= BATCH) flush();
+      yield c;
+    }
+  }
+  const index = buildIndex(feed(), readLots(dataDir));
+  flush();
+  for (const t of things.values())
+    t.claims.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return { table, index, things, wanted: notHomesWanted(index, things, table) };
 }
 
 interface AskArgs {
@@ -79,7 +107,8 @@ export async function askCommand(o: {
 }): Promise<number> {
   try {
     const args = parseAskArgs(o.args);
-    const { table, wanted } = load(o.repoRoot, o.dataDir);
+    const { table, things, wanted } = load(o.repoRoot, o.dataDir);
+    const zero = zeroFiguresNotAsked(things, table);
     const have = readNotHomes(o.dataDir);
     const wantedHashes = new Set(wanted.map((w) => w.hash));
     const kept = wanted.filter((w) => have.has(w.hash));
@@ -90,7 +119,7 @@ export async function askCommand(o: {
       const chars = fit.reduce((n, w) => n + sizeOf(w), 0);
       const questions = fit.reduce((n, w) => n + questionsOf(w), 0);
       o.out(
-        `wanted ${wanted.length} had ${kept.length} to ask ${fit.length} too large ${tooLarge.length} questions ${questions} about ${Math.round(chars / 4)} tokens`
+        `wanted ${wanted.length} had ${kept.length} to ask ${fit.length} too large ${tooLarge.length} questions ${questions} about ${Math.round(chars / 4)} tokens zero figures not asked ${zero}`
       );
       return 0;
     }
@@ -106,8 +135,18 @@ export async function askCommand(o: {
         : async () => {
             throw new JevError(null, NO_KEY);
           });
+    const removed = [...have.keys()].filter((h) => !wantedHashes.has(h)).length;
     const keptItems = kept.flatMap((w) => have.get(w.hash)!);
     const current = (done: DerivedItem[][]): DerivedItem[] => [...keptItems, ...done.flat()];
+    if (fit.length === 0) {
+      // Nothing to ask: the stored answers are rewritten only to drop those no request wants.
+      if (removed > 0) writeNotHomes(o.dataDir, keptItems);
+      o.out(
+        `asked 0 had ${kept.length} removed ${removed} unread 0 too large ${tooLarge.length} refused 0 long 0 tokens 0 questions 0 zero figures not asked ${zero}`
+      );
+      for (const w of tooLarge) o.out(`too large ${w.thing} ${sizeOf(w)}`);
+      return 0;
+    }
     const pool = await askPool({
       jobs: fit.map((w) => ({ ...w, label: w.thing, chars: sizeOf(w) })),
       ask,
@@ -117,10 +156,9 @@ export async function askCommand(o: {
       save: (done) => writeNotHomes(o.dataDir, current(done)),
       saveEvery: 2000
     });
-    const removed = [...have.keys()].filter((h) => !wantedHashes.has(h)).length;
     const questions = pool.done.reduce((n, items) => n + items.length, 0);
     o.out(
-      `asked ${pool.done.length} had ${kept.length} removed ${removed} unread ${pool.unread} too large ${tooLarge.length} refused ${pool.refused.length} long ${pool.long.length} tokens ${pool.tokens} questions ${questions}`
+      `asked ${pool.done.length} had ${kept.length} removed ${removed} unread ${pool.unread} too large ${tooLarge.length} refused ${pool.refused.length} long ${pool.long.length} tokens ${pool.tokens} questions ${questions} zero figures not asked ${zero}`
     );
     for (const w of tooLarge) o.out(`too large ${w.thing} ${sizeOf(w)}`);
     for (const r of pool.refused) o.out(`refused ${r.label} ${r.chars} ${r.message}`);
@@ -232,14 +270,14 @@ export function knownHomesCommand(o: {
     }
     if (!sample && o.args.includes('--seed'))
       throw new CannotRun(`--seed goes with --sample\n${KNOWN_USAGE}`);
-    const { index, wanted } = load(o.repoRoot, o.dataDir);
+    const { table, index, things, wanted } = load(o.repoRoot, o.dataDir);
     const answers = readNotHomes(o.dataDir);
     if (sample) {
       for (const s of sampleFigures(wanted, answers, seed)) {
         o.out(
           `${s.band} ${s.thing} ${s.figure} ${s.value} ${s.source} dwellings ${s.dwellings.toFixed(3)}`
         );
-        o.out(JSON.stringify(notHomesState(index, s.thing).record));
+        o.out(JSON.stringify(notHomesState(index, things.get(s.thing)!, table).record));
       }
       return 0;
     }
@@ -255,7 +293,16 @@ export function knownHomesCommand(o: {
       o.out(
         `bar ${r.bar} left out ${r.leftOut} hand homes left out ${r.handHomesLeftOut} hand not-homes left out ${r.handNotHomesLeftOut} hand not-homes kept ${r.handNotHomesKept}`
       );
-    o.out(`chosen bar ${chosenBar(rows) ?? 'none'}`);
+    const unmatched = unmatchedHandRead(cases, answers, wanted);
+    const matchedHomes =
+      cases.filter((c) => c.reading === 'homes').length -
+      unmatched.filter((c) => c.reading === 'homes').length;
+    o.out(`unmatched ${unmatched.length}`);
+    for (const c of unmatched)
+      o.out(`unmatched ${c.thing} ${c.figure} ${c.value} ${c.source} (${c.reading})`);
+    // A bar needs hand-read homes figures that were asked and answered to stand on.
+    o.out(`chosen bar ${matchedHomes > 0 ? (chosenBar(rows) ?? 'none') : 'none'}`);
+    if (unmatched.length > 0) return 1;
     return 0;
   } catch (e) {
     if (!(e instanceof CannotRun)) throw e;
