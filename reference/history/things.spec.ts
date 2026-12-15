@@ -285,7 +285,104 @@ describe('the certificate homes by year', () => {
     expect(out.counts.certificates).toEqual({
       buildings: 2,
       withHomes: 1,
-      byYear: { '2019': { buildings: 1, withHomes: 1 }, '2020': { buildings: 1, withHomes: 0 } }
+      byYear: { '2019': { buildings: 1, withHomes: 1 }, '2020': { buildings: 2, withHomes: 1 } }
+    });
+  });
+
+  it("counts a building in every year it has a certificate, carrying homes where that year's certificate does", () => {
+    const dataDir = historyRepo(
+      temp(),
+      [...base, day('2019-12-05', 35), day('2020-01-06'), day('2020-02-07', 8)],
+      { L1: '0001001' }
+    );
+    const out = runThings(repoRoot, dataDir);
+    expect(out.counts.certificates).toEqual({
+      buildings: 1,
+      withHomes: 1,
+      byYear: { '2019': { buildings: 1, withHomes: 1 }, '2020': { buildings: 1, withHomes: 1 } }
+    });
+    const none = historyRepo(temp(), [...base, day('2019-12-05', 35), day('2020-01-06')], {
+      L1: '0001001'
+    });
+    expect(runThings(repoRoot, none).counts.certificates.byYear['2020']).toEqual({
+      buildings: 1,
+      withHomes: 0
+    });
+  });
+});
+
+describe('the State row and the excess over permitted', () => {
+  const filed = (id: string) =>
+    claim(NEW, permit(id), 'filed', {
+      day: '2018-01-01',
+      field: 'filed_date',
+      values: { permitType: '1' }
+    });
+  const unit = (id: string, day: string, homes: number) =>
+    claim('datasf-unit-completions', permit(id), 'certificate', {
+      day,
+      field: 'date_issued',
+      figures: { homes },
+      values: { documentType: 'CFC' }
+    });
+  const permitted = (id: string, homes: number) => [
+    claim(NEW, permit(id), 'issued', {
+      day: '2018-03-01',
+      field: 'issued_date',
+      values: { permitType: '1' }
+    }),
+    claim(NEW, permit(id), 'status', {
+      day: '2018-03-01',
+      field: 'status_date',
+      figures: { proposedHomes: homes },
+      values: { permitType: '1', status: 'issued' }
+    })
+  ];
+  const stateRow = (id: string, day: string, homes: number) =>
+    claim(STATE, permit(id), 'certificate', {
+      day,
+      field: 'CO_ISSUE_DT1',
+      figures: { homes },
+      values: {}
+    });
+
+  it('counts the buildings whose only certificate homes are the State row, with their homes', () => {
+    const dataDir = historyRepo(
+      temp(),
+      [
+        filed('201801010001'),
+        stateRow('201801010001', '2020-05-05', 7),
+        filed('201801010002'),
+        unit('201801010002', '2020-06-06', 4),
+        stateRow('201801010002', '2020-06-06', 4)
+      ],
+      { L1: '0001001' }
+    );
+    const out = runThings(repoRoot, dataDir);
+    expect(out.counts.stateOnlyCertificates).toEqual({ buildings: 1, homes: 7 });
+    // The State-only building is a building with a certificate, carrying no City homes.
+    expect(out.counts.certificates.buildings).toBe(2);
+    expect(out.counts.certificates.withHomes).toBe(1);
+    expect(out.counts.certificateHomesByYear).toEqual({ '2020': 4 });
+  });
+
+  it('counts the buildings whose certificates sum above their permitted homes, and the excess', () => {
+    const dataDir = historyRepo(
+      temp(),
+      [
+        filed('201801010003'),
+        ...permitted('201801010003', 10),
+        unit('201801010003', '2019-01-01', 8),
+        unit('201801010003', '2019-06-01', 5),
+        filed('201801010004'),
+        ...permitted('201801010004', 10),
+        unit('201801010004', '2019-01-01', 10)
+      ],
+      { L1: '0001001' }
+    );
+    expect(runThings(repoRoot, dataDir).counts.certificatesOverPermitted).toEqual({
+      buildings: 1,
+      excess: 3
     });
   });
 });

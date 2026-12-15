@@ -1,4 +1,4 @@
-import type { DerivedItem, When } from '../lib/claim';
+import type { DerivedItem } from '../lib/claim';
 import type { HeldClaim, ThingClaims } from './gather';
 import { loadThings } from './load';
 import { HISTORY_KINDS, PERMIT_DESK_SOURCES, type HistoryKind } from './kinds';
@@ -72,14 +72,26 @@ export interface ThingsCounts {
   certificateHomesByYear: Record<string, number>;
   /**
    * Buildings with a certificate (a `certificate` or `first-certificate` event), and how many of
-   * them carry a homes figure on a certificate, in all and by the year of the building's first
-   * certificate day.
+   * them carry a homes figure on a certificate, in all; and by year, the buildings with a
+   * certificate whose own day is in that year (a building counts in every year it has one; a
+   * building with only a first-certificate event counts in its day's year) and those among them
+   * whose certificate of that year carries a homes figure.
    */
   certificates: {
     buildings: number;
     withHomes: number;
     byYear: Record<string, { buildings: number; withHomes: number }>;
   };
+  /**
+   * Buildings with no City `certificate` homes figure whose `first-certificate` homes figure is
+   * the State's certificate row, and those homes. They are not in `certificateHomesByYear`.
+   */
+  stateOnlyCertificates: { buildings: number; homes: number };
+  /**
+   * Buildings whose certificate homes sum above their permitted homes (both figures given), and
+   * the total excess. Some are stale permit counts, some are units certified twice.
+   */
+  certificatesOverPermitted: { buildings: number; excess: number };
   /** Things with a claim listed unused as before the inspections' coverage. */
   beforeCoverageThings: number;
   /** Homes permitted by a building, summed by the year it was authorised. */
@@ -98,7 +110,6 @@ export interface ThingsOutput {
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-const whenKey = (w: When): string => ('day' in w ? w.day : `${w.year}-12-31`);
 const STATE_SOURCES: readonly string[] = ['hcd-apr-table-a', 'hcd-apr-table-a2'];
 const STATE_SOURCE = 'hcd-apr-table-a2';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -251,6 +262,8 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     stateDay: stateDayCounts(things.values()),
     certificateHomesByYear: {},
     certificates: { buildings: 0, withHomes: 0, byYear: {} },
+    stateOnlyCertificates: { buildings: 0, homes: 0 },
+    certificatesOverPermitted: { buildings: 0, excess: 0 },
     beforeCoverageThings: 0,
     permittedHomesByYear: {}
   };
@@ -289,21 +302,38 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
       }
     }
     if (entry.kind === 'building') {
-      const days = h.events.filter(
-        (e) => e.event === 'certificate' || e.event === 'first-certificate'
-      );
+      const certificates = h.events.filter((e) => e.event === 'certificate');
+      const firsts = h.events.filter((e) => e.event === 'first-certificate');
+      const homes = h.figures.filter((f) => f.figure === 'homes' && f.event === 'certificate');
+      // The certificates' own days; a building with only the first-certificate view has its day.
+      const days = certificates.length > 0 ? certificates : firsts;
       if (days.length > 0) {
-        const first = days.map((e) => e.when).sort((a, b) => cmp(whenKey(a), whenKey(b)))[0];
-        const withHomes = h.figures.some((f) => f.figure === 'homes' && f.event === 'certificate');
-        const year = (counts.certificates.byYear[String(yearOf(first))] ??= {
-          buildings: 0,
-          withHomes: 0
-        });
         counts.certificates.buildings++;
-        year.buildings++;
-        if (withHomes) {
-          counts.certificates.withHomes++;
-          year.withHomes++;
+        if (homes.length > 0) counts.certificates.withHomes++;
+        const carrying = new Set(homes.flatMap((f) => (f.when ? [String(yearOf(f.when))] : [])));
+        for (const year of new Set(days.map((e) => String(yearOf(e.when))))) {
+          const by = (counts.certificates.byYear[year] ??= { buildings: 0, withHomes: 0 });
+          by.buildings++;
+          if (carrying.has(year)) by.withHomes++;
+        }
+      }
+      if (homes.length === 0) {
+        const state = h.figures.find(
+          (f) =>
+            f.figure === 'homes' &&
+            f.event === 'first-certificate' &&
+            f.picked.startsWith('hcd-apr-table-a2#')
+        );
+        if (state) {
+          counts.stateOnlyCertificates.buildings++;
+          counts.stateOnlyCertificates.homes += state.value;
+        }
+      } else {
+        const permitted = h.figures.find((f) => f.figure === 'homesPermitted');
+        const total = homes.reduce((n, f) => n + f.value, 0);
+        if (permitted && total > permitted.value) {
+          counts.certificatesOverPermitted.buildings++;
+          counts.certificatesOverPermitted.excess += total - permitted.value;
         }
       }
     }

@@ -43,7 +43,8 @@ interface Spec {
   kind: string;
   state?: string;
   events?: ([string, string] | [string, string, string])[];
-  figures?: ([string, string, number] | [string, string, number, string])[];
+  /** The fifth entry is the claim the figure picked, where a test needs it. */
+  figures?: [string, string, number, string?, string?][];
 }
 const whenOf = (w: string) => (w.length === 4 ? { year: Number(w) } : { day: w });
 function eventId(key: string, event: string, day: string, document?: string): string {
@@ -72,7 +73,7 @@ function summary(key: string, spec: Spec): ThingSummary {
         from: [claimOf(key, event, w, document)]
       })
     ),
-    figures: (spec.figures ?? []).map(([event, figure, value, certificate]) =>
+    figures: (spec.figures ?? []).map(([event, figure, value, certificate, picked]) =>
       item({
         id: `figure#${key}:${event}:${figure}`,
         about,
@@ -82,6 +83,7 @@ function summary(key: string, spec: Spec): ThingSummary {
           event,
           figure,
           support: 'single',
+          ...(picked ? { picked } : {}),
           ...(certificate
             ? {
                 eventId: eventId(
@@ -254,6 +256,52 @@ describe('projectItems', () => {
     const r = byId(projectItems(h, summaries(bare)), 'history#project:r');
     expect(r.values.firstHeardOf).toBeUndefined();
     expect(r.values.lastHeardOfBy).toBeUndefined();
+  });
+
+  it('falls back to the State certificate row only where no certificate carries homes, and adds the two buildings', () => {
+    const state = 'hcd-apr-table-a2#2019:permit:2:certificate';
+    const things: Record<string, Spec> = {
+      'permit:1': {
+        kind: 'building',
+        state: 'delivered',
+        events: [['certificate', '2018-01-10', 'CFC']],
+        figures: [['certificate', 'homes', 30, '2018-01-10:CFC']]
+      },
+      'permit:2': {
+        kind: 'building',
+        state: 'delivered',
+        events: [['first-certificate', '2019-03-01']],
+        figures: [['first-certificate', 'homes', 7, undefined, state]]
+      },
+      // The first certificate's figure picked a City claim and no certificate has homes: none.
+      'permit:3': {
+        kind: 'building',
+        state: 'delivered',
+        events: [['first-certificate', '2019-03-01']],
+        figures: [
+          ['first-certificate', 'homes', 9, undefined, 'datasf-unit-completions#3:certificate']
+        ]
+      },
+      // A City certificate with homes wins: the State row is not added to it.
+      'permit:4': {
+        kind: 'building',
+        state: 'delivered',
+        events: [['certificate', '2018-01-10', 'CFC']],
+        figures: [
+          ['certificate', 'homes', 5, '2018-01-10:CFC'],
+          ['first-certificate', 'homes', 99, undefined, state]
+        ]
+      }
+    };
+    const line = (keys: string[]) =>
+      byId(
+        projectItems(groups({ members: new Map([['project:s', keys]]) }), summaries(things)),
+        'history#project:s'
+      ).figures.homesDelivered;
+    expect(line(['permit:1', 'permit:2'])).toBe(37);
+    expect(line(['permit:2'])).toBe(7);
+    expect(line(['permit:3'])).toBeUndefined();
+    expect(line(['permit:4'])).toBe(5);
   });
 
   it('adds every certificate whatever its document type, and nothing for a building none of whose certificates has homes', () => {

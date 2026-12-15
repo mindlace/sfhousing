@@ -403,6 +403,38 @@ describe('traceProject, homes delivered', () => {
     expect(traceProject(project(35), map)).toEqual(lineValueDiffers());
   });
 
+  it("names a project built without the State's row for a building with no City certificate homes", () => {
+    const stateRow = (value: number): DerivedItem => ({
+      ...figureItem,
+      id: 'figure#state',
+      figures: { value },
+      values: {
+        ...figureItem.values,
+        event: 'first-certificate',
+        figure: 'homes',
+        picked: 'hcd-apr-table-a2#2019:permit:1:certificate'
+      }
+    });
+    const stateOnly = new Map([[KEY, { ...fiveCertificates, events: [], figures: [stateRow(7)] }]]);
+    expect(traceProject(project(7), stateOnly)).toEqual([]);
+    expect(traceProject(project(0), stateOnly)).toEqual(lineValueDiffers());
+    const bare = new Map([[KEY, { ...fiveCertificates, events: [], figures: [] }]]);
+    expect(traceProject(project(7), bare)[0].why).toBe(WHY.lineNoMemberFigure);
+    // A City certificate with homes wins: the State row is not added to it.
+    const both = new Map([
+      [KEY, { ...fiveCertificates, figures: [...fiveCertificates.figures, stateRow(99)] }]
+    ]);
+    expect(traceProject(project(66), both)).toEqual([]);
+    const cityRow: ThingSummary = {
+      ...fiveCertificates,
+      events: [],
+      figures: [
+        { ...stateRow(9), values: { ...stateRow(9).values, picked: 'datasf-unit-completions#1:c' } }
+      ]
+    };
+    expect(traceProject(project(9), new Map([[KEY, cityRow]]))[0].why).toBe(WHY.lineNoMemberFigure);
+  });
+
   it('names a line present for a building none of whose certificates has homes', () => {
     const bare = new Map([[KEY, { ...fiveCertificates, figures: [] }]]);
     expect(traceProject(project(66), bare)).toEqual([
