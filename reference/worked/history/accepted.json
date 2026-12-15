@@ -1,0 +1,128 @@
+[
+  {
+    "case": "160-folsom",
+    "fault": "permit:201406259481 work-began: the history says 2018-04-26, the reading 2017",
+    "class": "source-differs",
+    "why": "The history's first on-site inspection is 2018-04-26 (permit desk inspections); the building database article on MIRA gives construction start 2017."
+  },
+  {
+    "case": "200-folsom",
+    "fault": "permit:202211186863 permit-completed: the history says absent, the reading 2026-12-11",
+    "class": "source-differs",
+    "why": "The evidence's new-construction extract still shows the permit issued (status day 2023-11-17), no completed day; the newer DataSF permit page read gives completed 2026-12-11."
+  },
+  {
+    "case": "201-folsom",
+    "fault": "permit:201207124713 work-began: the history says absent, the reading 2013",
+    "class": "source-differs",
+    "why": "Issued 2013-05-29, before the inspections record begins on 2014-10-02, so the history leaves work-began absent; the LUMINA article says construction commenced in June 2013."
+  },
+  {
+    "case": "201-folsom",
+    "fault": "case:2012.1097 entitlement-approved: the history says absent, the reading 2012-10-18",
+    "class": "owner-to-judge",
+    "why": "No approval claim on the parent 2012.1097 (2012.1097C closed approved 2012-10-18); the news summary of 18 October 2012 names no case: parent or child is the owner's call."
+  },
+  {
+    "case": "201-folsom",
+    "fault": "case:2000.1073 homes-entitled: the history says absent, the reading 725",
+    "class": "source-differs",
+    "why": "No source gives entitled homes for 2000.1073 (Planning gives 806 applied for; the State's tables start in 2018); the 2012 executive summary for 2012.1097C says up to 725 units."
+  },
+  {
+    "case": "399-fremont",
+    "fault": "case:2018-011446CUA application-filed: the history says 2018-08-21, the reading 2019-08-23",
+    "class": "source-differs",
+    "why": "The Planning record's open day is 2018-08-21; the 2019 executive summary and draft motion says the application was filed on 2019-08-23."
+  },
+  {
+    "case": "399-fremont",
+    "fault": "permit:201506037961 homes-before: the history says 0, the reading 452",
+    "class": "source-differs",
+    "why": "The permit row gives existing units 0 while its own description says 452 to 447; the reading takes 452 from that description, the history the 0 from the count field."
+  },
+  {
+    "case": "399-fremont",
+    "fault": "case:2006.0358 homes-entitled: the history says absent, the reading 450",
+    "class": "owner-to-judge",
+    "why": "The reading takes 450 from the Planning project record's proposed units; the history holds it as applied-for 450: whether an approved record's proposed units are homes entitled is the owner's call."
+  },
+  {
+    "case": "399-fremont",
+    "fault": "case:2006.0358X homes-entitled: the history says absent, the reading 432",
+    "class": "source-differs",
+    "why": "The child record 2006.0358X carries no homes in any source; the 2012 executive summary for 2012.0645X gives approximately 432 units."
+  },
+  {
+    "case": "399-fremont",
+    "fault": "case:2008.0711X homes-entitled: the history says absent, the reading 452",
+    "class": "source-differs",
+    "why": "The child record 2008.0711X carries no homes in any source; Planning Commission Motion No. 17671 gives up to 452 units."
+  },
+  {
+    "case": "65-ocean",
+    "fault": "case:2016-006860AHB entitlement-approved: the history says 2020-09-29, the reading 2019-10-24",
+    "class": "source-differs",
+    "why": "The history has the record's close day 2020-09-29 standing in (no decision day in the sources); the HOME-SF packet certifies adoption on 2019-10-24."
+  },
+  {
+    "case": "65-ocean",
+    "fault": "case:2016-006860AHB homes-entitled: the history says absent, the reading 193",
+    "class": "source-differs",
+    "why": "The AHB record carries no homes in any source (the PRJ has 193 applied for); the HOME-SF packet of 24 October 2019 gives 193 units."
+  },
+  {
+    "case": "65-ocean",
+    "fault": "project of case:2016-006860AHB homesEntitled: the history says absent, the reading 193",
+    "class": "source-differs",
+    "why": "No case of the project has homes entitled in any source, so the line is absent; the HOME-SF packet of 24 October 2019 gives 193 units."
+  },
+  {
+    "case": "academe-198",
+    "fault": "building:Academe 198 final-certificate: the history says absent, the reading 2023",
+    "class": "owner-to-judge",
+    "why": "The history has a first certificate 2023-08-15 and no final certificate; the Perkins&Will project page says completion 2023, naming no certificate: whether a completion year is a certificate is the owner's call."
+  },
+  {
+    "case": "broderick-1831",
+    "fault": "case:2007.0128 homes-entitled: the history says absent, the reading 0",
+    "class": "owner-to-judge",
+    "why": "The reading takes 0 from the Planning record's proposed units; the history gives no homes entitled: whether an approved record's proposed units are homes entitled is the owner's call."
+  },
+  {
+    "case": "hunters-view",
+    "fault": "case:2007.0168 homes-entitled: the history says absent, the reading 800",
+    "class": "source-differs",
+    "why": "No source gives entitled homes for 2007.0168 (Planning gives 668 applied for); the 2014 memo for Case 2007.168C says up to 800 units."
+  },
+  {
+    "case": "hunters-view",
+    "fault": "project of case:2007.0168 homesEntitled: the history says absent, the reading 800",
+    "class": "source-differs",
+    "why": "No case of the project has homes entitled in any source, so the line is absent; the 2014 memo for Case 2007.168C says up to 800 units."
+  },
+  {
+    "case": "mission-rock",
+    "fault": "case:2013.0208 entitlement-approved: the history says absent, the reading 2018-02-13",
+    "class": "owner-to-judge",
+    "why": "The master case has no approval claim (only closed 2020-01-09); the reading takes the Board of Supervisors' approval of 2018-02-13 from the 2019 Planning memo: whether that is the case's approval is the owner's call."
+  },
+  {
+    "case": "mission-rock",
+    "fault": "permit:201910073784 work-began: the history says absent, the reading 2022",
+    "class": "source-differs",
+    "why": "The Port-permitted building has no DBI inspections, so work-began is absent; the Port Commission memorandum of 6 October 2023 says construction started in March 2022."
+  },
+  {
+    "case": "mission-rock",
+    "fault": "case:2013.0208PHA-02 homes-entitled: the history says absent, the reading 282",
+    "class": "source-differs",
+    "why": "The record 2013.0208PHA-02 carries no homes in any source; the Block A staff report of 18 March 2020 gives 282 units."
+  },
+  {
+    "case": "mission-rock",
+    "fault": "case:2013.0208PHA-03 homes-entitled: the history says absent, the reading 258",
+    "class": "source-differs",
+    "why": "The record 2013.0208PHA-03 carries no homes in any source; the Block F staff report of 18 March 2020 gives 258 units."
+  }
+]

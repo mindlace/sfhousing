@@ -1,0 +1,274 @@
+{
+  "case": "mission-rock",
+  "read": "2026-12-14",
+  "events": [
+    {
+      "thing": {
+        "type": "case",
+        "id": "2013.0208"
+      },
+      "event": "entitlement-approved",
+      "day": "2018-02-13",
+      "document": {
+        "title": "Memo to the Planning Commission, Case No. 2013.0208 PHA, with the Summary of Mission Rock Phase 1 Submittal (hearing of July 25, 2019)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2013.0208PHA.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "7d6e0e0cacd4c139823e172cbdbde8e511d31f65d00a71661ca35cad8790dd7d",
+        "text": "fe1a386c80ae3f424018914dfb126487f1af6f26c885da8e2b7dc2eaba64ba60"
+      },
+      "quote": "On February 13, 2018, the Board of Supervisors approved the Mission Rock Mixed-Use Project",
+      "note": "Day the Board of Supervisors approved the whole project, as the Planning Commission packet recounts it."
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2013.0208PHA-02"
+      },
+      "event": "application-filed",
+      "day": "2019-10-11",
+      "document": {
+        "title": "Memo to the Planning Director, Case No. 2013.0208PHA-02, Mission Rock Block A (staff report, March 18, 2020)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://citypln-m-extnl.sfgov.org/REST/sharedlinks/%7ba4a7dacd-b0dc-4322-bd29-f6f07103c6e0%7d/a43fc0a789e802dba827c7f18c0260bd827a0938531927d36dc7e31f5abb7c82/content",
+        "retrieved": "2026-12-14",
+        "sha256": "1bab51c2f1d0f9b475fb0ace2f465bdb68324e2627f4c1018245828c874636ab",
+        "text": "07b8bd36182be9550932858da475400aed4ff22d0a872353339602c4d0c87aa8"
+      },
+      "quote": "for review on October 11, 2019",
+      "note": "The staff report gives the day the Block A schematic design was submitted to the Port for review; it states no other filing day for the case."
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2013.0208PHA-02"
+      },
+      "event": "entitlement-approved",
+      "day": "2020-03-26",
+      "document": {
+        "title": "Design Review Approval letter, Mission Rock Block A (March 26, 2020)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://citypln-m-extnl.sfgov.org/REST/sharedlinks/%7ba4a7dacd-b0dc-4322-bd29-f6f07103c6e0%7d/b2249c32ec75fe1989ba1481cd770ba1183708bda60fee26ca423badec0adee3/content",
+        "retrieved": "2026-12-14",
+        "sha256": "c197b0181927fd79bfdc9676d02b458cd12789b87a1f711d5ff01b28aa3c1d0c",
+        "text": "2204a2e2cba541df96756cb1481a5a71b2245f25f01e7edde1fa361dbb7e051d"
+      },
+      "quote": "March 26, 2020",
+      "note": "Date of the Planning Director's design review approval letter for Block A (signed 2020-03-27 per its signature stamp; the letter itself is dated March 26)."
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2013.0208PHA-03"
+      },
+      "event": "application-filed",
+      "day": "2019-10-11",
+      "document": {
+        "title": "Memo to the Planning Director, Case No. 2013.0208PHA-03, Mission Rock Block F (staff report, March 18, 2020)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://citypln-m-extnl.sfgov.org/REST/sharedlinks/%7ba4a7dacd-b0dc-4322-bd29-f6f07103c6e0%7d/63cb5f57169577ae8160d9b7f79a907fd21c1dfe364bc9b25b4f87bf6e1504c2/content",
+        "retrieved": "2026-12-14",
+        "sha256": "d06ddfc4d376f0f4d523ba9ce9d7fbd68dd067c55f6a4b617fb2879fb73c75bc",
+        "text": "d434610bd9b26cd9064b741056cb1ccb00129a15c3074c5ccccc9ac5d05dcb2a"
+      },
+      "quote": "for review on October 11, 2019",
+      "note": "Block F staff report: \"submitted to the Port of San Francisco for review on October 11, 2019\"."
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2013.0208PHA-03"
+      },
+      "event": "entitlement-approved",
+      "day": "2020-03-26",
+      "document": {
+        "title": "Memo to the Planning Director, Case No. 2013.0208PHA-03, Mission Rock Block F (amended staff report, April 29, 2024)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://citypln-m-extnl.sfgov.org/REST/sharedlinks/%7ba4a7dacd-b0dc-4322-bd29-f6f07103c6e0%7d/8087065a5a203c3a0180b4165f349703f148eac295a2fdcc84a39d08f03bfeaa/content",
+        "retrieved": "2026-12-14",
+        "sha256": "5f9c0b156516c9b7c04d845b419d1cf2ade501305712dd7c67d30b0205acb2a9",
+        "text": "edb042715ea707c31ea2c013f61c49f00a4b8e8204ad9967b330d2c971f03591"
+      },
+      "quote": "The schematic design of Block F was approved by the Planning Director on March 26, 2020",
+      "note": "The amended staff report of 2024 states the day; it also says an amended schematic design was approved on February 17, 2022."
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201910073782"
+      },
+      "event": "permit-filed",
+      "day": "2019-10-07",
+      "document": {
+        "title": "Building permit 201910073782, Building Permits (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sf.gov/resource/p4e4-a5a7.json?permit_number=201910073782",
+        "retrieved": "2026-12-14",
+        "sha256": "58cab9394af82e2d6a1c6f5c396adc57b5e398c60338b84b8892b1035de3a186",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2019-10-07T15:23:39.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201910073782"
+      },
+      "event": "first-certificate",
+      "year": 2023,
+      "document": {
+        "title": "Port Commission memorandum, October 6, 2023, Mission Rock budget, Port capital and parcel lease amendment (calendar item 8B)",
+        "publisher": "Port of San Francisco",
+        "url": "https://www.sfport.com/files/2023-10/101023_8b_mission_rock_budget_port_capital_parcel_lease_amendment_final.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "6563ca6846587489296339352d151614f1b4e641200d180312f112ce5fa34e38",
+        "text": "9bc6279b5a641f1f7c5c8c6cbc6e02fab9d6df523f06daae645e75ca88f83e23"
+      },
+      "quote": "May-23",
+      "note": "Port memorandum Table 2 lists the temporary certificate of occupancy date of Parcel A (The Canyon) as May-23; only month and year."
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201910073784"
+      },
+      "event": "permit-filed",
+      "day": "2019-10-07",
+      "document": {
+        "title": "Building permit 201910073784, Building Permits (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sf.gov/resource/p4e4-a5a7.json?permit_number=201910073784",
+        "retrieved": "2026-12-14",
+        "sha256": "d77c1c6d95b6e8c6efe3d0fc5e548ee3b31bdea3c6523f6290bafe2df44754f8",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2019-10-07T15:44:52.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201910073784"
+      },
+      "event": "work-began",
+      "year": 2022,
+      "document": {
+        "title": "Port Commission memorandum, October 6, 2023, Mission Rock budget, Port capital and parcel lease amendment (calendar item 8B)",
+        "publisher": "Port of San Francisco",
+        "url": "https://www.sfport.com/files/2023-10/101023_8b_mission_rock_budget_port_capital_parcel_lease_amendment_final.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "6563ca6846587489296339352d151614f1b4e641200d180312f112ce5fa34e38",
+        "text": "9bc6279b5a641f1f7c5c8c6cbc6e02fab9d6df523f06daae645e75ca88f83e23"
+      },
+      "quote": "team also started construction on Parcel F in March 2022 due to the unique financial",
+      "note": "Port memorandum gives March 2022 for the start of construction on Parcel F; month and year only."
+    }
+  ],
+  "figures": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201910073782"
+      },
+      "figure": "homes-permitted",
+      "value": 283,
+      "document": {
+        "title": "Building permit 201910073782, Building Permits (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sf.gov/resource/p4e4-a5a7.json?permit_number=201910073782",
+        "retrieved": "2026-12-14",
+        "sha256": "58cab9394af82e2d6a1c6f5c396adc57b5e398c60338b84b8892b1035de3a186",
+        "text": null
+      },
+      "quote": "\"proposed_units\":\"283.0\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201910073782"
+      },
+      "figure": "stories",
+      "value": 24,
+      "document": {
+        "title": "Building permit 201910073782, Building Permits (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sf.gov/resource/p4e4-a5a7.json?permit_number=201910073782",
+        "retrieved": "2026-12-14",
+        "sha256": "58cab9394af82e2d6a1c6f5c396adc57b5e398c60338b84b8892b1035de3a186",
+        "text": null
+      },
+      "quote": "\"number_of_proposed_stories\":\"24\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201910073784"
+      },
+      "figure": "homes-permitted",
+      "value": 258,
+      "document": {
+        "title": "Building permit 201910073784, Building Permits (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sf.gov/resource/p4e4-a5a7.json?permit_number=201910073784",
+        "retrieved": "2026-12-14",
+        "sha256": "d77c1c6d95b6e8c6efe3d0fc5e548ee3b31bdea3c6523f6290bafe2df44754f8",
+        "text": null
+      },
+      "quote": "\"proposed_units\":\"258.0\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201910073784"
+      },
+      "figure": "stories",
+      "value": 23,
+      "document": {
+        "title": "Building permit 201910073784, Building Permits (DataSF)",
+        "publisher": "San Francisco Department of Building Inspection",
+        "url": "https://data.sf.gov/resource/p4e4-a5a7.json?permit_number=201910073784",
+        "retrieved": "2026-12-14",
+        "sha256": "d77c1c6d95b6e8c6efe3d0fc5e548ee3b31bdea3c6523f6290bafe2df44754f8",
+        "text": null
+      },
+      "quote": "\"number_of_proposed_stories\":\"23\""
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2013.0208PHA-02"
+      },
+      "figure": "homes-entitled",
+      "value": 282,
+      "document": {
+        "title": "Memo to the Planning Director, Case No. 2013.0208PHA-02, Mission Rock Block A (staff report, March 18, 2020)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://citypln-m-extnl.sfgov.org/REST/sharedlinks/%7ba4a7dacd-b0dc-4322-bd29-f6f07103c6e0%7d/a43fc0a789e802dba827c7f18c0260bd827a0938531927d36dc7e31f5abb7c82/content",
+        "retrieved": "2026-12-14",
+        "sha256": "1bab51c2f1d0f9b475fb0ace2f465bdb68324e2627f4c1018245828c874636ab",
+        "text": "07b8bd36182be9550932858da475400aed4ff22d0a872353339602c4d0c87aa8"
+      },
+      "quote": "containing 282 dwelling units (17 studio units, 144 one-bedroom units, 109 two-bedroom units, and 12"
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2013.0208PHA-03"
+      },
+      "figure": "homes-entitled",
+      "value": 258,
+      "document": {
+        "title": "Memo to the Planning Director, Case No. 2013.0208PHA-03, Mission Rock Block F (staff report, March 18, 2020)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://citypln-m-extnl.sfgov.org/REST/sharedlinks/%7ba4a7dacd-b0dc-4322-bd29-f6f07103c6e0%7d/63cb5f57169577ae8160d9b7f79a907fd21c1dfe364bc9b25b4f87bf6e1504c2/content",
+        "retrieved": "2026-12-14",
+        "sha256": "d06ddfc4d376f0f4d523ba9ce9d7fbd68dd067c55f6a4b617fb2879fb73c75bc",
+        "text": "d434610bd9b26cd9064b741056cb1ccb00129a15c3074c5ccccc9ac5d05dcb2a"
+      },
+      "quote": "containing 258 dwelling units (39 studio units, 128 one-bedroom units, 82 two-bedroom units, and 9 three-"
+    }
+  ],
+  "sites": [],
+  "lines": []
+}

@@ -1,0 +1,30 @@
+{
+  "entries": [
+    {
+      "by": "worked",
+      "case": "200-folsom",
+      "document": {
+        "publisher": "Office of Community Investment and Infrastructure",
+        "retrieved": "2026-12-14",
+        "sha256": "3530810687f79d40a63f3bcc9089a0a56c1c68a9d1a51d5da6423472a2b5bf13",
+        "text": "6396a6c7b66bf9e0ca92b3845fe8ba561d1e9cd6718c2b61b0272fcc9ad37c69",
+        "title": "Commission on Community Investment and Infrastructure Resolution No. 39-2022 (Transbay Block 2)",
+        "url": "https://sfocii.org/sites/default/files/inline-files/2022039.pdf"
+      },
+      "id": "worked-200-folsom-1",
+      "kind": "finding",
+      "quote": "Together, the 2 East and 2 West Projects comprise the “Block 2 Project”.",
+      "records": [
+        {
+          "id": "202208019628",
+          "type": "permit"
+        },
+        {
+          "id": "202211186863",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    }
+  ]
+}

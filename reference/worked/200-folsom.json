@@ -1,0 +1,102 @@
+{
+  "id": "200-folsom",
+  "title": "200 Folsom Street (Transbay Block 2), lot 3739017",
+  "why": "A cleared site: a demolition (200811136467, a bus dispatch center) was completed in May 2010, and the new buildings that followed, 151 senior homes (permit 202208019628) and 184 family homes (202211186863), were permitted in 2023 and given their first certificates in 2025 and 2026, about fifteen years after the ground was cleared.",
+  "written": "2026-12-14",
+  "records": [
+    {
+      "type": "permit",
+      "id": "200811136467"
+    },
+    {
+      "type": "permit",
+      "id": "200811045812"
+    },
+    {
+      "type": "permit",
+      "id": "200811045813"
+    },
+    {
+      "type": "permit",
+      "id": "200712211192"
+    },
+    {
+      "type": "permit",
+      "id": "202307121936"
+    },
+    {
+      "type": "permit",
+      "id": "202208019628"
+    },
+    {
+      "type": "permit",
+      "id": "202211186863"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "permit",
+        "id": "200811136467"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "200811045812"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "200811045813"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "200712211192"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "202307121936"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "202208019628"
+      },
+      {
+        "type": "permit",
+        "id": "202211186863"
+      }
+    ]
+  ],
+  "relations": [
+    {
+      "a": {
+        "type": "permit",
+        "id": "202208019628"
+      },
+      "b": {
+        "type": "permit",
+        "id": "202211186863"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Commission on Community Investment and Infrastructure Resolution No. 39-2022 (Transbay Block 2)",
+        "publisher": "Office of Community Investment and Infrastructure",
+        "url": "https://sfocii.org/sites/default/files/inline-files/2022039.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "3530810687f79d40a63f3bcc9089a0a56c1c68a9d1a51d5da6423472a2b5bf13",
+        "text": "6396a6c7b66bf9e0ca92b3845fe8ba561d1e9cd6718c2b61b0272fcc9ad37c69"
+      },
+      "quote": "Together, the 2 East and 2 West Projects comprise the “Block 2 Project”."
+    }
+  ],
+  "status": "open",
+  "note": "Block 2 West (151 homes, 202208019628) and Block 2 East (184 homes, 202211186863) are two buildings of one Block 2 project (OCII Resolution 39-2022; also EIR addendum, October 2022, within the same file). No document found ties the 2008 demolition (200811136467, completed 2010), the 2008 to 2010 temporary-terminal permits (200712211192, 200811045812, 200811045813) or the 2023 demolition of the temporary terminal building (202307121936) to either building by permit number, so no relation is given for them and each stands alone; the EIR addendum says the project 'includes the demolition of existing structures' but names no permit. No Planning case sits on the site (Redevelopment Zone One, entitled by OCII); case 2018-015785PRJ is Block 4 (200 Main Street) and the cell-site cases listed under lot 3739017 are at 1200 Folsom Street, so both were left out. DBI's permit-tracking pages were not fetched."
+}

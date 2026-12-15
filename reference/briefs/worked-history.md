@@ -48,8 +48,11 @@ For each of those things, the days a document gives for these events, as `events
 - One event per entry. Give exactly one of `day` (YYYY-MM-DD), `year` or `absent`.
   - `day`: only where a document gives the day. Quote the line, 300 characters at most, exactly.
   - `year`: only where a document gives only a year. Never write a day inside it.
-  - `absent`: where you looked and no document gives the event. `document` and `quote` are null;
-    `note` says where you looked.
+  - `absent`: only where a document shows the event did not happen (a document showing the lot
+    still vacant at a later date; a permit a document shows cancelled or withdrawn before issue,
+    so its `permit-issued` is `absent`). `document` and `quote` are null; `note` names the
+    document that shows it. Where you looked and found no document, record nothing for that
+    event, and say so in your reply to the controller: not finding a document is not a reading.
 - A building may hold several certificates, on different days. Name each by `event`:
   `certificate` with the `day` the document gives. Record every certificate separately: each
   reading is held against its own certificate in the history, a distinct one within 31 days of its
@@ -94,11 +97,20 @@ Where the site has had several buildings or a demolition, the site's order, as `
 `{ type, id }`; the test compares these in order, nothing else. Give it only where documents give
 the days that put them in order.
 
-A demolition with nothing built after it: give the lot's `order` with the demolition last, record
-the demolition's `permit-completed` day (and its other days where documents give them), and record
-the building events a later building would have, `work-began` and `first-certificate`, of any
-building the records name on the lot as `absent`, each with a `note` saying where you looked. Write
-no building that no document shows.
+A demolition with nothing built after it: give the lot's `order` with the demolition last, and
+record the demolition's `permit-completed` day (and its other days where documents give them). Record
+the building events a later building would have, `work-began` and `first-certificate`, of a building
+the records name on the lot as `absent` only where a document shows it was not built (for example
+the lot still vacant at a later date), with a `note` naming that document; where you found no such
+document, record nothing and say so in your reply. Write no building that no document shows.
+
+The site's `order` lists only demolition permits and new-building permits, never an alteration or
+addition permit.
+
+Prefer documents other than the City's open datasets for days (a Commission motion, an agency
+report, a certificate). A day quoted from the City's open permit or Planning dataset is allowed, but
+it is a reading of the same record the history is built from, so say in `note` when a day comes
+from there.
 
 ## The file
 

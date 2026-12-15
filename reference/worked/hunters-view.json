@@ -1,0 +1,940 @@
+{
+  "id": "hunters-view",
+  "title": "Hunters View (Planning case 2007.0168, 227 West Point Road): one HOPE SF plan, delivered in phases by separate permits",
+  "why": "One plan delivered building by building over years: a case approved in 2008 for up to 800 homes replacing 267 public housing units, with twelve building permits (2009 and 2013-2014 filings) completed in 2014 and 2017, later phases filed in 2019, and fifteen demolition permits and an earlier HOPE VI case on the same lot.",
+  "written": "2026-12-14",
+  "records": [
+    {
+      "type": "case",
+      "id": "2007.0168"
+    },
+    {
+      "type": "case",
+      "id": "2007.0168C"
+    },
+    {
+      "type": "case",
+      "id": "2007.0168CUA-02"
+    },
+    {
+      "type": "case",
+      "id": "2007.0168E"
+    },
+    {
+      "type": "case",
+      "id": "2007.0168E_3"
+    },
+    {
+      "type": "case",
+      "id": "2007.0168E_5"
+    },
+    {
+      "type": "case",
+      "id": "2007.0168T"
+    },
+    {
+      "type": "case",
+      "id": "2007.0168Z"
+    },
+    {
+      "type": "permit",
+      "id": "200912223711"
+    },
+    {
+      "type": "permit",
+      "id": "200912223714"
+    },
+    {
+      "type": "permit",
+      "id": "200912223718"
+    },
+    {
+      "type": "permit",
+      "id": "200912223722"
+    },
+    {
+      "type": "permit",
+      "id": "200912223723"
+    },
+    {
+      "type": "permit",
+      "id": "201308204710"
+    },
+    {
+      "type": "permit",
+      "id": "201308204717"
+    },
+    {
+      "type": "permit",
+      "id": "201308204718"
+    },
+    {
+      "type": "permit",
+      "id": "201308204719"
+    },
+    {
+      "type": "permit",
+      "id": "201308204720"
+    },
+    {
+      "type": "permit",
+      "id": "201308204721"
+    },
+    {
+      "type": "permit",
+      "id": "201406279737"
+    },
+    {
+      "type": "permit",
+      "id": "201909121446"
+    },
+    {
+      "type": "permit",
+      "id": "201909121448"
+    },
+    {
+      "type": "permit",
+      "id": "201910225142"
+    },
+    {
+      "type": "permit",
+      "id": "201910225150"
+    },
+    {
+      "type": "permit",
+      "id": "201910225151"
+    },
+    {
+      "type": "permit",
+      "id": "201910225152"
+    },
+    {
+      "type": "permit",
+      "id": "201910225153"
+    },
+    {
+      "type": "permit",
+      "id": "201910225154"
+    },
+    {
+      "type": "permit",
+      "id": "201910225155"
+    },
+    {
+      "type": "permit",
+      "id": "201910225156"
+    },
+    {
+      "type": "permit",
+      "id": "201910225157"
+    },
+    {
+      "type": "permit",
+      "id": "201910225158"
+    },
+    {
+      "type": "permit",
+      "id": "201910225159"
+    },
+    {
+      "type": "case",
+      "id": "2003.1052"
+    },
+    {
+      "type": "case",
+      "id": "2009.1075"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      {
+        "type": "case",
+        "id": "2007.0168C"
+      },
+      {
+        "type": "case",
+        "id": "2007.0168CUA-02"
+      },
+      {
+        "type": "case",
+        "id": "2007.0168E"
+      },
+      {
+        "type": "case",
+        "id": "2007.0168E_3"
+      },
+      {
+        "type": "case",
+        "id": "2007.0168E_5"
+      },
+      {
+        "type": "case",
+        "id": "2007.0168T"
+      },
+      {
+        "type": "case",
+        "id": "2007.0168Z"
+      },
+      {
+        "type": "permit",
+        "id": "200912223711"
+      },
+      {
+        "type": "permit",
+        "id": "200912223714"
+      },
+      {
+        "type": "permit",
+        "id": "200912223718"
+      },
+      {
+        "type": "permit",
+        "id": "200912223722"
+      },
+      {
+        "type": "permit",
+        "id": "200912223723"
+      },
+      {
+        "type": "permit",
+        "id": "201308204710"
+      },
+      {
+        "type": "permit",
+        "id": "201308204717"
+      },
+      {
+        "type": "permit",
+        "id": "201308204718"
+      },
+      {
+        "type": "permit",
+        "id": "201308204719"
+      },
+      {
+        "type": "permit",
+        "id": "201308204720"
+      },
+      {
+        "type": "permit",
+        "id": "201308204721"
+      },
+      {
+        "type": "permit",
+        "id": "201406279737"
+      },
+      {
+        "type": "permit",
+        "id": "201909121446"
+      },
+      {
+        "type": "permit",
+        "id": "201909121448"
+      },
+      {
+        "type": "permit",
+        "id": "201910225142"
+      },
+      {
+        "type": "permit",
+        "id": "201910225150"
+      },
+      {
+        "type": "permit",
+        "id": "201910225151"
+      },
+      {
+        "type": "permit",
+        "id": "201910225152"
+      },
+      {
+        "type": "permit",
+        "id": "201910225153"
+      },
+      {
+        "type": "permit",
+        "id": "201910225154"
+      },
+      {
+        "type": "permit",
+        "id": "201910225155"
+      },
+      {
+        "type": "permit",
+        "id": "201910225156"
+      },
+      {
+        "type": "permit",
+        "id": "201910225157"
+      },
+      {
+        "type": "permit",
+        "id": "201910225158"
+      },
+      {
+        "type": "permit",
+        "id": "201910225159"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2003.1052"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2009.1075"
+      }
+    ]
+  ],
+  "relations": [
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0168C"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "2007.0168C, 2007.0168CUA-02, 2007.0168E, 2007.0168E_3, 2007.0168E_5, 2"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0168CUA-02"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "2007.0168C, 2007.0168CUA-02, 2007.0168E, 2007.0168E_3, 2007.0168E_5, 2007.0168GPR-02, 2"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0168E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "2007.0168C, 2007.0168CUA-02, 2007.0168E, 2007.0168E_3, 2007.0168E_5, 2007.0168GPR-02, 2007.0168K, 2"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0168E_3"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "2007.0168C, 2007.0168CUA-02, 2007.0168E, 2007.0168E_3, 2007.0168E_5, 2007.0168GPR-02, 2007.0168K, 2007.0168K_3, 2"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0168E_5"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "2007.0168C, 2007.0168CUA-02, 2007.0168E, 2007.0168E_3, 2007.0168E_5, 2007.0168GPR-02, 2007.0168K, 2007.0168K_3, 2007.0168MCM, 2"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0168T"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "K_3, 2007.0168MCM, 2007.0168R, 2007.0168S, 2007.0168SHD-03, 2007.0168T, 2007.0168Z"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0168Z"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "68MCM, 2007.0168R, 2007.0168S, 2007.0168SHD-03, 2007.0168T, 2007.0168Z"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200912223711"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "200912223711, 200912223714, 200912223718, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200912223714"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "200912223711, 200912223714, 200912223718, 200912223722, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200912223718"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": "200912223711, 200912223714, 200912223718, 200912223722, 200912223723, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200912223722"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 200912223714, 200912223718, 200912223722, 200912223723, 201308204710, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200912223723"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 200912223718, 200912223722, 200912223723, 201308204710, 201308204717, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201308204710"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 200912223722, 200912223723, 201308204710, 201308204717, 201308204718, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201308204717"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 200912223723, 201308204710, 201308204717, 201308204718, 201308204719, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201308204718"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201308204710, 201308204717, 201308204718, 201308204719, 201308204720, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201308204719"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201308204717, 201308204718, 201308204719, 201308204720, 201308204721, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201308204720"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201308204718, 201308204719, 201308204720, 201308204721, 201406279737, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201308204721"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201308204719, 201308204720, 201308204721, 201406279737, 201909121446, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201406279737"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201308204720, 201308204721, 201406279737, 201909121446, 201909121448, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201909121446"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201308204721, 201406279737, 201909121446, 201909121448, 201910225142, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201909121448"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201406279737, 201909121446, 201909121448, 201910225142, 201910225150, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201910225142"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201909121446, 201909121448, 201910225142, 201910225150, 201910225151, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201910225150"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201910225151"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201910225152"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201910225153"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201910225154"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201910225155"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201910225156"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, "
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201910225157"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201910225155, 201910225156, 201910225157, 201910225158, 201910225159"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201910225158"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201910225156, 201910225157, 201910225158, 201910225159"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0168"
+      },
+      "b": {
+        "type": "permit",
+        "id": "201910225159"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null
+      },
+      "quote": ", 201910225157, 201910225158, 201910225159"
+    }
+  ],
+  "status": "open",
+  "note": "Relations rest on Planning's own record 2007.0168 (DataSF), whose child_id and building_permits lists name the case's child cases and 25 permits; the Planning Commission memo of June 26, 2014 (Case 2007.168C) confirms Motion No. 17621 of June 12, 2008 approved the reconstruction in three phases and that Phase I (Blocks 4, 5, 6) was complete, but no document read maps each permit to a block, so permit-to-permit 'part' relations are not written; they are one project only through the case. Missing: (1) the earlier case 2003.1052 (HOPE VI demolition and rebuild of the same Hunters View public housing, 158 units added, closed) has no document read that says whether the 2007 plan replaced it or continued it; kept as its own project, with its child 2003.1052E not weighed. (2) Case 2009.1075 (Section 106, 0 homes, same lot) has no document read tying it to the plan. (3) The 2019 permits (201909121446, 201909121448 on Fairfax Ave, Phase 3 Block 14; 201910225142-59, Acacia and Catalina, still 'filed') are on Planning's building_permits list but no document read names their phase beyond the permit text; they are in the project only through that list. (4) Fifteen demolition permits 201711154008-24 (buildings 37-56, Wills St, issued 2018-01-03) sit on lot 4624003 and describe demolition of old public housing buildings, but no document read ties them to case 2007.0168 (the Planning list does not name them); not weighed."
+}
