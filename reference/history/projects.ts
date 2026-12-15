@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { CannotRun } from '../lib/cannot-run';
-import type { DerivedItem, When } from '../lib/claim';
+import type { DerivedItem, Subject, When } from '../lib/claim';
 import { readBuckets } from '../lib/store';
 import type { Mark } from '../group/assemble';
 import { readGroupsManifest } from '../group/run';
@@ -108,6 +108,8 @@ interface Heard {
   text: string;
   by: string;
   order: string;
+  /** The event is dated to a day, not only a year. */
+  day: boolean;
 }
 
 /** The first and last event across the members, ties by thing key, then event id. */
@@ -120,6 +122,7 @@ function heardOf(members: { key: string; s: ThingSummary }[]): { first?: Heard; 
           text: `${e.values.event} ${whenText(e.when)}`,
           by: key,
           order: orderKey(e.when),
+          day: 'day' in e.when,
           id: e.id
         });
   if (all.length === 0) return {};
@@ -135,22 +138,16 @@ const valueOf = (f: DerivedItem | undefined): number[] => (f ? [f.figures.value]
 const sum = (parts: number[]): number | null =>
   parts.length === 0 ? null : parts.reduce((a, b) => a + b, 0);
 
-/** A certificate event's id ends `:<day>:<document type>`, with `#n` for a repeat (events.ts). */
-const FINAL_CERTIFICATE_ID = /:certificate:(\d{4}-\d{2}-\d{2}):(?:CFC|CFc)(?:#\d+)?$/;
-
 /**
- * The homes of a building's final certificate: the homes figure of the certificate event whose
- * document type is a certificate of final completion, on the day the final-certificate event has.
- * Else the first certificate's homes.
+ * The homes of a building's final certificate: the homes figure at the `certificate` event whose
+ * `from` holds the claim the final-certificate event picked (the document type is how events.ts
+ * told it). Else the first certificate's homes.
  */
 function deliveredHomes(s: ThingSummary): number[] {
-  const finalDay = s.events.find((e) => e.values.event === 'final-certificate')?.when;
-  if (finalDay && 'day' in finalDay) {
+  const picked = s.events.find((e) => e.values.event === 'final-certificate')?.values.picked;
+  if (picked) {
     const ids = s.events
-      .filter((e) => {
-        const m = FINAL_CERTIFICATE_ID.exec(e.id);
-        return m !== null && m[1] === finalDay.day;
-      })
+      .filter((e) => e.values.event === 'certificate' && e.from.includes(picked))
       .map((e) => e.id);
     const figure = s.figures
       .filter(
@@ -252,8 +249,11 @@ export function projectItems(
     for (const m of list) projectOfThing.set(m.key, project);
   }
   const heard = new Map([...held].map(([p, list]) => [p, heardOf(list)]));
-  const firstOf = (key: string): string | null =>
-    heardOf([{ key, s: things.get(key)! }]).first?.order ?? null;
+  /** A thing's first heard of day; null when it has none, or its first is only a year. */
+  const firstOf = (key: string): string | null => {
+    const first = heardOf([{ key, s: things.get(key)! }]).first;
+    return first?.day ? first.order : null;
+  };
 
   const replaces = new Map<string, Set<string>>();
   const replacedBy = new Map<string, Set<string>>();

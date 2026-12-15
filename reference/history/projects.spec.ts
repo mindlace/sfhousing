@@ -1,10 +1,11 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CannotRun } from '../lib/cannot-run';
-import type { DerivedItem, Subject } from '../lib/claim';
-import { writeBuckets } from '../lib/store';
+import type { DerivedItem, Subject, SubjectType } from '../lib/claim';
+import { pack, prepare, writeBuckets } from '../lib/store';
 import {
   newBuildingSamePairs,
   projectItems,
@@ -16,7 +17,7 @@ import {
 
 const subjectOf = (key: string): Subject => {
   const at = key.indexOf(':');
-  return { type: key.slice(0, at), id: key.slice(at + 1) };
+  return { type: key.slice(0, at) as SubjectType, id: key.slice(at + 1) };
 };
 const item = (
   o: Partial<DerivedItem> & Pick<DerivedItem, 'id' | 'event' | 'about'>
@@ -46,7 +47,10 @@ interface Spec {
 }
 const whenOf = (w: string) => (w.length === 4 ? { year: Number(w) } : { day: w });
 function eventId(key: string, event: string, day: string, document?: string): string {
-  return `event#${key}:${event}${document ? `:${day}:${document}` : ''}`;
+  return `event#${key}:${event}${event === 'certificate' ? `:${day}:${document}` : ''}`;
+}
+function claimOf(key: string, event: string, day: string, document?: string): string {
+  return `claim:${key}:${event === 'final-certificate' ? 'certificate' : event}:${day}${document ? `:${document}` : ''}`;
 }
 function summary(key: string, spec: Spec): ThingSummary {
   const about = subjectOf(key);
@@ -63,7 +67,9 @@ function summary(key: string, spec: Spec): ThingSummary {
         about,
         event: 'history-event',
         when: whenOf(w),
-        values: { event }
+        // A final certificate picks the claim of the certificate it is a day and document of.
+        values: { event, picked: claimOf(key, event, w, document) },
+        from: [claimOf(key, event, w, document)]
       })
     ),
     figures: (spec.figures ?? []).map(([event, figure, value, certificate]) =>
@@ -119,7 +125,7 @@ const THINGS: Record<string, Spec> = {
       ['certificate', '2018-01-10', 'TCO'],
       ['certificate', '2019-06-01', 'CFC'],
       ['first-certificate', '2018-01-10'],
-      ['final-certificate', '2019-06-01']
+      ['final-certificate', '2019-06-01', 'CFC']
     ],
     figures: [
       ['permit-issued', 'homesPermitted', 150],
@@ -228,7 +234,7 @@ describe('projectItems', () => {
           ['certificate', '2018-01-10', 'CFC'],
           ['certificate', '2019-01-10', 'TCO'],
           ['first-certificate', '2018-01-10'],
-          ['final-certificate', '2018-01-10']
+          ['final-certificate', '2018-01-10', 'CFC']
         ],
         figures: [
           ['certificate', 'homes', 30, '2018-01-10:CFC'],
@@ -395,6 +401,21 @@ describe('projectItems', () => {
       expect(mid.values.replaces).toBe(JSON.stringify(['project:old']));
       expect(mid.values.replacedBy).toBe(JSON.stringify(['project:other']));
       expect(mid.values.tiedTo).toBeUndefined();
+    });
+    it('keeps a link unoriented when a side is first heard of only by a year', () => {
+      const items = three(
+        { replaced: [['case:NEW', 'case:OLD']] },
+        {
+          'case:OLD': { kind: 'planning-case', events: [['reported', '2009']] },
+          'case:NEW': filed('2014-01-01'),
+          'case:OTHER': filed('2015-01-01')
+        }
+      );
+      expect(byId(items, 'history#project:old').values.tiedTo).toBe(
+        JSON.stringify(['project:new'])
+      );
+      expect(byId(items, 'history#project:old').values.replacedBy).toBeUndefined();
+      expect(byId(items, 'history#project:new').values.replaces).toBeUndefined();
     });
     it('does not take the direction from the other members of a project', () => {
       const things: Record<string, Spec> = {
@@ -627,5 +648,25 @@ describe('readGroupsForHistory', () => {
     expect(g.replaced).toEqual([['case:A', 'permit:1']]);
     expect(g.replacedNotTold).toEqual([['case:A', 'permit:2']]);
     expect(g.samePermitPairs).toEqual([['permit:1', 'permit:2']]);
+  });
+
+  it('cannot run a link item with no link', () => {
+    const dir = write({
+      members: [member('permit:1', 'p1')],
+      projects: [projectItem('p1', 'settled')],
+      links: []
+    });
+    const links = join(dir, 'groups', 'links');
+    // The store form refuses a link event with no link, so the line is written as it would be by hand.
+    const prepared = prepare(new Map([['all', [link('permit:1', 'permit:2', {})]]]))[0];
+    const text = prepared.lines.toString('utf8').replace(/"link":\{[^}]*\}/, '"link":null');
+    writeFileSync(join(links, 'all.ndjson.br'), pack(Buffer.from(text, 'utf8')));
+    const manifestPath = join(dir, 'groups', 'manifest.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    manifest.files.links = [
+      { bucket: 'all', items: 1, sha256: createHash('sha256').update(text).digest('hex') }
+    ];
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+    expect(() => readGroupsForHistory(dir)).toThrow(CannotRun);
   });
 });
