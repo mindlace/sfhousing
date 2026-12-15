@@ -38,8 +38,8 @@
   {
     "case": "399-fremont",
     "fault": "permit:201506037961 homes-before: the history says 0, the reading 452",
-    "class": "source-differs",
-    "why": "The permit row gives existing units 0 while its own description says 452 to 447; the reading takes 452 from that description, the history the 0 from the count field."
+    "class": "owner-to-judge",
+    "why": "The permit row gives existing units 0 while its own description says 452 to 447; the reading takes 452 from that description, the history the 0 from the count field, and so counts 447 homes added where the description says 5 were removed."
   },
   {
     "case": "399-fremont",
@@ -62,8 +62,8 @@
   {
     "case": "65-ocean",
     "fault": "case:2016-006860AHB entitlement-approved: the history says 2020-09-29, the reading 2019-10-24",
-    "class": "source-differs",
-    "why": "The history has the record's close day 2020-09-29 standing in (no decision day in the sources); the HOME-SF packet certifies adoption on 2019-10-24."
+    "class": "owner-to-judge",
+    "why": "The history has the record's close day 2020-09-29 standing in, eleven months late (no decision day in the sources); the HOME-SF packet certifies adoption on 2019-10-24."
   },
   {
     "case": "65-ocean",
