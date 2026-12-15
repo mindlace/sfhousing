@@ -23,12 +23,19 @@ export interface ClaimMatch {
   /** Names of `values` keys the claim must not carry, or carry as an empty string. */
   absent?: string[];
 }
+/**
+ * A speaker of the events table. `fallback`: the speaker speaks to the event only when no claim
+ * of the thing read by a speaker before it that is not a fallback is plausible and dated (a day or
+ * a year); otherwise its claims are neither candidates nor in `from`, and are set aside as
+ * `fallback-not-needed`. Fallback speakers in a row stand in together.
+ */
+export type EventSpeaker = ClaimMatch & { fallback?: true };
 export interface EventRow {
   kind: HistoryKind;
   event: HistoryEvent;
   pick: 'preference' | 'earliest';
   /** In order of preference. */
-  speaks: ClaimMatch[];
+  speaks: EventSpeaker[];
   /** One event per speaking claim (identical claims once): the certificates. */
   each?: true;
   /** Inspections, kept only when the inspections table marks the code on site. */
@@ -81,7 +88,8 @@ export const UNUSED_REASONS = [
   'not-homes',
   'speaks-to-no-event',
   'not-a-thing-resolved',
-  'before-coverage'
+  'before-coverage',
+  'fallback-not-needed'
 ] as const;
 export type UnusedReason = (typeof UNUSED_REASONS)[number];
 export interface UnusedTable {
@@ -149,7 +157,7 @@ const eventsSchema = z.strictObject({
         kind,
         event,
         pick: z.enum(['preference', 'earliest']),
-        speaks: z.array(claimMatch({})).min(1),
+        speaks: z.array(claimMatch({ fallback: z.literal(true).optional() })).min(1),
         each: z.literal(true).optional(),
         onSite: z.literal(true).optional(),
         how: text.optional(),
@@ -158,6 +166,14 @@ const eventsSchema = z.strictObject({
       .refine((r) => !(r.each && r.groupBy), {
         path: ['groupBy'],
         message: 'a row has each or groupBy, not both'
+      })
+      .refine((r) => r.speaks[0]?.fallback !== true, {
+        path: ['speaks', 0, 'fallback'],
+        message: 'a fallback speaker needs a speaker before it that is not a fallback'
+      })
+      .refine((r) => !((r.each || r.groupBy) && r.speaks.some((m) => m.fallback)), {
+        path: ['speaks'],
+        message: 'a row of one event per claim or year has no fallback speaker'
       })
   ),
   noEvent: z.array(claimMatch({ why: text }))
@@ -252,7 +268,8 @@ function readTable<T>(repoRoot: string, path: string, schema: z.ZodType<T>): T {
 
 /**
  * No two rows of one kind and event (events) or of one kind, event and figure (figures): they
- * would write items with one id. No row reads one claim match twice.
+ * would write items with one id. No row reads one claim match twice, with or without the fallback
+ * flag.
  */
 function checkUnique(
   path: string,
@@ -281,7 +298,11 @@ function checkUnique(
   });
 }
 const sortedMatch = (m: object): unknown =>
-  Object.fromEntries(Object.entries(m).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  Object.fromEntries(
+    Object.entries(m)
+      .filter(([key]) => key !== 'fallback')
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  );
 
 /** Reads and checks all six; any problem is CannotRun naming the file and field. */
 export function readHistoryRules(repoRoot: string): HistoryRules {

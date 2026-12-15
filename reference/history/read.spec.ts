@@ -69,7 +69,8 @@ describe('reading the committed history', () => {
     const s = thingHistory(dataDir, permit(P1))!;
     expect(s.thing.id).toBe(`thing#permit:${P1}`);
     expect(s.thing.values.kind).toBe('building');
-    expect(s.events.map((e) => e.values.event)).toEqual(['permit-issued']);
+    // The issued day dates permit issued and, with no first construction document, authorised.
+    expect(s.events.map((e) => e.values.event)).toEqual(['authorised', 'permit-issued']);
     expect(s.figures.map((f) => f.values.figure)).toEqual(['homesPermitted']);
     expect(s.figures[0].figures.value).toBe(4);
     expect(thingHistory(dataDir, permit('201907070007'))).toBeNull();

@@ -45,7 +45,13 @@ export const WHY = {
   siteEventMissing: 'a site names an event that no event item holds',
   siteEventDiffers: "a site's event differs from its event item",
   siteNotInFrom: "a site's thing or event is not in its from",
-  claimedDiffers: "the claimed list is not what the from's claims say, in the from's order"
+  claimedDiffers: "the claimed list is not what the from's claims say, in the from's order",
+  fallbackInFrom:
+    "a claim of a fallback speaker is in the event's from though a speaker ranked before it gives a day",
+  standInHow:
+    'an event picked from a fallback speaker does not say it stands in, or one that says so was not',
+  fallbackUnfounded:
+    "a claim listed as a fallback not needed is no fallback speaker's claim standing aside"
 } as const;
 export type UnexplainedKind = keyof typeof WHY;
 
@@ -131,6 +137,24 @@ function speaksTo(row: EventRow, c: HeldClaim, rules: HistoryRules): boolean {
   );
 }
 
+/** The index of the first speaker of the events row that reads the claim, or -1. */
+const rankIn = (row: EventRow, c: HeldClaim): number => row.speaks.findIndex((m) => matches(m, c));
+
+/**
+ * Whether the claim, read first by a fallback speaker of the row, stands aside: another plausible
+ * claim of the thing with a day or a year speaks to the row through a speaker ranked before it
+ * that is no fallback. Re-read from the table and the claims, never from the resolver.
+ */
+function standsAside(row: EventRow, c: HeldClaim, t: ThingClaims, rules: HistoryRules): boolean {
+  const rank = rankIn(row, c);
+  if (rank < 0 || row.speaks[rank].fallback !== true) return false;
+  return t.claims.some((other) => {
+    if (other.implausible || other.when === null || !speaksTo(row, other, rules)) return false;
+    const otherRank = rankIn(row, other);
+    return otherRank < rank && row.speaks[otherRank].fallback !== true;
+  });
+}
+
 function traceOne(t: ThingClaims, items: DerivedItem[], rules: HistoryRules): ThingTrace {
   const out: Unexplained[] = [];
   const fault = (item: string | null, claim: string | null, why: string): void => {
@@ -214,10 +238,22 @@ function traceOne(t: ThingClaims, items: DerivedItem[], rules: HistoryRules): Th
       if (!sameWhen(item.when, claim.when)) fault(item.id, picked, WHY.dayNotPicked);
       const row = eventRows.get(`${kind}/${item.values.event}`);
       if (row && !row.each && !row.groupBy)
-        for (const c of t.claims)
-          if (!c.implausible && speaksTo(row, c, rules) && !item.from.includes(c.id))
+        for (const c of t.claims) {
+          if (c.implausible || !speaksTo(row, c, rules)) continue;
+          const aside = standsAside(row, c, t, rules);
+          if (aside && item.from.includes(c.id)) fault(item.id, c.id, WHY.fallbackInFrom);
+          else if (!aside && !item.from.includes(c.id))
             if (!listedBy.get(c.id)?.includes('before-coverage'))
               fault(item.id, c.id, WHY.speakerNotInFrom);
+        }
+      // A day picked from a fallback speaker says it stands in; no other event but the ended
+      // event, whose how is the status, says anything.
+      if (row && !row.how) {
+        const rank = rankIn(row, claim);
+        const standsIn = rank >= 0 && row.speaks[rank].fallback === true;
+        const how = standsIn ? `${row.speaks[rank].event} day standing in` : undefined;
+        if (item.values.how !== how) fault(item.id, picked, WHY.standInHow);
+      }
     } else {
       // The rule id reads history/figures/<kind>/<event>/<figure>; the speaker that reads the
       // picked claim gives the figure under its own name.
@@ -266,6 +302,15 @@ function traceOne(t: ThingClaims, items: DerivedItem[], rules: HistoryRules): Th
     );
     if (c.implausible || !onSite || began === null || began >= rules.inspections.coverageFrom)
       fault(own.id, id, WHY.coverageUnfounded);
+  }
+  // A claim listed as a fallback not needed stands aside at some row of the thing's kind.
+  for (const [id, why] of listedBy) {
+    const c = byId.get(id);
+    if (!c || !why.includes('fallback-not-needed')) continue;
+    const aside = rules.events.rows.some(
+      (r) => r.kind === kind && !c.implausible && standsAside(r, c, t, rules)
+    );
+    if (!aside) fault(own.id, id, WHY.fallbackUnfounded);
   }
   // A claim listed as speaking to no event matches no row of the thing's kind.
   for (const [id, why] of listedBy) {

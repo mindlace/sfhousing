@@ -82,7 +82,7 @@ describe('resolveEvents', () => {
     expect(e.from).toEqual(['a-newcon', 'b-cited']);
     expect(e.id).toBe('event#permit:P1:permit-filed');
     expect(e.thing).toBe('permit:P1');
-    expect(e.rule).toEqual({ id: 'history/events/building/permit-filed', version: 1 });
+    expect(e.rule).toEqual({ id: 'history/events/building/permit-filed', version: 2 });
     expect(e.how).toBeNull();
   });
 
@@ -179,6 +179,103 @@ describe('resolveEvents', () => {
     expect(e.support).toBe('corroborated');
     expect(e.from).toEqual(['desk-first', 'state']);
     expect(e.measures).toEqual(['permit-desk', 'state-report']);
+  });
+
+  describe("the City's issued day standing in at authorised", () => {
+    const issued = (id: string, day: string, source = NEWCON) =>
+      desk(id, source, 'issued', 'issued_date', day);
+    const firstDocument = (id: string, day: string, source = NEWCON) =>
+      desk(id, source, 'first-construction-document', 'first_construction_document_date', day);
+    const state = (day: string) => desk('state', 'hcd-apr-table-a2', 'issued', 'BP_ISSUE_DT1', day);
+
+    it('dates authorised by the first construction document, never the issued day 200 days before', () => {
+      const r = run([
+        issued('desk-issued', '2018-08-26'),
+        firstDocument('desk-first', '2019-03-14')
+      ]);
+      const e = one(r, 'authorised');
+      expect(e.when).toEqual({ day: '2019-03-14' });
+      expect(e.support).toBe('single');
+      expect(e.from).toEqual(['desk-first']);
+      expect(e.how).toBeNull();
+      expect(e.rule).toEqual({ id: 'history/events/building/authorised', version: 2 });
+      // The issued day still speaks to its own event, so it is used, and listed unused nowhere.
+      expect(one(r, 'permit-issued').from).toEqual(['desk-issued']);
+      expect(r.used.has('desk-issued')).toBe(true);
+      expect(r.unused.get('desk-issued')).toBe('fallback-not-needed');
+    });
+
+    it('dates authorised by the issued day where no first construction document is given, and says so', () => {
+      for (const kind of ['building', 'alteration'] as const) {
+        const r = run([issued('desk-issued', '2018-08-26')], kind);
+        const e = one(r, 'authorised');
+        expect(e.when).toEqual({ day: '2018-08-26' });
+        expect(e.picked).toBe('desk-issued');
+        expect(e.from).toEqual(['desk-issued']);
+        expect(e.support).toBe('single');
+        expect(e.how).toBe('issued day standing in');
+        // One claim, two events: it is in both froms and used once.
+        expect(one(r, 'permit-issued').from).toEqual(['desk-issued']);
+        expect(r.used.has('desk-issued')).toBe(true);
+        expect(r.unused.has('desk-issued')).toBe(false);
+      }
+      absent(run([issued('desk-issued', '2018-08-26')], 'demolition'), 'authorised');
+    });
+
+    it("is corroborated where the issued day stands in and the State's day agrees within 31 days", () => {
+      const r = run([issued('desk-issued', '2018-08-26'), state('2018-09-20')]);
+      const e = one(r, 'authorised');
+      expect(e.when).toEqual({ day: '2018-08-26' });
+      expect(e.support).toBe('corroborated');
+      expect(e.measures).toEqual(['permit-desk', 'state-report']);
+      expect(e.from).toEqual(['desk-issued', 'state']);
+      expect(e.how).toBe('issued day standing in');
+      const far = one(
+        run([issued('desk-issued', '2018-08-26'), state('2018-10-01')]),
+        'authorised'
+      );
+      expect(far.support).toBe('conflicting');
+    });
+
+    it('stands every desk issued day in together, and none once any first construction document is dated', () => {
+      const both = one(
+        run([issued('a-issued', '2018-08-26'), issued('b-issued', '2018-08-27', CITED)]),
+        'authorised'
+      );
+      expect(both.from).toEqual(['a-issued', 'b-issued']);
+      const cited = one(
+        run([issued('a-issued', '2018-08-26'), firstDocument('c-first', '2019-03-14', CITED)]),
+        'authorised'
+      );
+      expect(cited.from).toEqual(['c-first']);
+    });
+
+    it('lets the issued day stand in when the only first construction document is a placeholder or a year', () => {
+      const placeholder = run([
+        issued('desk-issued', '2018-08-26'),
+        { ...firstDocument('desk-first', '2023-02-01'), implausible: 'days/v1/placeholder' }
+      ]);
+      expect(one(placeholder, 'authorised').from).toEqual(['desk-issued']);
+      expect(placeholder.unused.get('desk-first')).toBe('placeholder');
+      // A year is dated: the issued day stands aside, and authorised is that year.
+      const year = run([
+        issued('desk-issued', '2018-08-26'),
+        {
+          id: 'desk-first',
+          source: NEWCON,
+          event: 'first-construction-document',
+          field: 'first_construction_document_date',
+          year: 2019
+        }
+      ]);
+      expect(one(year, 'authorised')).toMatchObject({ when: { year: 2019 }, from: ['desk-first'] });
+    });
+
+    it("dates authorised by the State's day alone, as before", () => {
+      const e = one(run([state('2018-09-20')]), 'authorised');
+      expect(e).toMatchObject({ when: { day: '2018-09-20' }, from: ['state'], support: 'single' });
+      expect(e.how).toBeNull();
+    });
   });
 
   const inspection = (id: string, code: string, result: string, day: string): Spec => ({

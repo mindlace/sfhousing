@@ -53,8 +53,6 @@ const input: HistoryReportInput = {
       cityFirstDocument: 50,
       matchFirstDocument: 45,
       noCityFirstDocument: 50,
-      cityIssued: 80,
-      matchIssued: 60,
       matchIssuedNoFirstDocument: 30,
       neither: 5
     },
@@ -166,12 +164,10 @@ describe('the history report', () => {
       'over permits that have one: 45 of 50 (90.0%); the bar is at least 80%: pass'
     );
     expect(text).toContain(
-      'over permits with no first construction document day: 30 of 50 (60.0%)'
+      'State day within 31 days of the issued day, over permits with no first construction document day: 30 of 50 (60.0%); the evidence for the issued day standing in as authorised where no first construction document is given'
     );
     expect(text).toContain('over all permits: 5 of 100 (5.0%)');
-    expect(text).toContain(
-      'counted over permits with and without a first construction document day): 60 of 80 (75.0%)'
-    );
+    expect(text).not.toContain('counted over permits with and without');
     expect(text).toContain('rows 20, joined to a permit, case or building 15 of 20 (75.0%)');
     expect(text).toContain('a building whose work began after that day: 2 of 8 (25.0%)');
     expect(text).toContain('entitled and permitted homes differ: 1 of 10 (10.0%)');
@@ -444,7 +440,8 @@ describe('the report of a written history', () => {
     expect(text).toContain('| homes | 5 | 0 | 0 | 5 | 0 |');
     expect(text).toContain('| permit-desk | ');
     expect(text).toContain('unexplained 0');
-    expect(text).toContain('things 3, items 19');
+    // Each building's issued day stands in as authorised: one event item each.
+    expect(text).toContain('things 3, items 21');
     expect(text).toContain('claims 10, used 8');
   });
 });

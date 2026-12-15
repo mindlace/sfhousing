@@ -44,8 +44,40 @@ describe('readHistoryRules', () => {
   it('reads the committed tables', () => {
     const r = readHistoryRules(repoRoot);
     expect(r.unused.reasons.map((x) => x.id)).toEqual([...UNUSED_REASONS]);
-    for (const [name, table] of Object.entries(r))
-      expect(table.version).toBe(name === 'notHomes' ? 2 : 1);
+    const versions: Record<string, number> = { notHomes: 2, events: 2, unused: 2 };
+    for (const [name, table] of Object.entries(r)) expect(table.version).toBe(versions[name] ?? 1);
+  });
+
+  it('reads a speaker marked as a fallback, only as true, never first and never on a row of one event per claim', () => {
+    const authorised = (j: { rows: { kind: string; event: string }[] }) =>
+      j.rows.findIndex((x) => x.kind === 'building' && x.event === 'authorised');
+    const falseFlag = tempRepo({
+      events: (j) => (j.rows[authorised(j)].speaks[5].fallback = false)
+    });
+    expect(problemOf(falseFlag)).toMatch(/rows\.\d+\.speaks\.5\.fallback/);
+    const first = tempRepo({ events: (j) => (j.rows[authorised(j)].speaks[0].fallback = true) });
+    expect(problemOf(first)).toContain('a fallback speaker needs a speaker before it');
+    const each = tempRepo({
+      events: (j) => {
+        const i = j.rows.findIndex(
+          (x: { kind: string; event: string }) => x.kind === 'building' && x.event === 'certificate'
+        );
+        j.rows[i].speaks.push({ ...j.rows[i].speaks[0], field: 'other', fallback: true });
+      }
+    });
+    expect(problemOf(each)).toContain('a row of one event per claim or year has no fallback');
+  });
+
+  it('counts a speaker and the same speaker marked as a fallback as one match read twice', () => {
+    const dir = tempRepo({
+      events: (j) => {
+        const i = j.rows.findIndex(
+          (x: { kind: string; event: string }) => x.kind === 'building' && x.event === 'authorised'
+        );
+        j.rows[i].speaks.push({ ...j.rows[i].speaks[0], fallback: true });
+      }
+    });
+    expect(problemOf(dir)).toContain('the same source, event, field and values as speaks.0');
   });
 
   it('names the file and field of a problem', () => {
@@ -241,6 +273,38 @@ describe('the rows the spec decides', () => {
     expect(
       row('building', 'permit-issued').speaks.some((m) => m.source === 'hcd-apr-table-a2')
     ).toBe(false);
+  });
+  it("lets the City's issued day stand in at authorised, after the first construction document and before the State", () => {
+    const desk = [
+      'datasf-permits-newcon',
+      'datasf-permits-named',
+      'datasf-permits-unit-change',
+      'datasf-permits-demolition',
+      'datasf-permits-cited'
+    ];
+    for (const kind of ['building', 'alteration'])
+      expect(row(kind, 'authorised').speaks).toEqual([
+        ...desk.map((source) => ({
+          source,
+          event: 'first-construction-document',
+          field: 'first_construction_document_date'
+        })),
+        ...desk.map((source) => ({
+          source,
+          event: 'issued',
+          field: 'issued_date',
+          fallback: true
+        })),
+        { source: 'hcd-apr-table-a2', event: 'issued', field: 'BP_ISSUE_DT1' }
+      ]);
+    expect(r.events.rows.some((x) => x.kind === 'demolition' && x.event === 'authorised')).toBe(
+      false
+    );
+    expect(
+      r.events.rows
+        .filter((x) => x.event !== 'authorised')
+        .every((x) => x.speaks.every((m) => !('fallback' in m)))
+    ).toBe(true);
   });
   it('holds the certificate rows', () => {
     expect(row('building', 'first-certificate')).toMatchObject({ pick: 'earliest' });

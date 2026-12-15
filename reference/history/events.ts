@@ -20,7 +20,10 @@ export interface ResolvedEvent {
   claimed: ClaimedWhen[];
   /** history/events/<kind>/<event> */
   rule: { id: string; version: number };
-  /** The ended event only: the status the picked claim states. */
+  /**
+   * The ended event: the status the picked claim states. An event picked from a fallback speaker:
+   * `<the speaker's claim event> day standing in` (the issued day standing in at authorised).
+   */
   how: string | null;
 }
 /** What one claim of an event's from says: its day or year, or neither. */
@@ -30,9 +33,13 @@ export const claimedWhen = (id: string, w: When | null): ClaimedWhen =>
 
 export interface EventsResult {
   events: ResolvedEvent[];
-  /** Claims that speak to an event (in some from). */
+  /** Claims that speak to an event (in some from); a claim in the froms of two events is here once. */
   used: Set<string>;
-  /** Claims set aside with a reason by this step: placeholder, cannot-be-right, before-coverage. */
+  /**
+   * Claims set aside with a reason by this step: placeholder, cannot-be-right, before-coverage,
+   * fallback-not-needed. A claim set aside by one row may be used by another (the issued day set
+   * aside at authorised speaks to permit issued); a claim used anywhere is used.
+   */
   unused: Map<string, UnusedReason>;
 }
 
@@ -52,6 +59,8 @@ interface Speaker {
   claim: HeldClaim;
   /** The index of the first of the row's matches that reads the claim. */
   rank: number;
+  /** Whether that match is a fallback speaker. */
+  fallback: boolean;
 }
 
 function speakers(row: EventRow, claims: HeldClaim[], rules: HistoryRules): Speaker[] {
@@ -64,9 +73,21 @@ function speakers(row: EventRow, claims: HeldClaim[], rules: HistoryRules): Spea
       if (!code?.onSite) continue;
       if (!rules.inspections.visitResults.includes(claim.values.result ?? '')) continue;
     }
-    out.push({ claim, rank });
+    out.push({ claim, rank, fallback: row.speaks[rank].fallback === true });
   }
   return out;
+}
+
+/**
+ * The plausible speaking claims split in two: a fallback speaker's claim stands aside when a
+ * speaker ranked before it that is not a fallback reads a dated claim (a day or a year). A
+ * speaker after the fallbacks (the State's permit day) never makes them stand aside.
+ */
+function standAside(speaking: Speaker[]): { speaking: Speaker[]; aside: Speaker[] } {
+  const dated = speaking.filter((s) => !s.fallback && s.claim.when).map((s) => s.rank);
+  const first = dated.length > 0 ? Math.min(...dated) : Infinity;
+  const aside = (s: Speaker): boolean => s.fallback && first < s.rank;
+  return { speaking: speaking.filter((s) => !aside(s)), aside: speaking.filter(aside) };
 }
 
 function pickFrom(row: EventRow, group: Speaker[]): Speaker {
@@ -131,7 +152,11 @@ function build(
     from,
     claimed: from.map((claimId) => claimedWhen(claimId, whenOf.get(claimId) ?? null)),
     rule: { id: `history/events/${kind}/${row.event}`, version: rules.events.version },
-    how: row.how ? (picked.claim.values[row.how] ?? null) : null
+    how: row.how
+      ? (picked.claim.values[row.how] ?? null)
+      : picked.fallback
+        ? `${row.speaks[picked.rank].event} day standing in`
+        : null
   };
 }
 
@@ -170,11 +195,14 @@ export function resolveEvents(
     if (row.kind !== kind) continue;
     for (const s of speakers(row, t.claims, rules))
       if (s.claim.implausible) unused.set(s.claim.id, setAsideReason(s.claim));
-    const speaking = speakers(row, plausible, rules);
+    const all = speakers(row, plausible, rules);
     if (row.onSite && coverage !== null && coverage < rules.inspections.coverageFrom) {
-      for (const s of speaking) unused.set(s.claim.id, 'before-coverage');
+      for (const s of all) unused.set(s.claim.id, 'before-coverage');
       continue;
     }
+    const { speaking, aside } = standAside(all);
+    for (const s of aside)
+      if (!unused.has(s.claim.id)) unused.set(s.claim.id, 'fallback-not-needed');
     const base = `event#${t.key}:${row.event}`;
     const made: ResolvedEvent[] = [];
     if (row.each || row.groupBy) {

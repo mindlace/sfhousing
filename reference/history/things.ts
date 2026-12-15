@@ -47,21 +47,18 @@ export interface ThingsCounts {
   };
   /**
    * The State's permit day against the permit desk's, over `permits`: the permits with a State
-   * BP_ISSUE_DT1 day and a desk first construction document or issued day. These are counters,
-   * not a partition: `cityFirstDocument` + `noCityFirstDocument` = `permits`;
-   * `matchFirstDocument` (a State day within 31 days of a desk first-construction-document day)
-   * is of `cityFirstDocument`, and its share is the spec's 80% bar; `matchIssuedNoFirstDocument`
-   * (a State day within 31 days of the desk issued day) is of `noCityFirstDocument`, the permits
-   * the first-document day does not speak for; `cityIssued` and `matchIssued` are counted over all
-   * permits, either way, so `matchIssued` / `cityIssued` mixes both; `neither` matches no day.
+   * BP_ISSUE_DT1 day and a desk first construction document or issued day.
+   * `cityFirstDocument` + `noCityFirstDocument` = `permits`. `matchFirstDocument` (a State day
+   * within 31 days of a desk first-construction-document day) is of `cityFirstDocument`, and its
+   * share is the spec's 80% bar; `matchIssuedNoFirstDocument` (a State day within 31 days of the
+   * desk issued day) is of `noCityFirstDocument`, the permits whose authorised day the issued day
+   * stands in for: the evidence for that rule. `neither` matches neither desk day, over `permits`.
    */
   stateDay: {
     permits: number;
     cityFirstDocument: number;
     matchFirstDocument: number;
     noCityFirstDocument: number;
-    cityIssued: number;
-    matchIssued: number;
     matchIssuedNoFirstDocument: number;
     neither: number;
   };
@@ -151,8 +148,6 @@ export function stateDayCounts(things: Iterable<ThingClaims>): ThingsCounts['sta
     cityFirstDocument: 0,
     matchFirstDocument: 0,
     noCityFirstDocument: 0,
-    cityIssued: 0,
-    matchIssued: 0,
     matchIssuedNoFirstDocument: 0,
     neither: 0
   };
@@ -172,9 +167,7 @@ export function stateDayCounts(things: Iterable<ThingClaims>): ThingsCounts['sta
     const matchIssued = near(state, issued);
     if (first.length > 0) counts.cityFirstDocument++;
     else counts.noCityFirstDocument++;
-    if (issued.length > 0) counts.cityIssued++;
     if (matchFirst) counts.matchFirstDocument++;
-    if (matchIssued) counts.matchIssued++;
     if (first.length === 0 && matchIssued) counts.matchIssuedNoFirstDocument++;
     if (!matchFirst && !matchIssued) counts.neither++;
   }

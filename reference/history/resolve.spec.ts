@@ -153,7 +153,8 @@ describe('the items of a thing', () => {
   it('writes no event item for an absent event', () => {
     const items = thingItems(resolveThing(t, rules, lots, new Map()), rules);
     const names = items.filter((i) => i.event === 'history-event').map((i) => i.values.event);
-    expect(names.sort()).toEqual(['permit-filed', 'permit-issued']);
+    // No certificate, completion or ending is claimed; the issued day stands in as authorised.
+    expect(names.sort()).toEqual(['authorised', 'permit-filed', 'permit-issued']);
   });
 
   it('writes only the thing item for an unresolved thing', () => {

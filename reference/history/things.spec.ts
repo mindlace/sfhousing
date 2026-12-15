@@ -51,7 +51,7 @@ const thingOf = (key: string, claims: HeldClaim[]): ThingClaims => ({
 });
 
 describe('the State permit day counts', () => {
-  it('puts each permit both sources date in one of the six classes', () => {
+  it('counts each permit both sources date against the day authorised is taken from', () => {
     const things = [
       // The State day is 2 days after the first construction document day.
       thingOf('A', [stateIssued('2019-03-14'), firstDocument('2019-03-12')]),
@@ -79,18 +79,14 @@ describe('the State permit day counts', () => {
       cityFirstDocument: 3,
       matchFirstDocument: 1,
       noCityFirstDocument: 1,
-      cityIssued: 3,
-      matchIssued: 2,
       matchIssuedNoFirstDocument: 1,
       neither: 1
     });
-    // The first-document day is a subset of the permits and so is the issued one; they overlap.
     expect(counts.cityFirstDocument + counts.noCityFirstDocument).toBe(counts.permits);
-    // The shares the spec asks for, each over the permits the desk gives that day for.
+    // The spec's share, over the permits the desk gives a first construction document day for.
     expect(counts.matchFirstDocument / counts.cityFirstDocument).toBeCloseTo(1 / 3);
-    // The issued day is held to the permits with no first construction document day (C only).
+    // The evidence for the issued day standing in: over the permits with no such day (C only).
     expect(counts.matchIssuedNoFirstDocument / counts.noCityFirstDocument).toBe(1);
-    expect(counts.matchIssued / counts.cityIssued).toBeCloseTo(2 / 3);
   });
 
   it('matches at 31 days and not at 32, and ignores a State year', () => {
@@ -218,8 +214,6 @@ describe('runThings', () => {
       cityFirstDocument: 1,
       matchFirstDocument: 1,
       noCityFirstDocument: 0,
-      cityIssued: 1,
-      matchIssued: 1,
       matchIssuedNoFirstDocument: 0,
       neither: 0
     });

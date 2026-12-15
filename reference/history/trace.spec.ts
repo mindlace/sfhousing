@@ -301,6 +301,85 @@ describe('traceThing', () => {
   });
 });
 
+describe("traceThing, the City's issued day standing in at authorised", () => {
+  const firstDocument = held({
+    id: 'f',
+    source: NEWCON,
+    event: 'first-construction-document',
+    field: 'first_construction_document_date',
+    day: '2010-09-20'
+  });
+  const withFirst: ThingClaims = { ...thing, claims: [...claims, firstDocument] };
+  /** The table with every fallback flag dropped: a resolver that ignores the flag. */
+  const noFlag = {
+    ...rules,
+    events: {
+      ...rules.events,
+      rows: rules.events.rows.map((r) => ({
+        ...r,
+        speaks: r.speaks.map((m) => {
+          const copy: Record<string, unknown> = { ...m };
+          delete copy.fallback;
+          return copy as unknown as typeof m;
+        })
+      }))
+    }
+  };
+  const itemsOf = (t: ThingClaims, r = rules) =>
+    thingItems(resolveThing(t, r, noLots, new Map()), r);
+  const authorised = (its: DerivedItem[]) =>
+    its.find((i) => i.event === 'history-event' && i.values.event === 'authorised')!;
+
+  it('passes an issued day standing in, used by both its events', () => {
+    const e = authorised(items);
+    expect(e.from).toEqual(['b']);
+    expect(e.values.how).toBe('issued day standing in');
+    expect(traceThing(thing, items, rules)).toEqual([]);
+  });
+
+  it('passes an issued day standing aside for a first construction document', () => {
+    const its = itemsOf(withFirst);
+    expect(authorised(its).from).toEqual(['f']);
+    expect(traceThing(withFirst, its, rules)).toEqual([]);
+  });
+
+  it('names an authorised event built by ignoring the flag', () => {
+    const its = itemsOf(withFirst, noFlag);
+    expect(authorised(its).from).toEqual(['f', 'b']);
+    expect(traceThing(withFirst, its, rules)).toEqual([
+      { thing: KEY, item: authorised(its).id, claim: 'b', why: WHY.fallbackInFrom }
+    ]);
+  });
+
+  it('names an event a claim stands in for that does not say so, and one that says so wrongly', () => {
+    const e = authorised(items);
+    const values: Record<string, string> = { ...e.values };
+    delete values.how;
+    expect(traceThing(thing, swap(e.id, { values }), rules)).toEqual([
+      { thing: KEY, item: e.id, claim: 'b', why: WHY.standInHow }
+    ]);
+    const its = itemsOf(withFirst);
+    const first = authorised(its);
+    const wrong = its.map((i) =>
+      i.id === first.id ? { ...i, values: { ...i.values, how: 'issued day standing in' } } : i
+    );
+    expect(traceThing(withFirst, wrong, rules)).toEqual([
+      { thing: KEY, item: first.id, claim: 'f', why: WHY.standInHow }
+    ]);
+  });
+
+  it('names a claim listed as not needed that does not stand aside', () => {
+    const values: Record<string, string> = {
+      ...thingItem.values,
+      'unused.fallback-not-needed': JSON.stringify(['d'])
+    };
+    delete values['unused.speaks-to-no-event'];
+    expect(traceThing(thing, swap(thingItem.id, { values }), rules)).toEqual([
+      { thing: KEY, item: thingItem.id, claim: 'd', why: WHY.fallbackUnfounded }
+    ]);
+  });
+});
+
 describe('traceProject', () => {
   const summary = (): ThingSummary => ({
     thing: thingItem,
