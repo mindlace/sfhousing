@@ -72,7 +72,7 @@
       <li>An alteration permit with one of its two counts blank and no other source's homes figure is not an alteration thing; these are counted in the report.</li>
       <li>An event no claim dates is absent. A year-only claim resolves to a year, never to a day in it.</li>
       <li>A permit that is none of these kinds (a sign, a repair that changes no count of homes) is a member of its project with its claims listed and no events resolved; the trace counts it as "not a thing the history resolves".</li>
-      <li>Two new-building permits the grouping calls <code>same</code> stay two buildings unless a link says one replaced the other; the 1,440 such pairs are counted in the report.</li>
+      <li>Two new-building permits the grouping calls <code>same</code> stay two buildings; things are never merged, and a <code>replaced</code> link between them is kept for the catalogue. The 1,440 such pairs are counted in the report.</li>
     </ul>
     <section id="sec-hole">
       <h3>The cleared site</h3>
@@ -98,8 +98,8 @@
     </table>
     <p>The first draft is the builder's, from the sources' own field definitions. These rows are decided here:</p>
     <ul>
-      <li><strong>The State's permit day.</strong> The State's <code>BP_ISSUE_DT1</code> speaks to <strong>authorised</strong>, not to permit issued. On permit 201604074244 it is 2019-03-14, the City's first construction document day, 289 days after the City's issued day. The builder measures this over every permit both sources date and puts the share that match each City day in the report. If fewer than 80% match the first construction document within 31 days, the row goes to the owner.</li>
-      <li><strong>Work began.</strong> The first inspection whose code the inspections table marks as on site. Inspections start in 2014; before that the event is absent.</li>
+      <li><strong>The State's permit day.</strong> The State's <code>BP_ISSUE_DT1</code> speaks to <strong>authorised</strong>, not to permit issued. On permit 201604074244 it is 2019-03-14, the City's first construction document day, 289 days after the City's issued day. The builder measures this over every permit both sources date and puts the share that match each City day in the report. If fewer than 80% match the first construction document within 31 days, over the permits for which the City gives that day, the row goes to the owner. Measured for the plan: 839 of 852 (98.5%), so the row stands.</li>
+      <li><strong>Work began.</strong> The first inspection whose code the inspections table marks as on site. The inspections' record starts on 2014-10-02; for a permit issued before that day the event is absent, since the first inspection in the record need not be the first there was.</li>
       <li><strong>Certificates.</strong> The City's unit completions, Housing Production's first completion day and the State's certificate day speak to the first certificate. The permit desk's completed day speaks only to permit completed.</li>
       <li><strong>Placeholders and days that cannot be right</strong> stay as claims, marked, and are never picked (the 14 the evidence marks today).</li>
     </ul>
