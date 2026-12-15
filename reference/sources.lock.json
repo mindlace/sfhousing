@@ -1940,6 +1940,42 @@
     {
       "files": [
         {
+          "archiveKey": "sources/49720a135a1913b4dabc1fa1a078169feef09bb660a08d2a61b1bba7edfc6068.json",
+          "bytes": 3736084,
+          "name": "datasf-permits-demolition.page-000.json",
+          "sha256": "49720a135a1913b4dabc1fa1a078169feef09bb660a08d2a61b1bba7edfc6068",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?%24select=permit_number%2Cpermit_type%2Cblock%2Clot%2Cstreet_number%2Cstreet_name%2Cstreet_suffix%2Cstatus%2Cstatus_date%2Cfiled_date%2Cpermit_creation_date%2Cissued_date%2Cfirst_construction_document_date%2Ccompleted_date%2Clast_permit_activity_date%2Cnumber_of_proposed_stories%2Cproposed_construction_type%2Cexisting_units%2Cproposed_units%2Cestimated_cost%2Crevised_cost%2Csite_permit%2Cprimary_address_flag%2Cdescription&%24where=permit_type%3D%276%27&%24order=%3Aid&%24limit=50000&%24offset=0"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/i98e-djp9",
+      "id": "datasf-permits-demolition",
+      "label": "DataSF Building Permits (every demolition, type 6)",
+      "license": "PDDL-1.0",
+      "retrievedAt": "2026-12-15T02:59:23.257Z",
+      "rowCount": 7330,
+      "upstreamVersion": "Mon, 14 Dec 2026 13:49:26 GMT"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/2513211e301bb31a887548833e4fd0d84ad2ebd50befd68a9fed069c0a2a2c40.json",
+          "bytes": 16594754,
+          "name": "datasf-permits-unit-change.page-000.json",
+          "sha256": "2513211e301bb31a887548833e4fd0d84ad2ebd50befd68a9fed069c0a2a2c40",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?%24select=permit_number%2Cpermit_type%2Cblock%2Clot%2Cstreet_number%2Cstreet_name%2Cstreet_suffix%2Cstatus%2Cstatus_date%2Cfiled_date%2Cpermit_creation_date%2Cissued_date%2Cfirst_construction_document_date%2Ccompleted_date%2Clast_permit_activity_date%2Cnumber_of_proposed_stories%2Cproposed_construction_type%2Cexisting_units%2Cproposed_units%2Cestimated_cost%2Crevised_cost%2Csite_permit%2Cprimary_address_flag%2Cdescription&%24where=permit_type+in%28%273%27%2C%278%27%29+AND+existing_units+IS+NOT+NULL+AND+proposed_units+IS+NOT+NULL+AND+existing_units+%21%3D+proposed_units&%24order=%3Aid&%24limit=50000&%24offset=0"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/i98e-djp9",
+      "id": "datasf-permits-unit-change",
+      "label": "DataSF Building Permits (alterations of types 3 and 8 whose existing and proposed homes are both given and differ)",
+      "license": "PDDL-1.0",
+      "retrievedAt": "2026-12-15T02:59:34.999Z",
+      "rowCount": 23230,
+      "upstreamVersion": "Mon, 14 Dec 2026 13:49:26 GMT"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/05ec1511f08aea4b89bace53dd9067d5498e439eacbfbed8a8222bd00de7cd5d.csv",
           "bytes": 91709238,
           "name": "tablea.csv",

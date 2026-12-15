@@ -1,0 +1,45 @@
+{
+  "case": "academe-198",
+  "read": "2026-12-14",
+  "events": [
+    {
+      "thing": {
+        "type": "building",
+        "id": "Academe 198"
+      },
+      "event": "first-certificate",
+      "year": 2023,
+      "document": {
+        "title": "UC Law San Francisco The Academe at 198 (project page)",
+        "publisher": "Perkins&Will",
+        "url": "https://perkinswill.com/project/uc-law-sf-campus-housing/",
+        "retrieved": "2026-12-14",
+        "sha256": "b3bac811dc6ab95be22c09d72fe12289cc4725989c8b6907397a6b285ee26bea",
+        "text": null
+      },
+      "quote": "Completion Date: 2023",
+      "note": "Only a year of completion is given; no certificate day found in a fetched document."
+    },
+    {
+      "thing": {
+        "type": "building",
+        "id": "Academe 198"
+      },
+      "event": "final-certificate",
+      "year": 2023,
+      "document": {
+        "title": "UC Law San Francisco The Academe at 198 (project page)",
+        "publisher": "Perkins&Will",
+        "url": "https://perkinswill.com/project/uc-law-sf-campus-housing/",
+        "retrieved": "2026-12-14",
+        "sha256": "b3bac811dc6ab95be22c09d72fe12289cc4725989c8b6907397a6b285ee26bea",
+        "text": null
+      },
+      "quote": "Completion Date: 2023",
+      "note": "Only a year of completion is given; no certificate day found in a fetched document."
+    }
+  ],
+  "figures": [],
+  "sites": [],
+  "lines": []
+}

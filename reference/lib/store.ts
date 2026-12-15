@@ -55,10 +55,11 @@ export function prepare(buckets: ReadonlyMap<string, Evidence[]>): Prepared[] {
   return out.sort((a, b) => (a.bucket < b.bucket ? -1 : a.bucket > b.bucket ? 1 : 0));
 }
 
-export function pack(bytes: Buffer): Buffer {
+/** Brotli at `quality` (11, the best, unless a step says otherwise). */
+export function pack(bytes: Buffer, quality = 11): Buffer {
   return brotliCompressSync(bytes, {
     params: {
-      [constants.BROTLI_PARAM_QUALITY]: 11,
+      [constants.BROTLI_PARAM_QUALITY]: quality,
       [constants.BROTLI_PARAM_LGWIN]: 24,
       [constants.BROTLI_PARAM_SIZE_HINT]: bytes.length
     }
@@ -74,11 +75,12 @@ export function unpack(bytes: Buffer, file: string): Buffer {
 }
 
 /** Writes <dir>/<bucket>.ndjson.br; a bucket whose sha256 is in `before` and whose file exists is
- *  left alone; a *.ndjson.br not in `prepared` is removed. */
+ *  left alone; a *.ndjson.br not in `prepared` is removed. `quality` is brotli's, 11 by default. */
 export function writePrepared(
   dir: string,
   prepared: readonly Prepared[],
-  before: readonly FileEntry[]
+  before: readonly FileEntry[],
+  quality?: number
 ): { files: FileEntry[]; written: string[]; removed: string[] } {
   mkdirSync(dir, { recursive: true });
   const known = new Map(before.map((e) => [e.bucket, e.sha256]));
@@ -86,7 +88,7 @@ export function writePrepared(
   for (const p of prepared) {
     const file = bucketFile(dir, p.bucket);
     if (known.get(p.bucket) === p.sha256 && existsSync(file)) continue;
-    writeFileAtomic(file, pack(p.lines));
+    writeFileAtomic(file, pack(p.lines, quality));
     written.push(p.bucket);
   }
   const keep = new Set(prepared.map((p) => p.bucket));

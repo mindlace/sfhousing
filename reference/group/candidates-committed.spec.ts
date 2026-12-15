@@ -21,29 +21,29 @@ const s = stated(index);
 const rules = readCandidateRules(repoRoot);
 
 describe('candidates on the committed evidence', () => {
-  it("proposes exactly the grouping's 36,470 pairs with the pair limit in force", () => {
+  it("proposes exactly the grouping's 53,081 pairs with the pair limit in force", () => {
     const r = candidates(index, s, rules, { pairLimit: 1000 });
-    expect(r.pairs).toHaveLength(36470);
+    expect(r.pairs).toHaveLength(53081);
     expect(listHash(r.pairs)).toBe(
-      'b761c51b3628b442777204753fc1fa1379d1960d3d9d0b145c2fe97f73332b87'
+      'cb2b928ad45f0346f9086754833361c0d0c43c6a2ef921dc27d7c042f6a371e2'
     );
     expect(r.overLimit.map((o) => [o.where, o.id, o.pairs])).toEqual([
-      ['site', '1700001', 1744],
-      ['site', '7281006', 1162]
+      ['site', '1700001', 5139],
+      ['site', '7281006', 1526]
     ]);
   });
 
   it("adds the two sites' pairs and nothing else when the limit is lifted", () => {
     const limited = candidates(index, s, rules, { pairLimit: 1000 });
     const r = candidates(index, s, rules);
-    expect(r.pairs).toHaveLength(39376);
+    expect(r.pairs).toHaveLength(59746);
     expect(r.overLimit).toEqual([]);
     expect(listHash(r.pairs)).toBe(
-      '13c24d83c55578690bd7bca4a282974f42f08cbeedcd0d151e6fe84102f6c35a'
+      '32381174a030f107ec8f4be4c398ffc327fe1bd9716a7cb602191c3d312d33df'
     );
     const was = new Set(limited.pairs.map((p) => `${p.a}\u0000${p.b}`));
     const added = r.pairs.filter((p) => !was.has(`${p.a}\u0000${p.b}`));
-    expect(added).toHaveLength(2906);
+    expect(added).toHaveLength(6665);
     const sites = limited.overLimit.map((o) => new Set(o.things));
     expect(added.filter((p) => !sites.some((t) => t.has(p.a) && t.has(p.b)))).toEqual([]);
     const now = new Map(r.pairs.map((p) => [`${p.a}\u0000${p.b}`, p.rules.join(',')]));

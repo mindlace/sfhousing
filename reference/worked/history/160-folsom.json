@@ -1,0 +1,235 @@
+{
+  "case": "160-folsom",
+  "read": "2026-12-14",
+  "events": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201406259481"
+      },
+      "event": "permit-filed",
+      "day": "2014-06-25",
+      "document": {
+        "title": "Building permit 201406259481",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201406259481",
+        "retrieved": "2026-12-14",
+        "sha256": "541c0c0097c39d26d137b5674680f44339753fbfe97cf9c6cac48f18d719bc58",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2014-06-25T14:07:17.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201406259481"
+      },
+      "event": "permit-issued",
+      "day": "2016-12-30",
+      "document": {
+        "title": "Building permit 201406259481",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201406259481",
+        "retrieved": "2026-12-14",
+        "sha256": "541c0c0097c39d26d137b5674680f44339753fbfe97cf9c6cac48f18d719bc58",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2016-12-30T11:29:40.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201406259481"
+      },
+      "event": "work-began",
+      "year": 2017,
+      "document": {
+        "title": "MIRA (building)",
+        "publisher": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/MIRA_(building)",
+        "retrieved": "2026-12-14",
+        "sha256": "72fc013582d801cce71cb0077f30f4fb6adf5fefbe0a67319d9cac3c78904a7a",
+        "text": null
+      },
+      "quote": "\"construction_start_date\":{\"wt\":\"2017\"}",
+      "note": "Year only; the permit row gives a first construction document day, not a start of work."
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201406259481"
+      },
+      "event": "first-certificate",
+      "year": 2020,
+      "document": {
+        "title": "Annual Housing Production Report FY19-20",
+        "publisher": "Office of Community Investment and Infrastructure",
+        "url": "https://sfocii.org/sites/default/files/inline-files/OCII%20Housing%20Report%202019-20%20FINAL.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "db57f89b95c18755fe4db0afaf0dc3236c5cac3558987319b4b10f2582ccbfc2",
+        "text": "61189d32c09c73d965df421d5b18deadb9470616fa3e8fb48d2b44a0f5f5e7b6"
+      },
+      "quote": "CONSTRUCTION COMPLETED   June 2020",
+      "note": "Month and year only: the report gives the affordable podium (76 homes, 285 Main Street) as construction completed June 2020, a month and no day or certificate."
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2020-009395PRJ"
+      },
+      "event": "application-filed",
+      "day": "2020-10-16",
+      "document": {
+        "title": "Planning record 2020-009395PRJ (TB Zone 1 160 FOLSOM ST)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2020-009395PRJ",
+        "retrieved": "2026-12-14",
+        "sha256": "ba85721c424d35bd7e357badff483fc9668b4fdfbbab5f963b917b02fcc29e06",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2020-10-16T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2020-009395PRJ"
+      },
+      "event": "entitlement-approved",
+      "absent": true,
+      "document": null,
+      "quote": null,
+      "note": "The Planning record is Closed - Withdrawn (closed 2020-11-13); nothing was entitled."
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "1997.717"
+      },
+      "event": "application-filed",
+      "day": "1998-03-11",
+      "document": {
+        "title": "Planning record 1997.717 (Pacific Exchange/Folsom)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1997.717",
+        "retrieved": "2026-12-14",
+        "sha256": "8d55204a7fb6b2f0cd5c6352ea1b3c4a67df14814236523341fd1ef23da1fc2f",
+        "text": null
+      },
+      "quote": "\"open_date\":\"1998-03-11T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "1999.352"
+      },
+      "event": "application-filed",
+      "day": "1999-05-24",
+      "document": {
+        "title": "Planning record 1999.352 (Release only for RFP for development)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=1999.352",
+        "retrieved": "2026-12-14",
+        "sha256": "349d15a5d8108ec57a523184acb78418565ece944d976864149e1af6f34cc4bf",
+        "text": null
+      },
+      "quote": "\"open_date\":\"1999-05-24T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2002.1299"
+      },
+      "event": "application-filed",
+      "day": "2002-12-19",
+      "document": {
+        "title": "Planning record 2002.1299 (Sale to the SFRA)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2002.1299",
+        "retrieved": "2026-12-14",
+        "sha256": "fe46668a4f56b327ce2bbd4127f18189a19606c212f9c1c3b1f95dd0ac68f9c4",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2002-12-19T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2004.0055"
+      },
+      "event": "application-filed",
+      "day": "2004-01-14",
+      "document": {
+        "title": "Planning record 2004.0055 (Transbay General Plan Amendments)",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2004.0055",
+        "retrieved": "2026-12-14",
+        "sha256": "68bd8bdd040b67886c23c6dfdf064d9f29d37a75b04e0863018788a66be250bd",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2004-01-14T00:00:00.000\"",
+      "note": null
+    }
+  ],
+  "figures": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201406259481"
+      },
+      "figure": "homes-permitted",
+      "value": 390,
+      "document": {
+        "title": "Building permit 201406259481",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201406259481",
+        "retrieved": "2026-12-14",
+        "sha256": "541c0c0097c39d26d137b5674680f44339753fbfe97cf9c6cac48f18d719bc58",
+        "text": null
+      },
+      "quote": "\"description\":\"to erect 40 stories, 2 basements, 390 units residential & retail building.\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201406259481"
+      },
+      "figure": "stories",
+      "value": 40,
+      "document": {
+        "title": "Building permit 201406259481",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201406259481",
+        "retrieved": "2026-12-14",
+        "sha256": "541c0c0097c39d26d137b5674680f44339753fbfe97cf9c6cac48f18d719bc58",
+        "text": null
+      },
+      "quote": "\"number_of_proposed_stories\":\"40\""
+    }
+  ],
+  "sites": [],
+  "lines": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201406259481"
+      },
+      "line": "homesPermitted",
+      "value": 390,
+      "document": {
+        "title": "Building permit 201406259481",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201406259481",
+        "retrieved": "2026-12-14",
+        "sha256": "541c0c0097c39d26d137b5674680f44339753fbfe97cf9c6cac48f18d719bc58",
+        "text": null
+      },
+      "quote": "\"proposed_units\":\"390.0\""
+    }
+  ]
+}

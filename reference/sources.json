@@ -46,7 +46,7 @@
       "id": "datasf-housing-production",
       "label": "DataSF Housing Production",
       "held": "build",
-      "measure": { "default": "permit-desk" }
+      "measure": { "default": "housing-production" }
     },
     {
       "id": "datasf-parcels",
@@ -95,10 +95,40 @@
       }
     },
     {
+      "id": "datasf-permits-demolition",
+      "label": "DataSF Building Permits (every demolition, type 6)",
+      "held": "reference",
+      "measure": { "default": "permit-desk" },
+      "license": "PDDL-1.0",
+      "homepage": "https://data.sf.gov/d/i98e-djp9",
+      "fetch": {
+        "type": "socrata",
+        "domain": "data.sf.gov",
+        "dataset": "i98e-djp9",
+        "select": "permit_number,permit_type,block,lot,street_number,street_name,street_suffix,status,status_date,filed_date,permit_creation_date,issued_date,first_construction_document_date,completed_date,last_permit_activity_date,number_of_proposed_stories,proposed_construction_type,existing_units,proposed_units,estimated_cost,revised_cost,site_permit,primary_address_flag,description",
+        "where": "permit_type='6'"
+      }
+    },
+    {
+      "id": "datasf-permits-unit-change",
+      "label": "DataSF Building Permits (alterations of types 3 and 8 whose existing and proposed homes are both given and differ)",
+      "held": "reference",
+      "measure": { "default": "permit-desk" },
+      "license": "PDDL-1.0",
+      "homepage": "https://data.sf.gov/d/i98e-djp9",
+      "fetch": {
+        "type": "socrata",
+        "domain": "data.sf.gov",
+        "dataset": "i98e-djp9",
+        "select": "permit_number,permit_type,block,lot,street_number,street_name,street_suffix,status,status_date,filed_date,permit_creation_date,issued_date,first_construction_document_date,completed_date,last_permit_activity_date,number_of_proposed_stories,proposed_construction_type,existing_units,proposed_units,estimated_cost,revised_cost,site_permit,primary_address_flag,description",
+        "where": "permit_type in('3','8') AND existing_units IS NOT NULL AND proposed_units IS NOT NULL AND existing_units != proposed_units"
+      }
+    },
+    {
       "id": "hcd-apr-table-a2",
       "label": "State housing department annual progress report, Table A2 (projects, permits and completions)",
       "held": "reference",
-      "measure": { "default": "permit-desk", "byEvent": { "entitled": "planning-cases" } },
+      "measure": { "default": "state-report" },
       "license": "CC0-1.0",
       "homepage": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
       "fetch": {
@@ -116,7 +146,7 @@
       "id": "hcd-apr-table-a",
       "label": "State housing department annual progress report, Table A (applications)",
       "held": "reference",
-      "measure": { "default": "planning-cases" },
+      "measure": { "default": "state-report" },
       "license": "CC0-1.0",
       "homepage": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
       "fetch": {

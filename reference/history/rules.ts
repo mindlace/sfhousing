@@ -1,0 +1,359 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { z } from 'zod';
+import { CannotRun } from '../lib/cannot-run';
+import { EVENT_KINDS, type EventKind } from '../lib/claim';
+import { HISTORY_EVENTS, HISTORY_KINDS, type HistoryEvent, type HistoryKind } from './kinds';
+
+export const HISTORY_RULE_PATHS = {
+  events: 'reference/rules/history-events.json',
+  figures: 'reference/rules/history-figures.json',
+  inspections: 'reference/rules/history-inspections.json',
+  contradictions: 'reference/rules/history-contradictions.json',
+  unused: 'reference/rules/history-unused.json',
+  notHomes: 'reference/rules/history-not-homes.json'
+} as const;
+
+/** A claim this row reads: by source, the claim's event and field, and optionally its values. */
+export interface ClaimMatch {
+  source: string;
+  event: EventKind;
+  field: string | null;
+  values?: Record<string, string[]>;
+  /** Names of `values` keys the claim must not carry, or carry as an empty string. */
+  absent?: string[];
+}
+/**
+ * A speaker of the events table. `fallback`: the speaker speaks to the event only when no claim
+ * of the thing read by a speaker before it that is not a fallback is plausible and dated (a day or
+ * a year); otherwise its claims are neither candidates nor in `from`, and are set aside as
+ * `fallback-not-needed`. Fallback speakers in a row stand in together.
+ */
+export type EventSpeaker = ClaimMatch & { fallback?: true };
+export interface EventRow {
+  kind: HistoryKind;
+  event: HistoryEvent;
+  pick: 'preference' | 'earliest';
+  /** In order of preference. */
+  speaks: EventSpeaker[];
+  /** One event per speaking claim (identical claims once): the certificates. */
+  each?: true;
+  /** Inspections, kept only when the inspections table marks the code on site. */
+  onSite?: true;
+  /** The ended event: values.how is read from this value key of the picked claim. */
+  how?: string;
+  /**
+   * One event per year the speaking claims name, with every claim of that year in `from`
+   * (the State's yearly reports). Not together with `each`.
+   */
+  groupBy?: 'year';
+}
+export interface EventsTable {
+  version: number;
+  rows: EventRow[];
+  /** Claims that speak to no event, each with why: the table's own account of what it leaves. */
+  noEvent: (ClaimMatch & { why: string })[];
+}
+export interface FigureRow {
+  kind: HistoryKind;
+  event: HistoryEvent;
+  figure: string;
+  speaks: (ClaimMatch & { figure: string })[];
+}
+export interface FiguresTable {
+  version: number;
+  rows: FigureRow[];
+}
+export interface InspectionsTable {
+  version: number;
+  coverageFrom: string;
+  visitResults: string[];
+  codes: Record<string, { label: string; onSite: boolean }>;
+}
+export interface ContradictionRow {
+  id: string;
+  /** The ended event's how values this row reads. */
+  endings: string[];
+  /** Any of these events resolved contradicts the ending. */
+  against: HistoryEvent[];
+  wins: 'delivered' | 'ended';
+}
+export interface ContradictionsTable {
+  version: number;
+  rows: ContradictionRow[];
+}
+export const UNUSED_REASONS = [
+  'placeholder',
+  'cannot-be-right',
+  'not-homes',
+  'speaks-to-no-event',
+  'not-a-thing-resolved',
+  'before-coverage',
+  'fallback-not-needed'
+] as const;
+export type UnusedReason = (typeof UNUSED_REASONS)[number];
+export interface UnusedTable {
+  version: number;
+  reasons: { id: UnusedReason; says: string }[];
+}
+export interface NotHomesTable {
+  version: number;
+  /** The pinned model the question is asked of. */
+  model: string;
+  /** Claim figure names that are homes figures: each is asked about. */
+  homesFigures: string[];
+  /**
+   * By headline figure, the figures of the same claim that break it down. A claim left out for a
+   * headline figure loses these with it; a figure in no list is carried by nothing, and a
+   * breakdown figure goes only with the headline it belongs to.
+   */
+  carries: Record<string, string[]>;
+  /** What each homes figure means, for the question's wording. */
+  meanings: Record<string, string>;
+  /** What the fields of the state are, given once in the request's state. */
+  guide: string;
+  /** The question: a template with {source}, {figure}, {meaning}, {value} and {claims}. */
+  instructions: string;
+  /** A figure is left out at or below 1 minus this chance of dwellings; null leaves none out. */
+  bar: number | null;
+}
+export interface HistoryRules {
+  events: EventsTable;
+  figures: FiguresTable;
+  inspections: InspectionsTable;
+  contradictions: ContradictionsTable;
+  unused: UnusedTable;
+  notHomes: NotHomesTable;
+}
+
+const text = z.string().min(1);
+const version = z.number().int().positive();
+const kind = z.enum(HISTORY_KINDS);
+const event = z.enum(HISTORY_EVENTS);
+const match = {
+  source: text,
+  event: z.enum(EVENT_KINDS),
+  field: z.string().min(1).nullable(),
+  values: z.record(text, z.array(z.string()).min(1)).optional(),
+  absent: z.array(text).min(1).optional()
+};
+/** True when a key is both in `values` and in `absent`; the match is read by its checked fields. */
+function keyInBoth(m: object): boolean {
+  const absent = 'absent' in m && Array.isArray(m.absent) ? m.absent : [];
+  const values = 'values' in m && typeof m.values === 'object' && m.values ? m.values : {};
+  return absent.some((key) => key in values);
+}
+/** A claim match with the fields a row adds; a key is in `values` or `absent`, not both. */
+const claimMatch = <T extends z.ZodRawShape>(extra: T) =>
+  z.strictObject({ ...match, ...extra }).refine((m) => !keyInBoth(m), {
+    path: ['absent'],
+    message: 'a key is in values or absent, not both'
+  });
+const eventsSchema = z.strictObject({
+  version,
+  rows: z.array(
+    z
+      .strictObject({
+        kind,
+        event,
+        pick: z.enum(['preference', 'earliest']),
+        speaks: z.array(claimMatch({ fallback: z.literal(true).optional() })).min(1),
+        each: z.literal(true).optional(),
+        onSite: z.literal(true).optional(),
+        how: text.optional(),
+        groupBy: z.literal('year').optional()
+      })
+      .refine((r) => !(r.each && r.groupBy), {
+        path: ['groupBy'],
+        message: 'a row has each or groupBy, not both'
+      })
+      .refine((r) => r.speaks[0]?.fallback !== true, {
+        path: ['speaks', 0, 'fallback'],
+        message: 'a fallback speaker needs a speaker before it that is not a fallback'
+      })
+      .refine((r) => !((r.each || r.groupBy) && r.speaks.some((m) => m.fallback)), {
+        path: ['speaks'],
+        message: 'a row of one event per claim or year has no fallback speaker'
+      })
+  ),
+  noEvent: z.array(claimMatch({ why: text }))
+});
+const figuresSchema = z.strictObject({
+  version,
+  rows: z.array(
+    z.strictObject({
+      kind,
+      event,
+      figure: text,
+      speaks: z.array(claimMatch({ figure: text })).min(1)
+    })
+  )
+});
+const inspectionsSchema = z.strictObject({
+  version,
+  coverageFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  visitResults: z.array(text).min(1),
+  codes: z.record(text, z.strictObject({ label: text, onSite: z.boolean() }))
+});
+const contradictionsSchema = z.strictObject({
+  version,
+  rows: z.array(
+    z.strictObject({
+      id: text,
+      endings: z.array(text).min(1),
+      against: z.array(event).min(1),
+      wins: z.enum(['delivered', 'ended'])
+    })
+  )
+});
+const unusedSchema = z.strictObject({
+  version,
+  reasons: z.array(z.strictObject({ id: z.enum(UNUSED_REASONS), says: text }))
+});
+const notHomesSchema = z.strictObject({
+  version,
+  model: z.string().regex(/^jev-\d+\.\d+\.\d+$/, 'must be a pinned model such as jev-1.14.0'),
+  homesFigures: z.array(text).min(1),
+  carries: z.record(text, z.array(text).min(1)),
+  meanings: z.record(text, text),
+  guide: text,
+  instructions: text,
+  bar: z.number().min(0).max(1).nullable()
+});
+export const NOT_HOMES_PLACEHOLDERS = [
+  '{source}',
+  '{figure}',
+  '{meaning}',
+  '{value}',
+  '{claims}'
+] as const;
+function checkNotHomes(t: NotHomesTable): void {
+  const path = HISTORY_RULE_PATHS.notHomes;
+  for (const f of t.homesFigures)
+    if (!t.meanings[f]) throw new CannotRun(`${path}: meanings.${f}: missing`);
+  for (const f of Object.keys(t.meanings))
+    if (!t.homesFigures.includes(f))
+      throw new CannotRun(`${path}: meanings.${f}: not a homes figure`);
+  for (const [head, list] of Object.entries(t.carries)) {
+    if (!t.homesFigures.includes(head))
+      throw new CannotRun(`${path}: carries.${head}: not a homes figure`);
+    if (list.includes(head)) throw new CannotRun(`${path}: carries.${head}: carries itself`);
+  }
+  for (const p of NOT_HOMES_PLACEHOLDERS)
+    if (!t.instructions.includes(p)) throw new CannotRun(`${path}: instructions: no ${p}`);
+}
+
+function readTable<T>(repoRoot: string, path: string, schema: z.ZodType<T>): T {
+  let raw: string;
+  try {
+    raw = readFileSync(join(repoRoot, path), 'utf8');
+  } catch (e) {
+    throw new CannotRun(`${path}: cannot read (${(e as Error).message})`);
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch (e) {
+    throw new CannotRun(`${path}: not JSON (${(e as Error).message})`);
+  }
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map(
+      (i) => `${i.path.join('.') || '(file)'}: ${i.message}`
+    );
+    throw new CannotRun(`${path}: ${problems.join('; ')}`);
+  }
+  return parsed.data;
+}
+
+/**
+ * No two rows of one kind and event (events) or of one kind, event and figure (figures): they
+ * would write items with one id. No row reads one claim match twice, with or without the fallback
+ * flag.
+ */
+function checkUnique(
+  path: string,
+  rows: { kind: string; event: string; figure?: string; speaks: ClaimMatch[] }[],
+  what: string
+): void {
+  const seen = new Map<string, number>();
+  rows.forEach((row, i) => {
+    const key = JSON.stringify([row.kind, row.event, row.figure ?? null]);
+    const first = seen.get(key);
+    if (first !== undefined)
+      throw new CannotRun(
+        `${path}: rows.${i}: a second row of ${[row.kind, row.event, row.figure].filter(Boolean).join(' ')}, the same ${what} as rows.${first}`
+      );
+    seen.set(key, i);
+    const matches = new Map<string, number>();
+    row.speaks.forEach((m, j) => {
+      const text = JSON.stringify(sortedMatch(m));
+      const earlier = matches.get(text);
+      if (earlier !== undefined)
+        throw new CannotRun(
+          `${path}: rows.${i}.speaks.${j}: the same source, event, field and values as speaks.${earlier}`
+        );
+      matches.set(text, j);
+    });
+  });
+}
+const sortedMatch = (m: object): unknown =>
+  Object.fromEntries(
+    Object.entries(m)
+      .filter(([key]) => key !== 'fallback')
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  );
+
+/** Reads and checks all six; any problem is CannotRun naming the file and field. */
+export function readHistoryRules(repoRoot: string): HistoryRules {
+  const unused = readTable(repoRoot, HISTORY_RULE_PATHS.unused, unusedSchema) as UnusedTable;
+  if (unused.reasons.map((r) => r.id).join() !== UNUSED_REASONS.join())
+    throw new CannotRun(
+      `${HISTORY_RULE_PATHS.unused}: reasons: must be exactly ${UNUSED_REASONS.join(', ')}, in that order`
+    );
+  const events = readTable(repoRoot, HISTORY_RULE_PATHS.events, eventsSchema) as EventsTable;
+  checkUnique(HISTORY_RULE_PATHS.events, events.rows, 'kind and event');
+  const figures = readTable(repoRoot, HISTORY_RULE_PATHS.figures, figuresSchema) as FiguresTable;
+  checkUnique(HISTORY_RULE_PATHS.figures, figures.rows, 'kind, event and figure');
+  const contradictions = readTable(
+    repoRoot,
+    HISTORY_RULE_PATHS.contradictions,
+    contradictionsSchema
+  ) as ContradictionsTable;
+  const hows = new Set<string>();
+  for (const r of events.rows)
+    if (r.event === 'ended' && r.how)
+      for (const m of r.speaks) for (const v of m.values?.[r.how] ?? []) hows.add(v);
+  contradictions.rows.forEach((row, i) =>
+    row.endings.forEach((e, j) => {
+      if (!hows.has(e))
+        throw new CannotRun(
+          `${HISTORY_RULE_PATHS.contradictions}: rows.${i}.endings.${j}: '${e}' is not a how value of an ended row`
+        );
+    })
+  );
+  const notHomes = readTable(repoRoot, HISTORY_RULE_PATHS.notHomes, notHomesSchema);
+  checkNotHomes(notHomes);
+  return {
+    events,
+    figures,
+    inspections: readTable(repoRoot, HISTORY_RULE_PATHS.inspections, inspectionsSchema),
+    contradictions,
+    unused,
+    notHomes
+  };
+}
+
+/** Whether a claim is one this row reads: source, event and field equal, each named value in its list, each absent key missing or empty. */
+export function matches(
+  m: ClaimMatch,
+  c: { source: string; event: EventKind; field: string | null; values: Record<string, string> }
+): boolean {
+  if (m.source !== c.source || m.event !== c.event || m.field !== c.field) return false;
+  for (const [key, allowed] of Object.entries(m.values ?? {})) {
+    const got = c.values[key];
+    if (got === undefined || !allowed.includes(got)) return false;
+  }
+  for (const key of m.absent ?? []) if (c.values[key]) return false;
+  return true;
+}

@@ -1,0 +1,206 @@
+{
+  "case": "broderick-1831",
+  "read": "2026-12-14",
+  "events": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200907072128"
+      },
+      "event": "permit-filed",
+      "day": "2009-07-07",
+      "document": {
+        "title": "Building permit 200907072128",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200907072128",
+        "retrieved": "2026-12-14",
+        "sha256": "378bdf16f0c1684e324bed3ccedebdff51185547febac290dc517ce8402da66d",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2009-07-07T14:11:18.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200907072128"
+      },
+      "event": "permit-issued",
+      "day": "2009-10-26",
+      "document": {
+        "title": "Building permit 200907072128",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200907072128",
+        "retrieved": "2026-12-14",
+        "sha256": "378bdf16f0c1684e324bed3ccedebdff51185547febac290dc517ce8402da66d",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2009-10-26T07:30:13.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200907072128"
+      },
+      "event": "permit-completed",
+      "day": "2010-12-20",
+      "document": {
+        "title": "Building permit 200907072128",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200907072128",
+        "retrieved": "2026-12-14",
+        "sha256": "378bdf16f0c1684e324bed3ccedebdff51185547febac290dc517ce8402da66d",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2010-12-20T00:00:00.000\"",
+      "note": "The demolition's completed day."
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2007.0128"
+      },
+      "event": "application-filed",
+      "day": "2007-02-02",
+      "document": {
+        "title": "Motion affirming the certification of the Final Environmental Impact Report for the 2901 California Street/1831-1835 Broderick Street Drew School Addition Project (File No. 090773)",
+        "publisher": "San Francisco Board of Supervisors",
+        "url": "https://sfbos.org/ftp/uploadedfiles/bdsupvrs/motions09/m09-0135.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "96c2b4d7423c3a2cc21a03b093c46efff44137a44becebf7188c59770122d723",
+        "text": "d4e8d34a8b651f65b38e886026db08e4a2eba9821f83f64951c5e4c2fe53491a"
+      },
+      "quote": "February 2,2007 (City Planning File No. 2007.0128E); and",
+      "note": "The Board motion gives the day the sponsor applied for environmental review for the conditional use authorization and variances."
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2007.0128C"
+      },
+      "event": "entitlement-approved",
+      "day": "2009-05-14",
+      "document": {
+        "title": "Draft motion and case report, 2017-010105CUA, 2901 California Street (hearing March 15, 2018)",
+        "publisher": "San Francisco Planning Commission",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2017-010105CUA.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "065f19daa4cdb12cd64c872a084a472b24d3ea775f5c9f610f6568eadbfe14c3",
+        "text": "1e697c6b8b762bcb04a8f43ed67636f09dad1425725834b8f91b8d3fcdc953cd"
+      },
+      "quote": "maximum of 340 students. On May 14, 2009 the Planning Commission approved Case No. 2007.0128C to",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2009.0549"
+      },
+      "event": "application-filed",
+      "day": "2009-06-23",
+      "document": {
+        "title": "Planning record 2009.0549",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2009.0549",
+        "retrieved": "2026-12-14",
+        "sha256": "2c4265b97227b8131f3313ea0c3f2efd75e368d7d862722b70c89048e62a7051",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2009-06-23T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2009.0987"
+      },
+      "event": "application-filed",
+      "day": "2009-10-15",
+      "document": {
+        "title": "Planning record 2009.0987",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2009.0987",
+        "retrieved": "2026-12-14",
+        "sha256": "db36b1f12e7dd58adc540987d8750b074ec936f0fe4909090179f1644b76098a",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2009-10-15T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2017-010105PRJ"
+      },
+      "event": "application-filed",
+      "day": "2017-08-07",
+      "document": {
+        "title": "Planning record 2017-010105PRJ",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2017-010105PRJ",
+        "retrieved": "2026-12-14",
+        "sha256": "2bcf4d9df5fa43aa41aef00a51063c422f068de62e282ff29ed4c6c48192e1fa",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2017-08-07T00:00:00.000\"",
+      "note": null
+    }
+  ],
+  "figures": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200907072128"
+      },
+      "figure": "homes-removed",
+      "value": 3,
+      "document": {
+        "title": "Building permit 200907072128",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200907072128",
+        "retrieved": "2026-12-14",
+        "sha256": "378bdf16f0c1684e324bed3ccedebdff51185547febac290dc517ce8402da66d",
+        "text": null
+      },
+      "quote": "\"description\":\"demolition of 3-unit building for alteration site for pa# 2009/07/02/1862.\""
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2007.0128"
+      },
+      "figure": "homes-entitled",
+      "value": 0,
+      "document": {
+        "title": "Planning record 2007.0128",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0128",
+        "retrieved": "2026-12-14",
+        "sha256": "52c0f6bf14e2284ad7af19dc5e504b79c081d632e443c0da8522c8ad049da1b5",
+        "text": null
+      },
+      "quote": "\"number_of_units_prop\":\"0\""
+    }
+  ],
+  "sites": [],
+  "lines": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200907072128"
+      },
+      "line": "homesRemoved",
+      "value": 3,
+      "document": {
+        "title": "Building permit 200907072128",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200907072128",
+        "retrieved": "2026-12-14",
+        "sha256": "378bdf16f0c1684e324bed3ccedebdff51185547febac290dc517ce8402da66d",
+        "text": null
+      },
+      "quote": "\"description\":\"demolition of 3-unit building for alteration site for pa# 2009/07/02/1862.\""
+    }
+  ]
+}

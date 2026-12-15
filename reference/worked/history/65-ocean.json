@@ -1,0 +1,780 @@
+{
+  "case": "65-ocean",
+  "read": "2026-12-14",
+  "events": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "event": "permit-filed",
+      "day": "2019-12-03",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2019-12-03T08:48:25.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "event": "permit-issued",
+      "day": "2021-01-21",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2021-01-21T11:46:53.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "event": "permit-completed",
+      "day": "2023-11-10",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2023-11-10T07:45:19.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "event": "first-certificate",
+      "day": "2023-05-11",
+      "document": {
+        "title": "Dwelling Unit Completion Counts by Building Permit: permit 201912038490",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/j67f-aayr.json?$where=starts_with(building_permit_application,%20%27201912038490%27)&$limit=50",
+        "retrieved": "2026-12-14",
+        "sha256": "71159ccf0bdbb3f423b9a40507eced490632cb9e211521d774d75f80eea92512",
+        "text": null
+      },
+      "quote": "\"date_issued\":\"2023-05-11T00:00:00.000\",\"document_type\":\"Initial TCO\",\"number_of_units_certified\":\"193\"",
+      "note": "The dwelling-unit completion record lists one certificate only, an Initial TCO; no later Amended TCO or Certificate of Final Completion is listed for this permit, so first and final are the same one."
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "event": "certificate",
+      "day": "2023-05-11",
+      "document": {
+        "title": "Dwelling Unit Completion Counts by Building Permit: permit 201912038490",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/j67f-aayr.json?$where=starts_with(building_permit_application,%20%27201912038490%27)&$limit=50",
+        "retrieved": "2026-12-14",
+        "sha256": "71159ccf0bdbb3f423b9a40507eced490632cb9e211521d774d75f80eea92512",
+        "text": null
+      },
+      "quote": "\"date_issued\":\"2023-05-11T00:00:00.000\",\"document_type\":\"Initial TCO\",\"number_of_units_certified\":\"193\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162083"
+      },
+      "event": "permit-filed",
+      "day": "2020-01-16",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2020-01-16T13:24:24.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162083"
+      },
+      "event": "permit-issued",
+      "day": "2020-11-24",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2020-11-24T08:20:05.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162083"
+      },
+      "event": "permit-completed",
+      "day": "2021-06-09",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2021-06-09T08:46:47.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162085"
+      },
+      "event": "permit-filed",
+      "day": "2020-01-16",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2020-01-16T13:28:48.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162085"
+      },
+      "event": "permit-issued",
+      "day": "2020-11-24",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2020-11-24T08:33:55.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162085"
+      },
+      "event": "permit-completed",
+      "day": "2021-06-16",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2021-06-16T11:10:07.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162086"
+      },
+      "event": "permit-filed",
+      "day": "2020-01-16",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2020-01-16T13:28:48.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162086"
+      },
+      "event": "permit-issued",
+      "day": "2020-11-24",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2020-11-24T08:01:34.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162086"
+      },
+      "event": "permit-completed",
+      "day": "2021-06-16",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2021-06-16T11:09:55.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162087"
+      },
+      "event": "permit-filed",
+      "day": "2020-01-16",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2020-01-16T13:28:48.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162087"
+      },
+      "event": "permit-issued",
+      "day": "2020-11-24",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2020-11-24T08:13:08.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162087"
+      },
+      "event": "permit-completed",
+      "day": "2021-06-16",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2021-06-16T11:10:19.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202304216269"
+      },
+      "event": "permit-filed",
+      "day": "2023-04-21",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2023-04-21T15:13:06.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202304216269"
+      },
+      "event": "permit-issued",
+      "day": "2023-05-03",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2023-05-03T09:48:05.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202304216269"
+      },
+      "event": "permit-completed",
+      "day": "2023-05-24",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2023-05-24T12:22:56.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "8510703"
+      },
+      "event": "permit-filed",
+      "day": "1985-09-25",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"1985-09-25T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "8510703"
+      },
+      "event": "permit-issued",
+      "day": "1986-07-02",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"1986-07-02T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "8510703"
+      },
+      "event": "permit-completed",
+      "day": "1986-12-23",
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"1986-12-23T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2016-006860PRJ"
+      },
+      "event": "application-filed",
+      "day": "2016-05-27",
+      "document": {
+        "title": "Planning Department Records - Projects: 2016-006860PRJ (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2016-006860PRJ",
+        "retrieved": "2026-12-14",
+        "sha256": "2d202ae64d87d307f007da85bc10fd10681a6107b526872ea0e2b00e84b43a68",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2016-05-27T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2016-006860CUA"
+      },
+      "event": "application-filed",
+      "day": "2017-10-12",
+      "document": {
+        "title": "Planning Department Records: 2016-006860CUA (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2016-006860CUA",
+        "retrieved": "2026-12-14",
+        "sha256": "b6556e1c2d9465a7c01724fb9a9018ef16523becbc60ce76b4afbb1bbbda1519",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2017-10-12T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2016-006860CUA"
+      },
+      "event": "entitlement-approved",
+      "absent": true,
+      "document": null,
+      "quote": null,
+      "note": "The record is Closed - Cancelled (closed 2018-12-18); no document shows an approval."
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2016-006860AHB"
+      },
+      "event": "application-filed",
+      "day": "2018-12-18",
+      "document": {
+        "title": "Planning Department Records: 2016-006860AHB (65 OCEAN AVE)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=2016-006860AHB",
+        "retrieved": "2026-12-14",
+        "sha256": "dffacd9e9837528db713b433ddf1129bcf6870c055b9cc7166185ecf57f7db2d",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2018-12-18T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2016-006860AHB"
+      },
+      "event": "entitlement-approved",
+      "day": "2019-10-24",
+      "document": {
+        "title": "HOME-SF Project Authorization packet, 65 Ocean Avenue, Case 2016-006860AHBIKA (Planning Commission, October 24, 2019)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2016-006860AHBIKA.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "cc737c1544421c6116a887d4d07642a72fb35e6d18e2475839ffb6003c888db6",
+        "text": "810d51a1049e069ab54beabe7bbb5a3b98e1e43008e0aaec131bcee105c8c830"
+      },
+      "quote": "I hereby certify that the Planning Commission ADOPTED the foregoing Motion on October 24, 2019.",
+      "note": "Read from the Commission packet, whose motion text is the one put to the hearing of October 24, 2019; the adopted motion (M-20551) could not be fetched (404)."
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2016-006860ENV"
+      },
+      "event": "application-filed",
+      "day": "2016-05-20",
+      "document": {
+        "title": "Appeal of Preliminary Mitigated Negative Declaration, 65 Ocean Avenue, Case No. 2016-006860ENV (Planning Commission packet, October 24, 2019)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2016-006860APL%20-%2065%20Ocean%20Avenue%20%28ID%201139077%29.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "38148b8fd83ec458695bab2437976489b0a1d4d8e5951d863e78ea4c0a472289",
+        "text": "64bdfebd03e65f639c486d62c00c36b69ce9dcfe9efadcd040d18ddb2fd13fe7"
+      },
+      "quote": "1.   On May 20, 2016, pursuant to the provisions of the California Environmental Quality Act (“CEQA”),",
+      "note": "The day the Department received the Environmental Evaluation Application for the project."
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2021-010303PRJ"
+      },
+      "event": "application-filed",
+      "day": "2021-12-01",
+      "document": {
+        "title": "Planning Department Records - Projects: 2021-010303PRJ (1810-1820 Alemany Blvd)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2021-010303PRJ",
+        "retrieved": "2026-12-14",
+        "sha256": "ecb5a655e2c8cec21fa4b506045c04f59cbbeaeeb071aecbbc6be76482c1fa9f",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2021-12-01T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "VZ70.043"
+      },
+      "event": "application-filed",
+      "day": "1970-07-30",
+      "document": {
+        "title": "Planning Department Records: VZ70.043 (65 Ocean Ave)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/y673-d69b.json?record_id=VZ70.043",
+        "retrieved": "2026-12-14",
+        "sha256": "a9aeaf88f7bce126a6d8c2a8bfe4065a61e9866062a0fffd56b31a4e448512f2",
+        "text": null
+      },
+      "quote": "\"open_date\":\"1970-07-30T00:00:00.000\"",
+      "note": null
+    }
+  ],
+  "figures": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "figure": "homes-permitted",
+      "value": 193,
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"proposed_units\":\"193.0\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "figure": "stories",
+      "value": 6,
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"number_of_proposed_stories\":\"6\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "figure": "homes-on-certificate",
+      "value": 193,
+      "day": "2023-05-11",
+      "document": {
+        "title": "Dwelling Unit Completion Counts by Building Permit: permit 201912038490",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/j67f-aayr.json?$where=starts_with(building_permit_application,%20%27201912038490%27)&$limit=50",
+        "retrieved": "2026-12-14",
+        "sha256": "71159ccf0bdbb3f423b9a40507eced490632cb9e211521d774d75f80eea92512",
+        "text": null
+      },
+      "quote": "\"date_issued\":\"2023-05-11T00:00:00.000\",\"document_type\":\"Initial TCO\",\"number_of_units_certified\":\"193\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162083"
+      },
+      "figure": "homes-removed",
+      "value": 0,
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"existing_units\":\"0.0\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162085"
+      },
+      "figure": "homes-removed",
+      "value": 0,
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"existing_units\":\"0.0\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162086"
+      },
+      "figure": "homes-removed",
+      "value": 0,
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"existing_units\":\"0.0\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202001162087"
+      },
+      "figure": "homes-removed",
+      "value": 0,
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"existing_units\":\"0.0\""
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2016-006860AHB"
+      },
+      "figure": "homes-entitled",
+      "value": 193,
+      "document": {
+        "title": "HOME-SF Project Authorization packet, 65 Ocean Avenue, Case 2016-006860AHBIKA (Planning Commission, October 24, 2019)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2016-006860AHBIKA.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "cc737c1544421c6116a887d4d07642a72fb35e6d18e2475839ffb6003c888db6",
+        "text": "810d51a1049e069ab54beabe7bbb5a3b98e1e43008e0aaec131bcee105c8c830"
+      },
+      "quote": "foot-tall building (with an additional 5 foot with the mechanical penthouse) with 193 dwelling units, a"
+    }
+  ],
+  "sites": [
+    {
+      "lot": "6954018",
+      "order": [
+        {
+          "type": "permit",
+          "id": "8510703"
+        },
+        {
+          "type": "permit",
+          "id": "202001162083"
+        },
+        {
+          "type": "permit",
+          "id": "202001162085"
+        },
+        {
+          "type": "permit",
+          "id": "202001162086"
+        },
+        {
+          "type": "permit",
+          "id": "202001162087"
+        },
+        {
+          "type": "permit",
+          "id": "201912038490"
+        }
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "thing": {
+        "type": "case",
+        "id": "2016-006860AHB"
+      },
+      "line": "homesEntitled",
+      "value": 193,
+      "document": {
+        "title": "HOME-SF Project Authorization packet, 65 Ocean Avenue, Case 2016-006860AHBIKA (Planning Commission, October 24, 2019)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2016-006860AHBIKA.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "cc737c1544421c6116a887d4d07642a72fb35e6d18e2475839ffb6003c888db6",
+        "text": "810d51a1049e069ab54beabe7bbb5a3b98e1e43008e0aaec131bcee105c8c830"
+      },
+      "quote": "foot-tall building (with an additional 5 foot with the mechanical penthouse) with 193 dwelling units, a"
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "line": "homesPermitted",
+      "value": 193,
+      "document": {
+        "title": "Building Permits on block 6954, lot 018",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=6954&lot=018&$limit=200",
+        "retrieved": "2026-12-14",
+        "sha256": "b014bf76ea8cb4dfb31bffdfa097d38742f6ca125d555b0f19ba5cc19a58ece0",
+        "text": null
+      },
+      "quote": "\"proposed_units\":\"193.0\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201912038490"
+      },
+      "line": "homesDelivered",
+      "value": 193,
+      "document": {
+        "title": "Dwelling Unit Completion Counts by Building Permit: permit 201912038490",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/j67f-aayr.json?$where=starts_with(building_permit_application,%20%27201912038490%27)&$limit=50",
+        "retrieved": "2026-12-14",
+        "sha256": "71159ccf0bdbb3f423b9a40507eced490632cb9e211521d774d75f80eea92512",
+        "text": null
+      },
+      "quote": "\"date_issued\":\"2023-05-11T00:00:00.000\",\"document_type\":\"Initial TCO\",\"number_of_units_certified\":\"193\""
+    }
+  ]
+}

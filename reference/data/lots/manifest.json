@@ -1,56 +1,56 @@
 {
   "byHow": {
-    "active": 32654,
-    "retired-inside": 6453,
+    "active": 34299,
+    "retired-inside": 6544,
     "retired-stated": 12,
-    "sub-lot": 1727,
-    "unmatched": 3381
+    "sub-lot": 1803,
+    "unmatched": 3544
   },
   "files": [
     {
       "bucket": "0",
-      "items": 9394,
-      "sha256": "b2964b3f3cc4c163709858633cbda554daefabe8c062193885cb5a1f1d83556e"
+      "items": 9803,
+      "sha256": "11ac867453f5365b8ef4303b609cf354037629e02f1f1a3d9eea706204c92729"
     },
     {
       "bucket": "1",
-      "items": 8900,
-      "sha256": "fbcc1fd6b72e2837e5e5e9e8049058679df0e5f80dff51daad70521577e9ef8d"
+      "items": 9358,
+      "sha256": "b72aba7960f41350f26ad94a90644222672d13ec9dcad19449f51d3ad3a3aa5d"
     },
     {
       "bucket": "2",
-      "items": 4630,
-      "sha256": "74a2c8cb8a9de51bce1d32cff1d2751739c7a9804554a8185d2eaaa358862111"
+      "items": 4803,
+      "sha256": "dc82ddef3d61018f0c4c5d01cda7d8f9b0e0e6391d5426542876e132d3399186"
     },
     {
       "bucket": "3",
-      "items": 6988,
-      "sha256": "c4526b26f9036680903aa5f087d8125e9a0293768d2ec4a7b971806bc3b90f0a"
+      "items": 7320,
+      "sha256": "3753b6b844419cdc8d99514a4604ba5828bf3326cc67fb91975b7c469885e498"
     },
     {
       "bucket": "4",
-      "items": 3629,
-      "sha256": "834b355384398ec26794ffb77547e436b088d328b3aaf000a07eba7cb3e52c9e"
+      "items": 3750,
+      "sha256": "8bc0b76b8a0ee4bfc6502d0de1613f7f8a55b1741b0e2da1cf40071c92b46bd8"
     },
     {
       "bucket": "5",
-      "items": 3959,
-      "sha256": "508d96d754a2431e186108a6e3a7698be44090af416640352da8de0809b977f1"
+      "items": 4100,
+      "sha256": "5dca34197d1b8ac8e173939d84bf6100104b0aa125ebafea1fa99e90321cce6b"
     },
     {
       "bucket": "6",
-      "items": 4853,
-      "sha256": "f968d0f7e65dcc4b7098a3ca2c6a4b827eee0dbb4879a9530bbc99444688e753"
+      "items": 5105,
+      "sha256": "0c8a85905466cf1ec581d9defb0ff180fec317aa2fa0ab3f9615e766447d2841"
     },
     {
       "bucket": "7",
-      "items": 1702,
-      "sha256": "76bf701df20f416f86a7261e00485cf52586af15aaea95eb24f90f2790906d10"
+      "items": 1775,
+      "sha256": "c82ee07fa72bbe369c29c70b3ff827e8a498cbf14857d82f1708cd71222b9a25"
     },
     {
       "bucket": "8",
-      "items": 118,
-      "sha256": "a958bdda8bc1180ea559aab8a066d5f164a3fb284dd32aa5297d90f7dad76ffd"
+      "items": 134,
+      "sha256": "1ede57c54d74b51ff1a0431a823da13d444f67475a41bc920cfdc584fd7d18f4"
     },
     {
       "bucket": "9",
@@ -60,7 +60,7 @@
   ],
   "form": 1,
   "inputs": {
-    "evidence": "160d53216dc35f7d",
+    "evidence": "68a2f8b2d082ba53",
     "files": [
       {
         "path": "pipeline/lib/atomic.ts",
@@ -88,7 +88,7 @@
       },
       {
         "path": "reference/lib/claim.ts",
-        "sha256": "1c187affab537ac51a4b0d38ce9e8459d89826436b37629992e421f9c80c9cb1"
+        "sha256": "3769b1478ba4f3170350b0a4bb33efbd4773041b562b6bdc9e9082c2c210148d"
       },
       {
         "path": "reference/lib/csv.ts",
@@ -124,7 +124,7 @@
       },
       {
         "path": "reference/lib/store.ts",
-        "sha256": "3098f9179d013e4fa9bd21e50318801e190e620e6038f731b1b03ff7ef4a118a"
+        "sha256": "89e12a4e488da628b2981d1ea79478d536be7896ec977c273b9169f8eb196268"
       },
       {
         "path": "reference/lots/contains.ts",
@@ -171,8 +171,8 @@
     ],
     "step": "lots"
   },
-  "key": "2ee23f019a1b9de8",
-  "lots": 44227,
+  "key": "42f8c62278ab920d",
+  "lots": 46202,
   "noGeometry": 272,
-  "restored": 100
+  "restored": 101
 }

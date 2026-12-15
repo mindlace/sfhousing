@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "reasons": [
+    {
+      "id": "placeholder",
+      "says": "The day is a placeholder (it matches days/v1/placeholder); it stays a claim, marked, and is never picked."
+    },
+    {
+      "id": "cannot-be-right",
+      "says": "The day cannot be right (any other days/v1 mark); it stays a claim, marked, and is never picked."
+    },
+    { "id": "not-homes", "says": "The figure is left out as not homes; it stays a claim, marked." },
+    {
+      "id": "speaks-to-no-event",
+      "says": "No row of the events table or the figures table reads the claim."
+    },
+    {
+      "id": "not-a-thing-resolved",
+      "says": "The claim is about a permit that is none of the things the history resolves."
+    },
+    {
+      "id": "before-coverage",
+      "says": "The inspection is before the inspections' record begins for the permit, so it is not evidence of when work began."
+    },
+    {
+      "id": "fallback-not-needed",
+      "says": "The claim stands in for an event only where no claim ranked before it gives a day (a fallback speaker), and one does: the City's issued day where a first construction document dates authorised."
+    }
+  ]
+}

@@ -12,17 +12,9 @@ import {
   supportRequest,
   writeChecks
 } from './findings';
+import { askPool } from './ask-pool';
+import { JevError, jevAsk, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from './jev';
 import {
-  askWithLong,
-  isRefusal,
-  JevError,
-  jevAsk,
-  MAX_REFUSED,
-  MAX_REQUEST_CHARS,
-  type Ask
-} from './jev';
-import {
-  BadReply,
   judgmentItem,
   readAnswers,
   readJudgments,
@@ -139,68 +131,50 @@ export async function judge(o: {
   const { fit, tooLarge } = splitBySize(queue);
   const toAsk = o.limit === undefined ? fit : fit.slice(0, Math.max(0, o.limit));
 
-  const fresh: DerivedItem[] = [];
-  let unread = 0;
-  let tokens = 0;
-  let failed: string | null = null;
-  let unexpected: unknown = null;
-  const refused: JudgeResult['refused'] = [];
-  const long: JudgeResult['long'] = [];
-  let stopped = false;
-  let next = 0;
-  const current = (): DerivedItem[] => [...kept, ...fresh].sort(byId);
-
-  const one = async (w: Wanted): Promise<void> => {
-    try {
-      const { reply, long: wasLong } = await askWithLong(o.ask, w.request);
-      const used = reply?.usage?.input_tokens;
-      if (typeof used === 'number' && Number.isFinite(used)) tokens += used;
-      const answers = readAnswers(reply, w.request);
-      fresh.push(
-        judgmentItem({
-          a: w.a,
-          b: w.b,
-          rules: w.rules,
-          hash: w.hash,
-          answers,
-          q: o.q,
-          day: o.today,
-          from: w.from,
-          long: wasLong
-        })
-      );
-      if (wasLong) long.push({ a: thingKey(w.a), b: thingKey(w.b), chars: sizeOf(w) });
-      if (fresh.length % saveEvery === 0) o.save?.(current());
-    } catch (e) {
-      if (e instanceof BadReply) unread++;
-      else if (isRefusal(e)) {
-        refused.push({ a: thingKey(w.a), b: thingKey(w.b), chars: sizeOf(w), message: e.message });
-        if (refused.length > MAX_REFUSED) stopped = true;
-      } else if (e instanceof JevError) failed ??= e.message;
-      else unexpected ??= e;
-    }
-  };
-  const worker = async (): Promise<void> => {
-    while (failed === null && unexpected === null && !stopped && next < toAsk.length)
-      await one(toAsk[next++]);
-  };
-  await Promise.all(Array.from({ length: Math.min(concurrency, toAsk.length) }, worker));
-  const items = current();
-  // What was answered is paid for: it is saved before an unexpected error leaves.
-  o.save?.(items);
-  if (unexpected !== null) throw unexpected;
+  const current = (done: DerivedItem[]): DerivedItem[] => [...kept, ...done].sort(byId);
+  const sides = new Map<string, { a: string; b: string }>();
+  const jobs = toAsk.map((w) => {
+    const [a, b] = [thingKey(w.a), thingKey(w.b)];
+    const label = `${a} ${b}`;
+    sides.set(label, { a, b });
+    return { ...w, label, chars: sizeOf(w) };
+  });
+  const pool = await askPool({
+    jobs,
+    ask: o.ask,
+    concurrency,
+    read: (w, reply, wasLong) =>
+      judgmentItem({
+        a: w.a,
+        b: w.b,
+        rules: w.rules,
+        hash: w.hash,
+        answers: readAnswers(reply, w.request),
+        q: o.q,
+        day: o.today,
+        from: w.from,
+        long: wasLong
+      }),
+    save: o.save && ((done) => o.save?.(current(done))),
+    saveEvery
+  });
+  const items = current(pool.done);
   return {
     items,
-    asked: fresh.length,
+    asked: pool.done.length,
     had: kept.length,
     removed,
-    unread,
+    unread: pool.unread,
     tooLarge,
-    refused,
-    stopped,
-    long,
-    tokens,
-    failed
+    refused: pool.refused.map((r) => ({
+      ...sides.get(r.label)!,
+      chars: r.chars,
+      message: r.message
+    })),
+    stopped: pool.stopped,
+    long: pool.long.map((l) => ({ ...sides.get(l.label)!, chars: l.chars })),
+    tokens: pool.tokens,
+    failed: pool.failed
   };
 }
 

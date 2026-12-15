@@ -1,0 +1,238 @@
+<article>
+  <header>
+    <h1>The history: session 3 of the reference record</h1>
+    <p>Every building, alteration, demolition and Planning case gets its events resolved to a day and its homes resolved at each event, by committed rule tables, with the support and the claims behind each value. Demolition and unit-changing alteration permits join the evidence first.</p>
+  </header>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>The record leads and the engine follows (<code>docs/model.md</code>). Sessions 1 and 2 built the evidence (992,001 claims at key <code>160d53216dc35f7d</code>) and the grouping (79,450 projects). Nothing yet says on which day anything happened or how many homes it was. The <code>/history</code> page (session 4), the catalogue of observables (session 5) and the engine's rework all read that.</p>
+    <p>The owner's aim, 14 December 2026: a history of housing construction <strong>and demolition</strong>, so that the model can later show <strong>"the project that is a big hole in the ground for many years"</strong>. A site cleared and not built on must therefore be readable from the history: the day the old building came down, and the day, if any, that work on the new one began and was delivered.</p>
+    <p>This spec adds to <a href="2026-12-11-reference-record-design.html">the reference record design</a> and <a href="2026-12-12-reference-grouping-design.html">the grouping design</a>. Where they decide something, this spec does not repeat the reasons.</p>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals, non-goals, anti-goals</h2>
+    <ul>
+      <li><strong>Goal.</strong> Each event of each thing has a resolved day, or is absent. Each resolved day and figure equals a claim's, names its support and walks back to source rows.</li>
+      <li><strong>Goal.</strong> Demolitions and alterations that change the count of homes are things with days of their own, tied to lots and, where the grouping joins them, to projects.</li>
+      <li><strong>Goal.</strong> The output holds what sessions 4 and 5 need (<a href="#sec-serves">below</a>) without their reading the evidence again.</li>
+      <li><strong>Goal.</strong> A re-grouping changes which project a thing is in and nothing else: no resolved day or figure of a thing depends on the grouping.</li>
+      <li><strong>Non-goal.</strong> The <code>/history</code> page, the catalogue of observables, any series or stock by year, the adapter for today's engine. Those are sessions 4, 5 and after.</li>
+      <li><strong>Non-goal.</strong> The assessor's year built and the 41 archived pipeline snapshots. Each is a new way of measuring and gets its own session.</li>
+      <li><strong>Non-goal.</strong> Changing the join bars, the candidate rules' reach beyond what <a href="#sec-evidence">the new permits</a> need, or designing a stronger model's adjudication. The grouping is read as it stands.</li>
+      <li><strong>Anti-goal.</strong> A day moved, filled in or dropped to make a history tidy. An ending no source states. A figure the build computed. Anything shaped by today's engine (one order of stages, a project that completes once).</li>
+      <li><strong>Anti-goal.</strong> One "homes" number for a project that mixes what Planning was told, what a permit proposes and what was delivered.</li>
+      <li><strong>Anti-goal.</strong> A gate with a list of accepted misses (the one list is the worked readings' accepted differences, each a source that differs from its document or a judgement left to the owner, with its reason: <a href="#sec-sound">how it is held sound</a>), or a hand-entered fact with no document behind it.</li>
+    </ul>
+  </section>
+
+  <section id="sec-evidence">
+    <h2>New evidence first: demolitions and alterations</h2>
+    <p>The evidence holds new-building permits, the alterations the build named, and every permit a claim cites. Demolition permits are there only where another record cites one (2,420 of type 6 in <code>datasf-permits-cited</code>, 1,291 with existing homes above zero), and none has inspections. Otherwise demolition appears as the State's yearly <code>demolished</code> figure, 2018 to 2025. Alterations that change the count of homes appear only where another record names them.</p>
+    <p>Two sources are added to <code>reference/sources.json</code>, both from the City's building permits (<code>data.sf.gov</code> dataset <code>i98e-djp9</code>, PDDL, held by the reference record, way of measuring <code>permit-desk</code>), with the columns <code>datasf-permits-cited</code> already selects:</p>
+    <table id="tbl-sources">
+      <caption>The two new sources</caption>
+      <thead>
+        <tr><th scope="col">Source id</th><th scope="col">Rows</th><th scope="col">What it adds</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>datasf-permits-demolition</code></th><td>Every permit of type 6 (demolitions)</td><td>A demolition as a thing: filed, issued, completed, expired or cancelled, and the existing homes it removes</td></tr>
+        <tr><th scope="row"><code>datasf-permits-unit-change</code></th><td>Permits of types 3 and 8 (alterations) where existing homes and proposed homes are both given and differ</td><td>An alteration that adds homes or removes them, with the same days</td></tr>
+      </tbody>
+    </table>
+    <p>The permit row's claims are made as <code>datasf-permits-cited</code> makes them, description included (the not-homes rules and Jev read it). A permit already in the evidence from another source keeps both rows, as now. No applicant, owner or contact column is read.</p>
+    <p><strong>Inspections.</strong> Inspections are kept today only for the permits the build's sources hold. The scope widens to every demolition and every alteration thing, so that work began can be dated for them; the two sources are read before the inspections.</p>
+    <p>The evidence key changes, so each later step runs again in order: <code>build</code>, <code>lots</code>, <code>judge</code>, <code>group</code>.</p>
+    <p><strong>A new candidate rule.</strong> Today's rules pair a permit with a Planning project on its site, and pair groups that hold a new building or a case that adds homes. A demolition and the building that follows it on the lot are paired only when a Planning project sits there. One rule is added: a demolition is a candidate with each group on one of its lots that holds a new-building permit. Jev is asked whether they are one project, as for any pair. Whatever it answers, the lot's own order of days (<a href="#sec-hole">the cleared site</a>) does not depend on it.</p>
+    <aside data-kind="decision"><strong>Decision</strong> (owner, 14 December 2026) Jev is asked about every new pair; there is no stop on the count. Jev costs $42 per billion input tokens, so the count is not a reason to ask less. The builder reports the new pairs by candidate rule on the developer page.</aside>
+    <p>The known-answer tables are printed again after the re-run (<code>known</code>) and the developer page's numbers are updated in the same commit. A fall in any known-answer table is reported, not hidden.</p>
+  </section>
+
+  <section id="sec-things">
+    <h2>Things and events</h2>
+    <p>The vocabulary is the first spec's (<code>#sec-history</code>), made exact here.</p>
+    <table id="tbl-things">
+      <caption>The things the history resolves</caption>
+      <thead>
+        <tr><th scope="col">Thing</th><th scope="col">What it is</th><th scope="col">Events</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Planning case</th><td>A case in the Planning sources</td><td>application filed, entitlement approved, withdrawn, disapproved, closed</td></tr>
+        <tr><th scope="row">Building</th><td>One per new-building permit, or a named building where the City issued no permit (the hand file's outside permits)</td><td>permit filed, permit issued, authorised (first construction document, else the issued day), work began, each certificate, permit completed, and a stated ending</td></tr>
+        <tr><th scope="row">Alteration</th><td>A permit of type 3 or 8 for which a source gives a change in homes: the permit desk's existing and proposed homes both given and different, or a homes figure from the unit completions, Housing Production or the State</td><td>permit filed, issued, authorised (as a building's), work began, each certificate, permit completed, and a stated ending</td></tr>
+        <tr><th scope="row">Demolition</th><td>A permit of type 6</td><td>permit filed, issued, work began, permit completed, and a stated ending</td></tr>
+        <tr><th scope="row">Project</th><td>The grouping's project: its members, with nothing resolved afresh</td><td>None of its own. First heard of and last heard of are the earliest and latest resolved days of its members, each naming the member.</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>The Planning side and the permit side run beside each other; their order is whatever the days say.</li>
+      <li><strong>Certificates.</strong> A building may have several: each certificate a source records is an event with its own day and homes (the unit completions hold 221 first temporary certificates, 91 amended ones and 2,261 certificates of final completion). The <strong>first certificate</strong> is the earliest of any type; the <strong>final certificate</strong> is the certificate of final completion. A permit's completed day is a third event. A source that dates one does not speak to the others. A certificate's homes are that certificate's own units, not the building's running total (permit 201305015894: certificates of 35, 12, 8, 10 and 1 homes on a building of 74 permitted, where the State says 66 and Housing Production 67), so the homes a building delivered are the sum over its certificates; where the City records no homes on any certificate, the State's certificate row gives them.</li>
+      <li><strong>Stated endings</strong> of a permit are the statuses withdrawn, cancelled, expired, revoked, denied and disapproved, on the status day. Suspended and reinstated are not endings. The permit desk gives one status and one day, so an expiry before a reinstatement is not in the record and is not guessed.</li>
+      <li>An alteration permit with one of its two counts blank and no other source's homes figure is not an alteration thing; these are counted in the report.</li>
+      <li>An event no claim dates is absent. A year-only claim resolves to a year, never to a day in it.</li>
+      <li>A permit that is none of these kinds (a sign, a repair that changes no count of homes) is a member of its project with its claims listed and no events resolved; the trace counts it as "not a thing the history resolves".</li>
+      <li>Two new-building permits the grouping calls <code>same</code> stay two buildings; things are never merged, and a <code>replaced</code> link between them is kept for the catalogue. The 1,440 such pairs are counted in the report.</li>
+    </ul>
+    <section id="sec-hole">
+      <h3>The cleared site</h3>
+      <p>A demolition's completed day is the day the site was cleared, where the permit desk gives one. The history holds, for each lot, the demolitions and buildings on it in the order of what happened on the lot, not of when each was first heard of: a demolition by its completed day, a building by its work-began day, else its authorised day, and either, lacking those, by its first resolved day (a day before a year of the same year; ties by key). The City often files the replacing building's permit before the demolition completes, so filing order would put it first. It does not compute "years as a hole": that is an observable (session 5). Session 3's duty is that the three days it needs are there and supported: the demolition's completed day, the next building's work-began day, and that building's first certificate.</p>
+    </section>
+  </section>
+
+  <section id="sec-rules">
+    <h2>The rule tables</h2>
+    <p>Resolution is by committed tables under <code>reference/rules/</code>, data the owner can edit. Each table carries a version; every resolved item names the rule and version that made it.</p>
+    <table id="tbl-rules">
+      <caption>The tables</caption>
+      <thead>
+        <tr><th scope="col">Table</th><th scope="col">Says</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Events</th><td>For each event of each kind of thing: which claims speak to it (source, the claim's event, the source's field), in order of preference</td></tr>
+        <tr><th scope="row">Figures</th><td>For each figure at each event: which claims' figures speak to it, in order of preference</td></tr>
+        <tr><th scope="row">Inspections</th><td>For each inspection code the evidence holds: whether it shows work on site</td></tr>
+        <tr><th scope="row">Contradictions</th><td>For each pair of claims that disagree about what happened (a permit marked expired that has certificates): which kind wins</td></tr>
+        <tr><th scope="row">Not homes</th><td>The question Jev is asked about a homes figure and the bar above which the figure is left out</td></tr>
+      </tbody>
+    </table>
+    <p>The first draft is the builder's, from the sources' own field definitions. These rows are decided here:</p>
+    <ul>
+      <li><strong>The State's permit day.</strong> The State's <code>BP_ISSUE_DT1</code> speaks to <strong>authorised</strong>, not to permit issued. On permit 201604074244 it is 2019-03-14, the City's first construction document day, 289 days after the City's issued day. The builder measures this over every permit both sources date and puts the share that match each City day in the report. If fewer than 80% match the first construction document within 31 days, over the permits for which the City gives that day, the row goes to the owner. Measured for the plan: 839 of 852 (98.5%), so the row stands.</li>
+      <li><strong>The issued day standing in at authorised.</strong> By the owner's decision, where the City gives a permit no first construction document day, the City's issued day dates <strong>authorised</strong>: in the events table the permit desk's issued-day speakers follow the first construction document's with <code>fallback: true</code>, and the State's permit day follows them. A fallback speaker speaks only when no speaker ranked before it that is not a fallback has a plausible day or year for the thing; otherwise its claim is neither a candidate nor in the event's <code>from</code>, and it is listed unused as <code>fallback-not-needed</code> unless another event uses it (the issued day always dates permit issued). An event dated this way says so in its <code>how</code> ("issued day standing in"). The evidence, measured before this rule: the State's permit day is within 31 days of the City's issued day on 2,082 of the 2,084 permits with a State day and no first construction document day. The report keeps the count beside the 80% bar. Building and alteration only; a demolition has no authorised event.</li>
+      <li><strong>Work began.</strong> The first inspection whose code the inspections table marks as on site. The inspections' record starts on 2014-10-02; for a permit issued before that day the event is absent, since the first inspection in the record need not be the first there was.</li>
+      <li><strong>Certificates.</strong> The City's unit completions, Housing Production's first completion day and the State's certificate day speak to the first certificate. The permit desk's completed day speaks only to permit completed.</li>
+      <li><strong>Placeholders and days that cannot be right</strong> stay as claims, marked, and are never picked (the 14 the evidence marks today).</li>
+    </ul>
+    <section id="sec-support">
+      <h3>Support</h3>
+      <p>As the first spec's <code>#sec-support</code>: conflicting (two claims on one event more than 31 days apart; every claimed day is kept), corroborated (two ways of measuring agree within 31 days, or on the year), single. Identical repeated rows and several sources of one way of measuring count once.</p>
+      <p>The ways of measuring are the catalogue's (<code>reference/sources.json</code>). The State's annual report (<code>state-report</code>, Tables A and A2 together, one yearly report) and Housing Production (<code>housing-production</code>) are each a way of measuring of its own, apart from the permit desk, by the owner's decision. So the permit desk can be corroborated by the State's report (authorised, the first certificate) and by Housing Production (the first certificate, a demolition's completed day), and Planning by the State's report (application filed, entitlement approved). The State's two tables agreeing with each other are one way of measuring and corroborate nothing.</p>
+      <p>The picked day is the first by the table's order of preference. A conflict never changes which day is picked; it changes the support.</p>
+      <aside data-kind="decision"><strong>Proposed</strong> Figures have no tolerance: two ways of measuring that give different numbers for one figure at one event conflict; equal numbers corroborate. The State's 148 homes against the City's 4 on permit 201603162239 is a conflict, the table prefers the permit desk for a building's homes, and both stay reachable.</aside>
+    </section>
+  </section>
+
+  <section id="sec-homes">
+    <h2>Homes</h2>
+    <p>The grouping's one <code>homes</code> figure per project (the sum of new-building permits' largest proposed homes, else the largest of any member) is a ranking aid and is not carried into the history. It counts 27 homes for an alteration whose 27 homes already existed, and 10,500 for Candlestick from a Planning figure with no buildings behind it.</p>
+    <table id="tbl-homes">
+      <caption>Homes are resolved at the event a source gives them for</caption>
+      <thead>
+        <tr><th scope="col">Thing</th><th scope="col">Figure</th><th scope="col">From</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Planning case</th><td>Homes applied for; homes entitled; affordable homes</td><td>The Planning sources, the pipeline, the State's application table</td></tr>
+        <tr><th scope="row">Building</th><td>Homes permitted (gross); homes at each certificate; homes by income level; stories</td><td>The permit desk's proposed homes; unit completions; Housing Production; the State</td></tr>
+        <tr><th scope="row">Alteration</th><td>Homes before and after, each a claim's. The change, which may be a loss, is their difference: it is shown on the project's line and by the commands, and is not stored as a figure, since no claim states it.</td><td>The permit desk's existing and proposed homes</td></tr>
+        <tr><th scope="row">Demolition</th><td>Homes removed</td><td>The permit desk's existing homes</td></tr>
+        <tr><th scope="row">Any thing the State reports on</th><td>Homes demolished, as reported to the State, by year</td><td>The State's yearly <code>demolished</code>. It stays on the permit or case the State's row is about (156 rows) and is not moved to a demolition by lot and year.</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>A building's <strong>net</strong> homes are not a resolved figure. Net is gross less what demolitions on its lots removed, which the catalogue derives. A source's own net figure (Housing Production's <code>netHomes</code>) is kept as that source's claim at the first certificate.</li>
+      <li>A project has no homes of its own. Its entry lists, side by side: the homes its cases were entitled for, the sum of its buildings' permitted homes, the sum delivered, the homes its alterations change and its demolitions remove. The trace lists the difference between the Planning figure and the buildings' sum where both exist; a difference is a fact, not a fault.</li>
+      <li><strong>Not homes.</strong> A figure left out as not homes stays a claim, marked, and is counted in the report. Two kinds are known: a hotel's rooms filed as homes, and a count the record's own description cannot hold (the two permits keyed at 5,540, one of them a two-family dwelling).</li>
+    </ul>
+    <aside data-kind="decision"><strong>Proposed</strong> Whether a homes figure is homes is a Jev question, not a list of text rules: Jev is shown everything the record holds about the thing and asked whether the figure counts dwellings in it. It is asked for every thing with a homes figure, the answers are saved as committed data with their confidence and input hash in the pattern of <code>judge</code>, and a figure is left out only above a bar set from hand-read cases, as the join bar was. This replaces the first spec's text match for hotels. The not-homes table then holds the question and the bar.</aside>
+  </section>
+
+  <section id="sec-endings">
+    <h2>Endings and unsettled projects</h2>
+    <ul>
+      <li>A thing has ended only when a source says so: withdrawn, disapproved, cancelled, or expired as the permit desk records it. No ending is inferred from a statute or from silence. A thing with no stated ending is open, last heard of on its latest resolved day.</li>
+      <li>A contradiction about what happened is settled by the contradictions table, and the thing is counted as contradicted (160 Folsom).</li>
+      <li>A project has ended when every member has a stated ending and none was delivered. Otherwise it is open or delivered in part, read from its members.</li>
+      <li><strong>Unsettled and not-told-apart projects are resolved as grouped</strong> and carry the grouping's mark on the project and on each member. Nothing is withheld. Since a thing's days and figures do not depend on its project, the permit side's flows (issued, authorised, begun, delivered, demolished) are the same however the grouping is later settled. What the mark warns of is anything that crosses the two sides: time from entitlement to permit, and endings by project.</li>
+      <li>A re-filing the grouping ties as <code>replaced</code> is two things with two sets of days. The link is kept so that the catalogue can count the homes once.</li>
+    </ul>
+  </section>
+
+  <section id="sec-output">
+    <h2>What is written</h2>
+    <p>Everything is derived evidence in the claim form's <code>derived</code> shape, committed under <code>reference/data/history/</code> in the store's format (canonical ndjson, brotli, a manifest written last), with a key like the other steps'.</p>
+    <table id="tbl-output">
+      <caption>The history's items</caption>
+      <thead>
+        <tr><th scope="col">Item</th><th scope="col">About</th><th scope="col">Holds</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Event</th><td>A thing</td><td>The event, the picked day or year, the support, the ways of measuring, the rule and version, and in <code>from</code> every claim that speaks to the event, picked or not</td></tr>
+        <tr><th scope="row">Figure</th><td>A thing at an event</td><td>The figure, its value, support, rule and version, and in <code>from</code> every claim that gives it</td></tr>
+        <tr><th scope="row">Thing</th><td>A thing</td><td>Its kind, its lots as today's block-and-lot ids, its state (open, ended and how, delivered), contradicted or not, and its claims not used, each with a reason</td></tr>
+        <tr><th scope="row">Project</th><td>A project</td><td>Its things, the grouping's mark, first and last heard of, and the homes lines of <a href="#sec-homes">Homes</a></td></tr>
+      </tbody>
+    </table>
+    <aside data-kind="decision"><strong>Proposed</strong> Two keys, two folders. Things (events, figures, thing items) are keyed on the evidence, the lots and the rule tables. Projects are keyed on the things' key and the groups' key. A re-grouping rewrites the projects only.</aside>
+    <section id="sec-serves">
+      <h3>What sessions 4 and 5 read from it</h3>
+      <ul>
+        <li><strong>The page:</strong> each building's lots, homes and stories; the day it was first heard of, permitted, authorised, begun, delivered or ended otherwise; each event's support and sources; a project's every event.</li>
+        <li><strong>The catalogue:</strong> homes at every event for flows; the days for stocks, durations and survival; for each event the other claimed days and figures, so that "the homes another claim would move out of that year" can be counted; size class, stories, route, income level and who permitted as figures and values on the thing.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-sound">
+    <h2>How it is held sound</h2>
+    <ol>
+      <li><strong>The trace</strong>, over every thing and project. Each resolved day and figure equals a claim's in its <code>from</code>. Every claim about a thing was used or is listed unused with a reason from a closed list (placeholder, cannot be right, not homes, speaks to no event in the table, not a thing the history resolves). A value with no claim behind it, or a claim neither used nor listed, is counted <strong>unexplained</strong>, and any unexplained count is a fault.</li>
+      <li><strong>The worked cases</strong> (<code>reference/worked/</code>) gain the days and figures a reader took from the documents, and are tests: 65 Ocean, 160 Folsom, 201 Folsom, 399 Fremont, Mission Rock's two buildings, Academe at 198, one project of several buildings finished years apart, and two added here: one demolition followed years later by a building, and one site cleared with nothing built. A worked case that fails because the grouping splits it (Mission Rock's plan and its buildings are in different projects today) is mended with a finding that has a document behind it, through <code>findings</code>, never with an exception in the test. A reading that differs from the history because a source differs from its document (or says nothing) stays as read and is listed, with its reason naming both values and the documents, as an accepted difference the owner has seen (<code>reference/worked/history/accepted.json</code>, class <code>source-differs</code>, or <code>owner-to-judge</code> for a judgement the owner has yet to make), in the manner of <code>scripts/record-check-accepted.ts</code>. A case passes when its faults are exactly its accepted ones: a fault not listed fails, and so does a listed one that no longer occurs.</li>
+      <li><strong>By eye.</strong> A command prints one thing or project by id, or a random handful under a seed: each event, the day picked, its support and every claim behind it.</li>
+      <li><strong>The report</strong>, printed by the history command and kept on the developer page: things by kind; events resolved by event and support; absent events by event; unused claims by reason; contradicted things; not-homes figures left out; the State rows joined and the share; the State permit day's matches; and, beside each other and never blended, the history's homes on certificates, each in its own year, and the City's yearly totals (Housing Inventory, Census), with how many buildings with a certificate carry a homes figure, and no difference printed for a year where fewer than half do. The last is a comparison a reader can check. It is not a gate. Support is counted by ways of measuring, so the report also counts, apart from support, the events and figures on which two or more sources agree, the ceiling for corroboration, and says which events can be corroborated and by which ways of measuring.</li>
+    </ol>
+    <section id="sec-tests">
+      <h3>Tests</h3>
+      <ul>
+        <li>One case for each kind of support; a conflict keeps every claimed day; a year-only claim stays a year.</li>
+        <li>An absent event stays absent; a thing with no stated ending stays open; a contradiction is settled by its table and counted.</li>
+        <li>The permit side running ahead of the Planning side keeps both sets of days.</li>
+        <li>A figure left out as not homes is counted and reachable; an alteration whose homes do not change is not an alteration thing.</li>
+        <li>A demolition and a later building on one lot come out in the order of what happened on the lot, a building filed before the demolition completed but begun after it coming after it, with the three days of <a href="#sec-hole">the cleared site</a>.</li>
+        <li>Moving a thing to another project changes no event or figure item, and the things' key.</li>
+        <li>The trace passes on a sound history and names the thing when a day with no claim behind it is planted.</li>
+        <li>The committed history matches its key and file hashes (<code>reference/data.spec.ts</code>); <code>history --check</code> is a signoff step like <code>group --check</code>; the boundary test still holds.</li>
+      </ul>
+    </section>
+    <section id="sec-done">
+      <h3>Done</h3>
+      <p>The new sources are in and every step up to the grouping is re-run and committed; the history is committed for every thing and project; the trace reports no unexplained item; every worked case passes; the report is on <code>docs/dev/reference-record.md</code>; <code>docs/model.md</code> and the commands table in <code>CLAUDE.md</code> say what is built; the dataset version is unchanged.</p>
+    </section>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <table id="tbl-approaches">
+      <caption>Ways to build the resolution</caption>
+      <thead>
+        <tr><th scope="col">Approach</th><th scope="col">For</th><th scope="col">Against</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Resolve each thing from its own claims; assemble projects after (chosen)</th><td>Days and figures do not move when the grouping does, so 335,000 homes in unsettled projects do not hold the history up. Small units to test and trace.</td><td>Two keys and two folders. A claim about a project as a whole (a Planning figure) must be placed on a case, not on a building.</td></tr>
+        <tr><th scope="row">Resolve each project from all its members' claims pooled</th><td>One pass, one key. A project-level day can pick among every member's claims.</td><td>Every re-grouping re-resolves everything. Claims of two buildings in one project compete for one event, which is the engine's "a project that completes once" brought into the record.</td></tr>
+        <tr><th scope="row">Ask Jev to pick each event's day from the claims</th><td>Reads descriptions a table cannot.</td><td>The sources' fields are defined; a table is exact, repeatable and can be overruled by editing one row. A judgment per event is about a million questions for no gain. Jev is kept for classification that a table cannot do (<a href="#sec-homes">not homes</a>, if it comes to that).</td></tr>
+      </tbody>
+    </table>
+    <p>For the demolition gap: adding the permits as evidence (chosen, by the owner, 14 December) against reporting demolition as a hole. The State's yearly figure alone has no day and no lot, so a cleared site could not be read from it.</p>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>Names, file layout, the exact fields of each item, the command names and flags, and whether the claim form's event list grows or the history has a list of its own.</li>
+      <li>The first draft of every rule table, and the closed list of unused reasons, as committed data.</li>
+      <li>The exact filter for the two sources (how blank and zero home counts are told apart), measured against the City's own counts.</li>
+      <li>How State rows are joined to things, with the share joined in the report.</li>
+      <li>Which project "of several buildings finished years apart" and which two demolition cases become worked cases, each read from documents fetched through <code>findings fetch</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-needs">
+    <h2>What the build needs</h2>
+    <ul>
+      <li>The network for <code>fetch</code> (two sources) and for <code>judge</code> (new pairs), and the Jev key through <code>jev with-key</code>.</li>
+      <li>The raw cache for <code>build</code> and <code>lots</code>.</li>
+    </ul>
+    <aside data-kind="question"><strong>For the owner</strong> These are calls made for you: the new candidate rule that asks Jev whether a demolition and the building after it are one project; no tolerance on figures; Jev, not text rules, for "not homes"; which permit statuses are endings; and what makes an alteration a thing. The State's permit day goes to you only if the measurement disagrees with the one case read.</aside>
+  </section>
+</article>

@@ -54,7 +54,8 @@ describe('housingProductionReader', () => {
       about: { type: 'building', id: 'Academe 198' },
       when: { day: '2023-08-15' },
       values: { bpa: 'Academe 198', form: '1' },
-      figures: { netHomes: 657, affordableHomes: 0 }
+      figures: { netHomes: 657, affordableHomes: 0 },
+      measure: 'housing-production'
     });
     expect(c.find((x) => x.event === 'link')?.link).toEqual({ type: 'lot', id: '0348009' });
   });

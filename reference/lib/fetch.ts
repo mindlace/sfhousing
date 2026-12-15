@@ -289,9 +289,14 @@ export async function fetchCommand(o: {
   return cannot ? 2 : failed ? 1 : 0;
 }
 
-/** The sources whose claims do not choose the numbers asked for: the asking source itself, and
- *  the inspections, which are kept by permit and name no new one. */
-const NOT_NAMING = ['datasf-inspections'];
+/** The sources whose claims do not choose the numbers asked for: the asking source itself, the
+ *  inspections, which are kept by permit and name no new one, and the two whole-type permit
+ *  sources, which the cited extract is not asked to repeat. */
+const NOT_NAMING = [
+  'datasf-inspections',
+  'datasf-permits-demolition',
+  'datasf-permits-unit-change'
+];
 
 /** The permit numbers the committed evidence of the other sources names (citedPermitNumbers). */
 function namedIds(dataDir: string, spec: SourceSpec, out: (l: string) => void): string[] {

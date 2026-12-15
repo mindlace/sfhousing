@@ -10,6 +10,8 @@ import {
   parseCatalogue,
   readCatalogue,
   readReferenceLock,
+  type IdsFetch,
+  type SocrataFetch,
   type SourceSpec
 } from './catalogue';
 
@@ -229,5 +231,24 @@ describe('catalogue', () => {
       JSON.stringify({ sources: [entry('z')] })
     );
     expect(readReferenceLock(dir).sources.map((s) => s.id)).toEqual(['z']);
+  });
+});
+
+describe('the whole-type permit sources', () => {
+  it('give the two whole-type sources the columns of the cited extract and their filters', () => {
+    const catalogue = readCatalogue(repoRoot, readLock(join(repoRoot, BUILD_LOCK_PATH)));
+    const by = (id: string) => catalogue.sources.find((s) => s.id === id)!.fetch as SocrataFetch;
+    const cited = (
+      catalogue.sources.find((s) => s.id === 'datasf-permits-cited')!.fetch as IdsFetch
+    ).select;
+    expect(by('datasf-permits-demolition')).toMatchObject({
+      type: 'socrata',
+      dataset: 'i98e-djp9',
+      select: cited,
+      where: "permit_type='6'"
+    });
+    expect(by('datasf-permits-unit-change').where).toBe(
+      "permit_type in('3','8') AND existing_units IS NOT NULL AND proposed_units IS NOT NULL AND existing_units != proposed_units"
+    );
   });
 });

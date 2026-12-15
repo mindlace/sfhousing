@@ -1,0 +1,1560 @@
+<article>
+  <header>
+    <h1>The history: session 3 of the reference record, plan</h1>
+    <p>Implements the history spec: demolition and unit-changing alteration permits join the evidence, every later step is run again, and every Planning case, building, alteration and demolition gets its events resolved to a day and its homes resolved at each event, by committed rule tables, with support, a trace back to the claims, worked cases as tests and a report on the developer page.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Each event of each thing has a resolved day (or year) or is absent; each resolved day and figure equals a claim's, names its support and lists every claim behind it; demolitions and alterations that change the count of homes are things with days of their own; a re-grouping rewrites the projects only; the whole history is committed under <code>reference/data/history/</code> with a trace that reports no unexplained item.</dd>
+      <dt>Architecture</dt>
+      <dd>Two new reference sources read by the existing permit row reader (<code>permitRowClaims</code>, <code>reference/readers/permits.ts:43</code>) after <code>datasf-permits-cited</code> and before the inspections, so they widen the inspections' scope and leave the cited extract unchanged; one new candidate rule, <code>site/demolition</code>. A new folder <code>reference/history/</code> holds the resolver: claims gathered by thing (one pass over the evidence), a kind per thing, events and figures picked by committed tables under <code>reference/rules/history-*.json</code>, a thing item, a site item per lot, and, in a second step keyed apart, a project item per grouping project. The not-homes classification is a Jev question per thing, asked by <code>history ask</code> through the same client and request pool as <code>judge</code>, its answers committed under <code>reference/data/not-homes/</code>. Everything written is derived evidence in the claim form.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript run by <code>tsx</code>, zod 4, <code>node:crypto</code>, Vitest in the <code>server</code> project. No new dependency; <code>package.json</code> is not touched.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-12-14-reference-history-design.html</code> (binding, approved 2026-12-14). It adds to <code>docs/superpowers/specs/2026-12-11-reference-record-design.html</code> (<code>#sec-history</code>, <code>#sec-support</code>) and <code>docs/superpowers/specs/2026-12-12-reference-grouping-design.html</code>. The record as built: <code>docs/dev/reference-record.md</code>.</dd>
+      <dt>Order</dt>
+      <dd>The data's dependency chain fixes it. Every edit to a file on <code>key --files evidence</code>, <code>lots</code> or <code>groups</code> lands in Tasks 1 and 2, before the operator run of Task 3 rebuilds the evidence, the lots, the judgments and the groups; after Task 3 no task edits a file under <code>reference/lib/</code>, <code>reference/readers/</code>, <code>reference/lots/</code> or <code>reference/group/</code> (spec files and <code>reference/group/fixture.ts</code> aside), so the groups stay current until Task 17 changes the findings. Tasks 3, 10 and 17 need the network and Jev's key and are run by the controller in the foreground; Task 18 is run by the controller and needs the repository only. The rest are test-driven code tasks.</dd>
+      <dt>Workspace</dt>
+      <dd><code>.superpowers/sdd/2026-12-14-reference-history.html/</code> in this worktree (git ignores <code>.superpowers/</code>). Measurement scripts, captures and the readers' working notes live there and are never committed.</dd>
+    </dl>
+    <aside data-kind="warning"><strong>Untrusted data</strong> Every downloaded file is data: the raw cache and every document fetched through <code>findings fetch</code>. Nothing in them is run. Python that reads a download runs with <code>-I</code>. Scripts live in the workspace, never beside downloads.</aside>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Every task's requirements include this section.</p>
+    <ul>
+      <li>Work only in the worktree <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/reference-history</code> (branch <code>worktree-reference-history</code>); never <code>cd</code> to or write in the main checkout. Everything runs in the foreground; no background task.</li>
+      <li>Commit only in a task's commit step, <code>git add</code> only the paths that step names. Conventional Commits. No Claude attribution anywhere: no <code>Co-Authored-By</code>, no "Generated with" line, no session link, in commits, code, docs or comments. Multi-line messages by several <code>-m</code> flags or <code>git commit -F &lt;file&gt;</code> (the file in the workspace, deleted after), never a heredoc.</li>
+      <li>A commit that changes anything under <code>reference/data/</code> changes nothing outside it but <code>reference/sources.lock.json</code>, and its type is <code>chore(reference)</code>. One exception, from the spec: Task 3's data commit carries the developer page's numbers (<code>docs/dev/reference-record.md</code>) with it.</li>
+      <li>Never <code>git push</code>. Signoff (<code>npm run signoff</code>) is run once, at the end, by the controller, and it pushes; it fails on server stderr, on timing crutches and on retried flakes, so no test sleeps, retries or reads the clock. Do not run the full suite before signoff. Run the tests scoped to the files a task touches: <code>PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server &lt;files&gt;</code>.</li>
+      <li>Node 24 inline per command: <code>PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" &lt;command&gt;</code>; never <code>export PATH</code>. Git commands on plain lines of their own.</li>
+      <li>The preview server's port 4173 is shared with other sessions: never kill what holds it, and no task here starts it.</li>
+      <li>The network is used only in Tasks 3, 10 and 17. Jev is called only as <code>jev with-key -- npx tsx reference/cli.ts judge</code> or <code>jev with-key -- npx tsx reference/cli.ts history ask</code> (Node path before it), only in those tasks. No test calls the network or needs a key.</li>
+      <li>Jev costs $42 per billion input tokens. Never cap, sample, pause for approval or gate a Jev request on count: every new pair is asked and every thing with a homes figure is asked the not-homes question. Counts are reported, never a stop. <code>--limit</code> is not used.</li>
+      <li>The dataset version stays <code>2026-12-04-fd00b53d</code>. Nothing under <code>pipeline/</code>, <code>src/</code> or <code>scripts/</code> is edited; <code>scripts/dataset-version.ts</code> is untouched. Every task that commits under <code>reference/data/</code> runs <code>PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx scripts/dataset-version.ts</code> and sees <code>2026-12-04-fd00b53d</code>, and <code>reference/data.spec.ts</code> keeps its pin on it.</li>
+      <li>Nothing under <code>reference/</code> imports <code>src/lib/sim/</code>, or anything from <code>pipeline/</code> but the files in <code>reference/lib/plumbing.ts</code>; <code>reference/boundary.spec.ts</code> holds it and must pass after every task.</li>
+      <li>No column that names a person is selected or read: no applicant, owner, contact, inspector or requester column. The two new sources select exactly the columns <code>datasf-permits-cited</code> selects (<code>reference/sources.json</code>); <code>catalogue.spec.ts</code> holds them to that. No person is named in a worked case, a finding, a brief's output or a doc.</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns (Prettier and ESLint). Hand-edited JSON under <code>reference/rules/</code>, <code>reference/known/</code> and <code>reference/worked/</code> is Prettier-formatted; <code>reference/data/</code> is written by code.</li>
+      <li>Vitest runs with <code>expect.requireAssertions</code>: every test calls <code>expect</code>. Tests use hand-built claims (<code>reference/group/fixture.ts</code>) and fixture pages (<code>reference/test/fixtures/</code>); only <code>reference/data.spec.ts</code>, <code>reference/group/candidates-committed.spec.ts</code>, <code>reference/group/worked.spec.ts</code> and the new <code>reference/history/committed.spec.ts</code> and <code>reference/history/worked.spec.ts</code> read <code>reference/data/</code>.</li>
+      <li>Exit codes of <code>reference/cli.ts</code> as now: 0 ran, 1 the service failed or <code>--check</code> found a difference or the trace found a fault, 2 could not run.</li>
+      <li>Names are descriptive: no Greek letters and no one-letter names for quantities in code, tables or docs.</li>
+      <li>From the spec, binding on every task:
+        <ul>
+          <li>No day is moved, filled in or dropped to make a history tidy; an event no claim dates is absent; a year-only claim resolves to a year, never to a day in it.</li>
+          <li>No ending no source states: a thing has ended only on a stated withdrawal, disapproval, cancellation, expiry, revocation or denial. Suspended and reinstated are not endings.</li>
+          <li>No figure the build computed: each resolved day and figure equals a claim's, and its <code>from</code> holds every claim that speaks to it, picked or not.</li>
+          <li>Nothing shaped by today's engine: no single order of stages, no project that completes once. The Planning side and the permit side keep their own days.</li>
+          <li>No one "homes" number for a project: its entry lists entitled, permitted, delivered, altered and removed side by side.</li>
+          <li>No resolved day or figure of a thing depends on the grouping.</li>
+          <li>No gate with a list of accepted misses, and no hand-entered fact without a document behind it. A worked case that fails is mended with a finding that has a document, or reported; never with an exception in a test.</li>
+          <li>Where the spec gives a number it is used verbatim: 31 days; 80% of State permit days matching the first construction document.</li>
+        </ul>
+      </li>
+      <li>Docs are plain and literal, in the style of <code>docs/dev/reference-record.md</code>: short declarative sentences, numbers with units, no hedging. <code>docs/model.md</code> stays under 200 lines.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <p>Inputs the spec implies and its test list does not name, most likely first. Each has its test in the task named.</p>
+    <ol>
+      <li>One permit held by several permit-desk sources (<code>datasf-permits-newcon</code>, <code>-named</code>, <code>-cited</code>, and now <code>-demolition</code> or <code>-unit-change</code>), each a snapshot of one desk: the identical rows count once and are never "corroborated" by each other, since they are one way of measuring; two snapshots whose days differ by more than 31 days make the event conflicting with both days kept. Task 6, <code>counts one permit's rows from three permit-desk sources as one way of measuring</code> and <code>marks two desk snapshots 40 days apart conflicting and keeps both</code>.</li>
+      <li>A year-only claim beside day claims: agreeing on the year corroborates, a different year conflicts, a year-only claim is never turned into a day, and a thing whose only claim for an event is year-only gets a year. Task 6, <code>keeps a year-only pick as a year and corroborates a day in the same year from another way of measuring</code>.</li>
+      <li>A thing whose only lots are <code>unmatched</code> by the lots step (3,381 of 44,227 lot ids, 7.6%, on 12 December 2026): it gets no today's lot, the ids stay on the thing as <code>unmatchedLots</code>, no site item is made from them and the report counts it. Task 8, <code>lists unmatched lot ids apart and gives the thing no today's lot from them</code>; Task 11, <code>makes no site from an unmatched lot</code>.</li>
+      <li>A demolition with no completed day (the desk gives none, or the permit expired): the site item still places it, by its first resolved day; no cleared day is filled; the next building's work-began and first certificate stay as they are. Task 11, <code>places a demolition with no completed day by its first day and gives no cleared day</code>.</li>
+      <li>A permit issued before the inspections' record begins (earliest scheduled day 2014-10-02): its first inspection in the record is not the first inspection, so work began is absent, not dated to 2015. Task 6, <code>leaves work began absent for a permit issued before the inspections' record begins</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File structure</h2>
+    <table id="tbl-files">
+      <caption>Files this plan creates or changes</caption>
+      <thead>
+        <tr><th scope="col">Path</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>reference/sources.json</code>, <code>reference/data/NOTICE.md</code></th><td>The two new sources and their credits</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/readers/permits.ts</code></th><td>The permit reader serves the two new sources, description kept, with notes</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/lib/registry.ts</code>, <code>reference/lib/fetch.ts</code></th><td>Reader order (after the cited extract, before the inspections); the new sources name no permit for the cited fetch</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/lib/claim.ts</code></th><td><code>EVENT_KINDS</code> gains the history's five item kinds</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/test/fixtures/datasf-permits-demolition.json</code>, <code>datasf-permits-unit-change.json</code></th><td>Fixture pages</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/group/things.ts</code>, <code>candidates.ts</code></th><td><code>isDemolition</code>; the rule <code>site/demolition</code></td><td>2</td></tr>
+        <tr><th scope="row"><code>reference/group/ask-pool.ts</code>, <code>judge.ts</code></th><td>The request pool taken out of <code>judge()</code>, unchanged in behaviour, for the not-homes question to reuse</td><td>2</td></tr>
+        <tr><th scope="row"><code>reference/data/evidence/</code>, <code>lots/</code>, <code>judgments/</code>, <code>repeats/</code>, <code>checks/</code>, <code>groups/</code>, <code>reference/sources.lock.json</code></th><td>Rebuilt on the new sources</td><td>3</td></tr>
+        <tr><th scope="row"><code>reference/rules/history-events.json</code>, <code>history-figures.json</code>, <code>history-inspections.json</code>, <code>history-contradictions.json</code>, <code>history-unused.json</code>, <code>history-not-homes.json</code></th><td>The rule tables, data the owner can edit</td><td>4, 9, 10</td></tr>
+        <tr><th scope="row"><code>reference/history/rules.ts</code></th><td>Reads and checks the tables</td><td>4</td></tr>
+        <tr><th scope="row"><code>reference/history/kinds.ts</code>, <code>gather.ts</code></th><td>The history's kinds and events; claims gathered by thing</td><td>5</td></tr>
+        <tr><th scope="row"><code>reference/history/support.ts</code>, <code>events.ts</code></th><td>Support; events picked by the events table</td><td>6</td></tr>
+        <tr><th scope="row"><code>reference/history/figures.ts</code></th><td>Figures picked by the figures table</td><td>7</td></tr>
+        <tr><th scope="row"><code>reference/history/thing.ts</code>, <code>lot-hows.ts</code></th><td>The thing item: lots, state, endings, contradictions, unused claims</td><td>8</td></tr>
+        <tr><th scope="row"><code>reference/history/not-homes.ts</code>, <code>ask.ts</code>, <code>reference/briefs/not-homes.md</code></th><td>The not-homes request, its answers, <code>history ask</code>, the hand-read bar sweep</td><td>9</td></tr>
+        <tr><th scope="row"><code>reference/data/not-homes/</code>, <code>reference/known/not-homes.json</code></th><td>Jev's answers; the hand-read cases the bar is set from</td><td>10</td></tr>
+        <tr><th scope="row"><code>reference/history/site.ts</code></th><td>The site item: a lot's demolitions and buildings in day order</td><td>11</td></tr>
+        <tr><th scope="row"><code>reference/history/projects.ts</code></th><td>Project and member items from the groups and the committed things</td><td>12</td></tr>
+        <tr><th scope="row"><code>reference/history/trace.ts</code></th><td>Every value walks back to a claim; every claim used or listed</td><td>13</td></tr>
+        <tr><th scope="row"><code>reference/history/things.ts</code>, <code>key.ts</code>, <code>store.ts</code>, <code>run.ts</code>, <code>read.ts</code>; <code>reference/cli.ts</code>; <code>reference/data.spec.ts</code>; <code>chreode.config.ts</code></th><td>The things step, the two keys and folders, <code>history [--check]</code>, the reader API, the <code>key</code> lines, the data test, the signoff step</td><td>14</td></tr>
+        <tr><th scope="row"><code>reference/history/show.ts</code>, <code>report.ts</code></th><td><code>history show</code>, <code>history sample</code>, the report</td><td>15</td></tr>
+        <tr><th scope="row"><code>reference/history/worked.ts</code>, <code>worked.spec.ts</code>, <code>reference/briefs/worked-history.md</code></th><td>The worked cases' days and figures as tests</td><td>16</td></tr>
+        <tr><th scope="row"><code>reference/worked/history/*.json</code>, <code>reference/worked/*.json</code>, <code>reference/findings/worked/*.json</code></th><td>The readings, three new cases, Mission Rock's finding</td><td>17</td></tr>
+        <tr><th scope="row"><code>reference/data/history/</code>; <code>docs/dev/reference-record.md</code>, <code>docs/model.md</code>, <code>CLAUDE.md</code></th><td>The committed history; the docs</td><td>14, 17, 18</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions the spec left to the builder</h2>
+    <p>Each is the builder's call, with its reason. The owner may overrule any of them.</p>
+    <ul>
+      <li><strong>The claim form's event list grows by five item kinds; the history's own events are a list of their own.</strong> <code>EVENT_KINDS</code> (<code>reference/lib/claim.ts:10</code>) gains <code>history-event</code>, <code>history-figure</code>, <code>history-thing</code>, <code>history-site</code> and <code>history-project</code>, as <code>judgment</code>, <code>link</code> and <code>project</code> were added for the grouping's items; the history's events (<code>permit-issued</code>, <code>authorised</code>, ...) are <code>HISTORY_EVENTS</code> in <code>reference/history/kinds.ts</code> and sit in an item's <code>values.event</code>. Reason: a derived item must pass <code>evidenceSchema</code>, and the evidence's own vocabulary (claims' events) should not mix with the history's. The edit lands in Task 1 so the evidence is rebuilt once.</li>
+      <li><strong>The two new sources are <code>socrata</code> fetches of <code>i98e-djp9</code></strong>: <code>datasf-permits-demolition</code> with <code>$where=permit_type='6'</code>; <code>datasf-permits-unit-change</code> with <code>$where=permit_type in('3','8') AND existing_units IS NOT NULL AND proposed_units IS NOT NULL AND existing_units != proposed_units</code>. Blank and zero are told apart by the source itself: a blank count is absent from the row, zero is 0. Measured on the committed evidence (Task 1 step 1): of the type 3 and 8 desk rows the evidence holds, 35,644 give both counts, 5 only the existing, 316 only the proposed and 1,534 neither; where both are given and differ, proposed less existing equals Housing Production's net homes for 3,130 of 3,188 permits (98.2%), 239 of 249 when existing is 0. So zero is a count and a blank is no count.</li>
+      <li><strong>The new readers run after <code>datasf-permits-cited</code> and before the inspections</strong>, scoping (their permits widen <code>Scope.permits</code>), and <code>fetch</code> leaves them out when it gathers the numbers the cited extract asks for (<code>NOT_NAMING</code>, <code>reference/lib/fetch.ts:294</code>). Reason: the cited extract then asks for the same numbers as before and its committed files do not change; the 2,420 type 6 permits it holds keep both rows, as the spec says.</li>
+      <li><strong>No new grouping kind.</strong> <code>kindOf</code> (<code>reference/group/things.ts:308</code>) is not changed; the candidate rule reads <code>isDemolition(t)</code>: a permit thing with a <code>permitType</code> fact of <code>6</code>. Reason: a new kind would change what Jev is shown for every pair touching a demolition for no gain in the grouping.</li>
+      <li><strong><code>site/demolition</code> pairs the demolition's own thing with the principal of each other group on one of its sites that holds a new-building permit</strong>; a group holding only a case that adds homes is not paired by it. It is appended to <code>RULE_ORDER</code>.</li>
+      <li><strong>The request pool is taken out of <code>judge()</code></strong> into <code>reference/group/ask-pool.ts</code> in Task 2, before the groups are rebuilt, so the not-homes question reuses the same concurrency, long-context retry, refusal, unread and save logic without a second client and without making the groups stale later.</li>
+      <li><strong>The history's kinds</strong>, by this precedence: <code>planning-case</code> (a case subject); <code>building</code> (a building subject, or a permit whose desk rows give type 1 or 2 or that <code>datasf-permits-newcon</code> holds, as <code>kindOf</code> reads them); <code>demolition</code> (a permit with type 6); <code>alteration</code> (a permit with type 3 or 8 and either a desk row giving both counts, different, or a homes figure from <code>datasf-unit-completions</code>, <code>datasf-housing-production</code> or <code>hcd-apr-table-a2</code>); <code>unresolved</code> (any other: its claims are listed, nothing resolved, reason <code>not-a-thing-resolved</code>). Every <code>building</code> subject is a building: the five Housing Production rows with a name for an id and the State's named row are buildings the City names with no permit, like the outside permits.</li>
+      <li><strong>The history's events</strong>: Planning case <code>application-filed</code>, <code>entitlement-approved</code>, <code>withdrawn</code>, <code>disapproved</code>, <code>cancelled</code>, <code>closed</code>; building and alteration <code>permit-filed</code>, <code>permit-issued</code>, <code>authorised</code>, <code>work-began</code>, <code>certificate</code> (one per certificate a source records), <code>first-certificate</code>, <code>final-certificate</code>, <code>permit-completed</code>, <code>ended</code>; demolition <code>permit-filed</code>, <code>permit-issued</code>, <code>work-began</code>, <code>permit-completed</code>, <code>ended</code>; any resolved kind <code>reported</code> (the State's yearly figures, one per report year). <code>cancelled</code> is added to the spec's Planning list because Planning records it as a decision (218 claims) and as a status on a dated close (1,547 records), and a cancellation is a stated ending; it is never folded into <code>withdrawn</code>. <code>ended</code> carries <code>values.how</code>, the desk's status word.</li>
+      <li><strong>Two pick modes.</strong> A row of the events table picks by <code>preference</code> (the first speaking claim in the table's order; within one source, the earliest day, then the smallest id) or by <code>earliest</code> (the earliest day among all its speaking claims: <code>first-certificate</code> and <code>work-began</code>). In an <code>earliest</code> row, support compares each source's earliest claim; later claims of one series (the second inspection, an amended certificate) are in <code>from</code> as evidence of the series and are not claims of the event's day.</li>
+      <li><strong>Work began needs the inspections' record to reach back to the permit.</strong> The inspections table holds <code>coverageFrom</code>, the earliest scheduled day in <code>datasf-inspections</code> (2014-10-02 on the committed evidence, measured again in Task 4). A permit whose earliest issued or authorised day (else its filed day) is before it gets no <code>work-began</code>, and its inspections are listed unused with the reason <code>before-coverage</code>. Only inspections with a recorded result (<code>PASSED</code> or <code>FAILED</code>: 61,009 of 67,418 claims) count as a visit; a scheduled day with no result is not evidence the inspector came. The spec says "Inspections start in 2014; before that the event is absent"; this is how "before that" is read for a permit, and it adds one reason to the closed list.</li>
+      <li><strong>The closed list of unused reasons</strong> (<code>reference/rules/history-unused.json</code>, held equal to <code>UNUSED_REASONS</code> in code): <code>placeholder</code> (the day matches <code>days/v1/placeholder</code>), <code>cannot-be-right</code> (any other <code>days/v1/*</code> mark), <code>not-homes</code>, <code>speaks-to-no-event</code>, <code>not-a-thing-resolved</code>, <code>before-coverage</code>.</li>
+      <li><strong>Figures have no tolerance and no exemption within one way of measuring</strong>: any two claims giving different numbers for one figure at one event conflict, as two days more than 31 days apart conflict "whichever ways of measuring they come from"; two ways of measuring giving equal numbers corroborate.</li>
+      <li><strong>Where figures sit.</strong> A building's or alteration's desk counts (<code>proposedHomes</code>, <code>existingHomes</code>, <code>stories</code>) and the State's homes at permit (<code>BP_</code> tiers) speak to figures at <code>permit-issued</code> (<code>homesPermitted</code>, <code>homesBefore</code>, <code>homesAfter</code>, <code>stories</code>), so the spec's conflict on permit 201603162239 (the State's 148 against the desk's 4) is one figure at one event; a demolition's <code>existingHomes</code> is <code>homesRemoved</code> at <code>permit-completed</code>; each <code>certificate</code> carries the unit completions' <code>homes</code>; <code>first-certificate</code> carries <code>homes</code> (unit completions, the State's <code>CO_</code> homes) and Housing Production's <code>netHomes</code> as <code>netHomesHousingProduction</code>; the State's <code>demolished</code> is <code>homesDemolishedReported</code> at <code>reported</code> for its year, on the thing the State's row is about. An alteration's change is not a figure item: it is the arithmetic of two claims, and the trace holds every figure item equal to one claim's number. The project's homes lines compute it.</li>
+      <li><strong>The not-homes request is one per thing with one <code>noul</code> question per distinct homes figure</strong> (source, figure name, value) the thing's claims give, worded from the table's template, the state the thing's record view and the records tied to it. Answers are kept one item per question. A figure is left out when Jev's probability that it counts dwellings is at most <code>1 - bar</code>. The bar is the lowest of 0.80, 0.85, 0.90 and 0.95 (the sweep the join bar was read from, <code>BARS</code>, <code>reference/group/known.ts:490</code>) at which no hand-read figure that counts dwellings is left out; with none, <code>bar</code> stays <code>null</code>, nothing is left out, and the owner is asked.</li>
+      <li><strong>Lots.</strong> A thing's <code>lots</code> are today's lots from the lots step for every lot id its claims link to, except ids the step marked <code>unmatched</code>, which go to <code>unmatchedLots</code> as written.</li>
+      <li><strong>State.</strong> A building, alteration or demolition is <code>delivered</code> when it has a <code>first-certificate</code> or a <code>permit-completed</code>, <code>ended</code> when it has a stated ending and is not delivered (or the contradictions table says the ending wins), else <code>open</code>; a Planning case is <code>ended</code> on <code>withdrawn</code>, <code>disapproved</code> or <code>cancelled</code>, else <code>open</code> (<code>closed</code> alone is not an ending). A project is <code>ended</code> when every member is ended and none delivered, <code>delivered</code> when every building, alteration and demolition member is delivered, <code>delivered-in-part</code> when some is, else <code>open</code>.</li>
+      <li><strong>Two buildings stay two buildings.</strong> No link merges things, whatever its relation; the report counts pairs of new-building permits the groups join as <code>same</code> (the spec's 1,440), and a project item names the projects a <code>replaced</code> link ties it to.</li>
+      <li><strong>The site item</strong> (<code>history-site</code>): for each of today's lots, its demolitions and buildings in the order of each thing's first resolved day (ties and things with none by key, last), in the things folder. It computes no duration.</li>
+      <li><strong>Folders and ids.</strong> <code>reference/data/history/things/</code> (<code>events/</code>, <code>figures/</code>, <code>things/</code>, <code>sites/</code>, its manifest) and <code>reference/data/history/projects/</code> (<code>projects/</code>, <code>members/</code>, its manifest); buckets by <code>yearOf</code> of the thing's or project's id, sites by the lot's first character. Ids: <code>event#&lt;thing key&gt;:&lt;event&gt;</code> (a <code>certificate</code> event <code>event#&lt;thing key&gt;:certificate:&lt;claim id&gt;</code>, a <code>reported</code> one <code>event#&lt;thing key&gt;:reported:&lt;year&gt;</code>), <code>figure#&lt;event id after #&gt;:&lt;figure&gt;</code>, <code>thing#&lt;thing key&gt;</code>, <code>site#&lt;lot&gt;</code>, <code>history#&lt;project id&gt;</code>, <code>history-member#&lt;thing key&gt;</code>. The not-homes answers: <code>reference/data/not-homes/&lt;year&gt;.ndjson.br</code>, ids <code>not-homes#&lt;16 hex of the request hash&gt;:&lt;n&gt;</code>.</li>
+      <li><strong><code>history</code> writes nothing when the trace finds a fault</strong>, prints each unexplained item and exits 1.</li>
+      <li><strong>The worked cases' readings live in <code>reference/worked/history/&lt;case id&gt;.json</code></strong>, one per case in <code>reference/worked/</code>; <code>readWorked</code> reads only <code>*.json</code> at the top of the folder (<code>reference/group/worked.ts:118</code>) and is not changed, so the groups stay current. A reader's day agrees with the history's when within 31 days (the spec's agreement window), a year when the years are equal; figures are exact.</li>
+      <li><strong>The State's rows are joined to things by the subject the reader gave them</strong> (<code>JURS_TRACKING_ID</code> read as a permit, a case or a building, <code>reference/readers/state.ts</code> <code>aboutOf</code>); a row about a lot joins no thing. The report gives rows, joined rows and the share.</li>
+    </ul>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <ul>
+      <li><strong>The State's permit day: which denominator.</strong> Measured on the committed evidence: of the State's 2,944 permit days whose permit the City's desk dates, 852 belong to permits with a City first-construction-document day, and 839 of those (98.5%) are within 31 days of it; 815 of 826 where the City's issued and first-construction-document days are more than 31 days apart match the latter. Over all 2,944 the share matching the first construction document is 28.5%, because 2,089 permits have no City first-construction-document day and 2,087 of their State days match the City's issued day. The plan reads "every permit both sources date" as permits where both date the authorised event (the City through its first-construction-document day): 98.5%, above 80%, so the row stands. <em>Recommendation:</em> keep it. Task 4 measures again on the rebuilt evidence and stops for you below 80% on that reading.</li>
+      <li><strong>Authorised for a permit with no first-construction-document day.</strong> For those 2,089 permits the State's day matches the desk's issued day 2,087 times: the desk leaves the column blank when the permit itself is the first construction document. Under the spec's table, such a building's <code>authorised</code> is the State's day alone (single support) when the State reports it, and absent otherwise. <em>Recommendation:</em> let the desk's issued day speak to <code>authorised</code> as a second-preference row only for a permit whose desk rows give no first-construction-document day. The plan does not do this: it is a rule built on a measured pattern, not a field definition, and the spec says the State's day goes to you only if the measurement disagrees. Say yes and it is one row in <code>history-events.json</code>.</li>
+      <li><strong>"Unless a link says one replaced the other."</strong> The spec says two new-building permits called <code>same</code> stay two buildings "unless a link says one replaced the other", and also that a re-filing tied as <code>replaced</code> is two things with two sets of days. The plan never merges things (the goal that no day depends on the grouping wins). <em>Recommendation:</em> keep that, and read the clause as "the link is kept".</li>
+      <li><strong>The reach of the re-asking.</strong> The new sources add rows, days and figures to about 18,000 alteration permits and every demolition the evidence holds, and Jev is shown everything a thing holds, so every pair touching them gets a new hash and is asked again. Task 3's dry run prints the count before asking; nothing is held back.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Demolitions and unit-changing alterations as evidence; the history's item kinds</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>reference/sources.json</code>, <code>reference/data/NOTICE.md</code>, <code>reference/readers/permits.ts</code>, <code>reference/lib/registry.ts</code>, <code>reference/lib/fetch.ts</code>, <code>reference/lib/claim.ts</code></li>
+      <li>Create: <code>reference/test/fixtures/datasf-permits-demolition.json</code>, <code>reference/test/fixtures/datasf-permits-unit-change.json</code></li>
+      <li>Test: <code>reference/readers/permits.spec.ts</code>, <code>reference/lib/build.spec.ts</code>, <code>reference/lib/fetch.spec.ts</code>, <code>reference/lib/catalogue.spec.ts</code>, <code>reference/lib/claim.spec.ts</code></li>
+      <li>Workspace only: <code>measure-alterations.mts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>permitRowClaims(row, ref, ctx, { description?: boolean })</code> (<code>reference/readers/permits.ts:43</code>); <code>ReaderEntry</code>, <code>Scope</code> (<code>reference/lib/reader.ts:16-58</code>); <code>READERS</code> (<code>reference/lib/registry.ts:25</code>); <code>NOT_NAMING</code> (<code>reference/lib/fetch.ts:294</code>); <code>fixtureInput</code> (<code>reference/test/fixture.ts</code>).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/readers/permits.ts
+type PermitSource =
+  | 'datasf-permits-newcon'
+  | 'datasf-permits-named'
+  | 'datasf-permits-demolition'
+  | 'datasf-permits-unit-change';
+/** The two whole-type sources keep each row's description, as the cited extract does; the
+ *  unit-change reader notes rows whose counts are equal or blank (the fetch's filter should
+ *  leave none): notes { 'counts-equal': n, 'count-blank': n }. */
+export const permitsReader: (id: PermitSource) =&gt; ReaderEntry;
+
+// reference/lib/registry.ts: READERS ends
+//   ..., permitsCitedReader, permitsReader('datasf-permits-demolition'),
+//   permitsReader('datasf-permits-unit-change'), { ...inspectionsReader, split: 'about-year' }
+
+// reference/lib/fetch.ts
+const NOT_NAMING = ['datasf-inspections', 'datasf-permits-demolition', 'datasf-permits-unit-change'];
+
+// reference/lib/claim.ts: EVENT_KINDS gains, at the end
+//   'history-event', 'history-figure', 'history-thing', 'history-site', 'history-project'</code></pre>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Measure blank and zero counts on the committed evidence. Write <code>measure-alterations.mts</code> in the workspace: over <code>allClaims</code>, for desk <code>status</code> claims (<code>field: 'status_date'</code>) of <code>permitType</code> 3 or 8, count both counts given (and of those, different), only existing, only proposed, neither; for permits whose two counts differ, count those where proposed less existing equals the sum of Housing Production's <code>netHomes</code>.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx .superpowers/sdd/2026-12-14-reference-history.html/measure-alterations.mts</code></pre>
+        Expected: both 35,644 (different 18,294), existing only 5, proposed only 316, neither 1,534; equal to Housing Production 3,130 of 3,188. This confirms the filter in the decisions (a blank is absent, zero is 0). If no row gave one count only, blank and zero could not be told apart from the rows and the task stops and reports.
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Write the fixtures: <code>datasf-permits-demolition.json</code>, four type 6 rows (one completed with <code>existing_units</code> 3, one expired with a status day and no completed day, one with a blank <code>existing_units</code>, one held twice with the same values); <code>datasf-permits-unit-change.json</code>, four rows of types 3 and 8 (existing 1 proposed 2; existing 2 proposed 0; existing 0 proposed 1; one row whose counts are equal, which the fetch's filter should not have let through). Every row carries <code>description</code> and only the columns the cited extract selects.</li>
+      <li id="t1-s3"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// reference/readers/permits.spec.ts
+it('reads a demolition row as the cited extract does, description kept', async () =&gt; {
+  const r = await permitsReader('datasf-permits-demolition').read(
+    fixtureInput('datasf-permits-demolition', [{ name: 'p.json', body: demolitionFixture }]));
+  const row = r.claims.find((c) =&gt; c.event === 'status' &amp;&amp; c.about.id === COMPLETED_DEMOLITION)!;
+  expect(row.values).toMatchObject({ permitType: '6', description: expect.any(String) });
+  expect(row.figures.existingHomes).toBe(3);
+  expect(r.claims.some((c) =&gt; c.about.id === COMPLETED_DEMOLITION &amp;&amp; c.event === 'completed')).toBe(true);
+  expect(r.rows).toBe(4);
+  expect(r.skipped).toEqual({});
+});
+it('keeps a blank count absent and zero as 0', async () =&gt; {
+  // the blank existing_units row has no existingHomes; the unit-change row with existing 0 has 0
+});
+it('notes a unit-change row whose counts are equal and still claims it', async () =&gt; {
+  const r = await permitsReader('datasf-permits-unit-change').read(
+    fixtureInput('datasf-permits-unit-change', [{ name: 'p.json', body: unitChangeFixture }]));
+  expect(r.notes).toEqual({ 'counts-equal': 1, 'count-blank': 0 });
+  expect(new Set(r.claims.map((c) =&gt; c.row.row)).size).toBe(4);
+});
+
+// reference/lib/build.spec.ts (replaces the order test at :587)
+it('reads the cited extract, then the two whole-type permit sources, then the inspections', () =&gt; {
+  expect(READERS.map((r) =&gt; r.id).slice(-4)).toEqual([
+    'datasf-permits-cited', 'datasf-permits-demolition', 'datasf-permits-unit-change',
+    'datasf-inspections'
+  ]);
+  expect(READERS.filter((r) =&gt; r.scopes === false).map((r) =&gt; r.id)).toEqual(['datasf-permits-cited']);
+});
+it("keeps a demolition's inspections and leaves the cited extract's claims as they were", async () =&gt; {
+  // a build over fixture sources: an inspection of a permit only the demolition source holds is
+  // kept; the cited extract's claims are byte-identical with and without the two new readers
+});
+
+// reference/lib/fetch.spec.ts
+it('asks the cited extract for no permit only the two whole-type sources name', async () =&gt; {
+  // committed evidence in a temp data dir naming 201901010001 only in datasf-permits-demolition:
+  // the socrata-ids request list does not hold it
+});
+
+// reference/lib/catalogue.spec.ts
+it('gives the two whole-type sources the columns of the cited extract and their filters', () =&gt; {
+  const by = (id: string) =&gt; catalogue.sources.find((s) =&gt; s.id === id)!.fetch as SocrataFetch;
+  const cited = (catalogue.sources.find((s) =&gt; s.id === 'datasf-permits-cited')!.fetch as IdsFetch).select;
+  expect(by('datasf-permits-demolition')).toMatchObject({ type: 'socrata', dataset: 'i98e-djp9',
+    select: cited, where: "permit_type='6'" });
+  expect(by('datasf-permits-unit-change').where).toBe(
+    "permit_type in('3','8') AND existing_units IS NOT NULL AND proposed_units IS NOT NULL AND existing_units != proposed_units");
+});
+
+// reference/lib/claim.spec.ts
+it('accepts a derived item of each history kind', () =&gt; {
+  for (const event of ['history-event', 'history-figure', 'history-thing', 'history-site', 'history-project'])
+    expect(evidenceSchema.safeParse({ ...derivedItem, event }).success).toBe(true);
+});</code></pre>
+      </li>
+      <li id="t1-s4"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/readers/permits.spec.ts reference/lib/build.spec.ts reference/lib/fetch.spec.ts reference/lib/catalogue.spec.ts reference/lib/claim.spec.ts</code></pre>
+      </li>
+      <li id="t1-s5"><input type="checkbox"> Add the two sources to <code>reference/sources.json</code> after <code>datasf-permits-cited</code>: <code>held: 'reference'</code>, <code>measure: { default: 'permit-desk' }</code>, <code>license: 'PDDL-1.0'</code>, <code>homepage: 'https://data.sf.gov/d/i98e-djp9'</code>, labels "DataSF Building Permits (every demolition, type 6)" and "DataSF Building Permits (alterations of types 3 and 8 whose existing and proposed homes are both given and differ)", the fetches as in the decisions. Add both to <code>reference/data/NOTICE.md</code> with the cited extract's publisher, licence and credit.</li>
+      <li id="t1-s6"><input type="checkbox"> Widen <code>permitsReader</code> to the two ids, with <code>description: true</code> for them and the unit-change notes; add them to <code>READERS</code> after <code>permitsCitedReader</code>, scoping; add them to <code>NOT_NAMING</code>; append the five history kinds to <code>EVENT_KINDS</code>. Update the comment above <code>READERS</code> to say why they follow the cited extract.</li>
+      <li id="t1-s7"><input type="checkbox"> Run the tests and the boundary test; all pass.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/readers/ reference/lib/ reference/boundary.spec.ts</code></pre>
+        <code>reference/data.spec.ts</code> "holds evidence built from this tree" now fails with a stale key: expected until Task 3, and no task fixes it early. Every other test passes.
+      </li>
+      <li id="t1-s8"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/sources.json reference/data/NOTICE.md reference/readers/permits.ts reference/readers/permits.spec.ts reference/lib/registry.ts reference/lib/fetch.ts reference/lib/fetch.spec.ts reference/lib/claim.ts reference/lib/claim.spec.ts reference/lib/build.spec.ts reference/lib/catalogue.spec.ts reference/test/fixtures/datasf-permits-demolition.json reference/test/fixtures/datasf-permits-unit-change.json
+git commit -m "feat(reference): demolitions and unit-changing alterations as evidence" -m "Two sources from i98e-djp9 read after the cited extract and before the inspections, so their inspections are kept; the claim form gains the history's item kinds."</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The demolition candidate rule, and the request pool apart from judge</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>reference/group/things.ts</code>, <code>reference/group/candidates.ts</code>, <code>reference/group/judge.ts</code></li>
+      <li>Create: <code>reference/group/ask-pool.ts</code>, <code>reference/group/ask-pool.spec.ts</code></li>
+      <li>Test: <code>reference/group/candidates.spec.ts</code>, <code>reference/group/judge.spec.ts</code> (unchanged, must still pass), <code>reference/group/report.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Thing</code>, <code>Index</code> (<code>reference/group/things.ts</code>); <code>candidates()</code> and its <code>group()</code> memo (<code>candidates.ts:105-196</code>); <code>askWithLong</code>, <code>isRefusal</code>, <code>JevError</code>, <code>MAX_REFUSED</code>, <code>Ask</code>, <code>JevReply</code> (<code>jev.ts</code>); <code>BadReply</code> (<code>judgments.ts:22</code>); <code>JevRequest</code> (<code>questions.ts</code>).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/group/things.ts
+/** A permit thing whose desk rows give type 6. */
+export function isDemolition(t: Thing): boolean;
+
+// reference/group/candidates.ts
+export const RULE_ORDER = ['site/unnamed', 'stated/contested', 'stated/projects', 'site/groups',
+  'site/unattached', 'site/demolition'] as const;
+
+// reference/group/ask-pool.ts
+export interface PoolJob { label: string; request: JevRequest; chars: number }
+export interface PoolResult&lt;R&gt; {
+  done: R[];
+  unread: number;
+  refused: { label: string; chars: number; message: string }[];
+  long: { label: string; chars: number }[];
+  stopped: boolean;
+  failed: string | null;
+  tokens: number;
+}
+/** Asks each job, `concurrency` at once, as judge() did: long-context retry, a refusal named and
+ *  passed over until more than MAX_REFUSED, any other JevError stops new requests, BadReply is
+ *  counted unread, `save(done)` every `saveEvery` answers and once at the end, an unexpected error
+ *  rethrown after the last save. `read` turns a reply into a kept result (it may throw BadReply). */
+export async function askPool&lt;J extends PoolJob, R&gt;(o: {
+  jobs: J[];
+  ask: Ask;
+  concurrency: number;
+  read: (job: J, reply: JevReply, long: boolean) =&gt; R;
+  save?: (done: R[]) =&gt; void;
+  saveEvery: number;
+}): Promise&lt;PoolResult&lt;R&gt;&gt;;</code></pre>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// reference/group/candidates.spec.ts
+it('pairs a demolition with each group on its lot that holds a new-building permit', () =&gt; {
+  // lot L: demolition D (type 6), new-building permit N1 alone, a group {case C, permit N2}
+  expect(pairsOf(r, 'site/demolition')).toEqual([[D, N1], [D, C]]); // C is the group's principal
+});
+it('does not pair a demolition with a group that only holds a case adding homes', () =&gt; { /* ... */ });
+it('does not pair a demolition with its own group, or on a lot with no new building', () =&gt; { /* ... */ });
+it('lists site/demolition last among the rules of a pair', () =&gt; {
+  expect(pairOf(r, D, P).rules).toEqual(['site/unnamed', 'site/demolition']);
+});
+
+// reference/group/ask-pool.spec.ts
+it('answers every job and saves at the end', async () =&gt; { /* fake ask */ });
+it('sends a job refused as too long once more in long context and marks it long', async () =&gt; {});
+it('names a refused job and goes on; stops past MAX_REFUSED', async () =&gt; {});
+it('counts an unreadable reply unread and keeps nothing for it', async () =&gt; {});
+it('stops new requests on a service failure and keeps what was answered', async () =&gt; {});</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/candidates.spec.ts reference/group/ask-pool.spec.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement <code>isDemolition</code>; in the site loop of <code>candidates()</code>, for each demolition key on the site, pair it with the principal of every other group on the site (by <code>s.joined.find</code>) that holds a thing of kind <code>new-building permit</code>, through the site's <code>add</code> so the pair limit counts it as it counts the others. Implement <code>askPool</code> by moving the worker loop out of <code>judge()</code> (<code>judge.ts:113-215</code>); <code>judge()</code> keeps its splitting by size, its <code>JudgeResult</code> and its printed lines, and calls <code>askPool</code> with <code>label: thingKey(a) + ' ' + thingKey(b)</code>.</li>
+      <li id="t2-s4"><input type="checkbox"> Run the group specs; all pass, <code>judge.spec.ts</code> unchanged. <code>report.spec.ts</code>'s rule tables gain the <code>site/demolition</code> row where they list every rule.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/ reference/boundary.spec.ts</code></pre>
+        <code>candidates-committed.spec.ts</code>, <code>data.spec.ts</code> (groups) and <code>worked.spec.ts</code> may fail on the stale committed data: expected until Task 3.
+      </li>
+      <li id="t2-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/group/things.ts reference/group/candidates.ts reference/group/candidates.spec.ts reference/group/ask-pool.ts reference/group/ask-pool.spec.ts reference/group/judge.ts reference/group/report.spec.ts
+git commit -m "feat(reference): a demolition is a candidate with each new building on its lot" -m "The request pool leaves judge() unchanged in behaviour, for the not-homes question to reuse."</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Operator run: fetch, build, lots, judge, group, known (network and Jev key)</h2>
+    <aside data-kind="warning"><strong>Needs the network and Jev's key</strong> Run by the controller, in the foreground, in this worktree. Needs the raw cache (<code>sharedCache().raw</code>) with the build's lot files; if <code>lots</code> asks for them, run <code>npm run pipeline -- fetch --restore</code> first.</aside>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Data (one commit): <code>reference/sources.lock.json</code>, <code>reference/data/evidence/</code>, <code>lots/</code>, <code>judgments/</code>, <code>repeats/</code>, <code>checks/</code>, <code>groups/</code></li>
+      <li>Tests re-pinned (one commit): <code>reference/data.spec.ts</code> (the pins at <code>:58</code>), <code>reference/group/candidates-committed.spec.ts</code> (pair counts and list hashes); <code>reference/worked/*.json</code> only if a case that held stops holding</li>
+      <li>Docs (one commit): <code>docs/dev/reference-record.md</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: the commands as Tasks 1 and 2 leave them. Produces: the evidence, lots, judgments, checks and groups every later task reads; the new evidence key <code>EVIDENCE_KEY</code> and lots key <code>LOTS_KEY</code>, written into <code>data.spec.ts</code>.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Check the plan of the run.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts key</code></pre>
+        Expected: <code>evidence … stale</code>, and the lots and groups lines after it.
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Fetch the two new sources only.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts fetch datasf-permits-demolition datasf-permits-unit-change</code></pre>
+        Expected: <code>fetched</code> for each, exit 0. On exit 1 run it again.
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Build.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts build
+git status --short reference/data/evidence/datasf-permits-cited</code></pre>
+        Expected: a line for each new source with its rows and claims, the unit-change line with <code>notes counts-equal=0 count-blank=0</code>, <code>datasf-permits-cited … not-asked=0</code>, the inspections' claims above 67,418, and the key. <code>git status</code> shows no change under <code>datasf-permits-cited</code>. A non-zero <code>counts-equal</code> or <code>count-blank</code> means the filter did not hold on the server: stop and report the counts.
+      </li>
+      <li id="t3-s4"><input type="checkbox"> Map the lots.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts lots</code></pre>
+        Expected: <code>lots &lt;n&gt;</code>, one line per rule (keep the <code>unmatched</code> count for the page), and the key.
+      </li>
+      <li id="t3-s5"><input type="checkbox"> Plan the asking; record the line, do not gate on it.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts judge --dry-run</code></pre>
+      </li>
+      <li id="t3-s6"><input type="checkbox"> Ask every pair and check every finding.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" jev with-key -- npx tsx reference/cli.ts judge</code></pre>
+        On exit 1 or <code>unread</code> above 0 run it again; it asks only what has no answer. Done when <code>judge --dry-run</code> prints <code>to ask 0</code> and <code>to check 0</code> (a pair counted <code>too large</code> is named and stays so).
+      </li>
+      <li id="t3-s7"><input type="checkbox"> Ask the repeat check again.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" jev with-key -- npx tsx reference/cli.ts judge --repeat</code></pre>
+      </li>
+      <li id="t3-s8"><input type="checkbox"> Group, check, and read the known answers.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts group --markdown &gt; .superpowers/sdd/2026-12-14-reference-history.html/group-after.md
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts group --check
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts known &gt; .superpowers/sdd/2026-12-14-reference-history.html/known-after.txt</code></pre>
+        <code>group --check</code> exits 0. Compare each known-answer table with the one on <code>docs/dev/reference-record.md</code> ("Known answers at the committed policy", "The hand-read pairs by band"): every fall is written down for step 11 and the commit message, never hidden.
+      </li>
+      <li id="t3-s9"><input type="checkbox"> Re-pin the committed-data tests to what the run printed: in <code>reference/data.spec.ts</code> the evidence and lots keys (the dataset version stays <code>2026-12-04-fd00b53d</code>), and rename the test "holds the evidence, the lots and the dataset version session 3 committed"; in <code>candidates-committed.spec.ts</code> the pair counts, the over-limit sites and the list hashes, from a scratch run of <code>candidates</code> on the committed evidence, plus a count of pairs whose rules include <code>site/demolition</code>.</li>
+      <li id="t3-s10"><input type="checkbox"> Run the reference specs. A worked case that held and now fails: set its <code>status</code> to <code>open</code> and its <code>note</code> to the links that moved it (each pair, rule, relation and probability before and after, from <code>show &lt;a&gt; &lt;b&gt;</code>), Prettier, in the test commit below. No answer is edited and no finding added to make a case hold.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx scripts/dataset-version.ts</code></pre>
+        Expected: all pass; <code>2026-12-04-fd00b53d</code>.
+      </li>
+      <li id="t3-s11"><input type="checkbox"> Update <code>docs/dev/reference-record.md</code> to what is now true: the sources table (two rows, the inspections' row, twenty sources), the inspections paragraph (their scope now takes in the two sources), the keys paragraph and the data's size, the lots run's counts, "Candidates" (the new rule and the new pairs by candidate rule), the known-answer tables with every fall stated, the report's candidate pairs by rule. Prettier.</li>
+      <li id="t3-s12"><input type="checkbox"> Commit the data with the page's numbers (the spec puts them in one commit), then the tests.
+        <pre><code data-lang="sh">git status --short reference/data
+git add reference/sources.lock.json reference/data/evidence reference/data/lots reference/data/judgments reference/data/repeats reference/data/checks reference/data/groups docs/dev/reference-record.md
+git commit -m "chore(reference): demolitions and unit-changing alterations in the evidence, every step after it run again" -m "&lt;the evidence and lots keys; pairs asked by rule; any fall in a known-answer table&gt;"
+git add reference/data.spec.ts reference/group/candidates-committed.spec.ts
+git commit -m "test(reference): the committed data's keys and pairs after the new sources"</code></pre>
+        Add any <code>reference/worked/*.json</code> changed in step 10 to the second commit.
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: The rule tables and their reader</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/rules/history-events.json</code>, <code>history-figures.json</code>, <code>history-inspections.json</code>, <code>history-contradictions.json</code>, <code>history-unused.json</code>, <code>history-not-homes.json</code> (Task 4 writes its <code>homesFigures</code> and <code>bar: null</code>; Task 9 adds the question), <code>reference/history/rules.ts</code>, <code>reference/history/rules.spec.ts</code>, <code>reference/history/committed.spec.ts</code></li>
+      <li>Workspace only: <code>measure-state-day.mts</code>, <code>combinations.mts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>EVENT_KINDS</code>, <code>Measure</code> (<code>claim.ts</code>); <code>CannotRun</code>; the zod reading pattern of <code>readQuestions</code> (<code>reference/group/questions.ts</code>).</li>
+      <li>Produces (with <code>reference/history/kinds.ts</code> created here holding <code>HISTORY_KINDS</code>, <code>HistoryKind</code>, <code>HISTORY_EVENTS</code> and <code>HistoryEvent</code> exactly as Task 5's Interfaces block gives them, for the schemas' enums; Task 5 adds the rest of that file):</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/history/rules.ts
+export const HISTORY_RULE_PATHS = {
+  events: 'reference/rules/history-events.json',
+  figures: 'reference/rules/history-figures.json',
+  inspections: 'reference/rules/history-inspections.json',
+  contradictions: 'reference/rules/history-contradictions.json',
+  unused: 'reference/rules/history-unused.json',
+  notHomes: 'reference/rules/history-not-homes.json'
+} as const;
+/** A claim this row reads: by source, the claim's event and field, and optionally its values. */
+export interface ClaimMatch {
+  source: string;
+  event: EventKind;
+  field: string | null;
+  values?: Record&lt;string, string[]&gt;;
+}
+export interface EventRow {
+  kind: HistoryKind;
+  event: HistoryEvent;
+  pick: 'preference' | 'earliest';
+  /** In order of preference. */
+  speaks: ClaimMatch[];
+  /** One event per speaking claim (identical claims once): the certificates. */
+  each?: true;
+  /** Inspections, kept only when the inspections table marks the code on site. */
+  onSite?: true;
+  /** The ended event: values.how is read from this value key of the picked claim. */
+  how?: string;
+}
+export interface EventsTable {
+  version: number;
+  rows: EventRow[];
+  /** Claims that speak to no event, each with why: the table's own account of what it leaves. */
+  noEvent: (ClaimMatch &amp; { why: string })[];
+}
+export interface FigureRow {
+  kind: HistoryKind;
+  event: HistoryEvent;
+  figure: string;
+  speaks: (ClaimMatch &amp; { figure: string })[];
+}
+export interface FiguresTable { version: number; rows: FigureRow[] }
+export interface InspectionsTable {
+  version: number;
+  coverageFrom: string;
+  visitResults: string[];
+  codes: Record&lt;string, { label: string; onSite: boolean }&gt;;
+}
+export interface ContradictionRow {
+  id: string;
+  /** The ended event's how values this row reads. */
+  endings: string[];
+  /** Any of these events resolved contradicts the ending. */
+  against: HistoryEvent[];
+  wins: 'delivered' | 'ended';
+}
+export interface ContradictionsTable { version: number; rows: ContradictionRow[] }
+export const UNUSED_REASONS = ['placeholder', 'cannot-be-right', 'not-homes', 'speaks-to-no-event',
+  'not-a-thing-resolved', 'before-coverage'] as const;
+export type UnusedReason = (typeof UNUSED_REASONS)[number];
+export interface UnusedTable { version: number; reasons: { id: UnusedReason; says: string }[] }
+export interface NotHomesTable {
+  version: number;
+  model: string;
+  /** Claim figure names that are homes figures. */
+  homesFigures: string[];
+  /** What each homes figure means, for the question's wording (Task 9). */
+  meanings: Record&lt;string, string&gt;;
+  instructions: string;
+  bar: number | null;
+}
+export interface HistoryRules {
+  events: EventsTable;
+  figures: FiguresTable;
+  inspections: InspectionsTable;
+  contradictions: ContradictionsTable;
+  unused: UnusedTable;
+  notHomes: NotHomesTable;
+}
+/** Reads and checks all six; any problem is CannotRun naming the file and field. */
+export function readHistoryRules(repoRoot: string): HistoryRules;
+export function matches(m: ClaimMatch, c: { source: string; event: EventKind; field: string | null;
+  values: Record&lt;string, string&gt; }): boolean;</code></pre>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Measure the State's permit day on the rebuilt evidence. <code>measure-state-day.mts</code> in the workspace: for each <code>hcd-apr-table-a2</code> <code>issued</code> claim (plausible, a day) about a permit the desk dates, classify against the desk's earliest <code>issued</code> and <code>first-construction-document</code> days (31 days): apart and matching the first construction document; apart and matching issued; together and matching; first construction document only; issued only and matching issued; neither. Print the shares, and check permit 201604074244 (State 2019-03-14, the City's first construction document that day, 289 days after issued).
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx .superpowers/sdd/2026-12-14-reference-history.html/measure-state-day.mts</code></pre>
+        On the evidence before Task 3: 839 of 852 (98.5%) of State days whose permit has a City first-construction-document day are within 31 days of it. At or above 80% on that reading the row <code>hcd-apr-table-a2 issued BP_ISSUE_DT1 → authorised</code> stands. Below 80%: stop, report the table to the owner, and leave that row out of the draft until they answer. Keep the output for the docs (Task 18).
+      </li>
+      <li id="t4-s2"><input type="checkbox"> List what the tables must place. <code>combinations.mts</code> prints every (source, subject type, event, field) the committed evidence holds for a <code>permit</code>, <code>case</code> or <code>building</code>, with counts and figure names, every inspection <code>code</code> with its <code>inspection_description</code> (<code>values.kind</code>) and count, and every <code>result</code> value.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx .superpowers/sdd/2026-12-14-reference-history.html/combinations.mts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// reference/history/rules.spec.ts
+it('reads the committed tables', () =&gt; {
+  const r = readHistoryRules(repoRoot);
+  expect(r.unused.reasons.map((x) =&gt; x.id)).toEqual([...UNUSED_REASONS]);
+});
+it('names the file and field of a problem', () =&gt; {
+  // a temp repo whose events table has a row with pick 'latest': CannotRun naming
+  // reference/rules/history-events.json and rows.0.pick
+});
+it('refuses an unused list that is not the closed list', () =&gt; {});
+it('matches a claim by source, event, field and value', () =&gt; {
+  expect(matches({ source: 'datasf-planning-projects', event: 'decided',
+    field: 'project_decision_date', values: { decision: ['Withdrawn', 'Withdawn'] } },
+    { source: 'datasf-planning-projects', event: 'decided', field: 'project_decision_date',
+      values: { decision: 'Withdawn' } })).toBe(true);
+});
+it('holds the rows the spec decides', () =&gt; {
+  const r = readHistoryRules(repoRoot);
+  const row = (kind: string, event: string) =&gt; r.events.rows.find((x) =&gt; x.kind === kind &amp;&amp; x.event === event)!;
+  expect(row('building', 'authorised').speaks.map((m) =&gt; [m.source, m.field])).toContainEqual(['hcd-apr-table-a2', 'BP_ISSUE_DT1']);
+  expect(row('building', 'permit-issued').speaks.some((m) =&gt; m.source === 'hcd-apr-table-a2')).toBe(false);
+  expect(row('building', 'first-certificate')).toMatchObject({ pick: 'earliest' });
+  expect(row('building', 'first-certificate').speaks.map((m) =&gt; m.source).sort()).toEqual(
+    ['datasf-housing-production', 'datasf-unit-completions', 'hcd-apr-table-a2']);
+  expect(row('building', 'permit-completed').speaks.every((m) =&gt; m.source.startsWith('datasf-permits-'))).toBe(true);
+  expect(row('building', 'final-certificate').speaks).toEqual([expect.objectContaining({
+    source: 'datasf-unit-completions', values: { documentType: ['CFC', 'CFc'] } })]);
+  expect(row('building', 'ended').speaks[0].values!.status.sort()).toEqual(
+    ['cancelled', 'denied', 'disapproved', 'expired', 'revoked', 'withdrawn']);
+  expect(r.inspections.coverageFrom).toBe('2014-10-02');
+  expect(r.figures.rows.find((x) =&gt; x.kind === 'building' &amp;&amp; x.figure === 'homesPermitted')!
+    .speaks[0].source.startsWith('datasf-permits-')).toBe(true);
+});
+
+// reference/history/committed.spec.ts (reads the committed evidence)
+it('places every kind of claim the evidence holds about a thing', () =&gt; {
+  // every (source, event, field) of a permit, case or building claim is matched by an event row,
+  // a figure row or a noEvent entry: the list of those matched by none is []
+});
+it('has a row for every inspection code the evidence holds', () =&gt; {});</code></pre>
+      </li>
+      <li id="t4-s4"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/</code></pre>
+      </li>
+      <li id="t4-s5"><input type="checkbox"> Implement <code>readHistoryRules</code> and <code>matches</code> with zod strict schemas, and write the first draft of the tables from the sources' own field definitions (the DataSF column descriptions, the State's APR instructions) and step 2's list. Each table <code>version: 1</code>. The rows the spec decides, verbatim:
+        <ul>
+          <li><code>authorised</code> (building, alteration): the desk's <code>first_construction_document_date</code> from each permit-desk source, then <code>hcd-apr-table-a2</code> <code>issued</code> <code>BP_ISSUE_DT1</code>. The State's day speaks to no <code>permit-issued</code>.</li>
+          <li><code>work-began</code>: <code>datasf-inspections</code> <code>inspection</code>, <code>pick: 'earliest'</code>, <code>onSite: true</code>. The inspections table marks each code on site or not from its label; first draft: on site for the codes that name a stage of work on the building (start work, forms, steel, pour, frame, insulation, nailing, lath, flues, shear wall, masonry, ceiling, mechanical, sprinklers, fire alarm, smoke detectors, pre-final, final, partial forms of each); not on site for administration and visits that are not work (site verification, preapplication, cancellation, expire, complaint, quality control, audit, no entry or no progress, reinspection or correction required, other, off-hours, long duration, 3-R, life safety, the certificate codes 107 and 145, security ordinance, RECO). <code>visitResults: ['PASSED', 'FAILED']</code>; <code>coverageFrom</code> the earliest scheduled day step 2 printed.</li>
+          <li><code>first-certificate</code>: <code>pick: 'earliest'</code> over <code>datasf-unit-completions</code> (any document type), <code>datasf-housing-production</code> <code>completed</code> <code>first_completion_date</code>, <code>hcd-apr-table-a2</code> <code>certificate</code> <code>CO_ISSUE_DT1</code>. <code>final-certificate</code>: unit completions with <code>documentType</code> <code>CFC</code> or <code>CFc</code>, earliest. <code>certificate</code>: unit completions, <code>each</code>. <code>permit-completed</code>: the desk's <code>completed_date</code> only.</li>
+          <li><code>ended</code>: the desk's <code>status</code> claim (<code>field: 'status_date'</code>) with <code>status</code> in withdrawn, cancelled, expired, revoked, denied, disapproved; <code>how: 'status'</code>. Suspend and reinstated are not there.</li>
+          <li>Planning: <code>application-filed</code> from the projects' then records' <code>open_date</code>, then the State's <code>APP_SUBMIT_DT</code>; <code>entitlement-approved</code> from the projects' <code>decided</code> with an approving decision, the review metrics' <code>approval</code> milestone, the pipeline's <code>approved_date_planning</code> and the State's <code>ENT_APPROVE_DT1</code>; <code>withdrawn</code>, <code>disapproved</code> and <code>cancelled</code> from the projects' decisions and the records' and projects' <code>closed</code> claims with the matching <code>Closed - …</code> status; <code>closed</code> from <code>close_date</code>. The decision and status spellings are taken as the evidence writes them (<code>Withdawn</code> among them).</li>
+          <li>Contradictions: one row, <code>permit-ending-delivered</code>: endings withdrawn, cancelled, expired, revoked, denied, disapproved, against <code>certificate</code>, <code>first-certificate</code>, <code>final-certificate</code>, <code>permit-completed</code>, <code>wins: 'delivered'</code> (160 Folsom).</li>
+          <li>Figures, as in the decisions; the desk preferred for a building's <code>homesPermitted</code>; Planning <code>homesAppliedFor</code> (projects' and the State's <code>proposedHomes</code>, then the pipeline's), <code>homesEntitled</code> (the State's <code>entitled</code> <code>homes</code>, Table A's <code>approvedHomes</code>), <code>affordableHomes</code>; income levels and stories where the sources give them.</li>
+          <li><code>noEvent</code>: the desk's <code>activity</code>, <code>created</code> (a desk record's creation, not an application; second preference under <code>permit-filed</code> only if the field definitions say so, else here), the cited extract's <code>description</code> claims, the State's <code>status</code> <code>YEAR</code> claims apart from their <code>demolished</code> figure, the pipeline's <code>status</code> day, the review metrics' <code>accepted_date</code>, links other than lots, and the outside permits' <code>authority</code> (read as the thing's <code>permittedBy</code> value, Task 8), each with its why.</li>
+        </ul>
+        The not-homes table's <code>homesFigures</code>: <code>proposedHomes</code>, <code>existingHomes</code>, <code>netHomes</code>, <code>newHomes</code>, <code>completedNewHomes</code>, <code>homes</code>, <code>approvedHomes</code>, <code>disapprovedHomes</code>, <code>affordableHomes</code>, <code>demolished</code>.
+      </li>
+      <li id="t4-s6"><input type="checkbox"> Run the tests; all pass. Prettier on the six files.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/ reference/boundary.spec.ts
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx prettier --write reference/rules/history-*.json</code></pre>
+      </li>
+      <li id="t4-s7"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/rules/history-events.json reference/rules/history-figures.json reference/rules/history-inspections.json reference/rules/history-contradictions.json reference/rules/history-unused.json reference/rules/history-not-homes.json reference/history/rules.ts reference/history/rules.spec.ts reference/history/committed.spec.ts reference/history/kinds.ts
+git commit -m "feat(reference): the history's rule tables" -m "&lt;the State permit day's shares from step 1&gt;"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The things the history resolves, and their claims gathered</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>reference/history/kinds.ts</code>; <code>reference/group/fixture.ts</code> (a <code>measure</code> option and a <code>year</code> option on <code>claim()</code>; spec helper only, not on any key)</li>
+      <li>Create: <code>reference/history/gather.ts</code>, <code>reference/history/gather.spec.ts</code>, <code>reference/history/kinds.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Claim</code>, <code>When</code>, <code>Measure</code>, <code>Subject</code> (<code>claim.ts</code>); <code>thingKey</code> (<code>reference/group/things.ts:127</code>); <code>claim</code>, <code>permit</code>, <code>kase</code>, <code>building</code> (<code>reference/group/fixture.ts</code>).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/history/kinds.ts
+export const HISTORY_KINDS = ['planning-case', 'building', 'alteration', 'demolition', 'unresolved'] as const;
+export type HistoryKind = (typeof HISTORY_KINDS)[number];
+export const HISTORY_EVENTS = ['application-filed', 'entitlement-approved', 'withdrawn', 'disapproved',
+  'cancelled', 'closed', 'permit-filed', 'permit-issued', 'authorised', 'work-began', 'certificate',
+  'first-certificate', 'final-certificate', 'permit-completed', 'ended', 'reported'] as const;
+export type HistoryEvent = (typeof HISTORY_EVENTS)[number];
+/** The events each kind can have, in the order the report lists them; unresolved has none. */
+export const EVENTS_OF: Record&lt;HistoryKind, readonly HistoryEvent[]&gt;;
+export const PERMIT_DESK_SOURCES: readonly string[]; // the five datasf-permits-* sources
+
+// reference/history/gather.ts
+/** A claim as the history holds it: no description, only the values the tables read. */
+export interface HeldClaim {
+  id: string;
+  source: string;
+  measure: Measure;
+  event: EventKind;
+  field: string | null;
+  when: When | null;
+  /** The days rule that marked the claim, else null. */
+  implausible: string | null;
+  figures: Record&lt;string, number&gt;;
+  values: Record&lt;string, string&gt;;
+  link: Subject | null;
+}
+export const HELD_VALUES: readonly string[]; // status, permitType, documentType, code, kind, result,
+//   decision, milestone, permittedBy, sb35, ab2162, housingSustainabilityDist, tenure, unitCategory
+export interface ThingClaims { key: string; subject: Subject; claims: HeldClaim[] } // claims by id
+/** One pass: every claim about a permit, case or building, by thing key; others are not held. */
+export function gather(claims: Iterable&lt;Claim&gt;): Map&lt;string, ThingClaims&gt;;
+export function historyKindOf(t: ThingClaims): HistoryKind;</code></pre>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// reference/history/kinds.spec.ts
+it('reads a new-building permit as a building, by type or by source', () =&gt; {});
+it('reads a named building as a building', () =&gt; {});
+it('reads a type 6 permit as a demolition', () =&gt; {});
+it('reads an alteration whose two counts differ as an alteration', () =&gt; {
+  expect(historyKindOf(thing([desk('3', { existingHomes: 1, proposedHomes: 2 })]))).toBe('alteration');
+});
+it('reads an alteration with a homes figure from the completions as an alteration', () =&gt; {});
+it('does not read an alteration whose homes do not change as an alteration thing', () =&gt; {
+  expect(historyKindOf(thing([desk('8', { existingHomes: 2, proposedHomes: 2 })]))).toBe('unresolved');
+});
+it('does not read an alteration with one count blank and no other homes figure as one', () =&gt; {
+  expect(historyKindOf(thing([desk('3', { proposedHomes: 2 })]))).toBe('unresolved');
+});
+it('reads a sign permit (type 7) as unresolved', () =&gt; {});
+
+// reference/history/gather.spec.ts
+it('holds every claim about a thing, by key, sorted by id, and none about a lot or the city', () =&gt; {});
+it('keeps only the held values: no description reaches a held claim', () =&gt; {});
+it("keys a permit's older forms and a case's case as thingKey does", () =&gt; {});</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/kinds.spec.ts reference/history/gather.spec.ts</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Implement, by the precedence in the decisions. <code>gather</code> keeps <code>link</code> claims to lots and every other claim about a thing; it streams and holds only <code>HeldClaim</code>s.</li>
+      <li id="t5-s4"><input type="checkbox"> Run the tests; all pass. Then measure the pass on the committed evidence (a scratch run of <code>gather(allClaims(dataDir))</code>): print the time and <code>process.memoryUsage().heapUsed</code>; keep both for Task 14. Over 4 GB heap: report before going on.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/</code></pre>
+      </li>
+      <li id="t5-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/history/kinds.ts reference/history/kinds.spec.ts reference/history/gather.ts reference/history/gather.spec.ts reference/group/fixture.ts
+git commit -m "feat(reference): the things the history resolves, and their claims"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Events and their support</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/support.ts</code>, <code>support.spec.ts</code>, <code>reference/history/events.ts</code>, <code>events.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>HeldClaim</code>, <code>ThingClaims</code>, <code>HistoryKind</code>, <code>HistoryEvent</code> (Task 5); <code>HistoryRules</code>, <code>matches</code>, <code>UnusedReason</code> (Task 4).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/history/support.ts
+export const AGREE_DAYS = 31;
+export type Support = 'conflicting' | 'corroborated' | 'single';
+export interface Candidate { id: string; when: When; measure: Measure }
+/** Identical (measure, when) count once. Conflicting: two days more than 31 days apart, a day and
+ *  a year of a different year, or two different years. Corroborated: no conflict and two or more
+ *  ways of measuring. Single: one way of measuring. */
+export function supportOf(candidates: Candidate[]): Support;
+
+// reference/history/events.ts
+export interface ResolvedEvent {
+  id: string;            // event#&lt;key&gt;:&lt;event&gt;[...]
+  thing: string;
+  event: HistoryEvent;
+  when: When;
+  picked: string;
+  support: Support;
+  measures: Measure[];   // sorted, once each
+  from: string[];        // every speaking claim, picked first, then by id
+  rule: { id: string; version: number }; // history/events/&lt;kind&gt;/&lt;event&gt;
+  how: string | null;    // ended only
+}
+export interface EventsResult {
+  events: ResolvedEvent[];
+  /** Claims that speak to an event (in some from). */
+  used: Set&lt;string&gt;;
+  /** Claims set aside with a reason by this step: placeholder, cannot-be-right, before-coverage. */
+  unused: Map&lt;string, UnusedReason&gt;;
+}
+export function resolveEvents(t: ThingClaims, kind: HistoryKind, rules: HistoryRules): EventsResult;</code></pre>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// reference/history/support.spec.ts
+it('is single for one way of measuring', () =&gt; {});
+it('is corroborated for two ways of measuring within 31 days', () =&gt; {
+  expect(supportOf([c('2019-01-01', 'permit-desk'), c('2019-01-31', 'planning-cases')])).toBe('corroborated');
+});
+it('is conflicting for two claims 32 days apart, whatever the ways of measuring', () =&gt; {
+  expect(supportOf([c('2019-01-01', 'permit-desk'), c('2019-02-02', 'permit-desk')])).toBe('conflicting');
+});
+it('counts identical claims of one way of measuring once', () =&gt; {});
+it('keeps a year-only pick as a year and corroborates a day in the same year from another way of measuring', () =&gt; {
+  expect(supportOf([y(2019, 'frozen-report'), c('2019-06-01', 'permit-desk')])).toBe('corroborated');
+  expect(supportOf([y(2018, 'frozen-report'), c('2019-06-01', 'permit-desk')])).toBe('conflicting');
+});
+
+// reference/history/events.spec.ts
+it('picks the first claim by the table and keeps every claimed day when they conflict', () =&gt; {
+  const e = one(resolveEvents(t, 'building', rules), 'permit-filed');
+  expect(e.when).toEqual({ day: FIRST_PREFERENCE_DAY });
+  expect(e.support).toBe('conflicting');
+  expect(e.from).toEqual([FIRST_ID, OTHER_ID]);
+});
+it("counts one permit's rows from three permit-desk sources as one way of measuring", () =&gt; {
+  // the same filed day in newcon, named and cited: support single, measures ['permit-desk'], from 3
+});
+it('marks two desk snapshots 40 days apart conflicting and keeps both', () =&gt; {});
+it('leaves an event no claim dates absent', () =&gt; {});
+it('never picks a placeholder or a day that cannot be right, and lists it with its reason', () =&gt; {
+  // the State's 2023-02-01 placeholder for 201910073782: authorised absent;
+  // unused.get(id) === 'placeholder'
+});
+it("dates authorised from the State's day where it is the City's first construction document (201604074244)", () =&gt; {
+  // desk issued 2018-05-29, first construction document 2019-03-14, State 2019-03-14:
+  // permit-issued 2018-05-29; authorised 2019-03-14, support single (the State's table is measured
+  // as the permit desk), from both claims
+});
+it('dates work began from the first inspection on site with a result', () =&gt; {
+  // codes 111 (not on site) 2016-01-05, 122 FAILED 2016-02-10, 126 PASSED 2016-03-01:
+  // work-began 2016-02-10, from all on-site inspections
+});
+it("leaves work began absent for a permit issued before the inspections' record begins", () =&gt; {
+  // issued 2010-04-01, first on-site inspection 2015-01-10: no work-began;
+  // the inspections listed unused as before-coverage
+});
+it('keeps each certificate apart, and the first and final certificates as their own events', () =&gt; {
+  // unit completions Initial TCO 2020-01-10, Amended TCO 2020-06-01, CFC 2021-02-01;
+  // State CO 2020-01-15: three certificate events, first-certificate 2020-01-10 from the four,
+  // final-certificate 2021-02-01; permit-completed only from the desk's completed day
+});
+it('dates a stated ending on the status day, and reads suspend and reinstated as no ending', () =&gt; {});
+it('keeps the permit side running ahead of the Planning side with both sets of days', () =&gt; {
+  // a case entitled 2020-06-01 and its permit filed 2019-01-10 are two things; each keeps its day
+});</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/support.spec.ts reference/history/events.spec.ts</code></pre>
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Implement. For each row of the thing's kind: the speaking claims are those any of its matches reads (for <code>onSite</code>, an inspection whose code the table marks on site and whose result is a visit); claims marked implausible are taken out of the candidates and set aside with <code>placeholder</code> or <code>cannot-be-right</code>; the pick and support follow the decisions (<code>preference</code>, <code>earliest</code>, <code>each</code>); an undated speaking claim is in <code>from</code> and is no candidate. Work began is resolved only when the thing's earliest issued or authorised day (else filed) is on or after <code>coverageFrom</code>.</li>
+      <li id="t6-s4"><input type="checkbox"> Run the tests; all pass.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/</code></pre>
+      </li>
+      <li id="t6-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/history/support.ts reference/history/support.spec.ts reference/history/events.ts reference/history/events.spec.ts
+git commit -m "feat(reference): events resolved by the table, with their support"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Figures and homes</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/figures.ts</code>, <code>figures.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>ResolvedEvent</code>, <code>Support</code> (Task 6); <code>FigureRow</code>, <code>matches</code> (Task 4); <code>ThingClaims</code> (Task 5).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/history/figures.ts
+export interface ResolvedFigure {
+  id: string;            // figure#&lt;event id after #&gt;:&lt;figure&gt;
+  thing: string;
+  event: HistoryEvent;
+  /** The event's id when it is resolved; null when the figure's event is absent. */
+  eventId: string | null;
+  figure: string;
+  value: number;
+  /** The event's when; for a reported figure, its year; null when the event is absent. */
+  when: When | null;
+  picked: string;
+  support: Support;
+  measures: Measure[];
+  from: string[];
+  rule: { id: string; version: number }; // history/figures/&lt;kind&gt;/&lt;event&gt;/&lt;figure&gt;
+}
+export interface FiguresResult {
+  figures: ResolvedFigure[];
+  used: Set&lt;string&gt;;
+  /** Claims whose figure was left out as not homes (and gave no other figure). */
+  notHomes: Set&lt;string&gt;;
+  /** One reported event per year of the State's yearly figures, for the thing item to write. */
+  reported: ResolvedEvent[];
+}
+/** `leftOut`: the claim ids whose homes figure the not-homes answers leave out (Task 9); a
+ *  left-out claim gives no candidate for a homes figure and stays reachable in `notHomes`. */
+export function resolveFigures(t: ThingClaims, kind: HistoryKind, rules: HistoryRules,
+  events: ResolvedEvent[], leftOut: ReadonlySet&lt;string&gt;): FiguresResult;</code></pre>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it("keeps the State's 148 against the desk's 4 on one figure as a conflict, the desk picked (201603162239)", () =&gt; {
+  const f = fig(r, 'permit-issued', 'homesPermitted');
+  expect(f).toMatchObject({ value: 4, support: 'conflicting' });
+  expect(f.from).toEqual([DESK_ID, STATE_ID]);
+});
+it('corroborates equal numbers from two ways of measuring', () =&gt; {});
+it('gives an alteration its homes before and after, a loss included, and no change figure', () =&gt; {
+  // existing 2, proposed 0: homesBefore 2, homesAfter 0; no figure named homesChange
+});
+it("gives a demolition the desk's existing homes as homes removed at permit completed", () =&gt; {});
+it('gives each certificate its homes, and the first certificate the homes and the net homes of Housing Production', () =&gt; {});
+it("keeps the State's demolished figure on the thing it is about, by year", () =&gt; {
+  // a State row of 2021 with demolished 3 about permit P: reported 2021 homesDemolishedReported 3,
+  // when { year: 2021 }; no figure is moved to any demolition
+});
+it('writes a figure whose event is absent with no when', () =&gt; {});
+it('leaves out a figure the not-homes answers mark, and keeps it reachable', () =&gt; {
+  const r = resolveFigures(t, 'building', rules, events, new Set([HOTEL_CLAIM]));
+  expect(r.figures.find((f) =&gt; f.figure === 'homesPermitted')).toBeUndefined();
+  expect([...r.notHomes]).toEqual([HOTEL_CLAIM]);
+});</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/figures.spec.ts</code></pre>
+      </li>
+      <li id="t7-s3"><input type="checkbox"> Implement: per figure row of the kind, the candidates are the speaking claims' numbers under the row's claim figure name, picked by the row's order (within a source the smallest id); support by distinct values (any two different values conflict; two measures with equal values corroborate). A <code>reported</code> figure is one per year of the speaking claims, its event id <code>event#&lt;key&gt;:reported:&lt;year&gt;</code>, and <code>resolveFigures</code> returns them in <code>reported</code> (when <code>{ year }</code>, support from the year's claims) for Task 8 to write.</li>
+      <li id="t7-s4"><input type="checkbox"> Run the tests; all pass.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/</code></pre>
+      </li>
+      <li id="t7-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/history/figures.ts reference/history/figures.spec.ts
+git commit -m "feat(reference): figures resolved at their events, homes kept apart by kind"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The thing: lots, state, endings, contradictions and unused claims</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/lot-hows.ts</code>, <code>reference/history/thing.ts</code>, <code>thing.spec.ts</code>, <code>reference/history/resolve.ts</code>, <code>resolve.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>readLotItems</code> (<code>reference/lots/run.ts:52</code>; each item's <code>values.how</code>, <code>reference/lots/map.ts:5</code>); Tasks 4 to 7.</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/history/lot-hows.ts
+export interface LotOf { current: string; how: 'active' | 'sub-lot' | 'retired-stated' | 'retired-inside' | 'unmatched' }
+export function readLotHows(dataDir: string): Map&lt;string, LotOf&gt;; // id as written -&gt; mapping
+
+// reference/history/thing.ts
+export type ThingState = 'open' | 'ended' | 'delivered';
+export interface ThingEntry {
+  key: string;
+  subject: Subject;
+  kind: HistoryKind;
+  lots: string[];          // today's, sorted, once each
+  unmatchedLots: string[]; // as written
+  state: ThingState;
+  endedHow: string | null;
+  contradicted: string | null; // the contradictions row id
+  firstHeardOf: { event: string; when: When } | null;
+  lastHeardOf: { event: string; when: When } | null;
+  /** Values the claims state: permittedBy, route (sb35, ab2162, housingSustainabilityDist), tenure. */
+  values: Record&lt;string, string&gt;;
+  unused: Map&lt;UnusedReason, string[]&gt;; // claim ids, sorted
+  /** The claims the item itself rests on: its lot links and the claims of its values; the first
+   *  claim when there are none. */
+  from: string[];
+}
+export function thingEntry(o: { t: ThingClaims; kind: HistoryKind; rules: HistoryRules;
+  events: ResolvedEvent[]; figures: FiguresResult; eventsResult: EventsResult;
+  lots: ReadonlyMap&lt;string, LotOf&gt; }): ThingEntry;
+
+// reference/history/resolve.ts
+export interface ThingHistory { entry: ThingEntry; events: ResolvedEvent[]; figures: ResolvedFigure[] }
+export function resolveThing(t: ThingClaims, rules: HistoryRules, lots: ReadonlyMap&lt;string, LotOf&gt;,
+  leftOut: ReadonlySet&lt;string&gt;): ThingHistory;
+/** The derived items of one thing: its events, figures and thing item, in the claim form. */
+export function thingItems(h: ThingHistory, rules: HistoryRules): DerivedItem[];</code></pre>
+    <p>The items, exactly: an event item has <code>event: 'history-event'</code>, <code>about</code> the thing, <code>when</code> the pick, <code>values</code> <code>{ event, support, measures (comma list), picked, how? }</code>, <code>figures {}</code>, <code>rule</code>, <code>from</code>. A figure item: <code>event: 'history-figure'</code>, <code>when</code> as resolved, <code>figures { value }</code>, <code>values { event, figure, support, measures, picked, eventId? }</code>. A thing item: <code>event: 'history-thing'</code>, <code>when: null</code>, <code>values { kind, state, endedHow?, contradicted?, lots (comma list), unmatchedLots?, firstHeardOf?, lastHeardOf? (each <code>&lt;event&gt; &lt;day or year&gt;</code>), the stated values, and per reason <code>unused.&lt;reason&gt;</code> the canonical JSON array of claim ids }</code>, <code>rule { id: 'history/thing', version: 1 }</code>.</p>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// reference/history/thing.spec.ts
+it('leaves a thing with no stated ending open, last heard of on its latest resolved day', () =&gt; {});
+it('ends a permit on its stated ending and names how', () =&gt; {});
+it('settles a permit marked expired that has certificates by the table and counts it contradicted (160 Folsom)', () =&gt; {
+  expect(e).toMatchObject({ state: 'delivered', contradicted: 'permit-ending-delivered', endedHow: 'expired' });
+});
+it('does not end a Planning case that is only closed', () =&gt; {});
+it('lists unmatched lot ids apart and gives the thing no today\'s lot from them', () =&gt; {
+  expect(e.lots).toEqual([]);
+  expect(e.unmatchedLots).toEqual(['9999999']);
+});
+it('lists every claim no item uses with a reason from the closed list', () =&gt; {
+  // the desk's activity claim: speaks-to-no-event; a placeholder: placeholder
+});
+it("lists every claim of an unresolved thing as not a thing the history resolves", () =&gt; {});
+
+// reference/history/resolve.spec.ts
+it('writes items that pass the claim form, one id each', () =&gt; {
+  for (const i of thingItems(h, rules)) expect(evidenceSchema.safeParse(i).success).toBe(true);
+});
+it('writes no event item for an absent event', () =&gt; {});</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/thing.spec.ts reference/history/resolve.spec.ts</code></pre>
+      </li>
+      <li id="t8-s3"><input type="checkbox"> Implement. Every claim of the thing is in <code>events.used</code>, <code>figures.used</code>, the entry's <code>from</code>, or <code>unused</code> under exactly one reason (from <code>eventsResult.unused</code>, <code>figures.notHomes</code> as <code>not-homes</code>, <code>not-a-thing-resolved</code> for an unresolved thing, else <code>speaks-to-no-event</code>); a claim that is used is never also listed.</li>
+      <li id="t8-s4"><input type="checkbox"> Run the tests; all pass.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/</code></pre>
+      </li>
+      <li id="t8-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/history/lot-hows.ts reference/history/thing.ts reference/history/thing.spec.ts reference/history/resolve.ts reference/history/resolve.spec.ts
+git commit -m "feat(reference): the thing's lots, state, endings and unused claims"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: The not-homes question</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>reference/rules/history-not-homes.json</code> (the question, the meanings), <code>reference/cli.ts</code></li>
+      <li>Create: <code>reference/history/not-homes.ts</code>, <code>not-homes.spec.ts</code>, <code>reference/history/ask.ts</code>, <code>ask.spec.ts</code>, <code>reference/briefs/not-homes.md</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>buildIndex</code>, <code>Index</code>, <code>homesOf</code> (<code>reference/group/things.ts</code>); <code>recordView</code>, <code>RecordView</code>, <code>Tied</code> (<code>reference/group/state.ts:19-139</code>); <code>JevRequest</code>, <code>Question</code> (<code>questions.ts</code>); <code>readAnswers</code>, <code>BadReply</code> (<code>judgments.ts:22,52</code>); <code>askPool</code> (Task 2); <code>jevAsk</code>, <code>MAX_REQUEST_CHARS</code>, <code>JevError</code> (<code>jev.ts</code>); <code>readBuckets</code>, <code>writeBuckets</code>, <code>readJson</code>, <code>writeJson</code>, <code>yearOf</code> (<code>store.ts</code>); <code>gather</code>, <code>historyKindOf</code> (Task 5); <code>NotHomesTable</code> (Task 4).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/history/not-homes.ts
+export interface FigureAsked { source: string; figure: string; value: number; claims: string[] }
+export interface NotHomesState { record: RecordView; with: Tied[] }
+export interface NotHomesWanted {
+  thing: string; subject: Subject; hash: string; request: JevRequest;
+  /** Question name figure_1 ... figure_n, in (source, figure, value) order. */
+  asked: FigureAsked[];
+}
+/** The state: the thing's record view and every record a source ties to it (built from
+ *  index.statements as pairState's ties are: Planning projects first, then by homes). */
+export function notHomesState(index: Index, key: string): NotHomesState;
+/** Every thing with at least one homes figure, of any kind (unresolved ones too), one request each. */
+export function notHomesWanted(index: Index, things: Map&lt;string, ThingClaims&gt;, table: NotHomesTable): NotHomesWanted[];
+/** sha256 hex of canonicalJson({ model, version, state, questions }). */
+export function notHomesHash(state: NotHomesState, questions: Record&lt;string, Question&gt;, table: NotHomesTable): string;
+/** One item per question: id not-homes#&lt;hash 16&gt;:&lt;n&gt;, event 'judgment', about the thing,
+ *  when { day }, figures { dwellings, value }, values { state: hash, model, version, source,
+ *  figure, long? }, rule { id: 'history/not-homes', version }, from the claims giving it. */
+export function notHomesItems(w: NotHomesWanted, answers: Record&lt;string, JevAnswer&gt;, table: NotHomesTable, day: string, long: boolean): DerivedItem[];
+export function readNotHomes(dataDir: string): Map&lt;string, DerivedItem[]&gt;; // by values.state
+export function writeNotHomes(dataDir: string, items: DerivedItem[]): void; // not-homes/&lt;year&gt;, manifest { form: 1, files }
+/** The claims whose figure is left out at the table's bar (none while bar is null), and the
+ *  things with no answer to their current request. */
+export function leftOutClaims(wanted: NotHomesWanted[], answers: Map&lt;string, DerivedItem[]&gt;,
+  table: NotHomesTable): { leftOut: Set&lt;string&gt;; notAsked: number; asked: number };
+export const NOT_HOMES_BARS = [0.8, 0.85, 0.9, 0.95];
+export interface HandReadFigure { thing: string; source: string; figure: string; value: number;
+  reading: 'homes' | 'not-homes' | 'unsure'; why: string; band: string }
+export function readHandReadNotHomes(repoRoot: string): HandReadFigure[]; // reference/known/not-homes.json
+export interface NotHomesBarRow { bar: number; leftOut: number; handHomesLeftOut: number; handNotHomesLeftOut: number; handNotHomesKept: number }
+export function notHomesBars(cases: HandReadFigure[], answers: Map&lt;string, DerivedItem[]&gt;, wanted: NotHomesWanted[]): NotHomesBarRow[];
+/** The lowest bar with handHomesLeftOut 0; null when none. */
+export function chosenBar(rows: NotHomesBarRow[]): number | null;
+
+// reference/history/ask.ts
+/** history ask [--dry-run] [--concurrency &lt;n&gt;]: asks each wanted request with no answer, writes
+ *  reference/data/not-homes/, prints `asked &lt;n&gt; had &lt;n&gt; removed &lt;n&gt; unread &lt;n&gt; too large &lt;n&gt;
+ *  refused &lt;n&gt; long &lt;n&gt; tokens &lt;n&gt; questions &lt;n&gt;` and one line per too large, refused or long;
+ *  --dry-run: `wanted &lt;n&gt; had &lt;n&gt; to ask &lt;n&gt; too large &lt;n&gt; questions &lt;n&gt; about &lt;n&gt; tokens`.
+ *  history known: the hand-read figures against the answers at each bar, and the chosen bar.
+ *  history known --sample [--seed &lt;n&gt;]: up to 20 asked figures per band of 1 - dwellings
+ *  ([0.5,0.8) [0.8,0.85) [0.85,0.9) [0.9,0.95) [0.95,1]) by a seeded draw, each with its record. */
+export async function askCommand(o: { repoRoot: string; dataDir: string; args: string[];
+  env: Record&lt;string, string | undefined&gt;; today: string; ask?: Ask; out: (l: string) =&gt; void;
+  err: (l: string) =&gt; void }): Promise&lt;number&gt;;
+export function knownHomesCommand(o: { repoRoot: string; dataDir: string; args: string[];
+  out: (l: string) =&gt; void; err: (l: string) =&gt; void }): number;</code></pre>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the question into <code>history-not-homes.json</code>: <code>model</code> the pinned model of <code>questions.json</code> (<code>jev-1.14.0</code>), the <code>meanings</code> of each homes figure (from the claim form's figure table, <code>docs/dev/reference-record.md</code> "The claim"), and <code>instructions</code>, a template with <code>{source}</code>, <code>{figure}</code>, <code>{meaning}</code> and <code>{value}</code> that says: <code>record</code> is a record of building work in San Francisco with everything its sources say of it, shown as in the pair questions (descriptions, kinds, facts, figures by source, days, statuses), and <code>with</code> the records a source ties to it; does the figure <code>{figure}</code> = <code>{value}</code> given by <code>{source}</code>, which is {meaning}, count dwellings in this record? Answer no when the record shows it counts something else, such as a hotel's or a group housing's rooms or beds, or when the record's own description cannot hold it, such as thousands of homes on a permit for a two-family dwelling; answer yes when it counts homes, including homes removed or lost. Version 1.</li>
+      <li id="t9-s2"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// reference/history/not-homes.spec.ts
+it('asks one request per thing with one question per distinct homes figure, worded from the table', () =&gt; {
+  // a permit with proposedHomes 120 in newcon and cited and 118 in the State: two questions
+  expect(Object.keys(w.request.questions)).toEqual(['figure_1', 'figure_2']);
+  expect((w.request.questions.figure_1 as { instructions: string }).instructions).toContain('120');
+  expect(w.asked[0].claims).toHaveLength(2);
+});
+it('asks an unresolved thing with a homes figure too, and nothing of a thing with none', () =&gt; {});
+it('shows the records a source ties to the thing', () =&gt; {});
+it('does not change the hash for a value no allow-list reads', () =&gt; {});
+it('leaves nothing out while the bar is null', () =&gt; {});
+it('leaves out the claims of a figure at or below 1 - bar, and counts a thing with no answer not asked', () =&gt; {});
+it('chooses the lowest bar at which no hand-read homes figure is left out', () =&gt; {
+  expect(chosenBar([row(0.8, 1), row(0.85, 0), row(0.9, 0), row(0.95, 0)])).toBe(0.85);
+  expect(chosenBar([row(0.8, 1), row(0.85, 1), row(0.9, 1), row(0.95, 1)])).toBeNull();
+});
+it('reads and writes the answers by state hash', () =&gt; {});
+
+// reference/history/ask.spec.ts
+it('dry run asks nothing and needs no key', async () =&gt; {});
+it('asks only what has no answer and keeps the rest', async () =&gt; {});
+it('counts a request over MAX_REQUEST_CHARS too large and never sends it', async () =&gt; {});
+it('exits 2 with no key and something to ask', async () =&gt; {});</code></pre>
+      </li>
+      <li id="t9-s3"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/not-homes.spec.ts reference/history/ask.spec.ts</code></pre>
+      </li>
+      <li id="t9-s4"><input type="checkbox"> Implement; <code>askCommand</code> builds the index and the gathered claims from the committed evidence and lots, splits by size as <code>judge</code> does, and asks through <code>askPool</code>; extend <code>readHistoryRules</code>'s schema for <code>meanings</code> and <code>instructions</code>. Add to <code>reference/cli.ts</code>: <code>history ask …</code> and <code>history known …</code> (the rest of <code>history</code> comes in Task 14), and to its usage line. Write <code>reference/briefs/not-homes.md</code>, in the manner of <code>reference/briefs/worked.md</code>: the reader takes the sample <code>history known --sample</code> prints, plus every thing whose claims carry a homes figure and whose description names a hotel, motel, single-room occupancy or group housing (<code>claims --find</code>), and the two permits keyed at 5,540 (found by a scan of <code>proposedHomes</code> in <code>claims</code>), reads each record whole with <code>claims permit:&lt;n&gt;</code>, and writes one entry per figure in <code>reference/known/not-homes.json</code> with <code>reading</code> and a one-line <code>why</code> from the record; never reads <code>reference/data/not-homes/</code>; names no person.</li>
+      <li id="t9-s5"><input type="checkbox"> Run the tests; all pass. Then the dry run on the committed data; record the line.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/ reference/cli.spec.ts reference/boundary.spec.ts
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history ask --dry-run</code></pre>
+        Expected on the evidence before Task 3: about 99,800 things and 284,000 questions; more after it.
+      </li>
+      <li id="t9-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/rules/history-not-homes.json reference/history/rules.ts reference/history/not-homes.ts reference/history/not-homes.spec.ts reference/history/ask.ts reference/history/ask.spec.ts reference/briefs/not-homes.md reference/cli.ts
+git commit -m "feat(reference): the not-homes question, asked of every thing with a homes figure"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Operator run: the not-homes answers and the hand-read bar (network and Jev key)</h2>
+    <aside data-kind="warning"><strong>Needs the network and Jev's key</strong> Run by the controller, in the foreground. The hand reading (step 3) is done by one reader working to <code>reference/briefs/not-homes.md</code>, repository only.</aside>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Data: <code>reference/data/not-homes/</code></li>
+      <li>Known answers and rule: <code>reference/known/not-homes.json</code>, <code>reference/rules/history-not-homes.json</code> (<code>bar</code>)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>history ask</code>, <code>history known</code> (Task 9). Produces: the answers and the bar Tasks 14 and 18 read.</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Plan, then ask every request.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history ask --dry-run
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" jev with-key -- npx tsx reference/cli.ts history ask</code></pre>
+        On exit 1 or <code>unread</code> above 0 run the second again. Done when the dry run prints <code>to ask 0</code>. Record the counts and tokens.
+      </li>
+      <li id="t10-s2"><input type="checkbox"> Draw the sample.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history known --sample --seed 20261214 &gt; .superpowers/sdd/2026-12-14-reference-history.html/not-homes-sample.txt</code></pre>
+      </li>
+      <li id="t10-s3"><input type="checkbox"> The reader writes <code>reference/known/not-homes.json</code> to the brief from the sample and the known kinds. Prettier.</li>
+      <li id="t10-s4"><input type="checkbox"> Sweep the bars and set it.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history known</code></pre>
+        Write the chosen bar into <code>history-not-homes.json</code> (<code>bar</code>) and raise its <code>version</code> to 2. <code>chosen none</code>: leave <code>bar: null</code> and put the table to the owner in Task 18's report; nothing is left out.
+      </li>
+      <li id="t10-s5"><input type="checkbox"> Commit the answers, then the cases and the bar.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx scripts/dataset-version.ts
+git add reference/data/not-homes
+git commit -m "chore(reference): Jev's answers to the not-homes question" -m "&lt;things, questions, tokens&gt;"
+git add reference/known/not-homes.json reference/rules/history-not-homes.json
+git commit -m "feat(reference): the not-homes bar, from hand-read figures" -m "&lt;the bar table&gt;"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: The cleared site</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/site.ts</code>, <code>site.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>ThingHistory</code>, <code>ThingEntry</code> (Task 8).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/history/site.ts
+export interface SiteEntry { lot: string; things: string[] } // demolitions and buildings, in day order
+/** For each of today's lots any demolition or building stands on: its things ordered by the first
+ *  resolved day (a year sorts as its first day; ties, and things with none, by key, last). */
+export function sitesOf(histories: Iterable&lt;ThingHistory&gt;): SiteEntry[];
+/** id site#&lt;lot&gt;, event 'history-site', about { type: 'lot', id }, values { order: canonical JSON
+ *  of the thing keys }, rule { id: 'history/site', version: 1 }, from the thing item ids in order. */
+export function siteItem(s: SiteEntry): DerivedItem;</code></pre>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('puts a demolition and a later building on one lot in day order with the three days of the cleared site', () =&gt; {
+  // demolition D completed 2012-03-01; building B filed 2015-06-01, work-began 2017-02-10,
+  // first-certificate 2019-11-20
+  expect(sitesOf([hd, hb])).toEqual([{ lot: 'L', things: [D, B] }]);
+  expect(eventOf(hd, 'permit-completed').when).toEqual({ day: '2012-03-01' });
+  expect(eventOf(hb, 'work-began').when).toEqual({ day: '2017-02-10' });
+  expect(eventOf(hb, 'first-certificate').when).toEqual({ day: '2019-11-20' });
+});
+it('places a demolition with no completed day by its first day and gives no cleared day', () =&gt; {});
+it('keeps a site cleared with nothing built after it', () =&gt; {});
+it('makes no site from an unmatched lot', () =&gt; {});
+it('leaves alterations, Planning cases and unresolved things off the site', () =&gt; {});</code></pre>
+      </li>
+      <li id="t11-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/site.spec.ts</code></pre>
+      </li>
+      <li id="t11-s3"><input type="checkbox"> Implement.</li>
+      <li id="t11-s4"><input type="checkbox"> Run the tests; all pass.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/</code></pre>
+      </li>
+      <li id="t11-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/history/site.ts reference/history/site.spec.ts
+git commit -m "feat(reference): each lot's demolitions and buildings in day order"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: Projects</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/projects.ts</code>, <code>projects.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: the groups' committed members, projects and links, read through <code>readGroupsManifest</code> (<code>reference/group/run.ts:244</code>) and <code>readBuckets</code> on <code>reference/data/groups/&lt;kind&gt;/</code> (no edit to <code>reference/group/</code>); <code>Mark</code> (<code>reference/group/assemble.ts:13</code>); the committed thing, event and figure items (read in Task 14; here passed in).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/history/projects.ts
+export type ProjectState = 'open' | 'ended' | 'delivered' | 'delivered-in-part';
+/** What the projects step reads of one thing: its thing item and its event and figure items. */
+export interface ThingSummary { thing: DerivedItem; events: DerivedItem[]; figures: DerivedItem[] }
+export interface GroupsRead {
+  members: Map&lt;string, string[]&gt;; // project id -&gt; thing keys
+  marks: Map&lt;string, Mark&gt;;
+  /** Links in effect whose relation is replaced, as [thing key, thing key]. */
+  replaced: [string, string][];
+  /** Links in effect whose relation is same between two new-building permits. */
+  samePermitPairs: number;
+}
+export function readGroupsForHistory(dataDir: string): GroupsRead;
+/** history#&lt;project&gt;: event 'history-project', about the project, values { mark, state,
+ *  firstHeardOf, firstHeardOfBy, lastHeardOf, lastHeardOfBy, replaces?, replacedBy? (JSON lists of
+ *  project ids) }, figures { homesEntitled?, homesPermitted?, homesDelivered?, homesAltered?,
+ *  homesRemoved?, entitledLessPermitted? }, rule { id: 'history/project', version: 1 }, from the
+ *  members' thing item ids. history-member#&lt;thing key&gt;: event 'link', about the thing, link the
+ *  project, values { mark }, rule { id: 'history/member', version: 1 }, from [thing item id]. */
+export function projectItems(g: GroupsRead, things: ReadonlyMap&lt;string, ThingSummary&gt;): DerivedItem[];</code></pre>
+    <p>The homes lines: <code>homesEntitled</code>, the sum over cases of <code>homesEntitled</code>; <code>homesPermitted</code>, the sum over buildings of <code>homesPermitted</code>; <code>homesDelivered</code>, the sum over buildings of <code>homes</code> at <code>final-certificate</code>, else at <code>first-certificate</code>; <code>homesAltered</code>, the sum over alterations of <code>homesAfter - homesBefore</code>; <code>homesRemoved</code>, the sum over demolitions of <code>homesRemoved</code>; <code>entitledLessPermitted</code> only when both exist. A line with no member figure behind it is absent, never 0.</p>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('lists entitled, permitted, delivered, altered and removed side by side, and no single homes', () =&gt; {
+  expect(p.figures).toEqual({ homesEntitled: 300, homesPermitted: 283, homesDelivered: 283,
+    homesRemoved: 12, entitledLessPermitted: 17 });
+  expect(p.figures.homes).toBeUndefined();
+});
+it('names the member of the first and last heard of', () =&gt; {});
+it('ends a project only when every member is ended and none delivered', () =&gt; {});
+it('marks a project delivered in part when some building is delivered', () =&gt; {});
+it("carries the grouping's mark on the project and on each member", () =&gt; {});
+it('names the projects a replaced link ties it to', () =&gt; {});
+it('moving a thing to another project changes no thing, event or figure item', () =&gt; {
+  // projectItems over two groupings of the same ThingSummary map: the summaries are the input and
+  // are untouched; only history# and history-member# items differ
+});</code></pre>
+      </li>
+      <li id="t12-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/projects.spec.ts</code></pre>
+      </li>
+      <li id="t12-s3"><input type="checkbox"> Implement.</li>
+      <li id="t12-s4"><input type="checkbox"> Run the tests; all pass.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/</code></pre>
+      </li>
+      <li id="t12-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/history/projects.ts reference/history/projects.spec.ts
+git commit -m "feat(reference): projects read from their members, homes side by side"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: The trace</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/trace.ts</code>, <code>trace.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>ThingClaims</code>, <code>HeldClaim</code> (Task 5); the items of Tasks 8, 11 and 12; <code>UNUSED_REASONS</code>.</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/history/trace.ts
+export interface Unexplained { thing: string; item: string | null; claim: string | null; why: string }
+export interface TraceResult { things: number; items: number; unexplained: Unexplained[]; unused: Record&lt;UnusedReason, number&gt; }
+/** One thing: each event item's when equals its picked claim's when and the pick is in from; each
+ *  figure item's value equals its picked claim's figure; every id in a from is a claim of the
+ *  thing (or a thing item id, for a site or project); every claim is in some from or in exactly
+ *  one unused list, never both; every unused reason is in the closed list. */
+export function traceThing(t: ThingClaims, items: DerivedItem[], rules: HistoryRules): Unexplained[];
+/** A project item: its first and last heard of each equal a resolved day of the member it names;
+ *  its from names thing items that exist. */
+export function traceProject(item: DerivedItem, things: ReadonlyMap&lt;string, ThingSummary&gt;): Unexplained[];</code></pre>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('passes a sound history', () =&gt; { expect(traceThing(t, items, rules)).toEqual([]); });
+it('names the thing when a day with no claim behind it is planted', () =&gt; {
+  const planted = items.map((i) =&gt; i.id === EVENT_ID ? { ...i, when: { day: '2001-01-01' } } : i);
+  expect(traceThing(t, planted, rules)).toEqual([
+    { thing: KEY, item: EVENT_ID, claim: PICKED, why: "the day is not the picked claim's" }]);
+});
+it('names a figure that equals no claim', () =&gt; {});
+it('names a claim neither used nor listed', () =&gt; {});
+it('names a claim both used and listed unused', () =&gt; {});
+it("names a project's first heard of that is no member's day", () =&gt; {});</code></pre>
+      </li>
+      <li id="t13-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/trace.spec.ts</code></pre>
+      </li>
+      <li id="t13-s3"><input type="checkbox"> Implement. The trace reads only the items and the held claims, never the resolver.</li>
+      <li id="t13-s4"><input type="checkbox"> Run the tests; all pass.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/</code></pre>
+      </li>
+      <li id="t13-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/history/trace.ts reference/history/trace.spec.ts
+git commit -m "feat(reference): the trace, from every value back to a claim"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: The run: two keys, two folders, history and history --check</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/things.ts</code> (the things step's entry), <code>reference/history/key.ts</code>, <code>reference/history/store.ts</code>, <code>reference/history/run.ts</code>, <code>reference/history/read.ts</code>, and their specs</li>
+      <li>Modify: <code>reference/cli.ts</code>, <code>reference/cli.spec.ts</code>, <code>reference/data.spec.ts</code>, <code>chreode.config.ts</code></li>
+      <li>Data (own commit): <code>reference/data/history/</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Tasks 4 to 13; <code>hashFiles</code>, <code>keyOf</code>, <code>closure</code> (<code>reference/lib/key.ts</code>, <code>imports.ts</code>); <code>prepare</code>, <code>writePrepared</code>, <code>readBucket(s)</code>, <code>writeJson</code>, <code>readJson</code>, <code>yearOf</code> (<code>store.ts</code>); the <code>filesIn</code> and <code>keyIn</code> pattern of <code>reference/group/key.ts:40-44</code>; <code>groupCommand</code>'s write and check flow (<code>reference/group/run.ts:146-216</code>).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/history/key.ts
+export const HISTORY_THINGS_ENTRIES = ['reference/history/things.ts'];
+export const HISTORY_PROJECTS_ENTRIES = ['reference/history/projects.ts'];
+export interface HistoryThingsInputs {
+  step: 'history-things'; form: 1;
+  evidence: string; lots: string; // the manifests' keys, 'none' when absent
+  notHomes: string;               // keyOf the not-homes manifest's files, 'none' when absent
+  files: FileHash[];              // closure(HISTORY_THINGS_ENTRIES) and the six rule files
+}
+export interface HistoryProjectsInputs {
+  step: 'history-projects'; form: 1;
+  things: string; groups: string; // the two manifests' keys
+  files: FileHash[];              // closure(HISTORY_PROJECTS_ENTRIES)
+}
+export function historyThingsInputs(repoRoot: string, dataDir: string): HistoryThingsInputs;
+export function historyProjectsInputs(repoRoot: string, dataDir: string): HistoryProjectsInputs;
+
+// reference/history/things.ts (must not import projects.ts or reference/group/run.ts)
+export interface ThingsCounts {
+  things: Record&lt;HistoryKind, number&gt;;
+  events: Record&lt;string, Record&lt;Support, number&gt;&gt;; // '&lt;kind&gt; &lt;event&gt;'
+  absent: Record&lt;string, number&gt;;                    // '&lt;kind&gt; &lt;event&gt;'
+  unused: Record&lt;UnusedReason, number&gt;;
+  contradicted: Record&lt;string, number&gt;;
+  notHomes: { things: number; asked: number; notAsked: number; leftOut: number; bar: number | null };
+  blankCountAlterations: number;
+  unmatchedLotThings: number;
+  beforeCoverage: number;
+  state: { rows: number; joined: number; bySubject: Record&lt;string, number&gt; };
+  stateDay: { rows: number; cityFirstDocument: number; matchFirstDocument: number;
+    noCityFirstDocument: number; matchIssued: number; neither: number };
+  firstCertificateHomesByYear: Record&lt;string, number&gt;;
+  permittedHomesByYear: Record&lt;string, number&gt;; // homesPermitted by the year of authorised
+}
+export interface ThingsOutput { events: DerivedItem[]; figures: DerivedItem[]; things: DerivedItem[];
+  sites: DerivedItem[]; counts: ThingsCounts; trace: TraceResult }
+export function runThings(repoRoot: string, dataDir: string): ThingsOutput;
+
+// reference/history/store.ts
+export interface HistoryThingsManifest { form: 1; key: string; inputs: HistoryThingsInputs;
+  counts: ThingsCounts; files: { events: FileEntry[]; figures: FileEntry[]; things: FileEntry[]; sites: FileEntry[] } }
+export interface HistoryProjectsManifest { form: 1; key: string; inputs: HistoryProjectsInputs;
+  counts: { projects: Record&lt;ProjectState, number&gt;; marks: Record&lt;Mark, number&gt;; samePermitPairs: number; entitledDiffers: number };
+  files: { projects: FileEntry[]; members: FileEntry[] } }
+export const HISTORY_DIR = 'history'; // under reference/data: things/ and projects/
+
+// reference/history/run.ts
+/** history [--check] [--markdown]: the things, the trace, the projects, the report (Task 15 adds
+ *  its text; until then the counts) and the two keys. A trace fault: nothing written, each
+ *  unexplained item printed, exit 1. --check writes nothing and exits 1 naming each differing
+ *  file (differs: history/things/events/2019.ndjson.br) and each differing key. */
+export function historyCommand(o: { repoRoot: string; dataDir: string; check?: boolean;
+  markdown?: boolean; report?: (t: ThingsOutput, p: DerivedItem[]) =&gt; string;
+  out: (l: string) =&gt; void; err: (l: string) =&gt; void }): number;
+/** key's lines `history-things &lt;key&gt; current|stale|absent`, `history-projects …`; with files, the
+ *  files a step's key covers. */
+export function historyKeyCommand(o: { repoRoot: string; dataDir: string; step: 'history-things' | 'history-projects' | null;
+  out: (l: string) =&gt; void; err: (l: string) =&gt; void }): number;
+
+// reference/history/read.ts
+export function thingHistory(dataDir: string, s: Subject): ThingSummary | null; // one bucket each
+export function projectHistory(dataDir: string, project: string): DerivedItem | null;
+export function siteHistory(dataDir: string, lot: string): DerivedItem | null;
+export function projectOfThing(dataDir: string, s: Subject): string | null;  // from history-member#</code></pre>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// reference/history/key.spec.ts
+it("does not move the things' key when the groups change", () =&gt; {
+  // a temp data dir: change groups/manifest.json's key; historyThingsInputs is equal,
+  // historyProjectsInputs is not
+});
+it("covers the six rule files and the things step's imports, and not projects.ts", () =&gt; {});
+// reference/history/run.spec.ts (a temp repo built from fixture claims)
+it('writes the things and the projects, manifests last, and a second run writes nothing', () =&gt; {});
+it('check exits 0 on what it wrote and 1 naming a changed bucket', () =&gt; {});
+it('writes nothing and exits 1 when the trace finds a fault', () =&gt; {});
+it('moving a thing to another project rewrites only the projects folder, and the things key stays', () =&gt; {});
+// reference/history/read.spec.ts
+it('reads one thing, its events and figures, from its bucket', () =&gt; {});
+// reference/cli.spec.ts
+it('routes history, history --check, history ask, history known and key --files history-things', () =&gt; {});
+// reference/data.spec.ts
+it('holds the history made by this tree from the committed evidence, lots, answers and groups', () =&gt; {
+  expect(readThingsManifest(dir).key).toBe(keyOf(historyThingsInputs(repoRoot, dir)));
+  expect(readProjectsManifest(dir).key).toBe(keyOf(historyProjectsInputs(repoRoot, dir)));
+});
+// and 'not-homes', 'history/things', 'history/projects' join the list of manifests whose files
+// must exist and hash as named</code></pre>
+      </li>
+      <li id="t14-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/ reference/cli.spec.ts</code></pre>
+      </li>
+      <li id="t14-s3"><input type="checkbox"> Implement. <code>runThings</code>: <code>readHistoryRules</code>, <code>readLotHows</code>, <code>gather(allClaims)</code>, the not-homes wanted list and <code>leftOutClaims</code> (Task 9), <code>resolveThing</code> for each thing, <code>sitesOf</code>, <code>traceThing</code>, the counts. The projects step reads the things items from the committed things folder (never recomputes them), <code>readGroupsForHistory</code>, <code>projectItems</code>, <code>traceProject</code>. Buckets as in the decisions. Add to <code>reference/cli.ts</code>: <code>history [--check] [--markdown]</code>, <code>key</code> printing the two history lines after the groups line, <code>key --files history-things|history-projects</code>. Add the signoff step after <code>reference:group</code> in <code>chreode.config.ts</code>:
+        <pre><code data-lang="ts">{
+  label: 'reference:history',
+  run: 'npx tsx reference/cli.ts history --check',
+  when: ['reference']
+},</code></pre>
+      </li>
+      <li id="t14-s4"><input type="checkbox"> Run the tests (all but <code>data.spec.ts</code>'s new test pass), then the first committed run.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/ reference/cli.spec.ts reference/boundary.spec.ts
+/usr/bin/time -l env PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history --check
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts key
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx scripts/dataset-version.ts
+du -sh reference/data/history</code></pre>
+        Expected: the counts, <code>unexplained 0</code>, the two keys; <code>--check</code> exits 0; <code>key</code> prints every line <code>current</code>; <code>2026-12-04-fd00b53d</code>. Record the time, the peak memory and the size for the docs. A trace fault is a bug in Tasks 5 to 13: fix it there, test first, never by an exception.
+      </li>
+      <li id="t14-s5"><input type="checkbox"> Run the reference specs; all pass.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/</code></pre>
+      </li>
+      <li id="t14-s6"><input type="checkbox"> Commit the code, then the data.
+        <pre><code data-lang="sh">git add reference/history/things.ts reference/history/key.ts reference/history/key.spec.ts reference/history/store.ts reference/history/run.ts reference/history/run.spec.ts reference/history/read.ts reference/history/read.spec.ts reference/cli.ts reference/cli.spec.ts reference/data.spec.ts chreode.config.ts
+git commit -m "feat(reference): history and history --check, two keys and two folders"
+git add reference/data/history
+git commit -m "chore(reference): the history of every thing and project"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-15">
+    <h2>Task 15: By eye, and the report</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/show.ts</code>, <code>show.spec.ts</code>, <code>reference/history/report.ts</code>, <code>report.spec.ts</code></li>
+      <li>Modify: <code>reference/cli.ts</code>, <code>reference/cli.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>read.ts</code>, <code>ThingsOutput</code>, the manifests' counts (Task 14); <code>allClaims(dataDir, { sources: ['hand-housing-inventory-2025-table2', 'census-bps-place-annual'] })</code> for the City's yearly totals; <code>claims</code>'s line format (<code>reference/lib/coverage.ts</code>). <code>show.ts</code> and <code>report.ts</code> are not on either history key (only <code>run.ts</code> and <code>cli.ts</code> import them).</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/history/show.ts
+/** history show &lt;type:id | project id | lot:id&gt;: a thing's kind, state, lots and each event (the
+ *  day picked, its support, every claim behind it, one line each), each figure likewise, the unused
+ *  claims by reason; a project's entry and each member's events; a lot's order.
+ *  history sample [--seed &lt;n&gt;] [--count &lt;n&gt;]: that many things drawn from the sorted thing keys by
+ *  a seeded generator (default seed 1, count 5), each shown. Exit 2 for an id not held. */
+export function showHistoryCommand(o: { dataDir: string; args: string[];
+  out: (l: string) =&gt; void; err: (l: string) =&gt; void }): number;
+export function seededDraw(keys: string[], seed: number, count: number): string[];
+
+// reference/history/report.ts
+export function historyReport(o: { things: HistoryThingsManifest['counts']; projects: HistoryProjectsManifest['counts'];
+  cityTotals: { year: number; housingInventoryCompleted?: number; housingInventoryAuthorized?: number; censusHomes?: number }[];
+  markdown?: boolean }): string;</code></pre>
+    <p>The report's sections, in order: things by kind; events resolved by event and support; absent events by event; unused claims by reason; contradicted things by rule; not-homes (things asked, questions, not asked, figures left out, the bar); alterations with one count blank and no other figure; things whose only lots are unmatched; work began left absent before the inspections' record; the State's rows joined, by subject type, and the share; the State permit day's matches (the six classes and the share used for the 80% rule); pairs of new-building permits the groups join as <code>same</code>; projects by state and by mark, and those whose entitled and permitted homes differ; then two tables never blended: the history's homes at first certificate by year beside the Housing Inventory's completed homes, and the history's permitted homes by year of authorised beside the Housing Inventory's authorized homes and the Census's permitted homes, each column headed with its definition.</p>
+    <ol>
+      <li id="t15-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('shows each event with the day picked, its support and every claim behind it', () =&gt; {});
+it('draws the same things for the same seed, and others for another', () =&gt; {
+  expect(seededDraw(keys, 7, 3)).toEqual(seededDraw(keys, 7, 3));
+  expect(seededDraw(keys, 7, 3)).not.toEqual(seededDraw(keys, 8, 3));
+});
+it('prints the yearly comparison as separate columns and never a sum of them', () =&gt; {});
+it('prints every section, in markdown with --markdown', () =&gt; {});
+it('exits 2 for a thing the history does not hold', () =&gt; {});</code></pre>
+      </li>
+      <li id="t15-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/show.spec.ts reference/history/report.spec.ts</code></pre>
+      </li>
+      <li id="t15-s3"><input type="checkbox"> Implement; <code>historyCommand</code> prints <code>historyReport</code> (via <code>cli.ts</code>'s <code>report</code> argument, as <code>group</code> does); add <code>history show</code> and <code>history sample</code> to <code>cli.ts</code> and its usage line.</li>
+      <li id="t15-s4"><input type="checkbox"> Run the tests; all pass. Then by eye: <code>history sample --seed 20261214 --count 10</code> and <code>history show permit:201604074244</code>; read them against <code>claims permit:201604074244</code>. Confirm <code>history --check</code> still exits 0 (neither file is on a key).
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/ reference/cli.spec.ts
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history sample --seed 20261214 --count 10
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history --check</code></pre>
+      </li>
+      <li id="t15-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/history/show.ts reference/history/show.spec.ts reference/history/report.ts reference/history/report.spec.ts reference/cli.ts reference/cli.spec.ts
+git commit -m "feat(reference): history show, sample and the report"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-16">
+    <h2>Task 16: The worked cases' days and figures as tests</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/worked.ts</code>, <code>reference/history/worked.spec.ts</code>, <code>reference/history/worked-form.spec.ts</code>, <code>reference/briefs/worked-history.md</code></li>
+      <li>Workspace only: <code>choose-cases.mts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Doc</code>, <code>readWorked</code> (<code>reference/group/worked.ts:12,118</code>); <code>thingHistory</code>, <code>projectOfThing</code>, <code>siteHistory</code> (Task 14); <code>AGREE_DAYS</code> (Task 6). <code>worked.ts</code> is on no key.</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// reference/history/worked.ts
+export const WORKED_HISTORY_DIR = 'reference/worked/history';
+export interface ReadEvent { thing: Subject; event: HistoryEvent; day?: string; year?: number;
+  absent?: true; document: Doc | null; quote: string | null; note: string | null }
+export interface ReadFigure { thing: Subject; event: HistoryEvent; figure: string; value: number;
+  document: Doc; quote: string }
+export interface WorkedHistory { case: string; read: string; events: ReadEvent[]; figures: ReadFigure[];
+  sites: { lot: string; order: Subject[] }[] }
+/** Every file, checked: its case is a case in reference/worked/, each event gives exactly one of
+ *  day, year or absent, a day or year has a document and a quote of at most 300 characters, an
+ *  absent event has a note, no contact detail anywhere. */
+export function readWorkedHistory(repoRoot: string): WorkedHistory[];
+/** [] when the history holds the reading: a day within 31 days, a year equal, absent absent, a
+ *  figure equal, a site's order equal; otherwise one line per difference. */
+export function historyFaults(w: WorkedHistory, of: { thing: (s: Subject) =&gt; ThingSummary | null;
+  site: (lot: string) =&gt; DerivedItem | null }): string[];</code></pre>
+    <ol>
+      <li id="t16-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// reference/history/worked-form.spec.ts
+it('refuses a reading with a day and no document', () =&gt; {});
+it('refuses a reading of a case that is not in reference/worked', () =&gt; {});
+it('holds a day within 31 days and names one 32 days off', () =&gt; {
+  expect(historyFaults(w('2019-03-14'), of('2019-04-14'))).toEqual([]);
+  expect(historyFaults(w('2019-03-14'), of('2019-04-15'))).toEqual([
+    'permit:201604074244 authorised: the history says 2019-04-15, the reading 2019-03-14']);
+});
+it('holds a year only against the same year, and absent only against absent', () =&gt; {});
+
+// reference/history/worked.spec.ts (reads the committed history)
+describe.each(readWorkedHistory(repoRoot))('worked case $case', (w) =&gt; {
+  it('holds the days and figures the reader took from the documents', () =&gt; {
+    expect(historyFaults(w, committed)).toEqual([]);
+  });
+});</code></pre>
+      </li>
+      <li id="t16-s2"><input type="checkbox"> Run them and see the form tests fail (the committed spec has no case yet).
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/worked-form.spec.ts reference/history/worked.spec.ts</code></pre>
+      </li>
+      <li id="t16-s3"><input type="checkbox"> Implement. Write <code>reference/briefs/worked-history.md</code> in the manner of <code>reference/briefs/worked.md</code>: one reader per case; read the case's records with <code>claims</code> only (never <code>reference/data/history/</code>, <code>history show</code> or <code>history sample</code>, so the reading does not come from the program); take from outside documents (fetched only through <code>findings fetch</code>) the days a building was permitted, began, received its first and final certificates, a demolition's day and a case's entitlement, and the homes at each; give a day only where a document says it, quoted, 300 characters at most; a year where the document gives only a year; write <code>reference/worked/history/&lt;case id&gt;.json</code>; name no person.</li>
+      <li id="t16-s4"><input type="checkbox"> Choose the three new cases from the committed history and groups (repository only). <code>choose-cases.mts</code> prints: lots whose site order holds a demolition with a <code>permit-completed</code> day followed by a building whose <code>first-certificate</code> is three or more years later; lots whose last thing is a demolition with a <code>permit-completed</code> day and no building after it; settled projects with two or more buildings whose first certificates are three or more years apart. Choose, for each, the case with the most sources behind its days, preferring a project that already has a worked case for the last kind; record the three ids and why in the workspace for Task 17.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx .superpowers/sdd/2026-12-14-reference-history.html/choose-cases.mts</code></pre>
+      </li>
+      <li id="t16-s5"><input type="checkbox"> Run the tests; the form tests pass.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/history/</code></pre>
+      </li>
+      <li id="t16-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/history/worked.ts reference/history/worked.spec.ts reference/history/worked-form.spec.ts reference/briefs/worked-history.md
+git commit -m "test(reference): the worked cases' days and figures hold the history to the documents"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-17">
+    <h2>Task 17: Operator run: the readings, the new cases and Mission Rock's finding (network and Jev key)</h2>
+    <aside data-kind="warning"><strong>Needs the network and Jev's key</strong> Run by the controller, in the foreground. Readers fetch documents only through <code>findings fetch</code>; they send nothing about this repository, its owner or this machine.</aside>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Readings: <code>reference/worked/history/&lt;id&gt;.json</code> for 65 Ocean, 160 Folsom, 201 Folsom, 399 Fremont, Mission Rock, Academe 198 and the three new cases</li>
+      <li>Cases: <code>reference/worked/&lt;new id&gt;.json</code> (three), <code>reference/worked/mission-rock.json</code>; <code>reference/findings/worked/mission-rock.json</code> and the new cases' findings (by <code>findings import-worked</code>)</li>
+      <li>Data: <code>reference/data/judgments/</code>, <code>checks/</code>, <code>groups/</code>, <code>history/</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>findings fetch</code>, <code>findings import-worked</code>, <code>judge</code>, <code>group</code>, <code>history</code>; the briefs <code>reference/briefs/worked.md</code> and <code>worked-history.md</code>. Produces: worked cases that pass, or are reported.</li>
+    </ul>
+    <ol>
+      <li id="t17-s1"><input type="checkbox"> The three new cases: one reader each writes <code>reference/worked/&lt;id&gt;.json</code> to <code>reference/briefs/worked.md</code> (records, projects, relations with documents), then the reading to <code>worked-history.md</code>. Prettier.</li>
+      <li id="t17-s2"><input type="checkbox"> The six existing cases: one reader each writes the reading to <code>worked-history.md</code>. For Mission Rock, the reader also looks for a document whose line states that 201910073782 is Block A (2013.0208PHA-02) and 201910073784 Block F (2013.0208PHA-03), or that the two permits are Mission Rock's Phase One buildings (the case's <code>note</code> says what is missing); with one, the relation is added to <code>reference/worked/mission-rock.json</code> with its document and quote.</li>
+      <li id="t17-s3"><input type="checkbox"> Make the findings and ask.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts findings import-worked mission-rock &lt;new id 1&gt; &lt;new id 2&gt; &lt;new id 3&gt;
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts judge --dry-run
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" jev with-key -- npx tsx reference/cli.ts judge
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts findings list</code></pre>
+        Done when the dry run prints <code>to ask 0</code> and <code>to check 0</code>. Note each new finding's standing.
+      </li>
+      <li id="t17-s4"><input type="checkbox"> Group, then the history.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts group
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/group/worked.spec.ts reference/history/worked.spec.ts</code></pre>
+        Mission Rock's case is set to <code>holds</code> only when <code>worked.spec.ts</code>'s grouping test passes with it so; otherwise it stays <code>open</code> and its <code>note</code> says what is still missing. A failing history reading is investigated with <code>history show</code>: a resolver bug is fixed in its task's file, test first, and <code>history</code> run again; a reading that differs because a source differs from the document stays as read, and the case and the difference are reported to the owner in Task 18. No reading is edited to agree with the history and no test gains an exception.
+      </li>
+      <li id="t17-s5"><input type="checkbox"> Run the reference specs and the dataset version.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx vitest --run --project server reference/
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx scripts/dataset-version.ts</code></pre>
+        Expected: all pass, or the failing readings reported in step 4; <code>2026-12-04-fd00b53d</code>.
+      </li>
+      <li id="t17-s6"><input type="checkbox"> Commit the cases and findings, then the data.
+        <pre><code data-lang="sh">git add reference/worked reference/findings/worked
+git commit -m "test(reference): worked cases read for days and figures, three new, Mission Rock's documents"
+git add reference/data/judgments reference/data/checks reference/data/groups reference/data/history
+git commit -m "chore(reference): the worked cases asked, grouped and the history run again"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-18">
+    <h2>Task 18: The committed history, and the docs</h2>
+    <p>Run by the controller; repository only.</p>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>docs/dev/reference-record.md</code>, <code>docs/model.md</code>, <code>CLAUDE.md</code>; <code>reference/data/history/</code> only if the run below differs from the committed</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: every command as built. Produces: the docs.</li>
+    </ul>
+    <ol>
+      <li id="t18-s1"><input type="checkbox"> Confirm the record is whole and current.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts key
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts judge --dry-run
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history ask --dry-run
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts group --check
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history --markdown &gt; .superpowers/sdd/2026-12-14-reference-history.html/history-report.md
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history --check
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx scripts/dataset-version.ts</code></pre>
+        Expected: every key line <code>current</code>; <code>to ask 0</code>, <code>to check 0</code>; not-homes <code>to ask 0</code>; both checks exit 0; <code>unexplained 0</code>; <code>2026-12-04-fd00b53d</code>.
+      </li>
+      <li id="t18-s2"><input type="checkbox"> Write the history into <code>docs/dev/reference-record.md</code>: a section "The history" (the kinds and events; the tables and how to edit them; pick modes and support; work began and the inspections' record; certificates; endings and contradictions; figures and where they sit; not homes, the question, the bar and its hand-read table; lots and the cleared site; projects and their homes lines; the two keys and folders, their size, time and memory; the trace and the closed list of reasons; the worked cases and what each reading showed, with any difference reported; what sessions 4 and 5 read); the report, as printed with <code>--markdown</code>; the commands table rows for <code>history</code>, <code>history --check</code>, <code>history show</code>, <code>history sample</code>, <code>history ask</code>, <code>history known</code> and the <code>key</code> lines; the State permit day's measurement; the open questions this plan carries, with the owner's answers if given. Update the opening paragraphs and "What comes next".</li>
+      <li id="t18-s3"><input type="checkbox"> <code>docs/model.md</code>, "Next: the record, then the back-cast", item 1: the evidence and the history are built (see <code>dev/reference-record.md</code>); the <code>/history</code> page and the catalogue are next. Net change at most two lines; check the page stays under 200 lines.
+        <pre><code data-lang="sh">wc -l docs/model.md</code></pre>
+      </li>
+      <li id="t18-s4"><input type="checkbox"> <code>CLAUDE.md</code>: the reference record's scoped-docs line names the history (things, events, support, figures, not homes, the cleared site, projects, the trace); the commands table gains <code>npx tsx reference/cli.ts history [--check] [--markdown]</code>, <code>history show &lt;type:id | project id | lot:id&gt;</code> and <code>history sample [--seed &lt;n&gt;]</code>, and <code>history ask [--dry-run]</code> (network and key), in the table's style. Prettier on the three files.
+        <pre><code data-lang="sh">PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx prettier --write docs/dev/reference-record.md docs/model.md CLAUDE.md</code></pre>
+      </li>
+      <li id="t18-s5"><input type="checkbox"> Commit, then the dry run of signoff.
+        <pre><code data-lang="sh">git add docs/dev/reference-record.md docs/model.md CLAUDE.md
+git commit -m "docs(reference): the history, its report and its commands"
+PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npm run signoff -- --dry-run</code></pre>
+        The plan lists <code>reference:group</code> and <code>reference:history</code> among its steps. The real signoff (<code>npm run signoff</code>) is the controller's last act, after the owner has seen the open questions.
+      </li>
+    </ol>
+  </section>
+</article>

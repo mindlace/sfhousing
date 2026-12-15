@@ -1,0 +1,699 @@
+{
+  "case": "399-fremont",
+  "read": "2026-12-14",
+  "events": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "event": "permit-filed",
+      "day": "2006-05-16",
+      "document": {
+        "title": "Building permit 200605161774 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200605161774",
+        "retrieved": "2026-12-14",
+        "sha256": "22901c82a3e4d5b252344f3457e947fe863108c7de70bf86e51a1633f1c2178e",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2006-05-16T15:27:54.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "event": "permit-issued",
+      "day": "2013-06-14",
+      "document": {
+        "title": "Building permit 200605161774 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200605161774",
+        "retrieved": "2026-12-14",
+        "sha256": "22901c82a3e4d5b252344f3457e947fe863108c7de70bf86e51a1633f1c2178e",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2013-06-14T15:28:15.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "event": "permit-completed",
+      "day": "2017-02-10",
+      "document": {
+        "title": "Building permit 200605161774 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200605161774",
+        "retrieved": "2026-12-14",
+        "sha256": "22901c82a3e4d5b252344f3457e947fe863108c7de70bf86e51a1633f1c2178e",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2017-02-10T08:32:29.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201506037961"
+      },
+      "event": "permit-filed",
+      "day": "2015-06-03",
+      "document": {
+        "title": "Building permit 201506037961 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201506037961",
+        "retrieved": "2026-12-14",
+        "sha256": "b0ad6b60515b54ca29039482843f53352bff7b12077bd640c0aaa9959617ee5b",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2015-06-03T11:40:53.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201506037961"
+      },
+      "event": "permit-issued",
+      "day": "2015-08-19",
+      "document": {
+        "title": "Building permit 201506037961 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201506037961",
+        "retrieved": "2026-12-14",
+        "sha256": "b0ad6b60515b54ca29039482843f53352bff7b12077bd640c0aaa9959617ee5b",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2015-08-19T14:39:44.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201506037961"
+      },
+      "event": "permit-completed",
+      "day": "2017-02-01",
+      "document": {
+        "title": "Building permit 201506037961 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201506037961",
+        "retrieved": "2026-12-14",
+        "sha256": "b0ad6b60515b54ca29039482843f53352bff7b12077bd640c0aaa9959617ee5b",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2017-02-01T14:00:53.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200607065789"
+      },
+      "event": "permit-filed",
+      "day": "2006-07-06",
+      "document": {
+        "title": "Building permit 200607065789 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200607065789",
+        "retrieved": "2026-12-14",
+        "sha256": "ed1537c45ba45ca79036f9f600cd4eed5e45eb9690141a83bc9e8dc2748f7ae4",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2006-07-06T10:53:48.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200607065789"
+      },
+      "event": "permit-issued",
+      "day": "2007-05-24",
+      "document": {
+        "title": "Building permit 200607065789 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200607065789",
+        "retrieved": "2026-12-14",
+        "sha256": "ed1537c45ba45ca79036f9f600cd4eed5e45eb9690141a83bc9e8dc2748f7ae4",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2007-05-24T12:45:35.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200607065789"
+      },
+      "event": "permit-completed",
+      "day": "2008-11-24",
+      "document": {
+        "title": "Building permit 200607065789 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200607065789",
+        "retrieved": "2026-12-14",
+        "sha256": "ed1537c45ba45ca79036f9f600cd4eed5e45eb9690141a83bc9e8dc2748f7ae4",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2008-11-24T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200607065797"
+      },
+      "event": "permit-filed",
+      "day": "2006-07-06",
+      "document": {
+        "title": "Building permit 200607065797 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200607065797",
+        "retrieved": "2026-12-14",
+        "sha256": "2db83c6ec085d936990c8e4350183bca4c4292b2515e083341f9ec43bcb8c375",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2006-07-06T11:06:16.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200607065797"
+      },
+      "event": "permit-issued",
+      "day": "2007-05-24",
+      "document": {
+        "title": "Building permit 200607065797 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200607065797",
+        "retrieved": "2026-12-14",
+        "sha256": "2db83c6ec085d936990c8e4350183bca4c4292b2515e083341f9ec43bcb8c375",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2007-05-24T12:53:05.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200607065797"
+      },
+      "event": "permit-completed",
+      "day": "2008-11-24",
+      "document": {
+        "title": "Building permit 200607065797 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200607065797",
+        "retrieved": "2026-12-14",
+        "sha256": "2db83c6ec085d936990c8e4350183bca4c4292b2515e083341f9ec43bcb8c375",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2008-11-24T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200607065800"
+      },
+      "event": "permit-filed",
+      "day": "2006-07-06",
+      "document": {
+        "title": "Building permit 200607065800 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200607065800",
+        "retrieved": "2026-12-14",
+        "sha256": "0c3dd0b3e385bd09999c9444ca3cd89dfe18d72300f5f80810c8e8a47b0b16da",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2006-07-06T11:23:36.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200607065800"
+      },
+      "event": "permit-issued",
+      "day": "2007-05-24",
+      "document": {
+        "title": "Building permit 200607065800 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200607065800",
+        "retrieved": "2026-12-14",
+        "sha256": "0c3dd0b3e385bd09999c9444ca3cd89dfe18d72300f5f80810c8e8a47b0b16da",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2007-05-24T13:00:28.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200607065800"
+      },
+      "event": "permit-completed",
+      "day": "2008-11-24",
+      "document": {
+        "title": "Building permit 200607065800 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200607065800",
+        "retrieved": "2026-12-14",
+        "sha256": "0c3dd0b3e385bd09999c9444ca3cd89dfe18d72300f5f80810c8e8a47b0b16da",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2008-11-24T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200707066077"
+      },
+      "event": "permit-issued",
+      "absent": true,
+      "document": null,
+      "quote": null,
+      "note": "Permit desk record shows status cancelled and no issued date."
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2006.0358"
+      },
+      "event": "application-filed",
+      "day": "2006-03-07",
+      "document": {
+        "title": "Planning project record 2006.0358 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2006.0358",
+        "retrieved": "2026-12-14",
+        "sha256": "bc8dc1cbc1870f84b03a6ef202ac851e85d41050111849c881de7bd3e1d478aa",
+        "text": null
+      },
+      "quote": "\"open_date\":\"2006-03-07T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2006.0358"
+      },
+      "event": "entitlement-approved",
+      "day": "2006-06-15",
+      "document": {
+        "title": "Planning project record 2006.0358 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2006.0358",
+        "retrieved": "2026-12-14",
+        "sha256": "bc8dc1cbc1870f84b03a6ef202ac851e85d41050111849c881de7bd3e1d478aa",
+        "text": null
+      },
+      "quote": "\"project_decision_date\":\"2006-06-15T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "event": "entitlement-approved",
+      "day": "2006-06-15",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2012.0645X, 399 Fremont Street (hearing July 26, 2012)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2012.0645X.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "117c7248821cdac5cce7b432cd4a2e86061d3e1defcb8d95601d1c8bb565a81a",
+        "text": "70bbe23184f85ef32396ffaf9362f7033200ed1bed08ca0215d005d5ab0e2a2b"
+      },
+      "quote": "On June 15, 2006, an application was approved under Motion No. 17268 for the demolition of the three",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2008.0711X"
+      },
+      "event": "application-filed",
+      "day": "2008-05-27",
+      "document": {
+        "title": "Planning Commission Motion No. 17671, Case No. 2008.0711X, 399 Fremont Street (August 8, 2008)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/sf-planning.org/modules/17671-documentid=4351.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "b0ce137d0c3afb3e8c4884d5efda62fb5f41f4822a6a0fa1aa6c7a0d345c793c",
+        "text": "f6d1efc8b15b61298af6108010a9f181e6fbb25ba6bf37abd4dc8c320905f3bb"
+      },
+      "quote": "On May 27, 2008, Fifield Realty Corp. (hereinafter ʺProject Sponsorʺ) filed Application No. 2008.0711X",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2008.0711X"
+      },
+      "event": "entitlement-approved",
+      "day": "2008-08-08",
+      "document": {
+        "title": "Planning Commission Motion No. 17671, Case No. 2008.0711X, 399 Fremont Street (August 8, 2008)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/sf-planning.org/modules/17671-documentid=4351.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "b0ce137d0c3afb3e8c4884d5efda62fb5f41f4822a6a0fa1aa6c7a0d345c793c",
+        "text": "f6d1efc8b15b61298af6108010a9f181e6fbb25ba6bf37abd4dc8c320905f3bb"
+      },
+      "quote": "ADOPTED:        August 08, 2008",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2009.0237X"
+      },
+      "event": "entitlement-approved",
+      "day": "2009-06-11",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2011.0298X, 399 Fremont Street (hearing July 14, 2011)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2011.0298X.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "5f6ede3b1f10d43209aa69451c409a22d16155f8ac6b5b2adde743085f4a4ba8",
+        "text": "323413d4dcce5b34a8f58cfe5f08a283af44da411cb5fd1cbac2ce601dbba544"
+      },
+      "quote": "On June 11, 2009, Planning Commission granted a 12‐month extension from the original",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2010.0248X"
+      },
+      "event": "entitlement-approved",
+      "day": "2010-06-24",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2011.0298X, 399 Fremont Street (hearing July 14, 2011)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2011.0298X.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "5f6ede3b1f10d43209aa69451c409a22d16155f8ac6b5b2adde743085f4a4ba8",
+        "text": "323413d4dcce5b34a8f58cfe5f08a283af44da411cb5fd1cbac2ce601dbba544"
+      },
+      "quote": "On June 24, 2010, Planning Commission granted a 12‐month extension from the original",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2011.0298X"
+      },
+      "event": "application-filed",
+      "day": "2011-03-31",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2011.0298X, 399 Fremont Street (hearing July 14, 2011)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2011.0298X.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "5f6ede3b1f10d43209aa69451c409a22d16155f8ac6b5b2adde743085f4a4ba8",
+        "text": "323413d4dcce5b34a8f58cfe5f08a283af44da411cb5fd1cbac2ce601dbba544"
+      },
+      "quote": "On March 31, 2011, Reuben & Junius, LLP (hereinafter ʺProject Sponsorʺ) filed Application No.",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2012.0645X"
+      },
+      "event": "application-filed",
+      "day": "2012-05-17",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2012.0645X, 399 Fremont Street (hearing July 26, 2012)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2012.0645X.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "117c7248821cdac5cce7b432cd4a2e86061d3e1defcb8d95601d1c8bb565a81a",
+        "text": "70bbe23184f85ef32396ffaf9362f7033200ed1bed08ca0215d005d5ab0e2a2b"
+      },
+      "quote": "On May 17, 2012, Reuben & Junius, LLP (hereinafter \"Project Sponsor\") filed Application No. 2012.0645X",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2018-011446CUA"
+      },
+      "event": "application-filed",
+      "day": "2019-08-23",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Conditional Use Authorization, Record No. 2018-011446CUA, 399 Fremont Street (hearing September 12, 2019)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2018-011446CUA.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "ad9d4076185cac32308e35c15e94714626fb7fe7053ca2196ac2e7fe445f41fb",
+        "text": "08b0bffa61dfc8583ca48a8c572abf174ce0c1cd93ea071181c810882be4cba9"
+      },
+      "quote": "On August 23, 2019, 399 Fremont LLC (hereinafter “Project Sponsor”) filed an Application No. 2018-",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2018-011446CUA"
+      },
+      "event": "entitlement-approved",
+      "day": "2019-09-12",
+      "document": {
+        "title": "Executive Summary and Draft Motion, Conditional Use Authorization, Record No. 2018-011446CUA, 399 Fremont Street (hearing September 12, 2019)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2018-011446CUA.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "ad9d4076185cac32308e35c15e94714626fb7fe7053ca2196ac2e7fe445f41fb",
+        "text": "08b0bffa61dfc8583ca48a8c572abf174ce0c1cd93ea071181c810882be4cba9"
+      },
+      "quote": "ADOPTED:        September 12, 2019",
+      "note": null
+    }
+  ],
+  "figures": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "figure": "homes-permitted",
+      "value": 452,
+      "document": {
+        "title": "Building permit 200605161774 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200605161774",
+        "retrieved": "2026-12-14",
+        "sha256": "22901c82a3e4d5b252344f3457e947fe863108c7de70bf86e51a1633f1c2178e",
+        "text": null
+      },
+      "quote": "\"proposed_units\":\"452.0\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "figure": "stories",
+      "value": 42,
+      "document": {
+        "title": "Building permit 200605161774 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200605161774",
+        "retrieved": "2026-12-14",
+        "sha256": "22901c82a3e4d5b252344f3457e947fe863108c7de70bf86e51a1633f1c2178e",
+        "text": null
+      },
+      "quote": "\"number_of_proposed_stories\":\"42\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201506037961"
+      },
+      "figure": "homes-before",
+      "value": 452,
+      "document": {
+        "title": "Building permit 201506037961 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201506037961",
+        "retrieved": "2026-12-14",
+        "sha256": "b0ad6b60515b54ca29039482843f53352bff7b12077bd640c0aaa9959617ee5b",
+        "text": null
+      },
+      "quote": "chg dwelling unit fr 452 to 447"
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "201506037961"
+      },
+      "figure": "homes-after",
+      "value": 447,
+      "document": {
+        "title": "Building permit 201506037961 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=201506037961",
+        "retrieved": "2026-12-14",
+        "sha256": "b0ad6b60515b54ca29039482843f53352bff7b12077bd640c0aaa9959617ee5b",
+        "text": null
+      },
+      "quote": "chg dwelling unit fr 452 to 447"
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200607065789"
+      },
+      "figure": "homes-removed",
+      "value": 0,
+      "document": {
+        "title": "Building permit 200607065789 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200607065789",
+        "retrieved": "2026-12-14",
+        "sha256": "ed1537c45ba45ca79036f9f600cd4eed5e45eb9690141a83bc9e8dc2748f7ae4",
+        "text": null
+      },
+      "quote": "\"existing_units\":\"0.0\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200607065797"
+      },
+      "figure": "homes-removed",
+      "value": 0,
+      "document": {
+        "title": "Building permit 200607065797 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200607065797",
+        "retrieved": "2026-12-14",
+        "sha256": "2db83c6ec085d936990c8e4350183bca4c4292b2515e083341f9ec43bcb8c375",
+        "text": null
+      },
+      "quote": "\"existing_units\":\"0.0\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200607065800"
+      },
+      "figure": "homes-removed",
+      "value": 0,
+      "document": {
+        "title": "Building permit 200607065800 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200607065800",
+        "retrieved": "2026-12-14",
+        "sha256": "0c3dd0b3e385bd09999c9444ca3cd89dfe18d72300f5f80810c8e8a47b0b16da",
+        "text": null
+      },
+      "quote": "\"existing_units\":\"0.0\""
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2006.0358"
+      },
+      "figure": "homes-entitled",
+      "value": 450,
+      "document": {
+        "title": "Planning project record 2006.0358 (DataSF Planning Projects)",
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2006.0358",
+        "retrieved": "2026-12-14",
+        "sha256": "bc8dc1cbc1870f84b03a6ef202ac851e85d41050111849c881de7bd3e1d478aa",
+        "text": null
+      },
+      "quote": "\"number_of_units_prop\":\"450\""
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2006.0358X"
+      },
+      "figure": "homes-entitled",
+      "value": 432,
+      "document": {
+        "title": "Executive Summary and Draft Motion, Determination of Compliance, Case No. 2012.0645X, 399 Fremont Street (hearing July 26, 2012)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2012.0645X.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "117c7248821cdac5cce7b432cd4a2e86061d3e1defcb8d95601d1c8bb565a81a",
+        "text": "70bbe23184f85ef32396ffaf9362f7033200ed1bed08ca0215d005d5ab0e2a2b"
+      },
+      "quote": "construct a new residential project that would consist of approximately 432 dwelling units, up to 432 off-"
+    },
+    {
+      "thing": {
+        "type": "case",
+        "id": "2008.0711X"
+      },
+      "figure": "homes-entitled",
+      "value": 452,
+      "document": {
+        "title": "Planning Commission Motion No. 17671, Case No. 2008.0711X, 399 Fremont Street (August 8, 2008)",
+        "publisher": "San Francisco Planning Department",
+        "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/sf-planning.org/modules/17671-documentid=4351.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "b0ce137d0c3afb3e8c4884d5efda62fb5f41f4822a6a0fa1aa6c7a0d345c793c",
+        "text": "f6d1efc8b15b61298af6108010a9f181e6fbb25ba6bf37abd4dc8c320905f3bb"
+      },
+      "quote": "The Project proposes up to 452 dwelling units and 238 off‐street parking spaces."
+    }
+  ],
+  "sites": [
+    {
+      "lot": "3747320",
+      "order": [
+        {
+          "type": "permit",
+          "id": "200607065789"
+        },
+        {
+          "type": "permit",
+          "id": "200607065797"
+        },
+        {
+          "type": "permit",
+          "id": "200607065800"
+        },
+        {
+          "type": "permit",
+          "id": "200605161774"
+        }
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200605161774"
+      },
+      "line": "homesPermitted",
+      "value": 452,
+      "document": {
+        "title": "Building permit 200605161774 (DataSF Building Permits)",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200605161774",
+        "retrieved": "2026-12-14",
+        "sha256": "22901c82a3e4d5b252344f3457e947fe863108c7de70bf86e51a1633f1c2178e",
+        "text": null
+      },
+      "quote": "\"proposed_units\":\"452.0\""
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { CannotRun } from '../lib/cannot-run';
 import type { Stated } from './stated';
-import { addsHomes, type Index, type Thing } from './things';
+import { addsHomes, isDemolition, type Index, type Thing } from './things';
 
 export const CANDIDATE_RULES_PATH = 'reference/rules/candidates.json';
 
@@ -53,7 +53,8 @@ export const RULE_ORDER = [
   'stated/contested',
   'stated/projects',
   'site/groups',
-  'site/unattached'
+  'site/unattached',
+  'site/demolition'
 ] as const;
 export type RuleId = (typeof RULE_ORDER)[number];
 
@@ -92,6 +93,8 @@ interface Group {
   hasProject: boolean;
   /** Holds a new-building permit or a case that adds homes. */
   builds: boolean;
+  /** Holds a new-building permit. */
+  hasNewBuilding: boolean;
   principal: string;
 }
 
@@ -125,6 +128,7 @@ export function candidates(
         const t = things.get(k)!;
         return t.kind === 'new-building permit' || (t.subject.type === 'case' && addsHomes(t));
       }),
+      hasNewBuilding: members.some((k) => things.get(k)!.kind === 'new-building permit'),
       principal: principal(members, index)
     };
     memo.set(root, g);
@@ -198,6 +202,11 @@ export function candidates(
       if (unattachedType(t) && !group(k).hasProject)
         for (const g of roots.values()) if (g.hasProject) add(k, g.principal, 'site/unattached');
     }
+    // A demolition goes with each other group on the site that holds a new-building permit.
+    for (const k of keys)
+      if (isDemolition(things.get(k)!))
+        for (const [root, g] of roots)
+          if (g.hasNewBuilding && root !== s.joined.find(k)) add(k, g.principal, 'site/demolition');
     const builders = [...roots.values()].filter((g) => g.builds).map((g) => g.principal);
     for (let i = 0; i < builders.length; i++)
       for (let j = i + 1; j < builders.length; j++) add(builders[i], builders[j], 'site/groups');

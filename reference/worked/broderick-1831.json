@@ -1,0 +1,362 @@
+{
+  "id": "broderick-1831",
+  "title": "1831-1835 Broderick Street and 2901 California Street (Drew School), lots 1029003, 1029095 and 1029098",
+  "why": "A cleared site and what followed the demolition: a demolition permit (200907072128) removed a three-unit apartment building on Broderick Street in 2010 for the site of a school addition, and the records show a building was built there afterwards, but a school wing with no homes (permit 200907021862, completed 2011). The ground sits under three lot numbers (two before a lot line adjustment, then 1029098), the Planning approval runs under a case family (2007.0128 with its conditional use, environmental and variance records, an appeal record), and a 2017 case on the merged lot changes only the enrollment cap.",
+  "written": "2026-12-14",
+  "records": [
+    {
+      "type": "permit",
+      "id": "200907072128"
+    },
+    {
+      "type": "permit",
+      "id": "200907021862"
+    },
+    {
+      "type": "case",
+      "id": "2007.0128"
+    },
+    {
+      "type": "case",
+      "id": "2007.0128C"
+    },
+    {
+      "type": "case",
+      "id": "2007.0128E"
+    },
+    {
+      "type": "case",
+      "id": "2007.0128E_3"
+    },
+    {
+      "type": "case",
+      "id": "2007.0128E_5"
+    },
+    {
+      "type": "case",
+      "id": "2007.0128V"
+    },
+    {
+      "type": "case",
+      "id": "2009.0549"
+    },
+    {
+      "type": "case",
+      "id": "2009.0987"
+    },
+    {
+      "type": "case",
+      "id": "2017-010105PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2017-010105CUA"
+    },
+    {
+      "type": "case",
+      "id": "2017-010105ENV"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "permit",
+        "id": "200907072128"
+      },
+      {
+        "type": "permit",
+        "id": "200907021862"
+      },
+      {
+        "type": "case",
+        "id": "2007.0128"
+      },
+      {
+        "type": "case",
+        "id": "2007.0128C"
+      },
+      {
+        "type": "case",
+        "id": "2007.0128E"
+      },
+      {
+        "type": "case",
+        "id": "2007.0128E_3"
+      },
+      {
+        "type": "case",
+        "id": "2007.0128E_5"
+      },
+      {
+        "type": "case",
+        "id": "2007.0128V"
+      },
+      {
+        "type": "case",
+        "id": "2009.0549"
+      },
+      {
+        "type": "case",
+        "id": "2009.0987"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2017-010105PRJ"
+      },
+      {
+        "type": "case",
+        "id": "2017-010105CUA"
+      },
+      {
+        "type": "case",
+        "id": "2017-010105ENV"
+      }
+    ]
+  ],
+  "relations": [
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0128"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0128C"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2007.0128",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0128",
+        "retrieved": "2026-12-14",
+        "sha256": "52c0f6bf14e2284ad7af19dc5e504b79c081d632e443c0da8522c8ad049da1b5",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0128C, 2007.0128E, 2007.0128E_3, 2007.0128E_5, 2007.0128V\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0128"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0128E"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2007.0128",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0128",
+        "retrieved": "2026-12-14",
+        "sha256": "52c0f6bf14e2284ad7af19dc5e504b79c081d632e443c0da8522c8ad049da1b5",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0128C, 2007.0128E, 2007.0128E_3, 2007.0128E_5, 2007.0128V\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0128"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0128E_3"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2007.0128",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0128",
+        "retrieved": "2026-12-14",
+        "sha256": "52c0f6bf14e2284ad7af19dc5e504b79c081d632e443c0da8522c8ad049da1b5",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0128C, 2007.0128E, 2007.0128E_3, 2007.0128E_5, 2007.0128V\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0128"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0128E_5"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2007.0128",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0128",
+        "retrieved": "2026-12-14",
+        "sha256": "52c0f6bf14e2284ad7af19dc5e504b79c081d632e443c0da8522c8ad049da1b5",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0128C, 2007.0128E, 2007.0128E_3, 2007.0128E_5, 2007.0128V\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0128"
+      },
+      "b": {
+        "type": "case",
+        "id": "2007.0128V"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2007.0128",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0128",
+        "retrieved": "2026-12-14",
+        "sha256": "52c0f6bf14e2284ad7af19dc5e504b79c081d632e443c0da8522c8ad049da1b5",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2007.0128C, 2007.0128E, 2007.0128E_3, 2007.0128E_5, 2007.0128V\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0128C"
+      },
+      "b": {
+        "type": "case",
+        "id": "2009.0549"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2009.0549",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2009.0549",
+        "retrieved": "2026-12-14",
+        "sha256": "2c4265b97227b8131f3313ea0c3f2efd75e368d7d862722b70c89048e62a7051",
+        "text": null
+      },
+      "quote": "\"description\":\"Appeal of Case # 2007.0128C, to demolish 3-residential units and construct new assembly space for the Drew School.\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2009.0549"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200907021862"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2009.0549",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2009.0549",
+        "retrieved": "2026-12-14",
+        "sha256": "2c4265b97227b8131f3313ea0c3f2efd75e368d7d862722b70c89048e62a7051",
+        "text": null
+      },
+      "quote": "\"building_permits\":\"200907021862\""
+    },
+    {
+      "a": {
+        "type": "permit",
+        "id": "200907072128"
+      },
+      "b": {
+        "type": "permit",
+        "id": "200907021862"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Building permit 200907072128",
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200907072128",
+        "retrieved": "2026-12-14",
+        "sha256": "378bdf16f0c1684e324bed3ccedebdff51185547febac290dc517ce8402da66d",
+        "text": null
+      },
+      "quote": "\"description\":\"demolition of 3-unit building for alteration site for pa# 2009/07/02/1862.\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0128"
+      },
+      "b": {
+        "type": "case",
+        "id": "2009.0987"
+      },
+      "relation": "part",
+      "document": {
+        "title": "Planning record 2009.0987",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2009.0987",
+        "retrieved": "2026-12-14",
+        "sha256": "db36b1f12e7dd58adc540987d8750b074ec936f0fe4909090179f1644b76098a",
+        "text": null
+      },
+      "quote": "\"description\":\"Lot line adjustment pursuant to 2007.0128ECV.\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2007.0128C"
+      },
+      "b": {
+        "type": "case",
+        "id": "2017-010105CUA"
+      },
+      "relation": "unrelated",
+      "document": {
+        "title": "Draft motion and case report, 2017-010105CUA, 2901 California Street (hearing March 15, 2018)",
+        "publisher": "San Francisco Planning Commission",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2017-010105CUA.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "065f19daa4cdb12cd64c872a084a472b24d3ea775f5c9f610f6568eadbfe14c3",
+        "text": "1e697c6b8b762bcb04a8f43ed67636f09dad1425725834b8f91b8d3fcdc953cd"
+      },
+      "quote": "A physical expansion of the school is not proposed"
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2017-010105PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2017-010105CUA"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2017-010105PRJ",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2017-010105PRJ",
+        "retrieved": "2026-12-14",
+        "sha256": "2bcf4d9df5fa43aa41aef00a51063c422f068de62e282ff29ed4c6c48192e1fa",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2017-010105CUA, 2017-010105ENV\""
+    },
+    {
+      "a": {
+        "type": "case",
+        "id": "2017-010105PRJ"
+      },
+      "b": {
+        "type": "case",
+        "id": "2017-010105ENV"
+      },
+      "relation": "same",
+      "document": {
+        "title": "Planning record 2017-010105PRJ",
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2017-010105PRJ",
+        "retrieved": "2026-12-14",
+        "sha256": "2bcf4d9df5fa43aa41aef00a51063c422f068de62e282ff29ed4c6c48192e1fa",
+        "text": null
+      },
+      "quote": "\"child_id\":\"2017-010105CUA, 2017-010105ENV\""
+    }
+  ],
+  "status": "open",
+  "note": "Lot 1029098 is the school's lot today; the demolished building stood on lot 1029003 and the case 2007.0128 records sit on lot 1029095, both before the lot line adjustment (2009.0987). Planning's case 2007.0128 records link the approval to the demolition and the addition by description; the Board of Supervisors motion (File No. 090773) names the demolition and the addition as one project but gives no permit number, so the permits are tied through 2009.0549 (which lists permit 200907021862) and the demolition permit's own description (which names the addition permit). Not found: a document stating the 2009.0549 appeal record's relation to the 2017 case (DataSF lists 2017-010105CUA as a child of 2009.0549; the 2017 case report says no physical expansion is proposed, so the 2017 case is held as a separate project). No certificate of occupancy was found for the addition. Open: two joins rest on documents too weak to carry them, the appeal of Case 2007.0128C as 2009.0549 and the lot line adjustment 2009.0987 as part of 2007.0128 (a stronger document, for example the Board of Supervisors motion of File No. 090773, is needed for each), and no finding settles the pair 2009.0549 to 2017-010105CUA, which Planning lists as parent and child."
+}

@@ -1,0 +1,836 @@
+{
+  "entries": [
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-1",
+      "kind": "finding",
+      "quote": "2007.0168C, 2007.0168CUA-02, 2007.0168E, 2007.0168E_3, 2007.0168E_5, 2",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "2007.0168C",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-2",
+      "kind": "finding",
+      "quote": "2007.0168C, 2007.0168CUA-02, 2007.0168E, 2007.0168E_3, 2007.0168E_5, 2007.0168GPR-02, 2",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "2007.0168CUA-02",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-3",
+      "kind": "finding",
+      "quote": "2007.0168C, 2007.0168CUA-02, 2007.0168E, 2007.0168E_3, 2007.0168E_5, 2007.0168GPR-02, 2007.0168K, 2",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "2007.0168E",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-4",
+      "kind": "finding",
+      "quote": "2007.0168C, 2007.0168CUA-02, 2007.0168E, 2007.0168E_3, 2007.0168E_5, 2007.0168GPR-02, 2007.0168K, 2007.0168K_3, 2",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "2007.0168E_3",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-5",
+      "kind": "finding",
+      "quote": "2007.0168C, 2007.0168CUA-02, 2007.0168E, 2007.0168E_3, 2007.0168E_5, 2007.0168GPR-02, 2007.0168K, 2007.0168K_3, 2007.0168MCM, 2",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "2007.0168E_5",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-6",
+      "kind": "finding",
+      "quote": "K_3, 2007.0168MCM, 2007.0168R, 2007.0168S, 2007.0168SHD-03, 2007.0168T, 2007.0168Z",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "2007.0168T",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-7",
+      "kind": "finding",
+      "quote": "68MCM, 2007.0168R, 2007.0168S, 2007.0168SHD-03, 2007.0168T, 2007.0168Z",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "2007.0168Z",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-8",
+      "kind": "finding",
+      "quote": "200912223711, 200912223714, 200912223718, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "200912223711",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-9",
+      "kind": "finding",
+      "quote": "200912223711, 200912223714, 200912223718, 200912223722, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "200912223714",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-10",
+      "kind": "finding",
+      "quote": "200912223711, 200912223714, 200912223718, 200912223722, 200912223723, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "200912223718",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-11",
+      "kind": "finding",
+      "quote": ", 200912223714, 200912223718, 200912223722, 200912223723, 201308204710, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "200912223722",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-12",
+      "kind": "finding",
+      "quote": ", 200912223718, 200912223722, 200912223723, 201308204710, 201308204717, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "200912223723",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-13",
+      "kind": "finding",
+      "quote": ", 200912223722, 200912223723, 201308204710, 201308204717, 201308204718, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201308204710",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-14",
+      "kind": "finding",
+      "quote": ", 200912223723, 201308204710, 201308204717, 201308204718, 201308204719, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201308204717",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-15",
+      "kind": "finding",
+      "quote": ", 201308204710, 201308204717, 201308204718, 201308204719, 201308204720, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201308204718",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-16",
+      "kind": "finding",
+      "quote": ", 201308204717, 201308204718, 201308204719, 201308204720, 201308204721, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201308204719",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-17",
+      "kind": "finding",
+      "quote": ", 201308204718, 201308204719, 201308204720, 201308204721, 201406279737, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201308204720",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-18",
+      "kind": "finding",
+      "quote": ", 201308204719, 201308204720, 201308204721, 201406279737, 201909121446, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201308204721",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-19",
+      "kind": "finding",
+      "quote": ", 201308204720, 201308204721, 201406279737, 201909121446, 201909121448, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201406279737",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-20",
+      "kind": "finding",
+      "quote": ", 201308204721, 201406279737, 201909121446, 201909121448, 201910225142, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201909121446",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-21",
+      "kind": "finding",
+      "quote": ", 201406279737, 201909121446, 201909121448, 201910225142, 201910225150, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201909121448",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-22",
+      "kind": "finding",
+      "quote": ", 201909121446, 201909121448, 201910225142, 201910225150, 201910225151, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201910225142",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-23",
+      "kind": "finding",
+      "quote": ", 201909121448, 201910225142, 201910225150, 201910225151, 201910225152, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201910225150",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-24",
+      "kind": "finding",
+      "quote": ", 201910225142, 201910225150, 201910225151, 201910225152, 201910225153, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201910225151",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-25",
+      "kind": "finding",
+      "quote": ", 201910225150, 201910225151, 201910225152, 201910225153, 201910225154, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201910225152",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-26",
+      "kind": "finding",
+      "quote": ", 201910225151, 201910225152, 201910225153, 201910225154, 201910225155, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201910225153",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-27",
+      "kind": "finding",
+      "quote": ", 201910225152, 201910225153, 201910225154, 201910225155, 201910225156, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201910225154",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-28",
+      "kind": "finding",
+      "quote": ", 201910225153, 201910225154, 201910225155, 201910225156, 201910225157, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201910225155",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-29",
+      "kind": "finding",
+      "quote": ", 201910225154, 201910225155, 201910225156, 201910225157, 201910225158, ",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201910225156",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-30",
+      "kind": "finding",
+      "quote": ", 201910225155, 201910225156, 201910225157, 201910225158, 201910225159",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201910225157",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-31",
+      "kind": "finding",
+      "quote": ", 201910225156, 201910225157, 201910225158, 201910225159",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201910225158",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "hunters-view",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF)",
+        "retrieved": "2026-12-14",
+        "sha256": "3b51a7acfb34344f549b96a4070134151500626c56721aa2196d92669c95c1b9",
+        "text": null,
+        "title": "Planning Department Records - Projects: 2007.0168 (227 West Point Road)",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0168"
+      },
+      "id": "worked-hunters-view-32",
+      "kind": "finding",
+      "quote": ", 201910225157, 201910225158, 201910225159",
+      "records": [
+        {
+          "id": "2007.0168",
+          "type": "case"
+        },
+        {
+          "id": "201910225159",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    }
+  ]
+}

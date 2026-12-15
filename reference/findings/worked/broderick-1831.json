@@ -1,0 +1,316 @@
+{
+  "entries": [
+    {
+      "by": "worked",
+      "case": "broderick-1831",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-14",
+        "sha256": "52c0f6bf14e2284ad7af19dc5e504b79c081d632e443c0da8522c8ad049da1b5",
+        "text": null,
+        "title": "Planning record 2007.0128",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0128"
+      },
+      "id": "worked-broderick-1831-1",
+      "kind": "finding",
+      "quote": "\"child_id\":\"2007.0128C, 2007.0128E, 2007.0128E_3, 2007.0128E_5, 2007.0128V\"",
+      "records": [
+        {
+          "id": "2007.0128",
+          "type": "case"
+        },
+        {
+          "id": "2007.0128C",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "broderick-1831",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-14",
+        "sha256": "52c0f6bf14e2284ad7af19dc5e504b79c081d632e443c0da8522c8ad049da1b5",
+        "text": null,
+        "title": "Planning record 2007.0128",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0128"
+      },
+      "id": "worked-broderick-1831-2",
+      "kind": "finding",
+      "quote": "\"child_id\":\"2007.0128C, 2007.0128E, 2007.0128E_3, 2007.0128E_5, 2007.0128V\"",
+      "records": [
+        {
+          "id": "2007.0128",
+          "type": "case"
+        },
+        {
+          "id": "2007.0128E",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "broderick-1831",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-14",
+        "sha256": "52c0f6bf14e2284ad7af19dc5e504b79c081d632e443c0da8522c8ad049da1b5",
+        "text": null,
+        "title": "Planning record 2007.0128",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0128"
+      },
+      "id": "worked-broderick-1831-3",
+      "kind": "finding",
+      "quote": "\"child_id\":\"2007.0128C, 2007.0128E, 2007.0128E_3, 2007.0128E_5, 2007.0128V\"",
+      "records": [
+        {
+          "id": "2007.0128",
+          "type": "case"
+        },
+        {
+          "id": "2007.0128E_3",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "broderick-1831",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-14",
+        "sha256": "52c0f6bf14e2284ad7af19dc5e504b79c081d632e443c0da8522c8ad049da1b5",
+        "text": null,
+        "title": "Planning record 2007.0128",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0128"
+      },
+      "id": "worked-broderick-1831-4",
+      "kind": "finding",
+      "quote": "\"child_id\":\"2007.0128C, 2007.0128E, 2007.0128E_3, 2007.0128E_5, 2007.0128V\"",
+      "records": [
+        {
+          "id": "2007.0128",
+          "type": "case"
+        },
+        {
+          "id": "2007.0128E_5",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "broderick-1831",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-14",
+        "sha256": "52c0f6bf14e2284ad7af19dc5e504b79c081d632e443c0da8522c8ad049da1b5",
+        "text": null,
+        "title": "Planning record 2007.0128",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2007.0128"
+      },
+      "id": "worked-broderick-1831-5",
+      "kind": "finding",
+      "quote": "\"child_id\":\"2007.0128C, 2007.0128E, 2007.0128E_3, 2007.0128E_5, 2007.0128V\"",
+      "records": [
+        {
+          "id": "2007.0128",
+          "type": "case"
+        },
+        {
+          "id": "2007.0128V",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "broderick-1831",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-14",
+        "sha256": "2c4265b97227b8131f3313ea0c3f2efd75e368d7d862722b70c89048e62a7051",
+        "text": null,
+        "title": "Planning record 2009.0549",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2009.0549"
+      },
+      "id": "worked-broderick-1831-6",
+      "kind": "finding",
+      "quote": "\"description\":\"Appeal of Case # 2007.0128C, to demolish 3-residential units and construct new assembly space for the Drew School.\"",
+      "records": [
+        {
+          "id": "2007.0128C",
+          "type": "case"
+        },
+        {
+          "id": "2009.0549",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "broderick-1831",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-14",
+        "sha256": "2c4265b97227b8131f3313ea0c3f2efd75e368d7d862722b70c89048e62a7051",
+        "text": null,
+        "title": "Planning record 2009.0549",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2009.0549"
+      },
+      "id": "worked-broderick-1831-7",
+      "kind": "finding",
+      "quote": "\"building_permits\":\"200907021862\"",
+      "records": [
+        {
+          "id": "2009.0549",
+          "type": "case"
+        },
+        {
+          "id": "200907021862",
+          "type": "permit"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "broderick-1831",
+      "document": {
+        "publisher": "San Francisco Department of Building Inspection (DataSF, Building Permits)",
+        "retrieved": "2026-12-14",
+        "sha256": "378bdf16f0c1684e324bed3ccedebdff51185547febac290dc517ce8402da66d",
+        "text": null,
+        "title": "Building permit 200907072128",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200907072128"
+      },
+      "id": "worked-broderick-1831-8",
+      "kind": "finding",
+      "quote": "\"description\":\"demolition of 3-unit building for alteration site for pa# 2009/07/02/1862.\"",
+      "records": [
+        {
+          "id": "200907072128",
+          "type": "permit"
+        },
+        {
+          "id": "200907021862",
+          "type": "permit"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "worked",
+      "case": "broderick-1831",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-14",
+        "sha256": "db36b1f12e7dd58adc540987d8750b074ec936f0fe4909090179f1644b76098a",
+        "text": null,
+        "title": "Planning record 2009.0987",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2009.0987"
+      },
+      "id": "worked-broderick-1831-9",
+      "kind": "finding",
+      "quote": "\"description\":\"Lot line adjustment pursuant to 2007.0128ECV.\"",
+      "records": [
+        {
+          "id": "2007.0128",
+          "type": "case"
+        },
+        {
+          "id": "2009.0987",
+          "type": "case"
+        }
+      ],
+      "relation": "part"
+    },
+    {
+      "by": "worked",
+      "case": "broderick-1831",
+      "document": {
+        "publisher": "San Francisco Planning Commission",
+        "retrieved": "2026-12-14",
+        "sha256": "065f19daa4cdb12cd64c872a084a472b24d3ea775f5c9f610f6568eadbfe14c3",
+        "text": "1e697c6b8b762bcb04a8f43ed67636f09dad1425725834b8f91b8d3fcdc953cd",
+        "title": "Draft motion and case report, 2017-010105CUA, 2901 California Street (hearing March 15, 2018)",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2017-010105CUA.pdf"
+      },
+      "id": "worked-broderick-1831-10",
+      "kind": "finding",
+      "quote": "A physical expansion of the school is not proposed",
+      "records": [
+        {
+          "id": "2007.0128C",
+          "type": "case"
+        },
+        {
+          "id": "2017-010105CUA",
+          "type": "case"
+        }
+      ],
+      "relation": "unrelated"
+    },
+    {
+      "by": "worked",
+      "case": "broderick-1831",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-14",
+        "sha256": "2bcf4d9df5fa43aa41aef00a51063c422f068de62e282ff29ed4c6c48192e1fa",
+        "text": null,
+        "title": "Planning record 2017-010105PRJ",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2017-010105PRJ"
+      },
+      "id": "worked-broderick-1831-11",
+      "kind": "finding",
+      "quote": "\"child_id\":\"2017-010105CUA, 2017-010105ENV\"",
+      "records": [
+        {
+          "id": "2017-010105PRJ",
+          "type": "case"
+        },
+        {
+          "id": "2017-010105CUA",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    },
+    {
+      "by": "worked",
+      "case": "broderick-1831",
+      "document": {
+        "publisher": "San Francisco Planning Department (DataSF, Planning Records)",
+        "retrieved": "2026-12-14",
+        "sha256": "2bcf4d9df5fa43aa41aef00a51063c422f068de62e282ff29ed4c6c48192e1fa",
+        "text": null,
+        "title": "Planning record 2017-010105PRJ",
+        "url": "https://data.sfgov.org/resource/qvu5-m3a2.json?record_id=2017-010105PRJ"
+      },
+      "id": "worked-broderick-1831-12",
+      "kind": "finding",
+      "quote": "\"child_id\":\"2017-010105CUA, 2017-010105ENV\"",
+      "records": [
+        {
+          "id": "2017-010105PRJ",
+          "type": "case"
+        },
+        {
+          "id": "2017-010105ENV",
+          "type": "case"
+        }
+      ],
+      "relation": "same"
+    }
+  ]
+}

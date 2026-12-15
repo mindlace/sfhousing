@@ -1,0 +1,1639 @@
+{
+  "counts": {
+    "absent": {
+      "alteration authorised": 3780,
+      "alteration certificate": 17642,
+      "alteration ended": 14225,
+      "alteration final-certificate": 17669,
+      "alteration first-certificate": 15655,
+      "alteration permit-completed": 8877,
+      "alteration permit-filed": 167,
+      "alteration permit-issued": 3782,
+      "alteration reported": 16711,
+      "alteration work-began": 14211,
+      "building authorised": 2480,
+      "building certificate": 12331,
+      "building ended": 9432,
+      "building final-certificate": 12512,
+      "building first-certificate": 10866,
+      "building permit-completed": 4872,
+      "building permit-filed": 65,
+      "building permit-issued": 2482,
+      "building reported": 12123,
+      "building work-began": 11873,
+      "demolition ended": 4881,
+      "demolition permit-completed": 2316,
+      "demolition permit-filed": 21,
+      "demolition permit-issued": 1180,
+      "demolition reported": 6270,
+      "demolition work-began": 5578,
+      "planning-case application-filed": 127,
+      "planning-case cancelled": 102345,
+      "planning-case closed": 40167,
+      "planning-case disapproved": 102810,
+      "planning-case entitlement-approved": 63504,
+      "planning-case reported": 101504,
+      "planning-case withdrawn": 98281
+    },
+    "beforeCoverage": 7791,
+    "beforeCoverageThings": 679,
+    "blankCountAlterations": 214,
+    "certificateHomesByYear": {
+      "2002": 127,
+      "2016": 42,
+      "2018": 1900,
+      "2019": 3497,
+      "2020": 4221,
+      "2021": 4062,
+      "2022": 2055,
+      "2023": 1125,
+      "2024": 1373,
+      "2025": 2493,
+      "2026": 405
+    },
+    "certificates": {
+      "buildings": 2018,
+      "byYear": {
+        "2002": {
+          "buildings": 1,
+          "withHomes": 1
+        },
+        "2005": {
+          "buildings": 110,
+          "withHomes": 0
+        },
+        "2006": {
+          "buildings": 121,
+          "withHomes": 0
+        },
+        "2007": {
+          "buildings": 143,
+          "withHomes": 0
+        },
+        "2008": {
+          "buildings": 135,
+          "withHomes": 0
+        },
+        "2009": {
+          "buildings": 147,
+          "withHomes": 0
+        },
+        "2010": {
+          "buildings": 95,
+          "withHomes": 0
+        },
+        "2011": {
+          "buildings": 59,
+          "withHomes": 0
+        },
+        "2012": {
+          "buildings": 50,
+          "withHomes": 0
+        },
+        "2013": {
+          "buildings": 67,
+          "withHomes": 0
+        },
+        "2014": {
+          "buildings": 87,
+          "withHomes": 0
+        },
+        "2015": {
+          "buildings": 106,
+          "withHomes": 0
+        },
+        "2016": {
+          "buildings": 141,
+          "withHomes": 1
+        },
+        "2017": {
+          "buildings": 120,
+          "withHomes": 0
+        },
+        "2018": {
+          "buildings": 88,
+          "withHomes": 85
+        },
+        "2019": {
+          "buildings": 159,
+          "withHomes": 157
+        },
+        "2020": {
+          "buildings": 89,
+          "withHomes": 88
+        },
+        "2021": {
+          "buildings": 66,
+          "withHomes": 63
+        },
+        "2022": {
+          "buildings": 53,
+          "withHomes": 53
+        },
+        "2023": {
+          "buildings": 64,
+          "withHomes": 63
+        },
+        "2024": {
+          "buildings": 56,
+          "withHomes": 56
+        },
+        "2025": {
+          "buildings": 49,
+          "withHomes": 49
+        },
+        "2026": {
+          "buildings": 35,
+          "withHomes": 24
+        }
+      },
+      "withHomes": 617
+    },
+    "certificatesOverPermitted": {
+      "buildings": 19,
+      "excess": 81
+    },
+    "contradicted": {
+      "permit-ending-delivered": 409
+    },
+    "events": {
+      "alteration authorised": {
+        "conflicting": 2,
+        "corroborated": 2446,
+        "single": 13297
+      },
+      "alteration certificate": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 1905
+      },
+      "alteration ended": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 5300
+      },
+      "alteration final-certificate": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 1856
+      },
+      "alteration first-certificate": {
+        "conflicting": 29,
+        "corroborated": 1920,
+        "single": 1921
+      },
+      "alteration permit-completed": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 10648
+      },
+      "alteration permit-filed": {
+        "conflicting": 1,
+        "corroborated": 0,
+        "single": 19357
+      },
+      "alteration permit-issued": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 15743
+      },
+      "alteration reported": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 4070
+      },
+      "alteration work-began": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 5314
+      },
+      "building authorised": {
+        "conflicting": 13,
+        "corroborated": 468,
+        "single": 9923
+      },
+      "building certificate": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 643
+      },
+      "building ended": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 3452
+      },
+      "building final-certificate": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 372
+      },
+      "building first-certificate": {
+        "conflicting": 51,
+        "corroborated": 564,
+        "single": 1403
+      },
+      "building permit-completed": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 8012
+      },
+      "building permit-filed": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 12819
+      },
+      "building permit-issued": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 10402
+      },
+      "building reported": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 1095
+      },
+      "building work-began": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 1011
+      },
+      "demolition ended": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 1389
+      },
+      "demolition permit-completed": {
+        "conflicting": 6,
+        "corroborated": 520,
+        "single": 3428
+      },
+      "demolition permit-filed": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 6249
+      },
+      "demolition permit-issued": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 5090
+      },
+      "demolition work-began": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 692
+      },
+      "planning-case application-filed": {
+        "conflicting": 16,
+        "corroborated": 3040,
+        "single": 101593
+      },
+      "planning-case cancelled": {
+        "conflicting": 1,
+        "corroborated": 0,
+        "single": 2430
+      },
+      "planning-case closed": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 64609
+      },
+      "planning-case disapproved": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 1966
+      },
+      "planning-case entitlement-approved": {
+        "conflicting": 538,
+        "corroborated": 375,
+        "single": 40359
+      },
+      "planning-case reported": {
+        "conflicting": 0,
+        "corroborated": 0,
+        "single": 3677
+      },
+      "planning-case withdrawn": {
+        "conflicting": 1,
+        "corroborated": 0,
+        "single": 6494
+      }
+    },
+    "notHomes": {
+      "asked": 60956,
+      "bar": 0.8,
+      "leftOut": 328,
+      "notAsked": 0,
+      "things": 60956
+    },
+    "permittedHomesByYear": {
+      "1979": 52,
+      "1980": 0,
+      "1981": 31,
+      "1982": 561,
+      "1983": 1351,
+      "1984": 2304,
+      "1985": 1511,
+      "1986": 1989,
+      "1987": 2711,
+      "1988": 2175,
+      "1989": 1508,
+      "1990": 1068,
+      "1991": 823,
+      "1992": 914,
+      "1993": 1239,
+      "1994": 1015,
+      "1995": 788,
+      "1996": 1242,
+      "1997": 1989,
+      "1998": 2189,
+      "1999": 2417,
+      "2000": 3459,
+      "2001": 3394,
+      "2002": 2501,
+      "2003": 1106,
+      "2004": 2091,
+      "2005": 1733,
+      "2006": 3745,
+      "2007": 2914,
+      "2008": 2424,
+      "2009": 155,
+      "2010": 263,
+      "2011": 2172,
+      "2012": 2825,
+      "2013": 2809,
+      "2014": 4933,
+      "2015": 3398,
+      "2016": 2308,
+      "2017": 3891,
+      "2018": 5044,
+      "2019": 4812,
+      "2020": 3469,
+      "2021": 1624,
+      "2022": 2619,
+      "2023": 1525,
+      "2024": 794,
+      "2025": 1882,
+      "2026": 1602
+    },
+    "state": {
+      "bySubject": {
+        "building": 1,
+        "case": 3768,
+        "permit": 5164
+      },
+      "joined": 8933,
+      "rows": 8933,
+      "subjects": 6847,
+      "subjectsJoined": 6847
+    },
+    "stateDay": {
+      "cityFirstDocument": 845,
+      "matchFirstDocument": 834,
+      "matchIssuedNoFirstDocument": 2082,
+      "neither": 12,
+      "noCityFirstDocument": 2084,
+      "permits": 2929
+    },
+    "stateOnlyCertificates": {
+      "buildings": 64,
+      "homes": 3331
+    },
+    "stateRowHomesByYear": {
+      "2018": 1022,
+      "2019": 364,
+      "2020": 662,
+      "2021": 1,
+      "2022": 2,
+      "2023": 941,
+      "2024": 272,
+      "2025": 67
+    },
+    "things": {
+      "alteration": 19525,
+      "building": 12884,
+      "demolition": 6270,
+      "planning-case": 104776,
+      "unresolved": 16911
+    },
+    "unmatchedLotThings": 8310,
+    "unused": {
+      "before-coverage": 7791,
+      "cannot-be-right": 9,
+      "fallback-not-needed": 0,
+      "not-a-thing-resolved": 127245,
+      "not-homes": 25,
+      "placeholder": 3,
+      "speaks-to-no-event": 312853
+    }
+  },
+  "files": {
+    "events": [
+      {
+        "bucket": "1974",
+        "items": 41,
+        "sha256": "f66c9093ee8a7798129877de77565c059d011e52eebe41cd2156cb785a579aaf"
+      },
+      {
+        "bucket": "1975",
+        "items": 66,
+        "sha256": "9dee881d04853adb64afd7c7fecb8a71d55c84b15558468d70fcb5506d03c1d9"
+      },
+      {
+        "bucket": "1976",
+        "items": 42,
+        "sha256": "523fee15eb92a1b1aab4081f4561cb0aa0b275b38e055a97e89ead0a81e0b4d1"
+      },
+      {
+        "bucket": "1977",
+        "items": 57,
+        "sha256": "d4344b4fb6cf830a131a6cd6f0228ff094a2f38ed1d776dcdcf9821220d3a686"
+      },
+      {
+        "bucket": "1978",
+        "items": 46,
+        "sha256": "a393cf5f1ee7b70f241930d95f32a17b448a8377b65e4b53280a7856123b3dc9"
+      },
+      {
+        "bucket": "1979",
+        "items": 69,
+        "sha256": "00c257ac167f134fb1485692b4f7d4312b6f2dff68c906b5b0c921d2343dac79"
+      },
+      {
+        "bucket": "1980",
+        "items": 52,
+        "sha256": "ab67eac2a46c0f4bf8ce4a8a4ee7d13a93a03f85d9a044556f385eb1562e8271"
+      },
+      {
+        "bucket": "1981",
+        "items": 1888,
+        "sha256": "ccf56eba64d2f55e5c49cafbc2a3105b217cd4a9a9689034ae7163981fede18b"
+      },
+      {
+        "bucket": "1982",
+        "items": 1741,
+        "sha256": "99a4e95e4faa0e69b1f5c5a54a8b2d8dca435988a2ed4711c43cc3fa9c07fd00"
+      },
+      {
+        "bucket": "1983",
+        "items": 1835,
+        "sha256": "77f2f3c0b8831e88003dca841efb667c88d584b79688c03312b2a96a36905953"
+      },
+      {
+        "bucket": "1984",
+        "items": 1840,
+        "sha256": "3ba74061a0afcef5818684744ebc3bef1e2ccac30d5360dc10b9f6a90d48e154"
+      },
+      {
+        "bucket": "1985",
+        "items": 2091,
+        "sha256": "a4299113fd09f5777b8f34d2aec6d81be28605928527c9dd7315e5399bf779a2"
+      },
+      {
+        "bucket": "1986",
+        "items": 2330,
+        "sha256": "e4a6a87d8883b6b76f8b37f6540f6e3407333b2d9d248f2e3cd1140fcc3b0645"
+      },
+      {
+        "bucket": "1987",
+        "items": 2736,
+        "sha256": "d10881ca63bea71b6e64fea48bce036344f771fa7e6053a1b0107170d7268d21"
+      },
+      {
+        "bucket": "1988",
+        "items": 3124,
+        "sha256": "c84bb7af275ac34d189bcd3873bc234f3ca18e1356f3401993c19756f487d78e"
+      },
+      {
+        "bucket": "1989",
+        "items": 2496,
+        "sha256": "5f7a3a897f5bc7e2218eacf5dd5eb761e34352a3f8e94ca5162832e00f0aa8a5"
+      },
+      {
+        "bucket": "1990",
+        "items": 2834,
+        "sha256": "9acd686ce430808468de3d29004dd1c57faf6d42d83e20e003403fd00d269f2f"
+      },
+      {
+        "bucket": "1991",
+        "items": 2540,
+        "sha256": "6659743ad59eeed355d1e9d744508aca076263dd94d7611ee465b882456a1be5"
+      },
+      {
+        "bucket": "1992",
+        "items": 2418,
+        "sha256": "f79c0890ff20b61711370d01cc2e2c33ca8fdfcb147511847b937e774803f033"
+      },
+      {
+        "bucket": "1993",
+        "items": 2438,
+        "sha256": "c461b2bd58ec87d10ba7188bbe90ab797176fc9b01aeff00645dc9926656056e"
+      },
+      {
+        "bucket": "1994",
+        "items": 2222,
+        "sha256": "2eda1af4fad30425dd425a472c2fa5f1a18d3521f629455f2f0ae39d9fd01315"
+      },
+      {
+        "bucket": "1995",
+        "items": 2354,
+        "sha256": "93355b2921fa93e7f83fa8c5f7a1c2f1a2357aa2ee93b7cd77e47f21d09d2f93"
+      },
+      {
+        "bucket": "1996",
+        "items": 2565,
+        "sha256": "81a4a13802033d3413a1ad3e7c8c640aee247a6d45526763a280e3a37ea5cd33"
+      },
+      {
+        "bucket": "1997",
+        "items": 2990,
+        "sha256": "68197e0b1538b6ccffd1680d2f3690c1c0affdde190b9e2fccf0019f387e41ca"
+      },
+      {
+        "bucket": "1998",
+        "items": 3529,
+        "sha256": "fb9bad0d64a5b2e09c470494e950b8ccbad1318d26f128350cc158ec2717457e"
+      },
+      {
+        "bucket": "1999",
+        "items": 3143,
+        "sha256": "7c0204390377007e275cad6b7c9c29c4ee34764da44af47e70cd1d32bb6d5f75"
+      },
+      {
+        "bucket": "2000",
+        "items": 8004,
+        "sha256": "1bce2bcc9351a520e2a034398e61c4c583a4c4cde5262efd126ee718ffcaa4c1"
+      },
+      {
+        "bucket": "2001",
+        "items": 6569,
+        "sha256": "acc8142b731f731c10f12939a96c8ea9a5a6dc1cdf71edc5bf1fdff02ee15745"
+      },
+      {
+        "bucket": "2002",
+        "items": 6659,
+        "sha256": "8a120cc562e8dfc00d0d7511ef0cb5a3bdd5b1569c3faccab8a0b1957a211d91"
+      },
+      {
+        "bucket": "2003",
+        "items": 6508,
+        "sha256": "c33dc906434f190c1c9e52313aa0bff7257626cf671d6b22fae684cf66c83e42"
+      },
+      {
+        "bucket": "2004",
+        "items": 7473,
+        "sha256": "f6f32378bc87b4444557bb82366fa611b14105008bd15e83cd567139299f2870"
+      },
+      {
+        "bucket": "2005",
+        "items": 7592,
+        "sha256": "aab018197b6d9e6d4828193a07f7d13ecef7555723cee0d523490805276a53d1"
+      },
+      {
+        "bucket": "2006",
+        "items": 6844,
+        "sha256": "5dec6d3d85c33be2e872548a71087ed4717cd9124b297dd618842639434e6d72"
+      },
+      {
+        "bucket": "2007",
+        "items": 7075,
+        "sha256": "0a3afcb40e11131337b2127c4ce0f47e884b04aa81acd5b925b9bc4722a4c0b4"
+      },
+      {
+        "bucket": "2008",
+        "items": 6049,
+        "sha256": "166c2106f811867a9a4e1a083535fab201e26bd3d467c3a9bae447fc315f4203"
+      },
+      {
+        "bucket": "2009",
+        "items": 5131,
+        "sha256": "25b07bc67a3192cbaf68e5262172e63014f386e813bbc5ecc13108755dc818aa"
+      },
+      {
+        "bucket": "2010",
+        "items": 5288,
+        "sha256": "8bbe1811d96edb1e8ef6456e59357f4f457e4b5d04b5a68e5bb3f18a79f28470"
+      },
+      {
+        "bucket": "2011",
+        "items": 5606,
+        "sha256": "37a995147ad52e95b62701a9e545e4d4d6549c6e4d283dbc011edca943aae746"
+      },
+      {
+        "bucket": "2012",
+        "items": 7225,
+        "sha256": "232e7a97e9bff3ffd681eba62bff7783b069189f6bbddd2acc75f6d41fbc0864"
+      },
+      {
+        "bucket": "2013",
+        "items": 9489,
+        "sha256": "fc5e9f6aed68b31045a059ce601812721c22daad8e67a3a418941c60ca3ff7d7"
+      },
+      {
+        "bucket": "2014",
+        "items": 14100,
+        "sha256": "565d78fc8efd921c0188765206c4d2eb20b9eae64be632c8cfe19a1eb9f96f47"
+      },
+      {
+        "bucket": "2015",
+        "items": 17409,
+        "sha256": "7b92f9192ac4e62db06660fb7aba44f0a73615d89b0f96f4cb4b8dd9ca4a0710"
+      },
+      {
+        "bucket": "2016",
+        "items": 16679,
+        "sha256": "22a868b031a633d60e82f56063890e0a6bfac45b9b02e8cfee39385426849c2d"
+      },
+      {
+        "bucket": "2017",
+        "items": 16250,
+        "sha256": "d0eff495122a06a938c783de78cce999609599b75120073c41a63c9aaf87231d"
+      },
+      {
+        "bucket": "2018",
+        "items": 17424,
+        "sha256": "a4d6f7d6dd0983f1469208cd9416a99f6202021a7de0b1a9a2f0c50151236a73"
+      },
+      {
+        "bucket": "2019",
+        "items": 16550,
+        "sha256": "366a4e30be1bcb07c6620ef29afd5dd3b6478b4bc9fda170cff5120f5dd1164f"
+      },
+      {
+        "bucket": "2020",
+        "items": 12165,
+        "sha256": "9c931e67cba08d596d3c09346ff87a0c1cbc81e8a2d2e5d8b21a5b2bd3c544bf"
+      },
+      {
+        "bucket": "2021",
+        "items": 12241,
+        "sha256": "2e82d6c88235b021027ea7ecf7bb9bb07697038839e8e6f903fad6271f53fcf9"
+      },
+      {
+        "bucket": "2022",
+        "items": 10951,
+        "sha256": "a98cf7d91ca08e2356a0eab5c33bb99dc11bca1f4e0fb42e52385fa793ed70f5"
+      },
+      {
+        "bucket": "2023",
+        "items": 8378,
+        "sha256": "09355103ecd2a0d16fc3c1c678e286ade6854ea3112f7f0317c308a69a37d381"
+      },
+      {
+        "bucket": "2024",
+        "items": 7853,
+        "sha256": "837f9472f1e6f87254f51c55abf3306e60271b4f2fe487f74c9fa9020f38bf9a"
+      },
+      {
+        "bucket": "2025",
+        "items": 7975,
+        "sha256": "7bce4cfb1ac375f6ef7ed1323ecc07e0cdcb476fe40b6ecf508f3d0ac442dc40"
+      },
+      {
+        "bucket": "2026",
+        "items": 4870,
+        "sha256": "56527f706d7b2319ba781f374e6c8f41c9a8d95db85ee766df0474e177c5652e"
+      },
+      {
+        "bucket": "other",
+        "items": 70666,
+        "sha256": "ff2af824d7d5b3908946263e716a9866916f9588676c775f8664acf574164cea"
+      }
+    ],
+    "figures": [
+      {
+        "bucket": "1974",
+        "items": 78,
+        "sha256": "29201473365bf83d287d9003db5fa6afe9248e9c384001c31fd0e4dfe87264b2"
+      },
+      {
+        "bucket": "1975",
+        "items": 130,
+        "sha256": "d36126e83277c396d721d5a42c11c8981d5f3076943e22ef1f74e69e5bc9d758"
+      },
+      {
+        "bucket": "1976",
+        "items": 82,
+        "sha256": "87afa3df7866da70d00736fef199262d537cdcd7361243de2657c49121d090b6"
+      },
+      {
+        "bucket": "1977",
+        "items": 108,
+        "sha256": "40859a452474746f8f6f57aeefe15b4985e103825478a5603c83df8a574a8f01"
+      },
+      {
+        "bucket": "1978",
+        "items": 86,
+        "sha256": "8ac81cc2b7fa4efaf6009df6d3e8b24d6253427ddb83bd3be45335758f7fdf1b"
+      },
+      {
+        "bucket": "1979",
+        "items": 114,
+        "sha256": "61650625cdbb7164ee94abf5f2a9c7233afefb224c473992d5a3f1a3b7452d2d"
+      },
+      {
+        "bucket": "1980",
+        "items": 90,
+        "sha256": "68f0bb581abb15f364c31f4c343adc048f8c8c9e79a5e75668c2672d7e78a59d"
+      },
+      {
+        "bucket": "1981",
+        "items": 1102,
+        "sha256": "f5482aeecdf92338aa5654f8a9d5eb2de29c794158e120b811d3bd3a678e5b01"
+      },
+      {
+        "bucket": "1982",
+        "items": 1104,
+        "sha256": "099ba47c849d85278896527b139749140db832b876402bc9777d35004ccc969b"
+      },
+      {
+        "bucket": "1983",
+        "items": 1056,
+        "sha256": "4ca7a2d1f0328e756c6b7b4c11c16960053ece9915b4e926f0340eeab5acf1ad"
+      },
+      {
+        "bucket": "1984",
+        "items": 1098,
+        "sha256": "50535e71e976b97c24e5867c28b2a49906e9c387108623239723ac1439c11885"
+      },
+      {
+        "bucket": "1985",
+        "items": 1234,
+        "sha256": "8eab4c7a4072bbb848ac56bc257305f76fb58eb0147892c03054232de0bd431e"
+      },
+      {
+        "bucket": "1986",
+        "items": 1294,
+        "sha256": "6adc6881124c816f563f67e6224792965e81eaa603ad99e35776dbc83b289b4d"
+      },
+      {
+        "bucket": "1987",
+        "items": 1590,
+        "sha256": "2235a2a181583dccffc2e339f13211c8c3673915e99fdc1d3ca3a1a282b4a4ad"
+      },
+      {
+        "bucket": "1988",
+        "items": 1618,
+        "sha256": "ff9ed56232cfc1d5c821027267ab70503b2de3677368084b060905f528201666"
+      },
+      {
+        "bucket": "1989",
+        "items": 1366,
+        "sha256": "811da6bf7cfe42fe5da60174af72319ca91f9dea475f50fbef42ca8f11cf6d9f"
+      },
+      {
+        "bucket": "1990",
+        "items": 1674,
+        "sha256": "0218f941c0229571ed59ec8ee4ef62bc1130afe9fbd9f70561ed898baef1d904"
+      },
+      {
+        "bucket": "1991",
+        "items": 1536,
+        "sha256": "462a5fd83be4055d52e3ed399cc3f60693a0d5bbd1e9a7117a61322209971606"
+      },
+      {
+        "bucket": "1992",
+        "items": 1478,
+        "sha256": "46b322d35a0f1b6c7d98a5650771ca362b2bf7748e14b1dccb009cb773c40aab"
+      },
+      {
+        "bucket": "1993",
+        "items": 1450,
+        "sha256": "384d32f45854981856f0dab6f2f4f7ce1a9569d2ad9761ae6eb8d2a9d0bb9d76"
+      },
+      {
+        "bucket": "1994",
+        "items": 1274,
+        "sha256": "139320c38e9bd00107ad228e1c0dbcd75016986540d28a0c32073e68b5f6598f"
+      },
+      {
+        "bucket": "1995",
+        "items": 1354,
+        "sha256": "3b51a4d5024cc461f8d31c739028944a8ccbeed4b12347680c672add306b822c"
+      },
+      {
+        "bucket": "1996",
+        "items": 1488,
+        "sha256": "2ef34825b30a519d3d20539deb9020441ceb9e08df31c6608f08745946a57dc3"
+      },
+      {
+        "bucket": "1997",
+        "items": 1616,
+        "sha256": "7b65ab4dfa079303eec02f32f2b8e0dae2017dfdf823c6b920f17e942cf14823"
+      },
+      {
+        "bucket": "1998",
+        "items": 1908,
+        "sha256": "ae91c42ba5174d7a75ff5be56273ec4ede9b38f6e4064b852fcd2cc338d03d3f"
+      },
+      {
+        "bucket": "1999",
+        "items": 1764,
+        "sha256": "a37855960bba0d498051405d372436a6c8fb881b93880e73d6a5e01d25b97599"
+      },
+      {
+        "bucket": "2000",
+        "items": 4907,
+        "sha256": "ace33d50ccccdd9b3e42a2f0318ea8ade0d88dcd9c3af6d55bc8aa22dd573ac2"
+      },
+      {
+        "bucket": "2001",
+        "items": 4349,
+        "sha256": "7f906fb1de800e7712e9a0cfc04628d84b2f81083ab3f00ca170b3cef30d8a16"
+      },
+      {
+        "bucket": "2002",
+        "items": 4784,
+        "sha256": "b6f4c1cd31184534ae29b0ccc5f2c2e15487ae1bb8ff911b293000a4ff0b6178"
+      },
+      {
+        "bucket": "2003",
+        "items": 5245,
+        "sha256": "426ef1fa8015fc10810f234a179be49c18ab4d5294b3436417f8c78744f38e44"
+      },
+      {
+        "bucket": "2004",
+        "items": 5753,
+        "sha256": "6c4a2b416a3b328d7a92054005819602ed792116107c0cdf5dbdb617d24a02e2"
+      },
+      {
+        "bucket": "2005",
+        "items": 6099,
+        "sha256": "63faed668d1ef0d50fd09b567887fba6a064442f277033597838f31513ad6a8b"
+      },
+      {
+        "bucket": "2006",
+        "items": 5386,
+        "sha256": "ad6190f505b0e32350e717f92aa6191f120b2c9c4c161ca2c96d1d7d1a58169f"
+      },
+      {
+        "bucket": "2007",
+        "items": 5327,
+        "sha256": "49f1d1e1b29eddeb98890aeee0b1559d77902c7b4672bbc55d8e4befbb8a39c2"
+      },
+      {
+        "bucket": "2008",
+        "items": 4649,
+        "sha256": "380d60356b8013d52145dd4c34b796fdca49b336d8094c2a774c8c3bb927fe91"
+      },
+      {
+        "bucket": "2009",
+        "items": 3848,
+        "sha256": "12d018c7bd89d4cad8949400f02895989a4107d4e173880495a1a7d7c516d401"
+      },
+      {
+        "bucket": "2010",
+        "items": 5011,
+        "sha256": "869acde8ddc0150af2249593a6c4340bae1373ea97ae2cd3c1c50d93918cd0da"
+      },
+      {
+        "bucket": "2011",
+        "items": 4052,
+        "sha256": "0766a8f5b1508f692c8d7f43c0885e33a5201a4aeabe7a66d1c54300e24bef97"
+      },
+      {
+        "bucket": "2012",
+        "items": 5722,
+        "sha256": "e8d06104d1626cf1b75d5b457e70fecb2f5cf227f6e50307fe5b7ccdc6b4e498"
+      },
+      {
+        "bucket": "2013",
+        "items": 7831,
+        "sha256": "91cbca6abbd0c5915e79e9c251a4da09f32a6cbd8fba068383de86314cb4b358"
+      },
+      {
+        "bucket": "2014",
+        "items": 11181,
+        "sha256": "87a22ac1b1a9b8daff363f1967c4fd654b12347d25e1e931e45c80b17573e54c"
+      },
+      {
+        "bucket": "2015",
+        "items": 14628,
+        "sha256": "d3c91d2b71f86c3679dfb9e2177d2bcb4aaba438fc672d3fe9b613a7e310b626"
+      },
+      {
+        "bucket": "2016",
+        "items": 16725,
+        "sha256": "d9ad48e6fb1436adf374b151df7988220d3ed8d7a0cd3ef4fbe459992ce8e7ef"
+      },
+      {
+        "bucket": "2017",
+        "items": 16730,
+        "sha256": "5eee6f873a53f1f8ccab094de0db1c4c1fbcc4ce05e0e496687f76c76a0fd51d"
+      },
+      {
+        "bucket": "2018",
+        "items": 24606,
+        "sha256": "cc2a3d29fd9319a348228ef19e793cb8bc7fdb830f81ab806769cedb4ae5187a"
+      },
+      {
+        "bucket": "2019",
+        "items": 23780,
+        "sha256": "14cd536951f0273f7e3990da44d5b606a3b4d3a4fb0ed995ec13966355573849"
+      },
+      {
+        "bucket": "2020",
+        "items": 16281,
+        "sha256": "56478ad3f8842298b2d61710f9797153f06d1bccb3ec8db51ce732a2c33ec356"
+      },
+      {
+        "bucket": "2021",
+        "items": 15660,
+        "sha256": "fbae39529d79feee0b0b8022870cf02dc2599d207bb8042e0156ad04d7b5a4e2"
+      },
+      {
+        "bucket": "2022",
+        "items": 12896,
+        "sha256": "465339b3084c64f1080bcc357f4c04d17a068332d2bb82d538f40782c9922fdf"
+      },
+      {
+        "bucket": "2023",
+        "items": 9599,
+        "sha256": "98e3f3293ccf616397766059cf07858bd246aec49b0aa45f0260ab5b78c830fa"
+      },
+      {
+        "bucket": "2024",
+        "items": 10072,
+        "sha256": "92d4aedc139f3288b04f2a62d6e51d8455abe1e8104ed3ca30e9ab33c763cb04"
+      },
+      {
+        "bucket": "2025",
+        "items": 9190,
+        "sha256": "290cdaa1f25190aeb7d1059cd76f357c1acc02629ffc94e29cf7c581f3c1a889"
+      },
+      {
+        "bucket": "2026",
+        "items": 4332,
+        "sha256": "d3588d11bbac4d87dcbcacd45bd4429fe742cec9b774153deb4ed99752325dfe"
+      },
+      {
+        "bucket": "other",
+        "items": 35263,
+        "sha256": "c489a8c2cde8610e5013c682ce9761441668bba6a1160551c24892ab151203c2"
+      }
+    ],
+    "sites": [
+      {
+        "bucket": "0",
+        "items": 1164,
+        "sha256": "c1cda56bec1d2d84b3e791260c778518e180cd1d5ab1226402e6cc0caa05297b"
+      },
+      {
+        "bucket": "1",
+        "items": 1524,
+        "sha256": "4d83f66b305df5ee4ca969971d95fdb4e483866f194dd114b3807882e723cfbd"
+      },
+      {
+        "bucket": "2",
+        "items": 794,
+        "sha256": "a2c94c9de21c47cc77bca377a5b03057e9a2d070a184138fdd57855235323dc7"
+      },
+      {
+        "bucket": "3",
+        "items": 1407,
+        "sha256": "8913167065eba6cb09ea0dd03b886a60a186d45800f9bea4f3e9ff413ed9c1a6"
+      },
+      {
+        "bucket": "4",
+        "items": 1405,
+        "sha256": "88949a6379d885887c7bfc0d3dfc972087825036857b5178f63e29efc2c5df1b"
+      },
+      {
+        "bucket": "5",
+        "items": 1659,
+        "sha256": "800534b7c86422ec17572721d3f843e758a82a8e3132ce939467c42191298108"
+      },
+      {
+        "bucket": "6",
+        "items": 1199,
+        "sha256": "5a1127fd7b9b4844c8e4b15f552ab8a2ef7b818c1878b2508f656e2be0443a58"
+      },
+      {
+        "bucket": "7",
+        "items": 637,
+        "sha256": "51fba12bdb7eada1a27c8f46b863d9ce8ba978e3ac35696e0a75a2fcd23a98e2"
+      },
+      {
+        "bucket": "8",
+        "items": 75,
+        "sha256": "673bf8c3a531357ab04296005f7727a0569389699178adc10ff1ac9ae0c72cf3"
+      }
+    ],
+    "things": [
+      {
+        "bucket": "1974",
+        "items": 40,
+        "sha256": "1d34bf4f1d1825755fb677f9bd53bb6af58e614ac27e2db9c6b25ce97890b1b9"
+      },
+      {
+        "bucket": "1975",
+        "items": 66,
+        "sha256": "47c495952a03bac6f732e1d5de8c4c479a4cf03adad13aeed24cac3bcd5ab0b4"
+      },
+      {
+        "bucket": "1976",
+        "items": 42,
+        "sha256": "81b5ad11f4a800e8d514453a062db7d620f2749b67f59b06828562535df1b1f0"
+      },
+      {
+        "bucket": "1977",
+        "items": 57,
+        "sha256": "1f65e4a7e205189642f2cada0d6f4f997e2f1e920d7b4e50b75fcd656c71651b"
+      },
+      {
+        "bucket": "1978",
+        "items": 46,
+        "sha256": "3fee6c8f6af6d3b08454986e82270581f94dde99a900cc892a78583616293119"
+      },
+      {
+        "bucket": "1979",
+        "items": 68,
+        "sha256": "471bddc323995b72c8504488d631cd3483c4671c14c735e151639aaac4ff91ae"
+      },
+      {
+        "bucket": "1980",
+        "items": 52,
+        "sha256": "b78ce22d071620dd36b936480f8308e69f335c2fe7c098fe219ba264c69a9718"
+      },
+      {
+        "bucket": "1981",
+        "items": 1089,
+        "sha256": "5cb591b99192006611e206029bf0877c82b294e30cb4a6a88e97d370957b3ab8"
+      },
+      {
+        "bucket": "1982",
+        "items": 1008,
+        "sha256": "b535a1f937f362599cb19bb6411c1d2bbda3b7a95aec5d64e766a0ab4f5c4137"
+      },
+      {
+        "bucket": "1983",
+        "items": 1079,
+        "sha256": "25c1f1a60b19681a9278a8182abdfdeb76beecca96d911071ba1a60dc80acfbc"
+      },
+      {
+        "bucket": "1984",
+        "items": 1114,
+        "sha256": "578abf53ce00b76cf754e4ffa9298c9a83c29e653907bb328accbba6dea9978e"
+      },
+      {
+        "bucket": "1985",
+        "items": 1225,
+        "sha256": "8a43ec6d2e3a7c61fa78388feace604df216829072d59975e7ae29cf14583123"
+      },
+      {
+        "bucket": "1986",
+        "items": 1293,
+        "sha256": "ec72a4fcd4aec0346861e660e17a55f7539eca05a935e20384bfcb4a40c4e62c"
+      },
+      {
+        "bucket": "1987",
+        "items": 1559,
+        "sha256": "735e669545041723c387c3aa0ddbcff1ccb3c3b6a8b39c955cd4eecec5382651"
+      },
+      {
+        "bucket": "1988",
+        "items": 1595,
+        "sha256": "69bf5e174c2c01ed0fc59facd265e3b2198d67e0832a78d376d92090f2f7abaf"
+      },
+      {
+        "bucket": "1989",
+        "items": 1295,
+        "sha256": "d76dd272a3df830672a532836406870d4a9ee2d9366317bbbce414593728ddc1"
+      },
+      {
+        "bucket": "1990",
+        "items": 1509,
+        "sha256": "83c3a57e1643247b4edb030b13e5f26bbed1f9b1129110319cf29f58742b1026"
+      },
+      {
+        "bucket": "1991",
+        "items": 1360,
+        "sha256": "0d38d58aa6586bc4912db588f958c4c0f42022489babe6b8d5edf8cad5a94feb"
+      },
+      {
+        "bucket": "1992",
+        "items": 1266,
+        "sha256": "b75c2fe3d6c0b3e4add9bfba0b300fccbe68f00f2071aee859067d566ab93121"
+      },
+      {
+        "bucket": "1993",
+        "items": 1263,
+        "sha256": "ae8a82457da43ad2965c2cf50b3e77ab7e4894a6de0ee0d29264e1738a027e4c"
+      },
+      {
+        "bucket": "1994",
+        "items": 1139,
+        "sha256": "b0d5493becfc4c718ccf113732815542e55e02fb3ad8552de00c4c173f5d8612"
+      },
+      {
+        "bucket": "1995",
+        "items": 1207,
+        "sha256": "4dcff1205e8d74c83076af3afad29940b7f490818dec453c3f604c0eae2e96f0"
+      },
+      {
+        "bucket": "1996",
+        "items": 1327,
+        "sha256": "d3a24c47be8f6b9d17db29b01ed89129ab27c17b05671563eb674d7d2f190eb1"
+      },
+      {
+        "bucket": "1997",
+        "items": 1507,
+        "sha256": "cf788b42fc714e328f2d91aba0cab35961bdce702a9a412a89f0c6ad4b45d0b8"
+      },
+      {
+        "bucket": "1998",
+        "items": 1784,
+        "sha256": "ddac8952bee05da2004978386f1082558b2e58c576049975f6f97b3407d08279"
+      },
+      {
+        "bucket": "1999",
+        "items": 1623,
+        "sha256": "ee8f619357aa33a1cc87c93742362a2e9cf7026fb817926b711560938d9486b3"
+      },
+      {
+        "bucket": "2000",
+        "items": 3485,
+        "sha256": "7aefc16f25de74dce5a21c6e5a0dd79c982a0ec80faeb9fc3515d0e227991487"
+      },
+      {
+        "bucket": "2001",
+        "items": 3006,
+        "sha256": "d0bd5f9c058793774b685143623f4c72867b612269ea2482f8ecf9318a173f5d"
+      },
+      {
+        "bucket": "2002",
+        "items": 3085,
+        "sha256": "6f2223c2370bb33a6ee192d344f974bc6eda75b92c21e0bf688246d784e2f89d"
+      },
+      {
+        "bucket": "2003",
+        "items": 3027,
+        "sha256": "284912ccdac12731c815f3eeba9d88f905311381aaf5135f848a062243ec02e0"
+      },
+      {
+        "bucket": "2004",
+        "items": 3401,
+        "sha256": "008243aff6a6db23255547f981fe1e51014b42a3c2b010b11742675f6e863f1e"
+      },
+      {
+        "bucket": "2005",
+        "items": 3317,
+        "sha256": "287ea001f35f7c43b00cb7c933ff959a6991bef957d74564632fb575dddd1be6"
+      },
+      {
+        "bucket": "2006",
+        "items": 3387,
+        "sha256": "2dd1af844409ab962dc4ad11d18109984bc38c65293e17914686957a21b7052d"
+      },
+      {
+        "bucket": "2007",
+        "items": 3573,
+        "sha256": "724399cc311de6204162030538f2382987821154d308d24261b15bc357ebfde1"
+      },
+      {
+        "bucket": "2008",
+        "items": 3062,
+        "sha256": "37c02088752bef00697044569f7e112687fdf930f1aaf2461b5d7fe0ca3d5997"
+      },
+      {
+        "bucket": "2009",
+        "items": 2646,
+        "sha256": "31af59d60fe65a68059df37ad11949a6ee3af787fb71c6bde4f04b44b127ad13"
+      },
+      {
+        "bucket": "2010",
+        "items": 2684,
+        "sha256": "4029bb5f9559a191939568174c3fc0063d1202b625b4fc91246098d004d51b97"
+      },
+      {
+        "bucket": "2011",
+        "items": 3029,
+        "sha256": "5a34acd0a9b2bea8b6e7fdedc0868336f1d098cdeb4860c4037ff8780f1fc0fa"
+      },
+      {
+        "bucket": "2012",
+        "items": 3717,
+        "sha256": "83c59692f0e94cd9fc1b13f90efefaa60e25f79bd9686011b7aeb55206b0eec2"
+      },
+      {
+        "bucket": "2013",
+        "items": 4575,
+        "sha256": "d54acac6b8dee2e4853e115201e7c07b9f06abd98b06b8ede506a18e81f4f5a4"
+      },
+      {
+        "bucket": "2014",
+        "items": 6377,
+        "sha256": "1b0f9502c27b12d90857e67e3e3f732ae81616d43c7d3dbc209583d91bec511d"
+      },
+      {
+        "bucket": "2015",
+        "items": 6836,
+        "sha256": "f4cecc4204db05d93857db812c58be8c5e5716fae62ce0a4ea7e378d0b4bdd29"
+      },
+      {
+        "bucket": "2016",
+        "items": 6408,
+        "sha256": "865ab9386917c477fe92a6a2c59a9e7400243f40a3222dd997743049427b0695"
+      },
+      {
+        "bucket": "2017",
+        "items": 6061,
+        "sha256": "831687d23dde0a00980d6d175debd1a59d9b9c34ae0748b1faf2b6e222b68039"
+      },
+      {
+        "bucket": "2018",
+        "items": 6447,
+        "sha256": "afe0a5e6cf0e49d046b07cc7bbaed835484402841513b2ba70a13d352d02b444"
+      },
+      {
+        "bucket": "2019",
+        "items": 5776,
+        "sha256": "f41e0f4fdcc477ffd9d2c32d396e02b119cfab4ae79c7690647e0811752d8afd"
+      },
+      {
+        "bucket": "2020",
+        "items": 4651,
+        "sha256": "1edc0dc6976c5220b96405e80f3a4ab870330c4cbb0062c35733700324f997c4"
+      },
+      {
+        "bucket": "2021",
+        "items": 4951,
+        "sha256": "a9242409875672b258c98917b8e0de37d1486b48d25ff6b2d3c53d0dc09bb60a"
+      },
+      {
+        "bucket": "2022",
+        "items": 4574,
+        "sha256": "92406dcec46cb96311f17f2c28f737678dccb1ab6a15d2a226e57b4c5103d588"
+      },
+      {
+        "bucket": "2023",
+        "items": 3413,
+        "sha256": "5c3b4854c83277f1feead2df504a639a29c42dc24476007549f7fa797caffd0e"
+      },
+      {
+        "bucket": "2024",
+        "items": 2935,
+        "sha256": "adeeedbd70da6e5e67ef8b958e8472b845bc7d891e1986f9147a2fc027bdf67e"
+      },
+      {
+        "bucket": "2025",
+        "items": 3255,
+        "sha256": "57e7562f02a2eb14a27bcb92b6633ab5b8398265fa57cfd6bb12d2ac4cca4b8f"
+      },
+      {
+        "bucket": "2026",
+        "items": 2830,
+        "sha256": "eb291ccae66009e23612405bf7a7aba5a2771eeff6475df1d84d113b44e094e0"
+      },
+      {
+        "bucket": "other",
+        "items": 24245,
+        "sha256": "1b3e2a084ef5021b8f1b649377a2b571c07b96b0cc5c10ed5d926ed6919c0c44"
+      }
+    ]
+  },
+  "form": 1,
+  "inputs": {
+    "evidence": "68a2f8b2d082ba53",
+    "files": [
+      {
+        "path": "pipeline/lib/atomic.ts",
+        "sha256": "2e0afb2dd126e86824450ad44de506ae46387080571d462c9e7a1f94e6047b43"
+      },
+      {
+        "path": "pipeline/lib/build-error.ts",
+        "sha256": "3d38cfc1396be1619ba10241e1661fa29b6e21a50d7654f9b71603668114d69f"
+      },
+      {
+        "path": "pipeline/lib/http.ts",
+        "sha256": "c3d857a2f24127fdb0d5edad2a7b73be8c2e146555d0dffe2b359093e25e3806"
+      },
+      {
+        "path": "pipeline/lib/lock.ts",
+        "sha256": "bd09e900d4237f51f027afacf3d37bfb5d4fda53b3a48b61ca7cb3b0e0f4f0c3"
+      },
+      {
+        "path": "reference/group/jev.ts",
+        "sha256": "ee15fd649a58020f5e1e213febe67d37d000ada70b2e7bcd238ac28710d95b56"
+      },
+      {
+        "path": "reference/group/questions.ts",
+        "sha256": "f6a4fd009e87f667e99a7b6067afc3a93bf4b4e6c50f86d16910e89683cc6ca0"
+      },
+      {
+        "path": "reference/group/state.ts",
+        "sha256": "fefc88115f9959233eb6dc3e06d23319ba68b0d703405585e7959e97cf3e9b7d"
+      },
+      {
+        "path": "reference/group/stated.ts",
+        "sha256": "1ffacfe6a6b4c2d09c915329ab4e6eb1ababccddf6fa34383645c8c3f8f7addb"
+      },
+      {
+        "path": "reference/group/things.ts",
+        "sha256": "08f010f098de62cb9d97fa484c1438eea7e77771a2bcf0bc2d539e870570a37a"
+      },
+      {
+        "path": "reference/group/union-find.ts",
+        "sha256": "8c32966049201d2b0c058f48c98cf445728072ba74106ee10c195b042b80b40c"
+      },
+      {
+        "path": "reference/history/events.ts",
+        "sha256": "f9a2652edffe0f50bd36f3b62fdf1712d62cf42e06cfc892f1bbd1df26b2c76c"
+      },
+      {
+        "path": "reference/history/figures.ts",
+        "sha256": "5d3a90ec442426842edb74df9684f3fbdb38122b03ae85c0e7bbf50d626a9d43"
+      },
+      {
+        "path": "reference/history/gather.ts",
+        "sha256": "2db54f62656318939b059d3a12e9f381e0e6568067707a5673d3f5fbb9c4249d"
+      },
+      {
+        "path": "reference/history/kinds.ts",
+        "sha256": "361491785619e966ab4381c2ce44147ab8417a6c99a642cba2d8d7dbebb507e3"
+      },
+      {
+        "path": "reference/history/load.ts",
+        "sha256": "7c9c9cccdb7bc774786c222460d5c8c85d305bfb6534c3b773e0f54b3fe932ac"
+      },
+      {
+        "path": "reference/history/lot-hows.ts",
+        "sha256": "763352ccc7f2d503dc1965b8802e65e6efa2b6d36a9b85074cdce679562d686a"
+      },
+      {
+        "path": "reference/history/not-homes.ts",
+        "sha256": "eb369ded6ebd684ce0f1a12c94951570b3d2d4189239b580290190f77472c5a1"
+      },
+      {
+        "path": "reference/history/output.ts",
+        "sha256": "995a76e181b27479a36e3ba6eb2d7708d3a8c64a1f8ddd6d2abaa0c72a6ce5ab"
+      },
+      {
+        "path": "reference/history/resolve.ts",
+        "sha256": "76e8f7dd5eed2accff5500f1f3a1be0a829b71e0bdd6a9c2514d6a9900bcbbef"
+      },
+      {
+        "path": "reference/history/rules.ts",
+        "sha256": "56b8db14b3f8bb2fa88473079fc6705426dd69aaf1e6832be23326ffadcbe043"
+      },
+      {
+        "path": "reference/history/site.ts",
+        "sha256": "a2c3eebced737da3664a276bda6c571886392bbda2755c7e4732130ec7a07e20"
+      },
+      {
+        "path": "reference/history/summary.ts",
+        "sha256": "f0771af795942ef877535eec8411be068c69fd8ad028b1fae6a430001c8c29b2"
+      },
+      {
+        "path": "reference/history/support.ts",
+        "sha256": "860babb72d281d7615cddcb3479f04b35480237a099e29dc34f4ceee56c489e6"
+      },
+      {
+        "path": "reference/history/thing.ts",
+        "sha256": "34fc12e5d9aed315090694e83f91541bc3d3650d55a56c661e8507828f7dce81"
+      },
+      {
+        "path": "reference/history/things.ts",
+        "sha256": "d48a27ecdadaf45bf4f9d640e31485a99d127148f73b76556e571d468cb79bd2"
+      },
+      {
+        "path": "reference/history/trace.ts",
+        "sha256": "6c90f48bb7704551b978cc22b27ca7abb60e18b9d691ec7cf7a00ddc3782eed3"
+      },
+      {
+        "path": "reference/lib/build.ts",
+        "sha256": "20680c73f1afc7f24708d8ad28171090fc0e8357982554ada8f40efcc76587c7"
+      },
+      {
+        "path": "reference/lib/cannot-run.ts",
+        "sha256": "769b47e16717f49923ddb774304c7a534847a98f9f7f61c7416faaa55165a194"
+      },
+      {
+        "path": "reference/lib/catalogue.ts",
+        "sha256": "360575dcad508a325ac03ddf16a7c14bc62fac0bbac059ffe1227fe601b4ceef"
+      },
+      {
+        "path": "reference/lib/claim.ts",
+        "sha256": "3769b1478ba4f3170350b0a4bb33efbd4773041b562b6bdc9e9082c2c210148d"
+      },
+      {
+        "path": "reference/lib/csv.ts",
+        "sha256": "c47e294b7bfcef7e20dfa94bfb5a37d9cc2e47ec43d855ba58c2a215f404d94c"
+      },
+      {
+        "path": "reference/lib/days.ts",
+        "sha256": "9e938fab6cfeae5262656adc2b8f37a23e30e76a871a9c835d0e5dd8cb616538"
+      },
+      {
+        "path": "reference/lib/evidence.ts",
+        "sha256": "2009636d5030eeb6a6cf06c22cdc81652face82fef03a1c43f8828eb0aa43b7b"
+      },
+      {
+        "path": "reference/lib/http.ts",
+        "sha256": "39f51aed76daab5381e4ef4573681b32bde5d43a72e4c086ed6cfc6c06d35cd0"
+      },
+      {
+        "path": "reference/lib/imports.ts",
+        "sha256": "354c9b0b3bc9835656271f4c1e797a76d3ed8db52f36c35b5197d132d324df77"
+      },
+      {
+        "path": "reference/lib/key.ts",
+        "sha256": "8ff75f0139294c6c2d5d3c87ddd86867d2047dbc0b3b701d41a15c4b4ac47cbb"
+      },
+      {
+        "path": "reference/lib/plumbing.ts",
+        "sha256": "f19c96e83e799e2639591afd287ef855c2bb6e9d2f5c3a28c3064054b32077f1"
+      },
+      {
+        "path": "reference/lib/reader.ts",
+        "sha256": "5f85ee7296d4d94220f51fee72355d2571fe129601bea79bb5f63a1592a04061"
+      },
+      {
+        "path": "reference/lib/redact.ts",
+        "sha256": "470c07bf43523824773f3f6557cc6b7d3cd4696ca72f22e80a8bf32a6c959155"
+      },
+      {
+        "path": "reference/lib/store.ts",
+        "sha256": "89e12a4e488da628b2981d1ea79478d536be7896ec977c273b9169f8eb196268"
+      },
+      {
+        "path": "reference/lots/contains.ts",
+        "sha256": "7dec2d312c8eff7fe9839d1616b112b310590120c03e5d63dedd2eb5281e7a0b"
+      },
+      {
+        "path": "reference/lots/file.ts",
+        "sha256": "50c93edf2444614251a2b0ef7be5f5ce2d813bca72952821edf6d96b9ed72ab1"
+      },
+      {
+        "path": "reference/lots/key.ts",
+        "sha256": "2d15586c27fa83fcfe9e5a03a4b0334e2d11f024657e95db2ddeb6ad80267010"
+      },
+      {
+        "path": "reference/lots/map.ts",
+        "sha256": "6f7036e5db58a982314ca29a5d229d0d9731b570d716b57b2a52b83496a1edea"
+      },
+      {
+        "path": "reference/lots/run.ts",
+        "sha256": "37cdd3f2ce7612b82766f311cf7c5f39dbdb05a33a83cf815fbb351112872b83"
+      },
+      {
+        "path": "reference/rules/history-contradictions.json",
+        "sha256": "cbbd71703a37684a77c46c3c05c205f4d4630dd9c26e4ab9bab7808a8fa3cf9f"
+      },
+      {
+        "path": "reference/rules/history-events.json",
+        "sha256": "e8710ed1f95c88b01f19e4d921e3589f4121a91c35a0673efb87299aee0e20ff"
+      },
+      {
+        "path": "reference/rules/history-figures.json",
+        "sha256": "8e74162f61060926864fdb5b5508254091afedea2eee588a2e9f408c2c0c4de2"
+      },
+      {
+        "path": "reference/rules/history-inspections.json",
+        "sha256": "b54d65fffae29d1cc1434e8273723270f5378a132a928a07334f29db3b973af2"
+      },
+      {
+        "path": "reference/rules/history-not-homes.json",
+        "sha256": "41df9bccb4a06476f73082ce63ef2ecbb3f059cce89256353a9774c005d16009"
+      },
+      {
+        "path": "reference/rules/history-unused.json",
+        "sha256": "f28b583025319d6acb1778968903b83d72c4f958c5d738108494a58485103cb1"
+      }
+    ],
+    "form": 1,
+    "lots": "42f8c62278ab920d",
+    "notHomes": "b32e030b770af731",
+    "step": "history-things"
+  },
+  "key": "134ec034268feeff",
+  "quality": 5,
+  "trace": {
+    "claims": 1187756,
+    "items": 868338,
+    "itemsByRule": {
+      "history/events/alteration/authorised": 15745,
+      "history/events/alteration/certificate": 1905,
+      "history/events/alteration/ended": 5300,
+      "history/events/alteration/final-certificate": 1856,
+      "history/events/alteration/first-certificate": 3870,
+      "history/events/alteration/permit-completed": 10648,
+      "history/events/alteration/permit-filed": 19358,
+      "history/events/alteration/permit-issued": 15743,
+      "history/events/alteration/reported": 4070,
+      "history/events/alteration/work-began": 5314,
+      "history/events/building/authorised": 10404,
+      "history/events/building/certificate": 643,
+      "history/events/building/ended": 3452,
+      "history/events/building/final-certificate": 372,
+      "history/events/building/first-certificate": 2018,
+      "history/events/building/permit-completed": 8012,
+      "history/events/building/permit-filed": 12819,
+      "history/events/building/permit-issued": 10402,
+      "history/events/building/reported": 1095,
+      "history/events/building/work-began": 1011,
+      "history/events/demolition/ended": 1389,
+      "history/events/demolition/permit-completed": 3954,
+      "history/events/demolition/permit-filed": 6249,
+      "history/events/demolition/permit-issued": 5090,
+      "history/events/demolition/work-began": 692,
+      "history/events/planning-case/application-filed": 104649,
+      "history/events/planning-case/cancelled": 2431,
+      "history/events/planning-case/closed": 64609,
+      "history/events/planning-case/disapproved": 1966,
+      "history/events/planning-case/entitlement-approved": 41272,
+      "history/events/planning-case/reported": 3677,
+      "history/events/planning-case/withdrawn": 6495,
+      "history/figures/alteration/certificate/homes": 1900,
+      "history/figures/alteration/first-certificate/aboveModIncome": 1801,
+      "history/figures/alteration/first-certificate/acutelyLowIncomeDr": 1801,
+      "history/figures/alteration/first-certificate/acutelyLowIncomeNdr": 1801,
+      "history/figures/alteration/first-certificate/affordableHomes": 3604,
+      "history/figures/alteration/first-certificate/extremelyLow": 3604,
+      "history/figures/alteration/first-certificate/extremelyLowIncomeDr": 1801,
+      "history/figures/alteration/first-certificate/extremelyLowIncomeNdr": 1801,
+      "history/figures/alteration/first-certificate/homes": 2152,
+      "history/figures/alteration/first-certificate/low": 3604,
+      "history/figures/alteration/first-certificate/lowIncomeDr": 1801,
+      "history/figures/alteration/first-certificate/lowIncomeNdr": 1801,
+      "history/figures/alteration/first-certificate/modIncomeDr": 1801,
+      "history/figures/alteration/first-certificate/modIncomeNdr": 1801,
+      "history/figures/alteration/first-certificate/moderate": 3604,
+      "history/figures/alteration/first-certificate/netHomesHousingProduction": 3604,
+      "history/figures/alteration/first-certificate/veryLow": 3604,
+      "history/figures/alteration/first-certificate/vlowIncomeDr": 1801,
+      "history/figures/alteration/first-certificate/vlowIncomeNdr": 1801,
+      "history/figures/alteration/permit-issued/homesAfter": 19466,
+      "history/figures/alteration/permit-issued/homesBefore": 19429,
+      "history/figures/alteration/permit-issued/stories": 19333,
+      "history/figures/alteration/reported/densityBonusReported": 4070,
+      "history/figures/alteration/reported/homesDemolishedReported": 4070,
+      "history/figures/building/certificate/homes": 643,
+      "history/figures/building/first-certificate/aboveModIncome": 517,
+      "history/figures/building/first-certificate/acutelyLowIncomeDr": 517,
+      "history/figures/building/first-certificate/acutelyLowIncomeNdr": 517,
+      "history/figures/building/first-certificate/affordableHomes": 2009,
+      "history/figures/building/first-certificate/extremelyLow": 2009,
+      "history/figures/building/first-certificate/extremelyLowIncomeDr": 517,
+      "history/figures/building/first-certificate/extremelyLowIncomeNdr": 517,
+      "history/figures/building/first-certificate/homes": 606,
+      "history/figures/building/first-certificate/low": 2009,
+      "history/figures/building/first-certificate/lowIncomeDr": 517,
+      "history/figures/building/first-certificate/lowIncomeNdr": 517,
+      "history/figures/building/first-certificate/modIncomeDr": 517,
+      "history/figures/building/first-certificate/modIncomeNdr": 517,
+      "history/figures/building/first-certificate/moderate": 2009,
+      "history/figures/building/first-certificate/netHomesHousingProduction": 2009,
+      "history/figures/building/first-certificate/veryLow": 2009,
+      "history/figures/building/first-certificate/vlowIncomeDr": 517,
+      "history/figures/building/first-certificate/vlowIncomeNdr": 517,
+      "history/figures/building/permit-issued/aboveModIncome": 482,
+      "history/figures/building/permit-issued/acutelyLowIncomeDr": 482,
+      "history/figures/building/permit-issued/acutelyLowIncomeNdr": 482,
+      "history/figures/building/permit-issued/extremelyLowIncomeDr": 482,
+      "history/figures/building/permit-issued/extremelyLowIncomeNdr": 482,
+      "history/figures/building/permit-issued/homesPermitted": 12520,
+      "history/figures/building/permit-issued/lowIncomeDr": 482,
+      "history/figures/building/permit-issued/lowIncomeNdr": 482,
+      "history/figures/building/permit-issued/modIncomeDr": 482,
+      "history/figures/building/permit-issued/modIncomeNdr": 482,
+      "history/figures/building/permit-issued/stories": 12374,
+      "history/figures/building/permit-issued/vlowIncomeDr": 482,
+      "history/figures/building/permit-issued/vlowIncomeNdr": 482,
+      "history/figures/building/reported/densityBonusReported": 1095,
+      "history/figures/building/reported/homesDemolishedReported": 1095,
+      "history/figures/demolition/permit-completed/homesRemoved": 5646,
+      "history/figures/demolition/permit-completed/netHomesHousingProduction": 537,
+      "history/figures/planning-case/application-filed/aboveModIncome": 3107,
+      "history/figures/planning-case/application-filed/acutelyLowIncomeDr": 3107,
+      "history/figures/planning-case/application-filed/acutelyLowIncomeNdr": 3107,
+      "history/figures/planning-case/application-filed/affordableHomes": 54767,
+      "history/figures/planning-case/application-filed/extremelyLowIncomeDr": 3107,
+      "history/figures/planning-case/application-filed/extremelyLowIncomeNdr": 3107,
+      "history/figures/planning-case/application-filed/homesAppliedFor": 54934,
+      "history/figures/planning-case/application-filed/lowIncomeDr": 3107,
+      "history/figures/planning-case/application-filed/lowIncomeNdr": 3107,
+      "history/figures/planning-case/application-filed/modIncomeDr": 3107,
+      "history/figures/planning-case/application-filed/modIncomeNdr": 3107,
+      "history/figures/planning-case/application-filed/vlowIncomeDr": 3107,
+      "history/figures/planning-case/application-filed/vlowIncomeNdr": 3107,
+      "history/figures/planning-case/entitlement-approved/aboveModIncome": 355,
+      "history/figures/planning-case/entitlement-approved/acutelyLowIncomeDr": 355,
+      "history/figures/planning-case/entitlement-approved/acutelyLowIncomeNdr": 355,
+      "history/figures/planning-case/entitlement-approved/extremelyLowIncomeDr": 355,
+      "history/figures/planning-case/entitlement-approved/extremelyLowIncomeNdr": 355,
+      "history/figures/planning-case/entitlement-approved/homesEntitled": 3087,
+      "history/figures/planning-case/entitlement-approved/lowIncomeDr": 355,
+      "history/figures/planning-case/entitlement-approved/lowIncomeNdr": 355,
+      "history/figures/planning-case/entitlement-approved/modIncomeDr": 355,
+      "history/figures/planning-case/entitlement-approved/modIncomeNdr": 355,
+      "history/figures/planning-case/entitlement-approved/vlowIncomeDr": 355,
+      "history/figures/planning-case/entitlement-approved/vlowIncomeNdr": 355,
+      "history/figures/planning-case/reported/densityBonusReported": 657,
+      "history/figures/planning-case/reported/homesDemolishedReported": 657,
+      "history/site": 9864,
+      "history/thing": 160366
+    },
+    "things": 160366,
+    "used": 739830
+  }
+}

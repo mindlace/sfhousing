@@ -9,6 +9,11 @@ const fixture = (name: string): string =>
 const newconFixture = fixture('datasf-permits-newcon.json');
 const namedFixture = fixture('datasf-permits-named.json');
 
+const demolitionFixture = fixture('datasf-permits-demolition.json');
+const unitChangeFixture = fixture('datasf-permits-unit-change.json');
+const COMPLETED_DEMOLITION = '201901010001';
+const BLANK_DEMOLITION = '201903030003';
+
 const read = (id: 'datasf-permits-newcon' | 'datasf-permits-named', file: string) =>
   permitsReader(id).read(fixtureInput(id, [{ name: 'p.json', body: file }]));
 
@@ -86,5 +91,43 @@ describe('permitsReader', () => {
     expect(r.rows).toBe(2);
     expect(r.skipped).toEqual({ 'no-id': 1 });
     expect(r.claims.every((c) => c.row.row === 1)).toBe(true);
+  });
+});
+
+describe('permitsReader on the whole-type sources', () => {
+  it('reads a demolition row as the cited extract does, description kept', async () => {
+    const r = await permitsReader('datasf-permits-demolition').read(
+      fixtureInput('datasf-permits-demolition', [{ name: 'p.json', body: demolitionFixture }])
+    );
+    const row = r.claims.find((c) => c.event === 'status' && c.about.id === COMPLETED_DEMOLITION)!;
+    expect(row.values).toMatchObject({ permitType: '6', description: expect.any(String) });
+    expect(row.figures.existingHomes).toBe(3);
+    expect(
+      r.claims.some((c) => c.about.id === COMPLETED_DEMOLITION && c.event === 'completed')
+    ).toBe(true);
+    expect(r.rows).toBe(4);
+    expect(r.skipped).toEqual({});
+  });
+
+  it('keeps a blank count absent and zero as 0', async () => {
+    const dem = await permitsReader('datasf-permits-demolition').read(
+      fixtureInput('datasf-permits-demolition', [{ name: 'p.json', body: demolitionFixture }])
+    );
+    const blank = dem.claims.find((c) => c.event === 'status' && c.about.id === BLANK_DEMOLITION)!;
+    expect('existingHomes' in blank.figures).toBe(false);
+    expect(blank.figures.proposedHomes).toBe(0);
+    const uc = await permitsReader('datasf-permits-unit-change').read(
+      fixtureInput('datasf-permits-unit-change', [{ name: 'p.json', body: unitChangeFixture }])
+    );
+    const zero = uc.claims.find((c) => c.event === 'status' && c.about.id === '201907070007')!;
+    expect(zero.figures).toMatchObject({ existingHomes: 0, proposedHomes: 1 });
+  });
+
+  it('notes a unit-change row whose counts are equal and still claims it', async () => {
+    const r = await permitsReader('datasf-permits-unit-change').read(
+      fixtureInput('datasf-permits-unit-change', [{ name: 'p.json', body: unitChangeFixture }])
+    );
+    expect(r.notes).toEqual({ 'counts-equal': 1, 'count-blank': 0 });
+    expect(new Set(r.claims.map((c) => c.row.row)).size).toBe(4);
   });
 });

@@ -86,6 +86,17 @@ describe('claim form', () => {
     );
   });
 
+  it('accepts a derived item of each history kind', () => {
+    for (const event of [
+      'history-event',
+      'history-figure',
+      'history-thing',
+      'history-site',
+      'history-project'
+    ])
+      expect(evidenceSchema.safeParse({ ...aDerivedItem, event }).success).toBe(true);
+  });
+
   it('needs a link for a link event', () => {
     expect(evidenceSchema.safeParse({ ...aDerivedItem, link: null }).success).toBe(false);
     expect(evidenceSchema.safeParse({ ...aSourceClaim, event: 'link', link: null }).success).toBe(

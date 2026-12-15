@@ -510,6 +510,25 @@ describe('fetchCommand, the permits that claims name', () => {
     expect(s.out).toContain('datasf-permits-cited: fetched');
   });
 
+  it('asks the cited extract for no permit only the two whole-type sources name', async () => {
+    const s = setupIds();
+    writeEvidence(s.dataDir, {
+      'datasf-permits-newcon': [claimOf('datasf-permits-newcon', 0, permit('201910073782'))],
+      'datasf-permits-demolition': [
+        claimOf('datasf-permits-demolition', 0, permit('201901010001'))
+      ],
+      'datasf-permits-unit-change': [
+        claimOf('datasf-permits-unit-change', 0, permit('201905050005'))
+      ]
+    });
+    const f = idsFake();
+    expect(await fetchCommand({ ...s.opts, http: f })).toBe(0);
+    const where = new URL(f.urls[0]).searchParams.get('$where') ?? '';
+    expect(where).toBe("permit_number in('201910073782')");
+    expect(where).not.toContain('201901010001');
+    expect(where).not.toContain('201905050005');
+  });
+
   it('reads the numbers from the committed evidence, not from the cited source or the inspections', async () => {
     const s = setupIds();
     writeEvidence(s.dataDir, {

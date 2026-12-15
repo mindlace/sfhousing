@@ -1,0 +1,83 @@
+{
+  "id": "ellsworth-989",
+  "title": "989-999 Ellsworth Street (Alemany Housing, RAD), lot 5843007",
+  "why": "A cleared site: a demolition permit (201603162248) for a six-home building at 989-999 Ellsworth was completed on 2019-08-27, and the same lot carries a Planning case for demolishing two buildings, a four-home new building filed the same day and a second demolition permit that never completed.",
+  "written": "2026-12-14",
+  "records": [
+    {
+      "type": "permit",
+      "id": "201603162248"
+    },
+    {
+      "type": "permit",
+      "id": "201603162245"
+    },
+    {
+      "type": "permit",
+      "id": "201603162239"
+    },
+    {
+      "type": "permit",
+      "id": "201603162236"
+    },
+    {
+      "type": "case",
+      "id": "2015-018080PRJ"
+    },
+    {
+      "type": "case",
+      "id": "2015-018080CUA"
+    },
+    {
+      "type": "case",
+      "id": "2015-018080VAR"
+    }
+  ],
+  "projects": [
+    [
+      {
+        "type": "permit",
+        "id": "201603162248"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "201603162245"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "201603162239"
+      }
+    ],
+    [
+      {
+        "type": "permit",
+        "id": "201603162236"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2015-018080PRJ"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2015-018080CUA"
+      }
+    ],
+    [
+      {
+        "type": "case",
+        "id": "2015-018080VAR"
+      }
+    ]
+  ],
+  "relations": [],
+  "status": "open",
+  "note": "Lot 5843007 (Alemany Housing, Planning case 2015-018080PRJ, which describes the demolition of Buildings 9 and 13 and a new Building 9 and community building in their place) also holds 14 rehabilitation permits (201602189871 to 201602189897, 201811276751) and a 1982 permit (8202259); these are different work on other buildings and are not weighed here. The permit desk records show a 4-home new building (201603162239, completed 2019-08-27) and a community building (201603162236, completed 2019-09-20) filed with the demolition, so the lot is not left with nothing built after the demolition; which demolition belongs to which new building is not stated in any record read. Missing: no outside document found. The Planning Commission packet for 2015-018080CUA is not at commissions.sfplanning.org (HTTP 404 for four address forms), DBI permit pages return HTTP 500, the Planning archive minutes page returned HTTP 504, and the BRIDGE Housing property page (https://bridgehousing.com/properties/alemany/, sha256 bce1d0a7146fccc4e4e2c3c0487e5b89fe2d96aafe489c2a877de1c0a777f574) gives only 151 homes and a rehabilitation architect, nothing on the demolition or the permits. So no relation between the records is documented. 201603162245 (Alemany Blvd, demolish a 6-home building) is shown as issued only."
+}

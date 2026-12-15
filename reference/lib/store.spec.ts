@@ -105,6 +105,26 @@ describe('the bucket store', () => {
     expect(writePrepared(dir, p, first.files).written).toEqual(['2019']);
   });
 
+  it('packs by default exactly as before (quality 11), and at a lower quality when asked', () => {
+    const bytes = Buffer.from(Array.from({ length: 400 }, (_, i) => `{"n":${i}}\n`).join(''));
+    // What `pack` was before it took a quality: brotli at 11, a 24-bit window, the size hint.
+    const before = brotliCompressSync(bytes, {
+      params: { 1: 11, 2: 24, 5: bytes.length }
+    });
+    expect(pack(bytes).equals(before)).toBe(true);
+    expect(pack(bytes, 11).equals(before)).toBe(true);
+    const fast = pack(bytes, 5);
+    expect(fast.equals(before)).toBe(false);
+    expect(unpack(fast, 'x').equals(bytes)).toBe(true);
+
+    const p = prepare(buckets({ '2019': [claim(1), claim(2)] }));
+    writePrepared(dir, p, []);
+    const byDefault = readFileSync(join(dir, '2019.ndjson.br'));
+    expect(byDefault.equals(pack(p[0].lines))).toBe(true);
+    writePrepared(dir, p, [], 5);
+    expect(readFileSync(join(dir, '2019.ndjson.br')).equals(pack(p[0].lines, 5))).toBe(true);
+  });
+
   it('removes a bucket that no longer has items', () => {
     const first = writeBuckets(dir, buckets({ '2013': [claim(1)], '2014': [claim(2)] }), []);
     const r = writePrepared(dir, prepare(buckets({ '2013': [], '2014': [claim(2)] })), first);

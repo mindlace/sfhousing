@@ -1,0 +1,582 @@
+{
+  "case": "200-folsom",
+  "read": "2026-12-14",
+  "events": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200811136467"
+      },
+      "event": "permit-filed",
+      "day": "2008-11-13",
+      "document": {
+        "title": "Building Permits: permit 200811136467",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200811136467",
+        "retrieved": "2026-12-14",
+        "sha256": "9d23b1f446a842309076e2b2e71d50e5bdab715bdd9427302ea34b5f30f3ffb4",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2008-11-13T11:37:55.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200811136467"
+      },
+      "event": "permit-issued",
+      "day": "2008-12-15",
+      "document": {
+        "title": "Building Permits: permit 200811136467",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200811136467",
+        "retrieved": "2026-12-14",
+        "sha256": "9d23b1f446a842309076e2b2e71d50e5bdab715bdd9427302ea34b5f30f3ffb4",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2008-12-15T08:37:50.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200811136467"
+      },
+      "event": "permit-completed",
+      "day": "2010-05-04",
+      "document": {
+        "title": "Building Permits: permit 200811136467",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200811136467",
+        "retrieved": "2026-12-14",
+        "sha256": "9d23b1f446a842309076e2b2e71d50e5bdab715bdd9427302ea34b5f30f3ffb4",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2010-05-04T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202208019628"
+      },
+      "event": "permit-filed",
+      "day": "2022-08-01",
+      "document": {
+        "title": "Building Permits: permit 202208019628",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202208019628",
+        "retrieved": "2026-12-14",
+        "sha256": "b564219b08ea290db2937b5e500942e53661f4599bec476ec12f529fb3c8d4ee",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2022-08-01T09:49:12.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202208019628"
+      },
+      "event": "permit-issued",
+      "day": "2023-10-24",
+      "document": {
+        "title": "Building Permits: permit 202208019628",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202208019628",
+        "retrieved": "2026-12-14",
+        "sha256": "b564219b08ea290db2937b5e500942e53661f4599bec476ec12f529fb3c8d4ee",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2023-10-24T11:47:51.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202208019628"
+      },
+      "event": "work-began",
+      "year": 2024,
+      "document": {
+        "title": "Evaluation of Request for LOSP Contract Funding, Transbay Block 2 West (Loan Committee, February 21, 2025)",
+        "publisher": "Citywide Affordable Housing Loan Committee (Mayor's Office of Housing and Community Development and others)",
+        "url": "https://media.api.sf.gov/documents/Approved_Transbay_Block_2_LOSP_Contract_Eval_-_LC_2-21-25.pdf",
+        "retrieved": "2026-12-14",
+        "sha256": "d08218eae43ec60ed11679464056d5381d534f84677f4bf52b4c7d8d1f7a184a",
+        "text": "3eb50d6f1022c429e11524beaea5017df140e1e64121a809dd813a9860b309f9"
+      },
+      "quote": "Construction at Block 2 West began in March 2024",
+      "note": "Month and year only; the document gives no day."
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202208019628"
+      },
+      "event": "permit-completed",
+      "day": "2026-07-17",
+      "document": {
+        "title": "Building Permits: permit 202208019628",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202208019628",
+        "retrieved": "2026-12-14",
+        "sha256": "b564219b08ea290db2937b5e500942e53661f4599bec476ec12f529fb3c8d4ee",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2026-07-17T09:25:11.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202211186863"
+      },
+      "event": "permit-filed",
+      "day": "2022-11-18",
+      "document": {
+        "title": "Building Permits: permit 202211186863",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202211186863",
+        "retrieved": "2026-12-14",
+        "sha256": "bf17fd1250af418511e1e630fccb271994696ab8f0104a9be6f7968b5d0b5606",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2022-11-18T13:06:29.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202211186863"
+      },
+      "event": "permit-issued",
+      "day": "2023-11-17",
+      "document": {
+        "title": "Building Permits: permit 202211186863",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202211186863",
+        "retrieved": "2026-12-14",
+        "sha256": "bf17fd1250af418511e1e630fccb271994696ab8f0104a9be6f7968b5d0b5606",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2023-11-17T14:04:08.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202211186863"
+      },
+      "event": "permit-completed",
+      "day": "2026-12-11",
+      "document": {
+        "title": "Building Permits: permit 202211186863",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202211186863",
+        "retrieved": "2026-12-14",
+        "sha256": "bf17fd1250af418511e1e630fccb271994696ab8f0104a9be6f7968b5d0b5606",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2026-12-11T09:12:23.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202307121936"
+      },
+      "event": "permit-filed",
+      "day": "2023-07-12",
+      "document": {
+        "title": "Building Permits: permit 202307121936",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202307121936",
+        "retrieved": "2026-12-14",
+        "sha256": "782009ba3db61665a1b1de5b2f47ed34bf98d194d7e8ec62da361303c2092b15",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2023-07-12T09:32:14.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202307121936"
+      },
+      "event": "permit-issued",
+      "day": "2023-09-11",
+      "document": {
+        "title": "Building Permits: permit 202307121936",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202307121936",
+        "retrieved": "2026-12-14",
+        "sha256": "782009ba3db61665a1b1de5b2f47ed34bf98d194d7e8ec62da361303c2092b15",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2023-09-11T10:17:21.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202307121936"
+      },
+      "event": "permit-completed",
+      "day": "2024-01-08",
+      "document": {
+        "title": "Building Permits: permit 202307121936",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202307121936",
+        "retrieved": "2026-12-14",
+        "sha256": "782009ba3db61665a1b1de5b2f47ed34bf98d194d7e8ec62da361303c2092b15",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2024-01-08T10:46:29.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200712211192"
+      },
+      "event": "permit-filed",
+      "day": "2007-12-21",
+      "document": {
+        "title": "Building Permits: permit 200712211192",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200712211192",
+        "retrieved": "2026-12-14",
+        "sha256": "c1f19d14f5ed48a886807176c29916bdf98d0ba9dba4ec983a35443dfb21e461",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2007-12-21T15:57:17.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200712211192"
+      },
+      "event": "permit-issued",
+      "day": "2008-11-18",
+      "document": {
+        "title": "Building Permits: permit 200712211192",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200712211192",
+        "retrieved": "2026-12-14",
+        "sha256": "c1f19d14f5ed48a886807176c29916bdf98d0ba9dba4ec983a35443dfb21e461",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2008-11-18T08:43:18.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200712211192"
+      },
+      "event": "permit-completed",
+      "day": "2010-06-11",
+      "document": {
+        "title": "Building Permits: permit 200712211192",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200712211192",
+        "retrieved": "2026-12-14",
+        "sha256": "c1f19d14f5ed48a886807176c29916bdf98d0ba9dba4ec983a35443dfb21e461",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2010-06-11T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200811045812"
+      },
+      "event": "permit-filed",
+      "day": "2008-11-04",
+      "document": {
+        "title": "Building Permits: permit 200811045812",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200811045812",
+        "retrieved": "2026-12-14",
+        "sha256": "47ddfe9d69311a04e471a016dc60d377751c93b315b24d3f7bf1f56ff9e5c9af",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2008-11-04T12:55:15.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200811045812"
+      },
+      "event": "permit-issued",
+      "day": "2009-01-21",
+      "document": {
+        "title": "Building Permits: permit 200811045812",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200811045812",
+        "retrieved": "2026-12-14",
+        "sha256": "47ddfe9d69311a04e471a016dc60d377751c93b315b24d3f7bf1f56ff9e5c9af",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2009-01-21T15:39:59.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200811045812"
+      },
+      "event": "permit-completed",
+      "day": "2010-06-11",
+      "document": {
+        "title": "Building Permits: permit 200811045812",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200811045812",
+        "retrieved": "2026-12-14",
+        "sha256": "47ddfe9d69311a04e471a016dc60d377751c93b315b24d3f7bf1f56ff9e5c9af",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2010-06-11T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200811045813"
+      },
+      "event": "permit-filed",
+      "day": "2008-11-04",
+      "document": {
+        "title": "Building Permits: permit 200811045813",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200811045813",
+        "retrieved": "2026-12-14",
+        "sha256": "5c0c26b9df8b220cbf01f5a3eab9024b5c64640f211f394161c3e08bbd4e844d",
+        "text": null
+      },
+      "quote": "\"filed_date\":\"2008-11-04T13:05:18.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200811045813"
+      },
+      "event": "permit-issued",
+      "day": "2009-01-21",
+      "document": {
+        "title": "Building Permits: permit 200811045813",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200811045813",
+        "retrieved": "2026-12-14",
+        "sha256": "5c0c26b9df8b220cbf01f5a3eab9024b5c64640f211f394161c3e08bbd4e844d",
+        "text": null
+      },
+      "quote": "\"issued_date\":\"2009-01-21T15:39:36.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "200811045813"
+      },
+      "event": "permit-completed",
+      "day": "2010-06-11",
+      "document": {
+        "title": "Building Permits: permit 200811045813",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=200811045813",
+        "retrieved": "2026-12-14",
+        "sha256": "5c0c26b9df8b220cbf01f5a3eab9024b5c64640f211f394161c3e08bbd4e844d",
+        "text": null
+      },
+      "quote": "\"completed_date\":\"2010-06-11T00:00:00.000\"",
+      "note": null
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202208019628"
+      },
+      "event": "first-certificate",
+      "day": "2025-11-20",
+      "document": {
+        "title": "Dwelling Unit Completion Counts by Building Permit: permit 202208019628",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/j67f-aayr.json?$where=starts_with(building_permit_application,%20%27202208019628%27)&$limit=50",
+        "retrieved": "2026-12-14",
+        "sha256": "fad5dafa2359158a8230d3502b147a8e81f2afef7a402ee80c9c2807e20ebfc0",
+        "text": null
+      },
+      "quote": "\"date_issued\":\"2025-11-20T00:00:00.000\",\"document_type\":\"Initial TCO\",\"number_of_units_certified\":\"151\"",
+      "note": "The dwelling-unit completion record lists one certificate only, an Initial TCO; no later certificate is listed, so first and final are the same one."
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202208019628"
+      },
+      "event": "certificate",
+      "day": "2025-11-20",
+      "document": {
+        "title": "Dwelling Unit Completion Counts by Building Permit: permit 202208019628",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/j67f-aayr.json?$where=starts_with(building_permit_application,%20%27202208019628%27)&$limit=50",
+        "retrieved": "2026-12-14",
+        "sha256": "fad5dafa2359158a8230d3502b147a8e81f2afef7a402ee80c9c2807e20ebfc0",
+        "text": null
+      },
+      "quote": "\"date_issued\":\"2025-11-20T00:00:00.000\",\"document_type\":\"Initial TCO\",\"number_of_units_certified\":\"151\"",
+      "note": "The dwelling-unit completion record lists one certificate only, an Initial TCO; no later certificate is listed, so first and final are the same one."
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202211186863"
+      },
+      "event": "first-certificate",
+      "day": "2026-04-24",
+      "document": {
+        "title": "Dwelling Unit Completion Counts by Building Permit: permit 202211186863",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/j67f-aayr.json?$where=starts_with(building_permit_application,%20%27202211186863%27)&$limit=50",
+        "retrieved": "2026-12-14",
+        "sha256": "6ea8ec2a82ec0cf21e58b5b263436993b4e16ac69e7e7d6a3804f1303b675193",
+        "text": null
+      },
+      "quote": "\"date_issued\":\"2026-04-24T00:00:00.000\",\"document_type\":\"Initial TCO\",\"number_of_units_certified\":\"184\"",
+      "note": "The dwelling-unit completion record lists one certificate only, an Initial TCO; no later certificate is listed, so first and final are the same one."
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202211186863"
+      },
+      "event": "certificate",
+      "day": "2026-04-24",
+      "document": {
+        "title": "Dwelling Unit Completion Counts by Building Permit: permit 202211186863",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/j67f-aayr.json?$where=starts_with(building_permit_application,%20%27202211186863%27)&$limit=50",
+        "retrieved": "2026-12-14",
+        "sha256": "6ea8ec2a82ec0cf21e58b5b263436993b4e16ac69e7e7d6a3804f1303b675193",
+        "text": null
+      },
+      "quote": "\"date_issued\":\"2026-04-24T00:00:00.000\",\"document_type\":\"Initial TCO\",\"number_of_units_certified\":\"184\"",
+      "note": "The dwelling-unit completion record lists one certificate only, an Initial TCO; no later certificate is listed, so first and final are the same one."
+    }
+  ],
+  "figures": [
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202208019628"
+      },
+      "figure": "homes-on-certificate",
+      "value": 151,
+      "day": "2025-11-20",
+      "document": {
+        "title": "Dwelling Unit Completion Counts by Building Permit: permit 202208019628",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/j67f-aayr.json?$where=starts_with(building_permit_application,%20%27202208019628%27)&$limit=50",
+        "retrieved": "2026-12-14",
+        "sha256": "fad5dafa2359158a8230d3502b147a8e81f2afef7a402ee80c9c2807e20ebfc0",
+        "text": null
+      },
+      "quote": "\"date_issued\":\"2025-11-20T00:00:00.000\",\"document_type\":\"Initial TCO\",\"number_of_units_certified\":\"151\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202211186863"
+      },
+      "figure": "homes-on-certificate",
+      "value": 184,
+      "day": "2026-04-24",
+      "document": {
+        "title": "Dwelling Unit Completion Counts by Building Permit: permit 202211186863",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/j67f-aayr.json?$where=starts_with(building_permit_application,%20%27202211186863%27)&$limit=50",
+        "retrieved": "2026-12-14",
+        "sha256": "6ea8ec2a82ec0cf21e58b5b263436993b4e16ac69e7e7d6a3804f1303b675193",
+        "text": null
+      },
+      "quote": "\"date_issued\":\"2026-04-24T00:00:00.000\",\"document_type\":\"Initial TCO\",\"number_of_units_certified\":\"184\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202208019628"
+      },
+      "figure": "homes-permitted",
+      "value": 151,
+      "document": {
+        "title": "Building Permits: permit 202208019628",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202208019628",
+        "retrieved": "2026-12-14",
+        "sha256": "b564219b08ea290db2937b5e500942e53661f4599bec476ec12f529fb3c8d4ee",
+        "text": null
+      },
+      "quote": "\"proposed_units\":\"151.0\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202208019628"
+      },
+      "figure": "stories",
+      "value": 9,
+      "document": {
+        "title": "Building Permits: permit 202208019628",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202208019628",
+        "retrieved": "2026-12-14",
+        "sha256": "b564219b08ea290db2937b5e500942e53661f4599bec476ec12f529fb3c8d4ee",
+        "text": null
+      },
+      "quote": "\"number_of_proposed_stories\":\"9\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202211186863"
+      },
+      "figure": "homes-permitted",
+      "value": 184,
+      "document": {
+        "title": "Building Permits: permit 202211186863",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202211186863",
+        "retrieved": "2026-12-14",
+        "sha256": "bf17fd1250af418511e1e630fccb271994696ab8f0104a9be6f7968b5d0b5606",
+        "text": null
+      },
+      "quote": "\"proposed_units\":\"184.0\""
+    },
+    {
+      "thing": {
+        "type": "permit",
+        "id": "202211186863"
+      },
+      "figure": "stories",
+      "value": 17,
+      "document": {
+        "title": "Building Permits: permit 202211186863",
+        "publisher": "San Francisco Department of Building Inspection (DataSF)",
+        "url": "https://data.sfgov.org/resource/i98e-djp9.json?permit_number=202211186863",
+        "retrieved": "2026-12-14",
+        "sha256": "bf17fd1250af418511e1e630fccb271994696ab8f0104a9be6f7968b5d0b5606",
+        "text": null
+      },
+      "quote": "\"number_of_proposed_stories\":\"17\""
+    }
+  ],
+  "sites": [],
+  "lines": []
+}

@@ -6,7 +6,17 @@ import { pagesOf, type RawRow } from '../lib/pages';
 import type { ReadContext, ReaderEntry, ReadInput, ReadResult } from '../lib/reader';
 import { entryOf } from '../lib/reader';
 
-type PermitSource = 'datasf-permits-newcon' | 'datasf-permits-named';
+type PermitSource =
+  | 'datasf-permits-newcon'
+  | 'datasf-permits-named'
+  | 'datasf-permits-demolition'
+  | 'datasf-permits-unit-change';
+
+/** The two whole-type sources keep each row's description, as the cited extract does. */
+const WITH_DESCRIPTION: PermitSource[] = [
+  'datasf-permits-demolition',
+  'datasf-permits-unit-change'
+];
 
 const FIGURES = {
   proposedHomes: 'proposed_units',
@@ -100,11 +110,16 @@ export function permitRowClaims(
   return claims;
 }
 
-async function read(input: ReadInput): Promise<ReadResult> {
+/**
+ * One permit source's rows. The unit-change reader notes the rows whose counts are equal or
+ * blank (the fetch's filter should leave none); it still claims them.
+ */
+async function read(source: PermitSource, input: ReadInput): Promise<ReadResult> {
   const entry = entryOf(input);
   const { ctx } = input;
   const claims: SourceClaim[] = [];
   const skipped: Record<string, number> = {};
+  const notes: Record<string, number> = { 'counts-equal': 0, 'count-blank': 0 };
   let rows = 0;
   for (const page of pagesOf(entry, input.rawDir)) {
     page.rows.forEach((row, index) => {
@@ -115,10 +130,23 @@ async function read(input: ReadInput): Promise<ReadResult> {
         return;
       }
       const ref: RowRef = { source: ctx.source, file: page.file, row: index, key: id };
-      claims.push(...permitRowClaims(row, ref, ctx));
+      if (source === 'datasf-permits-unit-change') {
+        const existing = String(row.existing_units ?? '').trim();
+        const proposed = String(row.proposed_units ?? '').trim();
+        if (existing === '' || proposed === '') notes['count-blank']++;
+        else if (Number(existing) === Number(proposed)) notes['counts-equal']++;
+      }
+      claims.push(
+        ...permitRowClaims(row, ref, ctx, { description: WITH_DESCRIPTION.includes(source) })
+      );
     });
   }
-  return { claims, rows, skipped };
+  return source === 'datasf-permits-unit-change'
+    ? { claims, rows, skipped, notes }
+    : { claims, rows, skipped };
 }
 
-export const permitsReader = (id: PermitSource): ReaderEntry => ({ id, read });
+export const permitsReader = (id: PermitSource): ReaderEntry => ({
+  id,
+  read: (input) => read(id, input)
+});
