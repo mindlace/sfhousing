@@ -1,0 +1,203 @@
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { CannotRun } from '../lib/cannot-run';
+import { HISTORY_RULE_PATHS, UNUSED_REASONS, matches, readHistoryRules } from './rules';
+
+const repoRoot = resolve(import.meta.dirname, '../..');
+const temps: string[] = [];
+
+/** A repo root holding copies of the committed tables, each changed by `change` if it names one. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Edit = (json: any) => void;
+function tempRepo(change: Partial<Record<keyof typeof HISTORY_RULE_PATHS, Edit>>) {
+  const dir = mkdtempSync(join(tmpdir(), 'history-rules-'));
+  temps.push(dir);
+  mkdirSync(join(dir, 'reference/rules'), { recursive: true });
+  for (const [name, path] of Object.entries(HISTORY_RULE_PATHS)) {
+    cpSync(join(repoRoot, path), join(dir, path));
+    const edit = change[name as keyof typeof HISTORY_RULE_PATHS];
+    if (edit) {
+      const json = JSON.parse(readFileSync(join(dir, path), 'utf8'));
+      edit(json);
+      writeFileSync(join(dir, path), JSON.stringify(json));
+    }
+  }
+  return dir;
+}
+function problemOf(dir: string): string {
+  try {
+    readHistoryRules(dir);
+  } catch (e) {
+    expect(e).toBeInstanceOf(CannotRun);
+    return (e as Error).message;
+  }
+  throw new Error('read did not fail');
+}
+
+afterEach(() => {
+  for (const d of temps.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+describe('readHistoryRules', () => {
+  it('reads the committed tables', () => {
+    const r = readHistoryRules(repoRoot);
+    expect(r.unused.reasons.map((x) => x.id)).toEqual([...UNUSED_REASONS]);
+    for (const table of Object.values(r)) expect(table.version).toBe(1);
+  });
+
+  it('names the file and field of a problem', () => {
+    const dir = tempRepo({ events: (j) => (j.rows[0].pick = 'latest') });
+    const message = problemOf(dir);
+    expect(message).toContain('reference/rules/history-events.json');
+    expect(message).toContain('rows.0.pick');
+  });
+
+  it('names a missing file', () => {
+    const dir = tempRepo({});
+    rmSync(join(dir, HISTORY_RULE_PATHS.figures));
+    expect(problemOf(dir)).toContain('reference/rules/history-figures.json: cannot read');
+  });
+
+  it('refuses a field it does not know', () => {
+    const dir = tempRepo({ contradictions: (j) => (j.rows[0].extra = 1) });
+    expect(problemOf(dir)).toContain('reference/rules/history-contradictions.json');
+  });
+
+  it('refuses an unused list that is not the closed list', () => {
+    const dir = tempRepo({ unused: (j) => j.reasons.pop() });
+    const message = problemOf(dir);
+    expect(message).toContain('reference/rules/history-unused.json');
+    expect(message).toContain('reasons');
+    const other = tempRepo({
+      unused: (j) => (j.reasons = [...j.reasons.slice(1), j.reasons[0]])
+    });
+    expect(problemOf(other)).toContain('reasons');
+  });
+
+  it('refuses an event the kind and the history do not hold', () => {
+    const dir = tempRepo({ figures: (j) => (j.rows[0].event = 'invented') });
+    expect(problemOf(dir)).toContain('rows.0.event');
+  });
+
+  it('refuses a claim event the claim form does not hold', () => {
+    const dir = tempRepo({ events: (j) => (j.rows[0].speaks[0].event = 'invented') });
+    expect(problemOf(dir)).toContain('rows.0.speaks.0.event');
+  });
+
+  it('leaves the not-homes question to Task 9 as optional fields', () => {
+    const r = readHistoryRules(repoRoot);
+    expect(r.notHomes.bar).toBeNull();
+    expect(r.notHomes.homesFigures).toContain('proposedHomes');
+  });
+});
+
+describe('matches', () => {
+  const claim = {
+    source: 'datasf-planning-projects',
+    event: 'decided' as const,
+    field: 'project_decision_date',
+    values: { decision: 'Withdawn' }
+  };
+  it('matches a claim by source, event, field and value', () => {
+    expect(
+      matches(
+        {
+          source: 'datasf-planning-projects',
+          event: 'decided',
+          field: 'project_decision_date',
+          values: { decision: ['Withdrawn', 'Withdawn'] }
+        },
+        claim
+      )
+    ).toBe(true);
+  });
+  it('does not match another source, event, field or value', () => {
+    const row = {
+      source: 'datasf-planning-projects',
+      event: 'decided' as const,
+      field: 'project_decision_date',
+      values: { decision: ['Withdrawn'] }
+    };
+    expect(matches(row, claim)).toBe(false);
+    expect(matches({ ...row, values: undefined }, claim)).toBe(true);
+    expect(matches({ ...row, values: undefined, source: 'other' }, claim)).toBe(false);
+    expect(matches({ ...row, values: undefined, event: 'closed' }, claim)).toBe(false);
+    expect(matches({ ...row, values: undefined, field: 'other' }, claim)).toBe(false);
+    expect(matches({ ...row, values: { missing: ['x'] } }, claim)).toBe(false);
+  });
+});
+
+describe('the rows the spec decides', () => {
+  const r = readHistoryRules(repoRoot);
+  const row = (kind: string, event: string) =>
+    r.events.rows.find((x) => x.kind === kind && x.event === event)!;
+  it('puts the State permit day at authorised, not at permit issued', () => {
+    expect(row('building', 'authorised').speaks.map((m) => [m.source, m.field])).toContainEqual([
+      'hcd-apr-table-a2',
+      'BP_ISSUE_DT1'
+    ]);
+    expect(row('alteration', 'authorised').speaks.map((m) => m.source)).toContain(
+      'hcd-apr-table-a2'
+    );
+    expect(row('building', 'authorised').speaks[0].field).toBe('first_construction_document_date');
+    expect(
+      row('building', 'permit-issued').speaks.some((m) => m.source === 'hcd-apr-table-a2')
+    ).toBe(false);
+  });
+  it('holds the certificate rows', () => {
+    expect(row('building', 'first-certificate')).toMatchObject({ pick: 'earliest' });
+    expect(
+      row('building', 'first-certificate')
+        .speaks.map((m) => m.source)
+        .sort()
+    ).toEqual(['datasf-housing-production', 'datasf-unit-completions', 'hcd-apr-table-a2']);
+    expect(
+      row('building', 'permit-completed').speaks.every((m) =>
+        m.source.startsWith('datasf-permits-')
+      )
+    ).toBe(true);
+    expect(row('building', 'final-certificate').speaks).toEqual([
+      expect.objectContaining({
+        source: 'datasf-unit-completions',
+        values: { documentType: ['CFC', 'CFc'] }
+      })
+    ]);
+    expect(row('building', 'certificate')).toMatchObject({ each: true });
+  });
+  it('holds the ended row and the work began row', () => {
+    expect(row('building', 'ended').speaks[0].values!.status.sort()).toEqual([
+      'cancelled',
+      'denied',
+      'disapproved',
+      'expired',
+      'revoked',
+      'withdrawn'
+    ]);
+    expect(row('building', 'ended').how).toBe('status');
+    expect(row('building', 'work-began')).toMatchObject({ pick: 'earliest', onSite: true });
+    expect(r.inspections.coverageFrom).toBe('2014-10-02');
+    expect(r.inspections.visitResults).toEqual(['PASSED', 'FAILED']);
+  });
+  it('holds the contradiction and the figures', () => {
+    expect(r.contradictions.rows).toEqual([
+      expect.objectContaining({
+        id: 'permit-ending-delivered',
+        wins: 'delivered',
+        against: ['certificate', 'first-certificate', 'final-certificate', 'permit-completed']
+      })
+    ]);
+    expect(
+      r.figures.rows
+        .find((x) => x.kind === 'building' && x.figure === 'homesPermitted')!
+        .speaks[0].source.startsWith('datasf-permits-')
+    ).toBe(true);
+  });
+  it('marks inspection codes on site or not', () => {
+    expect(r.inspections.codes['101'].onSite).toBe(true);
+    expect(r.inspections.codes['111'].onSite).toBe(false);
+    expect(r.inspections.codes['145'].onSite).toBe(false);
+    expect(r.inspections.codes['142'].onSite).toBe(true);
+  });
+});

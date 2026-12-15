@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "id": "permit-ending-delivered",
+      "endings": ["withdrawn", "cancelled", "expired", "revoked", "denied", "disapproved"],
+      "against": ["certificate", "first-certificate", "final-certificate", "permit-completed"],
+      "wins": "delivered"
+    }
+  ]
+}

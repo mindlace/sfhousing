@@ -1,0 +1,1114 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "homesAppliedFor",
+      "speaks": [
+        {
+          "source": "datasf-planning-projects",
+          "event": "status",
+          "field": "record_status",
+          "figure": "proposedHomes"
+        },
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "proposedHomes"
+        },
+        {
+          "source": "datasf-dev-pipeline",
+          "event": "status",
+          "field": "current_status_date",
+          "figure": "proposedHomes"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "affordableHomes",
+      "speaks": [
+        {
+          "source": "datasf-planning-projects",
+          "event": "status",
+          "field": "record_status",
+          "figure": "affordableHomes"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "figure": "homesEntitled",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "entitled",
+          "field": "ENT_APPROVE_DT1",
+          "figure": "homes"
+        },
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "approvedHomes"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "figure": "aboveModIncome",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "entitled",
+          "field": "ENT_APPROVE_DT1",
+          "figure": "aboveModIncome"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "figure": "acutelyLowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "entitled",
+          "field": "ENT_APPROVE_DT1",
+          "figure": "acutelyLowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "figure": "acutelyLowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "entitled",
+          "field": "ENT_APPROVE_DT1",
+          "figure": "acutelyLowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "figure": "extremelyLowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "entitled",
+          "field": "ENT_APPROVE_DT1",
+          "figure": "extremelyLowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "figure": "extremelyLowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "entitled",
+          "field": "ENT_APPROVE_DT1",
+          "figure": "extremelyLowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "figure": "lowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "entitled",
+          "field": "ENT_APPROVE_DT1",
+          "figure": "lowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "figure": "lowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "entitled",
+          "field": "ENT_APPROVE_DT1",
+          "figure": "lowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "figure": "modIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "entitled",
+          "field": "ENT_APPROVE_DT1",
+          "figure": "modIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "figure": "modIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "entitled",
+          "field": "ENT_APPROVE_DT1",
+          "figure": "modIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "figure": "vlowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "entitled",
+          "field": "ENT_APPROVE_DT1",
+          "figure": "vlowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "entitlement-approved",
+      "figure": "vlowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "entitled",
+          "field": "ENT_APPROVE_DT1",
+          "figure": "vlowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "homesPermitted",
+      "speaks": [
+        {
+          "source": "datasf-permits-newcon",
+          "event": "status",
+          "field": "status_date",
+          "figure": "proposedHomes"
+        },
+        {
+          "source": "datasf-permits-named",
+          "event": "status",
+          "field": "status_date",
+          "figure": "proposedHomes"
+        },
+        {
+          "source": "datasf-permits-unit-change",
+          "event": "status",
+          "field": "status_date",
+          "figure": "proposedHomes"
+        },
+        {
+          "source": "datasf-permits-demolition",
+          "event": "status",
+          "field": "status_date",
+          "figure": "proposedHomes"
+        },
+        {
+          "source": "datasf-permits-cited",
+          "event": "status",
+          "field": "status_date",
+          "figure": "proposedHomes"
+        },
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "issued",
+          "field": "BP_ISSUE_DT1",
+          "figure": "homes"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "aboveModIncome",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "issued",
+          "field": "BP_ISSUE_DT1",
+          "figure": "aboveModIncome"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "acutelyLowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "issued",
+          "field": "BP_ISSUE_DT1",
+          "figure": "acutelyLowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "acutelyLowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "issued",
+          "field": "BP_ISSUE_DT1",
+          "figure": "acutelyLowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "extremelyLowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "issued",
+          "field": "BP_ISSUE_DT1",
+          "figure": "extremelyLowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "extremelyLowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "issued",
+          "field": "BP_ISSUE_DT1",
+          "figure": "extremelyLowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "lowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "issued",
+          "field": "BP_ISSUE_DT1",
+          "figure": "lowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "lowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "issued",
+          "field": "BP_ISSUE_DT1",
+          "figure": "lowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "modIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "issued",
+          "field": "BP_ISSUE_DT1",
+          "figure": "modIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "modIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "issued",
+          "field": "BP_ISSUE_DT1",
+          "figure": "modIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "vlowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "issued",
+          "field": "BP_ISSUE_DT1",
+          "figure": "vlowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "vlowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "issued",
+          "field": "BP_ISSUE_DT1",
+          "figure": "vlowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "permit-issued",
+      "figure": "stories",
+      "speaks": [
+        {
+          "source": "datasf-permits-newcon",
+          "event": "status",
+          "field": "status_date",
+          "figure": "stories"
+        },
+        {
+          "source": "datasf-permits-named",
+          "event": "status",
+          "field": "status_date",
+          "figure": "stories"
+        },
+        {
+          "source": "datasf-permits-unit-change",
+          "event": "status",
+          "field": "status_date",
+          "figure": "stories"
+        },
+        {
+          "source": "datasf-permits-demolition",
+          "event": "status",
+          "field": "status_date",
+          "figure": "stories"
+        },
+        {
+          "source": "datasf-permits-cited",
+          "event": "status",
+          "field": "status_date",
+          "figure": "stories"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "certificate",
+      "figure": "homes",
+      "speaks": [
+        {
+          "source": "datasf-unit-completions",
+          "event": "certificate",
+          "field": "date_issued",
+          "figure": "homes"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "homes",
+      "speaks": [
+        {
+          "source": "datasf-unit-completions",
+          "event": "certificate",
+          "field": "date_issued",
+          "figure": "homes"
+        },
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "homes"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "netHomesHousingProduction",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "netHomes"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "affordableHomes",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "affordableHomes"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "aboveModIncome",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "aboveModIncome"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "acutelyLowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "acutelyLowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "acutelyLowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "acutelyLowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "extremelyLowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "extremelyLowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "extremelyLowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "extremelyLowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "lowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "lowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "lowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "lowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "modIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "modIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "modIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "modIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "vlowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "vlowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "vlowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "vlowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "extremelyLow",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "extremelyLow"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "veryLow",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "veryLow"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "low",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "low"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "first-certificate",
+      "figure": "moderate",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "moderate"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "permit-issued",
+      "figure": "homesBefore",
+      "speaks": [
+        {
+          "source": "datasf-permits-newcon",
+          "event": "status",
+          "field": "status_date",
+          "figure": "existingHomes"
+        },
+        {
+          "source": "datasf-permits-named",
+          "event": "status",
+          "field": "status_date",
+          "figure": "existingHomes"
+        },
+        {
+          "source": "datasf-permits-unit-change",
+          "event": "status",
+          "field": "status_date",
+          "figure": "existingHomes"
+        },
+        {
+          "source": "datasf-permits-demolition",
+          "event": "status",
+          "field": "status_date",
+          "figure": "existingHomes"
+        },
+        {
+          "source": "datasf-permits-cited",
+          "event": "status",
+          "field": "status_date",
+          "figure": "existingHomes"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "permit-issued",
+      "figure": "homesAfter",
+      "speaks": [
+        {
+          "source": "datasf-permits-newcon",
+          "event": "status",
+          "field": "status_date",
+          "figure": "proposedHomes"
+        },
+        {
+          "source": "datasf-permits-named",
+          "event": "status",
+          "field": "status_date",
+          "figure": "proposedHomes"
+        },
+        {
+          "source": "datasf-permits-unit-change",
+          "event": "status",
+          "field": "status_date",
+          "figure": "proposedHomes"
+        },
+        {
+          "source": "datasf-permits-demolition",
+          "event": "status",
+          "field": "status_date",
+          "figure": "proposedHomes"
+        },
+        {
+          "source": "datasf-permits-cited",
+          "event": "status",
+          "field": "status_date",
+          "figure": "proposedHomes"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "permit-issued",
+      "figure": "stories",
+      "speaks": [
+        {
+          "source": "datasf-permits-newcon",
+          "event": "status",
+          "field": "status_date",
+          "figure": "stories"
+        },
+        {
+          "source": "datasf-permits-named",
+          "event": "status",
+          "field": "status_date",
+          "figure": "stories"
+        },
+        {
+          "source": "datasf-permits-unit-change",
+          "event": "status",
+          "field": "status_date",
+          "figure": "stories"
+        },
+        {
+          "source": "datasf-permits-demolition",
+          "event": "status",
+          "field": "status_date",
+          "figure": "stories"
+        },
+        {
+          "source": "datasf-permits-cited",
+          "event": "status",
+          "field": "status_date",
+          "figure": "stories"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "certificate",
+      "figure": "homes",
+      "speaks": [
+        {
+          "source": "datasf-unit-completions",
+          "event": "certificate",
+          "field": "date_issued",
+          "figure": "homes"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "homes",
+      "speaks": [
+        {
+          "source": "datasf-unit-completions",
+          "event": "certificate",
+          "field": "date_issued",
+          "figure": "homes"
+        },
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "homes"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "netHomesHousingProduction",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "netHomes"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "affordableHomes",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "affordableHomes"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "aboveModIncome",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "aboveModIncome"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "acutelyLowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "acutelyLowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "acutelyLowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "acutelyLowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "extremelyLowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "extremelyLowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "extremelyLowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "extremelyLowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "lowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "lowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "lowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "lowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "modIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "modIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "modIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "modIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "vlowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "vlowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "vlowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "certificate",
+          "field": "CO_ISSUE_DT1",
+          "figure": "vlowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "extremelyLow",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "extremelyLow"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "veryLow",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "veryLow"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "low",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "low"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "first-certificate",
+      "figure": "moderate",
+      "speaks": [
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date",
+          "figure": "moderate"
+        }
+      ]
+    },
+    {
+      "kind": "demolition",
+      "event": "permit-completed",
+      "figure": "homesRemoved",
+      "speaks": [
+        {
+          "source": "datasf-permits-newcon",
+          "event": "status",
+          "field": "status_date",
+          "figure": "existingHomes"
+        },
+        {
+          "source": "datasf-permits-named",
+          "event": "status",
+          "field": "status_date",
+          "figure": "existingHomes"
+        },
+        {
+          "source": "datasf-permits-unit-change",
+          "event": "status",
+          "field": "status_date",
+          "figure": "existingHomes"
+        },
+        {
+          "source": "datasf-permits-demolition",
+          "event": "status",
+          "field": "status_date",
+          "figure": "existingHomes"
+        },
+        {
+          "source": "datasf-permits-cited",
+          "event": "status",
+          "field": "status_date",
+          "figure": "existingHomes"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "reported",
+      "figure": "homesDemolishedReported",
+      "speaks": [
+        { "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR", "figure": "demolished" }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "reported",
+      "figure": "homesDemolishedReported",
+      "speaks": [
+        { "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR", "figure": "demolished" }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "reported",
+      "figure": "homesDemolishedReported",
+      "speaks": [
+        { "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR", "figure": "demolished" }
+      ]
+    },
+    {
+      "kind": "demolition",
+      "event": "reported",
+      "figure": "homesDemolishedReported",
+      "speaks": [
+        { "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR", "figure": "demolished" }
+      ]
+    }
+  ]
+}

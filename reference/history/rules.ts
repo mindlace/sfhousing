@@ -1,0 +1,228 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { z } from 'zod';
+import { CannotRun } from '../lib/cannot-run';
+import { EVENT_KINDS, type EventKind } from '../lib/claim';
+import { HISTORY_EVENTS, HISTORY_KINDS, type HistoryEvent, type HistoryKind } from './kinds';
+
+export const HISTORY_RULE_PATHS = {
+  events: 'reference/rules/history-events.json',
+  figures: 'reference/rules/history-figures.json',
+  inspections: 'reference/rules/history-inspections.json',
+  contradictions: 'reference/rules/history-contradictions.json',
+  unused: 'reference/rules/history-unused.json',
+  notHomes: 'reference/rules/history-not-homes.json'
+} as const;
+
+/** A claim this row reads: by source, the claim's event and field, and optionally its values. */
+export interface ClaimMatch {
+  source: string;
+  event: EventKind;
+  field: string | null;
+  values?: Record<string, string[]>;
+}
+export interface EventRow {
+  kind: HistoryKind;
+  event: HistoryEvent;
+  pick: 'preference' | 'earliest';
+  /** In order of preference. */
+  speaks: ClaimMatch[];
+  /** One event per speaking claim (identical claims once): the certificates. */
+  each?: true;
+  /** Inspections, kept only when the inspections table marks the code on site. */
+  onSite?: true;
+  /** The ended event: values.how is read from this value key of the picked claim. */
+  how?: string;
+}
+export interface EventsTable {
+  version: number;
+  rows: EventRow[];
+  /** Claims that speak to no event, each with why: the table's own account of what it leaves. */
+  noEvent: (ClaimMatch & { why: string })[];
+}
+export interface FigureRow {
+  kind: HistoryKind;
+  event: HistoryEvent;
+  figure: string;
+  speaks: (ClaimMatch & { figure: string })[];
+}
+export interface FiguresTable {
+  version: number;
+  rows: FigureRow[];
+}
+export interface InspectionsTable {
+  version: number;
+  coverageFrom: string;
+  visitResults: string[];
+  codes: Record<string, { label: string; onSite: boolean }>;
+}
+export interface ContradictionRow {
+  id: string;
+  /** The ended event's how values this row reads. */
+  endings: string[];
+  /** Any of these events resolved contradicts the ending. */
+  against: HistoryEvent[];
+  wins: 'delivered' | 'ended';
+}
+export interface ContradictionsTable {
+  version: number;
+  rows: ContradictionRow[];
+}
+export const UNUSED_REASONS = [
+  'placeholder',
+  'cannot-be-right',
+  'not-homes',
+  'speaks-to-no-event',
+  'not-a-thing-resolved',
+  'before-coverage'
+] as const;
+export type UnusedReason = (typeof UNUSED_REASONS)[number];
+export interface UnusedTable {
+  version: number;
+  reasons: { id: UnusedReason; says: string }[];
+}
+export interface NotHomesTable {
+  version: number;
+  /** Task 9 writes the question and makes these three required. */
+  model?: string;
+  /** Claim figure names that are homes figures. */
+  homesFigures: string[];
+  /** What each homes figure means, for the question's wording. */
+  meanings?: Record<string, string>;
+  instructions?: string;
+  bar: number | null;
+}
+export interface HistoryRules {
+  events: EventsTable;
+  figures: FiguresTable;
+  inspections: InspectionsTable;
+  contradictions: ContradictionsTable;
+  unused: UnusedTable;
+  notHomes: NotHomesTable;
+}
+
+const text = z.string().min(1);
+const version = z.number().int().positive();
+const kind = z.enum(HISTORY_KINDS);
+const event = z.enum(HISTORY_EVENTS);
+const match = {
+  source: text,
+  event: z.enum(EVENT_KINDS),
+  field: z.string().min(1).nullable(),
+  values: z.record(text, z.array(z.string()).min(1)).optional()
+};
+const eventsSchema = z.strictObject({
+  version,
+  rows: z.array(
+    z.strictObject({
+      kind,
+      event,
+      pick: z.enum(['preference', 'earliest']),
+      speaks: z.array(z.strictObject(match)).min(1),
+      each: z.literal(true).optional(),
+      onSite: z.literal(true).optional(),
+      how: text.optional()
+    })
+  ),
+  noEvent: z.array(z.strictObject({ ...match, why: text }))
+});
+const figuresSchema = z.strictObject({
+  version,
+  rows: z.array(
+    z.strictObject({
+      kind,
+      event,
+      figure: text,
+      speaks: z.array(z.strictObject({ ...match, figure: text })).min(1)
+    })
+  )
+});
+const inspectionsSchema = z.strictObject({
+  version,
+  coverageFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  visitResults: z.array(text).min(1),
+  codes: z.record(text, z.strictObject({ label: text, onSite: z.boolean() }))
+});
+const contradictionsSchema = z.strictObject({
+  version,
+  rows: z.array(
+    z.strictObject({
+      id: text,
+      endings: z.array(text).min(1),
+      against: z.array(event).min(1),
+      wins: z.enum(['delivered', 'ended'])
+    })
+  )
+});
+const unusedSchema = z.strictObject({
+  version,
+  reasons: z.array(z.strictObject({ id: z.enum(UNUSED_REASONS), says: text }))
+});
+const notHomesSchema = z.strictObject({
+  version,
+  model: z
+    .string()
+    .regex(/^jev-\d+\.\d+\.\d+$/, 'must be a pinned model such as jev-1.14.0')
+    .optional(),
+  homesFigures: z.array(text).min(1),
+  meanings: z.record(text, text).optional(),
+  instructions: text.optional(),
+  bar: z.number().min(0).max(1).nullable()
+});
+
+function readTable<T>(repoRoot: string, path: string, schema: z.ZodType<T>): T {
+  let raw: string;
+  try {
+    raw = readFileSync(join(repoRoot, path), 'utf8');
+  } catch (e) {
+    throw new CannotRun(`${path}: cannot read (${(e as Error).message})`);
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch (e) {
+    throw new CannotRun(`${path}: not JSON (${(e as Error).message})`);
+  }
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map(
+      (i) => `${i.path.join('.') || '(file)'}: ${i.message}`
+    );
+    throw new CannotRun(`${path}: ${problems.join('; ')}`);
+  }
+  return parsed.data;
+}
+
+/** Reads and checks all six; any problem is CannotRun naming the file and field. */
+export function readHistoryRules(repoRoot: string): HistoryRules {
+  const unused = readTable(repoRoot, HISTORY_RULE_PATHS.unused, unusedSchema) as UnusedTable;
+  if (unused.reasons.map((r) => r.id).join() !== UNUSED_REASONS.join())
+    throw new CannotRun(
+      `${HISTORY_RULE_PATHS.unused}: reasons: must be exactly ${UNUSED_REASONS.join(', ')}, in that order`
+    );
+  return {
+    events: readTable(repoRoot, HISTORY_RULE_PATHS.events, eventsSchema) as EventsTable,
+    figures: readTable(repoRoot, HISTORY_RULE_PATHS.figures, figuresSchema) as FiguresTable,
+    inspections: readTable(repoRoot, HISTORY_RULE_PATHS.inspections, inspectionsSchema),
+    contradictions: readTable(
+      repoRoot,
+      HISTORY_RULE_PATHS.contradictions,
+      contradictionsSchema
+    ) as ContradictionsTable,
+    unused,
+    notHomes: readTable(repoRoot, HISTORY_RULE_PATHS.notHomes, notHomesSchema)
+  };
+}
+
+/** Whether a claim is one this row reads: source, event and field equal, each named value in its list. */
+export function matches(
+  m: ClaimMatch,
+  c: { source: string; event: EventKind; field: string | null; values: Record<string, string> }
+): boolean {
+  if (m.source !== c.source || m.event !== c.event || m.field !== c.field) return false;
+  for (const [key, allowed] of Object.entries(m.values ?? {})) {
+    const got = c.values[key];
+    if (got === undefined || !allowed.includes(got)) return false;
+  }
+  return true;
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "homesFigures": [
+    "proposedHomes",
+    "existingHomes",
+    "netHomes",
+    "newHomes",
+    "completedNewHomes",
+    "homes",
+    "approvedHomes",
+    "disapprovedHomes",
+    "affordableHomes",
+    "demolished"
+  ],
+  "bar": null
+}
