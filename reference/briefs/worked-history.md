@@ -31,13 +31,19 @@ document, naming no person); where this brief differs, this brief rules.
 
 ## What to record
 
-For each thing (a permit or a Planning case) the case holds, the days a document gives for these
-events, as `events`:
+Record events and figures only for these things the case holds: Planning cases, new-building
+permits, demolition permits, and alteration permits that add or remove homes (the permit gives the
+homes before and after the work, and they differ). Record nothing for a shoring, excavation, crane,
+solar, tenant-improvement, deferred-submittal, address-change or other permit that changes no home
+count, nor for an addition that adds no home (a school addition): the history resolves no events for
+those things.
+
+For each of those things, the days a document gives for these events, as `events`:
 
 - `permit-filed` (application filed), `permit-issued` or `authorised` (permitted), `work-began`,
-  `first-certificate` and `final-certificate` (a certificate of occupancy or of final completion;
-  the first and the last of a building's), `permit-completed`, and for a demolition its completed
-  day.
+  `first-certificate` (a building's first certificate, temporary or final), `final-certificate`
+  (only a certificate of final completion; never a temporary certificate of occupancy),
+  `permit-completed`, and for a demolition its completed day.
 - For a Planning case: `application-filed` and `entitlement-approved`.
 - One event per entry. Give exactly one of `day` (YYYY-MM-DD), `year` or `absent`.
   - `day`: only where a document gives the day. Quote the line, 300 characters at most, exactly.
@@ -47,8 +53,10 @@ events, as `events`:
 - A building may hold several certificates, on different days. Name each by `event`:
   `certificate` with the `day` the document gives. Record every certificate separately: each
   reading is held against its own certificate in the history, a distinct one within 31 days of its
-  day, so two readings need two certificates. `first-certificate` and `final-certificate` are the
-  earliest and the latest.
+  day, so two readings need two certificates. `first-certificate` is the earliest certificate of any
+  kind. `final-certificate` is the certificate of final completion only: a building whose only
+  certificate is a temporary certificate of occupancy has a `certificate` and a
+  `first-certificate`, and no `final-certificate`.
 
 The homes a document states, as `figures`: `{ thing, figure, value, document, quote }` (and `day` for
 `homes-on-certificate`). `figure` is one of these names, and no other is accepted:
@@ -67,8 +75,11 @@ Only `homes-on-certificate` takes a `day`, the day of that certificate; leave it
 figure name. Two certificates are two readings, each with its own day; the history must hold a
 separate certificate for each.
 
-The project's lines, as `lines`, only where a document states them: `{ thing, line, value,
-document, quote }` with `thing` one member of the project and `line` one of these, and no other:
+The project's lines, as `lines`, only where a document states them for the whole project:
+`{ thing, line, value, document, quote }` with `thing` one member of the project and `line` one of
+these, and no other. A line is the whole project's figure, never one building's: where a project has
+several buildings and a document gives one building's homes, record it as that building's figure,
+not as a line.
 
 - `homesEntitled`: the homes of the project's Planning cases, as entitled.
 - `homesPermitted`: the homes of its building permits, as issued.

@@ -12,6 +12,8 @@ import { AGREE_DAYS } from './support';
 import type { ThingSummary } from './summary';
 
 export const WORKED_HISTORY_DIR = 'reference/worked/history';
+/** The accepted differences, beside the readings in WORKED_HISTORY_DIR; never a reading itself. */
+export const ACCEPTED_FILE = 'accepted.json';
 const QUOTE_MAX = 300;
 
 /**
@@ -237,7 +239,7 @@ export function readWorkedHistory(repoRoot: string): WorkedHistory[] {
   const cases = new Set(readWorked(repoRoot).map((c) => c.id));
   const out: WorkedHistory[] = [];
   for (const name of readdirSync(dir).sort()) {
-    if (!name.endsWith('.json')) continue;
+    if (!name.endsWith('.json') || name === ACCEPTED_FILE) continue;
     const rel = `${WORKED_HISTORY_DIR}/${name}`;
     let json: unknown;
     try {
@@ -264,6 +266,82 @@ export function readWorkedHistory(repoRoot: string): WorkedHistory[] {
     out.push(w);
   }
   return out;
+}
+
+/**
+ * A difference between a worked reading and the history that the owner has seen: `fault` is the
+ * exact line `historyFaults` gives. `source-differs`: a source differs from its document (or says
+ * nothing), and the reading stays as read. `owner-to-judge`: a judgement the owner has yet to make.
+ * `why` is one line naming both values and the documents.
+ */
+export interface AcceptedDifference {
+  case: string;
+  fault: string;
+  class: 'source-differs' | 'owner-to-judge';
+  why: string;
+}
+const oneLine = text.regex(/^[^\n\r]*$/, 'must be one line');
+const acceptedSchema: z.ZodType<AcceptedDifference[]> = z.array(
+  z.strictObject({
+    case: text,
+    fault: oneLine,
+    class: z.enum(['source-differs', 'owner-to-judge']),
+    why: oneLine
+  })
+) as never;
+
+/**
+ * The accepted differences (`reference/worked/history/accepted.json`); none when the file is
+ * absent. Each is checked: the shape, a case in reference/worked/, no fault of a case listed
+ * twice, and no contact detail in a fault or a why.
+ */
+export function readAcceptedDifferences(repoRoot: string): AcceptedDifference[] {
+  const rel = `${WORKED_HISTORY_DIR}/${ACCEPTED_FILE}`;
+  const path = join(repoRoot, rel);
+  if (!existsSync(path)) return [];
+  let json: unknown;
+  try {
+    json = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    throw new CannotRun(`${rel}: not JSON (${(e as Error).message})`);
+  }
+  const parsed = acceptedSchema.safeParse(json);
+  if (!parsed.success)
+    throw new CannotRun(
+      `${rel}: ${parsed.error.issues.map((i) => `${i.path.join('.') || '(file)'}: ${i.message}`).join('; ')}`
+    );
+  const cases = new Set(readWorked(repoRoot).map((c) => c.id));
+  const seen = new Set<string>();
+  parsed.data.forEach((a, i) => {
+    if (!cases.has(a.case))
+      throw new CannotRun(`${rel}: ${i}: ${a.case} is not a case in reference/worked/`);
+    const key = JSON.stringify([a.case, a.fault]);
+    if (seen.has(key)) throw new CannotRun(`${rel}: ${i}: a fault of ${a.case} listed twice`);
+    seen.add(key);
+    for (const piece of [a.fault, a.why]) {
+      const found = redactText(piece);
+      if (found.email + found.phone > 0)
+        throw new CannotRun(`${rel}: ${i}: a contact detail in the text; leave it out`);
+    }
+  });
+  return parsed.data;
+}
+
+/**
+ * One case's faults against its accepted differences: `unlisted`, the faults no entry lists;
+ * `stale`, the entries whose fault no longer occurs. The case holds when both are empty.
+ */
+export function acceptedOutcome(
+  caseId: string,
+  faults: string[],
+  accepted: AcceptedDifference[]
+): { unlisted: string[]; stale: string[] } {
+  const listed = new Set(accepted.filter((a) => a.case === caseId).map((a) => a.fault));
+  const found = new Set(faults);
+  return {
+    unlisted: faults.filter((f) => !listed.has(f)),
+    stale: [...listed].filter((f) => !found.has(f))
+  };
 }
 
 /**

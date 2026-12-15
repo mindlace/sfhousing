@@ -9,11 +9,14 @@ import type { ThingSummary } from './summary';
 import { readHistoryRules } from './rules';
 import { projectItems, type GroupsRead } from './projects';
 import {
+  ACCEPTED_FILE,
   FIGURE_NAMES,
   LINE_NAMES,
   WORKED_HISTORY_DIR,
+  acceptedOutcome,
   committedHistory,
   historyFaults,
+  readAcceptedDifferences,
   readWorkedHistory,
   type WorkedHistory
 } from './worked';
@@ -655,5 +658,95 @@ describe('readWorkedHistory', () => {
 
   it('refuses a file whose name is not its case id', () => {
     expect(() => readWorkedHistory(root({ 'other.json': good([dated]) }))).toThrow(/other/);
+  });
+});
+
+describe('the accepted differences', () => {
+  const root = (accepted: unknown, cases: string[] = ['porter-134']): string => {
+    const dir = mkdtempSync(join(tmpdir(), 'worked-accepted-'));
+    mkdirSync(join(dir, WORKED_HISTORY_DIR), { recursive: true });
+    mkdirSync(join(dir, 'reference/worked'), { recursive: true });
+    for (const id of cases)
+      writeFileSync(
+        join(dir, `reference/worked/${id}.json`),
+        JSON.stringify({
+          id,
+          title: 't',
+          why: 'w',
+          written: '2026-12-14',
+          records: [{ type: 'permit', id: '201604074244' }],
+          projects: [],
+          relations: [],
+          status: 'open',
+          note: 'n'
+        })
+      );
+    if (accepted !== undefined)
+      writeFileSync(join(dir, WORKED_HISTORY_DIR, ACCEPTED_FILE), JSON.stringify(accepted));
+    return dir;
+  };
+  const FAULT =
+    'permit:201604074244 authorised: the history says 2019-04-15, the reading 2019-03-14';
+  const entry = {
+    case: 'porter-134',
+    fault: FAULT,
+    class: 'source-differs',
+    why: 'the permit desk says 2019-04-15; the certificate of 14 March 2019 says 2019-03-14'
+  };
+
+  it('reads none when the file is absent, and a good list', () => {
+    expect(readAcceptedDifferences(root(undefined))).toEqual([]);
+    expect(readAcceptedDifferences(root([entry]))).toEqual([entry]);
+    expect(readAcceptedDifferences(root([{ ...entry, class: 'owner-to-judge' }]))[0].class).toBe(
+      'owner-to-judge'
+    );
+  });
+
+  it('is not read as a reading', () => {
+    expect(readWorkedHistory(root([entry]))).toEqual([]);
+  });
+
+  it('refuses a class outside the two, a field missing or extra, and a why of two lines', () => {
+    expect(() => readAcceptedDifferences(root([{ ...entry, class: 'wrong' }]))).toThrow(/class/);
+    const { why: _why, ...noWhy } = entry;
+    expect(_why).toBeTruthy();
+    expect(() => readAcceptedDifferences(root([noWhy]))).toThrow(/why/);
+    expect(() => readAcceptedDifferences(root([{ ...entry, extra: 1 }]))).toThrow(/extra/);
+    expect(() => readAcceptedDifferences(root([{ ...entry, why: 'one\ntwo' }]))).toThrow(
+      /one line/
+    );
+    expect(() => readAcceptedDifferences(root({ entry }))).toThrow(new RegExp(ACCEPTED_FILE));
+  });
+
+  it('refuses a case that is not in reference/worked, and one fault listed twice', () => {
+    expect(() => readAcceptedDifferences(root([{ ...entry, case: 'nowhere-1' }]))).toThrow(
+      /nowhere-1/
+    );
+    expect(() => readAcceptedDifferences(root([entry, entry]))).toThrow(/twice/);
+  });
+
+  it('refuses a contact detail in a fault or a why', () => {
+    expect(() =>
+      readAcceptedDifferences(root([{ ...entry, why: 'call 415-555-0134 for it' }]))
+    ).toThrow(/contact/);
+    expect(() =>
+      readAcceptedDifferences(root([{ ...entry, fault: 'write to someone@example.org' }]))
+    ).toThrow(/contact/);
+  });
+
+  it('passes a case whose faults are exactly its accepted ones, and names any other and any stale', () => {
+    const accepted = [entry, { ...entry, case: 'other-1', fault: 'other' }];
+    expect(acceptedOutcome('porter-134', [FAULT], accepted as never)).toEqual({
+      unlisted: [],
+      stale: []
+    });
+    expect(acceptedOutcome('porter-134', [FAULT, 'new fault'], accepted as never)).toEqual({
+      unlisted: ['new fault'],
+      stale: []
+    });
+    expect(acceptedOutcome('porter-134', [], accepted as never)).toEqual({
+      unlisted: [],
+      stale: [FAULT]
+    });
   });
 });
