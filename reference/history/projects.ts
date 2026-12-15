@@ -137,11 +137,12 @@ const STATE_ROW = 'hcd-apr-table-a2#';
 
 /**
  * The homes a building's certificates state: the sum of the `homes` figures at its `certificate`
- * events, each certificate once (a figure per certificate event, told by its `eventId`). A
- * certificate's homes are that certificate's own units, not a running total: a building of 74
- * homes has certificates of 35, 12, 8, 10 and 1. The `first-certificate` and `final-certificate`
- * events are views of these certificates, so neither is added. Where no certificate event carries
- * homes, the building's `first-certificate` homes figure when it picked the State's certificate
+ * events, each certificate once (a figure per certificate event, told by its `eventId`), and the
+ * homes figure of certificates no event dates (no `eventId`, told by its id): real units, in no
+ * year of the yearly table. A certificate's homes are that certificate's own units, not a running
+ * total: a building of 74 homes has certificates of 35, 12, 8, 10 and 1. The `first-certificate`
+ * and `final-certificate` events are views of these certificates, so neither is added. Where no
+ * certificate carries homes, the building's `first-certificate` homes figure when it picked the State's certificate
  * row. The City's certificates and the State's row are the same way of measuring (permit-desk in
  * sources.json), so this is one line, not a blend; the homes Housing Production counts as
  * completed stay their own line. None otherwise.

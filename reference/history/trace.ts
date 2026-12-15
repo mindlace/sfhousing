@@ -320,19 +320,24 @@ const valueOf = (f: DerivedItem | undefined): number[] => (f ? [f.figures.value]
 
 /**
  * The homes of a building's certificates: for each `certificate` event the building has, the
- * homes figure that names it by `eventId`; summed over the events, each event once. The first
- * and final certificate events are views of these, never added. When no certificate event has a
- * homes figure, the first certificate's homes figure if the claim it picked is the State's row.
+ * homes figure that names it by `eventId`; summed over the events, each event once; and the
+ * homes figure of certificates no event dates (no `eventId`), which are real units and count
+ * too, though in no year. The first and final certificate events are views of these, never
+ * added. When no certificate carries a homes figure, the first certificate's homes figure if the
+ * claim it picked is the State's row.
  */
 function deliveredOf(s: ThingSummary): number[] {
   const homesByEvent = new Map<string, number>();
+  const undated: number[] = [];
   for (const f of s.figures)
-    if (f.values.figure === 'homes' && f.values.event === 'certificate' && f.values.eventId)
-      homesByEvent.set(f.values.eventId, f.figures.value);
+    if (f.values.figure === 'homes' && f.values.event === 'certificate') {
+      if (f.values.eventId) homesByEvent.set(f.values.eventId, f.figures.value);
+      else undated.push(f.figures.value);
+    }
   const own = s.events
     .filter((e) => e.values.event === 'certificate' && homesByEvent.has(e.id))
     .map((e) => homesByEvent.get(e.id)!);
-  if (own.length > 0) return own;
+  if (own.length + undated.length > 0) return [...own, ...undated];
   return s.figures
     .filter(
       (f) =>

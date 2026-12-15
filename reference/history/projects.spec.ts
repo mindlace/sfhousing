@@ -342,6 +342,39 @@ describe('projectItems', () => {
     expect(line(['permit:4'])).toBe(5);
   });
 
+  it('counts an undated certificate homes figure toward delivered, and it keeps the State row out', () => {
+    const things: Record<string, Spec> = {
+      'permit:201801010009': {
+        kind: 'building',
+        events: [['certificate', '2019-06-01', 'CFC']],
+        figures: [
+          ['certificate', 'homes', 12, '2019-06-01:CFC'],
+          ['first-certificate', 'homes', 9, undefined, 'hcd-apr-table-a2#2019:x']
+        ]
+      },
+      'permit:201801010010': {
+        kind: 'building',
+        figures: [
+          ['certificate', 'homes', 5],
+          ['first-certificate', 'homes', 7, undefined, 'hcd-apr-table-a2#2020:y']
+        ]
+      }
+    };
+    const undated = summaries(things);
+    // The first building's undated certificate figure, beside its dated one.
+    const first = undated.get('permit:201801010009')!;
+    first.figures.push({
+      ...first.figures[0],
+      id: 'figure#permit:201801010009:certificate:homes#undated',
+      values: { event: 'certificate', figure: 'homes', support: 'single' },
+      figures: { value: 3 }
+    });
+    const g = groups({ members: new Map([['project:u', Object.keys(things)]]) });
+    expect(byId(projectItems(g, undated), 'history#project:u').figures.homesDelivered).toBe(
+      12 + 3 + 5
+    );
+  });
+
   it('adds every certificate whatever its document type, and nothing for a building none of whose certificates has homes', () => {
     const things: Record<string, Spec> = {
       'permit:1': {

@@ -475,6 +475,36 @@ describe('traceProject, homes delivered', () => {
     expect(traceProject(project(9), new Map([[KEY, cityRow]]))[0].why).toBe(WHY.lineNoMemberFigure);
   });
 
+  it('counts an undated certificate homes figure toward delivered, and it keeps the State row out', () => {
+    const { eventId: _none, ...values } = figureItem.values;
+    const undated: DerivedItem = {
+      ...figureItem,
+      id: 'figure#permit:1:certificate:homes',
+      when: null,
+      figures: { value: 5 },
+      values: { ...values, event: 'certificate', figure: 'homes' }
+    };
+    const stateRow: DerivedItem = {
+      ...undated,
+      id: 'figure#state',
+      figures: { value: 7 },
+      values: {
+        ...values,
+        event: 'first-certificate',
+        figure: 'homes',
+        picked: 'hcd-apr-table-a2#2019:permit:1:certificate'
+      }
+    };
+    const alone = new Map([
+      [KEY, { ...fiveCertificates, events: [], figures: [undated, stateRow] }]
+    ]);
+    expect(traceProject(project(5), alone)).toEqual([]);
+    const withFive = new Map([
+      [KEY, { ...fiveCertificates, figures: [...fiveCertificates.figures, undated] }]
+    ]);
+    expect(traceProject(project(66 + 5), withFive)).toEqual([]);
+  });
+
   it('names a line present for a building none of whose certificates has homes', () => {
     const bare = new Map([[KEY, { ...fiveCertificates, figures: [] }]]);
     expect(traceProject(project(66), bare)).toEqual([

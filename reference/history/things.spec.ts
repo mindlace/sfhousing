@@ -368,6 +368,35 @@ describe('the State row and the excess over permitted', () => {
     expect(out.counts.certificates.byYear).toEqual({ '2020': { buildings: 2, withHomes: 2 } });
   });
 
+  it('counts an undated certificate in the building with homes and the excess, in no year', () => {
+    const dataDir = historyRepo(
+      temp(),
+      [
+        filed('201801010005'),
+        ...permitted('201801010005', 10),
+        unit('201801010005', '2020-01-06', 12),
+        claim('datasf-unit-completions', permit('201801010005'), 'certificate', {
+          field: 'date_issued',
+          figures: { homes: 5 },
+          values: { documentType: 'CFC' }
+        }),
+        stateRow('201801010005', '2020-01-06', 99)
+      ],
+      { L1: '0001001' }
+    );
+    const out = runThings(repoRoot, dataDir);
+    expect(out.trace.unexplained).toEqual([]);
+    expect(out.counts.certificateHomesByYear).toEqual({ '2020': 12 });
+    expect(out.counts.stateRowHomesByYear).toEqual({});
+    expect(out.counts.stateOnlyCertificates).toEqual({ buildings: 0, homes: 0 });
+    expect(out.counts.certificates).toEqual({
+      buildings: 1,
+      withHomes: 1,
+      byYear: { '2020': { buildings: 1, withHomes: 1 } }
+    });
+    expect(out.counts.certificatesOverPermitted).toEqual({ buildings: 1, excess: 7 });
+  });
+
   it('counts the buildings whose certificates sum above their permitted homes, and the excess', () => {
     const dataDir = historyRepo(
       temp(),
