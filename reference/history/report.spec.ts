@@ -88,10 +88,10 @@ const input: HistoryReportInput = {
   ],
   sites: {
     withDemolition: 8,
-    laterBuildingBegan: 3,
-    laterBuildingFirstCertificate: 2,
-    laterBuilding: 5,
-    onlyBuildingsBefore: 1,
+    buildingAfter: 3,
+    buildingBeganAfter: 2,
+    buildingCertificateAfter: 3,
+    buildingsNotAfter: 1,
     noBuilding: 4
   },
   cityTotals: [
@@ -173,7 +173,7 @@ describe('the history report', () => {
       'counted over permits with and without a first construction document day): 60 of 80 (75.0%)'
     );
     expect(text).toContain('rows 20, joined to a permit, case or building 15 of 20 (75.0%)');
-    expect(text).toContain('a later building whose work began: 3 of 8 (37.5%)');
+    expect(text).toContain('a building whose work began after that day: 2 of 8 (25.0%)');
     expect(text).toContain('entitled and permitted homes differ: 1 of 10 (10.0%)');
     expect(
       historyReport({
@@ -215,8 +215,16 @@ describe('the history report', () => {
     );
     expect(text).toContain("claims left absent as before the inspections' record: 9");
     expect(text).toContain('from the run that wrote the files');
-    expect(text).toContain('a later building of any state: 5 of 8 (62.5%)');
-    expect(text).toContain('only buildings before the demolition: 1 of 8 (12.5%)');
+    expect(text).toContain(
+      "lots with a demolition completed on a day: 8 (on a lot with several, the earliest demolition's completed day)"
+    );
+    expect(text).toContain('a building with any event dated after that day: 3 of 8 (37.5%)');
+    expect(text).toContain('a building whose first certificate is after that day: 3 of 8 (37.5%)');
+    expect(text).toContain(
+      'buildings, every dated event of each on or before that day: 1 of 8 (12.5%)'
+    );
+    expect(text).toContain('no building: 4 of 8 (50.0%)');
+    expect(text).not.toContain('later building');
   });
 });
 
@@ -245,42 +253,83 @@ describe('the report inputs', () => {
     ]);
   });
 
-  const site = (order: { kind: string; events: string[] }[]): DerivedItem =>
+  type SiteRead = { kind: string; events: [string, string][] };
+  const site = (order: SiteRead[]): DerivedItem =>
     ({
       values: {
         order: JSON.stringify(
-          order.map((t) => ({ ...t, events: t.events.map((event) => ({ event })) }))
+          order.map((t) => ({
+            ...t,
+            events: t.events.map(([event, day]) => ({ event, when: { day } }))
+          }))
         )
       }
     }) as unknown as DerivedItem;
-  it('counts the cleared sites from the site items alone', () => {
+  const demolished = (day: string): SiteRead => ({
+    kind: 'demolition',
+    events: [['permit-completed', day]]
+  });
+  it('counts the cleared sites by days, from the site items alone', () => {
     expect(
       clearedSites([
+        // Filed before the demolition completed, so first in the site's order; work began before
+        // it, the first certificate after it.
         site([
-          { kind: 'demolition', events: ['permit-completed'] },
-          { kind: 'building', events: ['work-began', 'first-certificate'] }
+          {
+            kind: 'building',
+            events: [
+              ['work-began', '2014-06-01'],
+              ['first-certificate', '2016-01-01']
+            ]
+          },
+          demolished('2015-03-01')
         ]),
         site([
-          { kind: 'demolition', events: ['permit-completed'] },
-          { kind: 'building', events: ['work-began'] }
+          demolished('2015-03-01'),
+          {
+            kind: 'building',
+            events: [
+              ['work-began', '2015-05-01'],
+              ['first-certificate', '2017-01-01']
+            ]
+          }
         ]),
-        site([{ kind: 'demolition', events: ['permit-completed'] }]),
-        // Not cleared: the demolition has no completed day; or the building comes first.
+        site([demolished('2015-03-01')]),
+        // Not counted: the demolition has no completed day.
         site([
           { kind: 'demolition', events: [] },
-          { kind: 'building', events: ['work-began'] }
+          { kind: 'building', events: [['work-began', '2016-01-01']] }
         ]),
+        // Every event before the demolition's day.
         site([
-          { kind: 'building', events: ['work-began'] },
-          { kind: 'demolition', events: ['permit-completed'] }
+          {
+            kind: 'building',
+            events: [
+              ['work-began', '2010-01-01'],
+              ['first-certificate', '2011-01-01']
+            ]
+          },
+          demolished('2015-03-01')
+        ]),
+        // Two demolitions: the earliest completed day counts, so a certificate in 2014 is after it.
+        site([
+          demolished('2012-01-01'),
+          { kind: 'building', events: [['first-certificate', '2014-01-01']] },
+          demolished('2018-01-01')
+        ]),
+        // On the demolition's own day is not after it; a building with no event is not after it.
+        site([
+          demolished('2015-03-01'),
+          { kind: 'building', events: [['permit-completed', '2015-03-01']] },
+          { kind: 'building', events: [] }
         ])
       ])
     ).toEqual({
-      withDemolition: 4,
-      laterBuildingBegan: 2,
-      laterBuildingFirstCertificate: 1,
-      laterBuilding: 2,
-      onlyBuildingsBefore: 1,
+      withDemolition: 6,
+      buildingAfter: 3,
+      buildingBeganAfter: 1,
+      buildingCertificateAfter: 3,
+      buildingsNotAfter: 2,
       noBuilding: 1
     });
   });

@@ -52,54 +52,69 @@ export function cityTotalsOf(claims: Iterable<Claim>): CityYear[] {
   return [...byYear.values()].sort((a, b) => a.year - b.year);
 }
 
-/** The lots with a completed demolition, and what stands on them after it, from the site items. */
+/**
+ * The lots with a demolition completed on a day, and the buildings dated after it, from the site
+ * items alone, by days (never by the site's order, which is by the first day each thing is heard
+ * of, so a replacing building filed before the demolition completed sorts ahead of it). Where a
+ * lot has several demolitions completed on a day, the earliest of those days counts. A building's
+ * events here are those the site item carries: work began, first certificate, permit completed.
+ * After is strictly later; a building event on the demolition's own day is not after it. A
+ * building event with only a year is after only when its year is later than the day's year.
+ */
 export interface ClearedSites {
   /** Lots with a demolition that has a completed day. */
   withDemolition: number;
-  /** Of those, lots with a later building that has a work-began day. */
-  laterBuildingBegan: number;
-  /** Of those, lots with a later building that has a first certificate. */
-  laterBuildingFirstCertificate: number;
-  /** Of those, lots with a building after the demolition in the site's order, of any state. */
-  laterBuilding: number;
+  /** Of those, lots with a building that has any event dated after that day. */
+  buildingAfter: number;
+  /** Of those, lots with a building whose work began after that day. */
+  buildingBeganAfter: number;
+  /** Of those, lots with a building whose first certificate is after that day. */
+  buildingCertificateAfter: number;
   /**
-   * Of those, lots with a building and every building before the demolition in the site's order
-   * (the order is by the first day each thing is heard of).
+   * Of those, lots with a building and no building event after that day: every dated event of
+   * each building on or before it (a building with none of the three events counts here).
    */
-  onlyBuildingsBefore: number;
+  buildingsNotAfter: number;
   /** Of those, lots with no building at all. */
   noBuilding: number;
 }
 
 interface SiteThingRead {
   kind: string;
-  events: { event: string }[];
+  events: { event: string; when: { day: string } | { year: number } }[];
 }
+
+/** Whether `when` is after `day`: a day strictly later, a year only when a later year. */
+const isAfter = (when: SiteThingRead['events'][number]['when'], day: string): boolean =>
+  'day' in when ? when.day > day : when.year > Number(day.slice(0, 4));
 
 export function clearedSites(sites: Iterable<DerivedItem>): ClearedSites {
   const out: ClearedSites = {
     withDemolition: 0,
-    laterBuildingBegan: 0,
-    laterBuildingFirstCertificate: 0,
-    laterBuilding: 0,
-    onlyBuildingsBefore: 0,
+    buildingAfter: 0,
+    buildingBeganAfter: 0,
+    buildingCertificateAfter: 0,
+    buildingsNotAfter: 0,
     noBuilding: 0
   };
   for (const site of sites) {
     const order = JSON.parse(site.values.order) as SiteThingRead[];
-    const cleared = order.findIndex(
-      (t) => t.kind === 'demolition' && t.events.some((e) => e.event === 'permit-completed')
-    );
-    if (cleared < 0) continue;
+    const days = order
+      .filter((t) => t.kind === 'demolition')
+      .flatMap((t) => t.events)
+      .flatMap((e) => (e.event === 'permit-completed' && 'day' in e.when ? [e.when.day] : []))
+      .sort();
+    if (days.length === 0) continue;
+    const cleared = days[0];
     out.withDemolition++;
-    const later = order.slice(cleared + 1).filter((t) => t.kind === 'building');
-    if (later.some((t) => t.events.some((e) => e.event === 'work-began'))) out.laterBuildingBegan++;
-    if (later.some((t) => t.events.some((e) => e.event === 'first-certificate')))
-      out.laterBuildingFirstCertificate++;
-    if (later.length > 0) out.laterBuilding++;
     const buildings = order.filter((t) => t.kind === 'building');
+    const after = (t: SiteThingRead, event?: string): boolean =>
+      t.events.some((e) => (event === undefined || e.event === event) && isAfter(e.when, cleared));
     if (buildings.length === 0) out.noBuilding++;
-    else if (later.length === 0) out.onlyBuildingsBefore++;
+    else if (buildings.some((t) => after(t))) out.buildingAfter++;
+    else out.buildingsNotAfter++;
+    if (buildings.some((t) => after(t, 'work-began'))) out.buildingBeganAfter++;
+    if (buildings.some((t) => after(t, 'first-certificate'))) out.buildingCertificateAfter++;
   }
   return out;
 }
@@ -402,14 +417,14 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
   section(
     'Cleared sites',
     [
-      `lots with a completed demolition: ${cs.withDemolition}`,
-      `a later building whose work began: ${share(cs.laterBuildingBegan, cs.withDemolition)}`,
-      `a later building with a first certificate: ${share(cs.laterBuildingFirstCertificate, cs.withDemolition)}`,
-      `a later building of any state: ${share(cs.laterBuilding, cs.withDemolition)}`,
-      `only buildings before the demolition: ${share(cs.onlyBuildingsBefore, cs.withDemolition)}`,
-      `no building at all: ${share(cs.noBuilding, cs.withDemolition)}`
+      `lots with a demolition completed on a day: ${cs.withDemolition} (on a lot with several, the earliest demolition's completed day)`,
+      `a building with any event dated after that day: ${share(cs.buildingAfter, cs.withDemolition)}`,
+      `a building whose work began after that day: ${share(cs.buildingBeganAfter, cs.withDemolition)}`,
+      `a building whose first certificate is after that day: ${share(cs.buildingCertificateAfter, cs.withDemolition)}`,
+      `buildings, every dated event of each on or before that day: ${share(cs.buildingsNotAfter, cs.withDemolition)}`,
+      `no building: ${share(cs.noBuilding, cs.withDemolition)}`
     ],
-    'Counters over lots, not a partition.'
+    "Counted over lots by days, from the site items. A building's events here are its work began, first certificate and permit completed days; after is strictly later, and a building with none of them is on or before. The first, fifth and sixth lines after the count partition the lots; the second and third count within the first."
   );
 
   const years = (a: Record<string, number>, c: CityYear[], pick: (r: CityYear) => unknown) =>
