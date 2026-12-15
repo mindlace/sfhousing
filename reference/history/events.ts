@@ -16,11 +16,18 @@ export interface ResolvedEvent {
   measures: Measure[];
   /** Every speaking claim, picked first, then by id. */
   from: string[];
+  /** For each claim in `from`, in its order, the day or year it claims; neither when it has none. */
+  claimed: ClaimedWhen[];
   /** history/events/<kind>/<event> */
   rule: { id: string; version: number };
   /** The ended event only: the status the picked claim states. */
   how: string | null;
 }
+/** What one claim of an event's from says: its day or year, or neither. */
+export type ClaimedWhen = { claim: string; day?: string; year?: number };
+export const claimedWhen = (id: string, w: When | null): ClaimedWhen =>
+  w === null ? { claim: id } : 'day' in w ? { claim: id, day: w.day } : { claim: id, year: w.year };
+
 export interface EventsResult {
   events: ResolvedEvent[];
   /** Claims that speak to an event (in some from). */
@@ -112,6 +119,7 @@ function build(
       .filter((claimId) => claimId !== picked.claim.id)
       .sort(cmp)
   ];
+  const whenOf = new Map(group.map((s) => [s.claim.id, s.claim.when]));
   return {
     id,
     thing,
@@ -121,6 +129,7 @@ function build(
     support: supportOf(candidates),
     measures: [...new Set(candidates.map((c) => c.measure))].sort(cmp),
     from,
+    claimed: from.map((claimId) => claimedWhen(claimId, whenOf.get(claimId) ?? null)),
     rule: { id: `history/events/${kind}/${row.event}`, version: rules.events.version },
     how: row.how ? (picked.claim.values[row.how] ?? null) : null
   };

@@ -22,6 +22,8 @@ export interface ResolvedFigure {
   measures: Measure[];
   /** Every claim that gives the figure, picked first, then by id. */
   from: string[];
+  /** For each claim in `from`, in its order, the value it gives the figure. */
+  claimed: { claim: string; value: number }[];
   /** history/figures/<kind>/<event>/<figure> */
   rule: { id: string; version: number };
 }
@@ -111,6 +113,7 @@ export function resolveFigures(
     if (group.length === 0) return;
     const sorted = [...group].sort(byPreference);
     const from = fromOf(sorted);
+    const valueOf = new Map(group.map((c) => [c.claim.id, c.value]));
     for (const id of from) used.add(id);
     figures.push({
       id: `figure#${eventKey}:${row.figure}`,
@@ -124,6 +127,7 @@ export function resolveFigures(
       support: supportOfValues(group),
       measures: measuresOf(group),
       from,
+      claimed: from.map((claim) => ({ claim, value: valueOf.get(claim)! })),
       rule: {
         id: `history/figures/${kind}/${row.event}/${row.figure}`,
         version: rules.figures.version

@@ -115,6 +115,41 @@ describe('the items of a thing', () => {
     });
   });
 
+  it("writes on each event and figure item what each claim of its from said, in the from's order", () => {
+    const items = thingItems(resolveThing(t, rules, lots, new Map()), rules);
+    const filed = items.find((i) => i.id === 'event#permit:202001010001:permit-filed')!;
+    expect(filed.values.claimed).toBe('[{"claim":"f","day":"2020-01-05"}]');
+    const figure = items.find((i) => i.event === 'history-figure')!;
+    expect(figure.values.claimed).toBe('[{"claim":"s","value":12}]');
+    // An undated claim that speaks to the event is in the from with no day; a year stays a year.
+    const more = thingOf('permit', '202001010003', [
+      {
+        id: 'f',
+        source: NEWCON,
+        event: 'filed',
+        field: 'filed_date',
+        day: '2020-01-05',
+        values: { permitType: '1' }
+      },
+      { id: 'g', source: NEWCON, event: 'filed', field: 'filed_date', values: { permitType: '1' } },
+      {
+        id: 'h',
+        source: NEWCON,
+        event: 'filed',
+        field: 'filed_date',
+        when: { year: 2021 },
+        values: { permitType: '1' }
+      }
+    ]);
+    const event = thingItems(resolveThing(more, rules, lots, new Map()), rules).find(
+      (i) => i.id === 'event#permit:202001010003:permit-filed'
+    )!;
+    expect(event.from).toEqual(['f', 'g', 'h']);
+    expect(event.values.claimed).toBe(
+      '[{"claim":"f","day":"2020-01-05"},{"claim":"g"},{"claim":"h","year":2021}]'
+    );
+  });
+
   it('writes no event item for an absent event', () => {
     const items = thingItems(resolveThing(t, rules, lots, new Map()), rules);
     const names = items.filter((i) => i.event === 'history-event').map((i) => i.values.event);

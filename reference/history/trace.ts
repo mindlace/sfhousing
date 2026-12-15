@@ -44,7 +44,8 @@ export const WHY = {
   lineAbsent: 'a homes line is absent though members have the figures',
   siteEventMissing: 'a site names an event that no event item holds',
   siteEventDiffers: "a site's event differs from its event item",
-  siteNotInFrom: "a site's thing or event is not in its from"
+  siteNotInFrom: "a site's thing or event is not in its from",
+  claimedDiffers: "the claimed list is not what the from's claims say, in the from's order"
 } as const;
 export type UnexplainedKind = keyof typeof WHY;
 
@@ -76,6 +77,24 @@ const UNUSED_PREFIX = 'unused.';
 const whenText = (w: When): string => ('day' in w ? w.day : String(w.year));
 const sameWhen = (a: When | null, b: When | null): boolean =>
   a === null || b === null ? a === b : whenText(a) === whenText(b) && 'day' in a === 'day' in b;
+
+/** An object's entries in key order, as text: two objects of the same entries give the same. */
+const canonical = (o: object): string =>
+  JSON.stringify(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+
+/** The `claimed` list of an item: a list of objects, or null when absent or not one. */
+function claimedList(item: DerivedItem): Record<string, unknown>[] | null {
+  const text = item.values.claimed;
+  if (text === undefined) return null;
+  try {
+    const list = JSON.parse(text) as unknown;
+    return Array.isArray(list) && list.every((e) => typeof e === 'object' && e !== null)
+      ? (list as Record<string, unknown>[])
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 interface ThingTrace {
   unexplained: Unexplained[];
@@ -157,6 +176,32 @@ function traceOne(t: ThingClaims, items: DerivedItem[], rules: HistoryRules): Th
       const set = fromByRow.get(item.rule.id) ?? new Set<string>();
       for (const id of item.from) set.add(id);
       fromByRow.set(item.rule.id, set);
+    }
+    // What each claim of the from says, re-read from the claim: an event's day or year (neither
+    // for an undated claim), a figure's value under the name the figures row reads it by.
+    const claimed = claimedList(item);
+    if (claimed === null || claimed.length !== item.from.length)
+      fault(item.id, null, WHY.claimedDiffers);
+    else {
+      const figureRow = isFigure
+        ? figureRows.get(item.rule.id.slice('history/figures/'.length))
+        : undefined;
+      item.from.forEach((id, i) => {
+        const c = byId.get(id);
+        if (!c) return;
+        let expected: object;
+        if (isEvent) expected = { claim: id, ...(c.when ?? {}) };
+        else {
+          const speaker = figureRow?.speaks.find((m) => matches(m, c));
+          expected = { claim: id, value: speaker ? c.figures[speaker.figure] : null };
+        }
+        if (canonical(claimed[i]) !== canonical(expected))
+          fault(
+            item.id,
+            typeof claimed[i].claim === 'string' ? claimed[i].claim : id,
+            WHY.claimedDiffers
+          );
+      });
     }
     const picked = item.values.picked;
     const claim = byId.get(picked);

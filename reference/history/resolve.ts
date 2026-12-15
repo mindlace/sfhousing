@@ -75,6 +75,7 @@ export function thingItems(h: ThingHistory, rules: HistoryRules): DerivedItem[] 
           support: e.support,
           measures: e.measures.join(','),
           picked: e.picked,
+          claimed: JSON.stringify(e.claimed),
           ...(e.how ? { how: e.how } : {})
         },
         rule: e.rule,
@@ -95,6 +96,7 @@ export function thingItems(h: ThingHistory, rules: HistoryRules): DerivedItem[] 
           support: f.support,
           measures: f.measures.join(','),
           picked: f.picked,
+          claimed: JSON.stringify(f.claimed),
           ...(f.eventId ? { eventId: f.eventId } : {})
         },
         rule: f.rule,

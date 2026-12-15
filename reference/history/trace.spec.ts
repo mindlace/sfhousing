@@ -151,6 +151,42 @@ describe('traceThing', () => {
     ]);
   });
 
+  it("names an event or figure whose claimed list is not what its from's claims say", () => {
+    const claimedOf = (i: DerivedItem) => JSON.parse(i.values.claimed) as Record<string, unknown>[];
+    expect(claimedOf(eventItem)).toEqual(
+      eventItem.from.map((id) => {
+        const w = claims.find((c) => c.id === id)!.when;
+        return { claim: id, ...(w ?? {}) };
+      })
+    );
+    expect(claimedOf(figureItem)).toEqual([{ claim: 'c', value: 12 }]);
+    const plant = (item: DerivedItem, claimed: unknown) =>
+      traceThing(
+        thing,
+        swap(item.id, {
+          values: { ...item.values, claimed: JSON.stringify(claimed) }
+        }),
+        rules
+      );
+    const fault = (item: DerivedItem, claim: string | null) => [
+      { thing: KEY, item: item.id, claim, why: WHY.claimedDiffers }
+    ];
+    const moved = claimedOf(eventItem).map((c, i) => (i === 0 ? { ...c, day: '1999-01-01' } : c));
+    expect(plant(eventItem, moved)).toEqual(fault(eventItem, eventItem.from[0]));
+    const asYear = claimedOf(eventItem).map((c, i) =>
+      i === 0 ? { claim: c.claim, year: Number(String(c.day).slice(0, 4)) } : c
+    );
+    expect(plant(eventItem, asYear)).toEqual(fault(eventItem, eventItem.from[0]));
+    expect(plant(eventItem, [])).toEqual(fault(eventItem, null));
+    expect(plant(figureItem, [{ claim: 'c', value: 13 }])).toEqual(fault(figureItem, 'c'));
+    expect(plant(figureItem, [{ claim: 'c', value: 99 }])).toEqual(fault(figureItem, 'c'));
+    expect(plant(figureItem, [{ claim: 'b', value: 12 }])).toEqual(fault(figureItem, 'b'));
+    const { claimed: _dropped, ...without } = figureItem.values;
+    expect(traceThing(thing, swap(figureItem.id, { values: without }), rules)).toEqual(
+      fault(figureItem, null)
+    );
+  });
+
   it('names an event whose picked is not a claim of the thing', () => {
     const planted = swap(eventItem.id, { values: { ...eventItem.values, picked: 'zzz' } });
     expect(traceThing(thing, planted, rules)).toEqual([
@@ -201,7 +237,11 @@ describe('traceThing', () => {
   });
 
   it('names an id in a from that is neither a claim of the thing nor an item', () => {
-    const planted = swap(eventItem.id, { from: [...eventItem.from, 'nowhere'] });
+    const claimed = [...JSON.parse(eventItem.values.claimed), { claim: 'nowhere' }];
+    const planted = swap(eventItem.id, {
+      from: [...eventItem.from, 'nowhere'],
+      values: { ...eventItem.values, claimed: JSON.stringify(claimed) }
+    });
     expect(traceThing(thing, planted, rules)).toEqual([
       { thing: KEY, item: eventItem.id, claim: 'nowhere', why: WHY.fromUnknown }
     ]);

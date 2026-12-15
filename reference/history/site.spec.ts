@@ -38,6 +38,7 @@ function history(
       support: 'single',
       measures: ['permit-desk'],
       from: ['c'],
+      claimed: [{ claim: 'c', ...when }],
       rule: { id: `history/events/${kind}/${event}`, version: 1 },
       how: null
     })),
