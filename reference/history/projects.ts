@@ -1,10 +1,10 @@
 import { join } from 'node:path';
+import { CannotRun } from '../lib/cannot-run';
 import type { DerivedItem, When } from '../lib/claim';
 import { readBuckets } from '../lib/store';
 import type { Mark } from '../group/assemble';
 import { readGroupsManifest } from '../group/run';
 import { thingKey } from '../group/things';
-import type { Support } from './support';
 
 export type ProjectState = 'open' | 'ended' | 'delivered' | 'delivered-in-part';
 /** What the projects step reads of one thing: its thing item and its event and figure items. */
@@ -19,8 +19,13 @@ export interface GroupsRead {
   marks: Map<string, Mark>;
   /** Links in effect whose relation is replaced, as [thing key, thing key]; the direction is not read. */
   replaced: [string, string][];
-  /** Links in effect whose relation is same between two permits. */
-  samePermitPairs: number;
+  /** The replaced links the grouping marks as resumed and replaced not told apart: no direction. */
+  replacedNotTold: [string, string][];
+  /**
+   * Links in effect whose relation is same between two permits, as [thing key, thing key]. The
+   * pairs of two new-building permits are counted by `newBuildingSamePairs`, which has the kinds.
+   */
+  samePermitPairs: [string, string][];
 }
 
 const PROJECT_RULE = { id: 'history/project', version: 1 } as const;
@@ -31,10 +36,14 @@ const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 export function readGroupsForHistory(dataDir: string): GroupsRead {
   const manifest = readGroupsManifest(dataDir);
   const dir = (kind: 'links' | 'members' | 'projects') => join(dataDir, 'groups', kind);
+  const linkOf = (item: DerivedItem): Subject => {
+    if (!item.link) throw new CannotRun(`${item.id}: a link item with no link`);
+    return item.link;
+  };
   const members = new Map<string, string[]>();
   for (const e of readBuckets(dir('members'), manifest.files.members)) {
     const item = e as DerivedItem;
-    const project = item.link!.id;
+    const project = linkOf(item).id;
     const list = members.get(project);
     const key = item.id.slice('member#'.length);
     if (list) list.push(key);
@@ -47,22 +56,48 @@ export function readGroupsForHistory(dataDir: string): GroupsRead {
     marks.set(item.about.id, item.values.mark as Mark);
   }
   const replaced: [string, string][] = [];
-  let samePermitPairs = 0;
+  const replacedNotTold: [string, string][] = [];
+  const samePermitPairs: [string, string][] = [];
   for (const e of readBuckets(dir('links'), manifest.files.links)) {
     const item = e as DerivedItem;
     const { relation, verdict } = item.values;
+    const other = linkOf(item);
+    const pair: [string, string] = [thingKey(item.about), thingKey(other)];
     if (relation === 'replaced' && verdict === 'tied')
-      replaced.push([thingKey(item.about), thingKey(item.link!)]);
+      (item.values.mark === 'not-told-apart' ? replacedNotTold : replaced).push(pair);
     if (
       relation === 'same' &&
       verdict === 'joined' &&
       item.about.type === 'permit' &&
-      item.link!.type === 'permit'
+      other.type === 'permit'
     )
-      samePermitPairs++;
+      samePermitPairs.push(pair);
   }
-  replaced.sort((x, y) => cmp(x[0], y[0]) || cmp(x[1], y[1]));
-  return { members, marks, replaced, samePermitPairs };
+  const byPair = (x: [string, string], y: [string, string]) => cmp(x[0], y[0]) || cmp(x[1], y[1]);
+  replaced.sort(byPair);
+  replacedNotTold.sort(byPair);
+  samePermitPairs.sort(byPair);
+  return { members, marks, replaced, replacedNotTold, samePermitPairs };
+}
+
+/** The same-and-joined pairs of two new-building permits (kind building), by the kinds the things have. */
+export function newBuildingSamePairs(
+  g: GroupsRead,
+  things: ReadonlyMap<string, ThingSummary>
+): number {
+  const isBuilding = (k: string) => things.get(k)?.thing.values.kind === 'building';
+  return g.samePermitPairs.filter(([a, b]) => isBuilding(a) && isBuilding(b)).length;
+}
+
+/** The projects none of whose members the things hold: they get no item. */
+export function projectsWithoutThings(
+  g: GroupsRead,
+  things: ReadonlyMap<string, ThingSummary>
+): string[] {
+  return [...g.members]
+    .filter(([, keys]) => !keys.some((k) => things.has(k)))
+    .map(([project]) => project)
+    .sort(cmp);
 }
 
 /** Orders days and years on one line; a day sorts before a year of the same year. */
@@ -92,76 +127,85 @@ function heardOf(members: { key: string; s: ThingSummary }[]): { first?: Heard; 
   return { first: all[0], last: all[all.length - 1] };
 }
 
-/** Any conflicting is conflicting; all corroborated is corroborated; else single. */
-function combine(supports: string[]): Support {
-  if (supports.includes('conflicting')) return 'conflicting';
-  return supports.every((s) => s === 'corroborated') ? 'corroborated' : 'single';
-}
-
-interface Line {
-  value: number;
-  support: Support;
-}
-const figureOf = (s: ThingSummary, event: string, name: string): DerivedItem | undefined =>
+const figureAt = (s: ThingSummary, event: string, name: string): DerivedItem | undefined =>
   s.figures.find((f) => f.values.figure === name && f.values.event === event);
 const anyFigure = (s: ThingSummary, name: string): DerivedItem | undefined =>
   s.figures.find((f) => f.values.figure === name);
+const valueOf = (f: DerivedItem | undefined): number[] => (f ? [f.figures.value] : []);
+const sum = (parts: number[]): number | null =>
+  parts.length === 0 ? null : parts.reduce((a, b) => a + b, 0);
 
-function total(parts: { value: number; support: string }[]): Line | null {
-  if (parts.length === 0) return null;
-  return {
-    value: parts.reduce((sum, p) => sum + p.value, 0),
-    support: combine(parts.map((p) => p.support))
-  };
-}
-const partOf = (f: DerivedItem | undefined) =>
-  f ? [{ value: f.figures.value, support: f.values.support }] : [];
+/** A certificate event's id ends `:<day>:<document type>`, with `#n` for a repeat (events.ts). */
+const FINAL_CERTIFICATE_ID = /:certificate:(\d{4}-\d{2}-\d{2}):(?:CFC|CFc)(?:#\d+)?$/;
 
-/** The homes lines of one project, each only when a member figure is behind it. */
-function homesLines(members: ThingSummary[]): Record<string, Line> {
-  const of = (kind: string) => members.filter((s) => s.thing.values.kind === kind);
-  const lines: Record<string, Line | null> = {
-    homesEntitled: total(of('planning-case').flatMap((s) => partOf(anyFigure(s, 'homesEntitled')))),
-    homesPermitted: total(of('building').flatMap((s) => partOf(anyFigure(s, 'homesPermitted')))),
-    homesDelivered: total(
-      of('building').flatMap((s) =>
-        partOf(
-          figureOf(s, 'final-certificate', 'homes') ?? figureOf(s, 'first-certificate', 'homes')
-        )
+/**
+ * The homes of a building's final certificate: the homes figure of the certificate event whose
+ * document type is a certificate of final completion, on the day the final-certificate event has.
+ * Else the first certificate's homes.
+ */
+function deliveredHomes(s: ThingSummary): number[] {
+  const finalDay = s.events.find((e) => e.values.event === 'final-certificate')?.when;
+  if (finalDay && 'day' in finalDay) {
+    const ids = s.events
+      .filter((e) => {
+        const m = FINAL_CERTIFICATE_ID.exec(e.id);
+        return m !== null && m[1] === finalDay.day;
+      })
+      .map((e) => e.id);
+    const figure = s.figures
+      .filter(
+        (f) =>
+          f.values.figure === 'homes' &&
+          f.values.event === 'certificate' &&
+          ids.includes(f.values.eventId ?? '')
       )
-    ),
-    homesAltered: total(
+      .sort((x, y) => cmp(x.id, y.id))[0];
+    if (figure) return valueOf(figure);
+  }
+  return valueOf(figureAt(s, 'first-certificate', 'homes'));
+}
+
+/**
+ * The homes lines of one project, each only when a member figure is behind it. They are side by
+ * side and never summed into one. `homesEntitled` sums every case of the project. The homes
+ * Housing Production counts as completed are their own line, not part of `homesDelivered`.
+ */
+function homesLines(members: ThingSummary[]): Record<string, number> {
+  const of = (...kinds: string[]) => members.filter((s) => kinds.includes(s.thing.values.kind));
+  const lines: Record<string, number | null> = {
+    homesEntitled: sum(of('planning-case').flatMap((s) => valueOf(anyFigure(s, 'homesEntitled')))),
+    homesPermitted: sum(of('building').flatMap((s) => valueOf(anyFigure(s, 'homesPermitted')))),
+    homesDelivered: sum(of('building').flatMap(deliveredHomes)),
+    homesAltered: sum(
       of('alteration').flatMap((s) => {
         const before = anyFigure(s, 'homesBefore');
         const after = anyFigure(s, 'homesAfter');
-        return before && after
-          ? [
-              {
-                value: after.figures.value - before.figures.value,
-                support: combine([before.values.support, after.values.support])
-              }
-            ]
-          : [];
+        return before && after ? [after.figures.value - before.figures.value] : [];
       })
     ),
-    homesRemoved: total(of('demolition').flatMap((s) => partOf(anyFigure(s, 'homesRemoved'))))
+    homesRemoved: sum(of('demolition').flatMap((s) => valueOf(anyFigure(s, 'homesRemoved')))),
+    netHomesCompletedHousingProduction: sum(
+      of('building', 'alteration').flatMap((s) =>
+        valueOf(anyFigure(s, 'netHomesHousingProduction'))
+      )
+    )
   };
   return Object.fromEntries(
-    Object.entries(lines).filter((e): e is [string, Line] => e[1] !== null)
+    Object.entries(lines).filter((e): e is [string, number] => e[1] !== null)
   );
 }
 
 /**
- * Ended: every member ended, none delivered. Delivered: every building (else every alteration)
- * delivered. Delivered in part: some of them. Otherwise open. A member that is not held, or whose
- * kind is unresolved, is open.
+ * Ended: every member ended, none delivered. Delivered: every building delivered (a project with
+ * no building: every alteration, and with none of those, every demolition). Delivered in part:
+ * some of them. Otherwise open. A member that is not held, or whose kind is unresolved, is open.
  */
 function stateOf(members: ThingSummary[]): ProjectState {
-  const deliverers = members.filter((s) => s.thing.values.kind === 'building');
+  const kindOf = (kind: string) => members.filter((s) => s.thing.values.kind === kind);
   const pool =
-    deliverers.length > 0
-      ? deliverers
-      : members.filter((s) => s.thing.values.kind === 'alteration');
+    [kindOf('building'), kindOf('alteration'), kindOf('demolition')].find(
+      (list) => list.length > 0
+    ) ?? [];
   const delivered = pool.filter((s) => s.thing.values.state === 'delivered').length;
   if (pool.length > 0 && delivered === pool.length) return 'delivered';
   if (delivered > 0) return 'delivered-in-part';
@@ -177,12 +221,20 @@ const derived = (
 
 /**
  * history#<project>: event 'history-project', about the project, values { mark, state,
- * firstHeardOf, firstHeardOfBy, lastHeardOf, lastHeardOfBy, replaces?, replacedBy? (JSON lists of
- * project ids), a `<line>Support` for each homes line }, figures { homesEntitled?, homesPermitted?,
- * homesDelivered?, homesAltered?, homesRemoved?, entitledLessPermitted? }, from the members' thing
- * item ids. history-member#<thing key>: event 'link', about the thing, link the project, values
- * { mark }, from [thing item id]. A member the things do not hold is left out. A replaced link
- * is read as the project first heard of earlier being replaced by the other.
+ * firstHeardOf, firstHeardOfBy, lastHeardOf, lastHeardOfBy, replaces?, replacedBy?, tiedTo?,
+ * replacedWithin? }, figures { homesEntitled?, homesPermitted?, homesDelivered?, homesAltered?,
+ * homesRemoved?, netHomesCompletedHousingProduction?, entitledLessPermitted? }, from the members'
+ * thing item ids. history-member#<thing key>: event 'link', about the thing, link the project,
+ * values { mark }, from [thing item id]. A member the things do not hold is left out, and a
+ * project with none held gets no item (`projectsWithoutThings`). A project with no mark cannot
+ * run.
+ *
+ * `replaces`, `replacedBy`, `tiedTo` are JSON lists of project ids. A replaced link between two
+ * projects is oriented only by the first heard of day of the two linked things (the earlier is
+ * replaced); when either has no dated event, the days are equal, or the grouping marks the link
+ * as not told apart, it is kept in `tiedTo` of both. A replaced link between two things of one
+ * project is kept in `replacedWithin`, a JSON list of sorted [thing key, thing key] pairs, so the
+ * homes can be counted once later. `homesEntitled` sums every case of the project.
  */
 export function projectItems(
   g: GroupsRead,
@@ -195,31 +247,52 @@ export function projectItems(
       .sort(cmp)
       .filter((k) => things.has(k))
       .map((k) => ({ key: k, s: things.get(k)! }));
+    if (list.length === 0) continue;
     held.set(project, list);
     for (const m of list) projectOfThing.set(m.key, project);
   }
   const heard = new Map([...held].map(([p, list]) => [p, heardOf(list)]));
+  const firstOf = (key: string): string | null =>
+    heardOf([{ key, s: things.get(key)! }]).first?.order ?? null;
+
   const replaces = new Map<string, Set<string>>();
   const replacedBy = new Map<string, Set<string>>();
+  const tiedTo = new Map<string, Set<string>>();
+  const within = new Map<string, Map<string, [string, string]>>();
   const add = (map: Map<string, Set<string>>, k: string, v: string) =>
     map.set(k, (map.get(k) ?? new Set()).add(v));
-  for (const [x, y] of g.replaced) {
+  const place = ([x, y]: [string, string], notTold: boolean) => {
     const px = projectOfThing.get(x);
     const py = projectOfThing.get(y);
-    if (px === undefined || py === undefined || px === py) continue;
-    const hx = heard.get(px)?.first?.order ?? '';
-    const hy = heard.get(py)?.first?.order ?? '';
-    const [earlier, later] =
-      cmp(hx, hy) < 0 || (hx === hy && cmp(px, py) < 0) ? [px, py] : [py, px];
+    if (px === undefined || py === undefined) return;
+    if (px === py) {
+      const pair: [string, string] = cmp(x, y) <= 0 ? [x, y] : [y, x];
+      const list = within.get(px) ?? new Map<string, [string, string]>();
+      list.set(JSON.stringify(pair), pair);
+      within.set(px, list);
+      return;
+    }
+    const dx = firstOf(x);
+    const dy = firstOf(y);
+    if (notTold || dx === null || dy === null || dx === dy) {
+      add(tiedTo, px, py);
+      add(tiedTo, py, px);
+      return;
+    }
+    const [earlier, later] = cmp(dx, dy) < 0 ? [px, py] : [py, px];
     add(replacedBy, earlier, later);
     add(replaces, later, earlier);
-  }
+  };
+  for (const pair of g.replaced) place(pair, false);
+  for (const pair of g.replacedNotTold) place(pair, true);
+  const listOf = (set: Set<string>) => JSON.stringify([...set].sort(cmp));
 
   const items: DerivedItem[] = [];
   for (const [project, list] of held) {
-    const mark = g.marks.get(project) ?? 'settled';
+    const mark = g.marks.get(project);
+    if (mark === undefined) throw new CannotRun(`${project}: a project with no mark`);
     const lines = homesLines(list.map((m) => m.s));
-    const figures: Record<string, number> = {};
+    const figures: Record<string, number> = { ...lines };
     const values: Record<string, string> = { mark, state: stateOf(list.map((m) => m.s)) };
     const { first, last } = heard.get(project)!;
     if (first) {
@@ -230,16 +303,15 @@ export function projectItems(
       values.lastHeardOf = last.text;
       values.lastHeardOfBy = last.by;
     }
-    for (const [name, line] of Object.entries(lines)) {
-      figures[name] = line.value;
-      values[`${name}Support`] = line.support;
-    }
-    if (lines.homesEntitled && lines.homesPermitted)
-      figures.entitledLessPermitted = lines.homesEntitled.value - lines.homesPermitted.value;
-    if (replaces.has(project))
-      values.replaces = JSON.stringify([...replaces.get(project)!].sort(cmp));
-    if (replacedBy.has(project))
-      values.replacedBy = JSON.stringify([...replacedBy.get(project)!].sort(cmp));
+    if (lines.homesEntitled !== undefined && lines.homesPermitted !== undefined)
+      figures.entitledLessPermitted = lines.homesEntitled - lines.homesPermitted;
+    if (replaces.has(project)) values.replaces = listOf(replaces.get(project)!);
+    if (replacedBy.has(project)) values.replacedBy = listOf(replacedBy.get(project)!);
+    if (tiedTo.has(project)) values.tiedTo = listOf(tiedTo.get(project)!);
+    if (within.has(project))
+      values.replacedWithin = JSON.stringify(
+        [...within.get(project)!.values()].sort((a, b) => cmp(a[0], b[0]) || cmp(a[1], b[1]))
+      );
     items.push(
       derived({
         id: `history#${project}`,

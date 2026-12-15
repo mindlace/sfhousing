@@ -1,6 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { CannotRun } from '../lib/cannot-run';
 import type { DerivedItem, Subject } from '../lib/claim';
-import { projectItems, type GroupsRead, type ThingSummary } from './projects';
+import { writeBuckets } from '../lib/store';
+import {
+  newBuildingSamePairs,
+  projectItems,
+  projectsWithoutThings,
+  readGroupsForHistory,
+  type GroupsRead,
+  type ThingSummary
+} from './projects';
 
 const subjectOf = (key: string): Subject => {
   const at = key.indexOf(':');
@@ -21,16 +33,23 @@ const item = (
   ...o
 });
 
+/**
+ * An event is [event, day or year], with a third entry for a certificate's document type: its id
+ * is then `event#<key>:certificate:<day>:<document>`, as events.ts makes it. A figure is
+ * [event, name, value, '<day>:<document type>' of the certificate event it is at].
+ */
 interface Spec {
   kind: string;
   state?: string;
-  events?: [string, string][];
-  figures?: [string, string, number, string?][];
+  events?: ([string, string] | [string, string, string])[];
+  figures?: ([string, string, number] | [string, string, number, string])[];
 }
-/** One thing's summary: its thing item, its events as [event, day or year], its figures as [event, name, value, support]. */
+const whenOf = (w: string) => (w.length === 4 ? { year: Number(w) } : { day: w });
+function eventId(key: string, event: string, day: string, document?: string): string {
+  return `event#${key}:${event}${document ? `:${day}:${document}` : ''}`;
+}
 function summary(key: string, spec: Spec): ThingSummary {
   const about = subjectOf(key);
-  const when = (w: string) => (w.length === 4 ? { year: Number(w) } : { day: w });
   return {
     thing: item({
       id: `thing#${key}`,
@@ -38,22 +57,35 @@ function summary(key: string, spec: Spec): ThingSummary {
       event: 'history-thing',
       values: { kind: spec.kind, state: spec.state ?? 'open' }
     }),
-    events: (spec.events ?? []).map(([event, w]) =>
+    events: (spec.events ?? []).map(([event, w, document]) =>
       item({
-        id: `event#${key}:${event}`,
+        id: eventId(key, event, w, document),
         about,
         event: 'history-event',
-        when: when(w),
+        when: whenOf(w),
         values: { event }
       })
     ),
-    figures: (spec.figures ?? []).map(([event, figure, value, support]) =>
+    figures: (spec.figures ?? []).map(([event, figure, value, certificate]) =>
       item({
         id: `figure#${key}:${event}:${figure}`,
         about,
         event: 'history-figure',
         figures: { value },
-        values: { event, figure, support: support ?? 'single' }
+        values: {
+          event,
+          figure,
+          support: 'single',
+          ...(certificate
+            ? {
+                eventId: eventId(
+                  key,
+                  'certificate',
+                  ...(certificate.split(':') as [string, string])
+                )
+              }
+            : {})
+        }
       })
     )
   };
@@ -63,7 +95,8 @@ const summaries = (o: Record<string, Spec>): Map<string, ThingSummary> =>
 const groups = (o: Partial<GroupsRead> & Pick<GroupsRead, 'members'>): GroupsRead => ({
   marks: new Map([...o.members.keys()].map((p) => [p, 'settled' as const])),
   replaced: [],
-  samePermitPairs: 0,
+  replacedNotTold: [],
+  samePermitPairs: [],
   ...o
 });
 const byId = (items: DerivedItem[], id: string): DerivedItem => {
@@ -83,11 +116,15 @@ const THINGS: Record<string, Spec> = {
     state: 'delivered',
     events: [
       ['permit-issued', '2017-05-01'],
+      ['certificate', '2018-01-10', 'TCO'],
+      ['certificate', '2019-06-01', 'CFC'],
+      ['first-certificate', '2018-01-10'],
       ['final-certificate', '2019-06-01']
     ],
     figures: [
       ['permit-issued', 'homesPermitted', 150],
-      ['final-certificate', 'homes', 140, 'corroborated'],
+      ['certificate', 'homes', 99, '2018-01-10:TCO'],
+      ['certificate', 'homes', 140, '2019-06-01:CFC'],
       ['first-certificate', 'homes', 99]
     ]
   },
@@ -166,14 +203,80 @@ describe('projectItems', () => {
     expect(p.values.lastHeardOfBy).toBe('permit:201701010002');
   });
 
-  it('sorts a year after a day of the same year and leaves both absent with no event', () => {
-    const things = {
-      'case:2010-000001PRJ': { kind: 'planning-case' as const }
+  it('sorts a day before a year of the same year and leaves both absent with no event', () => {
+    const things: Record<string, Spec> = {
+      'case:A': { kind: 'planning-case', events: [['reported', '2012']] },
+      'case:B': { kind: 'planning-case', events: [['application-filed', '2012-12-30']] }
     };
     const g = groups({ members: new Map([['project:q', Object.keys(things)]]) });
-    const p = byId(projectItems(g, summaries(things)), 'history#project:q');
-    expect(p.values.firstHeardOf).toBeUndefined();
-    expect(p.values.lastHeardOfBy).toBeUndefined();
+    const q = byId(projectItems(g, summaries(things)), 'history#project:q');
+    expect(q.values.firstHeardOf).toBe('application-filed 2012-12-30');
+    expect(q.values.lastHeardOf).toBe('reported 2012');
+    const bare: Record<string, Spec> = { 'case:C': { kind: 'planning-case' } };
+    const h = groups({ members: new Map([['project:r', Object.keys(bare)]]) });
+    const r = byId(projectItems(h, summaries(bare)), 'history#project:r');
+    expect(r.values.firstHeardOf).toBeUndefined();
+    expect(r.values.lastHeardOfBy).toBeUndefined();
+  });
+
+  it('reads the final certificate by its document type, not the later of two certificates', () => {
+    const things: Record<string, Spec> = {
+      'permit:1': {
+        kind: 'building',
+        state: 'delivered',
+        events: [
+          ['certificate', '2018-01-10', 'CFC'],
+          ['certificate', '2019-01-10', 'TCO'],
+          ['first-certificate', '2018-01-10'],
+          ['final-certificate', '2018-01-10']
+        ],
+        figures: [
+          ['certificate', 'homes', 30, '2018-01-10:CFC'],
+          ['certificate', 'homes', 45, '2019-01-10:TCO'],
+          ['first-certificate', 'homes', 30]
+        ]
+      }
+    };
+    const g = groups({ members: new Map([['project:d', ['permit:1']]]) });
+    expect(byId(projectItems(g, summaries(things)), 'history#project:d').figures).toEqual({
+      homesDelivered: 30
+    });
+  });
+
+  it('lists the homes Housing Production counts as completed apart from delivered, never folded in', () => {
+    const things: Record<string, Spec> = {
+      'permit:1': {
+        kind: 'building',
+        state: 'delivered',
+        figures: [['first-certificate', 'netHomesHousingProduction', 40]]
+      },
+      'permit:2': {
+        kind: 'alteration',
+        state: 'delivered',
+        figures: [['first-certificate', 'netHomesHousingProduction', -3]]
+      },
+      'permit:3': {
+        kind: 'building',
+        state: 'delivered',
+        figures: [['first-certificate', 'homes', 7]]
+      }
+    };
+    const g = groups({ members: new Map([['project:h', Object.keys(things)]]) });
+    expect(byId(projectItems(g, summaries(things)), 'history#project:h').figures).toEqual({
+      homesDelivered: 7,
+      netHomesCompletedHousingProduction: 37
+    });
+    const none = { 'permit:3': things['permit:3'] };
+    const h = groups({ members: new Map([['project:n', Object.keys(none)]]) });
+    expect(
+      byId(projectItems(h, summaries(none)), 'history#project:n').figures
+        .netHomesCompletedHousingProduction
+    ).toBeUndefined();
+  });
+
+  it('writes no support value on a homes line', () => {
+    const p = byId(projectItems(oneProject, summaries(THINGS)), `history#${PROJECT}`);
+    expect(Object.keys(p.values).filter((k) => k.endsWith('Support'))).toEqual([]);
   });
 
   describe('state', () => {
@@ -209,6 +312,20 @@ describe('projectItems', () => {
         })
       ).toBe('delivered');
     });
+    it('delivers a project of completed demolitions only', () => {
+      expect(
+        stateOf({
+          'permit:1': { kind: 'demolition', state: 'delivered' },
+          'case:A': { kind: 'planning-case', state: 'open' }
+        })
+      ).toBe('delivered');
+      expect(
+        stateOf({
+          'permit:1': { kind: 'demolition', state: 'delivered' },
+          'permit:2': { kind: 'demolition', state: 'open' }
+        })
+      ).toBe('delivered-in-part');
+    });
     it('does not end a project whose alteration was delivered', () => {
       expect(
         stateOf({
@@ -240,30 +357,156 @@ describe('projectItems', () => {
     expect(byId(items, `history#${PROJECT}`).rule).toEqual({ id: 'history/project', version: 1 });
   });
 
-  it('names the projects a replaced link ties it to, the earlier heard of being replaced', () => {
-    const things = {
-      'case:OLD': { kind: 'planning-case', events: [['application-filed', '2010-01-01']] },
-      'case:NEW': { kind: 'planning-case', events: [['application-filed', '2014-01-01']] },
-      'case:OTHER': { kind: 'planning-case', events: [['application-filed', '2015-01-01']] }
-    } satisfies Record<string, Spec>;
+  describe('replaced links', () => {
+    const filed = (day: string): Spec => ({
+      kind: 'planning-case',
+      events: [['application-filed', day]]
+    });
+    const three = (g: Partial<GroupsRead>, things: Record<string, Spec>) =>
+      projectItems(
+        groups({
+          members: new Map([
+            ['project:old', ['case:OLD']],
+            ['project:new', ['case:NEW']],
+            ['project:other', ['case:OTHER']]
+          ]),
+          ...g
+        }),
+        summaries(things)
+      );
+    it('orients by the two linked things own first heard days, the earlier being replaced', () => {
+      const items = three(
+        {
+          replaced: [
+            ['case:NEW', 'case:OLD'],
+            ['case:OTHER', 'case:NEW']
+          ]
+        },
+        {
+          'case:OLD': filed('2010-01-01'),
+          'case:NEW': filed('2014-01-01'),
+          'case:OTHER': filed('2015-01-01')
+        }
+      );
+      const old = byId(items, 'history#project:old');
+      const mid = byId(items, 'history#project:new');
+      expect(old.values.replacedBy).toBe(JSON.stringify(['project:new']));
+      expect(old.values.replaces).toBeUndefined();
+      expect(mid.values.replaces).toBe(JSON.stringify(['project:old']));
+      expect(mid.values.replacedBy).toBe(JSON.stringify(['project:other']));
+      expect(mid.values.tiedTo).toBeUndefined();
+    });
+    it('does not take the direction from the other members of a project', () => {
+      const things: Record<string, Spec> = {
+        'case:OLD': filed('2008-01-01'),
+        'case:NEW': filed('2012-01-01'),
+        'case:EARLY': filed('2005-01-01')
+      };
+      const g = groups({
+        members: new Map([
+          ['project:old', ['case:OLD']],
+          ['project:new', ['case:NEW', 'case:EARLY']]
+        ]),
+        replaced: [['case:NEW', 'case:OLD']]
+      });
+      const items = projectItems(g, summaries(things));
+      expect(byId(items, 'history#project:old').values.replacedBy).toBe(
+        JSON.stringify(['project:new'])
+      );
+    });
+    it('keeps a link unoriented when a thing is undated, the days are equal or it is not told apart', () => {
+      const items = three(
+        {
+          replaced: [
+            ['case:NEW', 'case:OLD'],
+            ['case:OLD', 'case:OTHER']
+          ],
+          replacedNotTold: [['case:NEW', 'case:OTHER']]
+        },
+        {
+          'case:OLD': { kind: 'planning-case' },
+          'case:NEW': filed('2014-01-01'),
+          'case:OTHER': filed('2014-01-01')
+        }
+      );
+      for (const id of ['old', 'new', 'other']) {
+        const p = byId(items, `history#project:${id}`);
+        expect(p.values.replaces).toBeUndefined();
+        expect(p.values.replacedBy).toBeUndefined();
+      }
+      expect(byId(items, 'history#project:old').values.tiedTo).toBe(
+        JSON.stringify(['project:new', 'project:other'])
+      );
+      expect(byId(items, 'history#project:new').values.tiedTo).toBe(
+        JSON.stringify(['project:old', 'project:other'])
+      );
+      expect(byId(items, 'history#project:other').values.tiedTo).toBe(
+        JSON.stringify(['project:new', 'project:old'])
+      );
+    });
+    it('keeps a link between two things of one project on that project, as a sorted pair list', () => {
+      const things: Record<string, Spec> = {
+        'permit:2': { kind: 'building' },
+        'permit:1': { kind: 'building' },
+        'permit:3': { kind: 'building' }
+      };
+      const g = groups({
+        members: new Map([['project:a', ['permit:1', 'permit:2', 'permit:3']]]),
+        replaced: [['permit:3', 'permit:2']],
+        replacedNotTold: [['permit:2', 'permit:1']]
+      });
+      const a = byId(projectItems(g, summaries(things)), 'history#project:a');
+      expect(a.values.replacedWithin).toBe(
+        JSON.stringify([
+          ['permit:1', 'permit:2'],
+          ['permit:2', 'permit:3']
+        ])
+      );
+      expect(a.values.tiedTo).toBeUndefined();
+      expect(a.values.replaces).toBeUndefined();
+    });
+  });
+
+  it('counts the same pairs between two new-building permits, by the kinds the things have', () => {
+    const things = summaries({
+      'permit:1': { kind: 'building' },
+      'permit:2': { kind: 'building' },
+      'permit:3': { kind: 'alteration' },
+      'permit:4': { kind: 'unresolved' }
+    });
     const g = groups({
-      members: new Map([
-        ['project:old', ['case:OLD']],
-        ['project:new', ['case:NEW']],
-        ['project:other', ['case:OTHER']]
-      ]),
-      replaced: [
-        ['case:NEW', 'case:OLD'],
-        ['case:OTHER', 'case:NEW']
+      members: new Map([['project:a', ['permit:1']]]),
+      samePermitPairs: [
+        ['permit:1', 'permit:2'],
+        ['permit:1', 'permit:3'],
+        ['permit:2', 'permit:4'],
+        ['permit:9', 'permit:1']
       ]
     });
-    const items = projectItems(g, summaries(things as Record<string, Spec>));
-    const old = byId(items, 'history#project:old');
-    const mid = byId(items, 'history#project:new');
-    expect(old.values.replacedBy).toBe(JSON.stringify(['project:new']));
-    expect(old.values.replaces).toBeUndefined();
-    expect(mid.values.replaces).toBe(JSON.stringify(['project:old']));
-    expect(mid.values.replacedBy).toBe(JSON.stringify(['project:other']));
+    expect(newBuildingSamePairs(g, things)).toBe(1);
+  });
+
+  it('makes no item for a project none of whose members the things hold, and names it', () => {
+    const g = groups({
+      members: new Map([
+        ['project:gone', ['case:GONE']],
+        ['project:here', ['case:2015-000001PRJ']]
+      ])
+    });
+    const things = summaries(THINGS);
+    expect(projectItems(g, things).map((i) => i.id)).toEqual([
+      'history#project:here',
+      'history-member#case:2015-000001PRJ'
+    ]);
+    expect(projectsWithoutThings(g, things)).toEqual(['project:gone']);
+  });
+
+  it('cannot run a project with no mark', () => {
+    const g = groups({
+      members: new Map([['project:a', ['case:2015-000001PRJ']]]),
+      marks: new Map()
+    });
+    expect(() => projectItems(g, summaries(THINGS))).toThrow(CannotRun);
   });
 
   it('moving a thing to another project changes no thing, event or figure item', () => {
@@ -292,5 +535,97 @@ describe('projectItems', () => {
       'history#project:z',
       'history-member#case:2015-000001PRJ'
     ]);
+  });
+});
+
+describe('readGroupsForHistory', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  const base = {
+    origin: 'derived' as const,
+    when: null,
+    rawWhen: null,
+    implausible: null,
+    figures: {}
+  };
+  const member = (key: string, project: string): DerivedItem => ({
+    ...base,
+    id: `member#${key}`,
+    about: subjectOf(key),
+    event: 'link',
+    values: {},
+    link: { type: 'project', id: project },
+    rule: { id: 'group/member', version: 1 },
+    from: ['c']
+  });
+  const projectItem = (id: string, mark: string): DerivedItem => ({
+    ...base,
+    id: `project#${id}`,
+    about: { type: 'project', id },
+    event: 'project',
+    values: { mark },
+    link: null,
+    rule: { id: 'group/project', version: 1 },
+    from: ['c']
+  });
+  const link = (a: string, b: string, values: Record<string, string>): DerivedItem => ({
+    ...base,
+    id: `link#${a}|${b}#policy`,
+    about: subjectOf(a),
+    event: 'link',
+    values,
+    link: subjectOf(b),
+    rule: { id: 'policy', version: 1 },
+    from: ['c']
+  });
+  function write(o: { members: DerivedItem[]; projects: DerivedItem[]; links: DerivedItem[] }) {
+    const dir = mkdtempSync(join(tmpdir(), 'projects-spec-'));
+    dirs.push(dir);
+    const files: Record<string, unknown> = {};
+    for (const kind of ['links', 'members', 'projects'] as const) {
+      const sub = join(dir, 'groups', kind);
+      mkdirSync(sub, { recursive: true });
+      files[kind] = writeBuckets(sub, new Map([['all', o[kind]]]), []);
+    }
+    writeFileSync(join(dir, 'groups', 'manifest.json'), JSON.stringify({ files }));
+    return dir;
+  }
+
+  it('reads members, marks, replaced links in effect and the same pairs of permits', () => {
+    const dir = write({
+      members: [member('permit:1', 'p1'), member('permit:2', 'p1'), member('case:A', 'p2')],
+      projects: [projectItem('p1', 'unsettled'), projectItem('p2', 'settled')],
+      links: [
+        link('permit:1', 'permit:2', { relation: 'same', verdict: 'joined' }),
+        link('permit:1', 'case:A', { relation: 'same', verdict: 'joined' }),
+        link('permit:2', 'permit:3', { relation: 'same', verdict: 'unsettled' }),
+        link('case:A', 'permit:1', { relation: 'replaced', verdict: 'tied' }),
+        link('case:A', 'permit:2', {
+          relation: 'replaced',
+          verdict: 'tied',
+          mark: 'not-told-apart'
+        }),
+        link('case:A', 'permit:3', { relation: 'replaced', verdict: 'unsettled' }),
+        link('case:A', 'permit:4', { relation: 'unrelated', verdict: 'turned-down' })
+      ]
+    });
+    const g = readGroupsForHistory(dir);
+    expect(g.members).toEqual(
+      new Map([
+        ['p1', ['permit:1', 'permit:2']],
+        ['p2', ['case:A']]
+      ])
+    );
+    expect(g.marks).toEqual(
+      new Map([
+        ['p1', 'unsettled'],
+        ['p2', 'settled']
+      ])
+    );
+    expect(g.replaced).toEqual([['case:A', 'permit:1']]);
+    expect(g.replacedNotTold).toEqual([['case:A', 'permit:2']]);
+    expect(g.samePermitPairs).toEqual([['permit:1', 'permit:2']]);
   });
 });
