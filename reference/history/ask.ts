@@ -1,12 +1,11 @@
 import { CannotRun } from '../lib/cannot-run';
-import type { Claim, DerivedItem } from '../lib/claim';
-import { allClaims, readEvidenceManifest } from '../lib/evidence';
-import { readLots } from '../lots/run';
+import type { DerivedItem } from '../lib/claim';
 import { askPool } from '../group/ask-pool';
 import { jevAsk, JevError, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from '../group/jev';
 import { readAnswers } from '../group/judgments';
-import { buildIndex, type Index } from '../group/things';
-import { gather, type ThingClaims } from './gather';
+import type { Index } from '../group/things';
+import type { ThingClaims } from './gather';
+import { loadThings } from './load';
 import {
   chosenBar,
   notHomesBars,
@@ -29,8 +28,6 @@ const KNOWN_USAGE = 'usage: npx tsx reference/cli.ts history known [--sample [--
 const sizeOf = (w: NotHomesWanted): number => JSON.stringify(w.request).length;
 const questionsOf = (w: NotHomesWanted): number => Object.keys(w.request.questions).length;
 
-const BATCH = 20_000;
-
 /** The table, the index, the held claims and every request: the evidence is read once. */
 function load(
   repoRoot: string,
@@ -43,28 +40,7 @@ function load(
   zero: number;
 } {
   const table = readHistoryRules(repoRoot).notHomes;
-  readEvidenceManifest(dataDir);
-  const things = new Map<string, ThingClaims>();
-  let batch: Claim[] = [];
-  const flush = (): void => {
-    for (const [key, t] of gather(batch)) {
-      const have = things.get(key);
-      if (have) have.claims.push(...t.claims);
-      else things.set(key, t);
-    }
-    batch = [];
-  };
-  function* feed(): Generator<Claim> {
-    for (const c of allClaims(dataDir)) {
-      batch.push(c);
-      if (batch.length >= BATCH) flush();
-      yield c;
-    }
-  }
-  const index = buildIndex(feed(), readLots(dataDir));
-  flush();
-  for (const t of things.values())
-    t.claims.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const { index, things } = loadThings(dataDir);
   const zeroCount = { n: 0 };
   const wanted = notHomesWanted(index, things, table, zeroCount);
   return { table, index, things, wanted, zero: zeroCount.n };

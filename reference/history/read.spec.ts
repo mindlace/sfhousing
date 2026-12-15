@@ -8,6 +8,8 @@ import { claim, kase, permit } from '../group/fixture';
 import { newPermit } from '../group/grouping-fixture';
 import { repoRoot } from '../test/fixture';
 import { groupHere, historyRepo } from './history-repo';
+import { writeJson } from '../lib/store';
+import { readProjectsManifest, readThingsManifest } from './store';
 import { thingHistory, projectHistory, projectOfThing, siteHistory } from './read';
 import { historyCommand } from './run';
 
@@ -86,6 +88,18 @@ describe('reading the committed history', () => {
     const site = siteHistory(dataDir, '0001001')!;
     expect(site.id).toBe('site#0001001');
     expect(siteHistory(dataDir, '0009999')).toBeNull();
+  });
+
+  it('cannot run on a manifest that is not a history manifest of form 1', () => {
+    const dir = temp();
+    const path = join(dir, 'history', 'things', 'manifest.json');
+    writeJson(path, { form: 2, key: 'k', quality: 11 });
+    expect(() => readThingsManifest(dir)).toThrow(CannotRun);
+    expect(() => readThingsManifest(dir)).toThrow(/form 2, expected 1/);
+    writeJson(path, { form: 1, key: 'k' });
+    expect(() => readThingsManifest(dir)).toThrow(/not a history manifest/);
+    writeJson(join(dir, 'history', 'projects', 'manifest.json'), { form: 2, quality: 11 });
+    expect(() => readProjectsManifest(dir)).toThrow(CannotRun);
   });
 
   it('cannot run with no history', () => {

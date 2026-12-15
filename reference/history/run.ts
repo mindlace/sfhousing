@@ -1,88 +1,33 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sortKeys } from '../../pipeline/lib/lock';
 import { CannotRun } from '../lib/cannot-run';
-import type { DerivedItem, Evidence } from '../lib/claim';
+import type { DerivedItem } from '../lib/claim';
 import { keyOf } from '../lib/key';
-import {
-  prepare,
-  readJson,
-  writeJson,
-  writePrepared,
-  type FileEntry,
-  type Prepared
-} from '../lib/store';
-import type { Mark } from '../group/assemble';
+import { readJson, writeJson, type FileEntry, type Prepared } from '../lib/store';
 import { historyProjectsInputs, historyThingsInputs } from './key';
 import {
-  newBuildingSamePairs,
-  projectItems,
-  readGroupsForHistory,
-  type ProjectState
-} from './projects';
-import { readAllSummaries } from './read';
-import {
   HISTORY_MANIFEST,
-  memberBucket,
-  projectBucket,
+  manifestText,
   PROJECTS_FOLDERS,
+  projectsBuckets,
   projectsDir,
-  siteBucket,
   THINGS_FOLDERS,
-  thingBucket,
+  thingsBuckets,
   thingsDir,
-  THINGS_RUN_HINT,
-  type HistoryProjectsManifest,
-  type HistoryThingsManifest,
-  type ProjectsFolder,
-  type ThingsFolder
-} from './store';
-import type { ThingSummary } from './summary';
+  thingsManifest,
+  writeFolders
+} from './output';
+import {
+  makeProjects,
+  projectsManifest,
+  readAllSummaries,
+  type ProjectsMade
+} from './projects-step';
+import { THINGS_RUN_HINT, type HistoryProjectsManifest, type HistoryThingsManifest } from './store';
 import { runThings, type ThingsOutput } from './things';
-import { traceProject, WHY, type Unexplained, type UnexplainedKind } from './trace';
+import { WHY, type Unexplained, type UnexplainedKind } from './trace';
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-
-function prepared(items: DerivedItem[], bucketOf: (i: DerivedItem) => string): Prepared[] {
-  const buckets = new Map<string, Evidence[]>();
-  for (const item of items) {
-    const b = bucketOf(item);
-    const list = buckets.get(b);
-    if (list) list.push(item);
-    else buckets.set(b, [item]);
-  }
-  return prepare(buckets);
-}
-
-const manifestText = (m: unknown): string => JSON.stringify(sortKeys(m), null, 2) + '\n';
-
-interface ProjectsMade {
-  items: DerivedItem[];
-  counts: HistoryProjectsManifest['counts'];
-  unexplained: Unexplained[];
-}
-
-/** The project and member items over the things' summaries, each project item traced. */
-function makeProjects(dataDir: string, summaries: Map<string, ThingSummary>): ProjectsMade {
-  const groups = readGroupsForHistory(dataDir);
-  const items = projectItems(groups, summaries);
-  const unexplained: Unexplained[] = [];
-  const counts: ProjectsMade['counts'] = {
-    projects: { open: 0, ended: 0, delivered: 0, 'delivered-in-part': 0 },
-    marks: { settled: 0, unsettled: 0, contradicted: 0 },
-    samePermitPairs: newBuildingSamePairs(groups, summaries),
-    entitledDiffers: 0
-  };
-  for (const item of items) {
-    if (item.event !== 'history-project') continue;
-    unexplained.push(...traceProject(item, summaries));
-    counts.projects[item.values.state as ProjectState]++;
-    counts.marks[item.values.mark as Mark]++;
-    const gap = item.figures.entitledLessPermitted;
-    if (gap !== undefined && gap !== 0) counts.entitledDiffers++;
-  }
-  return { items, counts, unexplained };
-}
 
 const pairs = (r: Record<string, number>): string =>
   Object.keys(r)
@@ -94,7 +39,7 @@ const pairs = (r: Record<string, number>): string =>
 export function formatCounts(
   things: HistoryThingsManifest['counts'],
   trace: HistoryThingsManifest['trace'],
-  projects: HistoryProjectsManifest['counts'],
+  projects: ProjectsMade['counts'],
   unexplained: number
 ): string {
   const lines: string[] = [];
@@ -178,13 +123,13 @@ export function historyCommand(o: {
   dataDir: string;
   check?: boolean;
   force?: boolean;
-  markdown?: boolean;
   report?: (t: ThingsOutput, p: DerivedItem[]) => string;
   out: (l: string) => void;
   err: (l: string) => void;
 }): number {
   try {
-    const thingsKey = keyOf(historyThingsInputs(o.repoRoot, o.dataDir));
+    const thingsInputs = historyThingsInputs(o.repoRoot, o.dataDir);
+    const thingsKey = keyOf(thingsInputs);
     const projectsInputs = historyProjectsInputs(o.repoRoot, o.dataDir, thingsKey);
     const projectsKey = keyOf(projectsInputs);
     const tDir = thingsDir(o.dataDir);
@@ -195,7 +140,8 @@ export function historyCommand(o: {
       o.err(`no history under reference/data: ${THINGS_RUN_HINT}`);
       return 1;
     }
-    const rebuild = Boolean(o.check || o.force || o.report);
+    const force = o.force === true;
+    const rebuild = Boolean(o.check || force || o.report);
     const thingsCurrent =
       !rebuild &&
       beforeThings?.key === thingsKey &&
@@ -212,7 +158,7 @@ export function historyCommand(o: {
     }
     let projects: ProjectsMade | null = null;
     if (!projectsCurrent) {
-      const summaries = made ? made.summaries : readAllSummaries(o.dataDir, beforeThings!);
+      const summaries = made ? made.summaries : readAllSummaries(o.dataDir, beforeThings!.files);
       projects = makeProjects(o.dataDir, summaries);
       if (projects.unexplained.length > 0) {
         for (const line of faultLines(projects.unexplained)) o.err(line);
@@ -220,26 +166,8 @@ export function historyCommand(o: {
       }
     }
 
-    const thingFiles = made
-      ? ({
-          events: prepared(made.events, thingBucket),
-          figures: prepared(made.figures, thingBucket),
-          things: prepared(made.things, thingBucket),
-          sites: prepared(made.sites, siteBucket)
-        } satisfies Record<ThingsFolder, Prepared[]>)
-      : null;
-    const projectFiles = projects
-      ? ({
-          projects: prepared(
-            projects.items.filter((i) => i.event === 'history-project'),
-            projectBucket
-          ),
-          members: prepared(
-            projects.items.filter((i) => i.event === 'link'),
-            memberBucket
-          )
-        } satisfies Record<ProjectsFolder, Prepared[]>)
-      : null;
+    const thingFiles = made ? thingsBuckets(made) : null;
+    const projectFiles = projects ? projectsBuckets(projects.items) : null;
 
     const thingsCounts = made ? made.counts : beforeThings!.counts;
     const trace = made
@@ -279,40 +207,32 @@ export function historyCommand(o: {
 
     if (made && thingFiles) {
       mkdirSync(tDir, { recursive: true });
-      const written = {} as Record<ThingsFolder, FileEntry[]>;
-      for (const folder of THINGS_FOLDERS)
-        written[folder] = writePrepared(
-          join(tDir, folder),
-          thingFiles[folder],
-          o.force ? [] : (beforeThings?.files[folder] ?? [])
-        ).files;
-      const manifest: HistoryThingsManifest = {
-        form: 1,
+      const files = writeFolders(tDir, THINGS_FOLDERS, thingFiles, beforeThings?.files, force);
+      const manifest = thingsManifest({
         key: thingsKey,
-        inputs: historyThingsInputs(o.repoRoot, o.dataDir),
+        inputs: thingsInputs,
         counts: made.counts,
-        trace,
-        files: written
-      };
-      writeIfChanged(join(tDir, HISTORY_MANIFEST), manifest, o.force === true);
+        trace: made.trace,
+        files
+      });
+      writeIfChanged(join(tDir, HISTORY_MANIFEST), manifest, force);
     }
     if (projects && projectFiles) {
       mkdirSync(pDir, { recursive: true });
-      const written = {} as Record<ProjectsFolder, FileEntry[]>;
-      for (const folder of PROJECTS_FOLDERS)
-        written[folder] = writePrepared(
-          join(pDir, folder),
-          projectFiles[folder],
-          o.force ? [] : (beforeProjects?.files[folder] ?? [])
-        ).files;
-      const manifest: HistoryProjectsManifest = {
-        form: 1,
+      const files = writeFolders(
+        pDir,
+        PROJECTS_FOLDERS,
+        projectFiles,
+        beforeProjects?.files,
+        force
+      );
+      const manifest = projectsManifest({
         key: projectsKey,
         inputs: projectsInputs,
         counts: projects.counts,
-        files: written
-      };
-      writeIfChanged(join(pDir, HISTORY_MANIFEST), manifest, o.force === true);
+        files
+      });
+      writeIfChanged(join(pDir, HISTORY_MANIFEST), manifest, force);
     }
     return 0;
   } catch (e) {

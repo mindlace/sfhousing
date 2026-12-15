@@ -28,7 +28,7 @@ const USAGE =
   ' | findings list | findings fetch <url> | findings import-multiphase' +
   ' | findings import-worked <case id>... | group [--check] [--markdown] [--against <dir>]' +
   ' | worklist [--top <n>] [--json] [<case id>] | show <project id | type:id> | show <type:id> <type:id>' +
-  ' | history [--check] [--markdown] [--force] | history ask [--dry-run] [--concurrency <n>]' +
+  ' | history [--check] [--force] | history ask [--dry-run] [--concurrency <n>]' +
   ' | history known [--sample [--seed <n>]]';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
@@ -134,14 +134,12 @@ export async function main(argv: string[]): Promise<number> {
       return knownHomesCommand({ repoRoot, dataDir: dataDir(repoRoot), args, ...io });
     }
     let check = false;
-    let markdown = false;
     let force = false;
     for (const a of rest) {
       if (a === '--check') check = true;
-      else if (a === '--markdown') markdown = true;
       else if (a === '--force') force = true;
       else {
-        console.error(`history takes --check, --markdown, --force, ask or known\n${USAGE}`);
+        console.error(`history takes --check, --force, ask or known\n${USAGE}`);
         return 2;
       }
     }
@@ -149,7 +147,6 @@ export async function main(argv: string[]): Promise<number> {
       repoRoot,
       dataDir: dataDir(repoRoot),
       check,
-      markdown,
       force,
       ...io
     });

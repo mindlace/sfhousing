@@ -2,16 +2,8 @@ import { join } from 'node:path';
 import type { DerivedItem, Subject } from '../lib/claim';
 import { readBucket, yearOf, type FileEntry } from '../lib/store';
 import { thingKey } from '../group/things';
-import {
-  projectBucket,
-  projectsDir,
-  readProjectsManifest,
-  readThingsManifest,
-  siteBucket,
-  thingBucket,
-  thingsDir,
-  type HistoryThingsManifest
-} from './store';
+import { projectBucket, projectsDir, siteBucket, thingBucket, thingsDir } from './output';
+import { readProjectsManifest, readThingsManifest } from './store';
 import type { ThingSummary } from './summary';
 
 /** The bucket's items, or none when the manifest names no such bucket. */
@@ -36,23 +28,6 @@ export function thingHistory(dataDir: string, s: Subject): ThingSummary | null {
   const mine = (folder: 'events' | 'figures'): DerivedItem[] =>
     inBucket(dir(folder), manifest.files[folder], bucket).filter((i) => subjectText(i) === key);
   return { thing, events: mine('events'), figures: mine('figures') };
-}
-
-/** Every thing's summary: the whole things folder, for the projects step when it is not recomputed. */
-export function readAllSummaries(
-  dataDir: string,
-  manifest: HistoryThingsManifest
-): Map<string, ThingSummary> {
-  const dir = (folder: string): string => join(thingsDir(dataDir), folder);
-  const out = new Map<string, ThingSummary>();
-  for (const entry of manifest.files.things)
-    for (const item of readBucket(dir('things'), entry) as DerivedItem[])
-      out.set(subjectText(item), { thing: item, events: [], figures: [] });
-  for (const folder of ['events', 'figures'] as const)
-    for (const entry of manifest.files[folder])
-      for (const item of readBucket(dir(folder), entry) as DerivedItem[])
-        out.get(subjectText(item))?.[folder].push(item);
-  return out;
 }
 
 /** A project's item (`history#<project id>`), from one bucket; null when none. */

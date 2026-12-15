@@ -4,10 +4,22 @@ import { hashFiles, keyOf, type FileHash } from '../lib/key';
 import { readJson, type FileEntry } from '../lib/store';
 import { HISTORY_RULE_PATHS } from './rules';
 
-/** The files whose imports make up the things step: the run and what it reads. */
-export const HISTORY_THINGS_ENTRIES = ['reference/history/things.ts'];
-/** The files whose imports make up the projects step. */
-export const HISTORY_PROJECTS_ENTRIES = ['reference/history/projects.ts'];
+/**
+ * The files whose imports make up the things step: the run, what it reads, and `output.ts` (the
+ * folders, buckets, packing and manifest). `group/things`, `state`, `stated` and `questions` are in
+ * it by design: they are the shared index and pair-state code the not-homes questions use, not the
+ * grouping (its run, assemble, policy, candidates and judgments are outside).
+ */
+export const HISTORY_THINGS_ENTRIES = [
+  'reference/history/things.ts',
+  'reference/history/output.ts'
+];
+/** The projects step: its run (`projects-step.ts`, which reads the summaries) and `output.ts`. */
+export const HISTORY_PROJECTS_ENTRIES = [
+  'reference/history/projects.ts',
+  'reference/history/projects-step.ts',
+  'reference/history/output.ts'
+];
 
 export interface HistoryThingsInputs {
   step: 'history-things';

@@ -73,14 +73,21 @@ describe('the State permit day counts', () => {
       thingOf('E', [stateIssued('2019-03-14')]),
       thingOf('F', [firstDocument('2019-03-14'), cityIssued('2019-03-14')])
     ];
-    expect(stateDayCounts(things)).toEqual({
-      rows: 4,
+    const counts = stateDayCounts(things);
+    expect(counts).toEqual({
+      permits: 4,
       cityFirstDocument: 3,
       matchFirstDocument: 1,
       noCityFirstDocument: 1,
+      cityIssued: 3,
       matchIssued: 2,
       neither: 1
     });
+    // The first-document day is a subset of the permits and so is the issued one; they overlap.
+    expect(counts.cityFirstDocument + counts.noCityFirstDocument).toBe(counts.permits);
+    // The shares the spec asks for, each over the permits the desk gives that day for.
+    expect(counts.matchFirstDocument / counts.cityFirstDocument).toBeCloseTo(1 / 3);
+    expect(counts.matchIssued / counts.cityIssued).toBeCloseTo(2 / 3);
   });
 
   it('matches at 31 days and not at 32, and ignores a State year', () => {
@@ -93,7 +100,7 @@ describe('the State permit day counts', () => {
       ])
     ];
     const counts = stateDayCounts(edge);
-    expect(counts.rows).toBe(2);
+    expect(counts.permits).toBe(2);
     expect(counts.matchFirstDocument).toBe(1);
     expect(counts.neither).toBe(1);
   });
@@ -195,11 +202,22 @@ describe('runThings', () => {
   });
 
   it('counts the State rows, those that are a thing, and the State day', () => {
-    expect(out.counts.state).toEqual({ rows: 2, joined: 1, bySubject: { permit: 1 } });
-    expect(out.counts.stateDay).toMatchObject({
-      rows: 1,
+    // Two State rows: B's issued row and the lot's year row; only B's is about a thing.
+    expect(out.counts.state).toEqual({
+      rows: 2,
+      joined: 1,
+      bySubject: { permit: 1 },
+      subjects: 2,
+      subjectsJoined: 1
+    });
+    expect(out.counts.stateDay).toEqual({
+      permits: 1,
       cityFirstDocument: 1,
-      matchFirstDocument: 1
+      matchFirstDocument: 1,
+      noCityFirstDocument: 0,
+      cityIssued: 1,
+      matchIssued: 1,
+      neither: 0
     });
   });
 

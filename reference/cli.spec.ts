@@ -1,3 +1,4 @@
+import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { main } from './cli';
 
@@ -6,7 +7,12 @@ const routed = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[] }));
 vi.mock('./history/run', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./history/run')>()),
   historyCommand: (o: Record<string, unknown>) => {
-    routed.calls.push({ check: o.check, markdown: o.markdown, force: o.force });
+    routed.calls.push({
+      repoRoot: o.repoRoot,
+      dataDir: o.dataDir,
+      check: o.check,
+      force: o.force
+    });
     return 0;
   }
 }));
@@ -53,7 +59,7 @@ describe('the command line', () => {
 
   it('names history [--check] in its usage', async () => {
     const { err } = await run([]);
-    expect(err).toContain('history [--check] [--markdown] [--force]');
+    expect(err).toContain('history [--check] [--force]');
     expect(err).toContain('key [--files evidence|lots|groups|history-things|history-projects]');
   });
 
@@ -61,11 +67,13 @@ describe('the command line', () => {
     routed.calls = [];
     expect((await run(['history'])).code).toBe(0);
     expect((await run(['history', '--check'])).code).toBe(0);
-    expect((await run(['history', '--markdown', '--force'])).code).toBe(0);
+    expect((await run(['history', '--force'])).code).toBe(0);
+    const at = { repoRoot: resolve(import.meta.dirname, '..') };
+    const dataDir = join(at.repoRoot, 'reference/data');
     expect(routed.calls).toEqual([
-      { check: false, markdown: false, force: false },
-      { check: true, markdown: false, force: false },
-      { check: false, markdown: true, force: true }
+      { ...at, dataDir, check: false, force: false },
+      { ...at, dataDir, check: true, force: false },
+      { ...at, dataDir, check: false, force: true }
     ]);
   });
 
@@ -77,7 +85,7 @@ describe('the command line', () => {
     ]) {
       const { code, err, out } = await run(argv);
       expect(code).toBe(2);
-      expect(err).toContain('history takes --check, --markdown, --force, ask or known');
+      expect(err).toContain('history takes --check, --force, ask or known');
       expect(out).toEqual([]);
     }
     expect(routed.calls).toEqual([]);

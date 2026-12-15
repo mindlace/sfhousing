@@ -17,13 +17,28 @@ import { buildIndex } from '../group/things';
 import { groupHere, historyRepo } from './history-repo';
 import { historyProjectsInputs, historyThingsInputs } from './key';
 import { historyCommand, historyKeyCommand } from './run';
+import { HISTORY_PACK_QUALITY } from './output';
 import { readProjectsManifest, readThingsManifest } from './store';
 
-const fault = vi.hoisted(() => ({ on: false }));
+const fault = vi.hoisted(() => ({ on: false, projects: false }));
 vi.mock('./trace', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./trace')>();
   return {
     ...actual,
+    traceProject: (...args: Parameters<typeof actual.traceProject>) => {
+      const found = actual.traceProject(...args);
+      return fault.projects
+        ? [
+            ...found,
+            {
+              thing: 'case:X',
+              item: 'history#case:X',
+              claim: 'thing#case:X',
+              why: actual.WHY.fromUnknown
+            }
+          ]
+        : found;
+    },
     traceRecord: (o: Parameters<typeof actual.traceRecord>[0]) => {
       const result = actual.traceRecord(o);
       if (!fault.on) return result;
@@ -156,6 +171,9 @@ describe('history', () => {
     expect(things.key).toBe(keyOf(historyThingsInputs(repoRoot, dataDir)));
     expect(projects.key).toBe(keyOf(historyProjectsInputs(repoRoot, dataDir)));
     expect(projects.inputs.things).toBe(things.key);
+    expect(things.quality).toBe(HISTORY_PACK_QUALITY);
+    expect(projects.quality).toBe(HISTORY_PACK_QUALITY);
+    expect(things.inputs).toEqual(historyThingsInputs(repoRoot, dataDir));
     expect(first.out.at(-2)).toBe(`history-things ${things.key}`);
     expect(first.out.at(-1)).toBe(`history-projects ${projects.key}`);
     expect(things.counts.things.building).toBe(2);
@@ -252,6 +270,22 @@ describe('history', () => {
       expect(existsSync(join(dataDir, 'history'))).toBe(false);
     } finally {
       fault.on = false;
+    }
+  });
+
+  it('writes nothing and exits 1 when a project item fails its trace, printing it', () => {
+    const { dataDir } = ready();
+    fault.projects = true;
+    try {
+      const r = run(dataDir);
+      expect(r.code).toBe(1);
+      const text = r.err.join('\n');
+      expect(text).toContain('a from names an id that is neither a claim nor an item: 3');
+      expect(text).toContain('history#case:X');
+      // Neither folder was written: the things are held back with the projects.
+      expect(existsSync(join(dataDir, 'history'))).toBe(false);
+    } finally {
+      fault.projects = false;
     }
   });
 

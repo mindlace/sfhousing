@@ -1,8 +1,6 @@
-import type { Claim, DerivedItem } from '../lib/claim';
-import { allClaims, readEvidenceManifest } from '../lib/evidence';
-import { buildIndex } from '../group/things';
-import { readLots } from '../lots/run';
-import { gather, type HeldClaim, type ThingClaims } from './gather';
+import type { DerivedItem } from '../lib/claim';
+import type { HeldClaim, ThingClaims } from './gather';
+import { loadThings } from './load';
 import { HISTORY_KINDS, PERMIT_DESK_SOURCES, type HistoryKind } from './kinds';
 import { readLotHows } from './lot-hows';
 import { leftOutFigures, notHomesWanted, readNotHomes } from './not-homes';
@@ -35,19 +33,34 @@ export interface ThingsCounts {
   unmatchedLotThings: number;
   /** Claims listed unused as before the inspections' coverage. */
   beforeCoverage: number;
-  /** The State's subjects (distinct), those that are a thing, and those by subject type. */
-  state: { rows: number; joined: number; bySubject: Record<string, number> };
   /**
-   * Permits with a State BP_ISSUE_DT1 day and a permit desk day: `cityFirstDocument` have the
-   * desk's first construction document day and `matchFirstDocument` of them are within 31 days of
-   * it; `noCityFirstDocument` have none; `matchIssued` are within 31 days of the desk's issued
-   * day; `neither` match neither day.
+   * The State's rows (a row is a source and its row key, over hcd-apr-table-a and -a2), those with
+   * a claim about a permit, case or building (`joined`) and those by the subject's type, and the
+   * distinct subjects the rows are about, all and joined.
+   */
+  state: {
+    rows: number;
+    joined: number;
+    bySubject: Record<string, number>;
+    subjects: number;
+    subjectsJoined: number;
+  };
+  /**
+   * The State's permit day against the permit desk's, over `permits`: the permits with a State
+   * BP_ISSUE_DT1 day and a desk first construction document or issued day. These are counters,
+   * not a partition: `cityFirstDocument` + `noCityFirstDocument` = `permits`;
+   * `matchFirstDocument` (a State day within 31 days of a desk first-construction-document day)
+   * is of `cityFirstDocument`; `cityIssued` (the permit has a desk issued day) and `matchIssued`
+   * (within 31 days of it) are counted over all permits, either way; `neither` matches no day.
+   * The spec's shares are `matchFirstDocument` / `cityFirstDocument` and `matchIssued` /
+   * `cityIssued`.
    */
   stateDay: {
-    rows: number;
+    permits: number;
     cityFirstDocument: number;
     matchFirstDocument: number;
     noCityFirstDocument: number;
+    cityIssued: number;
     matchIssued: number;
     neither: number;
   };
@@ -69,7 +82,6 @@ export interface ThingsOutput {
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-const BATCH = 20_000;
 const STATE_SOURCES: readonly string[] = ['hcd-apr-table-a', 'hcd-apr-table-a2'];
 const STATE_SOURCE = 'hcd-apr-table-a2';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -98,13 +110,14 @@ function daysOf(
 const near = (state: number[], city: number[]): boolean =>
   state.some((s) => city.some((c) => Math.abs(s - c) <= AGREE_DAYS));
 
-/** The State permit day against the permit desk's two days, over every thing both date. */
+/** The State permit day against the permit desk's two days; see `ThingsCounts.stateDay`. */
 export function stateDayCounts(things: Iterable<ThingClaims>): ThingsCounts['stateDay'] {
   const counts = {
-    rows: 0,
+    permits: 0,
     cityFirstDocument: 0,
     matchFirstDocument: 0,
     noCityFirstDocument: 0,
+    cityIssued: 0,
     matchIssued: 0,
     neither: 0
   };
@@ -119,11 +132,12 @@ export function stateDayCounts(things: Iterable<ThingClaims>): ThingsCounts['sta
     );
     const issued = daysOf(t.claims, PERMIT_DESK_SOURCES, 'issued', 'issued_date');
     if (first.length === 0 && issued.length === 0) continue;
-    counts.rows++;
+    counts.permits++;
     const matchFirst = near(state, first);
     const matchIssued = near(state, issued);
     if (first.length > 0) counts.cityFirstDocument++;
     else counts.noCityFirstDocument++;
+    if (issued.length > 0) counts.cityIssued++;
     if (matchFirst) counts.matchFirstDocument++;
     if (matchIssued) counts.matchIssued++;
     if (!matchFirst && !matchIssued) counts.neither++;
@@ -147,41 +161,37 @@ interface Loaded {
   state: ThingsCounts['state'];
 }
 
-/** The evidence in one pass: the held claims by thing, the not-homes requests and the State's subjects. */
+/** The evidence in one pass: the held claims by thing, the not-homes requests and the State's rows. */
 function load(dataDir: string, table: ReturnType<typeof readHistoryRules>['notHomes']): Loaded {
-  readEvidenceManifest(dataDir);
-  const things = new Map<string, ThingClaims>();
-  const stateSubjects = new Set<string>();
-  let batch: Claim[] = [];
-  const flush = (): void => {
-    for (const [key, t] of gather(batch)) {
-      const have = things.get(key);
-      if (have) have.claims.push(...t.claims);
-      else things.set(key, t);
+  const rows = new Set<string>();
+  const joinedRows = new Map<string, string>();
+  const subjects = new Set<string>();
+  const joinedSubjects = new Set<string>();
+  const { index, things } = loadThings(dataDir, (c) => {
+    if (!STATE_SOURCES.includes(c.row.source)) return;
+    const row = `${c.row.source}#${c.row.key}`;
+    const subject = `${c.about.type}:${c.about.id}`;
+    rows.add(row);
+    subjects.add(subject);
+    if (c.about.type === 'permit' || c.about.type === 'case' || c.about.type === 'building') {
+      if (!joinedRows.has(row)) joinedRows.set(row, c.about.type);
+      joinedSubjects.add(subject);
     }
-    batch = [];
-  };
-  function* feed(): Generator<Claim> {
-    for (const c of allClaims(dataDir)) {
-      if (STATE_SOURCES.includes(c.row.source)) stateSubjects.add(`${c.about.type}:${c.about.id}`);
-      batch.push(c);
-      if (batch.length >= BATCH) flush();
-      yield c;
-    }
-  }
-  const index = buildIndex(feed(), readLots(dataDir));
-  flush();
-  for (const t of things.values()) t.claims.sort((a, b) => cmp(a.id, b.id));
+  });
   const wanted = notHomesWanted(index, things, table);
   const bySubject: Record<string, number> = {};
-  let joined = 0;
-  for (const s of stateSubjects) {
-    const type = s.slice(0, s.indexOf(':'));
-    if (type !== 'permit' && type !== 'case' && type !== 'building') continue;
-    joined++;
-    bySubject[type] = (bySubject[type] ?? 0) + 1;
-  }
-  return { things, wanted, state: { rows: stateSubjects.size, joined, bySubject } };
+  for (const type of joinedRows.values()) bySubject[type] = (bySubject[type] ?? 0) + 1;
+  return {
+    things,
+    wanted,
+    state: {
+      rows: rows.size,
+      joined: joinedRows.size,
+      bySubject,
+      subjects: subjects.size,
+      subjectsJoined: joinedSubjects.size
+    }
+  };
 }
 
 /**

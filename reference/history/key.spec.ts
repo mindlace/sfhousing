@@ -71,7 +71,23 @@ describe('the history keys', () => {
     expect(paths).toContain('reference/history/trace.ts');
     expect(paths).not.toContain('reference/history/projects.ts');
     expect(paths).not.toContain('reference/group/run.ts');
-    expect(HISTORY_THINGS_ENTRIES).toEqual(['reference/history/things.ts']);
+    expect(HISTORY_THINGS_ENTRIES).toEqual([
+      'reference/history/things.ts',
+      'reference/history/output.ts'
+    ]);
+  });
+
+  it('covers the code that buckets, packs and shapes the output, and no grouping code', () => {
+    const paths = historyThingsInputs(repoRoot, temp()).files.map((f) => f.path);
+    expect(paths).toContain('reference/history/output.ts');
+    expect(paths).toContain('reference/history/load.ts');
+    // The shared index and pair-state code is in by design; the grouping's own code is not.
+    expect(paths).toContain('reference/group/things.ts');
+    for (const grouping of ['assemble', 'policy', 'candidates', 'judgments', 'run'])
+      expect(paths, grouping).not.toContain(`reference/group/${grouping}.ts`);
+    expect(paths).not.toContain('reference/history/projects.ts');
+    expect(paths).not.toContain('reference/history/projects-step.ts');
+    expect(paths).not.toContain('reference/history/store.ts');
   });
 
   it("covers the projects step's imports and none of the rule files", () => {
@@ -79,6 +95,12 @@ describe('the history keys', () => {
     expect(paths).toContain('reference/history/projects.ts');
     expect(paths).toContain('reference/group/run.ts');
     expect(paths).not.toContain(HISTORY_RULE_PATHS.events);
-    expect(HISTORY_PROJECTS_ENTRIES).toEqual(['reference/history/projects.ts']);
+    expect(paths).toContain('reference/history/projects-step.ts');
+    expect(paths).toContain('reference/history/output.ts');
+    expect(HISTORY_PROJECTS_ENTRIES).toEqual([
+      'reference/history/projects.ts',
+      'reference/history/projects-step.ts',
+      'reference/history/output.ts'
+    ]);
   });
 });
