@@ -6,7 +6,7 @@ import type { LotOf } from './lot-hows';
 import { resolveThing, thingItems } from './resolve';
 import { readHistoryRules } from './rules';
 import type { ThingSummary } from './projects';
-import { traceProject, traceRecord, traceThing, unexplainedKind, WHY } from './trace';
+import { traceProject, traceRecord, traceSite, traceThing, unexplainedKind, WHY } from './trace';
 
 const rules = readHistoryRules(resolve(import.meta.dirname, '../..'));
 const NEWCON = 'datasf-permits-newcon';
@@ -64,7 +64,7 @@ const claims: HeldClaim[] = [
     day: '2012-06-01',
     measure: 'frozen-report',
     values: { documentType: 'CFC' },
-    figures: { homes: 12 }
+    figures: { homes: 12, otherFigure: 99 }
   }),
   held({
     id: 'd',
@@ -125,6 +125,78 @@ describe('traceThing', () => {
         claim: figureItem.values.picked,
         why: "the value is not a figure of the picked claim's"
       }
+    ]);
+  });
+
+  it('names a figure that takes another figure of the same claim', () => {
+    const planted = swap(figureItem.id, { figures: { value: 99 } });
+    expect(traceThing(thing, planted, rules)).toEqual([
+      { thing: KEY, item: figureItem.id, claim: 'c', why: WHY.valueNotPicked }
+    ]);
+  });
+
+  it("names a figure whose day is not its event's", () => {
+    const planted = swap(figureItem.id, { when: { year: 1901 } });
+    expect(traceThing(thing, planted, rules)).toEqual([
+      { thing: KEY, item: figureItem.id, claim: 'c', why: WHY.figureWhenNotEvent }
+    ]);
+  });
+
+  it('names a figure whose event item is not held', () => {
+    const planted = swap(figureItem.id, {
+      values: { ...figureItem.values, eventId: 'event#none' }
+    });
+    expect(traceThing(thing, planted, rules)).toEqual([
+      { thing: KEY, item: figureItem.id, claim: 'event#none', why: WHY.fromUnknown }
+    ]);
+  });
+
+  it('names an event whose picked is not a claim of the thing', () => {
+    const planted = swap(eventItem.id, { values: { ...eventItem.values, picked: 'zzz' } });
+    expect(traceThing(thing, planted, rules)).toEqual([
+      { thing: KEY, item: eventItem.id, claim: 'zzz', why: WHY.pickedNotClaim }
+    ]);
+  });
+
+  it('names a claim that speaks to an event and is not in its from', () => {
+    const extra = held({
+      id: 'e',
+      source: NEWCON,
+      event: 'filed',
+      field: 'filed_date',
+      day: '2010-01-06',
+      values: { permitType: '1' }
+    });
+    const more: ThingClaims = { ...thing, claims: [...claims, extra] };
+    const values = { ...thingItem.values };
+    values['unused.speaks-to-no-event'] = JSON.stringify(['d', 'e']);
+    const planted = swap(thingItem.id, { values });
+    const faults = traceThing(more, planted, rules);
+    expect(faults).toContainEqual({
+      thing: KEY,
+      item: 'event#permit:201001010001:permit-filed',
+      claim: 'e',
+      why: WHY.speakerNotInFrom
+    });
+    expect(faults).toContainEqual({
+      thing: KEY,
+      item: thingItem.id,
+      claim: 'e',
+      why: WHY.listedButSpeaks
+    });
+  });
+
+  it('names a claim listed as speaking to no event that speaks to a figure row', () => {
+    const values = { ...thingItem.values, 'unused.speaks-to-no-event': JSON.stringify(['d', 'a']) };
+    const planted = swap(thingItem.id, { values });
+    expect(traceThing(thing, planted, rules).map((u) => u.why)).toContain(WHY.listedButSpeaks);
+  });
+
+  it('names a listed id that is no claim of the thing', () => {
+    const values = { ...thingItem.values, 'unused.placeholder': JSON.stringify(['ghost']) };
+    const planted = swap(thingItem.id, { values });
+    expect(traceThing(thing, planted, rules)).toEqual([
+      { thing: KEY, item: thingItem.id, claim: 'ghost', why: WHY.listedUnknown }
     ]);
   });
 
@@ -195,7 +267,11 @@ describe('traceProject', () => {
     figures: items.filter((i) => i.event === 'history-figure')
   });
   const things = new Map([[KEY, summary()]]);
-  const project = (values: Record<string, string>, from: string[]): DerivedItem => ({
+  const project = (
+    values: Record<string, string>,
+    from: string[],
+    figures: Record<string, number> = { homesDelivered: 12 }
+  ): DerivedItem => ({
     id: 'history#project:p',
     about: { type: 'project', id: 'p' },
     event: 'history-project',
@@ -205,13 +281,14 @@ describe('traceProject', () => {
     link: null,
     origin: 'derived',
     rule: { id: 'history/project', version: 1 },
-    figures: {},
+    figures,
     values,
     from
   });
   const first = `${eventItem.values.event} ${(eventItem.when as { day: string }).day}`;
+  const own = { thing: 'project:p', item: 'history#project:p' };
 
-  it('passes a project whose heard-of days are a member event', () => {
+  it('passes a project whose heard-of days are a member event and whose lines are the sums', () => {
     const ok = project({ firstHeardOf: first, firstHeardOfBy: KEY }, [thingItem.id]);
     expect(traceProject(ok, things)).toEqual([]);
   });
@@ -221,20 +298,96 @@ describe('traceProject', () => {
       { firstHeardOf: `${eventItem.values.event} 1999-01-01`, firstHeardOfBy: KEY },
       [thingItem.id]
     );
-    expect(traceProject(bad, things)).toEqual([
-      { thing: 'project:p', item: 'history#project:p', claim: null, why: WHY.heardNotMember }
-    ]);
+    expect(traceProject(bad, things)).toEqual([{ ...own, claim: null, why: WHY.heardNotMember }]);
+  });
+
+  it('names a heard of by a thing that is no member of the project', () => {
+    const other = new Map(things).set('permit:other', summary());
+    const bad = project({ firstHeardOf: first, firstHeardOfBy: 'permit:other' }, [thingItem.id]);
+    expect(traceProject(bad, other)).toEqual([{ ...own, claim: null, why: WHY.heardNotMember }]);
   });
 
   it('names a from that is no thing item', () => {
-    const bad = project({}, ['thing#permit:missing']);
+    const bad = project({}, ['thing#permit:missing'], {});
     expect(traceProject(bad, things)).toEqual([
-      {
-        thing: 'project:p',
-        item: 'history#project:p',
-        claim: 'thing#permit:missing',
-        why: WHY.fromUnknown
-      }
+      { ...own, claim: 'thing#permit:missing', why: WHY.fromUnknown }
+    ]);
+  });
+
+  it('names a homes line with no member figure behind it', () => {
+    const bad = project({}, [thingItem.id], { homesDelivered: 12, homesRemoved: 4 });
+    expect(traceProject(bad, things)).toEqual([
+      { ...own, claim: 'homesRemoved', why: WHY.lineNoMemberFigure }
+    ]);
+  });
+
+  it('names a homes line that is not the sum of the member figures', () => {
+    const bad = project({}, [thingItem.id], { homesDelivered: 13 });
+    expect(traceProject(bad, things)).toEqual([
+      { ...own, claim: 'homesDelivered', why: WHY.lineValueDiffers }
+    ]);
+  });
+
+  it('names a homes line that is absent though a member has the figure', () => {
+    const bad = project({}, [thingItem.id], {});
+    expect(traceProject(bad, things)).toEqual([
+      { ...own, claim: 'homesDelivered', why: WHY.lineAbsent }
+    ]);
+  });
+});
+
+describe('traceSite', () => {
+  const events = new Map(items.filter((i) => i.event === 'history-event').map((i) => [i.id, i]));
+  const site = (when: When, support = eventItem.values.support): DerivedItem => ({
+    id: 'site#1',
+    about: { type: 'lot', id: '1' },
+    event: 'history-site',
+    when: null,
+    rawWhen: null,
+    implausible: null,
+    link: null,
+    origin: 'derived',
+    rule: { id: 'history/site', version: 1 },
+    figures: {},
+    values: {
+      order: JSON.stringify([
+        {
+          key: KEY,
+          kind: 'building',
+          events: [{ id: eventItem.id, event: eventItem.values.event, when, support }]
+        }
+      ])
+    },
+    from: [thingItem.id, eventItem.id]
+  });
+  const own = { thing: 'lot:1', item: 'site#1' };
+
+  it('passes a site whose events are the event items', () => {
+    expect(traceSite(site(eventItem.when!), events)).toEqual([]);
+  });
+
+  it("names a site day that is not its event item's", () => {
+    expect(traceSite(site({ day: '2001-01-01' }), events)).toEqual([
+      { ...own, claim: eventItem.id, why: WHY.siteEventDiffers }
+    ]);
+  });
+
+  it("names a site support that is not its event item's", () => {
+    expect(traceSite(site(eventItem.when!, 'conflicting'), events)).toEqual([
+      { ...own, claim: eventItem.id, why: WHY.siteEventDiffers }
+    ]);
+  });
+
+  it('names a site event that no event item holds', () => {
+    expect(traceSite(site(eventItem.when!), new Map())).toEqual([
+      { ...own, claim: eventItem.id, why: WHY.siteEventMissing }
+    ]);
+  });
+
+  it('names a site event that is not in its from', () => {
+    const bad = { ...site(eventItem.when!), from: [thingItem.id] };
+    expect(traceSite(bad, events)).toEqual([
+      { ...own, claim: eventItem.id, why: WHY.siteNotInFrom }
     ]);
   });
 });
@@ -290,6 +443,35 @@ describe('traceRecord', () => {
     expect(r.unexplained).toEqual([
       { thing: 'lot:site#1', item: 'site#1', claim: 'thing#permit:missing', why: WHY.fromUnknown }
     ]);
+  });
+
+  it('traces a project and a site item the record holds', () => {
+    const site = upper('site#1', [thingItem.id, eventItem.id]);
+    site.values = {
+      order: JSON.stringify([
+        {
+          key: KEY,
+          kind: 'building',
+          events: [
+            {
+              id: eventItem.id,
+              event: 'permit-filed',
+              when: { day: '1999-01-01' },
+              support: 'single'
+            }
+          ]
+        }
+      ])
+    };
+    const project = {
+      ...upper('history#p', [thingItem.id]),
+      event: 'history-project' as const,
+      figures: { homesRemoved: 3 }
+    };
+    const r = traceRecord({ things: [{ t: thing, items }], upper: [site, project], rules });
+    expect(r.unexplainedByKind.siteEventDiffers).toBe(1);
+    expect(r.unexplainedByKind.lineNoMemberFigure).toBe(1);
+    expect(r.unexplainedByKind.lineAbsent).toBe(1);
   });
 
   it('names a cycle among upper items', () => {

@@ -1,8 +1,15 @@
 import type { DerivedItem, When } from '../lib/claim';
-import type { ThingClaims } from './gather';
+import type { HeldClaim, ThingClaims } from './gather';
 import type { LeftOut } from './figures';
 import type { ThingSummary } from './projects';
-import type { HistoryRules, UnusedReason } from './rules';
+import {
+  matches,
+  type EventRow,
+  type FigureRow,
+  type HistoryRules,
+  type UnusedReason
+} from './rules';
+import { yearOf } from './support';
 
 /** One thing or item the trace cannot account for. `item` and `claim` are null when none applies. */
 export interface Unexplained {
@@ -26,7 +33,16 @@ export const WHY = {
   reasonUnknown: 'an unused reason is not in the closed list',
   noThingItem: 'the thing has no thing item',
   heardNotMember: "a heard of is no member's resolved day",
-  cycle: 'the froms lead back to the item'
+  cycle: 'the froms lead back to the item',
+  speakerNotInFrom: "a claim that speaks to the event is not in the event's from",
+  listedButSpeaks: 'a claim listed as speaking to no event speaks to a row of the tables',
+  figureWhenNotEvent: "the figure's day is not its event's",
+  lineNoMemberFigure: 'a homes line has no member figure behind it',
+  lineValueDiffers: "a homes line is not the sum of its members' figures",
+  lineAbsent: 'a homes line is absent though members have the figures',
+  siteEventMissing: 'a site names an event that no event item holds',
+  siteEventDiffers: "a site's event differs from its event item",
+  siteNotInFrom: "a site's thing or event is not in its from"
 } as const;
 export type UnexplainedKind = keyof typeof WHY;
 
@@ -66,6 +82,34 @@ interface ThingTrace {
   unused: Map<string, number>;
 }
 
+interface Tables {
+  events: Map<string, EventRow>;
+  figures: Map<string, FigureRow>;
+}
+const tablesOf = new WeakMap<HistoryRules, Tables>();
+/** The rows of the events and figures tables, by `<kind>/<event>` and `<kind>/<event>/<figure>`. */
+function tables(rules: HistoryRules): Tables {
+  let t = tablesOf.get(rules);
+  if (!t) {
+    t = {
+      events: new Map(rules.events.rows.map((r) => [`${r.kind}/${r.event}`, r])),
+      figures: new Map(rules.figures.rows.map((r) => [`${r.kind}/${r.event}/${r.figure}`, r]))
+    };
+    tablesOf.set(rules, t);
+  }
+  return t;
+}
+
+/** Whether the claim speaks to the events row, as the events table reads it (inspections on site). */
+function speaksTo(row: EventRow, c: HeldClaim, rules: HistoryRules): boolean {
+  if (!row.speaks.some((m) => matches(m, c))) return false;
+  if (!row.onSite) return true;
+  return (
+    rules.inspections.codes[c.values.code ?? '']?.onSite === true &&
+    rules.inspections.visitResults.includes(c.values.result ?? '')
+  );
+}
+
 function traceOne(t: ThingClaims, items: DerivedItem[], rules: HistoryRules): ThingTrace {
   const out: Unexplained[] = [];
   const fault = (item: string | null, claim: string | null, why: string): void => {
@@ -73,29 +117,7 @@ function traceOne(t: ThingClaims, items: DerivedItem[], rules: HistoryRules): Th
   };
   const byId = new Map(t.claims.map((c) => [c.id, c]));
   const reasons = new Set<string>(rules.unused.reasons.map((r) => r.id));
-  const usedByItems = new Set<string>();
-  let thingItem: DerivedItem | null = null;
-
-  for (const item of items) {
-    const isEvent = item.event === 'history-event';
-    const isFigure = item.event === 'history-figure';
-    if (item.event === 'history-thing') thingItem = item;
-    for (const id of item.from) if (!byId.has(id)) fault(item.id, id, WHY.fromUnknown);
-    if (!isEvent && !isFigure) continue;
-    for (const id of item.from) usedByItems.add(id);
-    const picked = item.values.picked;
-    const claim = byId.get(picked);
-    if (!claim) {
-      fault(item.id, picked ?? null, WHY.pickedNotClaim);
-      continue;
-    }
-    if (!item.from.includes(picked)) fault(item.id, picked, WHY.pickedNotInFrom);
-    if (isEvent && !sameWhen(item.when, claim.when)) fault(item.id, picked, WHY.dayNotPicked);
-    if (isFigure && !Object.values(claim.figures).includes(item.figures.value))
-      fault(item.id, picked, WHY.valueNotPicked);
-  }
-
-  const listedBy = new Map<string, string[]>();
+  const thingItem = items.find((i) => i.event === 'history-thing') ?? null;
   const unused = new Map<string, number>();
   if (!thingItem) {
     // Nothing lists the claims, so each would be reported too; the missing item is the fault.
@@ -103,6 +125,10 @@ function traceOne(t: ThingClaims, items: DerivedItem[], rules: HistoryRules): Th
     return { unexplained: out, claims: t.claims.length, used: 0, unused };
   }
   const own: DerivedItem = thingItem;
+  const kind = own.values.kind;
+  const { events: eventRows, figures: figureRows } = tables(rules);
+
+  const listedBy = new Map<string, string[]>();
   for (const [name, text] of Object.entries(own.values)) {
     if (!name.startsWith(UNUSED_PREFIX)) continue;
     const reason = name.slice(UNUSED_PREFIX.length);
@@ -114,6 +140,77 @@ function traceOne(t: ThingClaims, items: DerivedItem[], rules: HistoryRules): Th
       listedBy.set(id, [...(listedBy.get(id) ?? []), reason]);
     }
   }
+
+  const eventById = new Map(items.filter((i) => i.event === 'history-event').map((i) => [i.id, i]));
+  const usedByItems = new Set<string>();
+  /** The claims in the from of any event item of a row, by the row's rule id. */
+  const fromByRow = new Map<string, Set<string>>();
+  for (const item of items) {
+    const isEvent = item.event === 'history-event';
+    const isFigure = item.event === 'history-figure';
+    for (const id of item.from) if (!byId.has(id)) fault(item.id, id, WHY.fromUnknown);
+    if (!isEvent && !isFigure) continue;
+    for (const id of item.from) usedByItems.add(id);
+    if (isEvent) {
+      const set = fromByRow.get(item.rule.id) ?? new Set<string>();
+      for (const id of item.from) set.add(id);
+      fromByRow.set(item.rule.id, set);
+    }
+    const picked = item.values.picked;
+    const claim = byId.get(picked);
+    if (!claim) {
+      fault(item.id, picked ?? null, WHY.pickedNotClaim);
+      continue;
+    }
+    if (!item.from.includes(picked)) fault(item.id, picked, WHY.pickedNotInFrom);
+    if (isEvent) {
+      if (!sameWhen(item.when, claim.when)) fault(item.id, picked, WHY.dayNotPicked);
+      const row = eventRows.get(`${kind}/${item.values.event}`);
+      if (row && !row.each && !row.groupBy)
+        for (const c of t.claims)
+          if (!c.implausible && speaksTo(row, c, rules) && !item.from.includes(c.id))
+            if (!listedBy.get(c.id)?.includes('before-coverage'))
+              fault(item.id, c.id, WHY.speakerNotInFrom);
+    } else {
+      // The rule id reads history/figures/<kind>/<event>/<figure>; the speaker that reads the
+      // picked claim gives the figure under its own name.
+      const row = figureRows.get(item.rule.id.slice('history/figures/'.length));
+      const speaker = row?.speaks.find((m) => matches(m, claim));
+      if (!speaker || claim.figures[speaker.figure] !== item.figures.value)
+        fault(item.id, picked, WHY.valueNotPicked);
+      const eventId = item.values.eventId;
+      const event = eventId === undefined ? undefined : eventById.get(eventId);
+      const expected: When | null =
+        eventId !== undefined
+          ? (event?.when ?? null)
+          : item.values.event === 'reported' && claim.when
+            ? { year: yearOf(claim.when) }
+            : null;
+      if (eventId !== undefined && !event) fault(item.id, eventId, WHY.fromUnknown);
+      else if (!sameWhen(item.when, expected)) fault(item.id, picked, WHY.figureWhenNotEvent);
+    }
+  }
+  // A row of one event per certificate or year: its claims are in some event of the row.
+  for (const [ruleId, set] of fromByRow) {
+    const row = eventRows.get(ruleId.slice('history/events/'.length));
+    if (!row || (!row.each && !row.groupBy)) continue;
+    for (const c of t.claims)
+      if (!c.implausible && c.when && speaksTo(row, c, rules) && !set.has(c.id))
+        if (!listedBy.get(c.id)?.includes('before-coverage'))
+          fault(null, c.id, WHY.speakerNotInFrom);
+  }
+  // A claim listed as speaking to no event matches no row of the thing's kind.
+  for (const [id, why] of listedBy) {
+    const c = byId.get(id);
+    if (!c || !why.includes('speaks-to-no-event')) continue;
+    const eventRow = rules.events.rows.find((r) => r.kind === kind && speaksTo(r, c, rules));
+    const figureRow = rules.figures.rows.find(
+      (r) =>
+        r.kind === kind && r.speaks.some((m) => matches(m, c) && c.figures[m.figure] !== undefined)
+    );
+    if (eventRow || figureRow) fault(own.id, id, WHY.listedButSpeaks);
+  }
+
   // The thing item's from is provenance: it counts as use only for a claim not listed unused.
   const stated = new Set<string>(own.from);
   let used = 0;
@@ -145,9 +242,86 @@ export function traceThing(
 
 const subjectText = (item: DerivedItem): string => `${item.about.type}:${item.about.id}`;
 
+const sumOf = (parts: number[]): number | null =>
+  parts.length === 0 ? null : parts.reduce((x, y) => x + y, 0);
+const firstFigure = (s: ThingSummary, name: string, event?: string): DerivedItem | undefined =>
+  s.figures.find(
+    (f) => f.values.figure === name && (event === undefined || f.values.event === event)
+  );
+const valueOf = (f: DerivedItem | undefined): number[] => (f ? [f.figures.value] : []);
+
+/** The homes of a building's final certificate (else its first certificate's), from its items. */
+function deliveredOf(s: ThingSummary): number[] {
+  const final = s.events.find((e) => e.values.event === 'final-certificate')?.when;
+  if (final && 'day' in final) {
+    const finalIds = new Set(
+      s.events
+        .filter((e) => new RegExp(`:certificate:${final.day}:(?:CFC|CFc)(?:#\\d+)?$`).test(e.id))
+        .map((e) => e.id)
+    );
+    const homes = s.figures
+      .filter(
+        (f) =>
+          f.values.figure === 'homes' &&
+          f.values.event === 'certificate' &&
+          finalIds.has(f.values.eventId ?? '')
+      )
+      .map((f) => f.id)
+      .sort();
+    if (homes.length > 0) return valueOf(s.figures.find((f) => f.id === homes[0]));
+  }
+  return valueOf(firstFigure(s, 'homes', 'first-certificate'));
+}
+
+/** What each homes line of a project must be, summed again from the member figure items. */
+function expectedLines(members: ThingSummary[]): Map<string, number> {
+  const of = (...kinds: string[]) => members.filter((s) => kinds.includes(s.thing.values.kind));
+  const lines: [string, number | null][] = [
+    [
+      'homesEntitled',
+      sumOf(of('planning-case').flatMap((s) => valueOf(firstFigure(s, 'homesEntitled'))))
+    ],
+    [
+      'homesPermitted',
+      sumOf(of('building').flatMap((s) => valueOf(firstFigure(s, 'homesPermitted'))))
+    ],
+    ['homesDelivered', sumOf(of('building').flatMap(deliveredOf))],
+    [
+      'homesAltered',
+      sumOf(
+        of('alteration').flatMap((s) => {
+          const before = firstFigure(s, 'homesBefore');
+          const after = firstFigure(s, 'homesAfter');
+          return before && after ? [after.figures.value - before.figures.value] : [];
+        })
+      )
+    ],
+    [
+      'homesRemoved',
+      sumOf(of('demolition').flatMap((s) => valueOf(firstFigure(s, 'homesRemoved'))))
+    ],
+    [
+      'netHomesCompletedHousingProduction',
+      sumOf(
+        of('building', 'alteration').flatMap((s) =>
+          valueOf(firstFigure(s, 'netHomesHousingProduction'))
+        )
+      )
+    ]
+  ];
+  const out = new Map(lines.filter((l): l is [string, number] => l[1] !== null));
+  const entitled = out.get('homesEntitled');
+  const permitted = out.get('homesPermitted');
+  if (entitled !== undefined && permitted !== undefined)
+    out.set('entitledLessPermitted', entitled - permitted);
+  return out;
+}
+
 /**
- * A project item: its first and last heard of each equal a resolved day of the member it names;
- * its from names thing items that exist.
+ * A project item: its from names thing items that exist; its first and last heard of each equal
+ * a resolved day of a member it names (`<by>` is a member: `thing#<by>` is in its from); every
+ * homes line equals the sum of the member figure items it reads, is present exactly when one is
+ * behind it, and names no line the table does not.
  */
 export function traceProject(
   item: DerivedItem,
@@ -155,10 +329,17 @@ export function traceProject(
 ): Unexplained[] {
   const out: Unexplained[] = [];
   const thing = subjectText(item);
+  const members: ThingSummary[] = [];
+  const memberKeys = new Set<string>();
   for (const id of item.from) {
     const key = id.startsWith('thing#') ? id.slice('thing#'.length) : null;
-    if (key === null || things.get(key)?.thing.id !== id)
+    const member = key === null ? undefined : things.get(key);
+    if (key === null || member?.thing.id !== id)
       out.push({ thing, item: item.id, claim: id, why: WHY.fromUnknown });
+    else {
+      members.push(member);
+      memberKeys.add(key);
+    }
   }
   for (const name of ['firstHeardOf', 'lastHeardOf']) {
     const text = item.values[name];
@@ -166,11 +347,57 @@ export function traceProject(
     const space = text.lastIndexOf(' ');
     const event = text.slice(0, space);
     const day = text.slice(space + 1);
-    const member = things.get(item.values[`${name}By`] ?? '');
+    const by = item.values[`${name}By`] ?? '';
+    const member = memberKeys.has(by) ? things.get(by) : undefined;
     const found = member?.events.some(
       (e) => e.values.event === event && e.when !== null && whenText(e.when) === day
     );
     if (!found) out.push({ thing, item: item.id, claim: null, why: WHY.heardNotMember });
+  }
+  const expected = expectedLines(members);
+  for (const [name, value] of Object.entries(item.figures)) {
+    const want = expected.get(name);
+    if (want === undefined)
+      out.push({ thing, item: item.id, claim: name, why: WHY.lineNoMemberFigure });
+    else if (want !== value)
+      out.push({ thing, item: item.id, claim: name, why: WHY.lineValueDiffers });
+  }
+  for (const name of expected.keys())
+    if (item.figures[name] === undefined)
+      out.push({ thing, item: item.id, claim: name, why: WHY.lineAbsent });
+  return out;
+}
+
+/**
+ * A site item: each event its order names exists as an event item of that id, with the same event
+ * name, day and support, and is in the from, as is each thing item the order names.
+ */
+export function traceSite(
+  item: DerivedItem,
+  events: ReadonlyMap<string, DerivedItem>
+): Unexplained[] {
+  const out: Unexplained[] = [];
+  const thing = subjectText(item);
+  const inFrom = new Set(item.from);
+  const order = JSON.parse(item.values.order ?? '[]') as {
+    key: string;
+    events: { id: string; event: string; when: When; support: string }[];
+  }[];
+  for (const t of order) {
+    if (!inFrom.has(`thing#${t.key}`))
+      out.push({ thing, item: item.id, claim: `thing#${t.key}`, why: WHY.siteNotInFrom });
+    for (const e of t.events) {
+      if (!inFrom.has(e.id))
+        out.push({ thing, item: item.id, claim: e.id, why: WHY.siteNotInFrom });
+      const held = events.get(e.id);
+      if (!held) out.push({ thing, item: item.id, claim: e.id, why: WHY.siteEventMissing });
+      else if (
+        held.values.event !== e.event ||
+        held.values.support !== e.support ||
+        !sameWhen(held.when, e.when)
+      )
+        out.push({ thing, item: item.id, claim: e.id, why: WHY.siteEventDiffers });
+    }
   }
   return out;
 }
@@ -204,7 +431,10 @@ export function traceRecord(o: {
     itemIds.add(item.id);
     items++;
   };
-  for (const { t, items: its } of o.things) {
+  const kept: { t: ThingClaims; items: DerivedItem[] }[] = [];
+  for (const row of o.things) {
+    const { t, items: its } = row;
+    kept.push(row);
     things++;
     const r = traceOne(t, its, rules);
     unexplained.push(...r.unexplained);
@@ -215,6 +445,23 @@ export function traceRecord(o: {
     for (const item of its) count(item);
   }
 
+  const summaryOf = new Map<string, ThingSummary>();
+  const eventItems = new Map<string, DerivedItem>();
+  for (const { t, items: its } of kept) {
+    const thingItem = its.find((i) => i.event === 'history-thing');
+    if (!thingItem) continue;
+    const events = its.filter((i) => i.event === 'history-event');
+    for (const e of events) eventItems.set(e.id, e);
+    summaryOf.set(t.key, {
+      thing: thingItem,
+      events,
+      figures: its.filter((i) => i.event === 'history-figure')
+    });
+  }
+  for (const item of o.upper) {
+    if (item.event === 'history-project') unexplained.push(...traceProject(item, summaryOf));
+    if (item.event === 'history-site') unexplained.push(...traceSite(item, eventItems));
+  }
   const upperFrom = new Map<string, string[]>();
   for (const item of o.upper) {
     count(item);
@@ -256,6 +503,11 @@ export function traceRecord(o: {
     }
   }
 
+  if (unexplained.length === 0) {
+    const listed = Object.values(unused).reduce((x, y) => x + y, 0);
+    if (used + listed !== claims)
+      throw new Error(`the trace counts ${used} used and ${listed} unused of ${claims} claims`);
+  }
   const unexplainedByKind = Object.fromEntries(
     (Object.keys(WHY) as UnexplainedKind[]).map((k) => [k, 0])
   ) as Record<UnexplainedKind, number>;
