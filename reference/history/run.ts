@@ -63,7 +63,7 @@ export function formatCounts(
     `state rows ${things.state.rows} joined ${things.state.joined} ${pairs(things.state.bySubject)}`
   );
   lines.push(`state day ${pairs(things.stateDay)}`);
-  lines.push(`first certificate homes ${pairs(things.firstCertificateHomesByYear)}`);
+  lines.push(`certificate homes ${pairs(things.certificateHomesByYear)}`);
   lines.push(`permitted homes ${pairs(things.permittedHomesByYear)}`);
   lines.push(`projects ${pairs(projects.projects)}`);
   lines.push(`marks ${pairs(projects.marks)}`);

@@ -274,28 +274,18 @@ const firstFigure = (s: ThingSummary, name: string, event?: string): DerivedItem
 const valueOf = (f: DerivedItem | undefined): number[] => (f ? [f.figures.value] : []);
 
 /**
- * The homes of a building's final certificate: the homes figure of the certificate event whose
- * from holds the claim the final-certificate event picked. Else the first certificate's homes.
+ * The homes of a building's certificates: for each `certificate` event the building has, the
+ * homes figure that names it by `eventId`; summed over the events, each event once. The first
+ * and final certificate events are views of these, never added.
  */
 function deliveredOf(s: ThingSummary): number[] {
-  const picked = s.events.find((e) => e.values.event === 'final-certificate')?.values.picked;
-  if (picked) {
-    const events = new Set(
-      s.events
-        .filter((e) => e.values.event === 'certificate' && e.from.includes(picked))
-        .map((e) => e.id)
-    );
-    const homes = s.figures
-      .filter(
-        (f) =>
-          f.values.figure === 'homes' &&
-          f.values.event === 'certificate' &&
-          events.has(f.values.eventId ?? '')
-      )
-      .sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
-    if (homes.length > 0) return valueOf(homes[0]);
-  }
-  return valueOf(firstFigure(s, 'homes', 'first-certificate'));
+  const homesByEvent = new Map<string, number>();
+  for (const f of s.figures)
+    if (f.values.figure === 'homes' && f.values.event === 'certificate' && f.values.eventId)
+      homesByEvent.set(f.values.eventId, f.figures.value);
+  return s.events
+    .filter((e) => e.values.event === 'certificate' && homesByEvent.has(e.id))
+    .map((e) => homesByEvent.get(e.id)!);
 }
 
 /** What each homes line of a project must be, summed again from the member figure items. */

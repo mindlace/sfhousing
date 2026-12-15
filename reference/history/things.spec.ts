@@ -225,8 +225,14 @@ describe('runThings', () => {
     });
   });
 
-  it('sums the homes at the first certificate and permitted by year', () => {
-    expect(out.counts.firstCertificateHomesByYear).toEqual({ '2020': 5 });
+  it('sums the homes on every certificate by the year of its own day, with the coverage', () => {
+    expect(out.counts.certificateHomesByYear).toEqual({ '2020': 5 });
+    expect(out.counts.certificates).toEqual({
+      buildings: 1,
+      withHomes: 1,
+      byYear: { '2020': { buildings: 1, withHomes: 1 } }
+    });
+    expect(out.counts.beforeCoverageThings).toBe(0);
     expect(out.counts.permittedHomesByYear).toEqual({ '2019': 5 });
   });
 
@@ -235,5 +241,51 @@ describe('runThings', () => {
     expect(out.trace.unexplained).toEqual([]);
     expect(out.trace.things).toBe(3);
     expect(out.trace.itemsByRule['history/site']).toBe(1);
+  });
+});
+
+describe('the certificate homes by year', () => {
+  const day = (d: string, homes?: number) =>
+    claim('datasf-unit-completions', permit('201901010009'), 'certificate', {
+      day: d,
+      field: 'date_issued',
+      ...(homes === undefined ? {} : { figures: { homes } }),
+      values: { documentType: d.endsWith('5') ? 'TCO' : 'CFC' }
+    });
+  const base = [
+    claim(NEW, permit('201901010009'), 'filed', {
+      day: '2018-01-01',
+      field: 'filed_date',
+      values: { permitType: '1' }
+    })
+  ];
+  it('adds each certificate to the year of its own day, and counts a building with none carrying homes as without', () => {
+    const dataDir = historyRepo(
+      temp(),
+      [
+        ...base,
+        day('2019-12-05', 35),
+        day('2020-01-06', 12),
+        day('2020-02-07', 8),
+        claim(NEW, permit('201901010010'), 'filed', {
+          day: '2018-01-01',
+          field: 'filed_date',
+          values: { permitType: '1' }
+        }),
+        claim('datasf-unit-completions', permit('201901010010'), 'certificate', {
+          day: '2020-03-03',
+          field: 'date_issued',
+          values: { documentType: 'CFC' }
+        })
+      ],
+      { L1: '0001001' }
+    );
+    const out = runThings(repoRoot, dataDir);
+    expect(out.counts.certificateHomesByYear).toEqual({ '2019': 35, '2020': 20 });
+    expect(out.counts.certificates).toEqual({
+      buildings: 2,
+      withHomes: 1,
+      byYear: { '2019': { buildings: 1, withHomes: 1 }, '2020': { buildings: 1, withHomes: 0 } }
+    });
   });
 });

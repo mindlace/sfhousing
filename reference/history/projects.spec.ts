@@ -162,7 +162,7 @@ describe('projectItems', () => {
     expect(p.figures).toEqual({
       homesEntitled: 300,
       homesPermitted: 283,
-      homesDelivered: 283,
+      homesDelivered: 99 + 140,
       homesRemoved: 12,
       entitledLessPermitted: 17
     });
@@ -170,16 +170,47 @@ describe('projectItems', () => {
     expect(p.values.homesDelivered).toBeUndefined();
   });
 
-  it('delivers the final certificate when a building has one, else the first', () => {
+  it('delivers the sum of the homes on every certificate of a building, each once', () => {
     const p = byId(projectItems(oneProject, summaries(THINGS)), `history#${PROJECT}`);
-    expect(p.figures.homesDelivered).toBe(140 + 143);
+    expect(p.figures.homesDelivered).toBe(99 + 140);
+    // 160 Folsom: five certificates of 35, 12, 8, 10 and 1 homes on a building of 74. The first
+    // certificate's view of the 35 is a figure of its own and is not added again.
+    const folsom: Record<string, Spec> = {
+      'permit:201305015894': {
+        kind: 'building',
+        state: 'delivered',
+        events: [
+          ['certificate', '2018-05-08', 'A'],
+          ['certificate', '2018-05-29', 'B'],
+          ['certificate', '2018-05-30', 'C'],
+          ['certificate', '2018-06-27', 'D'],
+          ['certificate', '2018-08-16', 'E'],
+          ['first-certificate', '2018-05-08']
+        ],
+        figures: [
+          ['permit-issued', 'homesPermitted', 74],
+          ['certificate', 'homes', 35, '2018-05-08:A'],
+          ['certificate', 'homes', 12, '2018-05-29:B'],
+          ['certificate', 'homes', 8, '2018-05-30:C'],
+          ['certificate', 'homes', 10, '2018-06-27:D'],
+          ['certificate', 'homes', 1, '2018-08-16:E'],
+          ['first-certificate', 'homes', 35]
+        ]
+      }
+    };
+    const g = groups({ members: new Map([['project:f', Object.keys(folsom)]]) });
+    expect(byId(projectItems(g, summaries(folsom)), 'history#project:f').figures).toEqual({
+      homesPermitted: 74,
+      homesDelivered: 66
+    });
   });
 
   it('leaves a line with no member figure behind it absent, never 0', () => {
     const only = { 'permit:201701010002': THINGS['permit:201701010002'] };
     const g = groups({ members: new Map([['project:p', Object.keys(only)]]) });
     const p = byId(projectItems(g, summaries(only)), 'history#project:p');
-    expect(p.figures).toEqual({ homesPermitted: 133, homesDelivered: 143 });
+    // Its only homes figure is the first certificate's view: no certificate carries one.
+    expect(p.figures).toEqual({ homesPermitted: 133 });
   });
 
   it('changes homes by an alteration only where both its before and its after are given', () => {
@@ -225,7 +256,7 @@ describe('projectItems', () => {
     expect(r.values.lastHeardOfBy).toBeUndefined();
   });
 
-  it('reads the final certificate by its document type, not the later of two certificates', () => {
+  it('adds every certificate whatever its document type, and nothing for a building none of whose certificates has homes', () => {
     const things: Record<string, Spec> = {
       'permit:1': {
         kind: 'building',
@@ -241,12 +272,21 @@ describe('projectItems', () => {
           ['certificate', 'homes', 45, '2019-01-10:TCO'],
           ['first-certificate', 'homes', 30]
         ]
+      },
+      'permit:2': {
+        kind: 'building',
+        state: 'delivered',
+        events: [['certificate', '2018-01-10', 'CFC']]
       }
     };
     const g = groups({ members: new Map([['project:d', ['permit:1']]]) });
     expect(byId(projectItems(g, summaries(things)), 'history#project:d').figures).toEqual({
-      homesDelivered: 30
+      homesDelivered: 75
     });
+    const none = groups({ members: new Map([['project:e', ['permit:2']]]) });
+    expect(
+      byId(projectItems(none, summaries(things)), 'history#project:e').figures.homesDelivered
+    ).toBeUndefined();
   });
 
   it('lists the homes Housing Production counts as completed apart from delivered, never folded in', () => {
@@ -264,7 +304,7 @@ describe('projectItems', () => {
       'permit:3': {
         kind: 'building',
         state: 'delivered',
-        figures: [['first-certificate', 'homes', 7]]
+        figures: [['certificate', 'homes', 7, '2018-01-10:CFC']]
       }
     };
     const g = groups({ members: new Map([['project:h', Object.keys(things)]]) });

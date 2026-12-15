@@ -352,19 +352,27 @@ describe('traceProject, homes delivered', () => {
     figures: { value },
     values: { ...figureItem.values, event: 'certificate', figure: 'homes', eventId: event }
   });
-  // Two final certificates on one day; the final-certificate event picked the one whose id sorts later.
-  const earlier = 'event#permit:1:certificate:2012-06-01:CFC';
-  const later = 'event#permit:1:certificate:2012-06-01:CFC#2';
-  const twoFinals: ThingSummary = {
+  // Five certificates of one building (160 Folsom's: 35, 12, 8, 10 and 1 homes), the last the
+  // final certificate, and the first certificate's view of the 35 as a figure of its own.
+  const ids = ['A', 'B', 'C', 'D', 'E'].map(
+    (d, i) => `event#permit:1:certificate:2018-0${i + 1}-01:${d}`
+  );
+  const own = [35, 12, 8, 10, 1];
+  const fiveCertificates: ThingSummary = {
     thing: thingItem,
     events: [
-      certificate(earlier, 'x'),
-      certificate(later, 'y'),
-      at('event#permit:1:final-certificate', ['y'], {
-        values: { ...eventItem.values, event: 'final-certificate', picked: 'y' }
+      ...ids.map((id, i) => certificate(id, `claim${i}`)),
+      at('event#permit:1:final-certificate', ['claim4'], {
+        values: { ...eventItem.values, event: 'final-certificate', picked: 'claim4' }
       })
     ],
-    figures: [homes('figure#a', earlier, 5), homes('figure#b', later, 7)]
+    figures: [
+      ...ids.map((id, i) => homes(`figure#${i}`, id, own[i])),
+      {
+        ...homes('figure#first', ids[0], 35),
+        values: { ...figureItem.values, event: 'first-certificate', figure: 'homes' }
+      }
+    ]
   };
   const project = (value: number): DerivedItem => ({
     ...eventItem,
@@ -376,20 +384,29 @@ describe('traceProject, homes delivered', () => {
     values: {},
     from: [thingItem.id]
   });
-  const map = new Map([[KEY, twoFinals]]);
+  const map = new Map([[KEY, fiveCertificates]]);
+  const lineValueDiffers = () => [
+    {
+      thing: 'project:p',
+      item: 'history#project:p',
+      claim: 'homesDelivered',
+      why: WHY.lineValueDiffers
+    }
+  ];
 
-  it("passes the homes of the certificate that holds the final certificate's picked claim", () => {
-    expect(traceProject(project(7), map)).toEqual([]);
+  it('passes the sum of the homes on every certificate, each once', () => {
+    expect(traceProject(project(35 + 12 + 8 + 10 + 1), map)).toEqual([]);
   });
 
-  it('names the homes of the certificate whose id sorts first', () => {
-    expect(traceProject(project(5), map)).toEqual([
-      {
-        thing: 'project:p',
-        item: 'history#project:p',
-        claim: 'homesDelivered',
-        why: WHY.lineValueDiffers
-      }
+  it('names a project built by the old rule: the final certificate alone, or the first alone', () => {
+    expect(traceProject(project(1), map)).toEqual(lineValueDiffers());
+    expect(traceProject(project(35), map)).toEqual(lineValueDiffers());
+  });
+
+  it('names a line present for a building none of whose certificates has homes', () => {
+    const bare = new Map([[KEY, { ...fiveCertificates, figures: [] }]]);
+    expect(traceProject(project(66), bare)).toEqual([
+      { ...lineValueDiffers()[0], why: WHY.lineNoMemberFigure }
     ]);
   });
 });

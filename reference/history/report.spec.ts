@@ -47,7 +47,7 @@ const input: HistoryReportInput = {
       matchIssuedNoFirstDocument: 30,
       neither: 5
     },
-    firstCertificateHomesByYear: { '2019': 100, '2020': 50 },
+    certificateHomesByYear: { '2019': 100, '2020': 50 },
     permittedHomesByYear: { '2019': 90, '2021': 10 }
   } as unknown as HistoryReportInput['things'],
   projects: {

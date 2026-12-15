@@ -321,7 +321,7 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
     ].sort(cmp);
   const city = new Map(o.cityTotals.map((r) => [String(r.year), r]));
   const certYears = years(
-    t.firstCertificateHomesByYear,
+    t.certificateHomesByYear,
     o.cityTotals,
     (r) => r.housingInventoryCompleted
   );
@@ -335,7 +335,7 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
         'history minus Housing Inventory'
       ],
       certYears.map((y) => {
-        const mine = t.firstCertificateHomesByYear[y];
+        const mine = t.certificateHomesByYear[y];
         const theirs = city.get(y)?.housingInventoryCompleted;
         return [y, num(mine), num(theirs), diff(mine, theirs)];
       })

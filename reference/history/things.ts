@@ -1,4 +1,4 @@
-import type { DerivedItem } from '../lib/claim';
+import type { DerivedItem, When } from '../lib/claim';
 import type { HeldClaim, ThingClaims } from './gather';
 import { loadThings } from './load';
 import { HISTORY_KINDS, PERMIT_DESK_SOURCES, type HistoryKind } from './kinds';
@@ -65,8 +65,23 @@ export interface ThingsCounts {
     matchIssuedNoFirstDocument: number;
     neither: number;
   };
-  /** Homes at the first certificate of a building, summed by the year of the day. */
-  firstCertificateHomesByYear: Record<string, number>;
+  /**
+   * Homes on the certificates of buildings: each certificate's own homes figure, summed by the
+   * year of that certificate's day.
+   */
+  certificateHomesByYear: Record<string, number>;
+  /**
+   * Buildings with a certificate (a `certificate` or `first-certificate` event), and how many of
+   * them carry a homes figure on a certificate, in all and by the year of the building's first
+   * certificate day.
+   */
+  certificates: {
+    buildings: number;
+    withHomes: number;
+    byYear: Record<string, { buildings: number; withHomes: number }>;
+  };
+  /** Things with a claim listed unused as before the inspections' coverage. */
+  beforeCoverageThings: number;
   /** Homes permitted by a building, summed by the year it was authorised. */
   permittedHomesByYear: Record<string, number>;
 }
@@ -83,6 +98,7 @@ export interface ThingsOutput {
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const whenKey = (w: When): string => ('day' in w ? w.day : `${w.year}-12-31`);
 const STATE_SOURCES: readonly string[] = ['hcd-apr-table-a', 'hcd-apr-table-a2'];
 const STATE_SOURCE = 'hcd-apr-table-a2';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -233,7 +249,9 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     beforeCoverage: 0,
     state,
     stateDay: stateDayCounts(things.values()),
-    firstCertificateHomesByYear: {},
+    certificateHomesByYear: {},
+    certificates: { buildings: 0, withHomes: 0, byYear: {} },
+    beforeCoverageThings: 0,
     permittedHomesByYear: {}
   };
   const add = (into: Record<string, number>, year: string, n: number): void => {
@@ -264,12 +282,32 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     if (entry.kind === 'building') {
       const authorised = h.events.find((e) => e.event === 'authorised');
       for (const f of h.figures) {
-        if (f.figure === 'homes' && f.event === 'first-certificate' && f.when)
-          add(counts.firstCertificateHomesByYear, String(yearOf(f.when)), f.value);
+        if (f.figure === 'homes' && f.event === 'certificate' && f.when)
+          add(counts.certificateHomesByYear, String(yearOf(f.when)), f.value);
         if (f.figure === 'homesPermitted' && authorised)
           add(counts.permittedHomesByYear, String(yearOf(authorised.when)), f.value);
       }
     }
+    if (entry.kind === 'building') {
+      const days = h.events.filter(
+        (e) => e.event === 'certificate' || e.event === 'first-certificate'
+      );
+      if (days.length > 0) {
+        const first = days.map((e) => e.when).sort((a, b) => cmp(whenKey(a), whenKey(b)))[0];
+        const withHomes = h.figures.some((f) => f.figure === 'homes' && f.event === 'certificate');
+        const year = (counts.certificates.byYear[String(yearOf(first))] ??= {
+          buildings: 0,
+          withHomes: 0
+        });
+        counts.certificates.buildings++;
+        year.buildings++;
+        if (withHomes) {
+          counts.certificates.withHomes++;
+          year.withHomes++;
+        }
+      }
+    }
+    if ((entry.unused.get('before-coverage') ?? []).length > 0) counts.beforeCoverageThings++;
     const thing = items.find((i) => i.event === 'history-thing')!;
     const events = items.filter((i) => i.event === 'history-event');
     const figures = items.filter((i) => i.event === 'history-figure');

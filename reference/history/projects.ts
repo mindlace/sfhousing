@@ -126,8 +126,6 @@ function heardOf(members: { key: string; s: ThingSummary }[]): { first?: Heard; 
   return { first: all[0], last: all[all.length - 1] };
 }
 
-const figureAt = (s: ThingSummary, event: string, name: string): DerivedItem | undefined =>
-  s.figures.find((f) => f.values.figure === name && f.values.event === event);
 const anyFigure = (s: ThingSummary, name: string): DerivedItem | undefined =>
   s.figures.find((f) => f.values.figure === name);
 const valueOf = (f: DerivedItem | undefined): number[] => (f ? [f.figures.value] : []);
@@ -135,27 +133,20 @@ const sum = (parts: number[]): number | null =>
   parts.length === 0 ? null : parts.reduce((a, b) => a + b, 0);
 
 /**
- * The homes of a building's final certificate: the homes figure at the `certificate` event whose
- * `from` holds the claim the final-certificate event picked (the document type is how events.ts
- * told it). Else the first certificate's homes.
+ * The homes a building's certificates state: the sum of the `homes` figures at its `certificate`
+ * events, each certificate once (a figure per certificate event, told by its `eventId`). A
+ * certificate's homes are that certificate's own units, not a running total: a building of 74
+ * homes has certificates of 35, 12, 8, 10 and 1. The `first-certificate` and `final-certificate`
+ * events are views of these certificates, and the `homes` figure at `first-certificate` is the
+ * first one's again (or the State's row), so neither is added. None when no certificate carries a
+ * homes figure.
  */
 function deliveredHomes(s: ThingSummary): number[] {
-  const picked = s.events.find((e) => e.values.event === 'final-certificate')?.values.picked;
-  if (picked) {
-    const ids = s.events
-      .filter((e) => e.values.event === 'certificate' && e.from.includes(picked))
-      .map((e) => e.id);
-    const figure = s.figures
-      .filter(
-        (f) =>
-          f.values.figure === 'homes' &&
-          f.values.event === 'certificate' &&
-          ids.includes(f.values.eventId ?? '')
-      )
-      .sort((x, y) => cmp(x.id, y.id))[0];
-    if (figure) return valueOf(figure);
-  }
-  return valueOf(figureAt(s, 'first-certificate', 'homes'));
+  const certificates = new Map<string, number>();
+  for (const f of s.figures)
+    if (f.values.figure === 'homes' && f.values.event === 'certificate')
+      certificates.set(f.values.eventId ?? f.id, f.figures.value);
+  return [...certificates.values()];
 }
 
 /**
