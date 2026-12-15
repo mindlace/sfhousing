@@ -1,12 +1,21 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { measureOf } from '../lib/catalogue';
 import type { EventKind, Measure, When } from '../lib/claim';
+import { loadInputs } from '../lib/build';
 import { readHistoryRules } from './rules';
 import type { HeldClaim, ThingClaims } from './gather';
 import type { HistoryEvent, HistoryKind } from './kinds';
 import { resolveEvents, type EventsResult, type ResolvedEvent } from './events';
 
-const rules = readHistoryRules(resolve(import.meta.dirname, '../..'));
+const repoRoot = resolve(import.meta.dirname, '../..');
+const rules = readHistoryRules(repoRoot);
+const catalogue = loadInputs(repoRoot).catalogue;
+/** The way of measuring sources.json gives the source for the event; permit-desk for a source it does not hold. */
+const measureFor = (source: string, event: EventKind): Measure => {
+  const spec = catalogue.sources.find((x) => x.id === source);
+  return spec ? measureOf(spec.measure, event) : 'permit-desk';
+};
 
 interface Spec {
   id: string;
@@ -25,7 +34,7 @@ function held(s: Spec): HeldClaim {
   return {
     id: s.id,
     source: s.source,
-    measure: s.measure ?? 'permit-desk',
+    measure: s.measure ?? measureFor(s.source, s.event),
     event: s.event,
     field: s.field,
     when,
@@ -131,7 +140,6 @@ describe('resolveEvents', () => {
         event: 'issued',
         field: 'BP_ISSUE_DT1',
         day: '2023-02-01',
-        measure: 'permit-desk',
         implausible: 'days/v1/placeholder'
       },
       {
@@ -153,7 +161,7 @@ describe('resolveEvents', () => {
     expect(e.from).toEqual(['ok']);
   });
 
-  it("dates authorised from the State's day where it is the City's first construction document", () => {
+  it("dates authorised by the City's first construction document, corroborated by the State's permit day", () => {
     const r = run([
       desk('desk-issued', NEWCON, 'issued', 'issued_date', '2018-05-29'),
       desk(
@@ -168,9 +176,9 @@ describe('resolveEvents', () => {
     expect(one(r, 'permit-issued').when).toEqual({ day: '2018-05-29' });
     const e = one(r, 'authorised');
     expect(e.when).toEqual({ day: '2019-03-14' });
-    expect(e.support).toBe('single');
+    expect(e.support).toBe('corroborated');
     expect(e.from).toEqual(['desk-first', 'state']);
-    expect(e.measures).toEqual(['permit-desk']);
+    expect(e.measures).toEqual(['permit-desk', 'state-report']);
   });
 
   const inspection = (id: string, code: string, result: string, day: string): Spec => ({
@@ -348,8 +356,9 @@ describe('resolveEvents', () => {
     });
     const done = desk('done', NEWCON, 'completed', 'completed_date', '2021-03-01');
     const near = one(run([done, hp('2021-03-11')], 'demolition'), 'permit-completed');
-    // The record carries Housing Production as the permit desk's measure: one way of measuring.
-    expect(near.support).toBe('single');
+    // Housing Production is a way of measuring of its own: the desk and it agreeing corroborate.
+    expect(near.support).toBe('corroborated');
+    expect(near.measures).toEqual(['housing-production', 'permit-desk']);
     expect(near.from).toEqual(['done', 'hp']);
     expect(near.picked).toBe('done');
     const far = one(run([done, hp('2021-05-01')], 'demolition'), 'permit-completed');
@@ -359,6 +368,56 @@ describe('resolveEvents', () => {
     expect(alone.support).toBe('single');
     expect(alone.when).toEqual({ day: '2021-05-01' });
     expect(alone.from).toEqual(['hp']);
+  });
+
+  it('carries three ways of measuring on a first certificate the unit completions, Housing Production and the State agree on', () => {
+    const r = run([
+      desk('u1', 'datasf-unit-completions', 'certificate', 'date_issued', '2020-01-10'),
+      desk('hp', 'datasf-housing-production', 'completed', 'first_completion_date', '2020-01-20'),
+      desk('s1', 'hcd-apr-table-a2', 'certificate', 'CO_ISSUE_DT1', '2020-02-01')
+    ]);
+    const e = one(r, 'first-certificate');
+    expect(e.support).toBe('corroborated');
+    expect(e.measures).toEqual(['housing-production', 'permit-desk', 'state-report']);
+    expect(e.when).toEqual({ day: '2020-01-10' });
+  });
+
+  it("calls the City's first construction document and the State's permit day 40 days apart conflicting", () => {
+    const e = one(
+      run([
+        desk(
+          'desk-first',
+          NEWCON,
+          'first-construction-document',
+          'first_construction_document_date',
+          '2019-03-14'
+        ),
+        desk('state', 'hcd-apr-table-a2', 'issued', 'BP_ISSUE_DT1', '2019-04-23')
+      ]),
+      'authorised'
+    );
+    expect(e.support).toBe('conflicting');
+    expect(e.measures).toEqual(['permit-desk', 'state-report']);
+    expect(e.when).toEqual({ day: '2019-03-14' });
+  });
+
+  it("counts the State's two tables as one report: a case reported in both is single", () => {
+    const status = (id: string, source: string): Spec => ({
+      id,
+      source,
+      event: 'status',
+      field: 'YEAR',
+      year: 2019
+    });
+    const r = resolveEvents(
+      thing('case:C1', [status('a', 'hcd-apr-table-a'), status('a2', 'hcd-apr-table-a2')]),
+      'planning-case',
+      rules
+    );
+    const e = one(r, 'reported');
+    expect(e.from).toEqual(['a', 'a2']);
+    expect(e.measures).toEqual(['state-report']);
+    expect(e.support).toBe('single');
   });
 
   it('dates a stated ending on the status day, and reads suspend and reinstated as no ending', () => {

@@ -42,7 +42,9 @@ export const MEASURES = [
   'assessor',
   'frozen-report',
   'own-document',
-  'reviewer'
+  'reviewer',
+  'state-report',
+  'housing-production'
 ] as const;
 export type Measure = (typeof MEASURES)[number];
 

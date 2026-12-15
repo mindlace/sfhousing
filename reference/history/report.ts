@@ -333,7 +333,7 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
         o.measures.map((m) => [m.measure, m.sources])
       )
     ],
-    'Corroborated needs two ways of measuring to agree. Sources that share a way of measuring count once, and nearly every event is spoken to by sources of one way, so it can only be single or conflicting. "' +
+    "Corroborated needs two ways of measuring to agree. Sources that share a way of measuring count once. The permit desk can be corroborated by the State's report (authorised, the first certificate) and by Housing Production (the first certificate, a demolition's completed day); Planning by the State's report (application filed, entitlement approved). Every other event has one way of measuring, so it is single or conflicting. \"" +
       AGREE +
       '" counts the events whose claims come from two or more sources with no conflict among them (days within 31 days of each other); it is apart from the support columns.'
   );
@@ -348,7 +348,7 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
         (k) => o.agreement.figures[k] ?? 0
       )
     ),
-    'Figures have no tolerance: two values at one event conflict, so the sources agree where their values are equal values. The same note on ways of measuring holds.'
+    'Figures have no tolerance: two values at one event conflict, so the sources agree where their values are equal values. As for events, corroborated needs two ways of measuring with equal values.'
   );
   section(
     'Absent events, by kind and event',

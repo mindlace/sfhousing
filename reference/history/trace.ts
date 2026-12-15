@@ -324,7 +324,8 @@ const valueOf = (f: DerivedItem | undefined): number[] => (f ? [f.figures.value]
  * homes figure of certificates no event dates (no `eventId`), which are real units and count
  * too, though in no year. The first and final certificate events are views of these, never
  * added. When no certificate carries a homes figure, the first certificate's homes figure if the
- * claim it picked is the State's row.
+ * claim it picked is the State's row: the State's report is another way of measuring, read for
+ * delivered homes only where the City's certificates give none, never added to them.
  */
 function deliveredOf(s: ThingSummary): number[] {
   const homesByEvent = new Map<string, number>();

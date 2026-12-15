@@ -204,6 +204,10 @@ describe('the history report', () => {
     const text = historyReport({ ...input, markdown: true });
     expect(text).toContain('Sources that share a way of measuring count once');
     expect(text).not.toContain('A demolition completed day is never corroborated');
+    expect(text).not.toContain('it can only be single or conflicting');
+    expect(text).toContain(
+      "The permit desk can be corroborated by the State's report (authorised, the first certificate) and by Housing Production (the first certificate, a demolition's completed day); Planning by the State's report (application filed, entitlement approved)."
+    );
     expect(text).toContain('| permit-desk | datasf-permits-newcon, hcd-apr-table-a2 |');
     expect(text).toContain('two or more sources agree');
   });

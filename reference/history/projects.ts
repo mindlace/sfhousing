@@ -142,10 +142,11 @@ const STATE_ROW = 'hcd-apr-table-a2#';
  * year of the yearly table. A certificate's homes are that certificate's own units, not a running
  * total: a building of 74 homes has certificates of 35, 12, 8, 10 and 1. The `first-certificate`
  * and `final-certificate` events are views of these certificates, so neither is added. Where no
- * certificate carries homes, the building's `first-certificate` homes figure when it picked the State's certificate
- * row. The City's certificates and the State's row are the same way of measuring (permit-desk in
- * sources.json), so this is one line, not a blend; the homes Housing Production counts as
- * completed stay their own line. None otherwise.
+ * certificate carries homes, the building's `first-certificate` homes figure when it picked the
+ * State's certificate row: the State's report is another way of measuring (`state-report` in
+ * sources.json), used for delivered homes only where the City's certificates give none, so a
+ * building's homes come from one or the other, never both added. The homes Housing Production
+ * counts as completed stay their own line. None otherwise.
  */
 function deliveredHomes(s: ThingSummary): number[] {
   const certificates = new Map<string, number>();

@@ -46,7 +46,7 @@
       "id": "datasf-housing-production",
       "label": "DataSF Housing Production",
       "held": "build",
-      "measure": { "default": "permit-desk" }
+      "measure": { "default": "housing-production" }
     },
     {
       "id": "datasf-parcels",
@@ -128,7 +128,7 @@
       "id": "hcd-apr-table-a2",
       "label": "State housing department annual progress report, Table A2 (projects, permits and completions)",
       "held": "reference",
-      "measure": { "default": "permit-desk", "byEvent": { "entitled": "planning-cases" } },
+      "measure": { "default": "state-report" },
       "license": "CC0-1.0",
       "homepage": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
       "fetch": {
@@ -146,7 +146,7 @@
       "id": "hcd-apr-table-a",
       "label": "State housing department annual progress report, Table A (applications)",
       "held": "reference",
-      "measure": { "default": "planning-cases" },
+      "measure": { "default": "state-report" },
       "license": "CC0-1.0",
       "homepage": "https://data.ca.gov/dataset/housing-element-annual-progress-report-apr-data-by-jurisdiction-and-year",
       "fetch": {

@@ -109,13 +109,13 @@ describe('resolveFigures', () => {
         event: 'issued',
         field: 'BP_ISSUE_DT1',
         day: '2016-03-16',
-        measure: 'planning-cases',
+        measure: 'state-report',
         figures: { homes: 12 }
       }
     ]);
     const f = fig(r, 'permit-issued', 'homesPermitted');
     expect(f).toMatchObject({ value: 12, support: 'corroborated', picked: 'a-desk' });
-    expect(f.measures).toEqual(['permit-desk', 'planning-cases']);
+    expect(f.measures).toEqual(['permit-desk', 'state-report']);
   });
 
   it('calls one way of measuring single, and takes the smallest id within a source', () => {

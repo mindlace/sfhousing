@@ -49,7 +49,7 @@ describe('stateA2Reader', () => {
       about: { type: 'building' },
       when: { day: '2023-08-15' },
       figures: { aboveModIncome: 657, modIncomeDr: 0, homes: 657 },
-      measure: 'permit-desk'
+      measure: 'state-report'
     });
     expect(c.find((x) => x.event === 'link')?.link).toEqual({ type: 'lot', id: '0347017' });
   });
@@ -96,7 +96,7 @@ describe('stateA2Reader', () => {
     expect(r.claims.some((c) => c.row.row === 5)).toBe(false);
   });
 
-  it('measures entitled claims by the planning cases and the rest by the permit desk', async () => {
+  it("measures every claim, entitled ones too, as the State's report", async () => {
     // Real row, one cell set: no fixture row carries an entitlement day.
     const [head, ...rows] = parseCsvText(a2Fixture);
     const at = head.indexOf('ENT_APPROVE_DT1');
@@ -107,11 +107,12 @@ describe('stateA2Reader', () => {
     const claims = (await readA2(body)).claims.filter((c) => c.about.id === 'Academe 198');
     expect(claims.map((c) => [c.event, c.measure])).toEqual(
       expect.arrayContaining([
-        ['entitled', 'planning-cases'],
-        ['issued', 'permit-desk'],
-        ['certificate', 'permit-desk']
+        ['entitled', 'state-report'],
+        ['issued', 'state-report'],
+        ['certificate', 'state-report']
       ])
     );
+    expect(new Set(claims.map((c) => c.measure))).toEqual(new Set(['state-report']));
     expect(claims.find((c) => c.event === 'entitled')?.when).toEqual({ day: '2022-05-04' });
   });
 
@@ -134,8 +135,8 @@ describe('stateAReader', () => {
     expect(r.skipped).toEqual({ 'other-jurisdiction': 1 });
     const filed = r.claims.filter((c) => c.event === 'filed');
     expect(filed.map((c) => [c.about, c.when, c.row.row, c.measure])).toEqual([
-      [{ type: 'case', id: '2018-006029PRJ' }, { day: '2018-04-20' }, 1, 'planning-cases'],
-      [{ type: 'case', id: '2018-016535PRJ' }, { day: '2018-12-10' }, 2, 'planning-cases']
+      [{ type: 'case', id: '2018-006029PRJ' }, { day: '2018-04-20' }, 1, 'state-report'],
+      [{ type: 'case', id: '2018-016535PRJ' }, { day: '2018-12-10' }, 2, 'state-report']
     ]);
     const status = r.claims.filter((c) => c.event === 'status');
     expect(status.map((c) => [c.when, c.row.row, c.row.key])).toEqual([
