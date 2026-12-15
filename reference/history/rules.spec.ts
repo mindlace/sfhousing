@@ -117,6 +117,26 @@ describe('readHistoryRules', () => {
     expect(message).toContain('rows.0.endings.0');
   });
 
+  it('refuses two rows of one kind and event, or of one kind, event and figure', () => {
+    const events = problemOf(tempRepo({ events: (j) => j.rows.push(j.rows[0]) }));
+    expect(events).toContain('reference/rules/history-events.json');
+    expect(events).toMatch(/rows\.33: a second row of .+ the same kind and event as rows\.0/);
+    const figures = problemOf(tempRepo({ figures: (j) => j.rows.push(j.rows[2]) }));
+    expect(figures).toContain('reference/rules/history-figures.json');
+    expect(figures).toMatch(
+      /rows\.89: a second row of .+ the same kind, event and figure as rows\.2/
+    );
+  });
+
+  it('refuses a row that reads one claim match twice', () => {
+    const message = problemOf(
+      tempRepo({ figures: (j) => j.rows[0].speaks.push(j.rows[0].speaks[0]) })
+    );
+    expect(message).toMatch(
+      /history-figures\.json: rows\.0\.speaks\.\d+: the same source, event, field and values as speaks\.0/
+    );
+  });
+
   it('refuses a key in both values and absent', () => {
     const dir = tempRepo({
       events: (j) => {

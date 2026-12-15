@@ -250,6 +250,39 @@ function readTable<T>(repoRoot: string, path: string, schema: z.ZodType<T>): T {
   return parsed.data;
 }
 
+/**
+ * No two rows of one kind and event (events) or of one kind, event and figure (figures): they
+ * would write items with one id. No row reads one claim match twice.
+ */
+function checkUnique(
+  path: string,
+  rows: { kind: string; event: string; figure?: string; speaks: ClaimMatch[] }[],
+  what: string
+): void {
+  const seen = new Map<string, number>();
+  rows.forEach((row, i) => {
+    const key = JSON.stringify([row.kind, row.event, row.figure ?? null]);
+    const first = seen.get(key);
+    if (first !== undefined)
+      throw new CannotRun(
+        `${path}: rows.${i}: a second row of ${[row.kind, row.event, row.figure].filter(Boolean).join(' ')}, the same ${what} as rows.${first}`
+      );
+    seen.set(key, i);
+    const matches = new Map<string, number>();
+    row.speaks.forEach((m, j) => {
+      const text = JSON.stringify(sortedMatch(m));
+      const earlier = matches.get(text);
+      if (earlier !== undefined)
+        throw new CannotRun(
+          `${path}: rows.${i}.speaks.${j}: the same source, event, field and values as speaks.${earlier}`
+        );
+      matches.set(text, j);
+    });
+  });
+}
+const sortedMatch = (m: object): unknown =>
+  Object.fromEntries(Object.entries(m).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+
 /** Reads and checks all six; any problem is CannotRun naming the file and field. */
 export function readHistoryRules(repoRoot: string): HistoryRules {
   const unused = readTable(repoRoot, HISTORY_RULE_PATHS.unused, unusedSchema) as UnusedTable;
@@ -258,6 +291,9 @@ export function readHistoryRules(repoRoot: string): HistoryRules {
       `${HISTORY_RULE_PATHS.unused}: reasons: must be exactly ${UNUSED_REASONS.join(', ')}, in that order`
     );
   const events = readTable(repoRoot, HISTORY_RULE_PATHS.events, eventsSchema) as EventsTable;
+  checkUnique(HISTORY_RULE_PATHS.events, events.rows, 'kind and event');
+  const figures = readTable(repoRoot, HISTORY_RULE_PATHS.figures, figuresSchema) as FiguresTable;
+  checkUnique(HISTORY_RULE_PATHS.figures, figures.rows, 'kind, event and figure');
   const contradictions = readTable(
     repoRoot,
     HISTORY_RULE_PATHS.contradictions,
@@ -279,7 +315,7 @@ export function readHistoryRules(repoRoot: string): HistoryRules {
   checkNotHomes(notHomes);
   return {
     events,
-    figures: readTable(repoRoot, HISTORY_RULE_PATHS.figures, figuresSchema) as FiguresTable,
+    figures,
     inspections: readTable(repoRoot, HISTORY_RULE_PATHS.inspections, inspectionsSchema),
     contradictions,
     unused,
