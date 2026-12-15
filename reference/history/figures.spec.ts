@@ -461,6 +461,39 @@ describe('resolveFigures', () => {
     expect(lose.notHomes).toEqual(new Set(['state-row']));
   });
 
+  describe('a State claim with two headline figures', () => {
+    const tableA = {
+      id: 'table-a',
+      source: 'hcd-apr-table-a',
+      event: 'status' as const,
+      field: 'YEAR',
+      year: 2019,
+      figures: { proposedHomes: 5, homes: 3, lowIncomeDr: 2, aboveModIncome: 1, vlowIncomeDr: 0 }
+    };
+    const names = (r: FiguresResult): string[] => r.figures.map((f) => f.figure);
+
+    it('keeps the tiers and homes when only proposedHomes is left out', () => {
+      const r = run([tableA], 'planning-case', out('table-a', 'proposedHomes'));
+      expect(names(r)).not.toContain('homesAppliedFor');
+      expect(names(r)).toEqual(expect.arrayContaining(['lowIncomeDr', 'aboveModIncome']));
+      expect(r.leftOutFigures).toEqual([{ claim: 'table-a', figure: 'proposedHomes' }]);
+    });
+
+    it('takes the tiers when homes is left out, and keeps proposedHomes', () => {
+      const r = run([tableA], 'planning-case', out('table-a', 'homes'));
+      expect(names(r)).toContain('homesAppliedFor');
+      expect(names(r)).not.toContain('lowIncomeDr');
+      expect(names(r)).not.toContain('aboveModIncome');
+      expect(names(r)).not.toContain('vlowIncomeDr');
+      // A carried tier of 0 is dropped with the rest but never listed as left out.
+      expect(r.leftOutFigures).toEqual([
+        { claim: 'table-a', figure: 'aboveModIncome' },
+        { claim: 'table-a', figure: 'homes' },
+        { claim: 'table-a', figure: 'lowIncomeDr' }
+      ]);
+    });
+  });
+
   it('gives an unresolved thing no figures', () => {
     const r = run([desk('a', '2019-05-01', { proposedHomes: 4 })], 'unresolved');
     expect(r.figures).toEqual([]);

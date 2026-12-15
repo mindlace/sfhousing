@@ -14,7 +14,6 @@ import {
   notHomesState,
   notHomesWanted,
   unmatchedHandRead,
-  zeroFiguresNotAsked,
   readHandReadNotHomes,
   readNotHomes,
   writeNotHomes,
@@ -41,6 +40,7 @@ function load(
   index: Index;
   things: Map<string, ThingClaims>;
   wanted: NotHomesWanted[];
+  zero: number;
 } {
   const table = readHistoryRules(repoRoot).notHomes;
   readEvidenceManifest(dataDir);
@@ -65,7 +65,9 @@ function load(
   flush();
   for (const t of things.values())
     t.claims.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return { table, index, things, wanted: notHomesWanted(index, things, table) };
+  const zeroCount = { n: 0 };
+  const wanted = notHomesWanted(index, things, table, zeroCount);
+  return { table, index, things, wanted, zero: zeroCount.n };
 }
 
 interface AskArgs {
@@ -107,8 +109,7 @@ export async function askCommand(o: {
 }): Promise<number> {
   try {
     const args = parseAskArgs(o.args);
-    const { table, things, wanted } = load(o.repoRoot, o.dataDir);
-    const zero = zeroFiguresNotAsked(things, table);
+    const { table, wanted, zero } = load(o.repoRoot, o.dataDir);
     const have = readNotHomes(o.dataDir);
     const wantedHashes = new Set(wanted.map((w) => w.hash));
     const kept = wanted.filter((w) => have.has(w.hash));

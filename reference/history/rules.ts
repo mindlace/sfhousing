@@ -94,13 +94,12 @@ export interface NotHomesTable {
   model: string;
   /** Claim figure names that are homes figures: each is asked about. */
   homesFigures: string[];
-  /** The homes figures that state a thing's homes: a left-out one takes `withHomesFigures` with it. */
-  headline: string[];
   /**
-   * Claim figure names that break a headline figure down: the State's and Housing Production's homes
-   * by income level, the affordable homes and the bonus homes. Never asked of their own.
+   * By headline figure, the figures of the same claim that break it down. A claim left out for a
+   * headline figure loses these with it; a figure in no list is carried by nothing, and a
+   * breakdown figure goes only with the headline it belongs to.
    */
-  withHomesFigures: string[];
+  carries: Record<string, string[]>;
   /** What each homes figure means, for the question's wording. */
   meanings: Record<string, string>;
   /** What the fields of the state are, given once in the request's state. */
@@ -195,8 +194,7 @@ const notHomesSchema = z.strictObject({
   version,
   model: z.string().regex(/^jev-\d+\.\d+\.\d+$/, 'must be a pinned model such as jev-1.14.0'),
   homesFigures: z.array(text).min(1),
-  headline: z.array(text).min(1),
-  withHomesFigures: z.array(text),
+  carries: z.record(text, z.array(text).min(1)),
   meanings: z.record(text, text),
   guide: text,
   instructions: text,
@@ -216,9 +214,11 @@ function checkNotHomes(t: NotHomesTable): void {
   for (const f of Object.keys(t.meanings))
     if (!t.homesFigures.includes(f))
       throw new CannotRun(`${path}: meanings.${f}: not a homes figure`);
-  for (const f of t.headline)
-    if (!t.homesFigures.includes(f))
-      throw new CannotRun(`${path}: headline.${f}: not a homes figure`);
+  for (const [head, list] of Object.entries(t.carries)) {
+    if (!t.homesFigures.includes(head))
+      throw new CannotRun(`${path}: carries.${head}: not a homes figure`);
+    if (list.includes(head)) throw new CannotRun(`${path}: carries.${head}: carries itself`);
+  }
   for (const p of NOT_HOMES_PLACEHOLDERS)
     if (!t.instructions.includes(p)) throw new CannotRun(`${path}: instructions: no ${p}`);
 }

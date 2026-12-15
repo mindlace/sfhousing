@@ -136,7 +136,16 @@ describe('readHistoryRules', () => {
     expect(Object.keys(r.notHomes.meanings).sort()).toEqual([...r.notHomes.homesFigures].sort());
     for (const p of ['{source}', '{figure}', '{meaning}', '{value}'])
       expect(r.notHomes.instructions).toContain(p);
-    expect(r.notHomes.withHomesFigures).toContain('lowIncomeDr');
+    expect(r.notHomes.carries.homes).toContain('lowIncomeDr');
+    expect(r.notHomes.carries.proposedHomes).toEqual(['affordableHomes']);
+    expect(r.notHomes.carries.existingHomes).toBeUndefined();
+  });
+
+  it('refuses a carries entry that is not a homes figure or has an unknown key', () => {
+    const bad = tempRepo({ notHomes: (j) => (j.carries.lowIncomeDr = ['homes']) });
+    expect(problemOf(bad)).toContain('carries.lowIncomeDr');
+    const extra = tempRepo({ notHomes: (j) => (j.headline = ['homes']) });
+    expect(problemOf(extra)).toContain('headline');
   });
 
   it('refuses a not-homes table with no meaning for a homes figure, or no placeholder', () => {

@@ -165,6 +165,7 @@ describe('notHomesWanted', () => {
     expect(n).toBeGreaterThan(0);
     expect(q).toContain(`${A2} issued 2015-06-01 10`);
     expect(state.guide).toBe(table.guide);
+    expect(table.guide).toContain('including those of 0, which are not asked');
     expect(q).not.toContain('`sources`, the sources that hold it');
   });
 

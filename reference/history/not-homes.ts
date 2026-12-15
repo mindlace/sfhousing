@@ -184,12 +184,15 @@ function questionOf(a: Asked, table: NotHomesTable): Question {
 export function notHomesWanted(
   index: Index,
   things: Map<string, ThingClaims>,
-  table: NotHomesTable
+  table: NotHomesTable,
+  /** Receives the count of distinct zero-valued figures not asked, from the same pass. */
+  zeroCount?: { n: number }
 ): NotHomesWanted[] {
   const out: NotHomesWanted[] = [];
   for (const key of [...things.keys()].sort(cmp)) {
     const t = things.get(key)!;
-    const { asked: withGiven } = askedOf(t, table);
+    const { asked: withGiven, zero } = askedOf(t, table);
+    if (zeroCount) zeroCount.n += zero;
     if (withGiven.length === 0) continue;
     const asked: FigureAsked[] = withGiven.map(({ given: _given, ...a }) => a);
     const questions: Record<string, Question> = {};
