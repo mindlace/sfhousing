@@ -7,6 +7,7 @@ import { redactText } from '../lib/redact';
 import { readWorked, type Doc } from '../group/worked';
 import { thingKey } from '../group/things';
 import { HISTORY_EVENTS, type HistoryEvent, type HistoryKind } from './kinds';
+import { readProjectsManifest, readThingsManifest } from './store';
 import { AGREE_DAYS } from './support';
 import type { ThingSummary } from './summary';
 
@@ -265,25 +266,49 @@ export function readWorkedHistory(repoRoot: string): WorkedHistory[] {
   return out;
 }
 
+/**
+ * Throws plainly unless the history's things and projects manifests are both under `dataDir`
+ * (`history/things/manifest.json`, `history/projects/manifest.json`), read as the history reads
+ * them.
+ */
+export function committedHistory(dataDir: string): void {
+  try {
+    readThingsManifest(dataDir);
+    readProjectsManifest(dataDir);
+  } catch (e) {
+    if (!(e instanceof CannotRun)) throw e;
+    throw new Error(
+      `worked readings exist but the history is not committed (${e.message}): commit it with the readings`,
+      { cause: e }
+    );
+  }
+}
+
 const DAY_MS = 86_400_000;
 const dayNumber = (d: string): number => Date.parse(`${d}T00:00:00Z`) / DAY_MS;
 const yearOfWhen = (w: When): number => ('day' in w ? Number(w.day.slice(0, 4)) : w.year);
 const whenText = (w: When): string => ('day' in w ? w.day : String(w.year));
 const list = (xs: string[]): string => xs.join(', ');
 
+/** "an alteration", "an unresolved thing", "a building". */
+const kindPhrase = (kind: string): string => {
+  const noun = kind === 'unresolved' ? 'unresolved thing' : kind;
+  return `${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`;
+};
+
 /** The history's way of naming a thing the reading names. */
 const nameOf = (s: Subject): string => thingKey(s);
 
 /**
  * One-to-one, and complete whenever a complete assignment exists. Readings with a day are taken in
- * order; each tries the free history items within 31 days of its day, nearest first (ties by item
- * id), and when all are taken, asks the reading that holds one to move to another (augmenting
+ * order; each tries the history items within 31 days of its day, those of an equal value first
+ * (for a figure reading), then nearest, then by item id, and when all are taken, asks the reading that holds one to move to another (augmenting
  * paths), so an early reading never starves a later one. Each reading with a year then takes a
  * free item of that year. A reading left with none is null. An item with no day is taken by
  * neither.
  */
 function assign(
-  reads: { day?: string; year?: number }[],
+  reads: { day?: string; year?: number; value?: number }[],
   items: DerivedItem[]
 ): (DerivedItem | null)[] {
   const options = reads.map((r) =>
@@ -293,9 +318,12 @@ function assign(
           .flatMap((item) => {
             if (!item.when || !('day' in item.when)) return [];
             const gap = Math.abs(dayNumber(item.when.day) - dayNumber(r.day!));
-            return gap <= AGREE_DAYS ? [{ gap, item }] : [];
+            const differs = r.value !== undefined && item.figures.value !== r.value ? 1 : 0;
+            return gap <= AGREE_DAYS ? [{ differs, gap, item }] : [];
           })
-          .sort((x, y) => x.gap - y.gap || (x.item.id < y.item.id ? -1 : 1))
+          .sort(
+            (x, y) => x.differs - y.differs || x.gap - y.gap || (x.item.id < y.item.id ? -1 : 1)
+          )
           .map((o) => o.item)
   );
   const holder = new Map<DerivedItem, number>();
@@ -405,7 +433,7 @@ export function historyFaults(
     const kind = found.thing.values.kind as HistoryKind;
     if (!(where.kinds as readonly string[]).includes(kind)) {
       faults.push(
-        `${nameOf(reads[0].thing)} ${name}: a ${kind} is not a ${where.kinds.join(' or a ')}, which the figure is of`
+        `${nameOf(reads[0].thing)} ${name}: ${kindPhrase(kind)} is not ${where.kinds.map(kindPhrase).join(' or ')}, which the figure is of`
       );
       continue;
     }
@@ -414,7 +442,7 @@ export function historyFaults(
     );
     // A reading with no day is held against any item of the name; one with a day, one-to-one.
     const matched = assign(
-      reads.map((r) => ({ day: r.day })),
+      reads.map((r) => ({ day: r.day, value: r.value })),
       items
     );
     reads.forEach((f, i) => {

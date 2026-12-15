@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { writeJson } from '../lib/store';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -11,6 +12,7 @@ import {
   FIGURE_NAMES,
   LINE_NAMES,
   WORKED_HISTORY_DIR,
+  committedHistory,
   historyFaults,
   readWorkedHistory,
   type WorkedHistory
@@ -270,16 +272,45 @@ describe('historyFaults', () => {
     ]);
   });
 
-  it('names a figure reading whose thing is of another kind', () => {
+  it('pairs certificates within 31 days by equal homes first, in either file order', () => {
+    const history = ofThing(
+      summaryOf(
+        [],
+        [
+          ['certificate', 'homes', 12, '2019-06-01'],
+          ['certificate', 'homes', 13, '2019-06-11']
+        ]
+      )
+    );
+    const read = (day: string, value: number) => ({
+      thing: permit,
+      figure: 'homes-on-certificate' as const,
+      value,
+      day,
+      document,
+      quote: 'q'
+    });
+    // Nearest first would give 13 the certificate of 12 and 12 the certificate of 13.
+    const first = read('2019-06-05', 13);
+    const second = read('2019-06-08', 12);
+    expect(historyFaults(reading({ figures: [first, second] }), history)).toEqual([]);
+    expect(historyFaults(reading({ figures: [second, first] }), history)).toEqual([]);
+  });
+
+  it('names a figure reading of a thing of another kind with the right article', () => {
     const w = reading({
       figures: [{ thing: permit, figure: 'homes-removed', value: 3, document, quote: 'q' }]
     });
-    const history = ofThing({
-      ...summaryOf([], [['permit-completed', 'homesRemoved', 3]]),
-      thing: item({ id: 't', event: 'history-thing', values: { kind: 'building' } })
-    });
-    expect(historyFaults(w, history)).toEqual([
-      'permit:201604074244 homes-removed: a building is not a demolition, which the figure is of'
+    const history = (kind: string) =>
+      ofThing({
+        ...summaryOf([], [['permit-completed', 'homesRemoved', 3]]),
+        thing: item({ id: 't', event: 'history-thing', values: { kind } })
+      });
+    expect(historyFaults(w, history('alteration'))).toEqual([
+      'permit:201604074244 homes-removed: an alteration is not a demolition, which the figure is of'
+    ]);
+    expect(historyFaults(w, history('unresolved'))).toEqual([
+      'permit:201604074244 homes-removed: an unresolved thing is not a demolition, which the figure is of'
     ]);
   });
 
@@ -353,6 +384,27 @@ describe('historyFaults', () => {
     expect(historyFaults(w(40), none)).toEqual([
       'project of permit:201604074244: the history holds no project for it'
     ]);
+  });
+});
+
+describe('committedHistory', () => {
+  const temp = (): string => mkdtempSync(join(tmpdir(), 'history-committed-'));
+  const manifest = (dataDir: string, folder: string): void =>
+    writeJson(join(dataDir, 'history', folder, 'manifest.json'), { form: 1, key: 'k', quality: 5 });
+
+  it('throws plainly while either manifest is missing', () => {
+    const dataDir = temp();
+    expect(() => committedHistory(dataDir)).toThrow(/not committed.*no history things/);
+    manifest(dataDir, 'things');
+    expect(() => committedHistory(dataDir)).toThrow(/not committed.*no history projects/);
+  });
+
+  it('passes when the things and projects manifests are there, with no manifest above them', () => {
+    const dataDir = temp();
+    manifest(dataDir, 'things');
+    manifest(dataDir, 'projects');
+    expect(existsSync(join(dataDir, 'history', 'manifest.json'))).toBe(false);
+    expect(() => committedHistory(dataDir)).not.toThrow();
   });
 });
 
