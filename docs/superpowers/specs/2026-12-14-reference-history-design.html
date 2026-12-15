@@ -45,7 +45,7 @@
     <p><strong>Inspections.</strong> Inspections are kept today only for the permits the build's sources hold. The scope widens to every demolition and every alteration thing, so that work began can be dated for them; the two sources are read before the inspections.</p>
     <p>The evidence key changes, so each later step runs again in order: <code>build</code>, <code>lots</code>, <code>judge</code>, <code>group</code>.</p>
     <p><strong>A new candidate rule.</strong> Today's rules pair a permit with a Planning project on its site, and pair groups that hold a new building or a case that adds homes. A demolition and the building that follows it on the lot are paired only when a Planning project sits there. One rule is added: a demolition is a candidate with each group on one of its lots that holds a new-building permit. Jev is asked whether they are one project, as for any pair. Whatever it answers, the lot's own order of days (<a href="#sec-hole">the cleared site</a>) does not depend on it.</p>
-    <aside data-kind="decision"><strong>Proposed</strong> Before <code>judge</code> asks anything, the builder runs <code>judge --dry-run</code> and reports the count of new pairs, by candidate rule. Up to 30,000 new pairs it goes ahead. Over that, the builder stops and brings the counts to the owner.</aside>
+    <aside data-kind="decision"><strong>Decision</strong> (owner, 14 December 2026) Jev is asked about every new pair; there is no stop on the count. Jev costs $42 per billion input tokens, so the count is not a reason to ask less. The builder reports the new pairs by candidate rule on the developer page.</aside>
     <p>The known-answer tables are printed again after the re-run (<code>known</code>) and the developer page's numbers are updated in the same commit. A fall in any known-answer table is reported, not hidden.</p>
   </section>
 
@@ -93,7 +93,7 @@
         <tr><th scope="row">Figures</th><td>For each figure at each event: which claims' figures speak to it, in order of preference</td></tr>
         <tr><th scope="row">Inspections</th><td>For each inspection code the evidence holds: whether it shows work on site</td></tr>
         <tr><th scope="row">Contradictions</th><td>For each pair of claims that disagree about what happened (a permit marked expired that has certificates): which kind wins</td></tr>
-        <tr><th scope="row">Not homes</th><td>The rules that leave a figure out: a hotel's rooms filed as homes, a count no building of that kind can hold</td></tr>
+        <tr><th scope="row">Not homes</th><td>The question Jev is asked about a homes figure and the bar above which the figure is left out</td></tr>
       </tbody>
     </table>
     <p>The first draft is the builder's, from the sources' own field definitions. These rows are decided here:</p>
@@ -130,9 +130,9 @@
     <ul>
       <li>A building's <strong>net</strong> homes are not a resolved figure. Net is gross less what demolitions on its lots removed, which the catalogue derives. A source's own net figure (Housing Production's <code>netHomes</code>) is kept as that source's claim at the first certificate.</li>
       <li>A project has no homes of its own. Its entry lists, side by side: the homes its cases were entitled for, the sum of its buildings' permitted homes, the sum delivered, the homes its alterations change and its demolitions remove. The trace lists the difference between the Planning figure and the buildings' sum where both exist; a difference is a fact, not a fault.</li>
-      <li><strong>Not homes.</strong> A figure the not-homes table leaves out stays a claim, marked with the rule, and is counted in the report. The table starts with: a description that names a hotel or guest rooms with no dwelling units; a homes figure on a permit whose own description states a smaller building (the two permits keyed at 5,540).</li>
+      <li><strong>Not homes.</strong> A figure left out as not homes stays a claim, marked, and is counted in the report. Two kinds are known: a hotel's rooms filed as homes, and a count the record's own description cannot hold (the two permits keyed at 5,540, one of them a two-family dwelling).</li>
     </ul>
-    <aside data-kind="decision"><strong>Proposed</strong> The not-homes table is rules over text, as the first spec says for hotels. If the builder finds the table needs more than about ten text rules, or the rules catch homes that are homes, the classification becomes a Jev question saved as data with its answers, in the pattern of <code>judge</code>, and that change comes back to the owner first.</aside>
+    <aside data-kind="decision"><strong>Proposed</strong> Whether a homes figure is homes is a Jev question, not a list of text rules: Jev is shown everything the record holds about the thing and asked whether the figure counts dwellings in it. It is asked for every thing with a homes figure, the answers are saved as committed data with their confidence and input hash in the pattern of <code>judge</code>, and a figure is left out only above a bar set from hand-read cases, as the join bar was. This replaces the first spec's text match for hotels. The not-homes table then holds the question and the bar.</aside>
   </section>
 
   <section id="sec-endings">
@@ -231,6 +231,6 @@
       <li>The network for <code>fetch</code> (two sources) and for <code>judge</code> (new pairs), and the Jev key through <code>jev with-key</code>.</li>
       <li>The raw cache for <code>build</code> and <code>lots</code>.</li>
     </ul>
-    <aside data-kind="question"><strong>For the owner</strong> These are calls made for you: the new candidate rule that asks Jev whether a demolition and the building after it are one project; the 30,000-pair stop before Jev is asked; no tolerance on figures; text rules before Jev for "not homes"; which permit statuses are endings; and what makes an alteration a thing. The State's permit day goes to you only if the measurement disagrees with the one case read.</aside>
+    <aside data-kind="question"><strong>For the owner</strong> These are calls made for you: the new candidate rule that asks Jev whether a demolition and the building after it are one project; no tolerance on figures; Jev, not text rules, for "not homes"; which permit statuses are endings; and what makes an alteration a thing. The State's permit day goes to you only if the measurement disagrees with the one case read.</aside>
   </section>
 </article>
