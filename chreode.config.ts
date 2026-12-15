@@ -138,6 +138,12 @@ export default defineConfig({
       run: 'npx tsx reference/cli.ts group --check',
       when: ['reference']
     },
+    // The committed history is what `history` gives from the committed inputs.
+    {
+      label: 'reference:history',
+      run: 'npx tsx reference/cli.ts history --check',
+      when: ['reference']
+    },
     { label: 'test:pipeline', run: 'npm run test:pipeline', when: ['pipeline'] },
     { label: 'test:unit', run: 'npm run test:unit', when: ['unit'], policeStderr: true },
     {

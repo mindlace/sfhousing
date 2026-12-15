@@ -1,0 +1,217 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import type { Claim } from '../lib/claim';
+import { claim, kase, lot, linkClaim, permit } from '../group/fixture';
+import { repoRoot } from '../test/fixture';
+import type { HeldClaim, ThingClaims } from './gather';
+import { historyRepo } from './history-repo';
+import { runThings, stateDayCounts } from './things';
+
+const dirs: string[] = [];
+const temp = (): string => {
+  const d = mkdtempSync(join(tmpdir(), 'history-things-'));
+  dirs.push(d);
+  return d;
+};
+afterAll(() => {
+  for (const d of dirs) rmSync(d, { recursive: true, force: true });
+});
+
+const NEW = 'datasf-permits-newcon';
+const STATE = 'hcd-apr-table-a2';
+
+const held = (
+  id: string,
+  source: string,
+  field: string,
+  event: string,
+  day: string
+): HeldClaim => ({
+  id,
+  source,
+  measure: 'permit-desk',
+  event: event as HeldClaim['event'],
+  field,
+  when: { day },
+  implausible: null,
+  figures: {},
+  values: {},
+  link: null
+});
+const stateIssued = (day: string): HeldClaim => held('s', STATE, 'BP_ISSUE_DT1', 'issued', day);
+const firstDocument = (day: string): HeldClaim =>
+  held('f', NEW, 'first_construction_document_date', 'first-construction-document', day);
+const cityIssued = (day: string): HeldClaim => held('i', NEW, 'issued_date', 'issued', day);
+const thingOf = (key: string, claims: HeldClaim[]): ThingClaims => ({
+  key: `permit:${key}`,
+  subject: { type: 'permit', id: key },
+  claims
+});
+
+describe('the State permit day counts', () => {
+  it('puts each permit both sources date in one of the six classes', () => {
+    const things = [
+      // The State day is 2 days after the first construction document day.
+      thingOf('A', [stateIssued('2019-03-14'), firstDocument('2019-03-12')]),
+      // The first construction document is far off; the issued day is 4 days off.
+      thingOf('B', [
+        stateIssued('2019-03-14'),
+        firstDocument('2018-01-01'),
+        cityIssued('2019-03-10')
+      ]),
+      // No first construction document day; the issued day matches.
+      thingOf('C', [stateIssued('2019-03-14'), cityIssued('2019-03-01')]),
+      // Neither day is near.
+      thingOf('D', [
+        stateIssued('2019-03-14'),
+        firstDocument('2015-01-01'),
+        cityIssued('2015-01-01')
+      ]),
+      // The State day alone, and a City day alone: not permits both sources date.
+      thingOf('E', [stateIssued('2019-03-14')]),
+      thingOf('F', [firstDocument('2019-03-14'), cityIssued('2019-03-14')])
+    ];
+    expect(stateDayCounts(things)).toEqual({
+      rows: 4,
+      cityFirstDocument: 3,
+      matchFirstDocument: 1,
+      noCityFirstDocument: 1,
+      matchIssued: 2,
+      neither: 1
+    });
+  });
+
+  it('matches at 31 days and not at 32, and ignores a State year', () => {
+    const edge = [
+      thingOf('G', [stateIssued('2019-04-01'), firstDocument('2019-03-01')]),
+      thingOf('H', [stateIssued('2019-04-02'), firstDocument('2019-03-01')]),
+      thingOf('I', [
+        { ...stateIssued('2019-04-02'), when: { year: 2019 } },
+        firstDocument('2019-04-02')
+      ])
+    ];
+    const counts = stateDayCounts(edge);
+    expect(counts.rows).toBe(2);
+    expect(counts.matchFirstDocument).toBe(1);
+    expect(counts.neither).toBe(1);
+  });
+});
+
+const B = '201901010001';
+const K = '2018-000001PRJ';
+const U = '201802020002';
+const CLAIMS: Claim[] = [
+  claim(NEW, permit(B), 'issued', {
+    day: '2019-03-01',
+    field: 'issued_date',
+    values: { permitType: '1' }
+  }),
+  claim(NEW, permit(B), 'first-construction-document', {
+    day: '2019-03-10',
+    field: 'first_construction_document_date',
+    values: { permitType: '1' }
+  }),
+  claim(NEW, permit(B), 'status', {
+    day: '2019-03-01',
+    field: 'status_date',
+    figures: { proposedHomes: 5 },
+    values: { permitType: '1', status: 'issued' }
+  }),
+  claim(STATE, permit(B), 'issued', {
+    day: '2019-03-12',
+    field: 'BP_ISSUE_DT1',
+    measure: 'frozen-report'
+  }),
+  claim('datasf-unit-completions', permit(B), 'certificate', {
+    day: '2020-06-01',
+    field: 'date_issued',
+    figures: { homes: 5 },
+    values: { documentType: 'CFC' }
+  }),
+  linkClaim(NEW, permit(B), lot('L1'), 'blklot'),
+  claim('datasf-planning-projects', kase(K), 'filed', {
+    day: '2018-01-01',
+    field: 'open_date',
+    measure: 'planning-cases'
+  }),
+  // A State row about a lot: a State subject that is not a thing.
+  claim(STATE, lot('L9'), 'status', { year: 2019, field: 'YEAR', measure: 'frozen-report' }),
+  // An alteration with one count blank and no other homes figure.
+  claim('datasf-permits-unit-change', permit(U), 'status', {
+    day: '2018-05-05',
+    field: 'status_date',
+    figures: { existingHomes: 2 },
+    values: { permitType: '3', status: 'issued' }
+  })
+];
+
+describe('runThings', () => {
+  const dataDir = historyRepo(temp(), CLAIMS, { L1: '0001001' });
+  const out = runThings(repoRoot, dataDir);
+
+  it('resolves each thing and counts them by kind', () => {
+    expect(out.counts.things).toEqual({
+      'planning-case': 1,
+      building: 1,
+      alteration: 0,
+      demolition: 0,
+      unresolved: 1
+    });
+    expect(out.things.map((i) => i.id).sort()).toEqual([
+      `thing#case:${K}`,
+      `thing#permit:${U}`,
+      `thing#permit:${B}`
+    ]);
+    expect(out.events.every((i) => i.event === 'history-event')).toBe(true);
+    expect(out.figures.every((i) => i.event === 'history-figure')).toBe(true);
+  });
+
+  it('counts events by support, the absent ones, and the unused claims', () => {
+    expect(out.counts.events['building authorised']).toEqual({
+      conflicting: 0,
+      corroborated: 1,
+      single: 0
+    });
+    expect(out.counts.events['building permit-issued'].single).toBe(1);
+    expect(out.counts.absent['building work-began']).toBe(1);
+    expect(out.counts.absent['building permit-issued']).toBeUndefined();
+    expect(out.counts.unused['not-a-thing-resolved']).toBe(1);
+  });
+
+  it('counts the lots, the not-homes question and the alterations with a count blank', () => {
+    expect(out.counts.unmatchedLotThings).toBe(0);
+    expect(out.counts.blankCountAlterations).toBe(1);
+    // Every thing with a homes figure is wanted, an unresolved one too; none has an answer.
+    expect(out.counts.notHomes).toEqual({
+      things: 2,
+      asked: 0,
+      notAsked: 2,
+      leftOut: 0,
+      bar: null
+    });
+    expect(out.counts.beforeCoverage).toBe(0);
+  });
+
+  it('counts the State rows, those that are a thing, and the State day', () => {
+    expect(out.counts.state).toEqual({ rows: 2, joined: 1, bySubject: { permit: 1 } });
+    expect(out.counts.stateDay).toMatchObject({
+      rows: 1,
+      cityFirstDocument: 1,
+      matchFirstDocument: 1
+    });
+  });
+
+  it('sums the homes at the first certificate and permitted by year', () => {
+    expect(out.counts.firstCertificateHomesByYear).toEqual({ '2020': 5 });
+    expect(out.counts.permittedHomesByYear).toEqual({ '2019': 5 });
+  });
+
+  it('makes a site of the lot a building stands on, and traces with nothing unexplained', () => {
+    expect(out.sites.map((i) => i.id)).toEqual(['site#0001001']);
+    expect(out.trace.unexplained).toEqual([]);
+    expect(out.trace.things).toBe(3);
+    expect(out.trace.itemsByRule['history/site']).toBe(1);
+  });
+});

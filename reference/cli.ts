@@ -11,6 +11,7 @@ import { groupCommand, groupsKeyCommand } from './group/run';
 import { showCommand } from './group/show';
 import { worklistCommand } from './group/worklist';
 import { askCommand, knownHomesCommand } from './history/ask';
+import { historyCommand, historyKeyCommand } from './history/run';
 import { buildEvidence, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
 import { claimsCommand, coverageCommand, keyCommand } from './lib/coverage';
@@ -22,12 +23,13 @@ import { lotsCommand, lotsKeyCommand } from './lots/run';
 
 const USAGE =
   'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force]' +
-  ' | lots [--force] | key [--files evidence|lots|groups] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
+  ' | lots [--force] | key [--files evidence|lots|groups|history-things|history-projects] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
   ' | judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>] | known [import-refiles]' +
   ' | findings list | findings fetch <url> | findings import-multiphase' +
   ' | findings import-worked <case id>... | group [--check] [--markdown] [--against <dir>]' +
   ' | worklist [--top <n>] [--json] [<case id>] | show <project id | type:id> | show <type:id> <type:id>' +
-  ' | history ask [--dry-run] [--concurrency <n>] | history known [--sample [--seed <n>]]';
+  ' | history [--check] [--markdown] [--force] | history ask [--dry-run] [--concurrency <n>]' +
+  ' | history known [--sample [--seed <n>]]';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -53,18 +55,27 @@ export async function main(argv: string[]): Promise<number> {
       console.error(`key takes nothing or --files <step>\n${USAGE}`);
       return 2;
     }
-    if (files && (rest.length !== 2 || !['evidence', 'lots', 'groups'].includes(rest[1]))) {
-      console.error(`key --files takes evidence, lots or groups\n${USAGE}`);
+    const steps = ['evidence', 'lots', 'groups', 'history-things', 'history-projects'];
+    if (files && (rest.length !== 2 || !steps.includes(rest[1]))) {
+      console.error(`key --files takes ${steps.join(', ')}\n${USAGE}`);
       return 2;
     }
     const at = { repoRoot, dataDir: dataDir(repoRoot) };
     if (files && rest[1] === 'lots') return lotsKeyCommand({ ...at, files, ...io });
     if (files && rest[1] === 'groups') return groupsKeyCommand({ ...at, files, ...io });
+    if (files && rest[1].startsWith('history-'))
+      return historyKeyCommand({
+        ...at,
+        step: rest[1] as 'history-things' | 'history-projects',
+        ...io
+      });
     const code = await keyCommand({ ...at, files, ...io });
     if (files || code !== 0) return code;
-    // The lots and groups lines follow the evidence's, except when only its files are asked for.
+    // The lots, groups and history lines follow the evidence's, except when only its files are asked for.
     const lots = lotsKeyCommand({ ...at, files: false, ...io });
-    return lots === 0 ? groupsKeyCommand({ ...at, files: false, ...io }) : lots;
+    if (lots !== 0) return lots;
+    const groups = groupsKeyCommand({ ...at, files: false, ...io });
+    return groups === 0 ? historyKeyCommand({ ...at, step: null, ...io }) : groups;
   }
   if (command === 'build') {
     try {
@@ -122,8 +133,26 @@ export async function main(argv: string[]): Promise<number> {
     if (sub === 'known') {
       return knownHomesCommand({ repoRoot, dataDir: dataDir(repoRoot), args, ...io });
     }
-    console.error(`history takes ask or known\n${USAGE}`);
-    return 2;
+    let check = false;
+    let markdown = false;
+    let force = false;
+    for (const a of rest) {
+      if (a === '--check') check = true;
+      else if (a === '--markdown') markdown = true;
+      else if (a === '--force') force = true;
+      else {
+        console.error(`history takes --check, --markdown, --force, ask or known\n${USAGE}`);
+        return 2;
+      }
+    }
+    return historyCommand({
+      repoRoot,
+      dataDir: dataDir(repoRoot),
+      check,
+      markdown,
+      force,
+      ...io
+    });
   }
   if (command === 'findings') {
     return findingsCommand({

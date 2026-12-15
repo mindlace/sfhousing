@@ -5,14 +5,10 @@ import { readBuckets } from '../lib/store';
 import type { Mark } from '../group/assemble';
 import { readGroupsManifest } from '../group/run';
 import { thingKey } from '../group/things';
+import type { ThingSummary } from './summary';
 
 export type ProjectState = 'open' | 'ended' | 'delivered' | 'delivered-in-part';
-/** What the projects step reads of one thing: its thing item and its event and figure items. */
-export interface ThingSummary {
-  thing: DerivedItem;
-  events: DerivedItem[];
-  figures: DerivedItem[];
-}
+export type { ThingSummary };
 export interface GroupsRead {
   /** Project id -> thing keys. */
   members: Map<string, string[]>;

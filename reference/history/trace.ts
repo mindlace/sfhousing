@@ -1,7 +1,7 @@
 import type { DerivedItem, When } from '../lib/claim';
 import type { HeldClaim, ThingClaims } from './gather';
 import type { LeftOut } from './figures';
-import type { ThingSummary } from './projects';
+import type { ThingSummary } from './summary';
 import {
   matches,
   type EventRow,

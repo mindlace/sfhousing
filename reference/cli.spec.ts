@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { main } from './cli';
 
+// `history` is routed, never run, here: it would read and write the repository's data.
+const routed = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[] }));
+vi.mock('./history/run', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./history/run')>()),
+  historyCommand: (o: Record<string, unknown>) => {
+    routed.calls.push({ check: o.check, markdown: o.markdown, force: o.force });
+    return 0;
+  }
+}));
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -41,13 +51,47 @@ describe('the command line', () => {
     expect(err).toContain('history known [--sample [--seed <n>]]');
   });
 
-  it('refuses history with no step or another, with the usage', async () => {
-    for (const argv of [['history'], ['history', 'bogus']]) {
+  it('names history [--check] in its usage', async () => {
+    const { err } = await run([]);
+    expect(err).toContain('history [--check] [--markdown] [--force]');
+    expect(err).toContain('key [--files evidence|lots|groups|history-things|history-projects]');
+  });
+
+  it('routes history and history --check to the history step', async () => {
+    routed.calls = [];
+    expect((await run(['history'])).code).toBe(0);
+    expect((await run(['history', '--check'])).code).toBe(0);
+    expect((await run(['history', '--markdown', '--force'])).code).toBe(0);
+    expect(routed.calls).toEqual([
+      { check: false, markdown: false, force: false },
+      { check: true, markdown: false, force: false },
+      { check: false, markdown: true, force: true }
+    ]);
+  });
+
+  it('refuses history with another step or argument, with the usage', async () => {
+    routed.calls = [];
+    for (const argv of [
+      ['history', 'bogus'],
+      ['history', '--check', '--limit']
+    ]) {
       const { code, err, out } = await run(argv);
       expect(code).toBe(2);
-      expect(err).toContain('history takes ask or known');
+      expect(err).toContain('history takes --check, --markdown, --force, ask or known');
       expect(out).toEqual([]);
     }
+    expect(routed.calls).toEqual([]);
+  });
+
+  it('lists the files a history key covers', async () => {
+    for (const step of ['history-things', 'history-projects']) {
+      const { code, out } = await run(['key', '--files', step]);
+      expect(code).toBe(0);
+      expect(out).toContain(
+        `reference/history/${step === 'history-things' ? 'things' : 'projects'}.ts`
+      );
+    }
+    expect((await run(['key', '--files', 'history-bogus'])).code).toBe(2);
   });
 
   it('refuses history ask and history known arguments they do not take, before reading anything', async () => {
