@@ -59,7 +59,9 @@ const input: HistoryReportInput = {
       neither: 5
     },
     beforeCoverageThings: 4,
-    certificateHomesByYear: { '2019': 100, '2020': 50 },
+    certificateHomesByYear: { '2019': 100, '2020': 50, '2021': 9 },
+    stateOnlyCertificates: { buildings: 3, homes: 40 },
+    certificatesOverPermitted: { buildings: 2, excess: 11 },
     certificates: {
       buildings: 10,
       withHomes: 6,
@@ -94,6 +96,7 @@ const input: HistoryReportInput = {
   cityTotals: [
     { year: 2019, housingInventoryCompleted: 120, housingInventoryAuthorized: 80, censusHomes: 95 },
     { year: 2020, housingInventoryCompleted: 70 },
+    { year: 2021, housingInventoryCompleted: 12 },
     { year: 2022, housingInventoryCompleted: 10 }
   ]
 };
@@ -106,9 +109,14 @@ describe('the history report', () => {
     // 2020: only 2 of 6 buildings with a certificate carry a homes figure, so no difference.
     expect(text).toContain('| 2020 | 50 | 70 | - |');
     expect(text).toContain('| 2022 | - | 10 | - |');
-    expect(text).toContain('no difference is printed for 2020');
+    expect(text).toContain('no difference is printed for 2020, 2021');
+    // 2021 has certificate homes and no coverage entry: suppressed, not passed.
+    expect(text).toContain('| 2021 | 9 | 12 | - |');
     expect(text).toContain(
-      'buildings with a certificate 10, of them with a homes figure on a certificate: 6 of 10 (60.0%)'
+      "buildings whose only certificate homes figure is the State's row are not in this sum: 3 buildings, 40 homes"
+    );
+    expect(text).toContain(
+      'buildings with a certificate: 10, of them with a homes figure on a certificate: 6 of 10 (60.0%)'
     );
     expect(text).toContain('| 2019 | 4 | 4 | 100.0% |');
     expect(text).toContain('| 2020 | 6 | 2 | 33.3% |');
@@ -179,6 +187,15 @@ describe('the history report', () => {
     expect(text).toContain('| permit-completed | 1 | 0 | 1 | 2 | 0 |');
     expect(text).toContain('| building first-certificate | 2 | 1 | 0 | 3 | 2 |');
     expect(text).toContain('| homes | 4 | 1 | 0 | 5 | 3 |');
+  });
+
+  it('states the 31-day tolerance of agreement, and the sum above permitted', () => {
+    const text = historyReport(input);
+    expect(text).toContain('days within 31 days');
+    expect(text).toContain('equal values');
+    expect(text).toContain(
+      'buildings whose certificates sum above their permitted homes: 2, total excess 11 homes (some are stale permit counts, some are units certified twice)'
+    );
   });
 
   it('says that sources sharing a way of measuring count once, and lists the ways and their sources', () => {
@@ -357,10 +374,12 @@ describe('the report of a written history', () => {
     expect(text).toContain('| 2020 | 3 | - | - |');
     expect(text).toContain('| 2021 | 7 | - | - |');
     expect(text).toContain(
-      'buildings with a certificate 2, of them with a homes figure on a certificate: 2 of 2 (100.0%)'
+      'buildings with a certificate: 2, of them with a homes figure on a certificate: 2 of 2 (100.0%)'
     );
     expect(text).toContain('| 2020 | 1 | 1 | 100.0% |');
-    expect(text).toContain('| 2021 | 1 | 1 | 100.0% |');
+    expect(text).toContain('| 2021 | 2 | 2 | 100.0% |');
+    expect(text).toContain('are not in this sum: 0 buildings, 0 homes');
+    expect(text).toContain('sum above their permitted homes: 0, total excess 0 homes');
   });
 
   it('prints the figure support, the sources of each way of measuring and the trace', () => {

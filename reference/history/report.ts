@@ -320,7 +320,7 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
     ],
     'Corroborated needs two ways of measuring to agree. Sources that share a way of measuring count once, and nearly every event is spoken to by sources of one way, so it can only be single or conflicting. "' +
       AGREE +
-      '" counts the events whose claims come from two or more sources with no conflict among them; it is apart from the support columns.'
+      '" counts the events whose claims come from two or more sources with no conflict among them (days within 31 days of each other); it is apart from the support columns.'
   );
   section(
     'Figures resolved, by figure and support',
@@ -333,7 +333,7 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
         (k) => o.agreement.figures[k] ?? 0
       )
     ),
-    'Figures have no tolerance: two values at one event conflict. The same note on ways of measuring holds.'
+    'Figures have no tolerance: two values at one event conflict, so the sources agree where their values are equal values. The same note on ways of measuring holds.'
   );
   section(
     'Absent events, by kind and event',
@@ -395,7 +395,8 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
     ...(md ? [''] : []),
     ...pairs(o.projects.marks, 'mark'),
     ...(md ? [''] : []),
-    `projects ${projectTotal}; entitled and permitted homes differ: ${share(o.projects.entitledDiffers, projectTotal)}`
+    `projects ${projectTotal}; entitled and permitted homes differ: ${share(o.projects.entitledDiffers, projectTotal)}`,
+    `buildings whose certificates sum above their permitted homes: ${t.certificatesOverPermitted.buildings}, total excess ${t.certificatesOverPermitted.excess} homes (some are stale permit counts, some are units certified twice)`
   ]);
   const cs = o.sites;
   section(
@@ -428,11 +429,18 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
   const covYears = Object.keys(cov.byYear)
     .filter((y) => cov.byYear[y].withHomes > 0)
     .sort(cmp);
+  // A year with history homes and no coverage entry is as thin as one with too few buildings.
   const thin = (y: string): boolean => {
     const c = cov.byYear[y];
-    return c !== undefined && c.withHomes * 2 < c.buildings;
+    return c === undefined
+      ? t.certificateHomesByYear[y] !== undefined
+      : c.withHomes * 2 < c.buildings;
   };
-  const thinYears = Object.keys(cov.byYear).filter(thin).sort(cmp);
+  const thinYears = [
+    ...new Set([...Object.keys(cov.byYear), ...Object.keys(t.certificateHomesByYear)])
+  ]
+    .filter(thin)
+    .sort(cmp);
   section(
     'Homes on certificates, by year, beside the Housing Inventory',
     [
@@ -450,14 +458,15 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
         })
       ),
       ...(md ? [''] : []),
-      `buildings with a certificate ${cov.buildings}, of them with a homes figure on a certificate: ${share(cov.withHomes, cov.buildings)}`,
+      `buildings with a certificate: ${cov.buildings}, of them with a homes figure on a certificate: ${share(cov.withHomes, cov.buildings)}`,
       thinYears.length === 0
         ? 'every year has a homes figure on at least half of its buildings with a certificate'
         : `no difference is printed for ${thinYears.join(', ')}: fewer than half of that year's buildings with a certificate carry a homes figure`,
+      `buildings whose only certificate homes figure is the State's row are not in this sum: ${t.stateOnlyCertificates.buildings} buildings, ${t.stateOnlyCertificates.homes} homes`,
       ...(md ? [''] : []),
       ...table(
         [
-          'year of first certificate',
+          'year of a certificate',
           'buildings with a certificate',
           'of them with a homes figure on a certificate',
           'share'
