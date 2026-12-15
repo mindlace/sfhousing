@@ -60,6 +60,7 @@ const input: HistoryReportInput = {
     },
     beforeCoverageThings: 4,
     certificateHomesByYear: { '2019': 100, '2020': 50, '2021': 9 },
+    stateRowHomesByYear: { '2019': 20, '2021': 1 },
     stateOnlyCertificates: { buildings: 3, homes: 40 },
     certificatesOverPermitted: { buildings: 2, excess: 11 },
     certificates: {
@@ -102,18 +103,19 @@ const input: HistoryReportInput = {
 };
 
 describe('the history report', () => {
-  it('prints the yearly comparison as separate columns and never a sum of them', () => {
+  it('prints the yearly comparison with the two parts of the history column apart, their sum, and the City columns apart', () => {
     const text = historyReport({ ...input, markdown: true });
     // 2019: history 100 beside 120, difference -20; 2020: history only; 2022: the City only.
-    expect(text).toContain('| 2019 | 100 | 120 | -20 |');
+    // City certificates 100 and the State's row 20 are separate columns and their sum.
+    expect(text).toContain('| 2019 | 100 | 20 | 120 | 120 | 0 |');
     // 2020: only 2 of 6 buildings with a certificate carry a homes figure, so no difference.
-    expect(text).toContain('| 2020 | 50 | 70 | - |');
-    expect(text).toContain('| 2022 | - | 10 | - |');
+    expect(text).toContain('| 2020 | 50 | - | 50 | 70 | - |');
+    expect(text).toContain('| 2022 | - | - | - | 10 | - |');
     expect(text).toContain('no difference is printed for 2020, 2021');
     // 2021 has certificate homes and no coverage entry: suppressed, not passed.
-    expect(text).toContain('| 2021 | 9 | 12 | - |');
+    expect(text).toContain('| 2021 | 9 | 1 | 10 | 12 | - |');
     expect(text).toContain(
-      "buildings whose only certificate homes figure is the State's row are not in this sum: 3 buildings, 40 homes"
+      "buildings whose only certificate homes figure is the State's row are included above in their own column: 3 buildings, 40 homes"
     );
     expect(text).toContain(
       'buildings with a certificate: 10, of them with a homes figure on a certificate: 6 of 10 (60.0%)'
@@ -125,7 +127,7 @@ describe('the history report', () => {
     expect(text).toContain('| 2019 | 90 | 80 | 95 | 10 | -5 |');
     expect(text).toContain('| 2021 | 10 | - | - | - | - |');
     expect(text).not.toContain('175');
-    expect(text).toContain("history: homes on buildings' certificates");
+    expect(text).toContain("history, City: homes on buildings' certificates");
     expect(text).toContain('Census: new private homes authorised');
   });
 
@@ -371,14 +373,14 @@ describe('the report of a written history', () => {
     expect(text).toContain('| building | 2 |');
     expect(text).toContain('| planning-case | 1 |');
     // The first building's certificates are 3 homes in 2020 and 1 in 2021; the second's 6 in 2021.
-    expect(text).toContain('| 2020 | 3 | - | - |');
-    expect(text).toContain('| 2021 | 7 | - | - |');
+    expect(text).toContain('| 2020 | 3 | - | 3 | - | - |');
+    expect(text).toContain('| 2021 | 7 | - | 7 | - | - |');
     expect(text).toContain(
       'buildings with a certificate: 2, of them with a homes figure on a certificate: 2 of 2 (100.0%)'
     );
     expect(text).toContain('| 2020 | 1 | 1 | 100.0% |');
     expect(text).toContain('| 2021 | 2 | 2 | 100.0% |');
-    expect(text).toContain('are not in this sum: 0 buildings, 0 homes');
+    expect(text).toContain('are included above in their own column: 0 buildings, 0 homes');
     expect(text).toContain('sum above their permitted homes: 0, total excess 0 homes');
   });
 

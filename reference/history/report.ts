@@ -420,11 +420,18 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
       ])
     ].sort(cmp);
   const city = new Map(o.cityTotals.map((r) => [String(r.year), r]));
-  const certYears = years(
-    t.certificateHomesByYear,
-    o.cityTotals,
-    (r) => r.housingInventoryCompleted
-  );
+  const certYears = [
+    ...new Set([
+      ...years(t.certificateHomesByYear, o.cityTotals, (r) => r.housingInventoryCompleted),
+      ...Object.keys(t.stateRowHomesByYear)
+    ])
+  ].sort(cmp);
+  const historyHomes = (y: string): number | undefined => {
+    const parts = [t.certificateHomesByYear[y], t.stateRowHomesByYear[y]].filter(
+      (n): n is number => n !== undefined
+    );
+    return parts.length === 0 ? undefined : parts.reduce((a, b) => a + b, 0);
+  };
   const cov = t.certificates;
   const covYears = Object.keys(cov.byYear)
     .filter((y) => cov.byYear[y].withHomes > 0)
@@ -447,14 +454,25 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
       ...table(
         [
           'year',
-          "history: homes on buildings' certificates, each certificate's own units, by the year of that certificate",
+          "history, City: homes on buildings' certificates, each certificate's own units, by the year of that certificate",
+          "history, State: the State's certificate row homes, for a building no City certificate gives homes, by the year of that row",
+          'history: the two added',
           'Housing Inventory: units completed from new construction',
-          'history minus Housing Inventory'
+          'history sum minus Housing Inventory'
         ],
         certYears.map((y) => {
-          const mine = t.certificateHomesByYear[y];
+          const cityHomes = t.certificateHomesByYear[y];
+          const state = t.stateRowHomesByYear[y];
+          const mine = historyHomes(y);
           const theirs = city.get(y)?.housingInventoryCompleted;
-          return [y, num(mine), num(theirs), thin(y) ? '-' : diff(mine, theirs)];
+          return [
+            y,
+            num(cityHomes),
+            num(state),
+            num(mine),
+            num(theirs),
+            thin(y) ? '-' : diff(mine, theirs)
+          ];
         })
       ),
       ...(md ? [''] : []),
@@ -462,7 +480,7 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
       thinYears.length === 0
         ? 'every year has a homes figure on at least half of its buildings with a certificate'
         : `no difference is printed for ${thinYears.join(', ')}: fewer than half of that year's buildings with a certificate carry a homes figure`,
-      `buildings whose only certificate homes figure is the State's row are not in this sum: ${t.stateOnlyCertificates.buildings} buildings, ${t.stateOnlyCertificates.homes} homes`,
+      `buildings whose only certificate homes figure is the State's row are included above in their own column: ${t.stateOnlyCertificates.buildings} buildings, ${t.stateOnlyCertificates.homes} homes`,
       ...(md ? [''] : []),
       ...table(
         [

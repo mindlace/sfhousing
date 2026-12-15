@@ -360,10 +360,12 @@ describe('the State row and the excess over permitted', () => {
     );
     const out = runThings(repoRoot, dataDir);
     expect(out.counts.stateOnlyCertificates).toEqual({ buildings: 1, homes: 7 });
-    // The State-only building is a building with a certificate, carrying no City homes.
+    // The State-only building carries homes through the State's row, in that row's year.
     expect(out.counts.certificates.buildings).toBe(2);
-    expect(out.counts.certificates.withHomes).toBe(1);
+    expect(out.counts.certificates.withHomes).toBe(2);
     expect(out.counts.certificateHomesByYear).toEqual({ '2020': 4 });
+    expect(out.counts.stateRowHomesByYear).toEqual({ '2020': 7 });
+    expect(out.counts.certificates.byYear).toEqual({ '2020': { buildings: 2, withHomes: 2 } });
   });
 
   it('counts the buildings whose certificates sum above their permitted homes, and the excess', () => {

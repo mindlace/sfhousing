@@ -71,11 +71,17 @@ export interface ThingsCounts {
    */
   certificateHomesByYear: Record<string, number>;
   /**
+   * Homes of buildings with no City certificate homes figure, from the State's certificate row
+   * (the first certificate's homes where it picked that row), by the year of that row's day.
+   */
+  stateRowHomesByYear: Record<string, number>;
+  /**
    * Buildings with a certificate (a `certificate` or `first-certificate` event), and how many of
    * them carry a homes figure on a certificate, in all; and by year, the buildings with a
    * certificate whose own day is in that year (a building counts in every year it has one; a
    * building with only a first-certificate event counts in its day's year) and those among them
-   * whose certificate of that year carries a homes figure.
+   * whose certificate of that year carries a homes figure, or, where the City gives none, whose
+   * State row does. `withHomes` in all counts a building carrying homes either way.
    */
   certificates: {
     buildings: number;
@@ -261,6 +267,7 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     state,
     stateDay: stateDayCounts(things.values()),
     certificateHomesByYear: {},
+    stateRowHomesByYear: {},
     certificates: { buildings: 0, withHomes: 0, byYear: {} },
     stateOnlyCertificates: { buildings: 0, homes: 0 },
     certificatesOverPermitted: { buildings: 0, excess: 0 },
@@ -306,27 +313,34 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
       const firsts = h.events.filter((e) => e.event === 'first-certificate');
       const homes = h.figures.filter((f) => f.figure === 'homes' && f.event === 'certificate');
       // The certificates' own days; a building with only the first-certificate view has its day.
+      const state =
+        homes.length > 0
+          ? undefined
+          : h.figures.find(
+              (f) =>
+                f.figure === 'homes' &&
+                f.event === 'first-certificate' &&
+                f.picked.startsWith('hcd-apr-table-a2#')
+            );
       const days = certificates.length > 0 ? certificates : firsts;
       if (days.length > 0) {
         counts.certificates.buildings++;
-        if (homes.length > 0) counts.certificates.withHomes++;
+        if (homes.length > 0 || state) counts.certificates.withHomes++;
         const carrying = new Set(homes.flatMap((f) => (f.when ? [String(yearOf(f.when))] : [])));
-        for (const year of new Set(days.map((e) => String(yearOf(e.when))))) {
+        if (state?.when) carrying.add(String(yearOf(state.when)));
+        const years = new Set(days.map((e) => String(yearOf(e.when))));
+        for (const year of carrying) years.add(year);
+        for (const year of years) {
           const by = (counts.certificates.byYear[year] ??= { buildings: 0, withHomes: 0 });
           by.buildings++;
           if (carrying.has(year)) by.withHomes++;
         }
       }
       if (homes.length === 0) {
-        const state = h.figures.find(
-          (f) =>
-            f.figure === 'homes' &&
-            f.event === 'first-certificate' &&
-            f.picked.startsWith('hcd-apr-table-a2#')
-        );
         if (state) {
           counts.stateOnlyCertificates.buildings++;
           counts.stateOnlyCertificates.homes += state.value;
+          if (state.when) add(counts.stateRowHomesByYear, String(yearOf(state.when)), state.value);
         }
       } else {
         const permitted = h.figures.find((f) => f.figure === 'homesPermitted');
