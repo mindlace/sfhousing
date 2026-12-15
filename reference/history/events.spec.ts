@@ -375,33 +375,6 @@ describe('resolveEvents', () => {
     absent(none, 'ended');
   });
 
-  it('keeps the permit side running ahead of the Planning side with both sets of days', () => {
-    const permitSide = run([filed('f', NEWCON, '2019-01-10')]);
-    const caseSide = resolveEvents(
-      {
-        key: 'case:2020-PRJ',
-        subject: { type: 'case', id: '2020-PRJ' },
-        claims: [
-          held({
-            id: 'ent',
-            source: 'datasf-dev-pipeline',
-            event: 'entitled',
-            field: 'approved_date_planning',
-            day: '2020-06-01',
-            measure: 'planning-cases'
-          })
-        ]
-      },
-      'planning-case',
-      rules
-    );
-    expect(one(permitSide, 'permit-filed').when).toEqual({ day: '2019-01-10' });
-    expect(one(caseSide, 'entitlement-approved').when).toEqual({ day: '2020-06-01' });
-    expect(one(caseSide, 'entitlement-approved').id).toBe(
-      'event#case:2020-PRJ:entitlement-approved'
-    );
-  });
-
   it('resolves one reported event per thing and year, with every claim of that year', () => {
     const reported = (id: string, field: string, source: string, year: number): Spec => ({
       id,

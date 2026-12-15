@@ -242,6 +242,44 @@ describe('projectItems', () => {
     expect(p.values.lastHeardOfBy).toBe('permit:201701010002');
   });
 
+  it('keeps the permit side running ahead of the Planning side with both sets of days', () => {
+    // The permit is filed and issued before the case is filed: no order of stages puts the
+    // Planning side first, and neither side's days move.
+    const things: Record<string, Spec> = {
+      'case:2020-000001PRJ': {
+        kind: 'planning-case',
+        events: [
+          ['application-filed', '2020-01-15'],
+          ['entitlement-approved', '2020-06-01']
+        ]
+      },
+      'permit:201901100001': {
+        kind: 'building',
+        events: [
+          ['permit-filed', '2019-01-10'],
+          ['permit-issued', '2019-06-01'],
+          ['first-certificate', '2022-03-01']
+        ]
+      }
+    };
+    const held = summaries(things);
+    const before = structuredClone([...held.values()]);
+    const g = groups({ members: new Map([['project:ahead', Object.keys(things)]]) });
+    const items = projectItems(g, held);
+    const p = byId(items, 'history#project:ahead');
+    expect(p.values.firstHeardOf).toBe('permit-filed 2019-01-10');
+    expect(p.values.firstHeardOfBy).toBe('permit:201901100001');
+    expect(p.values.lastHeardOf).toBe('first-certificate 2022-03-01');
+    expect(p.from).toEqual(['thing#case:2020-000001PRJ', 'thing#permit:201901100001']);
+    expect(items.map((i) => i.id)).toEqual([
+      'history#project:ahead',
+      'history-member#case:2020-000001PRJ',
+      'history-member#permit:201901100001'
+    ]);
+    // Both sets of days stay as the things resolved them.
+    expect([...held.values()]).toEqual(before);
+  });
+
   it('sorts a day before a year of the same year and leaves both absent with no event', () => {
     const things: Record<string, Spec> = {
       'case:A': { kind: 'planning-case', events: [['reported', '2012']] },
