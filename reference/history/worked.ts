@@ -6,7 +6,7 @@ import { CannotRun } from '../lib/cannot-run';
 import { redactText } from '../lib/redact';
 import { readWorked, type Doc } from '../group/worked';
 import { thingKey } from '../group/things';
-import { HISTORY_EVENTS, type HistoryEvent } from './kinds';
+import { HISTORY_EVENTS, type HistoryEvent, type HistoryKind } from './kinds';
 import { AGREE_DAYS } from './support';
 import type { ThingSummary } from './summary';
 
@@ -36,41 +36,51 @@ export interface ReadEvent {
  */
 export const FIGURE_NAMES = {
   'homes-permitted': {
+    kinds: ['building'],
     event: 'permit-issued',
     figure: 'homesPermitted',
     meaning: 'the homes a building permit allows, as issued'
   },
   'homes-on-certificate': {
+    kinds: ['building', 'alteration'],
     event: 'certificate',
     figure: 'homes',
     meaning: "the homes of one certificate: that certificate's own units, never a running total"
   },
   'homes-entitled': {
+    kinds: ['planning-case'],
     event: 'entitlement-approved',
     figure: 'homesEntitled',
     meaning: 'the homes a Planning case entitles, as approved'
   },
   'homes-removed': {
+    kinds: ['demolition'],
     event: 'permit-completed',
     figure: 'homesRemoved',
     meaning: "the homes a demolition removes, at the demolition's completion"
   },
   'homes-before': {
+    kinds: ['alteration'],
     event: 'permit-issued',
     figure: 'homesBefore',
     meaning: 'the homes an alteration permit says the building has before the work'
   },
   'homes-after': {
+    kinds: ['alteration'],
     event: 'permit-issued',
     figure: 'homesAfter',
     meaning: 'the homes an alteration permit says the building has after the work'
   },
   stories: {
+    kinds: ['building', 'alteration'],
     event: 'permit-issued',
     figure: 'stories',
     meaning: 'the stories a building or alteration permit states'
   }
-} as const satisfies Record<string, { event: HistoryEvent; figure: string; meaning: string }>;
+} as const satisfies Record<
+  string,
+  { kinds: readonly HistoryKind[]; event: HistoryEvent; figure: string; meaning: string }
+>;
 export type FigureName = keyof typeof FIGURE_NAMES;
 const FIGURE_KEYS = Object.keys(FIGURE_NAMES) as [FigureName, ...FigureName[]];
 
@@ -265,40 +275,53 @@ const list = (xs: string[]): string => xs.join(', ');
 const nameOf = (s: Subject): string => thingKey(s);
 
 /**
- * One-to-one: each reading with a day takes the nearest history item whose own day is within 31
- * days that no other reading has taken (nearest pairs first; ties by reading order, then item id),
- * and each reading with a year then takes a free item of that year. A reading left with none is
- * null. An item with no day is taken by neither.
+ * One-to-one, and complete whenever a complete assignment exists. Readings with a day are taken in
+ * order; each tries the free history items within 31 days of its day, nearest first (ties by item
+ * id), and when all are taken, asks the reading that holds one to move to another (augmenting
+ * paths), so an early reading never starves a later one. Each reading with a year then takes a
+ * free item of that year. A reading left with none is null. An item with no day is taken by
+ * neither.
  */
 function assign(
   reads: { day?: string; year?: number }[],
   items: DerivedItem[]
 ): (DerivedItem | null)[] {
-  const taken = new Map<number, DerivedItem>();
-  const used = new Set<DerivedItem>();
-  const pairs: { gap: number; read: number; item: DerivedItem }[] = [];
-  reads.forEach((r, read) => {
-    if (r.day === undefined) return;
-    for (const item of items)
-      if (item.when && 'day' in item.when) {
-        const gap = Math.abs(dayNumber(item.when.day) - dayNumber(r.day));
-        if (gap <= AGREE_DAYS) pairs.push({ gap, read, item });
+  const options = reads.map((r) =>
+    r.day === undefined
+      ? []
+      : items
+          .flatMap((item) => {
+            if (!item.when || !('day' in item.when)) return [];
+            const gap = Math.abs(dayNumber(item.when.day) - dayNumber(r.day!));
+            return gap <= AGREE_DAYS ? [{ gap, item }] : [];
+          })
+          .sort((x, y) => x.gap - y.gap || (x.item.id < y.item.id ? -1 : 1))
+          .map((o) => o.item)
+  );
+  const holder = new Map<DerivedItem, number>();
+  const place = (read: number, seen: Set<DerivedItem>): boolean => {
+    for (const item of options[read]) {
+      if (seen.has(item)) continue;
+      seen.add(item);
+      const held = holder.get(item);
+      if (held === undefined || place(held, seen)) {
+        holder.set(item, read);
+        return true;
       }
-  });
-  pairs.sort((x, y) => x.gap - y.gap || x.read - y.read || (x.item.id < y.item.id ? -1 : 1));
-  for (const p of pairs)
-    if (!taken.has(p.read) && !used.has(p.item)) {
-      taken.set(p.read, p.item);
-      used.add(p.item);
     }
+    return false;
+  };
+  reads.forEach((_, read) => place(read, new Set()));
+  const taken = new Map<number, DerivedItem>();
+  for (const [item, read] of holder) taken.set(read, item);
   reads.forEach((r, read) => {
     if (r.year === undefined) return;
     const item = items
-      .filter((i) => i.when && !used.has(i) && yearOfWhen(i.when) === r.year)
+      .filter((i) => i.when && !holder.has(i) && yearOfWhen(i.when) === r.year)
       .sort((x, y) => (x.id < y.id ? -1 : 1))[0];
     if (item) {
+      holder.set(item, read);
       taken.set(read, item);
-      used.add(item);
     }
   });
   return reads.map((_, read) => taken.get(read) ?? null);
@@ -379,6 +402,13 @@ export function historyFaults(
     if (!found) continue;
     const name = reads[0].figure;
     const where = FIGURE_NAMES[name];
+    const kind = found.thing.values.kind as HistoryKind;
+    if (!(where.kinds as readonly string[]).includes(kind)) {
+      faults.push(
+        `${nameOf(reads[0].thing)} ${name}: a ${kind} is not a ${where.kinds.join(' or a ')}, which the figure is of`
+      );
+      continue;
+    }
     const items = found.figures.filter(
       (i) => i.values.event === where.event && i.values.figure === where.figure
     );

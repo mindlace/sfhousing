@@ -45,7 +45,11 @@ const summaryOf = (
   events: [HistoryEvent, { day: string } | { year: number }][],
   figures: [HistoryEvent, string, number, string?][] = []
 ): ThingSummary => ({
-  thing: item({ id: 'thing#permit:201604074244', event: 'history-thing' }),
+  thing: item({
+    id: 'thing#permit:201604074244',
+    event: 'history-thing',
+    values: { kind: 'building' }
+  }),
   events: events.map(([event, when], i) =>
     item({ id: `event#permit:201604074244:${event}:${i}`, when, values: { event } })
   ),
@@ -229,6 +233,26 @@ describe('historyFaults', () => {
     expect(historyFaults(w(['2019-06-21', '2019-06-01']), two)).toEqual([]);
   });
 
+  it('finds a full one-to-one assignment whenever one exists', () => {
+    const reads = ['2019-06-01', '2019-07-01'].map((day) => ({
+      thing: permit,
+      event: 'certificate' as const,
+      day,
+      document,
+      quote: 'q',
+      note: null
+    }));
+    // 15 days after the first reading and 16 days before the second: the nearest pair first would
+    // give the middle certificate to the wrong reading.
+    const history = ofThing(
+      summaryOf([
+        ['certificate', { day: '2019-05-16' }],
+        ['certificate', { day: '2019-06-16' }]
+      ])
+    );
+    expect(historyFaults(reading({ events: reads }), history)).toEqual([]);
+  });
+
   it('does not let one history certificate hold two certificate figures', () => {
     const one = ofThing(summaryOf([], [['certificate', 'homes', 12, '2019-06-01']]));
     const w = reading({
@@ -243,6 +267,19 @@ describe('historyFaults', () => {
     });
     expect(historyFaults(w, one)).toEqual([
       'permit:201604074244 homes-on-certificate 2019-06-21: the history has none left within 31 days (2019-06-01), the reading 12'
+    ]);
+  });
+
+  it('names a figure reading whose thing is of another kind', () => {
+    const w = reading({
+      figures: [{ thing: permit, figure: 'homes-removed', value: 3, document, quote: 'q' }]
+    });
+    const history = ofThing({
+      ...summaryOf([], [['permit-completed', 'homesRemoved', 3]]),
+      thing: item({ id: 't', event: 'history-thing', values: { kind: 'building' } })
+    });
+    expect(historyFaults(w, history)).toEqual([
+      'permit:201604074244 homes-removed: a building is not a demolition, which the figure is of'
     ]);
   });
 
@@ -322,11 +359,10 @@ describe('historyFaults', () => {
 describe('the closed lists of names', () => {
   it('maps every figure name to an event and figure the figures table has', () => {
     const rows = readHistoryRules(resolve(import.meta.dirname, '../..')).figures.rows;
-    const held = new Set(rows.map((r) => `${r.event}/${r.figure}`));
-    const mapped = Object.entries(FIGURE_NAMES).map(([name, f]) => [
-      name,
-      `${f.event}/${f.figure}`
-    ]);
+    const held = new Set(rows.map((r) => `${r.kind}/${r.event}/${r.figure}`));
+    const mapped = Object.entries(FIGURE_NAMES).flatMap(([name, f]) =>
+      f.kinds.map((kind) => [name, `${kind}/${f.event}/${f.figure}`])
+    );
     expect(mapped.filter(([, key]) => !held.has(key))).toEqual([]);
     expect(mapped.length).toBeGreaterThanOrEqual(7);
   });

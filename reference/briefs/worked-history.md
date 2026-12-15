@@ -45,12 +45,13 @@ events, as `events`:
   - `absent`: where you looked and no document gives the event. `document` and `quote` are null;
     `note` says where you looked.
 - A building may hold several certificates, on different days. Name each by `event`:
-  `certificate` with the `day` the document gives; the history holds it when any of the building's
-  certificates is within 31 days of it. `first-certificate` and `final-certificate` are the
+  `certificate` with the `day` the document gives. Record every certificate separately: each
+  reading is held against its own certificate in the history, a distinct one within 31 days of its
+  day, so two readings need two certificates. `first-certificate` and `final-certificate` are the
   earliest and the latest.
 
-The homes a document states, as `figures`: `{ thing, figure, value, document, quote }` (and `day`
-where the table says). `figure` is one of these names, and no other is accepted:
+The homes a document states, as `figures`: `{ thing, figure, value, document, quote }` (and `day` for
+`homes-on-certificate`). `figure` is one of these names, and no other is accepted:
 
 - `homes-permitted`: the homes a building permit allows, as issued.
 - `homes-on-certificate`: the homes of one certificate, that certificate's own units, never a
@@ -62,9 +63,9 @@ where the table says). `figure` is one of these names, and no other is accepted:
   after the work.
 - `stories`: the stories a permit states.
 
-`day` is optional on every figure but `homes-on-certificate`; give it where a document gives the day
-of the permit or certificate the figure belongs to. Two certificates are two readings, each with its
-own day; the history must hold a separate certificate for each.
+Only `homes-on-certificate` takes a `day`, the day of that certificate; leave it off every other
+figure name. Two certificates are two readings, each with its own day; the history must hold a
+separate certificate for each.
 
 The project's lines, as `lines`, only where a document states them: `{ thing, line, value,
 document, quote }` with `thing` one member of the project and `line` one of these, and no other:
