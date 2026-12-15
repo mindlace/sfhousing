@@ -41,6 +41,149 @@
     },
     {
       "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "aboveModIncome",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "aboveModIncome"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "acutelyLowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "acutelyLowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "acutelyLowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "acutelyLowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "extremelyLowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "extremelyLowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "extremelyLowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "extremelyLowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "lowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "lowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "lowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "lowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "modIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "modIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "modIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "modIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "vlowIncomeDr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "vlowIncomeDr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "application-filed",
+      "figure": "vlowIncomeNdr",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "vlowIncomeNdr"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
       "event": "entitlement-approved",
       "figure": "homesEntitled",
       "speaks": [
@@ -1083,7 +1226,12 @@
       "event": "reported",
       "figure": "homesDemolishedReported",
       "speaks": [
-        { "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR", "figure": "demolished" }
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "demolished"
+        }
       ]
     },
     {
@@ -1091,7 +1239,12 @@
       "event": "reported",
       "figure": "homesDemolishedReported",
       "speaks": [
-        { "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR", "figure": "demolished" }
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "demolished"
+        }
       ]
     },
     {
@@ -1099,7 +1252,12 @@
       "event": "reported",
       "figure": "homesDemolishedReported",
       "speaks": [
-        { "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR", "figure": "demolished" }
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "demolished"
+        }
       ]
     },
     {
@@ -1107,7 +1265,64 @@
       "event": "reported",
       "figure": "homesDemolishedReported",
       "speaks": [
-        { "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR", "figure": "demolished" }
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "demolished"
+        }
+      ]
+    },
+    {
+      "kind": "planning-case",
+      "event": "reported",
+      "figure": "densityBonusReported",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "densityBonus"
+        }
+      ]
+    },
+    {
+      "kind": "building",
+      "event": "reported",
+      "figure": "densityBonusReported",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "densityBonus"
+        }
+      ]
+    },
+    {
+      "kind": "alteration",
+      "event": "reported",
+      "figure": "densityBonusReported",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "densityBonus"
+        }
+      ]
+    },
+    {
+      "kind": "demolition",
+      "event": "reported",
+      "figure": "densityBonusReported",
+      "speaks": [
+        {
+          "source": "hcd-apr-table-a2",
+          "event": "status",
+          "field": "YEAR",
+          "figure": "densityBonus"
+        }
       ]
     }
   ]

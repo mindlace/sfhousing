@@ -246,6 +246,14 @@ describe('the rows the spec decides', () => {
         .speaks[0].source.startsWith('datasf-permits-')
     ).toBe(true);
   });
+  it("gives the State's income levels at application and its density bonus by year", () => {
+    const has = (kind: string, event: string, figure: string) =>
+      r.figures.rows.some((x) => x.kind === kind && x.event === event && x.figure === figure);
+    expect(has('planning-case', 'application-filed', 'lowIncomeDr')).toBe(true);
+    expect(has('planning-case', 'application-filed', 'aboveModIncome')).toBe(true);
+    for (const kind of ['planning-case', 'building', 'alteration', 'demolition'])
+      expect(has(kind, 'reported', 'densityBonusReported')).toBe(true);
+  });
   it('marks inspection codes on site or not', () => {
     expect(r.inspections.codes['101'].onSite).toBe(true);
     expect(r.inspections.codes['111'].onSite).toBe(false);

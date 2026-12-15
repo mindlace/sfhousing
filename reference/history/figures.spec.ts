@@ -1,0 +1,304 @@
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { EventKind, Measure, When } from '../lib/claim';
+import { readHistoryRules } from './rules';
+import type { HeldClaim, ThingClaims } from './gather';
+import type { HistoryKind } from './kinds';
+import { resolveEvents } from './events';
+import { resolveFigures, type FiguresResult, type ResolvedFigure } from './figures';
+
+const rules = readHistoryRules(resolve(import.meta.dirname, '../..'));
+
+interface Spec {
+  id: string;
+  source: string;
+  event: EventKind;
+  field: string | null;
+  day?: string;
+  year?: number;
+  measure?: Measure;
+  figures?: Record<string, number>;
+  values?: Record<string, string>;
+}
+function held(s: Spec): HeldClaim {
+  const when: When | null = s.day ? { day: s.day } : s.year ? { year: s.year } : null;
+  return {
+    id: s.id,
+    source: s.source,
+    measure: s.measure ?? 'permit-desk',
+    event: s.event,
+    field: s.field,
+    when,
+    implausible: null,
+    figures: s.figures ?? {},
+    values: s.values ?? {},
+    link: null
+  };
+}
+const thing = (key: string, specs: Spec[]): ThingClaims => ({
+  key,
+  subject: { type: 'permit', id: key.slice(key.indexOf(':') + 1) },
+  claims: specs.map(held).sort((a, b) => (a.id < b.id ? -1 : 1))
+});
+const NEWCON = 'datasf-permits-newcon';
+const A2 = 'hcd-apr-table-a2';
+const issued = (day: string): Spec => ({
+  id: `issued-${day}`,
+  source: NEWCON,
+  event: 'issued',
+  field: 'issued_date',
+  day
+});
+const run = (
+  specs: Spec[],
+  kind: HistoryKind = 'building',
+  leftOut: ReadonlySet<string> = new Set()
+): FiguresResult => {
+  const t = thing('permit:P1', specs);
+  return resolveFigures(t, kind, rules, resolveEvents(t, kind, rules).events, leftOut);
+};
+const fig = (r: FiguresResult, event: string, figure: string): ResolvedFigure => {
+  const found = r.figures.filter((f) => f.event === event && f.figure === figure);
+  expect(found).toHaveLength(1);
+  return found[0];
+};
+const desk = (id: string, day: string, figures: Record<string, number>): Spec => ({
+  id,
+  source: NEWCON,
+  event: 'status',
+  field: 'status_date',
+  day,
+  figures
+});
+
+describe('resolveFigures', () => {
+  it("keeps the State's 148 against the desk's 4 on one figure as a conflict, the desk picked (201603162239)", () => {
+    const r = run([
+      issued('2016-03-16'),
+      desk('a-desk', '2016-03-16', { proposedHomes: 4 }),
+      {
+        id: 'b-state',
+        source: A2,
+        event: 'issued',
+        field: 'BP_ISSUE_DT1',
+        day: '2016-03-20',
+        figures: { homes: 148 }
+      }
+    ]);
+    const f = fig(r, 'permit-issued', 'homesPermitted');
+    expect(f).toMatchObject({ value: 4, support: 'conflicting', picked: 'a-desk' });
+    expect(f.from).toEqual(['a-desk', 'b-state']);
+    expect(f.id).toBe('figure#permit:P1:permit-issued:homesPermitted');
+    expect(f.rule).toEqual({
+      id: 'history/figures/building/permit-issued/homesPermitted',
+      version: 1
+    });
+    expect(f.eventId).toBe('event#permit:P1:permit-issued');
+    expect(f.when).toEqual({ day: '2016-03-16' });
+    expect(r.used).toEqual(new Set(['a-desk', 'b-state']));
+  });
+
+  it('corroborates equal numbers from two ways of measuring', () => {
+    const r = run([
+      issued('2016-03-16'),
+      desk('a-desk', '2016-03-16', { proposedHomes: 12 }),
+      {
+        id: 'b-state',
+        source: A2,
+        event: 'issued',
+        field: 'BP_ISSUE_DT1',
+        day: '2016-03-16',
+        measure: 'planning-cases',
+        figures: { homes: 12 }
+      }
+    ]);
+    const f = fig(r, 'permit-issued', 'homesPermitted');
+    expect(f).toMatchObject({ value: 12, support: 'corroborated', picked: 'a-desk' });
+    expect(f.measures).toEqual(['permit-desk', 'planning-cases']);
+  });
+
+  it('calls one way of measuring single, and takes the smallest id within a source', () => {
+    const r = run([
+      desk('b-row', '2016-03-16', { proposedHomes: 7 }),
+      desk('a-row', '2016-03-16', { proposedHomes: 7 })
+    ]);
+    const f = fig(r, 'permit-issued', 'homesPermitted');
+    expect(f).toMatchObject({ value: 7, support: 'single', picked: 'a-row' });
+    expect(f.from).toEqual(['a-row', 'b-row']);
+  });
+
+  it('gives an alteration its homes before and after, a loss included, and no change figure', () => {
+    const r = run(
+      [issued('2019-05-01'), desk('a', '2019-05-01', { existingHomes: 2, proposedHomes: 0 })],
+      'alteration'
+    );
+    expect(fig(r, 'permit-issued', 'homesBefore').value).toBe(2);
+    expect(fig(r, 'permit-issued', 'homesAfter').value).toBe(0);
+    expect(r.figures.some((f) => f.figure === 'homesChange')).toBe(false);
+  });
+
+  it("gives a demolition the desk's existing homes as homes removed at permit completed", () => {
+    const r = run(
+      [
+        desk('a', '2019-05-01', { existingHomes: 3 }),
+        {
+          id: 'b',
+          source: NEWCON,
+          event: 'completed',
+          field: 'completed_date',
+          day: '2020-01-01'
+        }
+      ],
+      'demolition'
+    );
+    const f = fig(r, 'permit-completed', 'homesRemoved');
+    expect(f.value).toBe(3);
+    expect(f.eventId).toBe('event#permit:P1:permit-completed');
+    expect(f.when).toEqual({ day: '2020-01-01' });
+  });
+
+  it('gives each certificate its homes, and the first certificate the homes and the net homes of Housing Production', () => {
+    const cert = (id: string, day: string, homes: number): Spec => ({
+      id,
+      source: 'datasf-unit-completions',
+      event: 'certificate',
+      field: 'date_issued',
+      day,
+      figures: { homes }
+    });
+    const r = run([
+      cert('c1', '2020-01-01', 5),
+      cert('c2', '2020-06-01', 9),
+      {
+        id: 'hp',
+        source: 'datasf-housing-production',
+        event: 'completed',
+        field: 'first_completion_date',
+        day: '2020-01-01',
+        figures: { netHomes: 4, affordableHomes: 1 }
+      }
+    ]);
+    const certificates = r.figures.filter((f) => f.event === 'certificate');
+    expect(certificates.map((f) => [f.eventId, f.value])).toEqual([
+      ['event#permit:P1:certificate:2020-01-01', 5],
+      ['event#permit:P1:certificate:2020-06-01', 9]
+    ]);
+    expect(fig(r, 'first-certificate', 'homes').value).toBe(5);
+    expect(fig(r, 'first-certificate', 'netHomesHousingProduction').value).toBe(4);
+    expect(fig(r, 'first-certificate', 'affordableHomes').value).toBe(1);
+  });
+
+  it('gives homes by income level at a certificate, stories at the permit and the State income levels at entitlement', () => {
+    const r = run([
+      issued('2019-05-01'),
+      desk('a', '2019-05-01', { stories: 6 }),
+      {
+        id: 'b',
+        source: A2,
+        event: 'certificate',
+        field: 'CO_ISSUE_DT1',
+        day: '2020-02-02',
+        figures: { homes: 10, lowIncomeDr: 4, aboveModIncome: 6 }
+      }
+    ]);
+    expect(fig(r, 'permit-issued', 'stories').value).toBe(6);
+    expect(fig(r, 'first-certificate', 'lowIncomeDr').value).toBe(4);
+    expect(fig(r, 'first-certificate', 'aboveModIncome').value).toBe(6);
+    const caseR = run(
+      [
+        {
+          id: 'c',
+          source: A2,
+          event: 'entitled',
+          field: 'ENT_APPROVE_DT1',
+          day: '2018-01-01',
+          figures: { homes: 20, vlowIncomeNdr: 5 }
+        },
+        {
+          id: 'd',
+          source: 'hcd-apr-table-a',
+          event: 'status',
+          field: 'YEAR',
+          year: 2017,
+          figures: { proposedHomes: 20, lowIncomeDr: 3 }
+        }
+      ],
+      'planning-case'
+    );
+    expect(fig(caseR, 'entitlement-approved', 'vlowIncomeNdr').value).toBe(5);
+    expect(fig(caseR, 'application-filed', 'lowIncomeDr').value).toBe(3);
+    expect(fig(caseR, 'application-filed', 'homesAppliedFor').value).toBe(20);
+  });
+
+  it("keeps the State's demolished figure on the thing it is about, by year", () => {
+    const r = run([
+      {
+        id: 'y21',
+        source: A2,
+        event: 'status',
+        field: 'YEAR',
+        year: 2021,
+        figures: { demolished: 3, densityBonus: 2 }
+      },
+      desk('a', '2019-05-01', { proposedHomes: 8 })
+    ]);
+    expect(r.reported).toHaveLength(1);
+    expect(r.reported[0]).toMatchObject({
+      id: 'event#permit:P1:reported:2021',
+      event: 'reported',
+      when: { year: 2021 },
+      support: 'single',
+      rule: { id: 'history/reported' },
+      from: ['y21']
+    });
+    const f = fig(r, 'reported', 'homesDemolishedReported');
+    expect(f).toMatchObject({ value: 3, when: { year: 2021 }, eventId: r.reported[0].id });
+    expect(f.id).toBe('figure#permit:P1:reported:2021:homesDemolishedReported');
+    expect(fig(r, 'reported', 'densityBonusReported').value).toBe(2);
+    expect(r.figures.some((x) => x.event === 'permit-completed')).toBe(false);
+  });
+
+  it('writes a figure whose event is absent with no when', () => {
+    const r = run([
+      {
+        id: 'u',
+        source: 'datasf-housing-production',
+        event: 'completed',
+        field: 'first_completion_date',
+        figures: { netHomes: 4 }
+      }
+    ]);
+    const f = fig(r, 'first-certificate', 'netHomesHousingProduction');
+    expect(f).toMatchObject({ eventId: null, when: null, value: 4 });
+    expect(f.id).toBe('figure#permit:P1:first-certificate:netHomesHousingProduction');
+  });
+
+  it('leaves out a figure the not-homes answers mark, and keeps it reachable', () => {
+    const HOTEL_CLAIM = 'a-hotel';
+    const r = run(
+      [desk(HOTEL_CLAIM, '2019-05-01', { proposedHomes: 90 })],
+      'building',
+      new Set([HOTEL_CLAIM])
+    );
+    expect(r.figures.find((f) => f.figure === 'homesPermitted')).toBeUndefined();
+    expect([...r.notHomes]).toEqual([HOTEL_CLAIM]);
+    expect(r.used.has(HOTEL_CLAIM)).toBe(false);
+  });
+
+  it('keeps a left-out claim that gives another figure as used, not as not-homes', () => {
+    const r = run(
+      [desk('a', '2019-05-01', { proposedHomes: 90, stories: 12 })],
+      'building',
+      new Set(['a'])
+    );
+    expect(fig(r, 'permit-issued', 'stories').value).toBe(12);
+    expect(r.figures.some((f) => f.figure === 'homesPermitted')).toBe(false);
+    expect(r.notHomes.size).toBe(0);
+    expect(r.used.has('a')).toBe(true);
+  });
+
+  it('gives an unresolved thing no figures', () => {
+    const r = run([desk('a', '2019-05-01', { proposedHomes: 4 })], 'unresolved');
+    expect(r.figures).toEqual([]);
+  });
+});
