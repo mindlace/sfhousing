@@ -6,10 +6,20 @@ import { projectBucket, projectsDir, siteBucket, thingBucket, thingsDir } from '
 import { readProjectsManifest, readThingsManifest } from './store';
 import type { ThingSummary } from './summary';
 
+/** Buckets already read, by folder, bucket and the hash the manifest names: a bucket is read once. */
+const bucketsRead = new Map<string, DerivedItem[]>();
+
 /** The bucket's items, or none when the manifest names no such bucket. */
 function inBucket(dir: string, files: FileEntry[], bucket: string): DerivedItem[] {
   const entry = files.find((f) => f.bucket === bucket);
-  return entry ? (readBucket(dir, entry) as DerivedItem[]) : [];
+  if (!entry) return [];
+  const key = `${dir}\n${entry.bucket}\n${entry.sha256}`;
+  let items = bucketsRead.get(key);
+  if (!items) {
+    items = readBucket(dir, entry) as DerivedItem[];
+    bucketsRead.set(key, items);
+  }
+  return items;
 }
 
 /** `type:id` of the subject an item is about. */
