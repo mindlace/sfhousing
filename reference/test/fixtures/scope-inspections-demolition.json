@@ -1,0 +1,16 @@
+[
+  {
+    ":id": "row-demo_0001~aaaa",
+    "reference_number": "201901010001",
+    "reference_number_type": "permit",
+    "block": "3512",
+    "lot": "010",
+    "scheduled_date": "2016-01-12T00:00:00.000",
+    "appointment_date": "2016-01-12T00:00:00.000",
+    "request_date": "2016-01-12T00:00:00.000",
+    "code": "106",
+    "inspection_description": "FINAL INSPECT/APPRVD",
+    "result": "PASSED",
+    "data_as_of": "2026-12-11T00:30:18.000"
+  }
+]

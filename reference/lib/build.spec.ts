@@ -538,6 +538,20 @@ describe('buildEvidence', () => {
     });
   });
 
+  it("keeps a demolition's inspections and leaves the cited extract's claims as they were", async () => {
+    // 201901010001 is the subject of a demolition row only; its inspection is kept.
+    const pages = {
+      'datasf-permits-demolition': fixtureFile('datasf-permits-demolition.json'),
+      'datasf-inspections': fixtureFile('scope-inspections-demolition.json')
+    };
+    const r = await buildEvidence(realOpts(pages));
+    const inspections = [...allClaims(data, { sources: ['datasf-inspections'] })];
+    expect(inspections.map((c) => c.about)).toEqual([{ type: 'permit', id: '201901010001' }]);
+    expect(r.manifest.sources.find((s) => s.id === 'datasf-inspections')?.skipped).toEqual({});
+    // Neither new source is an extract: the cited extract's scope sets are what they were.
+    expect(EXTRACT_SOURCES).toEqual(['datasf-permits-newcon', 'datasf-permits-named']);
+  });
+
   it('gives the same bytes, manifest included, when one fixture is built into two folders', async () => {
     const files = { ...SCOPE_FIXTURE, 'hand-outside-permits': null };
     const a = await buildEvidence(realOpts(files));
@@ -584,9 +598,13 @@ describe('the committed catalogue and READERS', () => {
     expect(split['datasf-permits-newcon']).toBe('key-year');
   });
 
-  it('reads the permits that claims name after every other source and before the inspections', () => {
-    const ids = READERS.map((r) => r.id);
-    expect(ids.slice(-2)).toEqual(['datasf-permits-cited', 'datasf-inspections']);
+  it('reads the cited extract, then the two whole-type permit sources, then the inspections', () => {
+    expect(READERS.map((r) => r.id).slice(-4)).toEqual([
+      'datasf-permits-cited',
+      'datasf-permits-demolition',
+      'datasf-permits-unit-change',
+      'datasf-inspections'
+    ]);
     expect(READERS.filter((r) => r.scopes === false).map((r) => r.id)).toEqual([
       'datasf-permits-cited'
     ]);
