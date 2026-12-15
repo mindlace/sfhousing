@@ -86,6 +86,36 @@ describe('readHistoryRules', () => {
     expect(problemOf(dir)).toContain('rows.0.speaks.0.event');
   });
 
+  it('accepts groupBy year and refuses another value or each beside it', () => {
+    const edit = (patch: object) =>
+      tempRepo({
+        events: (j) =>
+          Object.assign(
+            j.rows.find((r: { event: string }) => r.event === 'reported'),
+            patch
+          )
+      });
+    expect(() => readHistoryRules(edit({ groupBy: 'year' }))).not.toThrow();
+    expect(problemOf(edit({ groupBy: 'month' }))).toContain('groupBy');
+    expect(problemOf(edit({ groupBy: 'year', each: true }))).toContain('each or groupBy');
+  });
+
+  it('holds the reported rows to one event per year', () => {
+    const reported = readHistoryRules(repoRoot).events.rows.filter((r) => r.event === 'reported');
+    expect(reported.length).toBe(4);
+    for (const r of reported) {
+      expect(r.groupBy).toBe('year');
+      expect(r.each).toBeUndefined();
+    }
+  });
+
+  it('refuses an ending the ended rows do not name', () => {
+    const dir = tempRepo({ contradictions: (j) => (j.rows[0].endings[0] = 'widthdrawn') });
+    const message = problemOf(dir);
+    expect(message).toContain('reference/rules/history-contradictions.json');
+    expect(message).toContain('rows.0.endings.0');
+  });
+
   it('leaves the not-homes question to Task 9 as optional fields', () => {
     const r = readHistoryRules(repoRoot);
     expect(r.notHomes.bar).toBeNull();

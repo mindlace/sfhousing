@@ -545,28 +545,28 @@
         { "source": "hcd-apr-table-a", "event": "status", "field": "YEAR" },
         { "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR" }
       ],
-      "each": true
+      "groupBy": "year"
     },
     {
       "kind": "building",
       "event": "reported",
       "pick": "preference",
       "speaks": [{ "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR" }],
-      "each": true
+      "groupBy": "year"
     },
     {
       "kind": "alteration",
       "event": "reported",
       "pick": "preference",
       "speaks": [{ "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR" }],
-      "each": true
+      "groupBy": "year"
     },
     {
       "kind": "demolition",
       "event": "reported",
       "pick": "preference",
       "speaks": [{ "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR" }],
-      "each": true
+      "groupBy": "year"
     }
   ],
   "noEvent": [
@@ -665,7 +665,8 @@
       "source": "datasf-planning-projects",
       "event": "decided",
       "field": "project_decision_date",
-      "why": "A decision day whose decision is not an approval, a withdrawal, a disapproval or a cancellation (the evidence also holds some with no decision stated) states none of the history's events. Read after the events table's rows: the rows take the decisions they name first."
+      "values": { "decision": ["Applicant", "On", "Packet"] },
+      "why": "A decision day whose decision is not an approval, a withdrawal, a disapproval or a cancellation states none of the history's events."
     },
     {
       "source": "datasf-dev-pipeline",

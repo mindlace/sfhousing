@@ -33,6 +33,11 @@ export interface EventRow {
   onSite?: true;
   /** The ended event: values.how is read from this value key of the picked claim. */
   how?: string;
+  /**
+   * One event per year the speaking claims name, with every claim of that year in `from`
+   * (the State's yearly reports). Not together with `each`.
+   */
+  groupBy?: 'year';
 }
 export interface EventsTable {
   version: number;
@@ -114,15 +119,21 @@ const match = {
 const eventsSchema = z.strictObject({
   version,
   rows: z.array(
-    z.strictObject({
-      kind,
-      event,
-      pick: z.enum(['preference', 'earliest']),
-      speaks: z.array(z.strictObject(match)).min(1),
-      each: z.literal(true).optional(),
-      onSite: z.literal(true).optional(),
-      how: text.optional()
-    })
+    z
+      .strictObject({
+        kind,
+        event,
+        pick: z.enum(['preference', 'earliest']),
+        speaks: z.array(z.strictObject(match)).min(1),
+        each: z.literal(true).optional(),
+        onSite: z.literal(true).optional(),
+        how: text.optional(),
+        groupBy: z.literal('year').optional()
+      })
+      .refine((r) => !(r.each && r.groupBy), {
+        path: ['groupBy'],
+        message: 'a row has each or groupBy, not both'
+      })
   ),
   noEvent: z.array(z.strictObject({ ...match, why: text }))
 });
@@ -200,15 +211,29 @@ export function readHistoryRules(repoRoot: string): HistoryRules {
     throw new CannotRun(
       `${HISTORY_RULE_PATHS.unused}: reasons: must be exactly ${UNUSED_REASONS.join(', ')}, in that order`
     );
+  const events = readTable(repoRoot, HISTORY_RULE_PATHS.events, eventsSchema) as EventsTable;
+  const contradictions = readTable(
+    repoRoot,
+    HISTORY_RULE_PATHS.contradictions,
+    contradictionsSchema
+  ) as ContradictionsTable;
+  const hows = new Set<string>();
+  for (const r of events.rows)
+    if (r.event === 'ended' && r.how)
+      for (const m of r.speaks) for (const v of m.values?.[r.how] ?? []) hows.add(v);
+  contradictions.rows.forEach((row, i) =>
+    row.endings.forEach((e, j) => {
+      if (!hows.has(e))
+        throw new CannotRun(
+          `${HISTORY_RULE_PATHS.contradictions}: rows.${i}.endings.${j}: '${e}' is not a how value of an ended row`
+        );
+    })
+  );
   return {
-    events: readTable(repoRoot, HISTORY_RULE_PATHS.events, eventsSchema) as EventsTable,
+    events,
     figures: readTable(repoRoot, HISTORY_RULE_PATHS.figures, figuresSchema) as FiguresTable,
     inspections: readTable(repoRoot, HISTORY_RULE_PATHS.inspections, inspectionsSchema),
-    contradictions: readTable(
-      repoRoot,
-      HISTORY_RULE_PATHS.contradictions,
-      contradictionsSchema
-    ) as ContradictionsTable,
+    contradictions,
     unused,
     notHomes: readTable(repoRoot, HISTORY_RULE_PATHS.notHomes, notHomesSchema)
   };
