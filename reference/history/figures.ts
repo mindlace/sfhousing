@@ -76,18 +76,15 @@ export function resolveFigures(
   const figures: ResolvedFigure[] = [];
   const used = new Set<string>();
   const leftOutSeen = new Set<string>();
-  // A left-out figure is not given by its claim. A left-out headline figure takes the figures
-  // that break it down (the table's `withHomesFigures`) with it; a left-out existingHomes takes none.
-  const headline = new Set(rules.notHomes.headline);
-  const withHeadline = new Set(rules.notHomes.withHomesFigures);
+  const plausible = t.claims.filter((c) => !c.implausible);
+  // A left-out figure is not given by its claim, and nor are the figures the table says it
+  // carries: those that break it down on the same claim.
+  const carries = rules.notHomes.carries;
   const isLeftOut = (claimId: string, figure: string): boolean => {
     const names = leftOut.get(claimId);
     if (!names) return false;
-    if (names.has(figure)) return true;
-    return withHeadline.has(figure) && [...names].some((n) => headline.has(n));
+    return names.has(figure) || [...names].some((n) => carries[n]?.includes(figure));
   };
-  const plausible = t.claims.filter((c) => !c.implausible);
-
   const candidatesOf = (row: FigureRow): Candidate[] => {
     const out: Candidate[] = [];
     for (const claim of plausible) {
@@ -190,7 +187,9 @@ export function resolveFigures(
   const leftOutFigures: FiguresResult['leftOutFigures'] = [];
   for (const claim of plausible)
     for (const figure of Object.keys(claim.figures))
-      if (isLeftOut(claim.id, figure)) leftOutFigures.push({ claim: claim.id, figure });
+      // A figure of 0 is dropped with its carrier but never counted as left out.
+      if (claim.figures[figure] !== 0 && isLeftOut(claim.id, figure))
+        leftOutFigures.push({ claim: claim.id, figure });
   leftOutFigures.sort((x, y) => cmp(x.claim, y.claim) || cmp(x.figure, y.figure));
   return { figures, used, notHomes, leftOutFigures };
 }
