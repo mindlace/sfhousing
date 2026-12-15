@@ -82,7 +82,8 @@ function input(o: Partial<ReportInput> = {}): ReportInput {
       'stated/contested': { joined: 0, tied: 0, 'turned-down': 0, unsettled: 0 },
       'stated/projects': { joined: 7, tied: 0, 'turned-down': 1, unsettled: 0 },
       'site/groups': { joined: 11, tied: 2, 'turned-down': 4, unsettled: 6 },
-      'site/unattached': { joined: 0, tied: 0, 'turned-down': 0, unsettled: 1 }
+      'site/unattached': { joined: 0, tied: 0, 'turned-down': 0, unsettled: 1 },
+      'site/demolition': { joined: 1, tied: 0, 'turned-down': 0, unsettled: 2 }
     },
     bars: [
       { bar: 0.8, joined: 40, falseJoins: 9, rightJoins: 31 },
@@ -173,15 +174,17 @@ describe('formatReport', () => {
     const rule = (id: string) => lines.find((l) => l.trim().startsWith(`${id} `))!;
     expect(rule('site/groups')).toMatch(/site\/groups\s+11\s+2\s+4\s+6$/);
     expect(rule('site/unattached')).toMatch(/site\/unattached\s+0\s+0\s+0\s+1$/);
+    expect(rule('site/demolition')).toMatch(/site\/demolition\s+1\s+0\s+0\s+2$/);
     const head = lines.findIndex((l) => /joined\s+tied\s+turned down\s+unsettled/.test(l));
     expect(head).toBeGreaterThan(lines.indexOf('Candidate pairs by rule and verdict'));
     // Rows in rule order.
-    expect(lines.slice(head + 1, head + 6).map((l) => l.trim().split(/\s+/)[0])).toEqual([
+    expect(lines.slice(head + 1, head + 7).map((l) => l.trim().split(/\s+/)[0])).toEqual([
       'site/unnamed',
       'stated/contested',
       'stated/projects',
       'site/groups',
-      'site/unattached'
+      'site/unattached',
+      'site/demolition'
     ]);
     const bars = lines.indexOf('Hand-read pairs: joins at each bar');
     expect(lines[bars + 1]).toMatch(/^\s+bar\s+joined\s+false joins\s+right joins$/);
@@ -305,12 +308,14 @@ describe('pairsByRule', () => {
     expect(got['stated/projects']).toEqual({ joined: 0, tied: 0, 'turned-down': 0, unsettled: 1 });
     expect(got['stated/contested']).toEqual({ joined: 0, tied: 1, 'turned-down': 0, unsettled: 0 });
     expect(got['site/unattached']).toEqual({ joined: 0, tied: 1, 'turned-down': 0, unsettled: 0 });
+    expect(got['site/demolition']).toEqual({ joined: 0, tied: 0, 'turned-down': 0, unsettled: 0 });
     expect(Object.keys(got)).toEqual([
       'site/unnamed',
       'stated/contested',
       'stated/projects',
       'site/groups',
-      'site/unattached'
+      'site/unattached',
+      'site/demolition'
     ]);
   });
 });

@@ -182,6 +182,85 @@ describe('candidates', () => {
     expect(pairs).toEqual([]);
   });
 
+  describe('site/demolition', () => {
+    const DEMO = 'datasf-permits-demolition';
+    const demolition = (id: string, l: string): Claim[] => [
+      claim(DEMO, permit(id), 'filed', { values: { permitType: '6' } }),
+      onLot(DEMO, permit(id), l)
+    ];
+    const withRule = (cs: Claim[]) =>
+      run(cs).pairs.filter((p) => p.rules.includes('site/demolition'));
+    const pairsOf = (cs: Claim[]): string[][] => withRule(cs).map((p) => [p.a, p.b]);
+
+    it('pairs a demolition with each group on its lot that holds a new-building permit', () => {
+      const cs = [
+        ...demolition('202001010001', 'L1'),
+        ...newPermit('201910000001', 'L1'),
+        ...project('2015-000453PRJ', 'L1'),
+        ...newPermit('201910000002', 'L1'),
+        linkClaim(PRJ, kase('2015-000453PRJ'), permit('201910000002'), 'building_permits')
+      ];
+      // The group {case, N2} stands as its principal, the case.
+      expect(pairsOf(cs)).toEqual([
+        ['case:2015-000453PRJ', 'permit:202001010001'],
+        ['permit:201910000001', 'permit:202001010001']
+      ]);
+    });
+
+    it('does not pair a demolition with a group that only holds a case adding homes', () => {
+      const cs = [...demolition('202001010001', 'L1'), ...project('2015-000453PRJ', 'L1', 12)];
+      expect(pairsOf(cs)).toEqual([]);
+    });
+
+    it('does not pair a demolition with its own group, or on a lot with no new building', () => {
+      const own = [
+        ...demolition('202001010001', 'L1'),
+        ...newPermit('201910000001', 'L1'),
+        ...project('2015-000453PRJ', 'L1'),
+        linkClaim(PRJ, kase('2015-000453PRJ'), permit('201910000001'), 'building_permits'),
+        linkClaim(PRJ, kase('2015-000453PRJ'), permit('202001010001'), 'building_permits')
+      ];
+      expect(pairsOf(own)).toEqual([]);
+      const none = [...demolition('202001010001', 'L1'), ...newPermit('201910000001', 'L2')];
+      expect(pairsOf(none)).toEqual([]);
+    });
+
+    it('does not pair a permit of another type', () => {
+      const cs = [
+        claim(DEMO, permit('202001010001'), 'filed', { values: { permitType: '3' } }),
+        onLot(DEMO, permit('202001010001'), 'L1'),
+        ...newPermit('201910000001', 'L1')
+      ];
+      expect(pairsOf(cs)).toEqual([]);
+    });
+
+    it('lists site/demolition last among the rules of a pair', () => {
+      const cs = [
+        ...demolition('202001010001', 'L1'),
+        ...project('2015-000453PRJ', 'L1'),
+        ...newPermit('201910000001', 'L1'),
+        linkClaim(PRJ, kase('2015-000453PRJ'), permit('201910000001'), 'building_permits')
+      ];
+      const p = run(cs).pairs.find((x) => x.a === 'case:2015-000453PRJ')!;
+      expect(p).toEqual({
+        a: 'case:2015-000453PRJ',
+        b: 'permit:202001010001',
+        rules: ['site/unnamed', 'site/demolition']
+      });
+    });
+
+    it('counts its pairs under the site limit', () => {
+      const cs = [
+        ...demolition('202001010001', 'L1'),
+        ...newPermit('201910000001', 'L1'),
+        ...newPermit('201910000002', 'L1')
+      ];
+      const r = run(cs, { pairLimit: 2 });
+      expect(r.pairs).toEqual([]);
+      expect(r.overLimit.map((o) => [o.id, o.pairs])).toEqual([['L1', 3]]);
+    });
+  });
+
   it('lists every rule that proposed a pair, once', () => {
     const { pairs } = run([
       ...project('2015-000453PRJ', 'L1', 12),
@@ -199,7 +278,8 @@ describe('candidates', () => {
       'stated/contested',
       'stated/projects',
       'site/groups',
-      'site/unattached'
+      'site/unattached',
+      'site/demolition'
     ]);
   });
 

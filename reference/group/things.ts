@@ -420,3 +420,10 @@ export function addsHomes(t: Thing): boolean {
     );
   });
 }
+
+/** A permit thing whose desk rows give type 6. */
+export function isDemolition(t: Thing): boolean {
+  return (
+    t.subject.type === 'permit' && t.facts.some((f) => f.name === 'permitType' && f.value === '6')
+  );
+}
