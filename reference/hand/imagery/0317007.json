@@ -1,0 +1,8 @@
+{
+  "site": "0317007",
+  "name": "530 Jones St",
+  "lots": ["0317007", "0317009", "0317011"],
+  "buildings": ["201810294361"],
+  "groups": ["stall-rule"],
+  "readings": []
+}

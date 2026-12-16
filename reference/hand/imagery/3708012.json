@@ -1,0 +1,8 @@
+{
+  "site": "3708012",
+  "name": "526 Mission St",
+  "lots": ["3708012", "3708055"],
+  "buildings": ["201510301302", "201510301303"],
+  "groups": ["stall-rule"],
+  "readings": []
+}
