@@ -320,32 +320,36 @@
     },
     "imagery": {
       "againstPermit": {
-        "agrees": 0,
-        "conflicts": 0,
-        "noPermitDay": 0
+        "agrees": 14,
+        "conflicts": 15,
+        "noPermitDay": 34
       },
-      "bySource": {},
+      "bySource": {
+        "google-earth": 153,
+        "naip": 594,
+        "sentinel-2": 2
+      },
       "events": {
-        "finished-seen": 0,
-        "ground-broken-stated": 0,
-        "old-building-gone": 0,
-        "pause-stated": 0,
-        "resumed-stated": 0,
-        "site-cleared": 0,
-        "structure-seen": 0,
+        "finished-seen": 21,
+        "ground-broken-stated": 2,
+        "old-building-gone": 24,
+        "pause-stated": 4,
+        "resumed-stated": 1,
+        "site-cleared": 13,
+        "structure-seen": 25,
         "work-resumed": 0,
-        "work-seen": 0,
-        "work-stopped": 0
+        "work-seen": 34,
+        "work-stopped": 16
       },
-      "finishedNotDelivered": 0,
+      "finishedNotDelivered": 3,
       "partner": {
-        "agrees": 0,
-        "differs": 0,
-        "notCompared": 27
+        "agrees": 22,
+        "differs": 1,
+        "notCompared": 4
       },
-      "readings": 0,
-      "sites": 0,
-      "unassigned": 0
+      "readings": 749,
+      "sites": 82,
+      "unassigned": 2
     },
     "newStructure": {
       "answered": 251,
@@ -1012,8 +1016,120 @@
         "sha256": "c489a8c2cde8610e5013c682ce9761441668bba6a1160551c24892ab151203c2"
       }
     ],
-    "imagery-events": [],
-    "imagery-sites": [],
+    "imagery-events": [
+      {
+        "bucket": "2003",
+        "items": 3,
+        "sha256": "bbb189765dfa45fda52e62b0cffd4f206631b2d3e3066acd813160e319bd6bae"
+      },
+      {
+        "bucket": "2006",
+        "items": 7,
+        "sha256": "800585872f1176c938d6fc4338092fdc9fc0e6501755f972c05b06e57c39518f"
+      },
+      {
+        "bucket": "2008",
+        "items": 7,
+        "sha256": "6a78d817f4b7aa11602527c82c6ab7e5fa7128aa13e9c6da73bb390bf68da536"
+      },
+      {
+        "bucket": "2009",
+        "items": 5,
+        "sha256": "19b3911d48f79800c3f4e6bdfcecde7ab1f3803723a926fea41099c0097fc8ed"
+      },
+      {
+        "bucket": "2012",
+        "items": 19,
+        "sha256": "942b17ba8e394331438948667c81acc5a79a38e135bc8516dad56d5c12cdb45b"
+      },
+      {
+        "bucket": "2013",
+        "items": 14,
+        "sha256": "21e26c47bfcb4ebfaf2bdce69dce3cbe6891cb70cdbb0579caab0a18c422b8aa"
+      },
+      {
+        "bucket": "2014",
+        "items": 17,
+        "sha256": "be6dd88cebce340d2aceb59a4d66b4f9ba644b691189eeffcf620292690214bd"
+      },
+      {
+        "bucket": "2015",
+        "items": 16,
+        "sha256": "20dae0b83938ff0a17a9facc3567bb41bb66b5c4442fe66517e9b2ad8a94e083"
+      },
+      {
+        "bucket": "2016",
+        "items": 50,
+        "sha256": "ecc182e9f0a16b791c3ea59d9346451eef0feca6e354703c3f107850a06c468a"
+      },
+      {
+        "bucket": "2017",
+        "items": 16,
+        "sha256": "6ce116875260101b21f046d06ed092b8346dda15ef7998d72513ca7fb99c8f18"
+      },
+      {
+        "bucket": "2018",
+        "items": 3,
+        "sha256": "185748a502db80f8847d573a1323665c79d614f163a3e55c643899dff3d2628a"
+      },
+      {
+        "bucket": "2019",
+        "items": 8,
+        "sha256": "042a942c7d22ceaaf141ff20e2d3d08bc491d71368260ce65722d07d61a797c3"
+      },
+      {
+        "bucket": "2022",
+        "items": 1,
+        "sha256": "d814e64bad7e67e490967065c49d2d343907bfc2f50ac1329d49de06f9167040"
+      }
+    ],
+    "imagery-sites": [
+      {
+        "bucket": "0",
+        "items": 18,
+        "sha256": "ff14c4c8979f47a7cccb065946c6193d2afe1f71963094785b5a4e434e11afaf"
+      },
+      {
+        "bucket": "1",
+        "items": 3,
+        "sha256": "1c501607a13c85182b1eb346431e1cc8391e8ee2a24198ef4c18382c7c91acae"
+      },
+      {
+        "bucket": "2",
+        "items": 3,
+        "sha256": "434b2d74d497bd732c17c871453d13e8de08979d6b508efc66a5fcef36e7abc4"
+      },
+      {
+        "bucket": "3",
+        "items": 35,
+        "sha256": "c2af4ce39d24d187b5096c865b09128a45d996bef8b08e358b9c282c5cc22f67"
+      },
+      {
+        "bucket": "4",
+        "items": 16,
+        "sha256": "cf7e28d053726bc4d5334acaa896c52198706aa4c3260d46ac06cd6d8f301f36"
+      },
+      {
+        "bucket": "5",
+        "items": 3,
+        "sha256": "fba818db841910be5f60f9a1734d6e985efbd85839a42345cd91967b07ed8d4f"
+      },
+      {
+        "bucket": "6",
+        "items": 2,
+        "sha256": "2656b48674888343feafbacb42179092010677cc6537b2e6863de11d7c7599d5"
+      },
+      {
+        "bucket": "7",
+        "items": 1,
+        "sha256": "7ab7a51daf23b0e24f9ac07090e7d24a190c21b65b9fca11c8c98fa40651fbf7"
+      },
+      {
+        "bucket": "8",
+        "items": 1,
+        "sha256": "beec7628fe056a65fc6f49309854287a47930edc0e9f57d1972df94486dc6a7c"
+      }
+    ],
     "sites": [
       {
         "bucket": "0",
@@ -1336,7 +1452,7 @@
   },
   "form": 1,
   "inputs": {
-    "evidence": "7bb0e4c95801e08c",
+    "evidence": "a098cc726002638c",
     "files": [
       {
         "path": "pipeline/lib/atomic.ts",
@@ -1396,15 +1512,15 @@
       },
       {
         "path": "reference/history/imagery-items.ts",
-        "sha256": "efcb273d4c29da3f4099d3796a9c44af9f768ccde502903c7dd18fe99fd53cfd"
+        "sha256": "157fb985de72b5d75cb7f5ee025bc813329f9ec0adb0d1a76c877937d1b689e7"
       },
       {
         "path": "reference/history/imagery-trace.ts",
-        "sha256": "9f5772822021efb895ff6537a6d9c75452b4fb6e7311bfe7279cf8765afe0061"
+        "sha256": "12974cf2bbfd0095112d95af9737aa8f0a71f3e663f05f850902d18781581192"
       },
       {
         "path": "reference/history/imagery.ts",
-        "sha256": "5184ddfd38074c6b4ee4e305b92d35944e7b21584c631adea8d12447363cfc8c"
+        "sha256": "0a9105ffbb0d55764b59615a2d40bdb18a74014ae2277021b7f144977e354c84"
       },
       {
         "path": "reference/history/kinds.ts",
@@ -1456,7 +1572,7 @@
       },
       {
         "path": "reference/history/things.ts",
-        "sha256": "51c67fe90a03530e75e409bd89c5c829d756188711d7b3243c3efd489fa87654"
+        "sha256": "7ae9654902c6bbbca740a74bad46333e37a92354dcbde60297a1fecbbaa70b8e"
       },
       {
         "path": "reference/history/trace.ts",
@@ -1468,7 +1584,7 @@
       },
       {
         "path": "reference/imagery/files.ts",
-        "sha256": "440e2d59ef8e7a96473917440c012e6dcff6547c6533bba5bd10032f331a7886"
+        "sha256": "dd2d6c1749c409951c6252650cbc766f04a589fade4939ee944a9286cbe62ab1"
       },
       {
         "path": "reference/known/new-structure.json",
@@ -1584,16 +1700,16 @@
       }
     ],
     "form": 1,
-    "lots": "7042e490f5f05597",
+    "lots": "7c6296a03784fbcb",
     "newStructure": "ce42c4d78d15b8b3",
     "notHomes": "b32e030b770af731",
     "step": "history-things"
   },
-  "key": "4d50e8b0a5902dec",
+  "key": "96779920fd14c30c",
   "quality": 5,
   "trace": {
     "claims": 1187756,
-    "items": 868338,
+    "items": 868586,
     "itemsByRule": {
       "history/events/alteration/authorised": 15745,
       "history/events/alteration/certificate": 1905,
@@ -1714,6 +1830,16 @@
       "history/figures/planning-case/entitlement-approved/vlowIncomeNdr": 355,
       "history/figures/planning-case/reported/densityBonusReported": 657,
       "history/figures/planning-case/reported/homesDemolishedReported": 657,
+      "history/imagery/finished-seen": 21,
+      "history/imagery/ground-broken-stated": 3,
+      "history/imagery/old-building-gone": 23,
+      "history/imagery/pause-stated": 5,
+      "history/imagery/resumed-stated": 1,
+      "history/imagery/site": 82,
+      "history/imagery/site-cleared": 23,
+      "history/imagery/structure-seen": 25,
+      "history/imagery/work-seen": 42,
+      "history/imagery/work-stopped": 23,
       "history/site": 9864,
       "history/thing": 160366
     },

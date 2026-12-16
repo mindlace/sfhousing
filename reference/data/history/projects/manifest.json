@@ -673,15 +673,15 @@
       },
       {
         "path": "reference/history/imagery-items.ts",
-        "sha256": "efcb273d4c29da3f4099d3796a9c44af9f768ccde502903c7dd18fe99fd53cfd"
+        "sha256": "157fb985de72b5d75cb7f5ee025bc813329f9ec0adb0d1a76c877937d1b689e7"
       },
       {
         "path": "reference/history/imagery-trace.ts",
-        "sha256": "9f5772822021efb895ff6537a6d9c75452b4fb6e7311bfe7279cf8765afe0061"
+        "sha256": "12974cf2bbfd0095112d95af9737aa8f0a71f3e663f05f850902d18781581192"
       },
       {
         "path": "reference/history/imagery.ts",
-        "sha256": "5184ddfd38074c6b4ee4e305b92d35944e7b21584c631adea8d12447363cfc8c"
+        "sha256": "0a9105ffbb0d55764b59615a2d40bdb18a74014ae2277021b7f144977e354c84"
       },
       {
         "path": "reference/history/kinds.ts",
@@ -741,7 +741,7 @@
       },
       {
         "path": "reference/history/things.ts",
-        "sha256": "51c67fe90a03530e75e409bd89c5c829d756188711d7b3243c3efd489fa87654"
+        "sha256": "7ae9654902c6bbbca740a74bad46333e37a92354dcbde60297a1fecbbaa70b8e"
       },
       {
         "path": "reference/history/trace.ts",
@@ -753,7 +753,7 @@
       },
       {
         "path": "reference/imagery/files.ts",
-        "sha256": "440e2d59ef8e7a96473917440c012e6dcff6547c6533bba5bd10032f331a7886"
+        "sha256": "dd2d6c1749c409951c6252650cbc766f04a589fade4939ee944a9286cbe62ab1"
       },
       {
         "path": "reference/lib/build.ts",
@@ -833,10 +833,10 @@
       }
     ],
     "form": 1,
-    "groups": "a169a1afd354d457",
+    "groups": "b814c35dfd5aad7a",
     "step": "history-projects",
-    "things": "4d50e8b0a5902dec"
+    "things": "96779920fd14c30c"
   },
-  "key": "c16641cd5e218da9",
+  "key": "e052037bc20b90da",
   "quality": 5
 }
