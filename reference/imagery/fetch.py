@@ -354,11 +354,17 @@ def cross_crops(out_dir, role_dir, control):
     items_path = os.path.join(out_dir, 'items.json')
     if not os.path.exists(items_path):
         raise CannotRun('no items.json: fetch the aerial photos first')
+    entries = read_json_file(items_path)
+    drawn = [e for e in entries if e.get('file') and not e['file'].endswith('-plain.png')]
+    lacking = [e['file'] for e in drawn if 'corners' not in e]
+    if lacking:
+        raise CannotRun(
+            f'{len(lacking)} crops have no corners ({lacking[0]} first): '
+            'remove items.json and the crops, and fetch the aerial photos again'
+        )
     count = 0
-    for entry in read_json_file(items_path):
-        name = entry.get('file')
-        if not name or name.endswith('-plain.png') or 'corners' not in entry:
-            continue
+    for entry in drawn:
+        name = entry['file']
         with Image.open(os.path.join(out_dir, name)) as source:
             crop = source.convert('RGB')
         points = [

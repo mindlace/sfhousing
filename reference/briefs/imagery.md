@@ -55,18 +55,19 @@ On a site of one building, or none, read the whole site: `buildings: null`. On a
 several, for each image:
 
 1. **Judge each building on its own lots**, all of them, by the values below. A lot under two
-   buildings counts for both. Work counts for a building when it is on its lots or within 20 m
-   of them (the scale bar).
+   buildings counts for both. Work counts for a building on its works ground: its lots and
+   within 20 m of them (the scale bar), off the public street.
 2. **Group the buildings whose ground and work are the same**, and write one reading per group,
    naming its labels. A difference in work alone splits them. No building is named twice in one
    image, and every building is named once.
 3. **If all are the same, write one reading with `buildings: null`** instead.
 
 _Example (made-up labels and lots). Building P stands on lots 1 and 2, Q on lot 2, R on lot 3.
-Lot 1 is grass, lot 2 graded with a loader on it, lot 3 graded and empty, the loader 40 m from
-it. P (lots 1 and 2: grass and graded, the loader on lot 2): plants under half, so `bare`, work
-`seen`. Q (lot 2): `bare`, `seen`. R (lot 3): `bare`, `not-seen`. Two readings: P and Q
-`bare`/`seen` with `buildings: ["P", "Q"]`, and R `bare`/`not-seen` with `buildings: ["R"]`._
+Lot 1 is 20 by 30 m of grass; lot 2 is 40 by 30 m, graded, with a loader on it; lot 3 is 20 by
+30 m, graded and empty, 40 m from the loader. P (lots 1 and 2: 600 m² of grass in 1,800 m²):
+plants cover a third, so `bare`, work `seen`. Q (lot 2): `bare`, `seen`. R (lot 3): `bare`,
+`not-seen`. Two readings: P and Q `bare`/`seen` with `buildings: ["P", "Q"]`, and R
+`bare`/`not-seen` with `buildings: ["R"]`._
 
 ### On the ground (`ground`)
 
@@ -90,14 +91,20 @@ Where plant cover is near half, write the closer value and `near half` in the no
 
 ### Work under way (`work`)
 
-- `seen`: any lot shows work. _A crane, an excavator, a loader, a drill rig, a concrete truck or
-  pump, a truck on the works, stacked materials, fresh spoil heaps, site cabins._ A crane counts
-  even with nothing else; then write `crane, no other activity` in the note.
-- `not-seen`: every lot's ground is clear to see, at any photo scale, with no machine, truck,
-  heap or stack. _An empty graded site in a 1 m photo is `not-seen` if its ground shows._ A
-  parked car on a street, or a fence alone, is not work. Nor is a faint old track, or a flat or
-  grown-over rubble patch: a heap is fresh.
-- `cannot-tell`: any other case. _Part of a lot under shadow or trees, or haze over the site._
+Within what one reading covers, look at its works ground: the lots and within 20 m of them (the
+scale bar), off the public street.
+
+- `seen`: a machine or a truck on the works ground, or stacked materials, fresh spoil heaps,
+  site cabins or a crane there. _An excavator, a loader, a drill rig, a concrete truck or pump,
+  a dump truck._ A crane counts even with nothing else; then write `crane, no other activity` in
+  the note. `seen` wins when something else there is `cannot-tell`.
+- `cannot-tell`: no work seen, but a car or a van alone on the works ground, or an object you
+  cannot name, or part of the ground hidden by shadow, trees, haze or a crop edge. _A white van
+  parked on a graded lot; a pale square you cannot make out._
+- `not-seen`: none of the above: all the works ground clear to see, at any photo scale, with no
+  machine, truck, car, van, heap, stack or unnamed object. _An empty graded site in a 1 m photo
+  is `not-seen` if its ground shows._ A car on the public street, or a fence alone, is not work;
+  nor is a faint old track, or a flat or grown-over rubble patch: a heap is fresh.
 
 ## Aerial photos (NAIP)
 
