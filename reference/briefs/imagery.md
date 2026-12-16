@@ -77,9 +77,10 @@ Within what one reading covers: any structure decides; else what covers most of 
   of the lot, even with old pads or graded terraces showing through._ Dry, dead or mown grass is
   plants, and so are mown or raked rows of dry grass.
 - `bare`: plants cover half of the lots' ground or less, and nothing stands. _Graded earth, cut
-  terraces, tracks, gravel, an excavated hole or poured footings._
-- `structure-unfinished`: something standing that is not finished. _Scaffolding, a frame, decks
-  or cores with no roof, a roofed shell with staging or open sides._
+  terraces, tracks, gravel, an open hole with nothing built in it._
+- `structure-unfinished`: something built that is not finished, above ground or below.
+  _Scaffolding, a frame, decks or cores with no roof, a roofed shell with staging or open sides;
+  a pit braced or shored with steel or timber, poured footings, a foundation or a new slab._
 - `finished-building`: a building with a roof and no works around it. _A roof with paving,
   planting or parked cars around it, and no staging, piles or machines._
 - `cannot-tell`: shadow, blur, haze, trees or a crop edge hide the lots' ground. _A lot under a
