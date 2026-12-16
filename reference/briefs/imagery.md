@@ -85,6 +85,10 @@ Within what one reading covers: any structure decides; else what covers most of 
 - `cannot-tell`: shadow, blur, haze, trees or a crop edge hide the lots' ground. _A lot under a
   tree canopy or in deep shadow._
 
+A paved parking lot with no building is `bare`, and the cars parked in it are ignored, however
+many. A tall building beside a lot can lean over it in a photo, its side wall showing: that roof
+is not on the lot. Read the ground you can see, and `cannot-tell` when most of it is hidden.
+
 Where plant cover is near half, write the closer value and `near half` in the note.
 
 ### Work under way (`work`)
@@ -117,6 +121,9 @@ A large site (`"large": true`) also has 10 m satellite passes from 2017. A pass 
 greenness, never work: it narrows the day a site was cleared, between your own last aerial photo
 with plants and the next with bare ground or work seen, of 2018 or later.
 
+Where your aerial readings hold no such pair, or the site has no open ground near it, skip this
+whole part: no `control`, no fetch.
+
 1. **Control ground.** On the aerial photos, pick two or three points of undisturbed ground beside
    the site: the cover the site had before work (grass or scrub), at least 20 m from every lot,
    from roads, roofs and tree canopy, and untouched in every photo since 2016. A crop's
@@ -146,7 +153,7 @@ with plants and the next with bare ground or work seen, of 2018 or later.
    to not contradict that in the pass's quarter; where it does, write `cannot-tell` and say why
    in the note. `work`: always `cannot-tell`. `note`: each control point's ratio, as
    `point 1 ratio 0.89, point 2 ratio 0.80`. `image`, `day` and `link` from the pass's row of
-   `sentinel.csv`. Write both passes or neither; when nothing is proposed, write no satellite
+   `sentinel.csv`; `source` is `sentinel-2`. Write both passes or neither; when nothing is proposed, write no satellite
    reading.
 
 ## Your readings file
