@@ -1,11 +1,12 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { earthWanted, overMonths, type EarthReason } from '../imagery/earth';
-import { LIST_GROUPS, readingWhen, type ImageReading, type ImagerySite } from '../imagery/files';
+import { LIST_GROUPS, type ImageReading, type ImagerySite } from '../imagery/files';
 import type { ListGroup } from '../imagery/files';
 import { readPartnerChecks, readSiteFile, SECOND_FILES, SITE_FILES } from '../imagery/load';
 import type { DerivedItem, When } from '../lib/claim';
-import { IMAGERY_EVENTS, siteEvents, type SiteReading } from './imagery';
+import { siteReadingsOf } from '../imagery/list-command';
+import { IMAGERY_EVENTS, siteEvents } from './imagery';
 import { againstPermit, span, type ImageryCounts } from './imagery-items';
 import { readHistoryRules } from './rules';
 
@@ -109,6 +110,13 @@ export interface StartsRange {
   medianRangeDays: number | null;
 }
 
+/** Whether the first text's span of days begins, or ends, before the second's. */
+const earlier = (a: string, b: string): boolean => {
+  const x = span(a);
+  const y = span(b);
+  return x.first !== y.first ? x.first < y.first : x.last < y.last;
+};
+
 const median = (xs: number[]): number | null => {
   if (xs.length === 0) return null;
   const sorted = [...xs].sort((a, b) => a - b);
@@ -134,7 +142,7 @@ export function startsInRange(
     if (item.values.event !== 'work-seen' || !sites.has(item.values.site)) continue;
     const key = itemKey(item);
     const held = seen.get(key);
-    if (!held || cmp(item.rawWhen as string, held.rawWhen as string) < 0) seen.set(key, item);
+    if (!held || earlier(item.rawWhen as string, held.rawWhen as string)) seen.set(key, item);
   }
   const permitDay = (key: string, event: string): string | null => {
     const days = thingEvents
@@ -182,6 +190,10 @@ export interface ImageryReportData {
   /** Verdicts joined to no site, with why. */
   partnerNoSite: { thing: string; verdict: string; why: string }[];
   agreement: FieldAgreement[];
+  /** Readings in the first reader's files and in the second's, apart. */
+  readingCount: { first: number; second: number };
+  /** The rule table's days within which a permit day agrees. */
+  agreeDays: number;
   secondSites: number;
   unpaired: string[];
   /** The finished-sample buildings, those with no work seen, and the start days against ranges. */
@@ -244,6 +256,10 @@ export function imageryReportData(o: {
   const secondOf = new Map(secondAll.map((s) => [s.site, s]));
   const byGroup = Object.fromEntries(LIST_GROUPS.map((g) => [g, 0])) as Record<ListGroup, number>;
   const readings: Record<string, number> = {};
+  const readingCount = {
+    first: first.reduce((n, s) => n + s.readings.length, 0),
+    second: second.reduce((n, s) => n + s.readings.length, 0)
+  };
   for (const s of [...first, ...second]) {
     for (const r of s.readings)
       readings[`${r.source} ${r.role}`] = (readings[`${r.source} ${r.role}`] ?? 0) + 1;
@@ -261,16 +277,17 @@ export function imageryReportData(o: {
       jsonList<PartnerRow & { outcome: string }>(s.values.partner)
     ])
   );
-  const finishedNotDelivered = o.siteItems
-    .flatMap((s) => jsonList<string>(s.values.finishedNotDelivered))
-    .sort(cmp);
+  const finishedNotDelivered = [
+    ...new Set(o.siteItems.flatMap((s) => jsonList<string>(s.values.finishedNotDelivered)))
+  ].sort(cmp);
   const partnerDifferences = [...partnerOf.values()]
     .flat()
     .filter((p) => p.outcome === 'differs')
     .map(({ thing, verdict, restsOn, why }) => ({ thing, verdict, restsOn, why }))
     .sort((a, b) => cmp(a.thing, b.thing));
 
-  // A verdict in no site item joined no site: only unmatched lots, or its site was not read.
+  // A verdict in no site item joined no site: it has only unmatched lots, no site file with
+  // readings holds its lots, or its site's item has no such verdict.
   const joined = new Map<string, number>();
   for (const p of [...partnerOf.values()].flat())
     joined.set(`${p.thing} ${p.verdict}`, (joined.get(`${p.thing} ${p.verdict}`) ?? 0) + 1);
@@ -283,7 +300,12 @@ export function imageryReportData(o: {
       partnerNoSite.push({
         thing: c.thing,
         verdict: c.verdict,
-        why: c.lots.length === 0 ? 'only unmatched lots' : 'its site was not read'
+        why:
+          c.lots.length === 0 && c.unmatchedLots.length > 0
+            ? 'only unmatched lots'
+            : first.some((f) => f.lots.some((lot) => c.lots.includes(lot)))
+              ? 'its site item holds no such verdict'
+              : 'its site was not read'
       });
   }
 
@@ -306,17 +328,9 @@ export function imageryReportData(o: {
 
   const wantedSites: { site: string; reasons: EarthReason[]; read: boolean }[] = [];
   for (const file of first) {
-    const siteReadings: SiteReading[] = file.readings.map((r, i) => ({
-      claim: `${file.site}#${i}`,
-      ...readingWhen(r),
-      source: r.source,
-      ground: r.ground,
-      work: r.work,
-      buildings: r.buildings
-    }));
     const reasons = earthWanted({
       site: file,
-      events: siteEvents(siteReadings, [], file.buildings, table),
+      events: siteEvents(siteReadingsOf(file), [], file.buildings, table),
       second: secondOf.get(file.site) ?? null,
       partner: partnerOf.get(file.site) ?? [],
       delivered,
@@ -336,6 +350,8 @@ export function imageryReportData(o: {
     counts: o.counts.imagery ?? NO_COUNTS,
     sitesRead: { total: first.length, byGroup },
     readings,
+    readingCount,
+    agreeDays: table.agreeDays,
     finishedNotDelivered,
     partnerDifferences,
     partnerNoSite,
@@ -378,14 +394,14 @@ export function imageryLines(d: ImageryReportData, table: Table, gap: string[]):
       ['group', 'sites read'],
       LIST_GROUPS.map((g) => [g, String(d.sitesRead.byGroup[g])])
     ),
-    `sites read ${d.sitesRead.total}`,
+    `sites read ${d.sitesRead.total}, each counted once; a site in two groups is in both rows above`,
     ...(d.sitesRead.total === 0 ? ['no site has been read'] : []),
     ...gap,
     ...table(
-      ['source and role', 'readings'],
+      ['source and role (both readers)', 'readings'],
       keys(d.readings).map((k) => [k, String(d.readings[k])])
     ),
-    `readings ${Object.values(d.readings).reduce((n, v) => n + v, 0)}`,
+    `readings: first reader's ${d.readingCount.first}, second reader's ${d.readingCount.second}`,
     ...gap,
     ...table(
       ['image event', 'count'],
@@ -432,4 +448,14 @@ export function imageryLines(d: ImageryReportData, table: Table, gap: string[]):
     `lots they are asked on ${ns.lots}; drawn as new at the bar ${share(ns.newAtBar, ns.answered)}`,
     `the bar: ${ns.bar === null ? 'none' : ns.bar}`
   ];
+}
+
+/** The section's note, with the rule table's days and the range limit it holds the report to. */
+export function imageryNote(d: ImageryReportData): string {
+  return (
+    'Counts are over the committed readings; the image events and the partner counts are the ' +
+    "history's. A range is between two image days, a month or year end at its widest; a start " +
+    `day is held to it within ${d.agreeDays} days; a range over ${TOO_WIDE_MONTHS} months, or ` +
+    'with no earlier end, tells nothing of a day. No day is made between two images.'
+  );
 }

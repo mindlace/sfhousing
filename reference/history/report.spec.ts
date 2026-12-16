@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -15,6 +15,7 @@ import { claim } from '../group/fixture';
 import type { DerivedItem } from '../lib/claim';
 import type { ImageReading, ImagerySite } from '../imagery/files';
 import {
+  imageryReportData,
   readerAgreement,
   startsInRange,
   unpairedImages,
@@ -52,6 +53,8 @@ const noImagery: ImageryReportData = {
     { field: 'work', agree: 0, total: 0 },
     { field: 'buildings', agree: 0, total: 0 }
   ],
+  readingCount: { first: 0, second: 0 },
+  agreeDays: 31,
   secondSites: 0,
   unpaired: [],
   sample: { buildings: 0, noWorkSeen: 0 },
@@ -737,5 +740,149 @@ describe('the imagery section', () => {
     expect(text.match(/no site has been read/g)).toHaveLength(1);
     expect(text).toContain('sites read 0');
     expect(historyReport({ ...input, markdown: true })).toContain('## Imagery');
+  });
+
+  it('picks the earliest work seen by its span of days, not by its text', () => {
+    const got = startsInRange(
+      [siteItem('0001001')],
+      [
+        item({ about: 'permit:1', event: 'work-seen', rawWhen: '2020', after: '2019-12-01' }),
+        item({ about: 'permit:1', event: 'work-seen', rawWhen: '2020-01-01', after: '2019-12-01' })
+      ],
+      [item({ about: 'permit:1', event: 'work-began', rawWhen: '2020-01-10' })],
+      31
+    );
+    expect(got.inspections).toMatchObject({ inside: 1, medianRangeDays: 31 });
+  });
+
+  describe('imageryReportData on a hand-built repository', () => {
+    const root = mkdtempSync(join(tmpdir(), 'imagery-report-'));
+    afterAll(() => rmSync(root, { recursive: true, force: true }));
+    mkdirSync(join(root, 'reference/hand/imagery'), { recursive: true });
+    mkdirSync(join(root, 'reference/known/imagery-second'), { recursive: true });
+    symlinkSync(join(repoRoot, 'reference/rules'), join(root, 'reference/rules'));
+    const write = (path: string, value: unknown): void =>
+      writeFileSync(join(root, path), JSON.stringify(value));
+    const full = (
+      id: string,
+      groups: ImagerySite['groups'],
+      building: string,
+      extra: ImageReading[] = []
+    ): ImagerySite => ({
+      ...site(
+        [
+          reading({ image: `${id}-a`, day: '2019-06-01', ground: 'bare' }),
+          reading({
+            image: `${id}-b`,
+            day: '2021-06-01',
+            ground: 'finished-building',
+            work: 'not-seen'
+          }),
+          ...extra
+        ],
+        id
+      ),
+      groups,
+      buildings: [building]
+    });
+    write(
+      'reference/hand/imagery/0001001.json',
+      full('0001001', ['finished-sample', 'named'], '1')
+    );
+    write('reference/hand/imagery/0002002.json', full('0002002', ['finished-sample'], '2'));
+    write(
+      'reference/hand/imagery/0003003.json',
+      full('0003003', ['partner'], '3', [
+        reading({ image: 'earth-1', source: 'google-earth', role: 'earth', day: '2022-01-01' })
+      ])
+    );
+    write('reference/hand/imagery/0004004.json', full('0004004', ['stall-rule'], '4'));
+    write('reference/known/imagery-second/0001001.json', {
+      ...full('0001001', ['finished-sample'], '1'),
+      readings: [reading({ image: '0001001-a', day: '2019-06-01', ground: 'bare', role: 'second' })]
+    });
+    const check = (thing: string, lots: string[], unmatchedLots: string[]) => ({
+      project: thing,
+      verdict: 'complete',
+      checked: '2026-11-01',
+      note: '',
+      restsOn: 'images',
+      thing,
+      lots,
+      unmatchedLots
+    });
+    write('reference/hand/partner-checks.json', {
+      exported: '2026-11-01',
+      page: 'page',
+      checks: [
+        check('permit:3', ['0003003'], []),
+        check('permit:9', [], ['8901055']),
+        check('permit:7', ['0007007'], []),
+        check('permit:5', ['0004004'], [])
+      ]
+    });
+    const partnerRow = { thing: 'permit:3', verdict: 'complete', restsOn: 'images' };
+    const siteItems = [
+      siteItem('0001001'),
+      siteItem('0002002'),
+      siteItem('0003003', {
+        partner: JSON.stringify([{ ...partnerRow, outcome: 'differs', why: 'no-finished-image' }]),
+        finishedNotDelivered: JSON.stringify(['permit:3'])
+      }),
+      siteItem('0004004', { finishedNotDelivered: JSON.stringify(['permit:3', 'permit:4']) })
+    ];
+    const data = imageryReportData({
+      repoRoot: root,
+      counts: {},
+      siteItems,
+      eventItems: [
+        item({ about: 'permit:1', event: 'work-seen', rawWhen: '2020-06-01', after: '2020-01-01' })
+      ],
+      thingItems: ['1', '2'].map(
+        (id) =>
+          ({
+            about: { type: 'permit', id },
+            values: { state: 'delivered' }
+          }) as unknown as DerivedItem
+      ),
+      thingEvents: [item({ about: 'permit:1', event: 'work-began', rawWhen: '2020-03-01' })]
+    });
+
+    it('counts the finished sample and those with no work seen', () => {
+      expect(data.sample).toEqual({ buildings: 2, noWorkSeen: 1 });
+      expect(data.starts.inspections).toMatchObject({ inside: 1, outside: 0 });
+    });
+
+    it('counts a site once in the total and in each of its groups', () => {
+      expect(data.sitesRead.total).toBe(4);
+      expect(data.sitesRead.byGroup).toEqual({
+        'stall-rule': 1,
+        named: 1,
+        partner: 1,
+        'finished-sample': 2
+      });
+      expect(data.readingCount).toEqual({ first: 9, second: 1 });
+      expect(data.agreeDays).toBe(31);
+    });
+
+    it('lists the difference, and the verdicts with no site with their reasons', () => {
+      expect(data.partnerDifferences).toHaveLength(1);
+      expect(data.partnerNoSite).toEqual([
+        { thing: 'permit:9', verdict: 'complete', why: 'only unmatched lots' },
+        { thing: 'permit:7', verdict: 'complete', why: 'its site was not read' },
+        { thing: 'permit:5', verdict: 'complete', why: 'its site item holds no such verdict' }
+      ]);
+    });
+
+    it('names each building once as finished on images and not by the City', () => {
+      expect(data.finishedNotDelivered).toEqual(['permit:3', 'permit:4']);
+    });
+
+    it('counts the sites wanted for Google Earth, read and left for a person', () => {
+      // The sample site with no work seen is wanted too: its start range is told nothing.
+      expect(data.earth.wanted).toBe(3);
+      expect(data.earth.read).toBe(1);
+      expect(data.earth.left.map((s) => s.site)).toEqual(['0002002', '0004004']);
+    });
   });
 });

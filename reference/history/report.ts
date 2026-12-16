@@ -7,7 +7,12 @@ import { readProjectsManifest, readThingsManifest, thingsDir } from './store';
 import type { HistoryProjectsManifest, HistoryThingsManifest } from './store';
 import type { ThingsFolder } from './output';
 import type { Support } from './support';
-import { imageryLines, imageryReportData, type ImageryReportData } from './imagery-report';
+import {
+  imageryLines,
+  imageryNote,
+  imageryReportData,
+  type ImageryReportData
+} from './imagery-report';
 
 /**
  * The report `history` prints: counts and shares each stated with the count it is over, and two
@@ -563,11 +568,7 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
     ...(md ? [''] : []),
     "the history's column is gross (homes permitted by new buildings); the Housing Inventory's is net (units authorized after demolitions and alterations)"
   ]);
-  section(
-    'Imagery',
-    imageryLines(o.imagery, table, md ? [''] : []),
-    'Counts are over the committed readings. A range is between two image days, a month or year end at its widest; a start day is held to it within 31 days; a range over 12 months, or with no earlier end, tells nothing of a day. No day is made between two images.'
-  );
+  section('Imagery', imageryLines(o.imagery, table, md ? [''] : []), imageryNote(o.imagery));
   section('The trace, from the run that wrote the files', [
     `things ${o.trace.things}, items ${o.trace.items}`,
     `claims ${o.trace.claims}, used ${o.trace.used}`,
