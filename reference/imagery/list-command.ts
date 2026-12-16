@@ -3,7 +3,7 @@ import { siteEvents, type SiteReading } from '../history/imagery';
 import { readHistoryRules } from '../history/rules';
 import { CannotRun } from '../lib/cannot-run';
 import { earthWanted } from './earth';
-import { LIST_GROUPS, readingWhen } from './files';
+import { LIST_GROUPS, readingWhen, type ImagerySite } from './files';
 import { readingList } from './list';
 import { readListInput, readSiteFile, SECOND_FILES, SITE_FILES } from './load';
 
@@ -17,6 +17,18 @@ export function readList(repoRoot: string, dataDir: string) {
     partnerOf,
     recordDate: input.recordDate
   };
+}
+
+/** A site file's readings as the site's events read them; claim ids are `<site>#<index>`. */
+export function siteReadingsOf(file: ImagerySite): SiteReading[] {
+  return file.readings.map((r, i) => ({
+    claim: `${file.site}#${i}`,
+    ...readingWhen(r),
+    source: r.source,
+    ground: r.ground,
+    work: r.work,
+    buildings: r.buildings
+  }));
 }
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -45,17 +57,9 @@ export function imageryListCommand(o: {
       const readings = file?.readings ?? [];
       let reasons: string[] = [];
       if (file && readings.length > 0) {
-        const siteReadings: SiteReading[] = readings.map((r, i) => ({
-          claim: `${e.site}#${i}`,
-          ...readingWhen(r),
-          source: r.source,
-          ground: r.ground,
-          work: r.work,
-          buildings: r.buildings
-        }));
         reasons = earthWanted({
           site: file,
-          events: siteEvents(siteReadings, [], file.buildings, table),
+          events: siteEvents(siteReadingsOf(file), [], file.buildings, table),
           second: readSiteFile(join(o.repoRoot, SECOND_FILES), e.site),
           partner: partnerOf.get(e.site) ?? [],
           delivered,
