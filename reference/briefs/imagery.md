@@ -3,7 +3,7 @@
 You are reading aerial photos and satellite passes of one building site in San Francisco and
 writing down, for each image, what is on the ground and whether work is under way. Your readings
 date when building started and stopped on sites the City's records leave open. They are a record
-of what each image shows, nothing more: read every image as if it were the only one you had.
+of what each image shows, nothing more: read every image as if it were the only one you had (one exception, below).
 
 ## Rules
 
@@ -94,6 +94,11 @@ many. A tall building beside a lot can lean over it in a photo, its side wall sh
 is not on the lot. Read the ground you can see, and `cannot-tell` when most of it is hidden. A photo
 can also sit a few metres off the outline: match the lot to the neighbouring roofs and streets.
 
+One thing is settled last, with all of a site's photos side by side: which standing buildings are
+old and which are new. A roof that stands in the first photo, or that is later cleared away for the
+works, is `old-building` in every photo it stands in; one that comes between two photos and stays
+is `finished-building`. A shed, kiosk or canopy counts as a building. Change nothing else by it.
+
 Where plant cover is near half, write the closer value and `near half` in the note.
 
 ### Work under way (`work`)
@@ -115,7 +120,7 @@ say so in the note. Streets inside an outline are not the lots' ground.
 - `not-seen`: none of the above. These are ignored: one or two cars or vans; anything smaller
   than a truck that you cannot name; cars on a public street or parked in a paved
   parking lot; cars and trucks parked at a building
-  in use, or in its yard; a fence, a faint old track, and a flat or grown-over rubble patch. Where
+  in use or in its yard, and a machine standing on its paved yard where nothing is dug or built; a fence, a faint old track, and a flat or grown-over rubble patch. Where
   plants have come up on the graded ground or a deck, materials, heaps, cabins and an object you
   cannot name are ignored too, whatever their size.
 
