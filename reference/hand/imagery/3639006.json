@@ -95,6 +95,19 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Old warehouse stands; empty yards with weeds coming up. No machines or trucks."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2026-07-14 (date shown)",
+      "day": "2026-07-14",
+      "link": "https://earth.google.com/web/@37.75459,-122.413731,40a,180d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDI2LTA3LTE0GAFCAggBOgMKATBCAggA",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Old warehouse roof still stands, yards empty; no machine."
     }
   ]
 }
