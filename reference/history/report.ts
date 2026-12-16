@@ -5,7 +5,9 @@ import { allClaims } from '../lib/evidence';
 import { readBucket } from '../lib/store';
 import { readProjectsManifest, readThingsManifest, thingsDir } from './store';
 import type { HistoryProjectsManifest, HistoryThingsManifest } from './store';
+import type { ThingsFolder } from './output';
 import type { Support } from './support';
+import { imageryLines, imageryReportData, type ImageryReportData } from './imagery-report';
 
 /**
  * The report `history` prints: counts and shares each stated with the count it is over, and two
@@ -186,6 +188,7 @@ export interface HistoryReportInput {
   agreement: { events: Record<string, number>; figures: Record<string, number> };
   measures: { measure: string; sources: string }[];
   sites: ClearedSites;
+  imagery: ImageryReportData;
   cityTotals: CityYear[];
 }
 
@@ -193,9 +196,9 @@ export interface HistoryReportInput {
 export function readReportInput(repoRoot: string, dataDir: string): HistoryReportInput {
   const things = readThingsManifest(dataDir);
   const projects = readProjectsManifest(dataDir);
-  const items = (folder: 'events' | 'figures' | 'sites'): Generator<DerivedItem> =>
+  const items = (folder: ThingsFolder): Generator<DerivedItem> =>
     (function* () {
-      for (const entry of things.files[folder])
+      for (const entry of things.files[folder] ?? [])
         yield* readBucket(join(thingsDir(dataDir), folder), entry) as DerivedItem[];
     })();
   return {
@@ -215,6 +218,14 @@ export function readReportInput(repoRoot: string, dataDir: string): HistoryRepor
       ).sources
     ),
     sites: clearedSites(items('sites')),
+    imagery: imageryReportData({
+      repoRoot,
+      counts: things.counts,
+      siteItems: [...items('imagery-sites')],
+      eventItems: [...items('imagery-events')],
+      thingItems: [...items('things')],
+      thingEvents: [...items('events')].filter((i) => i.event === 'history-event')
+    }),
     cityTotals: cityTotalsOf(
       allClaims(dataDir, {
         sources: ['hand-housing-inventory-2025-table2', 'census-bps-place-annual']
@@ -552,6 +563,11 @@ export function historyReport(o: HistoryReportInput & { markdown?: boolean }): s
     ...(md ? [''] : []),
     "the history's column is gross (homes permitted by new buildings); the Housing Inventory's is net (units authorized after demolitions and alterations)"
   ]);
+  section(
+    'Imagery',
+    imageryLines(o.imagery, table, md ? [''] : []),
+    'Counts are over the committed readings. A range is between two image days, a month or year end at its widest; a start day is held to it within 31 days; a range over 12 months, or with no earlier end, tells nothing of a day. No day is made between two images.'
+  );
   section('The trace, from the run that wrote the files', [
     `things ${o.trace.things}, items ${o.trace.items}`,
     `claims ${o.trace.claims}, used ${o.trace.used}`,

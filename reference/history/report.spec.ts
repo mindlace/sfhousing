@@ -7,10 +7,19 @@ import { kase, permit } from '../group/fixture';
 import { newPermit } from '../group/grouping-fixture';
 import { measureOf, type MeasureSpec } from '../lib/catalogue';
 import { readHistoryRules } from './rules';
+import { IMAGERY_EVENTS } from './imagery';
+import type { ImageryCounts } from './imagery-items';
 import { groupHere, historyRepo } from './history-repo';
 import { historyCommand } from './run';
 import { claim } from '../group/fixture';
 import type { DerivedItem } from '../lib/claim';
+import type { ImageReading, ImagerySite } from '../imagery/files';
+import {
+  readerAgreement,
+  startsInRange,
+  unpairedImages,
+  type ImageryReportData
+} from './imagery-report';
 import {
   agreementOf,
   cityTotalsOf,
@@ -21,6 +30,38 @@ import {
   historyReport,
   type HistoryReportInput
 } from './report';
+
+const noImagery: ImageryReportData = {
+  counts: {
+    sites: 0,
+    readings: 0,
+    bySource: {},
+    events: Object.fromEntries(IMAGERY_EVENTS.map((e) => [e, 0])) as ImageryCounts['events'],
+    againstPermit: { agrees: 0, conflicts: 0, noPermitDay: 0 },
+    unassigned: 0,
+    finishedNotDelivered: 0,
+    partner: { agrees: 0, differs: 0, notCompared: 0 }
+  },
+  sitesRead: { total: 0, byGroup: { 'stall-rule': 0, named: 0, partner: 0, 'finished-sample': 0 } },
+  readings: {},
+  finishedNotDelivered: [],
+  partnerDifferences: [],
+  partnerNoSite: [],
+  agreement: [
+    { field: 'ground', agree: 0, total: 0 },
+    { field: 'work', agree: 0, total: 0 },
+    { field: 'buildings', agree: 0, total: 0 }
+  ],
+  secondSites: 0,
+  unpaired: [],
+  sample: { buildings: 0, noWorkSeen: 0 },
+  starts: {
+    inspections: { inside: 0, outside: 0, none: 0, tooWide: 0, medianRangeDays: null },
+    authorised: { inside: 0, outside: 0, none: 0, tooWide: 0, medianRangeDays: null }
+  },
+  earth: { wanted: 0, read: 0, left: [] },
+  newStructure: { wanted: 0, answered: 0, unanswered: 0, lots: 0, newAtBar: 0, bar: null }
+};
 
 const input: HistoryReportInput = {
   things: {
@@ -95,6 +136,7 @@ const input: HistoryReportInput = {
     buildingsNotAfter: 1,
     noBuilding: 4
   },
+  imagery: noImagery,
   cityTotals: [
     { year: 2019, housingInventoryCompleted: 120, housingInventoryAuthorized: 80, censusHomes: 95 },
     { year: 2020, housingInventoryCompleted: 70 },
@@ -513,5 +555,187 @@ describe('the report of a written history', () => {
     // Each building's issued day stands in as authorised: one event item each.
     expect(text).toContain('things 3, items 21');
     expect(text).toContain('claims 10, used 8');
+  });
+});
+
+describe('the imagery section', () => {
+  const reading = (o: Partial<ImageReading> & { image: string }): ImageReading => ({
+    source: 'naip',
+    day: '2020-06-01',
+    link: 'https://example.org/image',
+    ground: 'bare',
+    work: 'not-seen',
+    buildings: null,
+    readBy: 'model',
+    role: 'first',
+    read: '2026-12-10',
+    note: '',
+    ...o
+  });
+  const site = (readings: ImageReading[], id = '0001001'): ImagerySite => ({
+    site: id,
+    name: id,
+    lots: [id],
+    buildings: ['1', '2'],
+    groups: ['named'],
+    readings
+  });
+  const item = (o: {
+    about: string;
+    event: string;
+    rawWhen: string;
+    after?: string;
+    site?: string;
+  }): DerivedItem => {
+    const [type, id] = o.about.split(':');
+    return {
+      id: `${o.event}#${o.about}:${o.rawWhen}`,
+      origin: 'derived',
+      about: { type, id },
+      event: 'history-event',
+      when: o.rawWhen.length === 10 ? { day: o.rawWhen } : { year: Number(o.rawWhen) },
+      rawWhen: o.rawWhen,
+      implausible: null,
+      figures: {},
+      values: { event: o.event, site: o.site ?? '0001001', ...(o.after ? { after: o.after } : {}) },
+      link: null,
+      rule: { id: 'x', version: 1 },
+      from: []
+    } as unknown as DerivedItem;
+  };
+  const siteItem = (id: string, extra: Record<string, string> = {}): DerivedItem =>
+    ({
+      id: `imagery#${id}`,
+      origin: 'derived',
+      about: { type: 'lot', id },
+      event: 'history-imagery',
+      when: null,
+      rawWhen: null,
+      implausible: null,
+      figures: {},
+      values: { ...extra },
+      link: null,
+      rule: { id: 'x', version: 1 },
+      from: []
+    }) as unknown as DerivedItem;
+
+  it('counts agreement per field over readings of the same image', () => {
+    const first = site([
+      reading({ image: 'a', ground: 'bare', work: 'seen' }),
+      reading({ image: 'b', day: '2021-06-01', ground: 'cannot-tell', work: 'cannot-tell' }),
+      reading({ image: 'c', day: '2022-06-01', buildings: ['1'] }),
+      reading({ image: 'only-first', day: '2023-06-01' })
+    ]);
+    const second = site([
+      reading({ image: 'a', role: 'second', ground: 'bare', work: 'not-seen' }),
+      reading({
+        image: 'b',
+        day: '2021-06-01',
+        role: 'second',
+        ground: 'overgrown',
+        work: 'cannot-tell'
+      }),
+      reading({ image: 'c', day: '2022-06-01', role: 'second', buildings: ['1', '2'] }),
+      reading({ image: 'only-second', day: '2024-06-01', role: 'second' })
+    ]);
+    expect(readerAgreement([first], [second])).toEqual([
+      { field: 'ground', agree: 2, total: 3 },
+      { field: 'work', agree: 2, total: 3 },
+      { field: 'buildings', agree: 2, total: 3 }
+    ]);
+    expect(unpairedImages([first], [second])).toEqual([
+      '0001001 naip only-first 2023-06-01',
+      '0001001 naip only-second 2024-06-01'
+    ]);
+  });
+
+  it('counts start days inside the image range for inspections and authorised days apart', () => {
+    const sites = [siteItem('0001001')];
+    const seen = [
+      // Range 2020-01-01 to 2020-06-01: began 2020-03-01 inside, authorised 2019-01-01 outside.
+      item({ about: 'permit:1', event: 'work-seen', rawWhen: '2020-06-01', after: '2020-01-01' }),
+      // Range 2018 to 2020-06-01 is over 12 months: told nothing, counted apart.
+      item({ about: 'permit:2', event: 'work-seen', rawWhen: '2020-06-01', after: '2018-06-01' }),
+      // No earlier end: told nothing.
+      item({ about: 'permit:3', event: 'work-seen', rawWhen: '2020-06-01' }),
+      // No permit day at all.
+      item({ about: 'permit:4', event: 'work-seen', rawWhen: '2020-06-01', after: '2020-01-01' }),
+      // A month end is measured at its widest: 2020-01-01 to 2020-07-31, 212 days.
+      item({ about: 'permit:5', event: 'work-seen', rawWhen: '2020-07', after: '2020-01-01' }),
+      // On another site that was not read: not counted.
+      item({ about: 'permit:6', event: 'work-seen', rawWhen: '2020-06-01', site: '9999999' })
+    ];
+    const permit = [
+      item({ about: 'permit:1', event: 'work-began', rawWhen: '2020-03-01' }),
+      item({ about: 'permit:1', event: 'authorised', rawWhen: '2019-01-01' }),
+      item({ about: 'permit:2', event: 'work-began', rawWhen: '2020-03-01' }),
+      item({ about: 'permit:2', event: 'authorised', rawWhen: '2020-03-01' }),
+      item({ about: 'permit:3', event: 'work-began', rawWhen: '2020-03-01' }),
+      item({ about: 'permit:5', event: 'work-began', rawWhen: '2020-03-01' }),
+      item({ about: 'permit:5', event: 'authorised', rawWhen: '2019-01-01' }),
+      item({ about: 'permit:6', event: 'work-began', rawWhen: '2020-03-01' })
+    ];
+    const got = startsInRange(sites, seen, permit, 31);
+    expect(got.inspections).toEqual({
+      inside: 2,
+      outside: 0,
+      none: 1,
+      tooWide: 2,
+      medianRangeDays: (152 + 212) / 2
+    });
+    expect(got.authorised).toEqual({
+      inside: 0,
+      outside: 2,
+      none: 2,
+      tooWide: 1,
+      medianRangeDays: (152 + 212) / 2
+    });
+  });
+
+  const withImagery = (more: Partial<ImageryReportData>): string =>
+    historyReport({ ...input, imagery: { ...noImagery, ...more } });
+
+  it('lists every partner difference', () => {
+    const text = withImagery({
+      counts: { ...noImagery.counts, partner: { agrees: 1, differs: 2, notCompared: 0 } },
+      partnerDifferences: [
+        { thing: 'permit:11', verdict: 'complete', restsOn: 'images', why: 'no-finished-image' },
+        { thing: 'case:2018-1', verdict: 'dead', restsOn: 'listing', why: 'some-finished' }
+      ],
+      partnerNoSite: [
+        { thing: 'permit:8901055', verdict: 'dead', why: 'only unmatched lots' },
+        { thing: 'permit:12', verdict: 'complete', why: 'its site was not read' }
+      ]
+    });
+    expect(text).toContain("the partner's verdicts: agree 1, differ 2, not compared 0");
+    expect(text).toContain('differs permit:11 complete (images): no-finished-image');
+    expect(text).toContain('differs case:2018-1 dead (listing): some-finished');
+    expect(text).toContain('verdicts with no site: 2');
+    expect(text).toContain('permit:8901055 dead: only unmatched lots');
+    expect(text).toContain('permit:12 complete: its site was not read');
+  });
+
+  it('names the sites left for a person', () => {
+    const text = withImagery({
+      earth: {
+        wanted: 3,
+        read: 1,
+        left: [
+          { site: '0001001', reasons: ['readers-differ', 'nothing-told'] },
+          { site: '0002002', reasons: ['stop-unconfirmed'] }
+        ]
+      }
+    });
+    expect(text).toContain('Google Earth wanted for 3 sites, read 1, left for a person 2');
+    expect(text).toContain('0001001: readers-differ, nothing-told');
+    expect(text).toContain('0002002: stop-unconfirmed');
+  });
+
+  it('prints zero counts and one line saying no site has been read when none was', () => {
+    const text = historyReport(input);
+    expect(text).toContain('Imagery\n');
+    expect(text.match(/no site has been read/g)).toHaveLength(1);
+    expect(text).toContain('sites read 0');
+    expect(historyReport({ ...input, markdown: true })).toContain('## Imagery');
   });
 });

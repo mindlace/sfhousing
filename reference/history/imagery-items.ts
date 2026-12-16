@@ -45,7 +45,7 @@ export type AgainstPermit = 'agrees' | 'conflicts' | 'no-permit-day';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const dayNumber = (day: string): number => Date.parse(`${day}T00:00:00Z`) / DAY_MS;
 /** The first and last day numbers a day, month or year text covers. */
-function span(text: string): { first: number; last: number } {
+export function span(text: string): { first: number; last: number } {
   const year = Number(text.slice(0, 4));
   if (text.length === 10) return { first: dayNumber(text), last: dayNumber(text) };
   if (text.length === 7) {
