@@ -482,4 +482,27 @@ describe('imageryItems', () => {
     ]);
     expect(eventsOf(eventItems, 'permit:2')).toEqual(['work-seen', 'pause-stated', 'work-stopped']);
   });
+
+  it("never gives a building another building's work seen", () => {
+    const { eventItems, siteItems } = run(
+      [
+        site({
+          buildings: ['permit:1', 'permit:2'],
+          readings: [
+            naip('2018-06-01', 'bare', 'not-seen'),
+            naip('2020-06-01', 'bare', 'seen', { claim: 'a20', buildings: ['1'] }),
+            naip('2022-06-01', 'bare', 'seen', { claim: 'b22', buildings: ['2'] }),
+            naip('2023-06-01', 'structure-unfinished', 'not-seen', { claim: 'which' })
+          ]
+        })
+      ],
+      [history('permit:1'), history('permit:2')]
+    );
+    const seen = (thing: string) =>
+      eventItems.filter((i) => i.about.id === thing && i.values.event === 'work-seen');
+    expect(seen('1').map((i) => i.rawWhen)).toEqual(['2020-06-01']);
+    expect(seen('2').map((i) => i.rawWhen)).toEqual(['2022-06-01']);
+    expect(itemsOf(eventItems, 'permit:2').some((i) => i.from.includes('a20'))).toBe(false);
+    expect(siteValue(siteItems, 'unassigned')).toEqual(['which']);
+  });
 });

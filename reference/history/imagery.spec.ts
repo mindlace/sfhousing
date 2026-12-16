@@ -533,7 +533,8 @@ describe('siteEvents', () => {
 
   it("never takes a building's stop's earlier end from an image naming only others", () => {
     const readings = [
-      naip('2016-06-01', 'bare', 'seen', { claim: 'a16', buildings: ['a'] }),
+      naip('2014-06-01', 'overgrown', 'not-seen', { claim: 'a14', buildings: ['a'] }),
+      naip('2016-06-01', 'bare', 'not-seen', { claim: 'a16', buildings: ['a'] }),
       naip('2018-06-01', 'bare', 'not-seen', { claim: 'b18', buildings: ['b'] }),
       naip('2020-06-01', 'bare', 'not-seen', { claim: 'b20', buildings: ['b'] })
     ];
@@ -557,5 +558,55 @@ describe('siteEvents', () => {
       after: 'a18',
       buildings: ['a']
     });
+  });
+
+  it('gives each building its own work seen from the readings that name it or none', () => {
+    const readings = [
+      naip('2018-06-01', 'bare', 'not-seen', { claim: 'site18' }),
+      naip('2019-06-01', 'bare', 'not-seen', { claim: 'a19', buildings: ['a'] }),
+      naip('2020-06-01', 'bare', 'seen', { claim: 'a20', buildings: ['a'] }),
+      naip('2022-06-01', 'bare', 'seen', { claim: 'b22', buildings: ['b'] })
+    ];
+    const { events } = siteEvents(readings, [], ['a', 'b'], table);
+    expect(of(events, 'work-seen')).toEqual([
+      { event: 'work-seen', by: 'a20', after: 'a19', buildings: ['a'] },
+      { event: 'work-seen', by: 'b22', after: 'site18', buildings: ['b'] }
+    ]);
+    expect(of(events, 'work-stopped')).toEqual([]);
+  });
+
+  it('takes a whole-site structure as work seen, on a site of several, only with work seen', () => {
+    const idle = siteEvents(
+      [
+        naip('2016-06-01', 'bare', 'not-seen'),
+        naip('2018-06-01', 'structure-unfinished', 'not-seen')
+      ],
+      [],
+      ['a', 'b'],
+      table
+    );
+    expect(of(idle.events, 'work-seen')).toEqual([]);
+    const busy = siteEvents(
+      [naip('2016-06-01', 'bare', 'not-seen'), naip('2018-06-01', 'structure-unfinished', 'seen')],
+      [],
+      ['a', 'b'],
+      table
+    );
+    expect(of(busy.events, 'work-seen')).toEqual([
+      { event: 'work-seen', by: 'naip:2018-06-01', after: 'naip:2016-06-01', buildings: null }
+    ]);
+    expect(of(busy.events, 'structure-seen')).toEqual([]);
+  });
+
+  it('gives one work seen of the site for a whole-site reading with work seen', () => {
+    const readings = [
+      naip('2016-06-01', 'bare', 'not-seen'),
+      naip('2018-06-01', 'bare', 'seen'),
+      naip('2020-06-01', 'structure-unfinished', 'seen', { claim: 'a20', buildings: ['a'] })
+    ];
+    const { events } = siteEvents(readings, [], ['a', 'b'], table);
+    expect(of(events, 'work-seen')).toEqual([
+      { event: 'work-seen', by: 'naip:2018-06-01', after: 'naip:2016-06-01', buildings: null }
+    ]);
   });
 });

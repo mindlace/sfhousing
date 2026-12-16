@@ -113,14 +113,20 @@ interface Start {
   at: number;
 }
 
+/** On a site of several buildings, a whole-site structure is work seen only with work seen. */
+const wholeSiteStructure = (r: SiteReading, several: boolean): boolean =>
+  several && r.buildings === null && isStructure(r.ground);
+
 /**
  * The site's own events, from every reading: old building gone and cleared (each against the
- * last usable reading of the same ground; no clearing once work was seen), and work seen. They
- * are the starts every building's scan may begin at.
+ * last usable reading of the same ground; no clearing once work was seen on the site). They are
+ * starts every building's scan may begin at.
  */
-function siteStarts(order: Dated[], table: ImageryTable): Start[] {
-  const { workSeen, workNotSeen } = readers(table);
-  const seen = order.findIndex((r) => workSeen(r) || r.ground === 'structure-unfinished');
+function siteStarts(order: Dated[], table: ImageryTable, several: boolean): Start[] {
+  const { workSeen } = readers(table);
+  const seen = order.findIndex(
+    (r) => workSeen(r) || (r.ground === 'structure-unfinished' && !wholeSiteStructure(r, several))
+  );
   let gone: Start | null = null;
   let cleared: Start | null = null;
   order.forEach((r, i) => {
@@ -140,24 +146,44 @@ function siteStarts(order: Dated[], table: ImageryTable): Start[] {
     if (cleared === null && beforeWork && previous.ground === 'overgrown' && ground === 'bare')
       cleared = event('site-cleared');
   });
-  const work: Start | null =
-    seen < 0
-      ? null
-      : {
-          event: {
-            event: 'work-seen',
-            by: order[seen].claim,
-            after: lastBefore(order, seen, workNotSeen),
-            buildings: null
-          },
-          at: seen
-        };
-  return [gone, cleared, work].filter((s): s is Start => s !== null);
+  // Set inside the loop's closure, so the types are restated.
+  const found: (Start | null)[] = [gone as Start | null, cleared as Start | null];
+  return found.filter((s): s is Start => s !== null);
+}
+
+/**
+ * One building's work seen: the first reading with work seen that names it or names none, or
+ * that names it and shows an unfinished structure (every reading on a site of one building);
+ * after the last earlier reading with work not seen that names it or names none.
+ */
+function workSeenOf(
+  order: Dated[],
+  building: string | null,
+  several: boolean,
+  table: ImageryTable
+): Start | null {
+  const { workSeen, workNotSeen } = readers(table);
+  const names = (r: Dated) => building !== null && (r.buildings ?? []).includes(building);
+  const about = (r: Dated) => !several || r.buildings === null || names(r);
+  const seen = order.findIndex(
+    (r) =>
+      (about(r) && workSeen(r)) || (r.ground === 'structure-unfinished' && (!several || names(r)))
+  );
+  if (seen < 0) return null;
+  return {
+    event: {
+      event: 'work-seen',
+      by: order[seen].claim,
+      after: lastBefore(order, seen, (r) => about(r) && workNotSeen(r)),
+      buildings: null
+    },
+    at: seen
+  };
 }
 
 /** A stop or resume of one building's scan, before stops shared by buildings are merged. */
 interface ScanEvent {
-  event: 'work-stopped' | 'work-resumed';
+  event: 'work-stopped' | 'work-resumed' | 'work-seen';
   by: string;
   after: string | null;
 }
@@ -309,10 +335,10 @@ const STATED_EVENT: Record<SiteDocumentClaim['stated'], ImageryEvent> = {
 
 /**
  * A site's events from its readings and documents. The site's own events (old building gone,
- * cleared, work seen) read every reading. Each building's track is the readings that name it
- * and the whole-site readings that show no structure, up to its first structure (every reading
- * on a site of one building):
- * structure seen, finished seen, and one scan of stops and resumes from its first start. Stops
+ * cleared) read every reading; each building's work seen reads those that name it or none.
+ * Each building's track is the readings that name it and the whole-site readings that show no
+ * structure, up to its first structure (every reading on a site of one building): structure
+ * seen, finished seen, and one scan of stops and resumes from its first start. Work seen, stops
  * and resumes shared by every building are the site's (buildings null), else name the buildings
  * that share them. Each document is its own event, with no earlier end. Events in order of their
  * later end; a resume before a stop by the same image.
@@ -324,13 +350,24 @@ export function siteEvents(
   table: ImageryTable
 ): SiteEventsResult {
   const order = orderReadings(readings, table) as Dated[];
-  const starts = siteStarts(order, table);
+  const several = buildings.length > 1;
+  const { workSeen } = readers(table);
+  const starts = siteStarts(order, table, several);
   const events: SiteEvent[] = starts.map((s) => s.event);
   const place = new Map(order.map((r, i) => [r.claim, i]));
+  // Work seen, stops and resumes, by building, merged where buildings share them.
   const scanned = new Map<string, { event: ScanEvent; buildings: string[] }>();
+  const share = (event: ScanEvent, building: string | null) => {
+    const key = JSON.stringify([event.event, event.by, event.after]);
+    const entry = scanned.get(key) ?? { event, buildings: [] };
+    if (building !== null) entry.buildings.push(building);
+    scanned.set(key, entry);
+  };
   // A site with no buildings named is scanned once, as the site.
   const scanFor = buildings.length > 0 ? buildings : [null];
   for (const building of scanFor) {
+    const work = workSeenOf(order, building, several, table);
+    if (work) share({ event: 'work-seen', by: work.event.by, after: work.event.after }, building);
     const names = (r: Dated) => building !== null && (r.buildings ?? []).includes(building);
     const candidates =
       scanFor.length === 1
@@ -350,21 +387,32 @@ export function siteEvents(
       building === null ? { structure: null, finished: null } : structureEvents(track, building);
     if (structure) events.push(structure);
     if (finished) events.push(finished);
-    const buildingStarts = structure
-      ? [...starts, { event: structure, at: place.get(structure.by) as number }]
-      : starts;
+    // The scan also reads a whole-site structure with work seen, before the building's own.
+    const inTrack = new Set(track);
+    const scanTrack = several
+      ? order.filter(
+          (r) =>
+            inTrack.has(r) ||
+            (wholeSiteStructure(r, several) &&
+              workSeen(r) &&
+              (place.get(r.claim) as number) < structureAt)
+        )
+      : track;
+    const buildingStarts = [
+      ...starts,
+      ...(work ? [work] : []),
+      ...(structure ? [{ event: structure, at: place.get(structure.by) as number }] : [])
+    ];
     if (buildingStarts.length === 0) continue;
     // The earliest start; on one image, the structure.
     const start = buildingStarts.reduce((a, b) =>
       b.at < a.at || (b.at === a.at && b.event === structure) ? b : a
     );
-    const placed = track.map((reading) => ({ reading, at: place.get(reading.claim) as number }));
-    for (const event of scanBuilding(placed, start, structure, table)) {
-      const key = JSON.stringify([event.event, event.by, event.after]);
-      const entry = scanned.get(key) ?? { event, buildings: [] };
-      if (building !== null) entry.buildings.push(building);
-      scanned.set(key, entry);
-    }
+    const placed = scanTrack.map((reading) => ({
+      reading,
+      at: place.get(reading.claim) as number
+    }));
+    for (const event of scanBuilding(placed, start, structure, table)) share(event, building);
   }
   for (const { event, buildings: sharing } of scanned.values())
     events.push({
