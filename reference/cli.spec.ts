@@ -164,4 +164,26 @@ describe('the command line', () => {
       expect(out).toEqual([]);
     }
   });
+
+  it('names imagery list and imagery prepare in its usage', async () => {
+    const { code, err } = await run([]);
+    expect(code).toBe(2);
+    expect(err).toContain('imagery list [--json]');
+    expect(err).toContain('imagery prepare [--site <lot>] [--cache-only]');
+  });
+
+  it('refuses imagery arguments it does not take, before reading anything', async () => {
+    for (const argv of [
+      ['imagery'],
+      ['imagery', 'bogus'],
+      ['imagery', 'list', '--bogus'],
+      ['imagery', 'prepare', '--site'],
+      ['imagery', 'prepare', '--bogus']
+    ]) {
+      const { code, err, out } = await run(argv);
+      expect(code).toBe(2);
+      expect(err).toContain('usage:');
+      expect(out).toEqual([]);
+    }
+  });
 });

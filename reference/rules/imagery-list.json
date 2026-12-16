@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "minHomes": 10,
+  "authorisedFrom": "2005-01-01",
+  "quietYears": 2,
+  "recordDateSource": "datasf-permits-newcon",
+  "named": [
+    { "permit": "201912139539", "why": "30 Van Ness, a 47-story tower filed as an alteration" }
+  ],
+  "finishedFrom": "2017-01-01",
+  "finishedEach": 10,
+  "finishedSeed": "imagery-2026-12-15",
+  "largeSiteSquareMetres": 2000,
+  "paddingMetres": 40
+}

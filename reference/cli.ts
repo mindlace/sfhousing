@@ -15,6 +15,8 @@ import { structureAskCommand, structureKnownCommand } from './history/ask-struct
 import { reportOf } from './history/report';
 import { historyCommand, historyKeyCommand } from './history/run';
 import { sampleHistoryCommand, showHistoryCommand } from './history/show';
+import { imageryListCommand } from './imagery/list';
+import { imageryCacheDir, prepareCommand } from './imagery/prepare';
 import { buildEvidence, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
 import { claimsCommand, coverageCommand, keyCommand } from './lib/coverage';
@@ -35,7 +37,8 @@ const USAGE =
   ' | history known [--sample [--seed <n>]]' +
   ' | history structure ask [--dry-run] [--concurrency <n>]' +
   ' | history structure known [--sample [--seed <n>]]' +
-  ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--seed <text>] [--count <n>] [--kind <kind>]';
+  ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--seed <text>] [--count <n>] [--kind <kind>]' +
+  ' | imagery list [--json] | imagery prepare [--site <lot>] [--cache-only]';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -182,6 +185,33 @@ export async function main(argv: string[]): Promise<number> {
       ...(check ? {} : { report: () => reportOf(repoRoot, dataDir(repoRoot), markdown) }),
       ...io
     });
+  }
+  if (command === 'imagery') {
+    const [sub, ...args] = rest;
+    const at = { repoRoot, dataDir: dataDir(repoRoot), ...io };
+    if (sub === 'list' && args.every((a) => a === '--json'))
+      return imageryListCommand({ ...at, json: args.includes('--json') });
+    if (sub === 'prepare') {
+      let site: string | null = null;
+      let cacheOnly = false;
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === '--cache-only') cacheOnly = true;
+        else if (args[i] === '--site' && args[i + 1] !== undefined) site = args[++i];
+        else {
+          console.error(`imagery prepare takes --site <lot> and --cache-only\n${USAGE}`);
+          return 2;
+        }
+      }
+      return prepareCommand({
+        ...at,
+        rawDir: sharedCache().raw,
+        cacheDir: imageryCacheDir(),
+        site,
+        cacheOnly
+      });
+    }
+    console.error(`imagery takes list [--json] or prepare\n${USAGE}`);
+    return 2;
   }
   if (command === 'findings') {
     return findingsCommand({
