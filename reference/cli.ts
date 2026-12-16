@@ -19,6 +19,7 @@ import { checkCommand } from './imagery/check';
 import { greennessCommand } from './imagery/greenness';
 import { imageryListCommand } from './imagery/list-command';
 import { SITE_FILES } from './imagery/load';
+import { TAKE_ROLES, takeCommand, type TakeRole } from './imagery/take';
 import { imageryCacheDir, prepareCommand } from './imagery/prepare';
 import { buildEvidence, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
@@ -42,7 +43,8 @@ const USAGE =
   ' | history structure known [--sample [--seed <n>]]' +
   ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--seed <text>] [--count <n>] [--kind <kind>]' +
   ' | imagery list [--json] | imagery prepare [--site <lot>] [--cache-only]' +
-  ' | imagery greenness <site> | imagery check [--dir <dir>]';
+  ' | imagery greenness <site> | imagery check [--dir <dir>]' +
+  ' | imagery take <site> --role first|second|earth [--dir <dir>]';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -235,7 +237,30 @@ export async function main(argv: string[]): Promise<number> {
         out: io.out
       });
     }
-    console.error(`imagery takes list [--json], prepare, greenness <site> or check\n${USAGE}`);
+    if (sub === 'take') {
+      const [site, ...flags] = args;
+      let role: TakeRole | null = null;
+      let dir: string | null = null;
+      let bad = site === undefined || site.startsWith('--');
+      for (let i = 0; i < flags.length && !bad; i++) {
+        const value = flags[i + 1];
+        if (flags[i] === '--role' && TAKE_ROLES.includes(value as TakeRole))
+          role = flags[++i] as TakeRole;
+        else if (flags[i] === '--dir' && value !== undefined && !value.startsWith('--'))
+          dir = flags[++i];
+        else bad = true;
+      }
+      if (bad || role === null) {
+        console.error(
+          `imagery take takes <site> --role first|second|earth [--dir <dir>]\n${USAGE}`
+        );
+        return 2;
+      }
+      return takeCommand({ repoRoot, cacheDir: imageryCacheDir(), site, role, dir, ...io });
+    }
+    console.error(
+      `imagery takes list [--json], prepare, greenness <site>, check or take\n${USAGE}`
+    );
     return 2;
   }
   if (command === 'findings') {

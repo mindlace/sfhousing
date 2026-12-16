@@ -172,6 +172,7 @@ describe('the command line', () => {
     expect(err).toContain('imagery prepare [--site <lot>] [--cache-only]');
     expect(err).toContain('imagery greenness <site>');
     expect(err).toContain('imagery check [--dir <dir>]');
+    expect(err).toContain('imagery take <site> --role first|second|earth [--dir <dir>]');
   });
 
   it('refuses imagery arguments it does not take, before reading anything', async () => {
@@ -186,7 +187,12 @@ describe('the command line', () => {
       ['imagery', 'greenness', '--json'],
       ['imagery', 'greenness', '4591D144', 'extra'],
       ['imagery', 'check', '--dir'],
-      ['imagery', 'check', '--bogus']
+      ['imagery', 'check', '--bogus'],
+      ['imagery', 'take'],
+      ['imagery', 'take', '4591D144'],
+      ['imagery', 'take', '4591D144', '--role', 'person'],
+      ['imagery', 'take', '4591D144', '--role', 'first', '--dir'],
+      ['imagery', 'take', '--role', 'first']
     ]) {
       const { code, err, out } = await run(argv);
       expect(code).toBe(2);

@@ -6,7 +6,7 @@ import type { Outline } from '../lots/file';
 import { repoRoot } from '../test/fixture';
 import { imagerySiteSchema } from './files';
 import { readListRules, type ListEntry } from './list';
-import { prepareCommand, prepareSites, siteCache } from './prepare';
+import { buildingLabel, prepareCommand, prepareSites, siteCache } from './prepare';
 
 const rules = readListRules(repoRoot);
 
@@ -131,18 +131,33 @@ describe('imagery prepare', () => {
     }
   });
 
-  it("writes each building's lots and address, and no day, state or homes", async () => {
-    const two = { ...entry, buildings: ['201901010001', '201901010002'] };
+  it('labels each building A, B, ... by its smallest lot, and keeps permits apart', async () => {
+    const three = { ...entry, buildings: ['201901010001', '201901010002', '201901010003'] };
     const facts = new Map([
       ['201901010001', { lots: ['0001002', '0009999'], address: '1 Test St' }],
-      ['201901010003', { lots: ['0001001'], address: 'elsewhere' }]
+      ['201901010003', { lots: ['0001001'], address: '3 Test St' }]
     ]);
-    const r = await prepare({ entries: [two], cacheOnly: true, buildingFacts: facts });
+    const r = await prepare({ entries: [three], cacheOnly: true, buildingFacts: facts });
     expect(r.code).toBe(0);
-    expect(JSON.parse(readFileSync(cacheFile(), 'utf8')).buildings).toEqual([
-      { permit: '201901010001', lots: ['0001002'], address: '1 Test St' },
-      { permit: '201901010002', lots: [], address: null }
+    const text = readFileSync(cacheFile(), 'utf8');
+    expect(JSON.parse(text).buildings).toEqual([
+      { label: 'A', lots: ['0001001'], address: '3 Test St' },
+      { label: 'B', lots: ['0001002'], address: '1 Test St' },
+      { label: 'C', lots: [], address: null }
     ]);
+    // Nothing from the record a reader could date by: no permit number, no group.
+    expect(text).not.toMatch(/20190101|stall-rule|groups/);
+    expect(JSON.parse(readFileSync(join(dir, 'cache', 'labels', '0001001.json'), 'utf8'))).toEqual({
+      site: '0001001',
+      labels: { A: '201901010003', B: '201901010001', C: '201901010002' }
+    });
+  });
+
+  it('labels past Z as AA, AB, ...', () => {
+    expect(buildingLabel(0)).toBe('A');
+    expect(buildingLabel(25)).toBe('Z');
+    expect(buildingLabel(26)).toBe('AA');
+    expect(buildingLabel(27)).toBe('AB');
   });
 
   it('limits prepare to the site --site names', async () => {

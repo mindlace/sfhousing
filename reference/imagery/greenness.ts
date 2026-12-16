@@ -55,15 +55,51 @@ function median(values: number[]): number {
 const possible = (p: Pass): boolean =>
   Math.abs(p.siteGreenness) <= 1 && Math.abs(p.controlGreenness) <= 1;
 
+/** A pass's control is judged only against at least this many neighbours. */
+const MIN_NEIGHBOURS = 2;
+
+/**
+ * The control outliers among `candidates` (possible, cloud-free passes in day order), worst
+ * first: the pass whose control departs furthest from the median of its neighbours within
+ * `controlWindowDays` (at least two, outliers already found left out) goes, and the rest are
+ * judged again, until none departs by more than `controlDeparture`. So one hazy neighbour cannot
+ * drop a sound pass, and two lone passes cannot drop each other.
+ */
+function controlOutliers(candidates: Pass[], rules: typeof GREENNESS_RULES): Set<Pass> {
+  const out = new Set<Pass>();
+  const days = new Map(candidates.map((p) => [p, dayNumber(p.day)]));
+  for (;;) {
+    let worst: { pass: Pass; departure: number } | null = null;
+    for (const p of candidates) {
+      if (out.has(p)) continue;
+      const at = days.get(p) as number;
+      const beside = candidates.filter(
+        (q) =>
+          q !== p &&
+          !out.has(q) &&
+          Math.abs((days.get(q) as number) - at) <= rules.controlWindowDays
+      );
+      if (beside.length < MIN_NEIGHBOURS) continue;
+      const departure = Math.abs(
+        p.controlGreenness - median(beside.map((q) => q.controlGreenness))
+      );
+      if (departure > rules.controlDeparture && (!worst || departure > worst.departure))
+        worst = { pass: p, departure };
+    }
+    if (!worst) return out;
+    out.add(worst.pass);
+  }
+}
+
 /**
  * Every pass in day order, judged in four steps: greenness outside -1 to 1, site or control, is
- * impossible; over `maxCloudShare` is cloud; then a control more than `controlDeparture` from the
- * median control of the other possible, cloud-free passes within `controlWindowDays` is a control
- * outlier (none beside it, none judged); then a ratio over `maxRatio`, or no ratio, is impossible.
+ * impossible; over `maxCloudShare` is cloud; a control outlier among the possible, cloud-free
+ * passes (`controlOutliers`); then a ratio over `maxRatio`, or no ratio, is impossible.
  */
 export function judgePasses(passes: Pass[], rules = GREENNESS_RULES): PassJudged[] {
   const sorted = [...passes].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
   const clear = sorted.filter((p) => possible(p) && p.cloudShare <= rules.maxCloudShare);
+  const outliers = controlOutliers(clear, rules);
   return sorted.map((p) => {
     const ratio = p.controlGreenness > 0 ? p.siteGreenness / p.controlGreenness : null;
     const judged = (why: PassJudged['why']): PassJudged => ({
@@ -74,19 +110,108 @@ export function judgePasses(passes: Pass[], rules = GREENNESS_RULES): PassJudged
     });
     if (!possible(p)) return judged('impossible');
     if (p.cloudShare > rules.maxCloudShare) return judged('cloud');
-    const at = dayNumber(p.day);
-    const beside = clear.filter(
-      (q) => q !== p && Math.abs(dayNumber(q.day) - at) <= rules.controlWindowDays
-    );
-    if (
-      beside.length > 0 &&
-      Math.abs(p.controlGreenness - median(beside.map((q) => q.controlGreenness))) >
-        rules.controlDeparture
-    )
-      return judged('control-outlier');
+    if (outliers.has(p)) return judged('control-outlier');
     if (ratio === null || ratio > rules.maxRatio) return judged('impossible');
     return judged(null);
   });
+}
+
+/**
+ * R26's numbers: the clearing and the regrowth are computed from the kept passes, and the reader
+ * confirms them on the sheet. `maxGapDays` and `regrowthMayExceed` are not R26's: null and false
+ * leave its rule as written (see the task 8 report for what it gives on La Salle).
+ */
+export const SATELLITE_CHANGE_RULES = {
+  /** Days before a pass whose kept ratios give the level before it (median). */
+  beforeDays: 60,
+  /** Last before: the last kept pass within this share of that level. */
+  holdShare: 0.1,
+  /** First after: a kept pass at least this share below the level... */
+  fallShare: 0.2,
+  /** ...with this many kept passes after it also below the level. */
+  followers: 2,
+  /** Regrowth: kept passes within this share of the same month's ratio before the clearing... */
+  regrowthShare: 0.1,
+  /** ...this many in a row. */
+  regrowthRun: 2,
+  /** Most days from the last before to the first after; null for no limit. */
+  maxGapDays: null as number | null,
+  /** Whether a ratio above the month's ratio before also counts as grown back. */
+  regrowthMayExceed: false
+};
+
+export interface SatelliteChanges {
+  clearing: { lastBefore: PassJudged | null; firstAfter: PassJudged } | null;
+  /** The first `regrowthRun` passes of each run of regrowth after the clearing. */
+  regrowth: PassJudged[];
+}
+
+/** The first clearing among the kept passes, and the regrowth after it. */
+export function satelliteChanges(
+  judged: PassJudged[],
+  rules = SATELLITE_CHANGE_RULES
+): SatelliteChanges {
+  const kept = judged
+    .filter((p) => p.kept && p.ratio !== null)
+    .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  const ratio = (p: PassJudged): number => p.ratio as number;
+  let clearing: SatelliteChanges['clearing'] = null;
+  let from = kept.length;
+  for (let i = 0; i < kept.length && clearing === null; i++) {
+    const p = kept[i];
+    const at = dayNumber(p.day);
+    const before = kept.filter(
+      (q) => dayNumber(q.day) < at && at - dayNumber(q.day) <= rules.beforeDays
+    );
+    if (before.length === 0) continue;
+    const level = median(before.map(ratio));
+    if (ratio(p) > (1 - rules.fallShare) * level) continue;
+    const next = kept.slice(i + 1, i + 1 + rules.followers);
+    if (next.length < rules.followers || next.some((q) => ratio(q) >= level)) continue;
+    const lastBefore =
+      kept
+        .slice(0, i)
+        .reverse()
+        .find((q) => Math.abs(ratio(q) - level) <= rules.holdShare * level) ?? null;
+    if (
+      rules.maxGapDays !== null &&
+      (lastBefore === null || at - dayNumber(lastBefore.day) > rules.maxGapDays)
+    )
+      continue;
+    clearing = { lastBefore, firstAfter: p };
+    from = i + 1;
+  }
+  const regrowth: PassJudged[] = [];
+  if (clearing) {
+    const cut = (clearing.lastBefore ?? clearing.firstAfter).day;
+    const earlier = kept.filter((q) => q.day <= cut && q !== clearing?.firstAfter);
+    const monthLevel = (p: PassJudged): number | null => {
+      const same = earlier.filter((q) => q.day.slice(5, 7) === p.day.slice(5, 7));
+      return same.length > 0 ? median(same.map(ratio)) : null;
+    };
+    let run: PassJudged[] = [];
+    for (const p of kept.slice(from)) {
+      const level = monthLevel(p);
+      const near =
+        level !== null &&
+        (rules.regrowthMayExceed
+          ? ratio(p) >= (1 - rules.regrowthShare) * level
+          : Math.abs(ratio(p) - level) <= rules.regrowthShare * level);
+      run = near ? [...run, p] : [];
+      if (run.length === rules.regrowthRun) regrowth.push(...run);
+    }
+  }
+  return { clearing, regrowth };
+}
+
+/** The passes to read: the clearing's two ends, then the regrowth, in day order. */
+export function proposedPasses(changes: SatelliteChanges): PassJudged[] {
+  const ends = changes.clearing
+    ? [changes.clearing.lastBefore, changes.clearing.firstAfter].filter(
+        (p): p is PassJudged => p !== null
+      )
+    : [];
+  return [...ends, ...changes.regrowth];
 }
 
 const HEADER = 'day,image,link,site_greenness,control_greenness,cloud_share';
@@ -159,5 +284,19 @@ export function greennessCommand(o: {
       ].join('')
     );
   o.out(`${judged.length} passes, ${judged.filter((p) => p.kept).length} kept`);
+  const changes = satelliteChanges(judged);
+  const shown = (p: PassJudged): string => `${p.day} (${(p.ratio as number).toFixed(2)})`;
+  const { clearing } = changes;
+  o.out(
+    clearing
+      ? `clearing: last before ${clearing.lastBefore ? shown(clearing.lastBefore) : 'none'},` +
+          ` first after ${shown(clearing.firstAfter)}`
+      : 'clearing: none proposed'
+  );
+  o.out(
+    changes.regrowth.length > 0
+      ? `regrowth: ${changes.regrowth.map(shown).join(', ')}`
+      : 'regrowth: none proposed'
+  );
   return 0;
 }

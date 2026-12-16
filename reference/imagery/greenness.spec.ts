@@ -2,7 +2,16 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { GREENNESS_RULES, greennessCommand, judgePasses, readPasses, type Pass } from './greenness';
+import {
+  GREENNESS_RULES,
+  greennessCommand,
+  judgePasses,
+  proposedPasses,
+  readPasses,
+  SATELLITE_CHANGE_RULES,
+  satelliteChanges,
+  type Pass
+} from './greenness';
 
 const pass = (
   day: string,
@@ -136,6 +145,76 @@ describe('judgePasses', () => {
   });
 });
 
+describe('judgePasses, the control worst first', () => {
+  it('does not let a hazy neighbour drop a sound pass', () => {
+    // The median of a sound and a hazy neighbour is their mean, 0.18 from the sound 0.45: the
+    // pass furthest out goes first, and the rest are judged again without it.
+    const judged = judgePasses([
+      pass('2020-10-01', 0.2, 0.45),
+      pass('2020-10-06', 0.2, 0.47),
+      pass('2020-10-11', 0.03, 0.08)
+    ]);
+    expect(judged.map((p) => [p.day, p.why])).toEqual([
+      ['2020-10-01', null],
+      ['2020-10-06', null],
+      ['2020-10-11', 'control-outlier']
+    ]);
+  });
+
+  it('does not let two lone passes drop each other', () => {
+    const judged = judgePasses([pass('2020-10-01', 0.2, 0.45), pass('2020-10-06', 0.1, 0.2)]);
+    expect(judged.map((p) => p.why)).toEqual([null, null]);
+  });
+});
+
+describe('satelliteChanges', () => {
+  const measured = judgePasses(
+    readPasses(join(import.meta.dirname, '../test/fixtures/la-salle-sentinel.csv'))
+  );
+  const days = (passes: { day: string }[]) => passes.map((p) => p.day);
+
+  it("gives R26's numbers as written: La Salle's spring drying of 2019 as the clearing", () => {
+    // Recorded, not wanted: grass dries faster than the control each spring, and May 2019 has
+    // no pass, so 10 April to 4 June 2019 falls more than 20%. See the task 8 report.
+    expect(SATELLITE_CHANGE_RULES).toEqual({
+      beforeDays: 60,
+      holdShare: 0.1,
+      fallShare: 0.2,
+      followers: 2,
+      regrowthShare: 0.1,
+      regrowthRun: 2,
+      maxGapDays: null,
+      regrowthMayExceed: false
+    });
+    const changes = satelliteChanges(measured);
+    expect(changes.clearing?.lastBefore?.day).toBe('2019-04-10');
+    expect(changes.clearing?.firstAfter.day).toBe('2019-06-04');
+  });
+
+  it('gives 8 and 18 June 2020 and regrowth by spring 2024 under the proposed numbers', () => {
+    const changes = satelliteChanges(measured, {
+      ...SATELLITE_CHANGE_RULES,
+      maxGapDays: 15,
+      regrowthMayExceed: true
+    });
+    expect(changes.clearing?.lastBefore?.day).toBe('2020-06-08');
+    expect(changes.clearing?.firstAfter.day).toBe('2020-06-18');
+    const proposed = days(proposedPasses(changes));
+    expect(proposed).not.toContain('2020-06-13');
+    expect(days(changes.regrowth)).toEqual(expect.arrayContaining(['2024-04-08', '2024-05-03']));
+    expect(days(changes.regrowth)[0]).toBe('2021-05-04');
+  });
+
+  it('proposes nothing with no fall, and only kept passes', () => {
+    const flat = judgePasses(
+      Array.from({ length: 12 }, (_, i) =>
+        pass(`2021-0${1 + Math.floor(i / 3)}-${String(1 + (i % 3) * 9).padStart(2, '0')}`, 0.3, 0.5)
+      )
+    );
+    expect(satelliteChanges(flat)).toEqual({ clearing: null, regrowth: [] });
+  });
+});
+
 describe('readPasses', () => {
   it("reads fetch.py's sentinel.csv", () => {
     const dir = mkdtempSync(join(tmpdir(), 'greenness-'));
@@ -200,7 +279,9 @@ describe('greennessCommand', () => {
         'day         ratio  site   control  cloud  judged           image',
         '2020-06-08  1.00   0.450  0.450    0.000  kept             A',
         '2020-06-18  0.40   0.180  0.450    0.200  cloud            B',
-        '2 passes, 1 kept'
+        '2 passes, 1 kept',
+        'clearing: none proposed',
+        'regrowth: none proposed'
       ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });

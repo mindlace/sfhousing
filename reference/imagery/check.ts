@@ -8,6 +8,14 @@ import {
   type ImageSource,
   type ImagerySite
 } from './files';
+import { CannotRun } from '../lib/cannot-run';
+import {
+  judgePasses,
+  proposedPasses,
+  readPasses,
+  satelliteChanges,
+  type PassJudged
+} from './greenness';
 import { SITE_FILES } from './load';
 
 /**
@@ -25,9 +33,18 @@ const LINK_PLACES: Record<ImageSource, { host: string; path?: string }> = {
   'street-view': { host: 'www.google.com', path: '/maps' }
 };
 
-const cacheItemSchema = z.array(
-  z.object({ source: z.string(), image: z.string(), day: z.string(), file: z.string() })
-);
+const fileItem = z.object({
+  source: z.string(),
+  image: z.string(),
+  day: z.string(),
+  link: z.string(),
+  file: z.string()
+});
+/** A year fetch.py found no usable image of, and why. */
+const missingItem = z.object({ source: z.string(), year: z.number().int(), reason: z.string() });
+const cacheItemSchema = z.array(z.union([fileItem, missingItem]));
+/** The NAIP years over San Francisco the spec names. */
+export const NAIP_YEARS = [2012, 2014, 2016, 2018, 2020, 2022, 2024];
 const cacheSiteSchema = z.object({ large: z.boolean() });
 
 const posix = (p: string): string => p.split(sep).join('/');
@@ -71,7 +88,10 @@ function linkProblem(r: ImageReading): string | null {
   return null;
 }
 
-/** Problems with readings of one image by one reader: a building twice, or whole beside named. */
+/**
+ * Problems with readings of one image by one reader: read whole twice, whole beside named, a
+ * building named twice, or (on a site of several) a building left out where others are named.
+ */
 function imageProblems(site: ImagerySite): string[] {
   const groups = new Map<string, ImageReading[]>();
   for (const r of site.readings) {
@@ -80,10 +100,9 @@ function imageProblems(site: ImagerySite): string[] {
   }
   const out: string[] = [];
   for (const [key, readings] of groups) {
-    if (readings.length < 2) continue;
     const whole = readings.filter((r) => r.buildings === null).length;
     if (whole === readings.length) {
-      out.push(`${site.site}: ${key}: read whole ${whole} times`);
+      if (whole > 1) out.push(`${site.site}: ${key}: read whole ${whole} times`);
       continue;
     }
     if (whole > 0) {
@@ -96,52 +115,111 @@ function imageProblems(site: ImagerySite): string[] {
       for (const b of r.buildings ?? []) (seen.has(b) ? twice : seen).add(b);
     for (const b of [...twice].sort())
       out.push(`${site.site}: ${key}: building ${b} is read twice`);
+    if (site.buildings.length > 1)
+      for (const b of site.buildings)
+        if (!seen.has(b)) out.push(`${site.site}: ${key}: building ${b} is not read`);
   }
   return out;
 }
 
-function siteProblems(site: ImagerySite, cacheDir: string | null): string[] {
+type CacheFile = z.infer<typeof fileItem>;
+
+/** What the cache holds for one site: its large flag, its files and years, its passes. */
+function siteCacheOf(siteId: string, cacheDir: string) {
+  const siteProblems: string[] = [];
+  const problems: string[] = [];
+  let large: boolean | null = null;
+  const sitePath = join(cacheDir, 'sites', `${siteId}.json`);
+  if (!existsSync(sitePath)) siteProblems.push(`${siteId}: no site file in the image cache`);
+  else {
+    const parsed = parseFile(sitePath, cacheSiteSchema);
+    if (parsed.data) large = parsed.data.large;
+    else siteProblems.push(`${siteId}: cache site file ${parsed.problem}`);
+  }
+  let files: CacheFile[] | null = null;
+  const reasons = new Set<number>();
+  const itemsPath = join(cacheDir, siteId, 'items.json');
+  if (!existsSync(itemsPath)) problems.push(`${siteId}: no items.json in the image cache`);
+  else {
+    const parsed = parseFile(itemsPath, cacheItemSchema);
+    if (!parsed.data) problems.push(`${siteId}: items.json ${parsed.problem}`);
+    else {
+      files = [];
+      for (const item of parsed.data)
+        if ('file' in item) files.push(item);
+        else if (item.source === 'naip') reasons.add(item.year);
+    }
+  }
+  let passes: { judged: PassJudged[]; proposed: Set<PassJudged> } | string | null = null;
+  const passesOf = () => {
+    if (passes !== null) return passes;
+    const csvPath = join(cacheDir, siteId, 'sentinel.csv');
+    if (!existsSync(csvPath)) return (passes = 'no sentinel.csv in the image cache');
+    try {
+      const judged = judgePasses(readPasses(csvPath));
+      passes = { judged, proposed: new Set(proposedPasses(satelliteChanges(judged))) };
+    } catch (e) {
+      if (!(e instanceof CannotRun)) throw e;
+      passes = `sentinel.csv ${e.message}`;
+    }
+    return passes;
+  };
+  return { siteProblems, problems, large, files, reasons, passesOf };
+}
+
+/** The problems of one site file: alone, and with `cacheDir` against its images and passes. */
+export function checkSite(site: ImagerySite, cacheDir: string | null): string[] {
   const out: string[] = [];
   const naip = site.readings.filter((r) => r.source === 'naip');
   if (naip.length < 2) {
     const n = naip.length;
     out.push(`${site.site}: ${n} NAIP reading${n === 1 ? '' : 's'}, at least 2 wanted`);
   }
-  let large: boolean | null = null;
-  if (cacheDir !== null) {
-    const sitePath = join(cacheDir, 'sites', `${site.site}.json`);
-    if (existsSync(sitePath)) {
-      const parsed = parseFile(sitePath, cacheSiteSchema);
-      if (parsed.data) large = parsed.data.large;
-      else out.push(`${site.site}: cache site file ${parsed.problem}`);
-    }
-  }
+  const cache = cacheDir === null ? null : siteCacheOf(site.site, cacheDir);
+  out.push(...(cache?.siteProblems ?? []));
   site.readings.forEach((r, i) => {
     const at = `${site.site}: reading ${i + 1} (${r.source} ${whenOf(r)})`;
     const link = linkProblem(r);
     if (link) out.push(`${at}: ${link}`);
     if (r.read < firstDay(r)) out.push(`${at}: read ${r.read} before the image`);
-    if (r.source === 'sentinel-2') {
-      if (large === false) out.push(`${at}: the site is not large`);
-      if (!site.control || site.control.length === 0) out.push(`${at}: the site has no control`);
+    if (r.source === 'naip' && cache?.files) {
+      const item = cache.files.find((f) => f.source === 'naip' && f.image === r.image);
+      if (!item) out.push(`${at}: no image ${r.image} in items.json`);
+      else if (item.day !== r.day) out.push(`${at}: items.json gives day ${item.day}`);
+      else if (item.link !== r.link) out.push(`${at}: items.json gives another link`);
     }
+    if (r.source === 'sentinel-2') {
+      if (cache?.large === false) out.push(`${at}: the site is not large`);
+      if (!site.control || site.control.length === 0) out.push(`${at}: the site has no control`);
+      if (cache) {
+        const passes = cache.passesOf();
+        if (typeof passes === 'string') out.push(`${at}: ${passes}`);
+        else {
+          const pass = passes.judged.find((p) => p.image === r.image);
+          if (!pass) out.push(`${at}: no pass ${r.image} in sentinel.csv`);
+          else if (pass.day !== r.day) out.push(`${at}: sentinel.csv gives day ${pass.day}`);
+          else if (pass.link !== r.link) out.push(`${at}: sentinel.csv gives another link`);
+          else if (!pass.kept) out.push(`${at}: the pass is dropped (${pass.why})`);
+          else if (!passes.proposed.has(pass)) out.push(`${at}: not a pass the changes propose`);
+        }
+      }
+    }
+    if (site.buildings.length === 1 && r.buildings !== null)
+      out.push(`${at}: a site of one building is read whole`);
   });
   out.push(...imageProblems(site));
-  if (cacheDir !== null) {
-    const itemsPath = join(cacheDir, site.site, 'items.json');
-    if (!existsSync(itemsPath)) out.push(`${site.site}: no items.json in the image cache`);
-    else {
-      const parsed = parseFile(itemsPath, cacheItemSchema);
-      if (!parsed.data) out.push(`${site.site}: items.json ${parsed.problem}`);
-      else {
-        const read = new Set(naip.map((r) => r.image));
-        const images = new Map<string, string>();
-        for (const item of parsed.data)
-          if (item.source === 'naip') images.set(item.image, item.day);
-        for (const [image, day] of images)
-          if (!read.has(image))
-            out.push(`${site.site}: NAIP image ${image} (${day}) has no reading`);
-      }
+  if (cache) {
+    out.push(...cache.problems);
+    if (cache.files) {
+      const read = new Set(naip.map((r) => r.image));
+      const images = new Map<string, string>();
+      for (const item of cache.files) if (item.source === 'naip') images.set(item.image, item.day);
+      for (const [image, day] of images)
+        if (!read.has(image)) out.push(`${site.site}: NAIP image ${image} (${day}) has no reading`);
+      const years = new Set([...images.values()].map((day) => Number(day.slice(0, 4))));
+      for (const year of NAIP_YEARS)
+        if (!years.has(year) && !cache.reasons.has(year))
+          out.push(`${site.site}: no NAIP image of ${year} and no reason in items.json`);
     }
   }
   return out;
@@ -176,7 +254,7 @@ export function checkSites(o: {
       out.push(`${shown(path)}: a site file is named ${parsed.data.site}.json`);
       continue;
     }
-    out.push(...siteProblems(parsed.data, o.cacheDir));
+    out.push(...checkSite(parsed.data, o.cacheDir));
   }
 
   const documentsPath = join(o.repoRoot, SITE_DOCUMENTS);
@@ -187,26 +265,34 @@ export function checkSites(o: {
     return out;
   }
   const handDir = join(o.repoRoot, SITE_FILES);
-  const buildingsOf = new Map<string, Set<string> | null>();
-  const siteBuildings = (siteId: string): Set<string> | null => {
-    if (!buildingsOf.has(siteId)) {
+  const sitesById = new Map<string, ImagerySite | null>();
+  const siteOf = (siteId: string): ImagerySite | null => {
+    if (!sitesById.has(siteId)) {
       const path = join(handDir, `${siteId}.json`);
       const parsed = existsSync(path) ? parseFile(path, imagerySiteSchema) : null;
-      buildingsOf.set(siteId, parsed?.data ? new Set(parsed.data.buildings) : null);
+      sitesById.set(siteId, parsed?.data ?? null);
     }
-    return buildingsOf.get(siteId) ?? null;
+    return sitesById.get(siteId) ?? null;
   };
   documents.data.entries.forEach((e, i) => {
     const at = `site-documents entry ${i + 1} (${e.site})`;
     if (e.quote.trim() === '') out.push(`${at}: no quote`);
     if (!/^https:\/\//.test(e.document.url)) out.push(`${at}: url is not https`);
-    const held = siteBuildings(e.site);
+    if (e.checked && e.checked.day < e.document.dated)
+      out.push(`${at}: checked ${e.checked.day} before the document is dated`);
+    const held = siteOf(e.site);
     if (held === null) {
       out.push(`${at}: no site file ${e.site}.json`);
       return;
     }
+    for (const lot of e.lots)
+      if (!held.lots.includes(lot)) out.push(`${at}: the site holds no lot ${lot}`);
     for (const b of e.buildings ?? [])
-      if (!held.has(b)) out.push(`${at}: the site holds no building ${b}`);
+      if (!held.buildings.includes(b)) out.push(`${at}: the site holds no building ${b}`);
+  });
+  documents.data.searches.forEach((search, i) => {
+    if (siteOf(search.site) === null)
+      out.push(`site-documents search ${i + 1} (${search.site}): no site file ${search.site}.json`);
   });
   return out;
 }

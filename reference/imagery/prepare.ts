@@ -24,6 +24,8 @@ export function imageryCacheDir(): string {
   return join(sharedCache().root, 'imagery');
 }
 
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 /** Metres in a degree of latitude, on a sphere of the Earth's mean radius. */
 const METRES_PER_DEGREE = (Math.PI * 6_371_008.8) / 180;
 
@@ -46,16 +48,56 @@ export interface SiteCache {
   /** The site's lots with no outline in the City's lot file. */
   missing: string[];
   /**
-   * Each building (permit number) with the site's lots it stands on and its address, so a reader
-   * can name buildings without opening the history: no day, no state, no homes.
+   * Each building by a label (A, B, ... in the order of its smallest lot), with the site's lots it
+   * stands on and its address: a reader names buildings by label and sees nothing from the record
+   * it could date by, no permit number (it begins with the filing day), group, day, state or
+   * homes (R27). The labels' permits are in `<cache>/labels/<site>.json`.
    */
   buildings: SiteBuilding[];
 }
 
 export interface SiteBuilding {
-  permit: string;
+  label: string;
   lots: string[];
   address: string | null;
+}
+
+/** The labels file of a site, outside the folders a reader opens. */
+export const labelsPath = (cacheDir: string, site: string): string =>
+  join(cacheDir, 'labels', `${site}.json`);
+
+/** A, B, ..., Z, AA, AB, ... */
+export function buildingLabel(index: number): string {
+  let label = '';
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26))
+    label = String.fromCharCode(65 + ((n - 1) % 26)) + label;
+  return label;
+}
+
+/** The site's buildings labelled in the order of their smallest lot on the site, then permit. */
+export function labelBuildings(
+  permits: string[],
+  siteLots: string[],
+  buildingFacts: BuildingFacts
+): { buildings: SiteBuilding[]; labels: Record<string, string> } {
+  const placed = permits.map((permit) => {
+    const facts = buildingFacts.get(permit);
+    const lots = (facts?.lots ?? []).filter((lot) => siteLots.includes(lot)).sort(cmp);
+    return { permit, lots, address: facts?.address ?? null };
+  });
+  placed.sort(
+    (a, b) =>
+      (a.lots.length === 0 ? 1 : 0) - (b.lots.length === 0 ? 1 : 0) ||
+      cmp(a.lots[0] ?? '', b.lots[0] ?? '') ||
+      cmp(a.permit, b.permit)
+  );
+  const labels: Record<string, string> = {};
+  const buildings = placed.map((b, i) => {
+    const label = buildingLabel(i);
+    labels[label] = b.permit;
+    return { label, lots: b.lots, address: b.address };
+  });
+  return { buildings, labels };
 }
 /** A permit's today's lots and its first address in the evidence. */
 export type BuildingFacts = Map<string, { lots: string[]; address: string | null }>;
@@ -133,14 +175,7 @@ export function siteCache(
     areaSquareMetres: Math.round(area),
     large: area >= rules.largeSiteSquareMetres,
     missing,
-    buildings: (entry.buildings ?? []).map((permit) => {
-      const facts = buildingFacts.get(permit);
-      return {
-        permit,
-        lots: (facts?.lots ?? []).filter((lot) => entry.lots.includes(lot)),
-        address: facts?.address ?? null
-      };
-    })
+    buildings: labelBuildings(entry.buildings ?? [], entry.lots, buildingFacts).buildings
   };
 }
 
@@ -212,6 +247,8 @@ export async function prepareSites(o: {
       continue;
     }
     writeJson(join(o.cacheDir, 'sites', `${e.site}.json`), cache);
+    const { labels } = labelBuildings(buildings, lots, o.buildingFacts ?? new Map());
+    writeJson(labelsPath(o.cacheDir, e.site), { site: e.site, labels });
   }
   return code;
 }

@@ -23,7 +23,18 @@ export type ReaderRole = (typeof READER_ROLES)[number];
 export type ListGroup = (typeof LIST_GROUPS)[number];
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** A day the calendar has: 2020-02-30 is refused. */
+const day = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine(
+    (d) => {
+      const [year, month, date] = d.split('-').map(Number);
+      const made = new Date(Date.UTC(year, month - 1, date));
+      return made.getUTCMonth() === month - 1 && made.getUTCDate() === date;
+    },
+    { message: 'not a day of the calendar' }
+  );
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const https = z.string().regex(/^https:\/\//);
 const names = z.array(z.string().min(1));
@@ -46,8 +57,8 @@ export const imageReadingSchema = z
     link: https,
     ground: z.enum(GROUND),
     work: z.enum(WORK),
-    /** Permit numbers the reading is about; null is the whole site. */
-    buildings: names.nullable(),
+    /** Permit numbers the reading is about, at least one; null is the whole site. */
+    buildings: names.min(1).nullable(),
     readBy: z.enum(['model', 'person']),
     role: z.enum(READER_ROLES),
     read: day,

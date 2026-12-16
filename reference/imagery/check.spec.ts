@@ -61,14 +61,50 @@ const writeDocuments = (entries: SiteDocument[]) =>
     entries,
     searches: []
   });
+const NAIP_YEARS = [2012, 2014, 2016, 2018, 2020, 2022, 2024];
+/** items.json with the files given and, unless `reasons` is false, a reason for each other year. */
 const writeCache = (
   siteId: string,
   items: { source: string; image: string; day: string; link: string; file: string }[],
-  large = false
+  large = false,
+  reasons = true
 ) => {
-  write(join(cacheDir, siteId, 'items.json'), items);
+  const held = new Set(items.map((i) => Number(i.day.slice(0, 4))));
+  const missing = reasons
+    ? NAIP_YEARS.filter((y) => !held.has(y)).map((year) => ({
+        source: 'naip',
+        year,
+        reason: 'no NAIP item over the box'
+      }))
+    : [];
+  write(join(cacheDir, siteId, 'items.json'), [...items, ...missing]);
   write(join(cacheDir, 'sites', `${siteId}.json`), { site: siteId, large });
 };
+const ES = 'https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items';
+/** Ten passes at ratio 0.8, then three at 0.5: R26 proposes the 10th and the 11th. */
+const sentinelDays = Array.from({ length: 13 }, (_, i) => {
+  const d = new Date(Date.UTC(2021, 2, 1) + i * 5 * 86_400_000);
+  return d.toISOString().slice(0, 10);
+});
+const writeSentinel = (siteId: string, extra = '') =>
+  writeFileSync(
+    join(cacheDir, siteId, 'sentinel.csv'),
+    'day,image,link,site_greenness,control_greenness,cloud_share\n' +
+      sentinelDays
+        .map((day, i) => `${day},S2A_${day},${ES}/S2A_${day},${i < 10 ? 0.4 : 0.25},0.5,0`)
+        .join('\n') +
+      '\n' +
+      extra
+  );
+const sentinelReading = (day: string, more: Partial<ImageReading> = {}): ImageReading =>
+  naip(day, {
+    source: 'sentinel-2',
+    image: `S2A_${day}`,
+    link: `${ES}/S2A_${day}`,
+    work: 'cannot-tell',
+    note: 'ratio 0.8',
+    ...more
+  });
 const item = (day: string) => ({
   source: 'naip',
   image: `ca_m_3712230_ne_10_060_${day.replaceAll('-', '')}`,
@@ -169,7 +205,107 @@ describe('checkSites', () => {
     writeCache('0001001', [item('2020-06-01'), item('2022-06-01')], false);
     expect(check(true)).toEqual([
       '0001001: reading 3 (sentinel-2 2021-03-01): the site is not large',
-      '0001001: reading 3 (sentinel-2 2021-03-01): the site has no control'
+      '0001001: reading 3 (sentinel-2 2021-03-01): the site has no control',
+      '0001001: reading 3 (sentinel-2 2021-03-01): no sentinel.csv in the image cache'
+    ]);
+  });
+
+  it('holds a NAIP reading to its image in items.json: day and link', () => {
+    writeSite(
+      site({
+        readings: [
+          naip('2020-06-01', { day: '2020-06-02' }),
+          naip('2022-06-01', { link: `${PC}/other` }),
+          naip('2024-06-01')
+        ]
+      })
+    );
+    writeCache('0001001', [item('2020-06-01'), item('2022-06-01')]);
+    expect(check(true)).toEqual([
+      '0001001: reading 1 (naip 2020-06-02): items.json gives day 2020-06-01',
+      '0001001: reading 2 (naip 2022-06-01): items.json gives another link',
+      '0001001: reading 3 (naip 2024-06-01): no image ca_m_3712230_ne_10_060_20240601 in items.json'
+    ]);
+  });
+
+  it('names a year from 2012 to 2024 with no image and no reason in items.json', () => {
+    writeSite(site());
+    writeCache('0001001', [item('2020-06-01'), item('2022-06-01')], false, false);
+    expect(check(true)).toEqual(
+      NAIP_YEARS.filter((y) => y !== 2020 && y !== 2022).map(
+        (y) => `0001001: no NAIP image of ${y} and no reason in items.json`
+      )
+    );
+  });
+
+  it('holds a satellite reading to a kept pass that the changes propose', () => {
+    const control = [{ lat: 37.7, lon: -122.4 }];
+    writeSite(
+      site({
+        control,
+        readings: [
+          naip('2020-06-01'),
+          naip('2022-06-01'),
+          sentinelReading(sentinelDays[9]),
+          sentinelReading(sentinelDays[10]),
+          sentinelReading(sentinelDays[11]),
+          sentinelReading('2021-12-01'),
+          sentinelReading('2022-01-01', { image: 'S2A_2022-01-01', link: `${ES}/S2A_2022-01-01` }),
+          sentinelReading(sentinelDays[10], { image: `S2A_${sentinelDays[10]}`, link: `${ES}/x` })
+        ]
+      })
+    );
+    writeCache('0001001', [item('2020-06-01'), item('2022-06-01')], true);
+    writeSentinel('0001001', `2022-01-01,S2A_2022-01-01,${ES}/S2A_2022-01-01,0.25,0.5,0.4\n`);
+    expect(check(true)).toEqual([
+      `0001001: reading 5 (sentinel-2 ${sentinelDays[11]}): not a pass the changes propose`,
+      '0001001: reading 6 (sentinel-2 2021-12-01): no pass S2A_2021-12-01 in sentinel.csv',
+      '0001001: reading 7 (sentinel-2 2022-01-01): the pass is dropped (cloud)',
+      `0001001: reading 8 (sentinel-2 ${sentinelDays[10]}): sentinel.csv gives another link`,
+      `0001001: sentinel-2 S2A_${sentinelDays[10]} (first): read whole 2 times`
+    ]);
+  });
+
+  it('refuses a day the calendar does not have, and an empty buildings list', () => {
+    writeSite(
+      site({
+        readings: [naip('2020-06-01'), naip('2022-06-01', { day: '2022-02-30', buildings: [] })]
+      })
+    );
+    const problems = check();
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^reference\/hand\/imagery\/0001001\.json: .*readings\.1\.day/);
+    expect(problems[0]).toMatch(/readings\.1\.buildings/);
+  });
+
+  it('names a cache with items.json but no site file', () => {
+    writeSite(site());
+    writeCache('0001001', [item('2020-06-01'), item('2022-06-01')]);
+    rmSync(join(cacheDir, 'sites'), { recursive: true });
+    expect(check(true)).toEqual(['0001001: no site file in the image cache']);
+  });
+
+  it('names an image whose readings leave a building out, or name the one building', () => {
+    writeSite(
+      site({
+        readings: [
+          naip('2020-06-01', { buildings: ['201901010001'] }),
+          naip('2022-06-01'),
+          naip('2024-06-01')
+        ]
+      })
+    );
+    writeSite(
+      site({
+        site: '0002001',
+        lots: ['0002001'],
+        buildings: ['201901020001'],
+        readings: [naip('2020-06-01', { buildings: ['201901020001'] }), naip('2022-06-01')]
+      })
+    );
+    expect(check()).toEqual([
+      '0001001: naip ca_m_3712230_ne_10_060_20200601 (first): building 201901010002 is not read',
+      '0002001: reading 1 (naip 2020-06-01): a site of one building is read whole'
     ]);
   });
 
@@ -257,6 +393,26 @@ describe('checkSites', () => {
     ]);
   });
 
+  it("names a document's lot off its site, a search with no site, a check before the date", () => {
+    writeSite(site());
+    write(join(repoRoot, 'reference/hand/site-documents.json'), {
+      keyed: '2026-12-15',
+      entries: [
+        doc({ lots: ['0001001', '0009009'] }),
+        doc({ checked: { by: 'person', day: '2023-03-01' } })
+      ],
+      searches: [
+        { site: '0001001', searched: '2026-12-15', for: 'pause', found: 'nothing' },
+        { site: '0009001', searched: '2026-12-15', for: 'pause', found: 'nothing' }
+      ]
+    });
+    expect(check()).toEqual([
+      'site-documents entry 1 (0001001): the site holds no lot 0009009',
+      'site-documents entry 2 (0001001): checked 2023-03-01 before the document is dated',
+      'site-documents search 2 (0009001): no site file 0009001.json'
+    ]);
+  });
+
   it('names a document the schema refuses', () => {
     writeSite(site());
     write(join(repoRoot, 'reference/hand/site-documents.json'), {
@@ -273,7 +429,10 @@ describe('checkSites', () => {
 
   it('names a site whose images are not in the cache', () => {
     writeSite(site());
-    expect(check(true)).toEqual(['0001001: no items.json in the image cache']);
+    expect(check(true)).toEqual([
+      '0001001: no site file in the image cache',
+      '0001001: no items.json in the image cache'
+    ]);
   });
 });
 

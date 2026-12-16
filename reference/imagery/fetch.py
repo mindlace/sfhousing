@@ -2,16 +2,20 @@
 
     uv run --no-project --with rasterio --with pillow --with numpy python -I \\
       reference/imagery/fetch.py <cache>/sites/<site>.json <cache> [--sentinel] \\
-      [--control LAT,LON]... [--site-file reference/hand/imagery/<site>.json]
+      [--control LAT,LON]... [--readings <cache>/<site>/readings-first.json]
+      [--site-file reference/hand/imagery/<site>.json]
 
 Writes only under <cache>/<site>/:
-  naip-<day>.png (or naip-<day>-<n>.png when a wide site is cut into crops), one per NAIP item
-    over the box (Planetary Computer, anonymous token): 1,000 px wide, at most 0.6 m a pixel,
-    each lot's outline and id drawn, source, day and item stamped. An item more than 30% empty
-    is skipped; of two items of one day the fuller is kept. Each label sits just outside its
-    lot's outline, so it covers no lot's ground where there is room.
+  naip-<day>.png (or naip-<day>-<n>.png when a wide site is cut into crops), one per NAIP flight
+    day over the box (Planetary Computer, anonymous token), the pieces (quarter-quads) of a day
+    put together: 1,000 px wide, at most 0.6 m a pixel, each lot's outline and id drawn (the id
+    just outside the outline), source, day and pieces stamped. A day with more than 30% of the
+    lots' pixels empty is skipped, and a year from 2012 to 2024 with no image gets its reason
+    in items.json.
   naip-<day>[-<n>]-plain.png: the same crop with nothing drawn on it, to look under the lines.
-  items.json: [{source, image, day, link, file}], one entry per file.
+  items.json: [{source, image, day, link, file, corners}], one entry per file (corners: the
+    crop's lon/lat, top left, top right, bottom right, bottom left), then [{source, year,
+    reason}] for each year with no image.
   With --sentinel, on a large site with control points (from --control or the site file's
   control): sentinel.csv (day,image,link,site_greenness,control_greenness,cloud_share), one
   pass a day from Earth Search, scenes under 15% cloud since 2017; greenness is the mean NDVI
@@ -43,6 +47,7 @@ from PIL import Image, ImageDraw, ImageFont
 from rasterio.enums import Resampling
 from rasterio.features import geometry_mask
 from rasterio.warp import transform, transform_bounds, transform_geom
+from rasterio.vrt import WarpedVRT
 from rasterio.windows import Window, from_bounds
 
 USER_AGENT = 'open-data-reader/1.0'
@@ -65,6 +70,8 @@ CROP_WIDTH = 1000
 MAX_METRES_PER_PIXEL = 0.6
 MAX_CROP_ASPECT = 1.25
 MAX_EMPTY_SHARE = 0.3
+NAIP_YEARS = (2012, 2014, 2016, 2018, 2020, 2022, 2024)
+MAX_PAGES = 200
 S2_START = '2017-01-01T00:00:00Z'
 S2_MAX_SCENE_CLOUD = 15
 S2_BANDS = ('red', 'green', 'blue', 'nir', 'scl')
@@ -129,7 +136,12 @@ def http_json(url, body=None):
 def stac_search(root, body):
     """Every feature of a STAC search, following next links on the same host."""
     features, url = [], f'{root}/search'
+    seen = set()
     while True:
+        key = (url, json.dumps(body, sort_keys=True))
+        if key in seen or len(seen) >= MAX_PAGES:
+            raise CannotRun(f'{root}: the search repeats its pages')
+        seen.add(key)
         page = http_json(url, body)
         features += page.get('features', [])
         following = [link for link in page.get('links', []) if link.get('rel') == 'next']
@@ -340,28 +352,80 @@ def crops(width_metres, height_metres):
     return columns, rows
 
 
-def naip_item(feature, token, site, control):
-    """Reads one NAIP item over the box: (None, empty share) when more than 30% empty, else
-    ([(file name, image)], empty share)."""
-    day = feature['properties']['datetime'][:10]
+def signed(feature, token):
+    """The item's image on its fixed host, with the token joined to any query it has."""
     href = checked_url(feature['assets']['image']['href'])
-    with rasterio.open(f'{href}?{token}') as raster:
-        bounds = transform_bounds('EPSG:4326', raster.crs, *site['bbox'])
-        window = from_bounds(*bounds, raster.transform)
-        if window.width * window.height > MAX_WINDOW_PIXELS:
-            raise CannotRun(f'{feature["id"]}: window of {window.width * window.height:.0f} px')
-        pixels = raster.read([1, 2, 3], window=window, boundless=True, fill_value=0)
-        window_transform = raster.window_transform(window)
-        crs = raster.crs
-    empty = float((pixels.sum(axis=0) == 0).mean())
-    if empty > MAX_EMPTY_SHARE:
-        return None, empty
-    width_metres, height_metres = bounds[2] - bounds[0], bounds[3] - bounds[1]
-    columns, rows = crops(width_metres, height_metres)
+    return f'{href}{"&" if "?" in href else "?"}{token}'
+
+
+def lot_pixels(site, crs, grid, shape):
+    """The pixels of a grid inside the site's lots (all touched when no centre is)."""
+    geoms = [transform_geom('EPSG:4326', crs, f['geometry']) for f in site['outlines']['features']]
+    mask = geometry_mask(geoms, out_shape=shape, transform=grid, invert=True)
+    if not mask.any():
+        mask = geometry_mask(geoms, out_shape=shape, transform=grid, invert=True, all_touched=True)
+    return mask
+
+
+def read_day(features, token, site):
+    """The pieces of one flight day put together over the box, on the first piece's own pixel
+    grid: each read through a warped view of that grid, a pixel taken from the first piece that
+    has it. Returns (pixels, grid, crs, pieces used, share of the lots' pixels left empty)."""
+    with rasterio.open(signed(features[0], token)) as raster:
+        crs, origin = raster.crs, raster.transform
+    resolution = abs(origin.a)
+    west, south, east, north = transform_bounds('EPSG:4326', crs, *site['bbox'])
+    # Snap the box out to the first piece's pixel edges, so it is read with no resampling.
+    west = origin.c + math.floor((west - origin.c) / resolution) * resolution
+    north = origin.f - math.floor((origin.f - north) / resolution) * resolution
+    width = math.ceil((east - west) / resolution)
+    height = math.ceil((north - south) / resolution)
+    if width * height > MAX_WINDOW_PIXELS:
+        raise CannotRun(f'{features[0]["id"]}: window of {width * height} px')
+    grid = rasterio.transform.from_origin(west, north, resolution, resolution)
+    pixels = np.zeros((3, height, width), dtype=np.uint8)
+    used = []
+    for feature in features:
+        filled = pixels.any(axis=0)
+        if filled.all():
+            break
+        with rasterio.open(signed(feature, token)) as raster:
+            with WarpedVRT(
+                raster,
+                crs=crs,
+                transform=grid,
+                width=width,
+                height=height,
+                resampling=Resampling.nearest,
+            ) as view:
+                part = view.read([1, 2, 3])
+        new = part.any(axis=0) & ~filled
+        if new.any():
+            pixels[:, new] = part[:, new]
+            used.append(feature)
+    mask = lot_pixels(site, crs, grid, (height, width))
+    empty = float((~pixels.any(axis=0))[mask].mean()) if mask.any() else 1.0
+    return pixels, grid, crs, used, empty
+
+
+def corners_of(grid, crs, box):
+    """The lon/lat of a crop's corners: top left, top right, bottom right, bottom left."""
+    left, top, right, bottom = box
+    pixels = ((left, top), (right, top), (right, bottom), (left, bottom))
+    points = [grid * (x, y) for x, y in pixels]
+    lons, lats = transform(crs, 'EPSG:4326', [p[0] for p in points], [p[1] for p in points])
+    return [[round(lon, 7), round(lat, 7)] for lon, lat in zip(lons, lats)]
+
+
+def render_day(pixels, grid, crs, site, control, day, image):
+    """The crops of one day's pixels: [(file name, picture, corners)], each drawn crop followed
+    by its plain twin."""
     _, height_px, width_px = pixels.shape
+    resolution = abs(grid.a)
+    columns, rows = crops(width_px * resolution, height_px * resolution)
     whole = Image.fromarray(np.ascontiguousarray(pixels.transpose(1, 2, 0)))
-    inverse = ~window_transform
-    metres_per_pixel = (width_metres / columns) / CROP_WIDTH
+    inverse = ~grid
+    metres_per_pixel = (width_px * resolution / columns) / CROP_WIDTH
     files = []
     for row in range(rows):
         for column in range(columns):
@@ -375,69 +439,99 @@ def naip_item(feature, token, site, control):
             if control:
                 draw_control(crop, control, crs, inverse, scale, (left, top), 10)
             part = '' if rows * columns == 1 else f' crop {row * columns + column + 1}'
-            stamp(crop, f'NAIP {day}  {feature["id"]}{part}', 20)
+            stamp(crop, f'NAIP {day}  {image}{part}', 20)
             scale_bar(crop, metres_per_pixel)
             name = (
                 f'naip-{day}.png'
                 if rows * columns == 1
                 else f'naip-{day}-{row * columns + column + 1}.png'
             )
-            files.append((name, crop))
-            files.append((name.replace('.png', '-plain.png'), plain))
-    return files, empty
+            corners = corners_of(grid, crs, (left, top, right, bottom))
+            files.append((name, crop, corners))
+            files.append((name.replace('.png', '-plain.png'), plain, corners))
+    return files
 
 
 def fetch_naip(site, control, out_dir):
+    """Every NAIP day over the box, the pieces of a day put together; each year from 2012 to
+    2024 with no image gets a reason in items.json."""
     items_path = os.path.join(out_dir, 'items.json')
     items = read_json_file(items_path) if os.path.exists(items_path) else []
-    have = {}
+    known_empty = {}
     for entry in items:
-        have.setdefault((entry['source'], entry['day']), []).append(entry)
+        if 'reason' in entry:
+            for day, share in entry.get('emptyDays', {}).items():
+                known_empty[day] = share
+    files = [e for e in items if 'file' in e]
     features = stac_search(PC_STAC, {'collections': ['naip'], 'bbox': site['bbox'], 'limit': 100})
     by_day = {}
     for feature in features:
         by_day.setdefault(feature['properties']['datetime'][:10], []).append(feature)
     token = None
     failed = 0
+    empty_days, failed_days = {}, {}
     for day in sorted(by_day):
-        done = have.get(('naip', day), [])
-        files = {e['file'] for e in done}
-        whole = all(f.replace('.png', '-plain.png') in files for f in files if '-plain' not in f)
-        if done and whole and all(os.path.exists(os.path.join(out_dir, f)) for f in files):
+        done = [e for e in files if e['day'] == day]
+        names = {e['file'] for e in done}
+        whole = all(f.replace('.png', '-plain.png') in names for f in names if '-plain' not in f)
+        if done and whole and all(os.path.exists(os.path.join(out_dir, f)) for f in names):
             print(f'naip {day} cached {done[0]["image"]}')
+            continue
+        if day in known_empty:
+            empty_days[day] = known_empty[day]
+            print(f'skip naip {day}: {known_empty[day]:.0%} of the lots empty (known)')
             continue
         if token is None:
             token = http_json(PC_TOKEN)['token']
-        best = None
-        with rasterio.Env(**GDAL_ENV):
-            for feature in sorted(by_day[day], key=lambda f: f['id']):
-                try:
-                    files, empty = naip_item(feature, token, site, control)
-                except (rasterio.errors.RasterioError, CannotRun) as e:
-                    print(f'fail naip {day} {feature["id"]}: {str(e)[:120]}')
-                    failed += 1
-                    continue
-                if files is None:
-                    print(f'skip naip {day} {feature["id"]}: {empty:.0%} empty')
-                    continue
-                if best is None or empty < best[2]:
-                    best = (feature, files, empty)
-                if empty == 0:
-                    break
-        if best is None:
+        pieces = sorted(by_day[day], key=lambda f: f['id'])
+        try:
+            with rasterio.Env(**GDAL_ENV):
+                pixels, grid, crs, used, empty = read_day(pieces, token, site)
+        except (rasterio.errors.RasterioError, CannotRun, OSError) as e:
+            print(f'fail naip {day}: {str(e)[:120]}')
+            failed_days[day] = str(e)[:120]
+            failed += 1
             continue
-        feature, files, _ = best
-        link = f'{PC_STAC}/collections/naip/items/{feature["id"]}'
-        items = [e for e in items if not (e['source'] == 'naip' and e['day'] == day)]
-        for name, crop in files:
-            crop.save(os.path.join(out_dir, name))
-            size = crop.size
-            items.append(
-                {'source': 'naip', 'image': feature['id'], 'day': day, 'link': link, 'file': name}
+        if empty > MAX_EMPTY_SHARE or not used:
+            ids = ', '.join(f['id'] for f in pieces)
+            print(f'skip naip {day} ({ids}): {empty:.0%} of the lots empty')
+            empty_days[day] = round(empty, 3)
+            continue
+        image = '+'.join(f['id'] for f in used)
+        link = f'{PC_STAC}/collections/naip/items/{used[0]["id"]}'
+        files = [e for e in files if e['day'] != day]
+        for name, picture, corners in render_day(pixels, grid, crs, site, control, day, image):
+            picture.save(os.path.join(out_dir, name))
+            files.append(
+                {
+                    'source': 'naip',
+                    'image': image,
+                    'day': day,
+                    'link': link,
+                    'file': name,
+                    'corners': corners,
+                }
             )
-            print(f'naip {day} {feature["id"]} {name} {size[0]}x{size[1]}')
-    items.sort(key=lambda e: (e['day'], e['file']))
-    write_json_file(items_path, items)
+            print(f'naip {day} {image} {name} {picture.width}x{picture.height}')
+    years = {int(e['day'][:4]) for e in files}
+    missing = []
+    for year in NAIP_YEARS:
+        if year in years:
+            continue
+        tried = sorted(d for d in by_day if d.startswith(str(year)))
+        reasons = [
+            f'{d}: {empty_days[d]:.0%} of the lots empty' if d in empty_days
+            else f'{d}: fetch failed ({failed_days.get(d, "unknown")})'
+            for d in tried
+        ]
+        reason = '; '.join(reasons) if reasons else 'no NAIP item over the box'
+        entry = {'source': 'naip', 'year': year, 'reason': reason}
+        if any(d in empty_days for d in tried):
+            entry['emptyDays'] = {d: empty_days[d] for d in tried if d in empty_days}
+        missing.append(entry)
+        print(f'no naip {year}: {reason}')
+    files.sort(key=lambda e: (e['day'], e['file']))
+    write_json_file(items_path, files + missing)
     return failed
 
 
@@ -504,10 +598,7 @@ def scene_values(scene, site, control):
     with np.errstate(divide='ignore', invalid='ignore'):
         ndvi = np.where(nir + red > 0, (nir - red) / (nir + red), np.nan)
     shape = red.shape
-    geoms = [transform_geom('EPSG:4326', crs, f['geometry']) for f in site['outlines']['features']]
-    mask = geometry_mask(geoms, out_shape=shape, transform=grid, invert=True)
-    if not mask.any():
-        mask = geometry_mask(geoms, out_shape=shape, transform=grid, invert=True, all_touched=True)
+    mask = lot_pixels(site, crs, grid, shape)
     scl = scene['scl'][mask]
     nodata = float(((scl == 0) | (scene['red'][mask] == 0)).mean())
     cloud = float(np.isin(scl, S2_CLOUD_CLASSES).mean())
@@ -654,9 +745,10 @@ def control_points(args):
         if not match:
             raise CannotRun(f'--control takes LAT,LON, not {text}')
         points.append((float(match.group(1)), float(match.group(2))))
-    if args.site_file:
-        for point in read_json_file(args.site_file).get('control') or []:
-            points.append((float(point['lat']), float(point['lon'])))
+    for path in (args.site_file, args.readings):
+        if path:
+            for point in read_json_file(path).get('control') or []:
+                points.append((float(point['lat']), float(point['lon'])))
     return points
 
 
@@ -666,7 +758,8 @@ def main(argv):
     parser.add_argument('cache', help='the image cache; only <cache>/<site>/ is written')
     parser.add_argument('--sentinel', action='store_true', help='also Sentinel-2 greenness')
     parser.add_argument('--control', action='append', help='a control point, LAT,LON')
-    parser.add_argument('--site-file', help="a site file whose control is read")
+    parser.add_argument('--site-file', help='a site file whose control is read')
+    parser.add_argument('--readings', help="a reader's readings file whose control is read")
     args = parser.parse_args(argv)
     try:
         site = read_json_file(args.site_cache)
@@ -685,9 +778,21 @@ def main(argv):
     except (CannotRun, OSError, ValueError) as e:
         print(e, file=sys.stderr)
         return 2
-    failed = fetch_naip(site, control, out_dir)
-    if args.sentinel:
-        failed += fetch_sentinel(site, control, out_dir)
+    failed = 0
+    phases = [('naip', fetch_naip)] + ([('sentinel-2', fetch_sentinel)] if args.sentinel else [])
+    for name, phase in phases:
+        try:
+            failed += phase(site, control, out_dir)
+        except (
+            urllib.error.URLError,
+            CannotRun,
+            OSError,
+            ValueError,
+            KeyError,
+            rasterio.errors.RasterioError,
+        ) as e:
+            print(f'fail {name}: {str(e)[:200]}')
+            failed += 1
     return 1 if failed else 0
 
 

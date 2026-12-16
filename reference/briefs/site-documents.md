@@ -47,8 +47,9 @@ images'.
 - The day stated: exactly one of `day`, `month` (`2020-03`) or `year` (`2020`), as precise as the
   line gives it and no more. "In March 2020" is a month. Never make a day the line does not give.
 - `address`: the address the document gives for the work.
-- `document.dated`: the day the document is dated, or was published; `page` for a PDF's printed
-  page, when it has pages.
+- `document.dated`: the day the document is dated, or was published.
+- `document.page`: where in the document the line stands, the printed page, whenever the
+  document has pages (a PDF, a report). A web page has none; the quote alone finds the line.
 - `quote`: the exact line, word for word, that states it. Not a summary and not your words.
 - `buildings`: `null` unless the line is about some of the site's buildings only; then their
   permit numbers.
@@ -72,8 +73,9 @@ in `searches`.
 
 ## The check
 
-A person or a second reader fetches each entry's url, finds the line and reads it against
-`stated`, the day and the address. Where it holds, they set
+The checker is never the writer: a person, or a second reader that did not write the entry. The
+checker fetches each entry's url, finds the line at its `page` (or anywhere on a page with
+none) and reads it against `stated`, the day and the address. Where it holds, they set
 `"checked": { "by": "person" | "second-reader", "day": "<day checked>" }`. Where the line is not
 there, or does not state what the entry says, they remove the entry and add a `searches` entry
 for the site saying what was looked for. Jev's document check is not used for these.
@@ -82,5 +84,6 @@ for the site saying what was looked for. Jev's document check is not used for th
 PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts imagery check
 ```
 
-names each entry with no quote, a url that is not https, a site with no site file, or a building
-its site does not hold. Fix each and run it again until it prints no problem.
+names each entry with no quote, a url that is not https, a site with no site file, a lot or a
+building its site does not hold, or a check dated before the document; and each search whose
+site has no site file. Fix each and run it again until it prints no problem.
