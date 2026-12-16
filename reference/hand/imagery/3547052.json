@@ -95,6 +95,19 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Low roof gone: south half tan graded earth with scattered materials, orange items and an unnamed dark object; court and trees north. No machine made out."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2026-07-14 (date shown)",
+      "day": "2026-07-14",
+      "link": "https://earth.google.com/web/@37.767022,-122.421375,40a,150d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDI2LTA3LTE0GAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "The low roof is gone, bare earth on its strip; court, paths and trees north. No machine."
     }
   ]
 }
