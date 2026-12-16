@@ -4,5 +4,97 @@
   "lots": ["4591C610"],
   "buildings": ["201309277934"],
   "groups": ["finished-sample"],
-  "readings": []
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712222_nw_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712222_nw_10_1_20120520_20120730",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Dry grass mottled with pale patches, near half; nothing stands, no vehicles."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712222_nw_10_1_20140608_20140923",
+      "day": "2014-06-08",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712222_nw_10_1_20140608_20140923",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Brown streaky cover read as dry or mown grass with green weeds; could be graded earth, near half. Fenced, no machines."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712222_nw_10_.6_20160531_20161004",
+      "day": "2016-05-31",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712222_nw_10_.6_20160531_20161004",
+      "ground": "structure-unfinished",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Foundation forms and slab panels over the lot; yellow machine with an arm at the northwest, two site cabins. Graded works ground to the southwest joins it."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712222_nw_10_060_20180723_20190209",
+      "day": "2018-07-23",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712222_nw_10_060_20180723_20190209",
+      "ground": "finished-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Roofed building over the lot, side wall leaning in the photo; street and planted strip round it, no works."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712222_nw_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712222_nw_10_060_20200524",
+      "ground": "finished-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same roof, no works."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712222_nw_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712222_nw_10_060_20220518",
+      "ground": "finished-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same roof, no works."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712222_nw_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712222_nw_10_060_20240520",
+      "ground": "finished-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same roof, no works; cars on the street only."
+    }
+  ]
 }
