@@ -1,5 +1,6 @@
-import type { DerivedItem, When } from '../lib/claim';
+import type { Claim, DerivedItem, When } from '../lib/claim';
 import type { HeldClaim, ThingClaims } from './gather';
+import { traceImagery } from './imagery-trace';
 import type { LeftOut } from './figures';
 import type { ThingSummary } from './summary';
 import {
@@ -52,7 +53,13 @@ export const WHY = {
   standInHow:
     'an event picked from a fallback speaker does not say it stands in, or one that says so was not',
   fallbackUnfounded:
-    "a claim listed as a fallback not needed is no fallback speaker's claim standing aside"
+    "a claim listed as a fallback not needed is no fallback speaker's claim standing aside",
+  imageryEndNotReading: "an end of an image range is not a reading's day",
+  imageryEndsOutOfOrder: 'the earlier image is not before the later',
+  imageryReadingUnplaced:
+    'a reading or document is in no site item, or a reading, document or check in two',
+  imageryEventUnlisted: 'an image event is not in its site item',
+  imageryByDisagrees: 'the later image does not show what the event says'
 } as const;
 export type UnexplainedKind = keyof typeof WHY;
 
@@ -575,13 +582,16 @@ export function traceSite(
 /**
  * The whole record. `things` yields each thing with its items; every row is kept until the end,
  * since the project and site traces read the member items and the event items; `upper` is the items above the things (sites, projects, members), whose from must name
- * a claim or an item that exists and must not lead back to the item itself. Reads only.
+ * a claim or an item that exists and must not lead back to the item itself. `imagery` is the
+ * imagery claims with the site and image event items made of them, traced by `traceImagery`;
+ * its items are counted, its claims are not among the things'. Reads only.
  */
 export function traceRecord(o: {
   things: Iterable<{ t: ThingClaims; items: DerivedItem[] }>;
   upper: DerivedItem[];
   rules: HistoryRules;
   leftOutFigures?: LeftOut;
+  imagery?: { claims: Claim[]; siteItems: DerivedItem[]; eventItems: DerivedItem[] };
 }): TraceResult {
   const { rules } = o;
   const unexplained: Unexplained[] = [];
@@ -671,6 +681,11 @@ export function traceRecord(o: {
         stack.push({ id, next: 0 });
       }
     }
+  }
+
+  if (o.imagery) {
+    unexplained.push(...traceImagery(o.imagery));
+    for (const item of [...o.imagery.siteItems, ...o.imagery.eventItems]) count(item);
   }
 
   if (unexplained.length === 0) {

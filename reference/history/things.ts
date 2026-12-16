@@ -1,5 +1,13 @@
-import type { DerivedItem } from '../lib/claim';
+import type { Ground, ImageSource, Work } from '../imagery/files';
+import type { Claim, DerivedItem } from '../lib/claim';
+import { thingKey } from '../group/things';
 import type { HeldClaim, ThingClaims } from './gather';
+import {
+  imageryItems,
+  type ImageryCounts,
+  type ImagerySiteInput,
+  type PartnerCheckClaim
+} from './imagery-items';
 import { loadThings } from './load';
 import { HISTORY_KINDS, PERMIT_DESK_SOURCES, type HistoryKind } from './kinds';
 import { readLotHows } from './lot-hows';
@@ -99,6 +107,8 @@ export interface ThingsCounts {
   beforeCoverageThings: number;
   /** Homes permitted by a building, summed by the year it was authorised. */
   permittedHomesByYear: Record<string, number>;
+  /** The image readings, their events and the partner's verdicts (one on no site not compared). */
+  imagery: ImageryCounts;
 }
 
 export interface ThingsOutput {
@@ -106,6 +116,9 @@ export interface ThingsOutput {
   figures: DerivedItem[];
   things: DerivedItem[];
   sites: DerivedItem[];
+  /** A site item per imaged site, and the image event items of its buildings. */
+  imagerySites: DerivedItem[];
+  imageryEvents: DerivedItem[];
   counts: ThingsCounts;
   trace: TraceResult;
   /** Each thing's items by thing key, for the projects step. */
@@ -184,10 +197,100 @@ function hasBlankCount(t: ThingClaims): boolean {
   );
 }
 
+/** The three imagery sources: readings, documents and the partner's verdicts. */
+const IMAGERY_SOURCES: readonly string[] = [
+  'hand-imagery',
+  'hand-site-documents',
+  'hand-partner-checks'
+];
+const names = (text: string | undefined): string[] =>
+  text === undefined || text === '' ? [] : text.split(',');
+/** A building as a reading or document names it: a permit number, or a thing key already. */
+const buildingKey = (name: string): string =>
+  name.includes(':') ? name : thingKey({ type: 'permit', id: name });
+
+/**
+ * The sites the imagery claims make: each site's lots and buildings from its readings' values,
+ * or for a site known only from documents, the buildings those documents name; its readings,
+ * documents and the verdicts on its lots. A verdict joins the first site by id whose lots hold
+ * one of its lots; one that joins none is in `unsited`. Sites in order of their id.
+ */
+export function imagerySiteInputs(claims: Claim[]): {
+  sites: ImagerySiteInput[];
+  unsited: PartnerCheckClaim[];
+} {
+  const bySite = new Map<string, ImagerySiteInput>();
+  const siteOf = (id: string): ImagerySiteInput => {
+    let s = bySite.get(id);
+    if (!s) {
+      s = { site: id, lots: [], buildings: [], readings: [], documents: [], checks: [] };
+      bySite.set(id, s);
+    }
+    return s;
+  };
+  const addAll = (into: string[], more: string[]): void => {
+    for (const x of more) if (!into.includes(x)) into.push(x);
+  };
+  const fromDocuments = new Map<string, string[]>();
+  const checks: PartnerCheckClaim[] = [];
+  for (const c of claims) {
+    const v = c.values;
+    const named = v.buildings === undefined ? null : names(v.buildings);
+    if (c.event === 'image-reading') {
+      const s = siteOf(v.site);
+      addAll(s.lots, names(v.lots));
+      addAll(s.buildings, names(v.siteBuildings).map(buildingKey));
+      s.readings.push({
+        claim: c.id,
+        when: c.when,
+        rawWhen: c.rawWhen,
+        source: v.source as ImageSource,
+        ground: v.ground as Ground,
+        work: v.work as Work,
+        buildings: named
+      });
+    } else if (c.event === 'site-document') {
+      const s = siteOf(v.site);
+      addAll(s.lots, names(v.lots));
+      const held = fromDocuments.get(v.site) ?? [];
+      addAll(held, (named ?? []).map(buildingKey));
+      fromDocuments.set(v.site, held);
+      s.documents.push({
+        claim: c.id,
+        when: c.when,
+        rawWhen: c.rawWhen,
+        stated: v.stated as ImagerySiteInput['documents'][number]['stated'],
+        buildings: named
+      });
+    } else if (c.event === 'site-check')
+      checks.push({
+        claim: c.id,
+        thing: v.thing,
+        verdict: v.verdict as PartnerCheckClaim['verdict'],
+        restsOn: v.restsOn,
+        lots: names(v.lots)
+      });
+  }
+  const sites = [...bySite.values()].sort((a, b) => cmp(a.site, b.site));
+  for (const s of sites) {
+    if (s.readings.length === 0) s.buildings = fromDocuments.get(s.site) ?? [];
+    s.lots.sort(cmp);
+  }
+  const unsited: PartnerCheckClaim[] = [];
+  for (const check of checks) {
+    const site = sites.find((s) => s.lots.some((lot) => check.lots.includes(lot)));
+    if (site) site.checks.push(check);
+    else unsited.push(check);
+  }
+  return { sites, unsited };
+}
+
 interface Loaded {
   things: Map<string, ThingClaims>;
   wanted: ReturnType<typeof notHomesWanted>;
   state: ThingsCounts['state'];
+  /** The claims of the three imagery sources. */
+  imagery: Claim[];
 }
 
 /** The evidence in one pass: the held claims by thing, the not-homes requests and the State's rows. */
@@ -196,7 +299,9 @@ function load(dataDir: string, table: ReturnType<typeof readHistoryRules>['notHo
   const joinedRows = new Map<string, string>();
   const subjects = new Set<string>();
   const joinedSubjects = new Set<string>();
+  const imagery: Claim[] = [];
   const { index, things } = loadThings(dataDir, (c) => {
+    if (IMAGERY_SOURCES.includes(c.row.source)) imagery.push(c);
     if (!STATE_SOURCES.includes(c.row.source)) return;
     const row = `${c.row.source}#${c.row.key}`;
     const subject = `${c.about.type}:${c.about.id}`;
@@ -213,6 +318,7 @@ function load(dataDir: string, table: ReturnType<typeof readHistoryRules>['notHo
   return {
     things,
     wanted,
+    imagery,
     state: {
       rows: rows.size,
       joined: joinedRows.size,
@@ -230,7 +336,7 @@ function load(dataDir: string, table: ReturnType<typeof readHistoryRules>['notHo
  */
 export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
   const rules = readHistoryRules(repoRoot);
-  const { things, wanted, state } = load(dataDir, rules.notHomes);
+  const { things, wanted, state, imagery } = load(dataDir, rules.notHomes);
   const lots = readLotHows(dataDir);
   const { leftOut, asked, notAsked } = leftOutFigures(
     wanted,
@@ -247,7 +353,7 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     figures: [],
     things: []
   };
-  const counts: ThingsCounts = {
+  const counts: Omit<ThingsCounts, 'imagery'> = {
     things: Object.fromEntries(HISTORY_KINDS.map((k) => [k, 0])) as Record<HistoryKind, number>,
     events: {},
     absent: {},
@@ -355,9 +461,30 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
   }
 
   const sites = sitesOf(histories).map(siteItem);
-  const trace = traceRecord({ things: rows, upper: sites, rules, leftOutFigures: leftOut });
+  const { sites: imaged, unsited } = imagerySiteInputs(imagery);
+  const made = imageryItems({
+    sites: imaged,
+    histories: new Map(histories.map((h) => [h.entry.key, h])),
+    table: rules.imagery
+  });
+  made.counts.partner.notCompared += unsited.length;
+  const trace = traceRecord({
+    things: rows,
+    upper: sites,
+    rules,
+    leftOutFigures: leftOut,
+    imagery: { claims: imagery, siteItems: made.siteItems, eventItems: made.eventItems }
+  });
   for (const reason of UNUSED_REASONS) counts.unused[reason] = trace.unused[reason];
   counts.beforeCoverage = trace.unused['before-coverage'];
   counts.notHomes.leftOut = trace.leftOutFigures;
-  return { ...out, sites, counts, trace, summaries };
+  return {
+    ...out,
+    sites,
+    imagerySites: made.siteItems,
+    imageryEvents: made.eventItems,
+    counts: { ...counts, imagery: made.counts },
+    trace,
+    summaries
+  };
 }

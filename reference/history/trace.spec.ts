@@ -1,12 +1,17 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { DerivedItem, EventKind, Measure, When } from '../lib/claim';
+import type { Ground, Work } from '../imagery/files';
+import type { Claim, DerivedItem, EventKind, Measure, When } from '../lib/claim';
 import type { HeldClaim, ThingClaims } from './gather';
 import type { LotOf } from './lot-hows';
 import { resolveThing, thingItems } from './resolve';
 import { readHistoryRules } from './rules';
 import type { ThingSummary } from './projects';
 import { sitesOf } from './site';
+import { checkClaim, readingClaim } from './imagery-fixture';
+import { imageryItems } from './imagery-items';
+import { traceImagery } from './imagery-trace';
+import { imagerySiteInputs } from './things';
 import { traceProject, traceRecord, traceSite, traceThing, unexplainedKind, WHY } from './trace';
 
 const rules = readHistoryRules(resolve(import.meta.dirname, '../..'));
@@ -962,5 +967,142 @@ describe('traceRecord', () => {
       rules
     });
     expect(r.unexplained.map((u) => u.why)).toEqual([WHY.cycle]);
+  });
+});
+
+describe('traceImagery', () => {
+  const SITE = '0001001';
+  const P = '201901010001';
+  const reading = (n: number, when: string, ground: Ground, work: Work) =>
+    readingClaim({ site: SITE, n, when, ground, work, siteBuildings: [P] });
+  const imageryClaims: Claim[] = [
+    reading(0, '2016-06-01', 'overgrown', 'not-seen'),
+    reading(1, '2018-06-01', 'bare', 'not-seen'),
+    reading(2, '2020-06-01', 'structure-unfinished', 'seen'),
+    reading(3, '2022-06-01', 'finished-building', 'not-seen')
+  ];
+  const [r0, r1, , r3] = imageryClaims.map((c) => c.id);
+  const made = () => {
+    const { sites } = imagerySiteInputs(imageryClaims);
+    return imageryItems({ sites, histories: new Map(), table: rules.imagery });
+  };
+  const trace = (o: {
+    claims?: Claim[];
+    siteItems?: DerivedItem[];
+    eventItems?: DerivedItem[];
+  }) => {
+    const m = made();
+    return traceImagery({
+      claims: o.claims ?? imageryClaims,
+      siteItems: o.siteItems ?? m.siteItems,
+      eventItems: o.eventItems ?? m.eventItems
+    });
+  };
+  const eventItem = (items: DerivedItem[], event: string) =>
+    items.find((i) => i.values.event === event)!;
+  const whys = (found: { why: string }[]) => found.map((u) => unexplainedKind(u.why));
+
+  it('passes the items imageryItems makes of the claims', () => {
+    const m = made();
+    expect(m.eventItems.map((i) => i.values.event)).toEqual([
+      'site-cleared',
+      'work-seen',
+      'structure-seen',
+      'finished-seen'
+    ]);
+    expect(trace({})).toEqual([]);
+  });
+
+  it("finds an image event whose later end is not its reading's day", () => {
+    const m = made();
+    const moved = m.eventItems.map((i) =>
+      i.values.event === 'work-seen'
+        ? { ...i, when: { day: '2020-07-01' }, rawWhen: '2020-07-01' }
+        : i
+    );
+    const found = trace({ eventItems: moved });
+    expect(whys(found)).toEqual(['imageryEndNotReading']);
+    expect(found[0].item).toBe(eventItem(m.eventItems, 'work-seen').id);
+  });
+
+  it('finds an image event whose ends are out of order', () => {
+    const m = made();
+    const swap = (e: { event: string; by: string; after: string | null }) =>
+      e.event === 'site-cleared' ? { ...e, after: r3 } : e;
+    const site = m.siteItems[0];
+    const events = JSON.parse(site.values.events) as {
+      event: string;
+      by: string;
+      after: string | null;
+    }[];
+    const siteItems = [
+      { ...site, values: { ...site.values, events: JSON.stringify(events.map(swap)) } }
+    ];
+    const eventItems = m.eventItems.map((i) =>
+      i.values.event === 'site-cleared'
+        ? { ...i, from: [r1, r3], values: { ...i.values, after: '2022-06-01' } }
+        : i
+    );
+    const found = trace({ siteItems, eventItems });
+    expect(whys(found)).toEqual(['imageryEndsOutOfOrder']);
+    expect(found[0]).toMatchObject({ item: `imagery#${SITE}`, claim: r3 });
+  });
+
+  it('finds a reading in no site item, and a check in two', () => {
+    const stray = readingClaim({
+      site: '0002001',
+      n: 0,
+      when: '2018-06-01',
+      ground: 'bare',
+      work: 'not-seen'
+    });
+    const check = checkClaim({ thing: `permit:${P}`, verdict: 'complete', lots: [SITE] });
+    const m = made();
+    const site = m.siteItems[0];
+    const twice = [
+      { ...site, from: [...site.from, check.id] },
+      { ...site, id: 'imagery#0001002', about: { type: 'lot' as const, id: '0001002' } }
+    ];
+    twice[1] = { ...twice[1], from: [check.id], values: { ...site.values, events: '[]' } };
+    const found = trace({ claims: [...imageryClaims, stray, check], siteItems: twice });
+    expect(found).toContainEqual({
+      thing: 'lot:0002001',
+      item: null,
+      claim: stray.id,
+      why: WHY.imageryReadingUnplaced
+    });
+    expect(found.filter((u) => u.claim === check.id).map((u) => u.why)).toEqual([
+      WHY.imageryReadingUnplaced
+    ]);
+  });
+
+  it('finds an image event its site item does not list, or for a building not its own', () => {
+    const m = made();
+    const cleared = eventItem(m.eventItems, 'site-cleared');
+    const stopped = {
+      ...cleared,
+      id: `${cleared.id}-x`,
+      values: { ...cleared.values, event: 'work-stopped' }
+    };
+    const elsewhere = {
+      ...cleared,
+      id: 'imagery-event#permit:209901010009:site-cleared:2018-06-01',
+      about: { type: 'permit' as const, id: '209901010009' }
+    };
+    const found = trace({ eventItems: [...m.eventItems, stopped, elsewhere] });
+    expect(found.map((u) => [u.item, unexplainedKind(u.why)])).toEqual([
+      [stopped.id, 'imageryEventUnlisted'],
+      [elsewhere.id, 'imageryEventUnlisted']
+    ]);
+  });
+
+  it('finds a site-cleared event whose later image is not bare', () => {
+    const changed = imageryClaims.map((c) =>
+      c.id === r1 ? { ...c, values: { ...c.values, ground: 'cannot-tell' } } : c
+    );
+    expect(trace({ claims: changed })).toEqual([
+      { thing: `lot:${SITE}`, item: `imagery#${SITE}`, claim: r1, why: WHY.imageryByDisagrees }
+    ]);
+    expect(r0).not.toBe(r1);
   });
 });

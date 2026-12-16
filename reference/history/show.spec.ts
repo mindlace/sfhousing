@@ -7,7 +7,8 @@ import { repoRoot } from '../test/fixture';
 import { claim, kase, permit } from '../group/fixture';
 import { newPermit } from '../group/grouping-fixture';
 import { groupHere, historyRepo } from './history-repo';
-import { projectOfThing } from './read';
+import { readingClaim } from './imagery-fixture';
+import { imageryOfSite, imageryOfThing, projectOfThing } from './read';
 import { historyCommand } from './run';
 import {
   claimLine,
@@ -46,7 +47,16 @@ const CLAIMS: Claim[] = [
     day: '2018-01-01',
     field: 'open_date',
     measure: 'planning-cases'
-  })
+  }),
+  ...(
+    [
+      ['2017-06-01', 'overgrown', 'not-seen'],
+      ['2018-06-01', 'bare', 'not-seen'],
+      ['2020-06-01', 'structure-unfinished', 'seen']
+    ] as const
+  ).map(([when, ground, work], n) =>
+    readingClaim({ site: '0001001', n, when, ground, work, siteBuildings: [P1] })
+  )
 ];
 
 /** A written history of the fixture claims in a temporary folder. */
@@ -149,6 +159,33 @@ describe('history show', () => {
       expect(err.length).toBeGreaterThan(0);
       expect(out).toEqual([]);
     }
+  });
+});
+
+describe('history show, image events', () => {
+  it("shows a thing's image events with both ends", () => {
+    const { code, out } = show([`permit:${P1}`]);
+    expect(code).toBe(0);
+    const text = out.join('\n');
+    expect(text).toContain('  image events 3');
+    expect(text).toMatch(/site-cleared {2}after 2017-06-01 {2}by 2018-06-01 {2}site 0001001/);
+    expect(text).toMatch(/work-seen {2}after 2018-06-01 {2}by 2020-06-01 {2}site 0001001/);
+    expect(text).toContain('against permit no-permit-day');
+    // The readings behind each end are printed as claim lines.
+    expect(text).toContain('hand-imagery#0001001~2:reading  hand-imagery ground  image-reading');
+    const other = show([`permit:${P2}`]).out.join('\n');
+    expect(other).toContain('  image events 0');
+  });
+
+  it("reads a site's imagery item and a thing's image events from their buckets", () => {
+    expect(imageryOfSite(dataDir, '0001001')?.id).toBe('imagery#0001001');
+    expect(imageryOfSite(dataDir, '0009009')).toBeNull();
+    expect(imageryOfThing(dataDir, permit(P1)).map((i) => i.values.event)).toEqual([
+      'site-cleared',
+      'work-seen',
+      'structure-seen'
+    ]);
+    expect(imageryOfThing(dataDir, permit(P2))).toEqual([]);
   });
 });
 

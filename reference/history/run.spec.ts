@@ -14,7 +14,9 @@ import { readQuestions } from '../group/questions';
 import { pairState, stateHash } from '../group/state';
 import { stated } from '../group/stated';
 import { buildIndex } from '../group/things';
+import type { Ground, Work } from '../imagery/files';
 import { groupHere, historyRepo } from './history-repo';
+import { checkClaim, readingClaim } from './imagery-fixture';
 import { historyProjectsInputs, historyThingsInputs } from './key';
 import { historyCommand, historyKeyCommand } from './run';
 import { HISTORY_PACK_QUALITY } from './output';
@@ -178,7 +180,15 @@ describe('history', () => {
     expect(first.out.at(-1)).toBe(`history-projects ${projects.key}`);
     expect(things.counts.things.building).toBe(2);
     expect(things.trace.things).toBe(3);
-    expect(Object.keys(things.files).sort()).toEqual(['events', 'figures', 'sites', 'things']);
+    expect(Object.keys(things.files).sort()).toEqual([
+      'events',
+      'figures',
+      'imagery-events',
+      'imagery-sites',
+      'sites',
+      'things'
+    ]);
+    expect(things.files['imagery-sites']).toEqual([]);
     expect(things.files.things.map((f) => f.bucket)).toEqual(['2018', '2019']);
     expect(things.files.sites.map((f) => f.bucket)).toEqual(['0']);
     expect(projects.files.projects.map((f) => f.bucket)).toEqual(['2018', '2019']);
@@ -338,6 +348,30 @@ describe('history', () => {
     const plain = run(dataDir).out;
     expect(plain).toContain('things building 2');
     expect(plain).toContain('unexplained 0');
+  });
+});
+
+describe('history, the imagery counts', () => {
+  it('prints the imagery counts', () => {
+    const reading = (n: number, when: string, ground: Ground, work: Work) =>
+      readingClaim({ site: '0001001', n, when, ground, work, siteBuildings: [P1] });
+    const { dataDir } = ready([
+      ...CLAIMS,
+      reading(0, '2018-06-01', 'bare', 'not-seen'),
+      reading(1, '2020-06-01', 'structure-unfinished', 'seen'),
+      checkClaim({ thing: `permit:${P1}`, verdict: 'dead', lots: ['0001001'] })
+    ]);
+    const { code, out } = run(dataDir);
+    expect(code).toBe(0);
+    expect(out).toContain('imagery sites 1 readings 2 naip 2');
+    expect(out).toContain(
+      'imagery events finished-seen 0 ground-broken-stated 0 old-building-gone 0' +
+        ' pause-stated 0 resumed-stated 0 site-cleared 0 structure-seen 1 work-resumed 0' +
+        ' work-seen 1 work-stopped 0'
+    );
+    expect(out).toContain('imagery against permit agrees 0 conflicts 0 no permit day 1');
+    expect(out).toContain('imagery unassigned 0 finished not delivered 0');
+    expect(out).toContain('imagery partner agrees 1 differs 0 not compared 0');
   });
 });
 

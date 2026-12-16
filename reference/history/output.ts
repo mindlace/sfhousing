@@ -13,7 +13,14 @@ import type { TraceResult } from './trace';
 /** Under reference/data: `things/` and `projects/`, each with its manifest. */
 export const HISTORY_DIR = 'history';
 export const HISTORY_MANIFEST = 'manifest.json';
-export const THINGS_FOLDERS = ['events', 'figures', 'things', 'sites'] as const;
+export const THINGS_FOLDERS = [
+  'events',
+  'figures',
+  'things',
+  'sites',
+  'imagery-sites',
+  'imagery-events'
+] as const;
 export type ThingsFolder = (typeof THINGS_FOLDERS)[number];
 export const PROJECTS_FOLDERS = ['projects', 'members'] as const;
 export type ProjectsFolder = (typeof PROJECTS_FOLDERS)[number];
@@ -27,9 +34,9 @@ export const thingsDir = (dataDir: string): string => join(dataDir, HISTORY_DIR,
 export const projectsDir = (dataDir: string): string => join(dataDir, HISTORY_DIR, 'projects');
 
 const afterType = (id: string): string => id.slice(id.indexOf(':') + 1);
-/** A thing's events, figures and thing item: the year in its id, else 'other'. */
+/** A thing's events, figures, thing item and image events: the year in its id, else 'other'. */
 export const thingBucket = (item: DerivedItem): string => yearOf(item.about.id);
-/** A site: the first digit of the lot's block, else 'other'. */
+/** A site or an imaged site: the first digit of the lot's block, else 'other'. */
 export const siteBucket = (item: DerivedItem): string =>
   /^[0-9]/.test(item.about.id) ? item.about.id[0] : 'other';
 /** A project item: the year in the first member's id (the project id after its type). */
@@ -54,12 +61,16 @@ export function thingsBuckets(out: {
   figures: DerivedItem[];
   things: DerivedItem[];
   sites: DerivedItem[];
+  imagerySites: DerivedItem[];
+  imageryEvents: DerivedItem[];
 }): Record<ThingsFolder, Prepared[]> {
   return {
     events: prepared(out.events, thingBucket),
     figures: prepared(out.figures, thingBucket),
     things: prepared(out.things, thingBucket),
-    sites: prepared(out.sites, siteBucket)
+    sites: prepared(out.sites, siteBucket),
+    'imagery-sites': prepared(out.imagerySites, siteBucket),
+    'imagery-events': prepared(out.imageryEvents, thingBucket)
   };
 }
 

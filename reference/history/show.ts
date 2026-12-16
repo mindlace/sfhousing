@@ -4,7 +4,7 @@ import { CannotRun } from '../lib/cannot-run';
 import type { Claim, DerivedItem, Subject, When } from '../lib/claim';
 import { allClaims } from '../lib/evidence';
 import { readBucket } from '../lib/store';
-import { projectHistory, projectOfThing, siteHistory, thingHistory } from './read';
+import { imageryOfThing, projectHistory, projectOfThing, siteHistory, thingHistory } from './read';
 import { HISTORY_KINDS } from './kinds';
 import { readThingsManifest, thingsDir } from './store';
 import type { ThingSummary } from './summary';
@@ -87,7 +87,8 @@ function thingLines(
   dataDir: string,
   subject: Subject,
   s: ThingSummary,
-  claims: Map<string, Claim>
+  claims: Map<string, Claim>,
+  images: DerivedItem[]
 ) {
   const v = s.thing.values;
   const lines: string[] = [];
@@ -140,6 +141,19 @@ function thingLines(
         `  ${f.values.support}  measures ${f.values.measures}  ${f.rule.id} v${f.rule.version}`
     );
     for (const id of f.from) lines.push(claimOf(id, id === f.values.picked ? '*' : ' '));
+  }
+  // Each image event by its range: after the earlier image, by the later; its readings below.
+  lines.push(`  image events ${images.length}`);
+  for (const e of images) {
+    const v = e.values;
+    const against = v.againstPermit
+      ? `  against permit ${v.againstPermit}${v.permitDay ? ` (${v.permitDay})` : ''}`
+      : '';
+    lines.push(
+      `    ${v.event}  after ${v.after ?? '-'}  by ${e.rawWhen ?? '-'}  site ${v.site}` +
+        `${against}  ${e.rule.id} v${e.rule.version}`
+    );
+    for (const id of e.from) lines.push(claimOf(id, ' '));
   }
   const unused = unusedOf(s.thing);
   const total = [...unused.values()].reduce((n, l) => n + l.length, 0);
@@ -265,8 +279,9 @@ export function showHistoryCommand(o: Io & { dataDir: string; args: string[] }):
       o.err(`the history holds no ${arg}`);
       return 2;
     }
-    const claims = claimsById(o.dataDir, new Set(idsOf(s)));
-    for (const l of thingLines(o.dataDir, subject, s, claims)) o.out(l);
+    const images = imageryOfThing(o.dataDir, subject);
+    const claims = claimsById(o.dataDir, new Set([...idsOf(s), ...images.flatMap((e) => e.from)]));
+    for (const l of thingLines(o.dataDir, subject, s, claims, images)) o.out(l);
     return 0;
   });
 }
@@ -325,12 +340,20 @@ export function sampleHistoryCommand(o: Io & { dataDir: string; args: string[] }
     );
     const summaries = picked.map((key) => {
       const subject = parseThing(key)!;
-      return { subject, s: thingHistory(o.dataDir, subject)! };
+      return {
+        subject,
+        s: thingHistory(o.dataDir, subject)!,
+        images: imageryOfThing(o.dataDir, subject)
+      };
     });
-    const claims = claimsById(o.dataDir, new Set(summaries.flatMap(({ s }) => idsOf(s))));
-    for (const { subject, s } of summaries) {
+    const ids = summaries.flatMap(({ s, images }) => [
+      ...idsOf(s),
+      ...images.flatMap((e) => e.from)
+    ]);
+    const claims = claimsById(o.dataDir, new Set(ids));
+    for (const { subject, s, images } of summaries) {
       o.out('');
-      for (const l of thingLines(o.dataDir, subject, s, claims)) o.out(l);
+      for (const l of thingLines(o.dataDir, subject, s, claims, images)) o.out(l);
     }
     return 0;
   });

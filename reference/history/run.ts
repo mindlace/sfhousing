@@ -65,6 +65,21 @@ export function formatCounts(
   lines.push(`state day ${pairs(things.stateDay)}`);
   lines.push(`certificate homes ${pairs(things.certificateHomesByYear)}`);
   lines.push(`permitted homes ${pairs(things.permittedHomesByYear)}`);
+  const im = things.imagery;
+  lines.push(`imagery sites ${im.sites} readings ${im.readings} ${pairs(im.bySource)}`);
+  lines.push(`imagery events ${pairs(im.events)}`);
+  const ap = im.againstPermit;
+  lines.push(
+    `imagery against permit agrees ${ap.agrees} conflicts ${ap.conflicts}` +
+      ` no permit day ${ap.noPermitDay}`
+  );
+  lines.push(
+    `imagery unassigned ${im.unassigned} finished not delivered ${im.finishedNotDelivered}`
+  );
+  const pc = im.partner;
+  lines.push(
+    `imagery partner agrees ${pc.agrees} differs ${pc.differs} not compared ${pc.notCompared}`
+  );
   lines.push(`projects ${pairs(projects.projects)}`);
   lines.push(`marks ${pairs(projects.marks)}`);
   lines.push(`same permit pairs ${projects.samePermitPairs}`);
@@ -89,8 +104,13 @@ function faultLines(unexplained: Unexplained[]): string[] {
   ];
 }
 
+/** A folder a manifest does not name (written before the folder was) counts as not there. */
 const filesExist = (dir: string, folders: readonly string[], files: Record<string, FileEntry[]>) =>
-  folders.every((f) => files[f].every((e) => existsSync(join(dir, f, `${e.bucket}.ndjson.br`))));
+  folders.every(
+    (f) =>
+      files[f] !== undefined &&
+      files[f].every((e) => existsSync(join(dir, f, `${e.bucket}.ndjson.br`)))
+  );
 
 /** The names of the buckets whose lines differ between what the inputs give and the manifest. */
 function differing(
@@ -102,7 +122,7 @@ function differing(
   const out: string[] = [];
   for (const folder of folders) {
     const w = new Map(want[folder].map((p) => [p.bucket, p.sha256]));
-    const h = new Map(have[folder].map((f) => [f.bucket, f.sha256]));
+    const h = new Map((have[folder] ?? []).map((f) => [f.bucket, f.sha256]));
     for (const b of [...new Set([...w.keys(), ...h.keys()])].sort(cmp))
       if (w.get(b) !== h.get(b)) out.push(`${prefix}/${folder}/${b}.ndjson.br`);
   }
