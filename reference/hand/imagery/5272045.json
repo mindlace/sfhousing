@@ -4,5 +4,97 @@
   "lots": ["5272045", "5272048"],
   "buildings": ["201911278313"],
   "groups": ["stall-rule"],
-  "readings": []
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_1_20120520_20120730",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Old building over the north lot and part of the south; small white-roofed building and paved parking with cars on the south lot."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_1_20140608_20140923",
+      "day": "2014-06-08",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_1_20140608_20140923",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Both old buildings stand; few cars in the south lot parking."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_.6_20160625_20161004",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Red-roofed building on the north lot, white-roofed building and parking on the south lot; nothing else."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20180804_20190210",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20180804_20190210",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Both buildings stand; a flatbed truck with lumber and stacked goods in the south yard of the business in use, ignored."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20200524",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Both buildings stand; south yard paved and almost empty."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20220518",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Both buildings stand; south yard paved and empty. Photo sits a little west of the outlines."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20240520",
+      "ground": "old-building",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "North lot building stands; south lot building gone, flat floor patch left. Vans and long dark vehicles parked; a white box about 8 m on paving, cannot name it."
+    }
+  ]
 }

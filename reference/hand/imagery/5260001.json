@@ -4,5 +4,97 @@
   "lots": ["5260001"],
   "buildings": ["201912179714"],
   "groups": ["stall-rule"],
-  "readings": []
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_1_20120520_20120730",
+      "ground": "bare",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Open triangle of pale ground, no building; four or five cars parked in its south part. Photo sits a few metres west of the outline."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_1_20140608_20140923",
+      "day": "2014-06-08",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_1_20140608_20140923",
+      "ground": "bare",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Open ground packed with parked cars and vans, no building; too blurred at 1 m to name anything larger."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_.6_20160625_20161004",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Fenced open lot of gravel and debris, a few weeds; a pale heap or object about 5 m mid-lot, no machines."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20180804_20190210",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20180804_20190210",
+      "ground": "bare",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Brown earth, fenced; a white tent and a car mid-lot and a long dark roofed object (container?) along the SE edge, cannot name it."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20200524",
+      "ground": "bare",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Brown earth with small green bins or planters, a blue tarp; long grey container along the SE edge, about 15 m, cannot name it."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20220518",
+      "ground": "bare",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Brown mottled ground, may be dry weeds, near half; long grey container still along the SE edge, cannot name it."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20240520",
+      "ground": "bare",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Even bright green surface over the lot, likely artificial turf; the long grey container still on the SE edge, cannot name it."
+    }
+  ]
 }

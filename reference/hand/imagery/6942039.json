@@ -4,5 +4,97 @@
   "lots": ["6942039"],
   "buildings": ["200701051057"],
   "groups": ["partner"],
-  "readings": []
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_nw_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_nw_10_1_20120520_20120730",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Grey house roof over the street half of the lot, rear yard with plants and shade; blurred at 1 m."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_nw_10_1_20140608_20140923",
+      "day": "2014-06-08",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_nw_10_1_20140608_20140923",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same grey house roof, a small shed-like roof at the rear; nothing else."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_nw_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_nw_10_.6_20160625_20161004",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same house roof; a pale flat surface at the rear of the lot, no works around it."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_nw_10_060_20180804_20190210",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_nw_10_060_20180804_20190210",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same house roof, now with solar panels; pale flat surface at the rear; nothing else."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_nw_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_nw_10_060_20200524",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same house with solar panels; pale flat surface at the rear; nothing else."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_nw_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_nw_10_060_20220518",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same house with solar panels; pale rear surface with a small structure on it; nothing else."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_nw_10_060_20240529",
+      "day": "2024-05-29",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_nw_10_060_20240529",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same house with solar panels; pale rear surface; no staging or machines."
+    }
+  ]
 }
