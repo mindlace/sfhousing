@@ -54,20 +54,18 @@ you expect the next image to show, or what the last one showed.
 On a site of one building, or none, read the whole site: `buildings: null`. On a site of
 several, for each image:
 
-1. **Judge each building on its own lots**, all of them, by the values below. A lot under two
-   buildings counts for both. Work counts for a building on its works ground: its lots and
-   within 20 m of them (the scale bar), off the public street.
-2. **Group the buildings whose ground and work are the same**, and write one reading per group,
-   naming its labels. A difference in work alone splits them. No building is named twice in one
-   image, and every building is named once.
-3. **If all are the same, write one reading with `buildings: null`** instead.
+1. **Ground, building by building.** Judge each building's ground on its own lots, all of them.
+   A lot under two buildings counts for both.
+2. **Work, once for the site**, on its works ground (below). Split the buildings on work only
+   where one has a structure of its own (then judge its work on its own lots and 20 m round
+   them), or where a public street or unworked ground lies between them.
+3. **Group the buildings that read the same**, one reading per group, naming its labels; every
+   building is named once. If all read the same, one reading with `buildings: null`.
 
-_Example (made-up labels and lots). Building P stands on lots 1 and 2, Q on lot 2, R on lot 3.
-Lot 1 is 20 by 30 m of grass; lot 2 is 40 by 30 m, graded, with a loader on it; lot 3 is 20 by
-30 m, graded and empty, 40 m from the loader. P (lots 1 and 2: 600 m² of grass in 1,800 m²):
-plants cover a third, so `bare`, work `seen`. Q (lot 2): `bare`, `seen`. R (lot 3): `bare`,
-`not-seen`. Two readings: P and Q `bare`/`seen` with `buildings: ["P", "Q"]`, and R
-`bare`/`not-seen` with `buildings: ["R"]`._
+_Example (made-up labels and lots). P stands on lots 1 and 2, Q on lot 2, R on lot 3. Lot 1 is
+20 by 30 m of grass, lot 2 is 40 by 30 m graded with a loader on it, lot 3 is 20 by 30 m graded
+and joins lot 2. P has 600 m² of grass in 1,800 m², a third, so `bare`; Q and R are `bare`. Work
+is `seen` for the one works ground. One reading: `bare`, `seen`, `buildings: null`._
 
 ### On the ground (`ground`)
 
@@ -91,32 +89,33 @@ Where plant cover is near half, write the closer value and `near half` in the no
 
 ### Work under way (`work`)
 
-Within what one reading covers, look at its works ground: the lots and within 20 m of them (the
-scale bar), off the public street.
+Look at the works ground: the lots and the graded or fenced ground that joins them.
 
-- `seen`: a machine or a truck on the works ground, or stacked materials, fresh spoil heaps,
-  site cabins or a crane there. _An excavator, a loader, a drill rig, a concrete truck or pump,
-  a dump truck._ A truck is clearly larger than a van; a pickup is a car. A crane counts even with
-  nothing else; then write `crane, no other activity` in the note. `seen` wins when something else
-  there is `cannot-tell`.
-- `cannot-tell`: no work seen, but a car or a van alone on the works ground, or an object you
-  cannot name, or part of the ground hidden by shadow, trees, haze or a crop edge. _A white van
-  parked on a graded lot; a pale square you cannot make out._
-- `not-seen`: none of the above: all the works ground clear to see, at any photo scale, with no
-  machine, truck, car, van, heap, stack or unnamed object. _An empty graded site in a 1 m photo
-  is `not-seen` if its ground shows._ A car on the public street, or a fence alone, is not work;
-  nor is a faint old track, or a flat or grown-over rubble patch: a heap is fresh. Cars in the
-  paved parking of a building in use are not work either, and do not make it `cannot-tell`.
+- `seen`: a machine, a truck or a crane on it. _An excavator, a loader, a drill rig, a concrete
+  truck or pump, a dump truck._ A truck is clearly larger than a van; a pickup is a car. A crane
+  alone counts; then write `crane, no other activity` in the note.
+- `cannot-tell`: no machine, truck or crane, but three or more cars or vans, or an object as
+  large as a truck (6 m) that you cannot name; or materials, heaps or site cabins on graded
+  ground with no plants come up; or shadow, trees, haze or a crop edge hiding ground that could
+  hold a machine.
+- `not-seen`: none of the above. One or two cars or vans, and anything smaller than a truck that
+  you cannot name, are ignored. So are materials, heaps or cabins where plants have come up on
+  the graded ground, cars on a public street or in the paved parking of a building in use, a
+  fence, a faint old track, and a flat or grown-over rubble patch.
+
+`seen` wins over `cannot-tell` when both are there.
 
 ## Aerial photos (NAIP)
 
-One reading per image (or one per building group, as above), in day order, `cannot-tell`
-included: every image in `items.json` gets one.
+Read these first. One reading per image (or one per building group, as above), in day order,
+`cannot-tell` included: every image in `items.json` gets one. Write them into your readings file
+before you start on the satellite passes.
 
 ## Satellite passes (Sentinel-2), large sites only
 
 A large site (`"large": true`) also has 10 m satellite passes from 2017. A pass sees the ground's
-greenness, never work: it narrows the day a site was cleared, or shows it grown back.
+greenness, never work: it narrows the day a site was cleared, between your own last aerial photo
+with plants and the next with bare ground or work seen.
 
 1. **Control ground.** On the aerial photos, pick two or three points of undisturbed ground beside
    the site: the cover the site had before work (grass or scrub), at least 20 m from every lot,
@@ -138,21 +137,16 @@ greenness, never work: it narrows the day a site was cleared, or shows it grown 
    Your folder `<cache>/<site>/<role>/` then holds copies of the lot-drawn crops with each
    control point as a numbered cyan cross: check that each sits where you meant, and move a
    point and run again if not. It also holds `sentinel.csv` and `sentinel-sheet.png`, from your
-   control alone. `imagery greenness` prints every pass with its ratio (site greenness over the
-   control's) and whether it is kept, then the passes it proposes: the clearing (the last pass
-   before and the first after) and the regrowth.
+   control alone. `imagery greenness` prints every pass, then the bracket it took from your
+   aerial readings, each control point's clearing, and the clearing it proposes: the last pass
+   before and the first after. With no bracket, or a point that finds none, it proposes nothing.
 
-3. **Read only the proposed passes**, and no others. `ground`: the last pass before
-   `overgrown`, the first after `bare`, each regrowth pass `overgrown`. The sheet
-   (`sentinel-sheet.png`, a typical clear pass of each quarter) only has to not contradict that
-   in the pass's quarter; where it does, write `cannot-tell` and say why in the note. `work`:
-   always `cannot-tell`. `note`: the ratio, as `ratio 0.45 (site 0.19, control 0.42)`. `image`,
-   `day` and `link` from the pass's row of `sentinel.csv`.
-4. **Only what the photos bear out.** Write the clearing's two passes only where the aerial
-   photos on either side bear it out: plants on the last photo before it, and bare ground or
-   works on a later one. Otherwise leave both out. Write regrowth passes only after a clearing
-   or work seen in the photos; otherwise leave them out. A site cleared before 2017 gets no
-   satellite regrowth: the passes propose regrowth only after a clearing they see.
+3. **Write the two proposed passes**, and no others: the last before `overgrown`, the first
+   after `bare`. The sheet (`sentinel-sheet.png`, a typical clear pass of each quarter) only has
+   to not contradict that in the pass's quarter; where it does, write `cannot-tell` and say why
+   in the note. `work`: always `cannot-tell`. `note`: the ratio, as `ratio 0.45 (site 0.19,
+control 0.42)`. `image`, `day` and `link` from the pass's row of `sentinel.csv`. When nothing
+   is proposed, write no satellite reading.
 
 ## Your readings file
 
@@ -176,5 +170,4 @@ greenness, never work: it narrows the day a site was cleared, or shows it grown 
 ```
 
 `buildings` is `null` or a list of labels (`["A", "C"]`). `control` only for a large site: your
-own points, never copied from anywhere. Write
-no `role` or `readBy`: the controller sets them.
+own points, never copied from anywhere. Write no `role` or `readBy`: the controller sets them.

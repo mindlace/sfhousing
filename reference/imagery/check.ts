@@ -11,9 +11,10 @@ import {
 import { CannotRun } from '../lib/cannot-run';
 import {
   judgePasses,
+  aerialBracket,
   proposedPasses,
   readPasses,
-  satelliteChanges,
+  satelliteClearing,
   sentinelPath,
   type PassJudged
 } from './greenness';
@@ -151,9 +152,9 @@ function siteCacheOf(siteId: string, cacheDir: string) {
         else if (item.source === 'naip') reasons.add(item.year);
     }
   }
-  type Passes = { judged: PassJudged[]; proposed: Set<PassJudged> } | string;
+  type Passes = { judged: PassJudged[] } | string;
   const byRole = new Map<string, Passes>();
-  /** The passes of one role's own sentinel.csv (R30), judged and proposed. */
+  /** The passes of one role's own sentinel.csv (R30), judged. */
   const passesOf = (role: string): Passes => {
     const known = byRole.get(role);
     if (known !== undefined) return known;
@@ -163,7 +164,7 @@ function siteCacheOf(siteId: string, cacheDir: string) {
     else
       try {
         const judged = judgePasses(readPasses(csvPath));
-        passes = { judged, proposed: new Set(proposedPasses(satelliteChanges(judged))) };
+        passes = { judged };
       } catch (e) {
         if (!(e instanceof CannotRun)) throw e;
         passes = `${role}/sentinel.csv ${e.message}`;
@@ -184,6 +185,18 @@ export function checkSite(site: ImagerySite, cacheDir: string | null): string[] 
   }
   const cache = cacheDir === null ? null : siteCacheOf(site.site, cacheDir);
   out.push(...(cache?.siteProblems ?? []));
+  /** What R34 proposes for one role: its aerial readings' bracket, its own passes. */
+  const proposals = new Map<string, { passes: Set<PassJudged>; reason: string | null }>();
+  const proposedFor = (role: string, judged: PassJudged[]) => {
+    const known = proposals.get(role);
+    if (known) return known;
+    const own = site.readings.filter((x) => x.role === role);
+    const { bracket, reason } = aerialBracket(own, site.buildings.length);
+    const c = satelliteClearing(judged, bracket);
+    const made = { passes: new Set(proposedPasses(c)), reason: bracket ? c.reason : reason };
+    proposals.set(role, made);
+    return made;
+  };
   site.readings.forEach((r, i) => {
     const at = `${site.site}: reading ${i + 1} (${r.source} ${whenOf(r)})`;
     const link = linkProblem(r);
@@ -207,7 +220,13 @@ export function checkSite(site: ImagerySite, cacheDir: string | null): string[] 
           else if (pass.day !== r.day) out.push(`${at}: sentinel.csv gives day ${pass.day}`);
           else if (pass.link !== r.link) out.push(`${at}: sentinel.csv gives another link`);
           else if (!pass.kept) out.push(`${at}: the pass is dropped (${pass.why})`);
-          else if (!passes.proposed.has(pass)) out.push(`${at}: not a pass the changes propose`);
+          else {
+            const proposed = proposedFor(r.role, passes.judged);
+            if (proposed.passes.size === 0)
+              out.push(`${at}: no clearing proposed (${proposed.reason})`);
+            else if (!proposed.passes.has(pass))
+              out.push(`${at}: not a pass the clearing proposes`);
+          }
         }
       }
     }

@@ -14,7 +14,10 @@ export interface Pass {
   image: string;
   link: string;
   siteGreenness: number;
+  /** The mean over the control points. */
   controlGreenness: number;
+  /** Each control point's greenness, in order; null where it has none. */
+  controlPoints: (number | null)[];
   cloudShare: number;
 }
 
@@ -117,107 +120,183 @@ export function judgePasses(passes: Pass[], rules = GREENNESS_RULES): PassJudged
 }
 
 /**
- * R26 amended's numbers: the clearing and the regrowth are computed from the kept passes, and
- * the reader confirms them on the sheet and the aerial photos.
+ * R34's numbers. The clearing is sought only inside the bracket the reader's own aerial photos
+ * give, and each control point alone: a pass is judged against the same months of earlier years
+ * at that point, so a control that dries in summer with the site counts the drying as normal.
  */
-export const SATELLITE_CHANGE_RULES = {
-  /** Days before a pass whose kept ratios give the level before it (median). */
-  beforeDays: 60,
-  /** Last before: the last kept pass within this share of that level. */
-  holdShare: 0.1,
-  /** First after: a kept pass at least this share below the level... */
+export const CLEARING_RULES = {
+  /** First after: a kept pass at least this share below its baseline... */
   fallShare: 0.2,
-  /** ...with this many kept passes after it also below the level. */
-  followers: 2,
-  /** Regrowth: kept passes no more than this share below the same month's ratio before... */
-  regrowthShare: 0.1,
-  /** ...this many in a row. */
-  regrowthRun: 2,
-  /** Most days from the last before to the first after. */
-  maxGapDays: 15
+  /** ...with every kept pass of this many days after it also that far below theirs. */
+  holdDays: 120,
+  /** The baseline: the median ratio of kept passes in the same month and this many months
+   * either side, in earlier years. */
+  monthSpread: 1
 };
 
-export interface SatelliteChanges {
-  clearing: { lastBefore: PassJudged | null; firstAfter: PassJudged } | null;
-  /**
-   * Regrowth after the clearing: for each calendar year, its first run of `regrowthRun` kept
-   * passes in a row that qualify and its last, both within the year.
-   */
-  regrowth: PassJudged[];
+/** Two days: the last aerial photo with plants and the first with bare ground or work seen. */
+export interface Bracket {
+  from: string;
+  to: string;
 }
 
-/** The first clearing among the kept passes, and the regrowth after it. */
-export function satelliteChanges(
+/** An aerial reading as the bracket needs it: a site file's, or a reader's with labels. */
+export interface AerialReading {
+  source: string;
+  day?: string;
+  ground: string;
+  work: string;
+  buildings: string[] | null;
+}
+
+const NO_BRACKET = 'no aerial photo with plants before one with bare ground or work seen';
+
+/**
+ * The bracket from one role's aerial readings: the last photo with plants (whole site, or more
+ * than half the buildings) before the first with bare ground (the same) or work seen anywhere.
+ */
+export function aerialBracket(
+  readings: AerialReading[],
+  buildingCount: number
+): { bracket: Bracket | null; reason: string | null } {
+  const byDay = new Map<string, AerialReading[]>();
+  for (const r of readings)
+    if (r.source === 'naip' && r.day) byDay.set(r.day, [...(byDay.get(r.day) ?? []), r]);
+  const mostly = (rs: AerialReading[], ground: string): boolean => {
+    if (rs.some((r) => r.buildings === null && r.ground === ground)) return true;
+    const named = new Set(rs.filter((r) => r.ground === ground).flatMap((r) => r.buildings ?? []));
+    return buildingCount > 0 && named.size > buildingCount / 2;
+  };
+  const days = [...byDay.keys()].sort();
+  const cleared = days.find((d) => {
+    const rs = byDay.get(d) as AerialReading[];
+    return rs.some((r) => r.work === 'seen') || mostly(rs, 'bare');
+  });
+  const planted =
+    cleared === undefined
+      ? undefined
+      : days
+          .filter((d) => d < cleared && mostly(byDay.get(d) as AerialReading[], 'overgrown'))
+          .pop();
+  return cleared !== undefined && planted !== undefined
+    ? { bracket: { from: planted, to: cleared }, reason: null }
+    : { bracket: null, reason: NO_BRACKET };
+}
+
+export interface PointClearing {
+  /** 1 for the first control point. */
+  point: number;
+  lastBefore: PassJudged | null;
+  firstAfter: PassJudged | null;
+  /** The point's ratio at each of the two passes. */
+  ratios: [number | null, number | null];
+  reason: string | null;
+}
+
+export interface SatelliteClearing {
+  /** The earliest last-before and the latest first-after over the points; null when any point
+   * gives none. */
+  clearing: { lastBefore: PassJudged; firstAfter: PassJudged } | null;
+  points: PointClearing[];
+  reason: string | null;
+}
+
+const monthOf = (day: string): number => Number(day.slice(5, 7));
+const monthGap = (a: number, b: number): number => Math.min(Math.abs(a - b), 12 - Math.abs(a - b));
+
+/** The clearing inside `bracket`, judged at each control point alone (R34). */
+export function satelliteClearing(
   judged: PassJudged[],
-  rules = SATELLITE_CHANGE_RULES
-): SatelliteChanges {
+  bracket: Bracket | null,
+  rules = CLEARING_RULES
+): SatelliteClearing {
+  if (bracket === null)
+    return { clearing: null, points: [], reason: 'no bracket from the aerial readings' };
   const kept = judged
-    .filter((p) => p.kept && p.ratio !== null)
+    .filter((p) => p.kept)
     .sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
-  const ratio = (p: PassJudged): number => p.ratio as number;
-  let clearing: SatelliteChanges['clearing'] = null;
-  let from = kept.length;
-  for (let i = 0; i < kept.length && clearing === null; i++) {
-    const p = kept[i];
-    const at = dayNumber(p.day);
-    const before = kept.filter(
-      (q) => dayNumber(q.day) < at && at - dayNumber(q.day) <= rules.beforeDays
-    );
-    if (before.length === 0) continue;
-    const level = median(before.map(ratio));
-    if (ratio(p) > (1 - rules.fallShare) * level) continue;
-    const next = kept.slice(i + 1, i + 1 + rules.followers);
-    if (next.length < rules.followers || next.some((q) => ratio(q) >= level)) continue;
+  const count = Math.max(0, ...kept.map((p) => p.controlPoints.length));
+  if (count === 0)
+    return { clearing: null, points: [], reason: 'sentinel.csv has no control point columns' };
+  const inBracket = (p: PassJudged): boolean => p.day >= bracket.from && p.day <= bracket.to;
+  const points: PointClearing[] = [];
+  for (let k = 0; k < count; k++) {
+    const ratio = (p: PassJudged): number | null => {
+      const c = p.controlPoints[k];
+      return c !== null && c !== undefined && c > 0 ? p.siteGreenness / c : null;
+    };
+    const baseline = (p: PassJudged): number | null => {
+      const year = p.day.slice(0, 4);
+      const same = kept
+        .filter(
+          (q) =>
+            q.day.slice(0, 4) < year &&
+            monthGap(monthOf(q.day), monthOf(p.day)) <= rules.monthSpread
+        )
+        .map(ratio)
+        .filter((r): r is number => r !== null);
+      return same.length > 0 ? median(same) : null;
+    };
+    const fallen = (p: PassJudged): boolean => {
+      const r = ratio(p);
+      const b = baseline(p);
+      return r !== null && b !== null && r <= (1 - rules.fallShare) * b;
+    };
+    const held = (p: PassJudged): boolean => {
+      const at = dayNumber(p.day);
+      return kept
+        .filter((q) => dayNumber(q.day) > at && dayNumber(q.day) - at <= rules.holdDays)
+        .every(fallen);
+    };
+    const firstAfter = kept.find((p) => inBracket(p) && fallen(p) && held(p)) ?? null;
+    const share = `${Math.round(rules.fallShare * 100)}%`;
+    if (firstAfter === null) {
+      points.push({
+        point: k + 1,
+        lastBefore: null,
+        firstAfter: null,
+        ratios: [null, null],
+        reason: `no kept pass in the bracket ${share} below its months, held ${rules.holdDays} days`
+      });
+      continue;
+    }
     const lastBefore =
       kept
-        .slice(0, i)
+        .filter((p) => inBracket(p) && p.day < firstAfter.day)
         .reverse()
-        .find((q) => Math.abs(ratio(q) - level) <= rules.holdShare * level) ?? null;
-    if (lastBefore === null || at - dayNumber(lastBefore.day) > rules.maxGapDays) continue;
-    clearing = { lastBefore, firstAfter: p };
-    from = i + 1;
-  }
-  const regrowth: PassJudged[] = [];
-  if (clearing) {
-    const cut = (clearing.lastBefore ?? clearing.firstAfter).day;
-    const earlier = kept.filter((q) => q.day <= cut && q !== clearing?.firstAfter);
-    const monthLevel = (p: PassJudged): number | null => {
-      const same = earlier.filter((q) => q.day.slice(5, 7) === p.day.slice(5, 7));
-      return same.length > 0 ? median(same.map(ratio)) : null;
-    };
-    const after = kept.slice(from);
-    const grown = after.map((p) => {
-      const level = monthLevel(p);
-      return level !== null && ratio(p) >= (1 - rules.regrowthShare) * level;
+        .find((p) => {
+          const r = ratio(p);
+          const b = baseline(p);
+          return r !== null && b !== null && r > (1 - rules.fallShare) * b;
+        }) ?? null;
+    points.push({
+      point: k + 1,
+      lastBefore,
+      firstAfter,
+      ratios: [lastBefore ? ratio(lastBefore) : null, ratio(firstAfter)],
+      reason: lastBefore
+        ? null
+        : `no kept pass in the bracket before ${firstAfter.day} less than ${share} below its months`
     });
-    const byYear = new Map<string, PassJudged[][]>();
-    for (let i = rules.regrowthRun - 1; i < after.length; i++) {
-      const run = after.slice(i + 1 - rules.regrowthRun, i + 1);
-      const year = run[0].day.slice(0, 4);
-      if (!grown.slice(i + 1 - rules.regrowthRun, i + 1).every(Boolean)) continue;
-      if (run.some((p) => p.day.slice(0, 4) !== year)) continue;
-      byYear.set(year, [...(byYear.get(year) ?? []), run]);
-    }
-    for (const runs of byYear.values()) {
-      const first = runs[0];
-      const last = runs[runs.length - 1];
-      regrowth.push(...first, ...last.filter((p) => !first.includes(p)));
-    }
   }
-  return { clearing, regrowth };
+  const failed = points.find((p) => p.reason !== null);
+  if (failed) return { clearing: null, points, reason: `point ${failed.point}: ${failed.reason}` };
+  const lastBefore = points
+    .map((p) => p.lastBefore as PassJudged)
+    .reduce((a, b) => (b.day < a.day ? b : a));
+  const firstAfter = points
+    .map((p) => p.firstAfter as PassJudged)
+    .reduce((a, b) => (b.day > a.day ? b : a));
+  return { clearing: { lastBefore, firstAfter }, points, reason: null };
 }
 
-/** The passes to read: the clearing's two ends, then the regrowth, in day order. */
-export function proposedPasses(changes: SatelliteChanges): PassJudged[] {
-  const ends = changes.clearing
-    ? [changes.clearing.lastBefore, changes.clearing.firstAfter].filter(
-        (p): p is PassJudged => p !== null
-      )
-    : [];
-  return [...ends, ...changes.regrowth];
+/** The passes to read: the clearing's two ends, or none. */
+export function proposedPasses(c: SatelliteClearing): PassJudged[] {
+  return c.clearing ? [c.clearing.lastBefore, c.clearing.firstAfter] : [];
 }
 
-const HEADER = 'day,image,link,site_greenness,control_greenness,cloud_share';
+const HEADER = /^day,image,link,site_greenness,control_greenness((?:,control_\d+)*),cloud_share$/;
+const HEADER_TEXT = 'day,image,link,site_greenness,control_greenness,control_<n>...,cloud_share';
 
 /** fetch.py's `sentinel.csv`; CannotRun on another header or a row that does not read. */
 export function readPasses(csvPath: string): Pass[] {
@@ -228,20 +307,26 @@ export function readPasses(csvPath: string): Pass[] {
     throw new CannotRun(`${csvPath}: cannot read (${(e as Error).message})`);
   }
   const [header, ...rows] = text.split(/\r?\n/).filter((l) => l.trim() !== '');
-  if (header !== HEADER) throw new CannotRun(`${csvPath}: header is not ${HEADER}`);
+  const match = header === undefined ? null : HEADER.exec(header);
+  const names = match ? match[1].split(',').filter((n) => n !== '') : [];
+  if (!match || names.some((n, i) => n !== `control_${i + 1}`))
+    throw new CannotRun(`${csvPath}: header is not ${HEADER_TEXT}`);
   return rows.map((row, i) => {
-    const [day, image, link, site, control, cloud] = row.split(',');
+    const cells = row.split(',');
+    const [day, image, link, site, control] = cells;
+    const points = cells.slice(5, 5 + names.length).map(Number);
     const pass: Pass = {
       day,
       image,
       link,
       siteGreenness: Number(site),
       controlGreenness: Number(control),
-      cloudShare: Number(cloud)
+      controlPoints: points.map((n) => (Number.isNaN(n) ? null : n)),
+      cloudShare: Number(cells[5 + names.length])
     };
     const numbers = [pass.siteGreenness, pass.controlGreenness, pass.cloudShare];
     if (
-      row.split(',').length !== 6 ||
+      cells.length !== 6 + names.length ||
       !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
       !image ||
       !link ||
@@ -292,19 +377,46 @@ export function greennessCommand(o: {
       ].join('')
     );
   o.out(`${judged.length} passes, ${judged.filter((p) => p.kept).length} kept`);
-  const changes = satelliteChanges(judged);
-  const shown = (p: PassJudged): string => `${p.day} (${(p.ratio as number).toFixed(2)})`;
-  const { clearing } = changes;
+  const readingsPath = join(o.cacheDir, o.site, o.role, 'readings.json');
+  let bracket: Bracket | null = null;
+  let why: string;
+  try {
+    const file = JSON.parse(readFileSync(readingsPath, 'utf8')) as { readings?: AerialReading[] };
+    const sitePath = join(o.cacheDir, 'sites', `${o.site}.json`);
+    let count = 0;
+    try {
+      count =
+        (JSON.parse(readFileSync(sitePath, 'utf8')) as { buildings?: unknown[] }).buildings
+          ?.length ?? 0;
+    } catch {
+      count = 0;
+    }
+    const r = aerialBracket(Array.isArray(file.readings) ? file.readings : [], count);
+    bracket = r.bracket;
+    why = r.reason ?? '';
+  } catch {
+    why = `no ${o.role}/readings.json`;
+  }
+  if (bracket === null) {
+    o.out(`bracket: none: ${why}`);
+    o.out('clearing: none proposed');
+    return 0;
+  }
+  o.out(`bracket: ${bracket.from} to ${bracket.to}`);
+  const c = satelliteClearing(judged, bracket);
+  const at = (p: PassJudged | null, r: number | null): string =>
+    p ? `${p.day} (${r === null ? '-' : r.toFixed(2)})` : 'none';
+  for (const p of c.points)
+    o.out(
+      p.reason === null
+        ? `point ${p.point}: last before ${at(p.lastBefore, p.ratios[0])},` +
+            ` first after ${at(p.firstAfter, p.ratios[1])}`
+        : `point ${p.point}: none: ${p.reason}`
+    );
   o.out(
-    clearing
-      ? `clearing: last before ${clearing.lastBefore ? shown(clearing.lastBefore) : 'none'},` +
-          ` first after ${shown(clearing.firstAfter)}`
-      : 'clearing: none proposed'
-  );
-  o.out(
-    changes.regrowth.length > 0
-      ? `regrowth: ${changes.regrowth.map(shown).join(', ')}`
-      : 'regrowth: none proposed'
+    c.clearing
+      ? `clearing: last before ${c.clearing.lastBefore.day}, first after ${c.clearing.firstAfter.day}`
+      : `clearing: none: ${c.reason}`
   );
   return 0;
 }

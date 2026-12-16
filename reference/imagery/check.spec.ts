@@ -81,19 +81,24 @@ const writeCache = (
   write(join(cacheDir, 'sites', `${siteId}.json`), { site: siteId, large });
 };
 const ES = 'https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items';
-/** Ten passes at ratio 0.8, then three at 0.5: R26 proposes the 10th and the 11th. */
-const sentinelDays = Array.from({ length: 13 }, (_, i) => {
-  const d = new Date(Date.UTC(2021, 2, 1) + i * 5 * 86_400_000);
+/** A pass every 10 days from January 2019 to February 2022. */
+const sentinelDays = Array.from({ length: 115 }, (_, i) => {
+  const d = new Date(Date.UTC(2019, 0, 5) + i * 10 * 86_400_000);
   return d.toISOString().slice(0, 10);
 });
-/** The role's own sentinel.csv: ratio 0.8 until pass `fallAt`, then 0.5. */
-const writeSentinel = (siteId: string, extra = '', role = 'first', fallAt = 10) => {
+/** The last pass before `fall` and the first on or after it: what R34 proposes. */
+const around = (fall: string): [string, string] => {
+  const i = sentinelDays.findIndex((d) => d >= fall);
+  return [sentinelDays[i - 1], sentinelDays[i]];
+};
+/** The role's own sentinel.csv: ratio 0.8 before `fall`, then 0.5, one control point. */
+const writeSentinel = (siteId: string, extra = '', role = 'first', fall = '2021-06-10') => {
   mkdirSync(join(cacheDir, siteId, role), { recursive: true });
   writeFileSync(
     join(cacheDir, siteId, role, 'sentinel.csv'),
-    'day,image,link,site_greenness,control_greenness,cloud_share\n' +
+    'day,image,link,site_greenness,control_greenness,control_1,cloud_share\n' +
       sentinelDays
-        .map((day, i) => `${day},S2A_${day},${ES}/S2A_${day},${i < fallAt ? 0.4 : 0.25},0.5,0`)
+        .map((day) => `${day},S2A_${day},${ES}/S2A_${day},${day < fall ? 0.4 : 0.25},0.5,0.5,0`)
         .join('\n') +
       '\n' +
       extra
@@ -241,53 +246,78 @@ describe('checkSites', () => {
     );
   });
 
-  it('holds a satellite reading to a kept pass that the changes propose', () => {
+  it('holds a satellite reading to the clearing the passes propose in the aerial bracket', () => {
     const control = [{ lat: 37.7, lon: -122.4 }];
+    const [lastBefore, firstAfter] = around('2021-06-10');
+    const later = sentinelDays[sentinelDays.indexOf(firstAfter) + 1];
     writeSite(
       site({
         control,
         readings: [
-          naip('2020-06-01'),
-          naip('2022-06-01'),
-          sentinelReading(sentinelDays[9]),
-          sentinelReading(sentinelDays[10]),
-          sentinelReading(sentinelDays[11]),
-          sentinelReading('2021-12-01'),
-          sentinelReading('2022-01-01', { image: 'S2A_2022-01-01', link: `${ES}/S2A_2022-01-01` }),
-          sentinelReading(sentinelDays[10], { image: `S2A_${sentinelDays[10]}`, link: `${ES}/x` })
+          naip('2020-06-01', { ground: 'overgrown' }),
+          naip('2022-06-01', { work: 'seen' }),
+          sentinelReading(lastBefore),
+          sentinelReading(firstAfter),
+          sentinelReading(later),
+          sentinelReading('2018-12-01'),
+          sentinelReading('2018-12-15', { image: 'S2A_2018-12-15', link: `${ES}/S2A_2018-12-15` }),
+          sentinelReading(firstAfter, { image: `S2A_${firstAfter}`, link: `${ES}/x` })
         ]
       })
     );
     writeCache('0001001', [item('2020-06-01'), item('2022-06-01')], true);
-    writeSentinel('0001001', `2022-01-01,S2A_2022-01-01,${ES}/S2A_2022-01-01,0.25,0.5,0.4\n`);
+    writeSentinel('0001001', `2018-12-15,S2A_2018-12-15,${ES}/S2A_2018-12-15,0.25,0.5,0.5,0.4\n`);
     expect(check(true)).toEqual([
-      `0001001: reading 5 (sentinel-2 ${sentinelDays[11]}): not a pass the changes propose`,
-      '0001001: reading 6 (sentinel-2 2021-12-01): no pass S2A_2021-12-01 in sentinel.csv',
-      '0001001: reading 7 (sentinel-2 2022-01-01): the pass is dropped (cloud)',
-      `0001001: reading 8 (sentinel-2 ${sentinelDays[10]}): sentinel.csv gives another link`,
-      `0001001: sentinel-2 S2A_${sentinelDays[10]} (first): read whole 2 times`
+      `0001001: reading 5 (sentinel-2 ${later}): not a pass the clearing proposes`,
+      '0001001: reading 6 (sentinel-2 2018-12-01): no pass S2A_2018-12-01 in sentinel.csv',
+      '0001001: reading 7 (sentinel-2 2018-12-15): the pass is dropped (cloud)',
+      `0001001: reading 8 (sentinel-2 ${firstAfter}): sentinel.csv gives another link`,
+      `0001001: sentinel-2 S2A_${firstAfter} (first): read whole 2 times`
+    ]);
+  });
+
+  it('refuses any satellite reading where the aerial readings give no bracket', () => {
+    const [lastBefore, firstAfter] = around('2021-06-10');
+    writeSite(
+      site({
+        control: [{ lat: 37.7, lon: -122.4 }],
+        readings: [
+          naip('2020-06-01'),
+          naip('2022-06-01', { work: 'seen' }),
+          sentinelReading(lastBefore),
+          sentinelReading(firstAfter)
+        ]
+      })
+    );
+    writeCache('0001001', [item('2020-06-01'), item('2022-06-01')], true);
+    writeSentinel('0001001');
+    const why = 'no aerial photo with plants before one with bare ground or work seen';
+    expect(check(true)).toEqual([
+      `0001001: reading 3 (sentinel-2 ${lastBefore}): no clearing proposed (${why})`,
+      `0001001: reading 4 (sentinel-2 ${firstAfter}): no clearing proposed (${why})`
     ]);
   });
 
   it("holds each role's satellite readings to that role's own passes", () => {
     writeCache('0001001', [item('2020-06-01'), item('2022-06-01')], true);
-    writeSentinel('0001001', '', 'first', 10);
-    writeSentinel('0001001', '', 'second', 9);
+    writeSentinel('0001001', '', 'first', '2021-06-10');
+    writeSentinel('0001001', '', 'second', '2021-03-12');
     const byRole = (role: 'first' | 'second', days: string[], lat: number) =>
       site({
         control: [{ lat, lon: -122.4 }],
         readings: [
-          naip('2020-06-01', { role }),
-          naip('2022-06-01', { role }),
+          naip('2020-06-01', { role, ground: 'overgrown' }),
+          naip('2022-06-01', { role, work: 'seen' }),
           ...days.map((d) => sentinelReading(d, { role }))
         ]
       });
-    const first = [sentinelDays[9], sentinelDays[10]];
-    const second = [sentinelDays[8], sentinelDays[9]];
+    const first = around('2021-06-10');
+    const second = around('2021-03-12');
     expect(checkSite(byRole('first', first, 37.7), cacheDir)).toEqual([]);
     expect(checkSite(byRole('second', second, 37.71), cacheDir)).toEqual([]);
     expect(checkSite(byRole('second', first, 37.71), cacheDir)).toEqual([
-      `0001001: reading 4 (sentinel-2 ${sentinelDays[10]}): not a pass the changes propose`
+      `0001001: reading 3 (sentinel-2 ${first[0]}): not a pass the clearing proposes`,
+      `0001001: reading 4 (sentinel-2 ${first[1]}): not a pass the clearing proposes`
     ]);
   });
 

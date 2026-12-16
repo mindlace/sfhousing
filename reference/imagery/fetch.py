@@ -20,7 +20,8 @@ In <cache>/<site>/<role>/, the reader's own folder, with control points (from --
   naip-<day>[-<n>].png: copies of the lot-drawn crops with each control point as a numbered
     cyan cross, drawn from the cached crops and their corners; nothing is fetched again.
   With --sentinel, on a large site: sentinel.csv (day,image,link,site_greenness,
-  control_greenness,cloud_share), one pass a day from Earth Search, scenes under 15% cloud
+  control_greenness,control_1,...,control_<n>,cloud_share; control_greenness the points' mean,
+  control_<i> point i alone), one pass a day from Earth Search, scenes under 15% cloud
   since 2017; greenness is the mean NDVI over the lots' pixels and over 3 by 3 pixels at each
   control point; cloud_share the share of the lots' pixels the scene classes as cloud shadow,
   cloud or cirrus. And sentinel-sheet.png, the most typical clear pass of each quarter.
@@ -646,7 +647,8 @@ def read_scene(feature, read_box, s2_dir):
 
 
 def scene_values(scene, site, control):
-    """(site greenness, control greenness, cloud share, no-data share, reflectance, grid)."""
+    """(site greenness, control greenness (the points' mean), cloud share, no-data share,
+    reflectance, grid, crs, each control point's greenness)."""
     grid = rasterio.Affine(*scene['transform'].tolist())
     crs = rasterio.crs.CRS.from_wkt(str(scene['crs']))
     offset = float(scene['offset'])
@@ -672,7 +674,8 @@ def scene_values(scene, site, control):
             raise CannotRun('a control point is outside the read box')
         block = ndvi[row - 1 : row + 2, col - 1 : col + 2]
         controls.append(float(np.nanmean(block)) if np.isfinite(block).any() else math.nan)
-    return site_greenness, float(np.mean(controls)), cloud, nodata, reflectance, grid, crs
+    mean = float(np.mean(controls))
+    return site_greenness, mean, cloud, nodata, reflectance, grid, crs, controls
 
 
 def read_box_of(site, control):
@@ -699,7 +702,7 @@ def sheet_tile(reflectance, grid, crs, site, control, text):
 
 
 def day_order(row):
-    _, image, site_greenness, control_greenness, cloud, _ = row
+    _, image, site_greenness, control_greenness, cloud, _, _ = row
     possible = -1 <= site_greenness <= 1 and -1 <= control_greenness <= 1
     return (not possible, cloud, image)
 
@@ -751,7 +754,7 @@ def fetch_sentinel(site, control, out_dir):
         if not math.isfinite(control_greenness):
             print(f'skip sentinel-2 {feature["id"]}: no data at the control')
             continue
-        row = (day, feature['id'], site_greenness, control_greenness, cloud, values[4:])
+        row = (day, feature['id'], site_greenness, control_greenness, cloud, values[4:7], values[7])
         # A day with only a faulty scene (NDVI outside -1 to 1, as the offset taken twice off
         # Sentinel-2C's early scenes gives) is written as measured: imagery greenness drops it.
         # Nothing is corrected by guess.
@@ -763,12 +766,13 @@ def fetch_sentinel(site, control, out_dir):
     rows = [by_day[d] for d in sorted(by_day)]
     with open(os.path.join(out_dir, 'sentinel.csv'), 'w', newline='', encoding='utf8') as f:
         writer = csv.writer(f, lineterminator='\n')
+        points = [f'control_{i}' for i in range(1, len(control) + 1)]
         writer.writerow(
-            ['day', 'image', 'link', 'site_greenness', 'control_greenness', 'cloud_share']
+            ['day', 'image', 'link', 'site_greenness', 'control_greenness', *points, 'cloud_share']
         )
-        for day, image, site_greenness, control_greenness, cloud, _ in rows:
+        for day, image, site_greenness, control_greenness, cloud, _, each in rows:
             link = f'{ES_STAC}/collections/sentinel-2-l2a/items/{image}'
-            numbers = (site_greenness, control_greenness, cloud)
+            numbers = (site_greenness, control_greenness, *each, cloud)
             writer.writerow([day, image, link, *(f'{n:.4f}' for n in numbers)])
     by_quarter = {}
     for row in rows:
@@ -780,7 +784,7 @@ def fetch_sentinel(site, control, out_dir):
         clear = [r for r in by_quarter[key] if r[4] <= SHEET_MAX_CLOUD] or by_quarter[key]
         middle = float(np.median([r[3] for r in clear]))
         chosen = min(clear, key=lambda r: (abs(r[3] - middle), r[4], r[0]))
-        day, _, site_greenness, control_greenness, cloud, (reflectance, grid, crs) = chosen
+        day, _, site_greenness, control_greenness, cloud, (reflectance, grid, crs), _ = chosen
         ratio = site_greenness / control_greenness if control_greenness > 0 else math.nan
         text = f'{day} r{ratio:.2f} c{cloud:.0%}'
         tiles.append(sheet_tile(reflectance, grid, crs, site, control, text))

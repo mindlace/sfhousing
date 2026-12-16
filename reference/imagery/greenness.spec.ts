@@ -3,13 +3,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  aerialBracket,
+  CLEARING_RULES,
   GREENNESS_RULES,
   greennessCommand,
   judgePasses,
   proposedPasses,
   readPasses,
-  SATELLITE_CHANGE_RULES,
-  satelliteChanges,
+  satelliteClearing,
+  type AerialReading,
   type Pass
 } from './greenness';
 
@@ -25,6 +27,7 @@ const pass = (
   link: `https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/${image}`,
   siteGreenness: site,
   controlGreenness: control,
+  controlPoints: [control],
   cloudShare: cloud
 });
 
@@ -167,71 +170,158 @@ describe('judgePasses, the control worst first', () => {
   });
 });
 
-describe('satelliteChanges', () => {
-  const measured = judgePasses(
-    readPasses(join(import.meta.dirname, '../test/fixtures/la-salle-sentinel.csv'))
-  );
-  const days = (passes: { day: string }[]) => passes.map((p) => p.day);
+/**
+ * La Salle's aerial readings in calibration 1 (the first real reading, labels A to K): plants on
+ * most buildings to 24 May 2020, bare ground and works on 18 May 2022.
+ */
+const calibration: AerialReading[] = [
+  ['2012-05-20', 'overgrown', 'not-seen', 'ABCEFGHJK'],
+  ['2012-05-20', 'overgrown', 'cannot-tell', 'DI'],
+  ['2016-06-25', 'overgrown', 'not-seen', 'ABCEFGHIJK'],
+  ['2016-06-25', 'overgrown', 'cannot-tell', 'D'],
+  ['2018-08-04', 'overgrown', 'not-seen', 'CEFGHIJK'],
+  ['2018-08-04', 'overgrown', 'cannot-tell', 'ABD'],
+  ['2020-05-24', 'overgrown', 'not-seen', 'CEFGHIJK'],
+  ['2020-05-24', 'overgrown', 'cannot-tell', 'ABD'],
+  ['2022-05-18', 'bare', 'seen', 'ABCDEFGHI'],
+  ['2022-05-18', 'bare', 'cannot-tell', 'JK'],
+  ['2024-05-20', 'bare', 'cannot-tell', 'ABCDEGIJK'],
+  ['2024-05-20', 'overgrown', 'cannot-tell', 'FH']
+].map(([day, ground, work, labels]) => ({
+  source: 'naip',
+  day,
+  ground,
+  work,
+  buildings: labels.split('')
+}));
 
-  it("gives R26 amended's numbers", () => {
-    expect(SATELLITE_CHANGE_RULES).toEqual({
-      beforeDays: 60,
-      holdShare: 0.1,
-      fallShare: 0.2,
-      followers: 2,
-      regrowthShare: 0.1,
-      regrowthRun: 2,
-      maxGapDays: 15
+describe('aerialBracket', () => {
+  it('runs from the last photo with plants to the first with bare ground or work', () => {
+    expect(aerialBracket(calibration, 11)).toEqual({
+      bracket: { from: '2020-05-24', to: '2022-05-18' },
+      reason: null
     });
   });
 
-  it("gives La Salle's clearing of 8 to 18 June 2020 and its regrowth in spring 2024", () => {
-    const changes = satelliteChanges(measured);
-    expect(changes.clearing?.lastBefore?.day).toBe('2020-06-08');
-    expect(changes.clearing?.firstAfter.day).toBe('2020-06-18');
-    expect(days(proposedPasses(changes))).not.toContain('2020-06-13');
-    const regrowth = days(changes.regrowth);
-    expect(regrowth.filter((d) => d.startsWith('2024')).slice(0, 2)).toEqual([
-      '2024-04-08',
-      '2024-05-03'
-    ]);
-    expect(regrowth.filter((d) => d >= '2023-11-01' && d < '2024-04-01')).toEqual([]);
-    expect(regrowth[0]).toBe('2021-05-04');
-  });
-
-  it('proposes for each year only its first and last pairs in a row', () => {
-    const regrowth = days(satelliteChanges(measured).regrowth);
-    const years = new Set(regrowth.map((d) => d.slice(0, 4)));
-    for (const year of years) {
-      const ofYear = regrowth.filter((d) => d.startsWith(year));
-      expect(ofYear.length === 2 || ofYear.length === 4, `${year}: ${ofYear}`).toBe(true);
-    }
-    // A site that grows back and stays green: each year's first pair and last pair, no more.
-    const every10 = (start: string, n: number) =>
-      Array.from({ length: n }, (_, i) =>
-        new Date(Date.parse(start) + i * 10 * 86_400_000).toISOString().slice(0, 10)
-      );
-    const series = [
-      ...every10('2019-01-01', 40).map((d) => pass(d, 0.4, 0.5)),
-      ...every10('2020-02-05', 3).map((d) => pass(d, 0.1, 0.5)),
-      ...every10('2020-03-06', 80).map((d) => pass(d, 0.45, 0.5))
+  it('reads a whole-site reading, and most buildings, as the photo', () => {
+    const whole = (day: string, ground: string, work = 'not-seen'): AerialReading => ({
+      source: 'naip',
+      day,
+      ground,
+      work,
+      buildings: null
+    });
+    expect(
+      aerialBracket([whole('2016-06-25', 'overgrown'), whole('2018-08-04', 'bare', 'seen')], 1)
+        .bracket
+    ).toEqual({ from: '2016-06-25', to: '2018-08-04' });
+    // Two of five buildings with plants is not the photo with plants.
+    const few: AerialReading[] = [
+      {
+        source: 'naip',
+        day: '2016-06-25',
+        ground: 'overgrown',
+        work: 'not-seen',
+        buildings: ['A', 'B']
+      },
+      {
+        source: 'naip',
+        day: '2016-06-25',
+        ground: 'old-building',
+        work: 'not-seen',
+        buildings: ['C', 'D', 'E']
+      },
+      whole('2018-08-04', 'bare', 'seen')
     ];
-    const grown = days(satelliteChanges(judgePasses(series)).regrowth);
-    expect(grown.filter((d) => d.startsWith('2021'))).toEqual([
-      '2021-01-10',
-      '2021-01-20',
-      '2021-12-16',
-      '2021-12-26'
-    ]);
+    expect(aerialBracket(few, 5).bracket).toBeNull();
   });
 
-  it('proposes nothing with no fall, and only kept passes', () => {
-    const flat = judgePasses(
-      Array.from({ length: 12 }, (_, i) =>
-        pass(`2021-0${1 + Math.floor(i / 3)}-${String(1 + (i % 3) * 9).padStart(2, '0')}`, 0.3, 0.5)
-      )
+  it('gives none, with the reason, when no photo with plants comes before one cleared', () => {
+    const r = aerialBracket(
+      calibration.filter((x) => (x.day ?? '') >= '2022'),
+      11
     );
-    expect(satelliteChanges(flat)).toEqual({ clearing: null, regrowth: [] });
+    expect(r.bracket).toBeNull();
+    expect(r.reason).toBe('no aerial photo with plants before one with bare ground or work seen');
+  });
+});
+
+describe('satelliteClearing', () => {
+  const bracket = { from: '2020-05-24', to: '2022-05-18' };
+  const series = (file: string) =>
+    judgePasses(readPasses(join(import.meta.dirname, '../test/fixtures', file)));
+  const days = (c: ReturnType<typeof satelliteClearing>) =>
+    c.clearing ? [c.clearing.lastBefore.day, c.clearing.firstAfter.day] : null;
+
+  it("gives R34's numbers", () => {
+    expect(CLEARING_RULES).toEqual({ fallShare: 0.2, holdDays: 120, monthSpread: 1 });
+  });
+
+  it("finds La Salle's clearing in summer 2020 with calibration 1's control", () => {
+    const c = satelliteClearing(series('la-salle-sentinel-calibration.csv'), bracket);
+    expect(c.reason).toBeNull();
+    expect(c.points.map((p) => [p.lastBefore?.day, p.firstAfter?.day])).toEqual([
+      ['2020-06-28', '2020-09-06'],
+      ['2020-06-08', '2020-06-13']
+    ]);
+    expect(days(c)).toEqual(['2020-06-08', '2020-09-06']);
+  });
+
+  it("records what the trial's control gives: point 2 sees no fall until late 2021", () => {
+    // Recorded, not wanted, and not tuned to. Point 1 gives 13 to 18 June 2020. Point 2 (the
+    // scrub south-east of 4591D150) browns far more in the autumn of 2020 than in 2017 to 2019,
+    // so the site stands above its months there until the winter, and the first fall held 120
+    // days is in November 2021. See the task 8 report.
+    const c = satelliteClearing(series('la-salle-sentinel.csv'), bracket);
+    expect(c.points.map((p) => [p.lastBefore?.day, p.firstAfter?.day])).toEqual([
+      ['2020-06-13', '2020-06-18'],
+      ['2021-10-16', '2021-11-20']
+    ]);
+    expect(days(c)).toEqual(['2020-06-13', '2021-11-20']);
+  });
+
+  it('proposes nothing in 2018 or 2019, where the photos show no clearing', () => {
+    for (const file of ['la-salle-sentinel.csv', 'la-salle-sentinel-calibration.csv']) {
+      const c = satelliteClearing(series(file), { from: '2018-08-04', to: '2020-05-24' });
+      expect(c.clearing).toBeNull();
+      expect(c.reason).toMatch(/^point \d: /);
+    }
+  });
+
+  it('proposes nothing with no bracket, and gives the two passes to read', () => {
+    const judged = series('la-salle-sentinel-calibration.csv');
+    expect(satelliteClearing(judged, null)).toEqual({
+      clearing: null,
+      points: [],
+      reason: 'no bracket from the aerial readings'
+    });
+    const c = satelliteClearing(judged, bracket);
+    expect(proposedPasses(c).map((p) => p.day)).toEqual(days(c));
+    expect(proposedPasses(satelliteClearing(judged, null))).toEqual([]);
+  });
+
+  it('gives none when any one point gives none', () => {
+    // Point 2 dries with the site, so the site never falls 20% below its own months there.
+    const year = (y: number, fall: boolean) =>
+      Array.from({ length: 12 }, (_, m) => {
+        const day = `${y}-${String(m + 1).padStart(2, '0')}-15`;
+        const site = fall && m >= 5 ? 0.2 : 0.4;
+        return { ...pass(day, site, 0.5), controlPoints: [0.5, fall && m >= 5 ? 0.25 : 0.5] };
+      });
+    const judged = judgePasses([
+      ...year(2018, false),
+      ...year(2019, false),
+      ...year(2020, true),
+      ...year(2021, true)
+    ]);
+    const c = satelliteClearing(judged, { from: '2020-01-01', to: '2021-12-31' });
+    expect(c.points[0].firstAfter?.day).toBe('2020-06-15');
+    expect(c.points[0].lastBefore?.day).toBe('2020-05-15');
+    expect(c.points[1].firstAfter).toBeNull();
+    expect(c.clearing).toBeNull();
+    expect(c.reason).toBe(
+      'point 2: no kept pass in the bracket 20% below its months, held 120 days'
+    );
   });
 });
 
@@ -242,8 +332,8 @@ describe('readPasses', () => {
       const path = join(dir, 'sentinel.csv');
       writeFileSync(
         path,
-        'day,image,link,site_greenness,control_greenness,cloud_share\n' +
-          '2020-06-08,S2B_X,https://earth-search.aws.element84.com/v1/x,0.452,0.451,0.0\n'
+        'day,image,link,site_greenness,control_greenness,control_1,control_2,cloud_share\n' +
+          '2020-06-08,S2B_X,https://earth-search.aws.element84.com/v1/x,0.452,0.451,0.4,0.502,0.0\n'
       );
       expect(readPasses(path)).toEqual([
         {
@@ -252,6 +342,7 @@ describe('readPasses', () => {
           link: 'https://earth-search.aws.element84.com/v1/x',
           siteGreenness: 0.452,
           controlGreenness: 0.451,
+          controlPoints: [0.4, 0.502],
           cloudShare: 0
         }
       ]);
@@ -294,9 +385,9 @@ describe('greennessCommand', () => {
       mkdirSync(join(dir, '0001001', 'second'));
       writeFileSync(
         join(dir, '0001001', 'second', 'sentinel.csv'),
-        'day,image,link,site_greenness,control_greenness,cloud_share\n' +
-          '2020-06-08,A,https://earth-search.aws.element84.com/v1/a,0.45,0.45,0\n' +
-          '2020-06-18,B,https://earth-search.aws.element84.com/v1/b,0.18,0.45,0.2\n'
+        'day,image,link,site_greenness,control_greenness,control_1,cloud_share\n' +
+          '2020-06-08,A,https://earth-search.aws.element84.com/v1/a,0.45,0.45,0.45,0\n' +
+          '2020-06-18,B,https://earth-search.aws.element84.com/v1/b,0.18,0.45,0.45,0.2\n'
       );
       expect(run()).toBe(0);
       expect(out).toEqual([
@@ -304,8 +395,31 @@ describe('greennessCommand', () => {
         '2020-06-08  1.00   0.450  0.450    0.000  kept             A',
         '2020-06-18  0.40   0.180  0.450    0.200  cloud            B',
         '2 passes, 1 kept',
-        'clearing: none proposed',
-        'regrowth: none proposed'
+        'bracket: none: no second/readings.json',
+        'clearing: none proposed'
+      ]);
+      // The bracket comes from the role's own aerial readings.
+      out.length = 0;
+      writeFileSync(
+        join(dir, '0001001', 'second', 'readings.json'),
+        JSON.stringify({
+          readings: [
+            {
+              source: 'naip',
+              day: '2018-06-01',
+              ground: 'overgrown',
+              work: 'not-seen',
+              buildings: null
+            },
+            { source: 'naip', day: '2022-06-01', ground: 'bare', work: 'seen', buildings: null }
+          ]
+        })
+      );
+      expect(run()).toBe(0);
+      expect(out.slice(-3)).toEqual([
+        'bracket: 2018-06-01 to 2022-06-01',
+        'point 1: none: no kept pass in the bracket 20% below its months, held 120 days',
+        'clearing: none: point 1: no kept pass in the bracket 20% below its months, held 120 days'
       ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
