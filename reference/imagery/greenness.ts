@@ -117,9 +117,8 @@ export function judgePasses(passes: Pass[], rules = GREENNESS_RULES): PassJudged
 }
 
 /**
- * R26's numbers: the clearing and the regrowth are computed from the kept passes, and the reader
- * confirms them on the sheet. `maxGapDays` and `regrowthMayExceed` are not R26's: null and false
- * leave its rule as written (see the task 8 report for what it gives on La Salle).
+ * R26 amended's numbers: the clearing and the regrowth are computed from the kept passes, and
+ * the reader confirms them on the sheet and the aerial photos.
  */
 export const SATELLITE_CHANGE_RULES = {
   /** Days before a pass whose kept ratios give the level before it (median). */
@@ -130,19 +129,20 @@ export const SATELLITE_CHANGE_RULES = {
   fallShare: 0.2,
   /** ...with this many kept passes after it also below the level. */
   followers: 2,
-  /** Regrowth: kept passes within this share of the same month's ratio before the clearing... */
+  /** Regrowth: kept passes no more than this share below the same month's ratio before... */
   regrowthShare: 0.1,
   /** ...this many in a row. */
   regrowthRun: 2,
-  /** Most days from the last before to the first after; null for no limit. */
-  maxGapDays: null as number | null,
-  /** Whether a ratio above the month's ratio before also counts as grown back. */
-  regrowthMayExceed: false
+  /** Most days from the last before to the first after. */
+  maxGapDays: 15
 };
 
 export interface SatelliteChanges {
   clearing: { lastBefore: PassJudged | null; firstAfter: PassJudged } | null;
-  /** The first `regrowthRun` passes of each run of regrowth after the clearing. */
+  /**
+   * Regrowth after the clearing: for each calendar year, its first run of `regrowthRun` kept
+   * passes in a row that qualify and its last, both within the year.
+   */
   regrowth: PassJudged[];
 }
 
@@ -173,11 +173,7 @@ export function satelliteChanges(
         .slice(0, i)
         .reverse()
         .find((q) => Math.abs(ratio(q) - level) <= rules.holdShare * level) ?? null;
-    if (
-      rules.maxGapDays !== null &&
-      (lastBefore === null || at - dayNumber(lastBefore.day) > rules.maxGapDays)
-    )
-      continue;
+    if (lastBefore === null || at - dayNumber(lastBefore.day) > rules.maxGapDays) continue;
     clearing = { lastBefore, firstAfter: p };
     from = i + 1;
   }
@@ -189,16 +185,23 @@ export function satelliteChanges(
       const same = earlier.filter((q) => q.day.slice(5, 7) === p.day.slice(5, 7));
       return same.length > 0 ? median(same.map(ratio)) : null;
     };
-    let run: PassJudged[] = [];
-    for (const p of kept.slice(from)) {
+    const after = kept.slice(from);
+    const grown = after.map((p) => {
       const level = monthLevel(p);
-      const near =
-        level !== null &&
-        (rules.regrowthMayExceed
-          ? ratio(p) >= (1 - rules.regrowthShare) * level
-          : Math.abs(ratio(p) - level) <= rules.regrowthShare * level);
-      run = near ? [...run, p] : [];
-      if (run.length === rules.regrowthRun) regrowth.push(...run);
+      return level !== null && ratio(p) >= (1 - rules.regrowthShare) * level;
+    });
+    const byYear = new Map<string, PassJudged[][]>();
+    for (let i = rules.regrowthRun - 1; i < after.length; i++) {
+      const run = after.slice(i + 1 - rules.regrowthRun, i + 1);
+      const year = run[0].day.slice(0, 4);
+      if (!grown.slice(i + 1 - rules.regrowthRun, i + 1).every(Boolean)) continue;
+      if (run.some((p) => p.day.slice(0, 4) !== year)) continue;
+      byYear.set(year, [...(byYear.get(year) ?? []), run]);
+    }
+    for (const runs of byYear.values()) {
+      const first = runs[0];
+      const last = runs[runs.length - 1];
+      regrowth.push(...first, ...last.filter((p) => !first.includes(p)));
     }
   }
   return { clearing, regrowth };

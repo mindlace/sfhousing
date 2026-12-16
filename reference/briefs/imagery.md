@@ -116,6 +116,10 @@ greenness, never work: it narrows the day a site was cleared, or shows it grown 
    where the sheet contradicts a proposed pass, `cannot-tell`, and the note says why. `work`:
    always `cannot-tell`. `note`: the ratio, as `ratio 0.45 (site 0.19, control 0.42)`. `image`,
    `day` and `link` from the pass's row of `sentinel.csv`.
+4. **Only what the photos bear out.** Write the clearing's two passes only where the aerial
+   photos on either side bear it out: plants on the last photo before it, and bare ground or
+   works on a later one. Otherwise leave both out. Write regrowth passes only after a clearing
+   or work seen in the photos; otherwise leave them out.
 
 ## Your readings file
 

@@ -173,9 +173,7 @@ describe('satelliteChanges', () => {
   );
   const days = (passes: { day: string }[]) => passes.map((p) => p.day);
 
-  it("gives R26's numbers as written: La Salle's spring drying of 2019 as the clearing", () => {
-    // Recorded, not wanted: grass dries faster than the control each spring, and May 2019 has
-    // no pass, so 10 April to 4 June 2019 falls more than 20%. See the task 8 report.
+  it("gives R26 amended's numbers", () => {
     expect(SATELLITE_CHANGE_RULES).toEqual({
       beforeDays: 60,
       holdShare: 0.1,
@@ -183,26 +181,48 @@ describe('satelliteChanges', () => {
       followers: 2,
       regrowthShare: 0.1,
       regrowthRun: 2,
-      maxGapDays: null,
-      regrowthMayExceed: false
+      maxGapDays: 15
     });
-    const changes = satelliteChanges(measured);
-    expect(changes.clearing?.lastBefore?.day).toBe('2019-04-10');
-    expect(changes.clearing?.firstAfter.day).toBe('2019-06-04');
   });
 
-  it('gives 8 and 18 June 2020 and regrowth by spring 2024 under the proposed numbers', () => {
-    const changes = satelliteChanges(measured, {
-      ...SATELLITE_CHANGE_RULES,
-      maxGapDays: 15,
-      regrowthMayExceed: true
-    });
+  it("gives La Salle's clearing of 8 to 18 June 2020 and its regrowth in spring 2024", () => {
+    const changes = satelliteChanges(measured);
     expect(changes.clearing?.lastBefore?.day).toBe('2020-06-08');
     expect(changes.clearing?.firstAfter.day).toBe('2020-06-18');
-    const proposed = days(proposedPasses(changes));
-    expect(proposed).not.toContain('2020-06-13');
-    expect(days(changes.regrowth)).toEqual(expect.arrayContaining(['2024-04-08', '2024-05-03']));
-    expect(days(changes.regrowth)[0]).toBe('2021-05-04');
+    expect(days(proposedPasses(changes))).not.toContain('2020-06-13');
+    const regrowth = days(changes.regrowth);
+    expect(regrowth.filter((d) => d.startsWith('2024')).slice(0, 2)).toEqual([
+      '2024-04-08',
+      '2024-05-03'
+    ]);
+    expect(regrowth.filter((d) => d >= '2023-11-01' && d < '2024-04-01')).toEqual([]);
+    expect(regrowth[0]).toBe('2021-05-04');
+  });
+
+  it('proposes for each year only its first and last pairs in a row', () => {
+    const regrowth = days(satelliteChanges(measured).regrowth);
+    const years = new Set(regrowth.map((d) => d.slice(0, 4)));
+    for (const year of years) {
+      const ofYear = regrowth.filter((d) => d.startsWith(year));
+      expect(ofYear.length === 2 || ofYear.length === 4, `${year}: ${ofYear}`).toBe(true);
+    }
+    // A site that grows back and stays green: each year's first pair and last pair, no more.
+    const every10 = (start: string, n: number) =>
+      Array.from({ length: n }, (_, i) =>
+        new Date(Date.parse(start) + i * 10 * 86_400_000).toISOString().slice(0, 10)
+      );
+    const series = [
+      ...every10('2019-01-01', 40).map((d) => pass(d, 0.4, 0.5)),
+      ...every10('2020-02-05', 3).map((d) => pass(d, 0.1, 0.5)),
+      ...every10('2020-03-06', 80).map((d) => pass(d, 0.45, 0.5))
+    ];
+    const grown = days(satelliteChanges(judgePasses(series)).regrowth);
+    expect(grown.filter((d) => d.startsWith('2021'))).toEqual([
+      '2021-01-10',
+      '2021-01-20',
+      '2021-12-16',
+      '2021-12-26'
+    ]);
   });
 
   it('proposes nothing with no fall, and only kept passes', () => {
