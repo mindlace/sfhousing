@@ -123,30 +123,30 @@ function onlyGivenDays(items: DerivedItem[], given: string[]) {
 }
 
 describe('againstPermit', () => {
-  it(
-    'marks a work-began day 31 days before the range agreeing and 32 days before ' + 'conflicting',
-    () => {
-      const after = { day: '2022-03-01' };
-      const by = { day: '2022-05-18' };
-      expect(againstPermit({ day: '2022-01-29' }, after, by, 31)).toBe('agrees');
-      expect(againstPermit({ day: '2022-01-28' }, after, by, 31)).toBe('conflicts');
-      expect(againstPermit({ day: '2022-06-18' }, after, by, 31)).toBe('agrees');
-      expect(againstPermit({ day: '2022-06-19' }, after, by, 31)).toBe('conflicts');
-      expect(againstPermit({ day: '2010-01-01' }, null, by, 31)).toBe('agrees');
-      expect(againstPermit(null, after, by, 31)).toBe('no-permit-day');
-    }
-  );
+  const thirtyOne = 'marks a work-began day 31 days before the range agreeing and 32 days before';
+  it(`${thirtyOne} conflicting`, () => {
+    const after = '2022-03-01';
+    const by = '2022-05-18';
+    expect(againstPermit('2022-01-29', after, by, 31)).toBe('agrees');
+    expect(againstPermit('2022-01-28', after, by, 31)).toBe('conflicts');
+    expect(againstPermit('2022-06-18', after, by, 31)).toBe('agrees');
+    expect(againstPermit('2022-06-19', after, by, 31)).toBe('conflicts');
+    expect(againstPermit('2010-01-01', null, by, 31)).toBe('agrees');
+    expect(againstPermit(null, after, by, 31)).toBe('no-permit-day');
+  });
 
-  it('compares a year by year', () => {
-    expect(againstPermit({ year: 2022 }, { day: '2021-12-01' }, { day: '2022-02-01' }, 31)).toBe(
-      'agrees'
-    );
-    expect(againstPermit({ year: 2023 }, { day: '2021-12-01' }, { year: 2022 }, 31)).toBe(
-      'conflicts'
-    );
-    expect(againstPermit({ day: '2022-12-31' }, { year: 2022 }, { day: '2023-01-02' }, 31)).toBe(
-      'agrees'
-    );
+  it('compares a month or a year as its span of days', () => {
+    expect(againstPermit('2022-12-20', '2021-06-01', '2022-03', 31)).toBe('conflicts');
+    expect(againstPermit('2022-05-01', '2021-06-01', '2022-03', 31)).toBe('agrees');
+    expect(againstPermit('2022-05-02', '2021-06-01', '2022-03', 31)).toBe('conflicts');
+    expect(againstPermit('2019-11-30', '2018-06-01', '2019-04', 31)).toBe('conflicts');
+    expect(againstPermit('2021-12-15', '2022', '2022-06-01', 31)).toBe('agrees');
+    expect(againstPermit('2021-11-15', '2022', '2022-06-01', 31)).toBe('conflicts');
+    expect(againstPermit('2022-01-02', '2022-11', '2023-01-01', 31)).toBe('conflicts');
+    expect(againstPermit('2022', '2021-12-01', '2022-02-01', 31)).toBe('agrees');
+    expect(againstPermit('2023', '2021-12-01', '2022', 31)).toBe('agrees');
+    expect(againstPermit('2024', '2021-12-01', '2022', 31)).toBe('conflicts');
+    expect(againstPermit('2022-12-31', '2022', '2023-01-02', 31)).toBe('agrees');
   });
 });
 
@@ -504,5 +504,110 @@ describe('imageryItems', () => {
     expect(seen('2').map((i) => i.rawWhen)).toEqual(['2022-06-01']);
     expect(itemsOf(eventItems, 'permit:2').some((i) => i.from.includes('a20'))).toBe(false);
     expect(siteValue(siteItems, 'unassigned')).toEqual(['which']);
+  });
+
+  it('holds a month-only later image to the permit by its days', () => {
+    const month = (raw: string, ground: Ground, work: Work) =>
+      naip(raw, ground, work, { source: 'street-view' });
+    const started = run(
+      [
+        site({
+          buildings: ['permit:1'],
+          readings: [naip('2021-06-01', 'bare', 'not-seen'), month('2022-03', 'bare', 'seen')]
+        })
+      ],
+      [history('permit:1', { events: [['work-began', '2022-12-20']] })]
+    );
+    const seen = started.eventItems.find((i) => i.values.event === 'work-seen');
+    expect(seen).toMatchObject({
+      when: { year: 2022 },
+      rawWhen: '2022-03',
+      values: { againstPermit: 'conflicts', permitDay: '2022-12-20' }
+    });
+    const finished = run(
+      [
+        site({
+          buildings: ['permit:1'],
+          readings: [
+            naip('2018-06-01', 'structure-unfinished', 'seen'),
+            month('2019-04', 'finished-building', 'not-seen')
+          ]
+        })
+      ],
+      [history('permit:1', { events: [['first-certificate', '2019-11-30']] })]
+    );
+    const done = finished.eventItems.find((i) => i.values.event === 'finished-seen');
+    expect(done?.values.againstPermit).toBe('conflicts');
+  });
+
+  it("holds a verdict on no building of the site to the buildings on the check's lots", () => {
+    const readings = [
+      naip('2016-06-01', 'bare', 'seen'),
+      naip('2018-06-01', 'structure-unfinished', 'seen', { claim: 'a18', buildings: ['1'] }),
+      naip('2020-06-01', 'finished-building', 'not-seen', { claim: 'a20', buildings: ['1'] }),
+      naip('2020-06-01', 'structure-unfinished', 'not-seen', { claim: 'b20', buildings: ['2'] })
+    ];
+    const check = (claim: string, verdict: PartnerCheckClaim['verdict'], lots: string[]) => ({
+      claim,
+      thing: 'case:2015-000001PRJ',
+      verdict,
+      restsOn: 'images',
+      lots
+    });
+    const { siteItems } = run(
+      [
+        site({
+          lots: ['0001001', '0001002'],
+          buildings: ['permit:1', 'permit:2'],
+          readings,
+          checks: [
+            check('v1', 'complete', ['0001001', '0001002']),
+            check('v2', 'complete', ['0001001']),
+            check('v3', 'dead', ['0009009'])
+          ]
+        })
+      ],
+      [history('permit:1', { lots: ['0001001'] }), history('permit:2', { lots: ['0001002'] })]
+    );
+    const outcomes = (siteValue(siteItems, 'partner') as { outcome: string }[]).map(
+      (p) => p.outcome
+    );
+    expect(outcomes).toEqual(['differs', 'agrees', 'differs']);
+  });
+
+  it('reads a site with no building thing as one unnamed building and gives no event items', () => {
+    const verdict = (claim: string, v: PartnerCheckClaim['verdict']) => ({
+      claim,
+      thing: 'case:2015-000001PRJ',
+      verdict: v,
+      restsOn: 'images',
+      lots: ['0001001']
+    });
+    const { siteItems, eventItems } = run(
+      [
+        site({
+          buildings: [],
+          readings: [
+            naip('2014-06-01', 'overgrown', 'not-seen'),
+            naip('2016-06-01', 'bare', 'seen'),
+            naip('2018-06-01', 'finished-building', 'not-seen')
+          ],
+          checks: [verdict('v1', 'complete'), verdict('v2', 'dead')]
+        })
+      ],
+      []
+    );
+    expect(eventItems).toEqual([]);
+    const events = siteValue(siteItems, 'events') as { event: string; buildings: null }[];
+    expect(events.map((e) => [e.event, e.buildings])).toEqual([
+      ['site-cleared', null],
+      ['work-seen', null],
+      ['structure-seen', null],
+      ['finished-seen', null]
+    ]);
+    const outcomes = (siteValue(siteItems, 'partner') as { outcome: string }[]).map(
+      (p) => p.outcome
+    );
+    expect(outcomes).toEqual(['agrees', 'differs']);
   });
 });

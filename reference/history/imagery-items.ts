@@ -12,7 +12,6 @@ import {
 import type { HistoryEvent } from './kinds';
 import type { ThingHistory } from './resolve';
 import type { ImageryTable } from './rules';
-import { yearOf } from './support';
 
 /** One of the partner's saved verdicts, as its claim holds it. */
 export interface PartnerCheckClaim {
@@ -45,27 +44,37 @@ export type AgainstPermit = 'agrees' | 'conflicts' | 'no-permit-day';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const dayNumber = (day: string): number => Date.parse(`${day}T00:00:00Z`) / DAY_MS;
-
-/** `a` no later than `b`, give or take `slack` days; a year on either side compares by year. */
-function noLater(a: When, b: When, slack: number): boolean {
-  if ('day' in a && 'day' in b) return dayNumber(a.day) <= dayNumber(b.day) + slack;
-  return yearOf(a) <= yearOf(b);
+/** The first and last day numbers a day, month or year text covers. */
+function span(text: string): { first: number; last: number } {
+  const year = Number(text.slice(0, 4));
+  if (text.length === 10) return { first: dayNumber(text), last: dayNumber(text) };
+  if (text.length === 7) {
+    const month = Number(text.slice(5, 7));
+    return {
+      first: Date.UTC(year, month - 1, 1) / DAY_MS,
+      last: Date.UTC(year, month, 0) / DAY_MS
+    };
+  }
+  return { first: Date.UTC(year, 0, 1) / DAY_MS, last: Date.UTC(year, 11, 31) / DAY_MS };
 }
 
 /**
- * A permit day against an image range (after the `after` image, by the `by` image): it agrees
- * when after - agreeDays <= permit <= by + agreeDays, a year comparing by year. No earlier
- * image is no lower bound.
+ * A permit's day against an image range (after the `after` image, by the `by` image), each a
+ * day, month or year text taken as its span of days. It agrees when the permit's span could fall
+ * within the range widened by agreeDays on each side: its last day no earlier than after's first
+ * less agreeDays, its first day no later than by's last plus agreeDays. No earlier image is no
+ * lower bound. Nothing computed here is stored.
  */
 export function againstPermit(
-  permit: When | null,
-  after: When | null,
-  by: When,
+  permit: string | null,
+  after: string | null,
+  by: string,
   agreeDays: number
 ): AgainstPermit {
   if (permit === null) return 'no-permit-day';
-  const fromAfter = after === null || noLater(after, permit, agreeDays);
-  return fromAfter && noLater(permit, by, agreeDays) ? 'agrees' : 'conflicts';
+  const held = span(permit);
+  const fromAfter = after === null || held.last >= span(after).first - agreeDays;
+  return fromAfter && held.first <= span(by).last + agreeDays ? 'agrees' : 'conflicts';
 }
 
 /** The events by which the City states a building delivered. */
@@ -157,7 +166,13 @@ function oneSite(
       if (after) values.after = after.rawWhen;
       if (paired) {
         const permit = permitWhen(b, paired.permit);
-        values.againstPermit = againstPermit(permit, after?.when ?? null, by.when, table.agreeDays);
+        const permitDay = permit ? whenText(permit) : null;
+        values.againstPermit = againstPermit(
+          permitDay,
+          after?.rawWhen ?? null,
+          by.rawWhen,
+          table.agreeDays
+        );
         if (permit) values.permitDay = whenText(permit);
       }
       const subject = histories.get(b)?.entry.subject ?? subjectOf(b);
@@ -207,11 +222,12 @@ function oneSite(
         )
         .map((h) => {
           const completed = h.events.find((e) => e.event === 'permit-completed')?.when ?? null;
-          const after = gone.after === null ? null : at(gone.after).when;
+          const permitDay = completed ? whenText(completed) : null;
+          const after = gone.after === null ? null : at(gone.after).rawWhen;
           return {
             thing: h.entry.key,
-            permitDay: completed ? whenText(completed) : null,
-            outcome: againstPermit(completed, after, at(gone.by).when, table.agreeDays)
+            permitDay,
+            outcome: againstPermit(permitDay, after, at(gone.by).rawWhen, table.agreeDays)
           };
         })
     : [];
@@ -219,7 +235,13 @@ function oneSite(
     thing: c.thing,
     verdict: c.verdict,
     restsOn: c.restsOn,
-    ...partnerOutcome(c, input, result.order.length > 0, finishedBy)
+    ...partnerOutcome(c, {
+      input,
+      histories,
+      read: result.order.length > 0,
+      finishedBy,
+      siteFinished: result.events.some((e) => e.event === 'finished-seen')
+    })
   }));
 
   const site = derived({
@@ -274,22 +296,34 @@ function subjectOf(key: string): DerivedItem['about'] {
 }
 
 /**
- * A verdict against the site's images. Complete agrees with a finished image of the thing (any
- * of the site's buildings when the thing is not one of them), dead with none; unknown, and a
- * site with no dated reading, are not compared.
+ * A verdict against the site's images. A verdict on a building of the site is held to it; any
+ * other to the site's buildings on the check's own lots, or to all of them when none stands
+ * there; on a site with no building thing, to whether the site has a finished image. Complete
+ * agrees only when every one is finished on images, dead only when none is; unknown, and a site
+ * with no dated reading, are not compared.
  */
 function partnerOutcome(
   c: PartnerCheckClaim,
-  input: ImagerySiteInput,
-  read: boolean,
-  finishedBy: Map<string, string>
+  o: {
+    input: ImagerySiteInput;
+    histories: Map<string, ThingHistory>;
+    read: boolean;
+    finishedBy: Map<string, string>;
+    siteFinished: boolean;
+  }
 ): { outcome: 'agrees' | 'differs' | 'not-compared'; why: string } {
   if (c.verdict === 'unknown') return { outcome: 'not-compared', why: 'unknown' };
-  if (!read) return { outcome: 'not-compared', why: 'no-site' };
-  const about = input.buildings.includes(c.thing) ? [c.thing] : input.buildings;
-  const finished = about.some((b) => finishedBy.has(b));
-  const why = finished ? 'finished-seen' : 'no-finished-image';
-  const agrees = c.verdict === 'complete' ? finished : !finished;
+  if (!o.read) return { outcome: 'not-compared', why: 'no-site' };
+  const { buildings } = o.input;
+  const onLots = buildings.filter((b) =>
+    (o.histories.get(b)?.entry.lots ?? []).some((lot) => c.lots.includes(lot))
+  );
+  const about = buildings.includes(c.thing) ? [c.thing] : onLots.length > 0 ? onLots : buildings;
+  const finished = about.length === 0 ? [o.siteFinished] : about.map((b) => o.finishedBy.has(b));
+  const all = finished.every(Boolean);
+  const none = !finished.some(Boolean);
+  const why = all ? 'finished-seen' : none ? 'no-finished-image' : 'some-finished';
+  const agrees = c.verdict === 'complete' ? all : none;
   return { outcome: agrees ? 'agrees' : 'differs', why };
 }
 

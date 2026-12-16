@@ -197,13 +197,15 @@ interface ScanEvent {
  * opens the run, and the stop is then after the start event's own earlier end. The first
  * structure proves work went on: it ends a run and resumes a stop (after the last idle); if it
  * is idle it opens a new run, after the structure event's earlier end. Work seen resumes a stop.
- * A finished reading ends the scan with no resume; any other reading is skipped.
+ * A finished reading of the building ends the scan with no resume (a whole-site one on a site of
+ * several is read for its work only); any other reading is skipped.
  */
 function scanBuilding(
   track: { reading: Dated; at: number }[],
   start: Start,
   structure: SiteEvent | null,
-  table: ImageryTable
+  table: ImageryTable,
+  several: boolean
 ): ScanEvent[] {
   const { workSeen, idle } = readers(table);
   const out: ScanEvent[] = [];
@@ -221,7 +223,8 @@ function scanBuilding(
   };
   for (const { reading: r, at } of track) {
     if (at < start.at) continue;
-    if (r.ground === 'finished-building') break;
+    // A whole-site finish on a site of several is not this building's: only its work is read.
+    if (r.ground === 'finished-building' && (!several || r.buildings !== null)) break;
     const firstStructure = structure !== null && r.claim === structure.by;
     if (at === start.at && r.claim === start.event.by) {
       if (!workSeen(r) && idle(r)) openRun(r, start.event.after);
@@ -260,9 +263,10 @@ function scanBuilding(
 /** A building's structure seen and finished seen, from its track. */
 function structureEvents(
   track: Dated[],
-  building: string
+  building: string | null
 ): { structure: SiteEvent | null; finished: SiteEvent | null } {
-  const buildings = [building];
+  // A site with no building named is read as one unnamed building: its events are the site's.
+  const buildings = building === null ? null : [building];
   const first = track.findIndex((r) => isStructure(usableGround(r)));
   if (first < 0) return { structure: null, finished: null };
   const structure: SiteEvent = {
@@ -375,7 +379,7 @@ export function siteEvents(
         : order.filter((r) => names(r) || (r.buildings === null && !isStructure(r.ground)));
     // Once the building's own structure is seen, a whole-site reading with no structure is
     // not about it; the structure is the same read either way.
-    const first = building === null ? null : structureEvents(candidates, building).structure;
+    const first = structureEvents(candidates, building).structure;
     const structureAt = first ? (place.get(first.by) as number) : Infinity;
     const track =
       scanFor.length === 1
@@ -383,8 +387,7 @@ export function siteEvents(
         : candidates.filter(
             (r) => r.buildings !== null || (place.get(r.claim) as number) < structureAt
           );
-    const { structure, finished } =
-      building === null ? { structure: null, finished: null } : structureEvents(track, building);
+    const { structure, finished } = structureEvents(track, building);
     if (structure) events.push(structure);
     if (finished) events.push(finished);
     // The scan also reads a whole-site structure with work seen, before the building's own.
@@ -412,7 +415,8 @@ export function siteEvents(
       reading,
       at: place.get(reading.claim) as number
     }));
-    for (const event of scanBuilding(placed, start, structure, table)) share(event, building);
+    for (const event of scanBuilding(placed, start, structure, table, several))
+      share(event, building);
   }
   for (const { event, buildings: sharing } of scanned.values())
     events.push({

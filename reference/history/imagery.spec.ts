@@ -609,4 +609,37 @@ describe('siteEvents', () => {
       { event: 'work-seen', by: 'naip:2018-06-01', after: 'naip:2016-06-01', buildings: null }
     ]);
   });
+
+  it("never ends a building's scan at a whole-site finished reading on a site of several", () => {
+    const readings = [
+      naip('2014-06-01', 'overgrown', 'not-seen'),
+      naip('2016-06-01', 'bare', 'not-seen'),
+      naip('2018-06-01', 'finished-building', 'seen', { claim: 'ws18' }),
+      naip('2019-06-01', 'bare', 'not-seen', { claim: 'b19', buildings: ['2'] }),
+      naip('2020-06-01', 'bare', 'not-seen', { claim: 'b20', buildings: ['2'] }),
+      naip('2021-06-01', 'bare', 'not-seen', { claim: 'b21', buildings: ['2'] })
+    ];
+    const { events } = siteEvents(readings, [], ['1', '2'], table);
+    expect(of(events, 'work-stopped')).toEqual([
+      { event: 'work-stopped', by: 'b19', after: 'ws18', buildings: ['2'] }
+    ]);
+    expect(one(events, 'work-seen')).toMatchObject({ by: 'ws18', buildings: null });
+    expect(of(events, 'finished-seen')).toEqual([]);
+  });
+
+  it('reads a site with no building named as one unnamed building', () => {
+    const readings = [
+      naip('2014-06-01', 'overgrown', 'not-seen'),
+      naip('2016-06-01', 'bare', 'seen'),
+      naip('2018-06-01', 'structure-unfinished', 'seen'),
+      naip('2020-06-01', 'finished-building', 'not-seen')
+    ];
+    const { events } = siteEvents(readings, [], [], table);
+    expect(events).toEqual([
+      { event: 'site-cleared', by: 'naip:2016-06-01', after: 'naip:2014-06-01', buildings: null },
+      { event: 'work-seen', by: 'naip:2016-06-01', after: 'naip:2014-06-01', buildings: null },
+      { event: 'structure-seen', by: 'naip:2018-06-01', after: 'naip:2016-06-01', buildings: null },
+      { event: 'finished-seen', by: 'naip:2020-06-01', after: 'naip:2018-06-01', buildings: null }
+    ]);
+  });
 });
