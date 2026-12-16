@@ -96,23 +96,27 @@ function readers(table: ImageryTable) {
 }
 
 /**
- * Stops and resumes on a track, from the reading after `start` (the clearing, the first work or
- * the structure). A run of idle readings in a row, at least stop.minImages and stop.minMonths
- * first to last, is a stop by its first, after the last reading with work seen or the start's.
+ * Stops and resumes on a track, from its start (the clearing, the old building gone, the first
+ * work or the structure). A run of idle readings in a row, at least stop.minImages and
+ * stop.minMonths first to last, is a stop by its first, after the last reading with work seen,
+ * else the start's later image. A start reading that is itself idle is the run's first, and the
+ * stop is then after the start event's own earlier end (`startAfter`, null when it has none).
  * Readings that are neither idle nor show work are skipped; work seen or a finished building
  * ends the run. A resume is the first reading with work seen after a stop, after the last idle.
  */
 function stopsAndResumes(
   track: Dated[],
   start: number,
+  startAfter: string | null,
   buildings: string[] | null,
   table: ImageryTable,
   out: SiteEvent[]
 ): void {
   const { workSeen, idle } = readers(table);
-  let run: Dated[] = [];
-  let lastSeen = track[start].claim;
-  let lastIdle: string | null = null;
+  const startIdle = !workSeen(track[start]) && idle(track[start]);
+  let run: Dated[] = startIdle ? [track[start]] : [];
+  let lastSeen = startIdle ? startAfter : track[start].claim;
+  let lastIdle: string | null = startIdle ? track[start].claim : null;
   let stopped = false;
   for (const r of track.slice(start + 1)) {
     if (workSeen(r)) {
@@ -142,47 +146,64 @@ function lastBefore(track: Dated[], index: number, test: (r: Dated) => boolean):
   return null;
 }
 
+/** Two readings are of the same ground when either names no building or they share one. */
+const sameGround = (a: SiteReading, b: SiteReading): boolean =>
+  a.buildings === null ||
+  b.buildings === null ||
+  a.buildings.some((building) => b.buildings?.includes(building));
+
 function siteTrack(order: Dated[], table: ImageryTable, out: SiteEvent[]): void {
   const { workSeen, workNotSeen } = readers(table);
-  let previous: Dated | null = null;
-  let gone: number | null = null;
-  let cleared: number | null = null;
+  let gone: SiteEvent | null = null;
+  let cleared: SiteEvent | null = null;
+  const at = new Map<SiteEvent, number>();
   order.forEach((r, i) => {
     const ground = usableGround(r);
     if (ground === null) return;
-    if (
-      previous &&
-      gone === null &&
-      previous.ground === 'old-building' &&
-      ground !== 'old-building'
-    ) {
-      gone = i;
-      out.push({ event: 'old-building-gone', by: r.claim, after: previous.claim, buildings: null });
+    let previous: Dated | null = null;
+    for (let j = i - 1; j >= 0 && previous === null; j--)
+      if (usableGround(order[j]) !== null && sameGround(order[j], r)) previous = order[j];
+    if (previous === null) return;
+    if (gone === null && previous.ground === 'old-building' && ground !== 'old-building') {
+      gone = { event: 'old-building-gone', by: r.claim, after: previous.claim, buildings: null };
+      at.set(gone, i);
     }
-    if (previous && cleared === null && previous.ground === 'overgrown' && ground === 'bare') {
-      cleared = i;
-      out.push({ event: 'site-cleared', by: r.claim, after: previous.claim, buildings: null });
+    if (cleared === null && previous.ground === 'overgrown' && ground === 'bare') {
+      cleared = { event: 'site-cleared', by: r.claim, after: previous.claim, buildings: null };
+      at.set(cleared, i);
     }
-    previous = r;
   });
   const seen = order.findIndex((r) => workSeen(r) || r.ground === 'structure-unfinished');
-  if (seen >= 0)
-    out.push({
+  let workEvent: SiteEvent | null = null;
+  if (seen >= 0) {
+    workEvent = {
       event: 'work-seen',
       by: order[seen].claim,
       after: lastBefore(order, seen, workNotSeen),
       buildings: null
-    });
-  const starts = [gone, cleared, seen].filter((i): i is number => i !== null && i >= 0);
+    };
+    at.set(workEvent, seen);
+  }
+  const starts = [gone, cleared, workEvent].filter((e): e is SiteEvent => e !== null);
+  out.push(...starts);
   if (starts.length === 0) return;
+  // The earliest start; a clearing before work seen on one reading.
+  const first = starts.reduce((a, b) => ((at.get(b) as number) < (at.get(a) as number) ? b : a));
+  const start = at.get(first) as number;
   const structure = order.findIndex((r) => isStructure(usableGround(r)));
   const beforeStructure = structure >= 0 ? order.slice(0, structure) : order;
-  const start = Math.min(...starts);
-  if (start < beforeStructure.length) stopsAndResumes(beforeStructure, start, null, table, out);
+  if (start < beforeStructure.length)
+    stopsAndResumes(beforeStructure, start, first.after, null, table, out);
 }
 
+/**
+ * `track`: the readings that name the building (every reading on a site of one). `context`: the
+ * track with the whole-site readings beside it; a whole-site reading with no structure says no
+ * building stands, so it may be the structure's earlier end, but it never makes an event here.
+ */
 function buildingTrack(
   track: Dated[],
+  context: Dated[],
   building: string,
   table: ImageryTable,
   out: SiteEvent[]
@@ -190,15 +211,16 @@ function buildingTrack(
   const buildings = [building];
   const structure = track.findIndex((r) => isStructure(usableGround(r)));
   if (structure < 0) return;
-  out.push({
+  const structureSeen: SiteEvent = {
     event: 'structure-seen',
     by: track[structure].claim,
-    after: lastBefore(track, structure, (r) => {
+    after: lastBefore(context, context.indexOf(track[structure]), (r) => {
       const ground = usableGround(r);
       return ground !== null && !isStructure(ground);
     }),
     buildings
-  });
+  };
+  out.push(structureSeen);
   const finished = track.findIndex((r) => r.ground === 'finished-building');
   if (finished >= 0)
     out.push({
@@ -210,7 +232,7 @@ function buildingTrack(
       }),
       buildings
     });
-  stopsAndResumes(track, structure, buildings, table, out);
+  stopsAndResumes(track, structure, structureSeen.after, buildings, table, out);
 }
 
 /** Same-day readings of the same buildings that disagree on a field; cannot-tell disagrees with
@@ -244,7 +266,7 @@ const STATED_EVENT: Record<SiteDocumentClaim['stated'], ImageryEvent> = {
 
 /**
  * A site's events from its readings and documents. The site track reads every reading: old
- * building gone, cleared, work seen, and stops and resumes while no structure is seen. Each
+ * building gone and cleared (each against the last reading of the same ground), work seen, and stops and resumes while no structure is seen. Each
  * building's track reads the readings that name it (every reading on a site of one building):
  * structure seen, finished seen, and stops and resumes after its structure. Each document is its
  * own event, with no earlier end. Events in order of their later end.
@@ -259,11 +281,11 @@ export function siteEvents(
   const events: SiteEvent[] = [];
   siteTrack(order, table, events);
   for (const building of buildings) {
-    const track =
-      buildings.length === 1
-        ? order
-        : order.filter((r) => r.buildings !== null && r.buildings.includes(building));
-    buildingTrack(track, building, table, events);
+    const names = (r: Dated) => r.buildings !== null && r.buildings.includes(building);
+    const track = buildings.length === 1 ? order : order.filter(names);
+    const context =
+      buildings.length === 1 ? order : order.filter((r) => r.buildings === null || names(r));
+    buildingTrack(track, context, building, table, events);
   }
   const dated = documents.filter((d) => d.when !== null && d.rawWhen !== null);
   for (const d of dated)

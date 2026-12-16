@@ -11,7 +11,7 @@ export const GROUND = [
   'cannot-tell'
 ] as const;
 export const WORK = ['seen', 'not-seen', 'cannot-tell'] as const;
-/** In the table's source order. */
+/** The image sources; same-day readings are ordered by the imagery table's sourceOrder. */
 export const IMAGE_SOURCES = ['naip', 'sentinel-2', 'google-earth', 'street-view'] as const;
 export const READER_ROLES = ['first', 'second', 'earth', 'person'] as const;
 export const LIST_GROUPS = ['stall-rule', 'named', 'partner', 'finished-sample'] as const;
