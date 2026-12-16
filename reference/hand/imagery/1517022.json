@@ -89,12 +89,12 @@
       "day": "2024-05-29",
       "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_sw_10_060_20240529",
       "ground": "structure-unfinished",
-      "work": "not-seen",
+      "work": "cannot-tell",
       "buildings": null,
       "readBy": "model",
       "role": "first",
       "read": "2026-12-16",
-      "note": "New structure over the whole lot with bare wood sheathing and materials on top, no finished roof. No machine or truck."
+      "note": "New structure over the whole lot with bare wood sheathing, no finished roof; materials heaped on top at the rear. No machine or truck."
     }
   ]
 }
