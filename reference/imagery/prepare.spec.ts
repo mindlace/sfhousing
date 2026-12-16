@@ -115,6 +115,16 @@ describe('imagery prepare', () => {
     ).toEqual(['0001001', '0001002']);
   });
 
+  it("makes the cache from an existing site file's lots, and reports a difference", async () => {
+    await prepare({});
+    for (const cacheOnly of [false, true]) {
+      const r = await prepare({ entries: [{ ...entry, lots: ['0001001'] }], cacheOnly });
+      expect(r.code).toBe(1);
+      expect(r.out).toContain('differs 0001001');
+      expect(JSON.parse(readFileSync(cacheFile(), 'utf8')).lots).toEqual(['0001001', '0001002']);
+    }
+  });
+
   it('limits prepare to the site --site names', async () => {
     const other = { ...entry, site: '0002001', lots: ['0002001'] };
     const r = await prepare({ entries: [entry, other], site: '0001001' });

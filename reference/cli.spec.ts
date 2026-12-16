@@ -178,6 +178,7 @@ describe('the command line', () => {
       ['imagery', 'bogus'],
       ['imagery', 'list', '--bogus'],
       ['imagery', 'prepare', '--site'],
+      ['imagery', 'prepare', '--site', '--cache-only'],
       ['imagery', 'prepare', '--bogus']
     ]) {
       const { code, err, out } = await run(argv);

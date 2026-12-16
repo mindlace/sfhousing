@@ -196,7 +196,8 @@ export async function main(argv: string[]): Promise<number> {
       let cacheOnly = false;
       for (let i = 0; i < args.length; i++) {
         if (args[i] === '--cache-only') cacheOnly = true;
-        else if (args[i] === '--site' && args[i + 1] !== undefined) site = args[++i];
+        else if (args[i] === '--site' && args[i + 1] !== undefined && !args[i + 1].startsWith('--'))
+          site = args[++i];
         else {
           console.error(`imagery prepare takes --site <lot> and --cache-only\n${USAGE}`);
           return 2;

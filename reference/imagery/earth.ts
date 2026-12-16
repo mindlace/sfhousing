@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SiteEventsResult, SiteReading } from '../history/imagery';
+import { readHistoryRules } from '../history/rules';
 import type { ImageReading, ImagerySite, ImageSource } from './files';
 
 /**
@@ -24,11 +24,14 @@ const FREE_SOURCES: readonly ImageSource[] = ['naip', 'sentinel-2'];
 const STOP_MONTHS = 12;
 const START_MONTHS = 3;
 
-/** Which sources see work, from the committed imagery table, when the caller gives none. */
+let committed: Record<ImageSource, boolean> | null = null;
+/**
+ * Which sources see work, from the committed imagery table, read once, when the caller gives
+ * none; CannotRun when the table cannot be read.
+ */
 function committedSeesWork(): Record<ImageSource, boolean> {
-  const path = join(import.meta.dirname, '../rules/history-imagery.json');
-  return (JSON.parse(readFileSync(path, 'utf8')) as { seesWork: Record<ImageSource, boolean> })
-    .seesWork;
+  committed ??= readHistoryRules(join(import.meta.dirname, '../..')).imagery.seesWork;
+  return committed;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

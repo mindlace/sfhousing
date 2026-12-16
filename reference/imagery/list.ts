@@ -184,15 +184,20 @@ const dayOf = (e: DerivedItem, end: 'first' | 'last'): string | null =>
       ? e.when.day
       : `${e.when.year}-${end === 'first' ? '01-01' : '12-31'}`;
 
-const yearsBefore = (date: string, years: number): string =>
-  `${String(Number(date.slice(0, 4)) - years).padStart(4, '0')}${date.slice(4)}`;
+/** The same day `years` earlier; 29 February goes back to 28 February in a common year. */
+export function yearsBefore(date: string, years: number): string {
+  const year = Number(date.slice(0, 4)) - years;
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const rest = date.slice(4) === '-02-29' && !leap ? '-02-28' : date.slice(4);
+  return `${String(year).padStart(4, '0')}${rest}`;
+}
 
 /**
  * The list. Groups: `stall-rule`, open buildings of at least `minHomes` homes permitted,
  * authorised on or after `authorisedFrom` and more than `quietYears` before the record's date,
  * with no work began or with every claimed inspection behind it more than `quietYears` before
  * that date; `named`, the rules' permits; `partner`, each verdict's thing on the verdict's lots
- * (a case's own lots, with its project's buildings that stand on them); `finished-sample`,
+ * (a case's own lots, with its project's buildings not ended that stand on them); `finished-sample`,
  * delivered buildings of at least `minHomes` homes with a first certificate on or after
  * `finishedFrom`, `finishedEach` with work began and as many without, drawn by `finishedSeed`.
  * A thing in two groups is listed once with both. A thing with no today's lot is unplaced:
@@ -307,6 +312,7 @@ export function readingList(o: {
       for (const member of project ? (membersOf.get(project) ?? []) : [])
         if (
           things.get(member)?.values.kind === 'building' &&
+          things.get(member)?.values.state !== 'ended' &&
           lotsOf(member).some((lot) => c.lots.includes(lot))
         )
           add(building(member), 'partner');
@@ -317,7 +323,8 @@ export function readingList(o: {
   const withWork: string[] = [];
   const without: string[] = [];
   for (const [key, t] of things) {
-    if (t.values.kind !== 'building' || t.values.state !== 'delivered') continue;
+    if (t.about.type !== 'permit' || t.values.kind !== 'building') continue;
+    if (t.values.state !== 'delivered') continue;
     if (lotsOf(key).length === 0 || homesOf(key) < rules.minHomes) continue;
     const first = eventOf(key, 'first-certificate');
     const at = first ? dayOf(first, 'first') : null;
@@ -424,6 +431,7 @@ export function readList(repoRoot: string, dataDir: string) {
   const projects = readProjectsManifest(dataDir);
   const items = (folder: ThingsFolder) => folderItems(thingsDir(dataDir), things.files, folder);
   const thingItems = items('things');
+  const record = recordDate(dataDir, rules);
   const list = readingList({
     thingItems,
     eventItems: items('events'),
@@ -431,7 +439,7 @@ export function readList(repoRoot: string, dataDir: string) {
     memberItems: folderItems(projectsDir(dataDir), projects.files, 'members'),
     partner: readPartnerChecks(repoRoot),
     rules,
-    recordDate: recordDate(dataDir, rules)
+    recordDate: record
   });
   const delivered = new Set(
     thingItems
@@ -441,7 +449,7 @@ export function readList(repoRoot: string, dataDir: string) {
   const partnerOf = new Map<string, { outcome: string }[]>();
   for (const s of items('imagery-sites'))
     partnerOf.set(s.about.id, JSON.parse(s.values.partner ?? '[]'));
-  return { rules, list, delivered, partnerOf, recordDate: recordDate(dataDir, rules) };
+  return { rules, list, delivered, partnerOf, recordDate: record };
 }
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;

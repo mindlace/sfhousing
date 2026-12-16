@@ -125,9 +125,10 @@ const sameList = (a: string[], b: string[]): boolean =>
 
 /**
  * Writes each entry's site file under `handDir` when it has none (unless `cacheOnly`) and its
- * cache file under `<cacheDir>/sites/`. An existing site file is never rewritten; one whose lots
- * or buildings differ from the entry prints `differs <site>`. 0 done, 1 a site differs or has no
- * outline, 2 no entry for `site`.
+ * cache file under `<cacheDir>/sites/`, from an existing site file's own lots. An existing site
+ * file is never rewritten; one whose lots or buildings differ from the entry prints
+ * `differs <site>`, with or without `cacheOnly`. 0 done, 1 a site differs or has no outline, 2 no
+ * entry for `site`.
  */
 export async function prepareSites(o: {
   entries: ListEntry[];
@@ -148,30 +149,31 @@ export async function prepareSites(o: {
   }
   let code = 0;
   for (const e of entries) {
-    if (!o.cacheOnly) {
-      const existing = readSiteFile(o.handDir, e.site);
-      if (existing) {
-        if (!sameList(existing.lots, e.lots) || !sameList(existing.buildings, e.buildings)) {
-          o.out(`differs ${e.site}`);
-          code = 1;
-        }
-      } else {
-        const file: ImagerySite = imagerySiteSchema.parse({
-          site: e.site,
-          name: o.names.get(e.site) ?? e.site,
-          lots: e.lots,
-          buildings: e.buildings,
-          groups: e.groups,
-          readings: []
-        });
-        const path = join(o.handDir, `${e.site}.json`);
-        const options = (await resolveConfig(path)) ?? {};
-        mkdirSync(o.handDir, { recursive: true });
-        writeFileSync(path, await format(JSON.stringify(file), { ...options, filepath: path }));
-        o.out(`wrote ${e.site}`);
+    // A site file's own lots make its cache, so the images match the readings' site.
+    let lots = e.lots;
+    const existing = readSiteFile(o.handDir, e.site);
+    if (existing) {
+      lots = existing.lots;
+      if (!sameList(existing.lots, e.lots) || !sameList(existing.buildings, e.buildings)) {
+        o.out(`differs ${e.site}`);
+        code = 1;
       }
+    } else if (!o.cacheOnly) {
+      const file: ImagerySite = imagerySiteSchema.parse({
+        site: e.site,
+        name: o.names.get(e.site) ?? e.site,
+        lots: e.lots,
+        buildings: e.buildings,
+        groups: e.groups,
+        readings: []
+      });
+      const path = join(o.handDir, `${e.site}.json`);
+      const options = (await resolveConfig(path)) ?? {};
+      mkdirSync(o.handDir, { recursive: true });
+      writeFileSync(path, await format(JSON.stringify(file), { ...options, filepath: path }));
+      o.out(`wrote ${e.site}`);
     }
-    const cache = siteCache(e, o.outlines, o.rules);
+    const cache = siteCache({ site: e.site, lots }, o.outlines, o.rules);
     for (const lot of cache.missing) o.out(`no outline ${e.site} ${lot}`);
     if (cache.outlines.features.length === 0) {
       code = 1;

@@ -368,4 +368,62 @@ describe('the reading list', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('lists a building of exactly 10 homes', () => {
+    const r = list([
+      stalled('permit:201901010001', ['0001001'], { figures: { homesPermitted: 10 } })
+    ]);
+    expect(r.entries.map((e) => [e.site, e.homes])).toEqual([['0001001', 10]]);
+  });
+
+  it('reads a year back from 29 February as 28 February', () => {
+    const at = (authorised: string) =>
+      readingList({
+        ...itemsOf([stalled('permit:202601010001', ['0001001'], { events: { authorised } })]),
+        partner: [],
+        rules: { ...rules, named: [] },
+        recordDate: '2028-02-29'
+      }).entries.length;
+    expect(at('2026-02-28')).toBe(0);
+    expect(at('2026-02-27')).toBe(1);
+  });
+
+  it("leaves a case's ended buildings off its site, and keeps an ended permit a verdict names", () => {
+    const r = list(
+      [
+        { key: 'case:2009.0102', kind: 'planning-case', lots: ['2086007A'], project: 'case:P' },
+        { key: 'permit:200103235054', state: 'ended', lots: ['2086007A'], project: 'case:P' },
+        {
+          key: 'permit:200904106077',
+          lots: ['2086007A'],
+          figures: { homesPermitted: 4 },
+          project: 'case:P'
+        },
+        {
+          key: 'permit:200009069760',
+          state: 'ended',
+          lots: ['0105028'],
+          figures: { homesPermitted: 2 }
+        }
+      ],
+      [check('case:2009.0102', ['2086007A']), check('permit:200009069760', ['0105028'])]
+    );
+    expect(r.entries.map((e) => [e.site, e.buildings])).toEqual([
+      ['0105028', ['200009069760']],
+      ['2086007A', ['200904106077']]
+    ]);
+  });
+
+  it('draws the finished sample from building permits only', () => {
+    const r = list([
+      {
+        key: 'building:salesforce-tower',
+        state: 'delivered',
+        lots: ['3720009'],
+        events: { 'first-certificate': '2018-06-01' },
+        figures: { homesPermitted: 40 }
+      }
+    ]);
+    expect(r.entries).toEqual([]);
+  });
 });
