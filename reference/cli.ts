@@ -11,6 +11,7 @@ import { groupCommand, groupsKeyCommand } from './group/run';
 import { showCommand } from './group/show';
 import { worklistCommand } from './group/worklist';
 import { askCommand, knownHomesCommand } from './history/ask';
+import { structureAskCommand, structureKnownCommand } from './history/ask-structure';
 import { reportOf } from './history/report';
 import { historyCommand, historyKeyCommand } from './history/run';
 import { sampleHistoryCommand, showHistoryCommand } from './history/show';
@@ -32,6 +33,8 @@ const USAGE =
   ' | worklist [--top <n>] [--json] [<case id>] | show <project id | type:id> | show <type:id> <type:id>' +
   ' | history [--check] [--force] [--markdown] | history ask [--dry-run] [--concurrency <n>]' +
   ' | history known [--sample [--seed <n>]]' +
+  ' | history structure ask [--dry-run] [--concurrency <n>]' +
+  ' | history structure known [--sample [--seed <n>]]' +
   ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--seed <text>] [--count <n>] [--kind <kind>]';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
@@ -135,6 +138,20 @@ export async function main(argv: string[]): Promise<number> {
     }
     if (sub === 'known') {
       return knownHomesCommand({ repoRoot, dataDir: dataDir(repoRoot), args, ...io });
+    }
+    if (sub === 'structure') {
+      const [what, ...more] = args;
+      const at = { repoRoot, dataDir: dataDir(repoRoot), args: more, ...io };
+      if (what === 'ask')
+        return structureAskCommand({
+          ...at,
+          env: process.env,
+          // The one clock read of the step, taken once: the day asked, in UTC.
+          today: new Date().toISOString().slice(0, 10)
+        });
+      if (what === 'known') return structureKnownCommand(at);
+      console.error(`history structure takes ask or known\n${USAGE}`);
+      return 2;
     }
     if (sub === 'show') {
       return showHistoryCommand({ dataDir: dataDir(repoRoot), args, ...io });

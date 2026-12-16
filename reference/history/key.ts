@@ -29,7 +29,9 @@ export interface HistoryThingsInputs {
   lots: string;
   /** keyOf of the not-homes manifest's files; 'none' when absent. */
   notHomes: string;
-  /** closure(HISTORY_THINGS_ENTRIES) and the six rule files. */
+  /** keyOf of the new-structure manifest's files; 'none' when absent. */
+  newStructure: string;
+  /** closure(HISTORY_THINGS_ENTRIES) and the eight rule files. */
   files: FileHash[];
 }
 export interface HistoryProjectsInputs {
@@ -55,6 +57,7 @@ export function historyThingsInputs(repoRoot: string, dataDir: string): HistoryT
     evidence: keyIn(join(dataDir, 'evidence', 'manifest.json')),
     lots: keyIn(join(dataDir, 'lots', 'manifest.json')),
     notHomes: filesIn(join(dataDir, 'not-homes', 'manifest.json')),
+    newStructure: filesIn(join(dataDir, 'new-structure', 'manifest.json')),
     files: hashFiles(repoRoot, [
       ...closure(repoRoot, HISTORY_THINGS_ENTRIES),
       ...Object.values(HISTORY_RULE_PATHS)

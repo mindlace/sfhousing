@@ -1,10 +1,11 @@
 import { CannotRun } from '../lib/cannot-run';
-import type { Subject, When } from '../lib/claim';
+import type { DerivedItem, Subject, When } from '../lib/claim';
 import type { EventsResult, ResolvedEvent } from './events';
 import type { FiguresResult } from './figures';
 import type { HeldClaim, ThingClaims } from './gather';
 import type { HistoryEvent, HistoryKind } from './kinds';
 import type { LotOf } from './lot-hows';
+import { atOrAbove } from './new-structure';
 import {
   UNUSED_REASONS,
   matches,
@@ -219,4 +220,19 @@ export function thingEntry(o: {
     unused: new Map(UNUSED_REASONS.filter((r) => unused.has(r)).map((r) => [r, unused.get(r)!])),
     from
   };
+}
+
+/** 'yes' when the chance is at or above the bar, compared in millionths; 'no' while it is null. */
+export function newStructureOf(chance: number, bar: number | null): 'yes' | 'no' {
+  return bar !== null && atOrAbove(chance, bar) ? 'yes' : 'no';
+}
+
+/**
+ * An asked alteration's thing item with its answer: `newStructureChance`, Jev's chance as written,
+ * and `newStructure`, that chance at the table's bar. An asked alteration with no answer gets
+ * neither: absent is not "no".
+ */
+export function markNewStructure(item: DerivedItem, chance: number, bar: number | null): void {
+  item.values.newStructureChance = String(chance);
+  item.values.newStructure = newStructureOf(chance, bar);
 }

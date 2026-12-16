@@ -14,6 +14,7 @@ export const HISTORY_RULE_PATHS = {
   contradictions: 'reference/rules/history-contradictions.json',
   unused: 'reference/rules/history-unused.json',
   notHomes: 'reference/rules/history-not-homes.json',
+  newStructure: 'reference/rules/history-new-structure.json',
   imagery: 'reference/rules/history-imagery.json'
 } as const;
 
@@ -120,6 +121,20 @@ export interface NotHomesTable {
   /** A figure is left out at or below 1 minus this chance of dwellings; null leaves none out. */
   bar: number | null;
 }
+/** Whether an alteration puts up a new structure (reference/history/new-structure.ts). */
+export interface NewStructureTable {
+  version: number;
+  /** The pinned model the question is asked of. */
+  model: string;
+  /** An alteration from no homes is asked when it adds at least this many. */
+  minGain: number;
+  /** What the fields of the state are, given once in the request's state. */
+  guide: string;
+  /** The question, asked as written. */
+  instructions: string;
+  /** A chance at or above this is a new structure; null draws every one as an alteration. */
+  bar: number | null;
+}
 /** How a site's image readings become ranged events (reference/history/imagery.ts). */
 export interface ImageryTable {
   version: number;
@@ -141,6 +156,7 @@ export interface HistoryRules {
   contradictions: ContradictionsTable;
   unused: UnusedTable;
   notHomes: NotHomesTable;
+  newStructure: NewStructureTable;
   imagery: ImageryTable;
 }
 
@@ -234,6 +250,14 @@ const notHomesSchema = z.strictObject({
   homesFigures: z.array(text).min(1),
   carries: z.record(text, z.array(text).min(1)),
   meanings: z.record(text, text),
+  guide: text,
+  instructions: text,
+  bar: z.number().min(0).max(1).nullable()
+});
+const newStructureSchema = z.strictObject({
+  version,
+  model: z.string().regex(/^jev-\d+\.\d+\.\d+$/, 'must be a pinned model such as jev-1.14.0'),
+  minGain: z.number().int().positive(),
   guide: text,
   instructions: text,
   bar: z.number().min(0).max(1).nullable()
@@ -349,7 +373,7 @@ const sortedMatch = (m: object): unknown =>
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
   );
 
-/** Reads and checks all seven; any problem is CannotRun naming the file and field. */
+/** Reads and checks all eight; any problem is CannotRun naming the file and field. */
 export function readHistoryRules(repoRoot: string): HistoryRules {
   const unused = readTable(repoRoot, HISTORY_RULE_PATHS.unused, unusedSchema) as UnusedTable;
   if (unused.reasons.map((r) => r.id).join() !== UNUSED_REASONS.join())
@@ -379,6 +403,11 @@ export function readHistoryRules(repoRoot: string): HistoryRules {
   );
   const notHomes = readTable(repoRoot, HISTORY_RULE_PATHS.notHomes, notHomesSchema);
   checkNotHomes(notHomes);
+  const newStructure = readTable(
+    repoRoot,
+    HISTORY_RULE_PATHS.newStructure,
+    newStructureSchema
+  ) as NewStructureTable;
   const imagery = readTable(repoRoot, HISTORY_RULE_PATHS.imagery, imagerySchema) as ImageryTable;
   checkImagery(imagery);
   return {
@@ -388,6 +417,7 @@ export function readHistoryRules(repoRoot: string): HistoryRules {
     contradictions,
     unused,
     notHomes,
+    newStructure,
     imagery
   };
 }

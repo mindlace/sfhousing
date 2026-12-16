@@ -912,6 +912,37 @@ describe('traceRecord', () => {
     expect(r.leftOutFigures).toBe(1);
   });
 
+  it('finds a newStructure value that differs from its answer and the bar', () => {
+    const answer: DerivedItem = {
+      ...upper(`new-structure#${KEY}`, ['a']),
+      about: thing.subject,
+      event: 'judgment',
+      when: { day: '2026-12-15' },
+      figures: { newStructure: 0.85 },
+      values: { state: 'h' },
+      rule: { id: 'history/new-structure', version: 1 }
+    };
+    const marked = (values: Record<string, string>): DerivedItem[] =>
+      swap(thingItem.id, { values: { ...thingItem.values, ...values } });
+    const faults = (its: DerivedItem[], bar: number | null, answered = true) =>
+      traceRecord({
+        things: [{ t: thing, items: its }],
+        upper: [],
+        rules,
+        newStructure: { answers: new Map(answered ? [[KEY, answer]] : []), bar }
+      }).unexplained;
+    const fault = { thing: KEY, item: thingItem.id, claim: null, why: WHY.newStructureDiffers };
+    const sound = { newStructureChance: '0.85', newStructure: 'yes' };
+    expect(faults(marked(sound), 0.8)).toEqual([]);
+    expect(faults(marked({ ...sound, newStructure: 'no' }), 0.8)).toEqual([fault]);
+    expect(faults(marked(sound), 0.9)).toEqual([fault]);
+    expect(faults(marked(sound), null)).toEqual([fault]);
+    expect(faults(marked({ ...sound, newStructureChance: '0.5' }), 0.8)).toEqual([fault]);
+    expect(faults(items, 0.8)).toEqual([fault]);
+    expect(faults(marked(sound), 0.8, false)).toEqual([fault]);
+    expect(faults(items, 0.8, false)).toEqual([]);
+  });
+
   it('reports a claim dropped silently as unexplained, counted by kind', () => {
     const values = { ...thingItem.values };
     delete values['unused.speaks-to-no-event'];

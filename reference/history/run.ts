@@ -56,6 +56,12 @@ export function formatCounts(
   lines.push(
     `not homes things ${nh.things} asked ${nh.asked} not asked ${nh.notAsked} left out ${nh.leftOut} bar ${nh.bar}`
   );
+  const ns = things.newStructure;
+  if (ns)
+    lines.push(
+      `new structure wanted ${ns.wanted} answered ${ns.answered} unanswered ${ns.unanswered}` +
+        ` lots ${ns.lots} new at bar ${ns.newAtBar} bar ${ns.bar}`
+    );
   lines.push(`blank count alterations ${things.blankCountAlterations}`);
   lines.push(`unmatched lot things ${things.unmatchedLotThings}`);
   lines.push(`before coverage ${things.beforeCoverage}`);

@@ -92,9 +92,15 @@ describe('the committed data', () => {
     expect(ids.filter((id) => !notice.includes(`\`${id}\``))).toEqual([]);
   });
 
-  it('holds every file the lots, judgments, repeats, checks, groups, not-homes and history manifests name, as hashed', () => {
+  const HOLDS =
+    'holds every file the lots, judgments, repeats, checks, groups, not-homes, new-structure ' +
+    'and history manifests name, as hashed';
+  it(HOLDS, () => {
     const differ: string[] = [];
     let n = 0;
+    // No new-structure manifest is no answers yet, not a missing file.
+    const optional = (rel: string): boolean =>
+      rel === 'new-structure' && !existsSync(join(dataDir(repoRoot), rel, 'manifest.json'));
     for (const rel of [
       'lots',
       'judgments',
@@ -102,9 +108,10 @@ describe('the committed data', () => {
       'checks',
       'groups',
       'not-homes',
+      'new-structure',
       'history/things',
       'history/projects'
-    ])
+    ].filter((r) => !optional(r)))
       for (const [path, want] of named(rel)) {
         n++;
         const file = join(dataDir(repoRoot), path);

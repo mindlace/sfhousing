@@ -42,6 +42,9 @@ export const WHY = {
     'an event picked from a fallback speaker does not say it stands in, or one that says so was not',
   fallbackUnfounded:
     "a claim listed as a fallback not needed is no fallback speaker's claim standing aside",
+  newStructureDiffers:
+    "a thing's newStructure or its chance is not its answer at the bar, or is given with no answer",
+  oneBuildingDiffers: "a project's oneBuilding is not its members' new structures by lot and homes",
   imageryEndNotReading: "an end of an image range is not a reading's day",
   imageryEndsOutOfOrder: 'the earlier image is not before the later',
   imageryReadingUnplaced:

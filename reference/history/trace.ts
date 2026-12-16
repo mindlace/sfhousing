@@ -2,6 +2,7 @@ import type { Claim, DerivedItem, When } from '../lib/claim';
 import type { HeldClaim, ThingClaims } from './gather';
 import { traceImagery } from './imagery-trace';
 import type { LeftOut } from './figures';
+import { newStructureOf } from './thing';
 import type { ThingSummary } from './summary';
 import {
   matches,
@@ -437,7 +438,34 @@ export function traceProject(
   for (const name of expected.keys())
     if (item.figures[name] === undefined)
       out.push({ thing, item: item.id, claim: name, why: WHY.lineAbsent });
+  if (item.values.oneBuilding !== expectedOneBuilding(members))
+    out.push({ thing, item: item.id, claim: 'oneBuilding', why: WHY.oneBuildingDiffers });
   return out;
+}
+
+/**
+ * A project's buildings put up by alterations, re-read from the members: each member drawn as a
+ * new structure, keyed by its first lot today and its homes after less before; one entry per key,
+ * its permits sorted, the entries by lot then homes. Undefined when there are none.
+ */
+function expectedOneBuilding(members: ThingSummary[]): string | undefined {
+  const byKey = new Map<string, { lot: string; homes: number; permits: string[] }>();
+  for (const s of members) {
+    if (s.thing.values.newStructure !== 'yes') continue;
+    const lot = (s.thing.values.lots ?? '').split(',')[0] ?? '';
+    const before = firstFigure(s, 'homesBefore')?.figures.value ?? 0;
+    const after = firstFigure(s, 'homesAfter')?.figures.value ?? 0;
+    const homes = after - before;
+    const key = `${lot}\u0000${homes}`;
+    const entry = byKey.get(key) ?? { lot, homes, permits: [] };
+    entry.permits.push(s.thing.about.id);
+    byKey.set(key, entry);
+  }
+  if (byKey.size === 0) return undefined;
+  const list = [...byKey.values()]
+    .map((e) => ({ ...e, permits: e.permits.sort() }))
+    .sort((a, b) => (a.lot < b.lot ? -1 : a.lot > b.lot ? 1 : a.homes - b.homes));
+  return JSON.stringify(list);
 }
 
 /** A day before a year of the same year, as one line of text. */
@@ -522,6 +550,24 @@ export function traceSite(
 }
 
 /**
+ * A thing item's newStructure: with an answer, its chance is the answer's, as written, and its
+ * newStructure that chance at the bar; with none, it carries neither.
+ */
+function traceNewStructure(
+  key: string,
+  item: DerivedItem,
+  o: { answers: ReadonlyMap<string, DerivedItem>; bar: number | null } | undefined
+): Unexplained[] {
+  const answer = o?.answers.get(key);
+  const { newStructure, newStructureChance } = item.values;
+  const sound = answer
+    ? newStructureChance === String(answer.figures.newStructure) &&
+      newStructure === newStructureOf(answer.figures.newStructure, o!.bar)
+    : newStructure === undefined && newStructureChance === undefined;
+  return sound ? [] : [{ thing: key, item: item.id, claim: null, why: WHY.newStructureDiffers }];
+}
+
+/**
  * The whole record. `things` yields each thing with its items; every row is kept until the end,
  * since the project and site traces read the member items and the event items; `upper` is the items above the things (sites, projects, members), whose from must name
  * a claim or an item that exists and must not lead back to the item itself. `imagery` is the
@@ -533,6 +579,8 @@ export function traceRecord(o: {
   upper: DerivedItem[];
   rules: HistoryRules;
   leftOutFigures?: LeftOut;
+  /** The stored answer of each asked alteration that has one, by thing key, and the bar. */
+  newStructure?: { answers: ReadonlyMap<string, DerivedItem>; bar: number | null };
   imagery?: { claims: Claim[]; siteItems: DerivedItem[]; eventItems: DerivedItem[] };
 }): TraceResult {
   const { rules } = o;
@@ -565,6 +613,8 @@ export function traceRecord(o: {
     for (const [reason, n] of r.unused) unused[reason as UnusedReason] += n;
     for (const c of t.claims) claimIds.add(c.id);
     for (const item of its) count(item);
+    const own = its.find((i) => i.event === 'history-thing');
+    if (own) unexplained.push(...traceNewStructure(t.key, own, o.newStructure));
   }
 
   const summaryOf = new Map<string, ThingSummary>();

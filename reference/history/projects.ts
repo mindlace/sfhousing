@@ -194,6 +194,30 @@ function homesLines(members: ThingSummary[]): Record<string, number> {
 }
 
 /**
+ * The buildings a project's alterations put up: each member drawn as a new structure
+ * (`newStructure` yes), as { lot, homes, permits }, its lot its first lot today and its homes its
+ * homes after less before. Several permits for one building, in one project on one lot with the
+ * same homes, are one entry, so the building is counted once. Entries by lot, then homes; none
+ * when no member is drawn as new.
+ */
+function oneBuilding(members: ThingSummary[]): { lot: string; homes: number; permits: string[] }[] {
+  const byKey = new Map<string, { lot: string; homes: number; permits: string[] }>();
+  for (const s of members) {
+    if (s.thing.values.newStructure !== 'yes') continue;
+    const lot = (s.thing.values.lots ?? '').split(',')[0] ?? '';
+    const before = anyFigure(s, 'homesBefore')?.figures.value ?? 0;
+    const after = anyFigure(s, 'homesAfter')?.figures.value ?? 0;
+    const homes = after - before;
+    const key = `${lot}\u0000${homes}`;
+    const entry = byKey.get(key);
+    if (entry) entry.permits.push(s.thing.about.id);
+    else byKey.set(key, { lot, homes, permits: [s.thing.about.id] });
+  }
+  for (const e of byKey.values()) e.permits.sort(cmp);
+  return [...byKey.values()].sort((a, b) => cmp(a.lot, b.lot) || a.homes - b.homes);
+}
+
+/**
  * Ended: every member ended, none delivered. Delivered: every building delivered (a project with
  * no building: every alteration, and with none of those, every demolition). Delivered in part:
  * some of them. Otherwise open. A member that is not held, or whose kind is unresolved, is open.
@@ -220,12 +244,13 @@ const derived = (
 /**
  * history#<project>: event 'history-project', about the project, values { mark, state,
  * firstHeardOf, firstHeardOfBy, lastHeardOf, lastHeardOfBy, replaces?, replacedBy?, tiedTo?,
- * replacedWithin? }, figures { homesEntitled?, homesPermitted?, homesDelivered?, homesAltered?,
- * homesRemoved?, netHomesCompletedHousingProduction?, entitledLessPermitted? }, from the members'
- * thing item ids. history-member#<thing key>: event 'link', about the thing, link the project,
- * values { mark }, from [thing item id]. A member the things do not hold is left out, and a
- * project with none held gets no item (`projectsWithoutThings`). A project with no mark cannot
- * run.
+ * replacedWithin?, oneBuilding? }, figures { homesEntitled?, homesPermitted?, homesDelivered?,
+ * homesAltered?, homesRemoved?, netHomesCompletedHousingProduction?, entitledLessPermitted? },
+ * from the members' thing item ids. history-member#<thing key>: event 'link', about the thing,
+ * link the project, values { mark }, from [thing item id]. A member the things do not hold is
+ * left out, and a project with none held gets no item (`projectsWithoutThings`). A project with
+ * no mark cannot run. `oneBuilding` is a JSON list of { lot, homes, permits }, one per building
+ * the project's alterations put up (`oneBuilding`).
  *
  * `replaces`, `replacedBy`, `tiedTo` are JSON lists of project ids. A replaced link between two
  * projects is oriented only by the first heard of day of the two linked things (the earlier is
@@ -309,6 +334,8 @@ export function projectItems(
     if (replaces.has(project)) values.replaces = listOf(replaces.get(project)!);
     if (replacedBy.has(project)) values.replacedBy = listOf(replacedBy.get(project)!);
     if (tiedTo.has(project)) values.tiedTo = listOf(tiedTo.get(project)!);
+    const buildings = oneBuilding(list.map((m) => m.s));
+    if (buildings.length > 0) values.oneBuilding = JSON.stringify(buildings);
     if (within.has(project))
       values.replacedWithin = JSON.stringify(
         [...within.get(project)!.values()].sort((a, b) => cmp(a[0], b[0]) || cmp(a[1], b[1]))

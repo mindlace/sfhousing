@@ -1,6 +1,6 @@
 import type { Ground, ImageSource, Work } from '../imagery/files';
 import type { Claim, DerivedItem } from '../lib/claim';
-import { thingKey } from '../group/things';
+import { thingKey, type Index } from '../group/things';
 import type { HeldClaim, ThingClaims } from './gather';
 import {
   imageryItems,
@@ -11,10 +11,12 @@ import {
 import { loadThings } from './load';
 import { HISTORY_KINDS, PERMIT_DESK_SOURCES, type HistoryKind } from './kinds';
 import { readLotHows } from './lot-hows';
+import { newStructureWanted, readNewStructure } from './new-structure';
 import { leftOutFigures, notHomesWanted, readNotHomes } from './not-homes';
 import { resolveThing, thingItems, type ThingHistory } from './resolve';
 import { readHistoryRules, UNUSED_REASONS, type UnusedReason } from './rules';
 import { siteItem, sitesOf } from './site';
+import { markNewStructure } from './thing';
 import { AGREE_DAYS, yearOf, type Support } from './support';
 import type { ThingSummary } from './summary';
 import { traceRecord, type TraceResult } from './trace';
@@ -33,6 +35,19 @@ export interface ThingsCounts {
     asked: number;
     notAsked: number;
     leftOut: number;
+    bar: number | null;
+  };
+  /**
+   * The alterations asked whether they put up a new structure, those with a stored answer to their
+   * current request and those with none, the distinct lots they are asked on, those drawn as new
+   * at the bar, and the bar.
+   */
+  newStructure: {
+    wanted: number;
+    answered: number;
+    unanswered: number;
+    lots: number;
+    newAtBar: number;
     bar: number | null;
   };
   /** Permit-desk permits of type 3 or 8 with one of the two counts blank, read as no alteration. */
@@ -286,6 +301,7 @@ export function imagerySiteInputs(claims: Claim[]): {
 }
 
 interface Loaded {
+  index: Index;
   things: Map<string, ThingClaims>;
   wanted: ReturnType<typeof notHomesWanted>;
   state: ThingsCounts['state'];
@@ -316,6 +332,7 @@ function load(dataDir: string, table: ReturnType<typeof readHistoryRules>['notHo
   const bySubject: Record<string, number> = {};
   for (const type of joinedRows.values()) bySubject[type] = (bySubject[type] ?? 0) + 1;
   return {
+    index,
     things,
     wanted,
     imagery,
@@ -336,7 +353,7 @@ function load(dataDir: string, table: ReturnType<typeof readHistoryRules>['notHo
  */
 export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
   const rules = readHistoryRules(repoRoot);
-  const { things, wanted, state, imagery } = load(dataDir, rules.notHomes);
+  const { index, things, wanted, state, imagery } = load(dataDir, rules.notHomes);
   const lots = readLotHows(dataDir);
   const { leftOut, asked, notAsked } = leftOutFigures(
     wanted,
@@ -360,6 +377,14 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     unused: Object.fromEntries(UNUSED_REASONS.map((r) => [r, 0])) as Record<UnusedReason, number>,
     contradicted: {},
     notHomes: { things: wanted.length, asked, notAsked, leftOut: 0, bar: rules.notHomes.bar },
+    newStructure: {
+      wanted: 0,
+      answered: 0,
+      unanswered: 0,
+      lots: 0,
+      newAtBar: 0,
+      bar: rules.newStructure.bar
+    },
     blankCountAlterations: 0,
     unmatchedLotThings: 0,
     beforeCoverage: 0,
@@ -460,6 +485,29 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     summaries.set(key, { thing, events, figures });
   }
 
+  // An asked alteration's thing item takes its answer, asked of these very items.
+  const structure = newStructureWanted({
+    index,
+    things,
+    thingItems: out.things,
+    figureItems: out.figures,
+    table: rules.newStructure
+  });
+  const structureAnswers = readNewStructure(dataDir);
+  const answered = new Map<string, DerivedItem>();
+  for (const w of structure) {
+    const answer = structureAnswers.get(w.hash);
+    if (!answer) continue;
+    answered.set(w.thing, answer);
+    const thing = summaries.get(w.thing)!.thing;
+    markNewStructure(thing, answer.figures.newStructure, rules.newStructure.bar);
+    if (thing.values.newStructure === 'yes') counts.newStructure.newAtBar++;
+  }
+  counts.newStructure.wanted = structure.length;
+  counts.newStructure.answered = answered.size;
+  counts.newStructure.unanswered = structure.length - answered.size;
+  counts.newStructure.lots = new Set(structure.flatMap((w) => w.lots)).size;
+
   const sites = sitesOf(histories).map(siteItem);
   const { sites: imaged, unsited } = imagerySiteInputs(imagery);
   const made = imageryItems({
@@ -473,6 +521,7 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     upper: sites,
     rules,
     leftOutFigures: leftOut,
+    newStructure: { answers: answered, bar: rules.newStructure.bar },
     imagery: { claims: imagery, siteItems: made.siteItems, eventItems: made.eventItems }
   });
   for (const reason of UNUSED_REASONS) counts.unused[reason] = trace.unused[reason];

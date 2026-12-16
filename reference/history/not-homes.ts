@@ -1,23 +1,14 @@
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { canonicalJson } from '../../pipeline/lib/lock';
 import { CannotRun } from '../lib/cannot-run';
 import type { DerivedItem, Subject, When } from '../lib/claim';
-import {
-  readBuckets,
-  readJson,
-  writeBuckets,
-  writeJson,
-  yearOf,
-  type FileEntry
-} from '../lib/store';
 import type { JevAnswer } from '../group/jev';
 import type { JevRequest, Question } from '../group/questions';
 import { pairState, type RecordView, type Tied } from '../group/state';
 import type { Stated } from '../group/stated';
 import type { Index } from '../group/things';
+import { judgmentHash, readAnswerFolder, writeAnswerFolder } from './answer-folder';
 import { historyKindOf, type HeldClaim, type ThingClaims } from './gather';
 import type { HistoryKind } from './kinds';
 import type { NotHomesTable } from './rules';
@@ -110,9 +101,7 @@ export function notHomesHash(
   questions: Record<string, Question>,
   table: NotHomesTable
 ): string {
-  return createHash('sha256')
-    .update(canonicalJson({ model: table.model, version: table.version, state, questions }))
-    .digest('hex');
+  return judgmentHash(table, state, questions);
 }
 
 interface Asked extends FigureAsked {
@@ -244,22 +233,13 @@ export function notHomesItems(
   });
 }
 
-interface Manifest {
-  form: 1;
-  files: FileEntry[];
-}
 const dirOf = (dataDir: string): string => join(dataDir, 'not-homes');
-const MANIFEST = 'manifest.json';
 const numberOf = (item: DerivedItem): number => Number(item.id.slice(item.id.lastIndexOf(':') + 1));
 
 /** The stored answers by `values.state`, each thing's items in question order; empty when none. */
 export function readNotHomes(dataDir: string): Map<string, DerivedItem[]> {
-  const dir = dirOf(dataDir);
-  const m = readJson<Manifest>(join(dir, MANIFEST));
   const out = new Map<string, DerivedItem[]>();
-  if (!m) return out;
-  for (const e of readBuckets(dir, m.files)) {
-    const i = e as DerivedItem;
+  for (const i of readAnswerFolder(dirOf(dataDir))) {
     const list = out.get(i.values.state);
     if (list) list.push(i);
     else out.set(i.values.state, [i]);
@@ -270,17 +250,7 @@ export function readNotHomes(dataDir: string): Map<string, DerivedItem[]> {
 
 /** Writes `<dataDir>/not-homes/`: a bucket a year of the thing's id and the manifest. */
 export function writeNotHomes(dataDir: string, items: DerivedItem[]): void {
-  const dir = dirOf(dataDir);
-  const buckets = new Map<string, DerivedItem[]>();
-  for (const i of items) {
-    const b = yearOf(i.about.id);
-    const list = buckets.get(b);
-    if (list) list.push(i);
-    else buckets.set(b, [i]);
-  }
-  const before = readJson<Manifest>(join(dir, MANIFEST))?.files ?? [];
-  const files = writeBuckets(dir, buckets, before);
-  writeJson(join(dir, MANIFEST), { form: 1, files } satisfies Manifest);
+  writeAnswerFolder(dirOf(dataDir), items);
 }
 
 /** Whether an answer is at or below 1 - bar, compared in millionths so 0.1 is at 0.9. */
