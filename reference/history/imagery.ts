@@ -163,7 +163,8 @@ interface ScanEvent {
 }
 
 /**
- * One building's scan of stops and resumes over its track (positions are places in the order),
+ * One building's scan of stops and resumes over its track (positions are places in the order;
+ * an earlier end is always a reading of the track, else null),
  * from its first start until a finished reading. A run of idle readings in a row, at least
  * stop.minImages and stop.minMonths first to last, is a stop by its first, after the last
  * reading with work seen, else the start's later image. A start reading that is itself idle
@@ -180,13 +181,16 @@ function scanBuilding(
 ): ScanEvent[] {
   const { workSeen, idle } = readers(table);
   const out: ScanEvent[] = [];
+  // An earlier end is only ever a reading of the building's own track.
+  const own = new Set(track.map(({ reading }) => reading.claim));
+  const ownOrNull = (claim: string | null) => (claim !== null && own.has(claim) ? claim : null);
   let run: Dated[] = [];
-  let lastSeen: string | null = start.event.by;
+  let lastSeen: string | null = ownOrNull(start.event.by);
   let lastIdle: string | null = null;
   let stopped = false;
   const openRun = (r: Dated, earlierEnd: string | null) => {
     run = [r];
-    lastSeen = earlierEnd;
+    lastSeen = ownOrNull(earlierEnd);
     lastIdle = r.claim;
   };
   for (const { reading: r, at } of track) {
@@ -306,7 +310,8 @@ const STATED_EVENT: Record<SiteDocumentClaim['stated'], ImageryEvent> = {
 /**
  * A site's events from its readings and documents. The site's own events (old building gone,
  * cleared, work seen) read every reading. Each building's track is the readings that name it
- * and the whole-site readings that show no structure (every reading on a site of one building):
+ * and the whole-site readings that show no structure, up to its first structure (every reading
+ * on a site of one building):
  * structure seen, finished seen, and one scan of stops and resumes from its first start. Stops
  * and resumes shared by every building are the site's (buildings null), else name the buildings
  * that share them. Each document is its own event, with no earlier end. Events in order of their
@@ -327,10 +332,20 @@ export function siteEvents(
   const scanFor = buildings.length > 0 ? buildings : [null];
   for (const building of scanFor) {
     const names = (r: Dated) => building !== null && (r.buildings ?? []).includes(building);
-    const track =
+    const candidates =
       scanFor.length === 1
         ? order
         : order.filter((r) => names(r) || (r.buildings === null && !isStructure(r.ground)));
+    // Once the building's own structure is seen, a whole-site reading with no structure is
+    // not about it; the structure is the same read either way.
+    const first = building === null ? null : structureEvents(candidates, building).structure;
+    const structureAt = first ? (place.get(first.by) as number) : Infinity;
+    const track =
+      scanFor.length === 1
+        ? candidates
+        : candidates.filter(
+            (r) => r.buildings !== null || (place.get(r.claim) as number) < structureAt
+          );
     const { structure, finished } =
       building === null ? { structure: null, finished: null } : structureEvents(track, building);
     if (structure) events.push(structure);

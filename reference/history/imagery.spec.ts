@@ -510,4 +510,52 @@ describe('siteEvents', () => {
     expect(of(events, 'site-cleared')).toEqual([]);
     expect(one(events, 'work-resumed').by).toBe('naip:2022-06-01');
   });
+
+  it('ignores a whole-site pass with no structure for a building once its own is seen', () => {
+    const readings = [
+      naip('2016-06-01', 'bare', 'seen', { claim: 'site16' }),
+      naip('2018-06-01', 'structure-unfinished', 'seen', { claim: 'a18', buildings: ['a'] }),
+      satellite('2019-01-10', 'overgrown'),
+      satellite('2019-09-10', 'overgrown'),
+      naip('2020-06-01', 'structure-unfinished', 'seen', { claim: 'a20', buildings: ['a'] })
+    ];
+    const { events } = siteEvents(readings, [], ['a', 'b'], table);
+    expect(of(events, 'work-stopped')).toEqual([
+      {
+        event: 'work-stopped',
+        by: 'sentinel-2:2019-01-10',
+        after: 'site16',
+        buildings: ['b']
+      }
+    ]);
+    expect(of(events, 'work-resumed')).toEqual([]);
+  });
+
+  it("never takes a building's stop's earlier end from an image naming only others", () => {
+    const readings = [
+      naip('2016-06-01', 'bare', 'seen', { claim: 'a16', buildings: ['a'] }),
+      naip('2018-06-01', 'bare', 'not-seen', { claim: 'b18', buildings: ['b'] }),
+      naip('2020-06-01', 'bare', 'not-seen', { claim: 'b20', buildings: ['b'] })
+    ];
+    const { events } = siteEvents(readings, [], ['a', 'b'], table);
+    expect(of(events, 'work-stopped')).toEqual([
+      { event: 'work-stopped', by: 'b18', after: null, buildings: ['b'] }
+    ]);
+  });
+
+  it("takes a building's finish's earlier end from its structure, not a later site pass", () => {
+    const readings = [
+      naip('2016-06-01', 'bare', 'seen', { claim: 'site16' }),
+      naip('2018-06-01', 'structure-unfinished', 'seen', { claim: 'a18', buildings: ['a'] }),
+      satellite('2019-01-10', 'bare'),
+      naip('2020-06-01', 'finished-building', 'not-seen', { claim: 'a20', buildings: ['a'] })
+    ];
+    const { events } = siteEvents(readings, [], ['a', 'b'], table);
+    expect(one(events, 'finished-seen')).toEqual({
+      event: 'finished-seen',
+      by: 'a20',
+      after: 'a18',
+      buildings: ['a']
+    });
+  });
 });
