@@ -16,7 +16,9 @@ describe('tempRepoWithHand', () => {
       );
       expect(readFileSync(real, 'utf8')).toBe(before);
     } finally {
-      writeFileSync(real, before); // never leave the real file changed, even while red
+      // Never leave the real file changed, even while red; never rewrite it when it is not, so
+      // a spec reading it at the same moment never sees it empty.
+      if (readFileSync(real, 'utf8') !== before) writeFileSync(real, before);
       if (root) rmSync(root, { recursive: true, force: true });
     }
   });
