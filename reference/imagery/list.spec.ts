@@ -1,6 +1,3 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { DerivedItem, When } from '../lib/claim';
 import { repoRoot } from '../test/fixture';
@@ -9,7 +6,6 @@ import type { PartnerCheck } from './files';
 import {
   readingList,
   readListRules,
-  recordDate,
   sitesOf,
   type ImageryListRules,
   type ListBuilding
@@ -344,31 +340,6 @@ describe('the reading list', () => {
     ]);
   });
 
-  it("reads the record's date from the evidence manifest's retrieval day", () => {
-    const dir = mkdtempSync(join(tmpdir(), 'list-record-'));
-    try {
-      mkdirSync(join(dir, 'evidence'));
-      writeFileSync(
-        join(dir, 'evidence', 'manifest.json'),
-        JSON.stringify({
-          form: 2,
-          key: 'k',
-          sources: [],
-          inputs: {
-            step: 'evidence',
-            form: 2,
-            files: [],
-            sources: [{ id: 'datasf-permits-newcon', files: [], retrievedDay: '2026-12-04' }]
-          }
-        })
-      );
-      expect(recordDate(dir, rules)).toBe('2026-12-04');
-      expect(() => recordDate(dir, { ...rules, recordDateSource: 'nothing' })).toThrow(/nothing/);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
   it('lists a building of exactly 10 homes', () => {
     const r = list([
       stalled('permit:201901010001', ['0001001'], { figures: { homesPermitted: 10 } })
@@ -388,7 +359,7 @@ describe('the reading list', () => {
     expect(at('2026-02-27')).toBe(1);
   });
 
-  it("leaves a case's ended buildings off its site, and keeps an ended permit a verdict names", () => {
+  it("leaves off a case's ended buildings, keeps an ended permit a verdict names", () => {
     const r = list(
       [
         { key: 'case:2009.0102', kind: 'planning-case', lots: ['2086007A'], project: 'case:P' },

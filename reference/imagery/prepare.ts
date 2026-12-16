@@ -10,7 +10,9 @@ import { writeJson } from '../lib/store';
 import { readOutlines, type Outline } from '../lots/file';
 import { LOT_SOURCES } from '../lots/key';
 import { imagerySiteSchema, type ImagerySite } from './files';
-import { readList, readSiteFile, SITE_FILES, type ImageryListRules, type ListEntry } from './list';
+import type { ImageryListRules, ListEntry } from './list';
+import { readList } from './list-command';
+import { readSiteFile, SITE_FILES } from './load';
 
 /**
  * `imagery prepare`: a site file for each listed site with none, and the outlines the image

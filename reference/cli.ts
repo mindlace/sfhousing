@@ -15,7 +15,7 @@ import { structureAskCommand, structureKnownCommand } from './history/ask-struct
 import { reportOf } from './history/report';
 import { historyCommand, historyKeyCommand } from './history/run';
 import { sampleHistoryCommand, showHistoryCommand } from './history/show';
-import { imageryListCommand } from './imagery/list';
+import { imageryListCommand } from './imagery/list-command';
 import { imageryCacheDir, prepareCommand } from './imagery/prepare';
 import { buildEvidence, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
