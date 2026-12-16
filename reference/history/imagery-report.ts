@@ -394,7 +394,7 @@ export function imageryLines(d: ImageryReportData, table: Table, gap: string[]):
       ['group', 'sites read'],
       LIST_GROUPS.map((g) => [g, String(d.sitesRead.byGroup[g])])
     ),
-    `sites read ${d.sitesRead.total}, each counted once; a site in two groups is in both rows above`,
+    `sites read ${d.sitesRead.total}, each once; a site in two groups is in both rows above`,
     ...(d.sitesRead.total === 0 ? ['no site has been read'] : []),
     ...gap,
     ...table(
