@@ -349,6 +349,7 @@
       },
       "readings": 749,
       "sites": 82,
+      "stopsNoWorkSeenBefore": 4,
       "unassigned": 2
     },
     "newStructure": {
@@ -1050,7 +1051,7 @@
       {
         "bucket": "2014",
         "items": 17,
-        "sha256": "be6dd88cebce340d2aceb59a4d66b4f9ba644b691189eeffcf620292690214bd"
+        "sha256": "efff97fb70959606190ebfd39d937d6c3ae3f9760a9c29a8e7245a3e1ad45fa0"
       },
       {
         "bucket": "2015",
@@ -1060,12 +1061,12 @@
       {
         "bucket": "2016",
         "items": 50,
-        "sha256": "ecc182e9f0a16b791c3ea59d9346451eef0feca6e354703c3f107850a06c468a"
+        "sha256": "9ce5c27499438a19e465cc3a3a5fc7a8921c728b1fcfd88680b17293638e9998"
       },
       {
         "bucket": "2017",
         "items": 16,
-        "sha256": "6ce116875260101b21f046d06ed092b8346dda15ef7998d72513ca7fb99c8f18"
+        "sha256": "35c28c46400b87e2aa85f8631b9ec32d1b83d008523b634c9988f2db6323adfa"
       },
       {
         "bucket": "2018",
@@ -1087,47 +1088,47 @@
       {
         "bucket": "0",
         "items": 18,
-        "sha256": "ff14c4c8979f47a7cccb065946c6193d2afe1f71963094785b5a4e434e11afaf"
+        "sha256": "760817888bc89cff022542c4e0c470e1a82d74063af8a5b6ea8320fa9cd4faec"
       },
       {
         "bucket": "1",
         "items": 3,
-        "sha256": "1c501607a13c85182b1eb346431e1cc8391e8ee2a24198ef4c18382c7c91acae"
+        "sha256": "76381be9e0489adff3985d144ceb76c3160a33035693c36059df11cac1947d30"
       },
       {
         "bucket": "2",
         "items": 3,
-        "sha256": "434b2d74d497bd732c17c871453d13e8de08979d6b508efc66a5fcef36e7abc4"
+        "sha256": "4d5902f9259071f248cd13ba79a93e78fc4ed37e46957b5b6deae8861a3d0767"
       },
       {
         "bucket": "3",
         "items": 35,
-        "sha256": "c2af4ce39d24d187b5096c865b09128a45d996bef8b08e358b9c282c5cc22f67"
+        "sha256": "7fda2d3466506e4a1047d16f3ea78435d12971aa0b8914b77be844d5a2659ef4"
       },
       {
         "bucket": "4",
         "items": 16,
-        "sha256": "cf7e28d053726bc4d5334acaa896c52198706aa4c3260d46ac06cd6d8f301f36"
+        "sha256": "44a4a7f98f20f32bb58695c91e5cbf56cc3745c76267caf6f667bd58c1d532c6"
       },
       {
         "bucket": "5",
         "items": 3,
-        "sha256": "fba818db841910be5f60f9a1734d6e985efbd85839a42345cd91967b07ed8d4f"
+        "sha256": "abfa2d3ec93988d66b884a263a5a5bd529b56631b2531477e176502af718119d"
       },
       {
         "bucket": "6",
         "items": 2,
-        "sha256": "2656b48674888343feafbacb42179092010677cc6537b2e6863de11d7c7599d5"
+        "sha256": "f4e0fa726cd10081474e732635c1894541f5cba15619e3845ba23b30a98627d4"
       },
       {
         "bucket": "7",
         "items": 1,
-        "sha256": "7ab7a51daf23b0e24f9ac07090e7d24a190c21b65b9fca11c8c98fa40651fbf7"
+        "sha256": "6cbe6519ea8310ef1de41d9a05a02ba1ce7c33c8eac55d184c003d8d2d7d7224"
       },
       {
         "bucket": "8",
         "items": 1,
-        "sha256": "beec7628fe056a65fc6f49309854287a47930edc0e9f57d1972df94486dc6a7c"
+        "sha256": "4d5c0e08c2a91eeeeea5eedf4a92c3b1c97e2fd5e1d6dfaef58e44a4d08201d3"
       }
     ],
     "sites": [
@@ -1512,15 +1513,15 @@
       },
       {
         "path": "reference/history/imagery-items.ts",
-        "sha256": "157fb985de72b5d75cb7f5ee025bc813329f9ec0adb0d1a76c877937d1b689e7"
+        "sha256": "66f786b42e925d5d5c68109d35f4b827ea96636810b339e09f15da31c0198e3c"
       },
       {
         "path": "reference/history/imagery-trace.ts",
-        "sha256": "12974cf2bbfd0095112d95af9737aa8f0a71f3e663f05f850902d18781581192"
+        "sha256": "e590291d29bd36b1c83c6b57190d4104c557f38b4bfcdae42921b5d1199134ec"
       },
       {
         "path": "reference/history/imagery.ts",
-        "sha256": "0a9105ffbb0d55764b59615a2d40bdb18a74014ae2277021b7f144977e354c84"
+        "sha256": "7b7da22b19e584593a4b54a11b32bdc70e53b440986fd1b62184c422f4c9b855"
       },
       {
         "path": "reference/history/kinds.ts",
@@ -1580,7 +1581,7 @@
       },
       {
         "path": "reference/history/unexplained.ts",
-        "sha256": "77b25fbef4e5e3fa60f43e26d5379d58e0f983d6dea225184bc9d3ff73be0060"
+        "sha256": "075a025adf6f541340e031e40897791d04b44ba4659c556d77e08ec1470e41ce"
       },
       {
         "path": "reference/imagery/files.ts",
@@ -1705,7 +1706,7 @@
     "notHomes": "b32e030b770af731",
     "step": "history-things"
   },
-  "key": "96779920fd14c30c",
+  "key": "92187820b0c4c9c1",
   "quality": 5,
   "trace": {
     "claims": 1187756,
