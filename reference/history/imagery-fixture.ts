@@ -20,6 +20,8 @@ export function readingClaim(o: {
   siteBuildings?: string[];
   /** The buildings the reading names, permit numbers; absent is the whole site. */
   buildings?: string[];
+  /** The site file's buildings that stand on another parcel, with why. */
+  elsewhere?: { building: string; why: string }[];
 }): Claim {
   const source = o.source ?? 'naip';
   return {
@@ -45,7 +47,8 @@ export function readingClaim(o: {
       role: 'first',
       read: '2026-12-15',
       note: '',
-      ...(o.when.length === 7 ? { month: o.when } : {})
+      ...(o.when.length === 7 ? { month: o.when } : {}),
+      ...(o.elsewhere ? { siteElsewhere: JSON.stringify(o.elsewhere) } : {})
     },
     link: null,
     row: { source: 'hand-imagery', key: o.site, n: o.n },

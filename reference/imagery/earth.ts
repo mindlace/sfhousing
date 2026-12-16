@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { SiteEventsResult, SiteReading } from '../history/imagery';
 import { readHistoryRules } from '../history/rules';
-import type { ImageReading, ImagerySite, ImageSource } from './files';
+import { buildingsHere, type ImageReading, type ImagerySite, type ImageSource } from './files';
 
 /**
  * Which sites go on to Google Earth, and why. A site with an unfinished building (one the City
@@ -92,13 +92,18 @@ export function earthWanted(o: {
     return from === undefined || to === undefined || overMonths(from, to, months);
   };
 
+  // A building that stands elsewhere is not on these images: it is not in the sample, does not
+  // make the site unfinished, and is not finished on them. A site with buildings, all elsewhere,
+  // has none of its own to read for.
+  const here = buildingsHere(site);
+  if (site.buildings.length > 0 && here.length === 0) return [];
   const sampleOnly = site.groups.length > 0 && site.groups.every((g) => g === 'finished-sample');
   if (sampleOnly) {
     const starts = events.events.filter((e) => e.event === 'work-seen');
     const wide = starts.length === 0 || starts.some((e) => wider(e.after, e.by, START_MONTHS));
     return wide ? ['start-range-over-3-months'] : [];
   }
-  const unfinished = site.buildings.length === 0 || site.buildings.some((b) => !o.delivered.has(b));
+  const unfinished = here.length === 0 || here.some((b) => !o.delivered.has(b));
   if (!unfinished) return [];
 
   const reasons = new Set<EarthReason>();
@@ -140,7 +145,7 @@ export function earthWanted(o: {
 
   for (const e of events.events)
     if (e.event === 'finished-seen') {
-      const owners = (e.buildings ?? site.buildings).map(permitOf);
+      const owners = (e.buildings ?? here).map(permitOf);
       if (owners.length === 0 || owners.some((b) => !o.delivered.has(b)))
         reasons.add('finished-not-delivered');
     }

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { earthWanted, overMonths, type EarthReason } from '../imagery/earth';
-import { LIST_GROUPS, type ImageReading, type ImagerySite } from '../imagery/files';
+import { buildingsHere, LIST_GROUPS, type ImageReading, type ImagerySite } from '../imagery/files';
 import type { ListGroup } from '../imagery/files';
 import { readPartnerChecks, readSiteFile, SECOND_FILES, SITE_FILES } from '../imagery/load';
 import type { DerivedItem, When } from '../lib/claim';
@@ -201,6 +201,8 @@ export interface ImageryReportData {
   sample: { buildings: number; noWorkSeen: number };
   starts: Record<'inspections' | 'authorised', StartsRange>;
   earth: { wanted: number; read: number; left: { site: string; reasons: EarthReason[] }[] };
+  /** Buildings a site file says stand on another parcel: its images are not held to them. */
+  elsewhere: { site: string; building: string; why: string }[];
   newStructure: NewStructureCounts;
 }
 
@@ -298,7 +300,7 @@ export function imageryReportData(o: {
   const sample = new Set(
     first
       .filter((s) => s.groups.includes('finished-sample'))
-      .flatMap((s) => s.buildings.map(permitKey))
+      .flatMap((s) => buildingsHere(s).map(permitKey))
   );
   const inSample = (i: DerivedItem): boolean => sample.has(itemKey(i));
   const sampleEvents = o.eventItems.filter(inSample);
@@ -316,7 +318,7 @@ export function imageryReportData(o: {
   for (const file of first) {
     const reasons = earthWanted({
       site: file,
-      events: siteEvents(siteReadingsOf(file), [], file.buildings, table),
+      events: siteEvents(siteReadingsOf(file), [], buildingsHere(file), table),
       second: secondOf.get(file.site) ?? null,
       partner: partnerOf.get(file.site) ?? [],
       delivered,
@@ -354,6 +356,13 @@ export function imageryReportData(o: {
       read: wantedSites.filter((s) => s.read).length,
       left: wantedSites.filter((s) => !s.read).map(({ site, reasons }) => ({ site, reasons }))
     },
+    elsewhere: first.flatMap((s) =>
+      (s.elsewhere ?? []).map((e) => ({
+        site: s.site,
+        building: permitKey(e.building),
+        why: e.why
+      }))
+    ),
     newStructure: newStructureCounts(o.counts.newStructure)
   };
 }
@@ -425,6 +434,9 @@ export function imageryLines(d: ImageryReportData, table: Table, gap: string[]):
       `with no work seen, not counted below: ${d.sample.noWorkSeen}`,
     range('work began (inspections)', d.starts.inspections),
     range('authorised', d.starts.authorised),
+    ...gap,
+    `buildings their site's images are not held to (another parcel): ${d.elsewhere.length}`,
+    ...d.elsewhere.map((e) => `  ${e.site} ${e.building}: ${e.why}`),
     ...gap,
     `Google Earth wanted for ${d.earth.wanted} sites, read ${d.earth.read}, ` +
       `left for a person ${d.earth.left.length}`,

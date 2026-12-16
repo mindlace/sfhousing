@@ -3,7 +3,7 @@ import { siteEvents, type SiteReading } from '../history/imagery';
 import { readHistoryRules } from '../history/rules';
 import { CannotRun } from '../lib/cannot-run';
 import { earthWanted } from './earth';
-import { LIST_GROUPS, readingWhen, type ImagerySite } from './files';
+import { buildingsHere, LIST_GROUPS, readingWhen, type ImagerySite } from './files';
 import { readingList } from './list';
 import { readListInput, readSiteFile, SECOND_FILES, SITE_FILES } from './load';
 
@@ -59,7 +59,7 @@ export function imageryListCommand(o: {
       if (file && readings.length > 0) {
         reasons = earthWanted({
           site: file,
-          events: siteEvents(siteReadingsOf(file), [], file.buildings, table),
+          events: siteEvents(siteReadingsOf(file), [], buildingsHere(file), table),
           second: readSiteFile(join(o.repoRoot, SECOND_FILES), e.site),
           partner: partnerOf.get(e.site) ?? [],
           delivered,

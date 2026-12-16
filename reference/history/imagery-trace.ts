@@ -66,7 +66,8 @@ const inOrder = (after: Claim, by: Claim): boolean => (after.rawWhen ?? '') < (b
  * document) of the site, or an event item whose days are not its ends'; an earlier end not
  * before the later; a later image that does not show what its event says; an event item that its
  * site item does not list (its from exactly the event's later and earlier end), for a building
- * neither the event nor (for the site's) the site names, or with the id of another; and a
+ * neither the event nor (for the site's) the site names, for one the site says stands elsewhere,
+ * or with the id of another; and a
  * structure or finish seen that names buildings with no event item for one of them.
  */
 export function traceImagery(o: {
@@ -152,7 +153,11 @@ export function traceImagery(o: {
     );
     const fresh = !ids.has(item.id);
     ids.add(item.id);
-    if (!site || !owned || !fresh) {
+    // A building that stands elsewhere has no event from the site's images.
+    const away = (JSON.parse(site?.values.elsewhere ?? '[]') as { building: string }[]).some(
+      (e) => e.building === building
+    );
+    if (!site || !owned || !fresh || away) {
       fault(byId ?? null, WHY.imageryEventUnlisted);
       continue;
     }

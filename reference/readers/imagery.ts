@@ -80,7 +80,8 @@ async function readImagery(input: ReadInput): Promise<ReadResult> {
             role: r.role,
             read: r.read,
             note: r.note,
-            ...(r.month !== undefined ? { month: r.month } : {})
+            ...(r.month !== undefined ? { month: r.month } : {}),
+            ...(site.elsewhere?.length ? { siteElsewhere: JSON.stringify(site.elsewhere) } : {})
           }
         })
       );

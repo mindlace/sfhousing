@@ -63,6 +63,7 @@ const noImagery: ImageryReportData = {
     authorised: { inside: 0, outside: 0, none: 0, tooWide: 0, medianRangeDays: null }
   },
   earth: { wanted: 0, read: 0, left: [] },
+  elsewhere: [],
   newStructure: {
     wanted: 0,
     answered: 0,
@@ -785,6 +786,56 @@ describe('the imagery section', () => {
       31
     );
     expect(got.inspections).toMatchObject({ inside: 1, medianRangeDays: 31 });
+  });
+
+  it('lists each building that stands elsewhere, with why', () => {
+    const text = withImagery({
+      elsewhere: [{ site: '4232013', building: 'permit:202212229038', why: 'filed on 4232006' }]
+    });
+    expect(text).toContain("buildings their site's images are not held to (another parcel): 1");
+    expect(text).toContain('  4232013 permit:202212229038: filed on 4232006');
+  });
+
+  describe('imageryReportData with a building that stands elsewhere', () => {
+    const root = mkdtempSync(join(tmpdir(), 'imagery-elsewhere-'));
+    afterAll(() => rmSync(root, { recursive: true, force: true }));
+    mkdirSync(join(root, 'reference/hand/imagery'), { recursive: true });
+    symlinkSync(join(repoRoot, 'reference/rules'), join(root, 'reference/rules'));
+    const sample = (id: string, building: string, more: Partial<ImagerySite> = {}) => ({
+      ...site(
+        [
+          reading({ image: `${id}-a`, day: '2019-06-01', ground: 'bare' }),
+          reading({ image: `${id}-b`, day: '2021-06-01', ground: 'finished-building' })
+        ],
+        id
+      ),
+      groups: ['finished-sample'],
+      buildings: [building],
+      ...more
+    });
+    const why = 'filed on the parent lot 0006000';
+    writeFileSync(
+      join(root, 'reference/hand/imagery/0001001.json'),
+      JSON.stringify(sample('0001001', '1'))
+    );
+    writeFileSync(
+      join(root, 'reference/hand/imagery/0006006.json'),
+      JSON.stringify(sample('0006006', '6', { elsewhere: [{ building: '6', why }] }))
+    );
+    const data = imageryReportData({
+      repoRoot: root,
+      counts: {},
+      siteItems: [siteItem('0001001'), siteItem('0006006')],
+      eventItems: [],
+      thingItems: [],
+      thingEvents: []
+    });
+
+    it('leaves it out of the sample and of Google Earth, and lists it', () => {
+      expect(data.sample).toEqual({ buildings: 1, noWorkSeen: 1 });
+      expect(data.earth.left.map((s) => s.site)).toEqual(['0001001']);
+      expect(data.elsewhere).toEqual([{ site: '0006006', building: 'permit:6', why }]);
+    });
   });
 
   describe('imageryReportData on a hand-built repository', () => {

@@ -374,6 +374,24 @@ describe('checkSites', () => {
     expect(problems[0]).toMatch(/readings\.1\.buildings/);
   });
 
+  it('takes a building that stands elsewhere only when the site holds it and says why', () => {
+    const why = 'filed on the parent lot 0001000; stands on another parcel of it';
+    writeSite(site({ elsewhere: [{ building: '201901010001', why }] }));
+    expect(check()).toEqual([]);
+    writeSite(
+      site({
+        elsewhere: [
+          { building: '201901019999', why },
+          { building: '201901010002', why: '  ' }
+        ]
+      })
+    );
+    const problems = check();
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/the site holds no building 201901019999 it says stands elsewhere/);
+    expect(problems[0]).toMatch(/elsewhere\.1\.why/);
+  });
+
   it('names a cache with items.json but no site file', () => {
     writeSite(site());
     writeCache('0001001', [item('2020-06-01'), item('2022-06-01')]);

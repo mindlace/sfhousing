@@ -201,4 +201,37 @@ describe('which sites go on to Google Earth', () => {
     ]);
     expect(want(s, [finished], { delivered })).toEqual(['start-range-over-3-months']);
   });
+
+  it('leaves out a building that stands elsewhere: it makes no site unfinished or a sample', () => {
+    const why = 'filed on the parent lot 0001000';
+    const two = site([naip('2020-06-01', 'finished-building', 'not-seen')], {
+      groups: ['partner'],
+      buildings: ['201901010001', '201901010002']
+    });
+    const twoAway = {
+      ...two,
+      file: { ...two.file, elsewhere: [{ building: '201901010002', why }] }
+    };
+    const finished = ev('finished-seen', 'r0', null);
+    expect(want(two, [finished], { delivered: ['201901010001'] })).toEqual([
+      'finished-not-delivered'
+    ]);
+    expect(want(twoAway, [finished], { delivered: ['201901010001'] })).toEqual([]);
+    const sample = site([naip('2020-06-01', 'finished-building', 'not-seen')], {
+      groups: ['finished-sample']
+    });
+    const sampleAway = {
+      ...sample,
+      file: { ...sample.file, elsewhere: [{ building: '201901010001', why }] }
+    };
+    expect(want(sample, [finished])).toEqual(['start-range-over-3-months']);
+    expect(want(sampleAway, [finished])).toEqual([]);
+    const alone = site([naip('2020-06-01', 'bare', 'not-seen')]);
+    const aloneAway = {
+      ...alone,
+      file: { ...alone.file, elsewhere: [{ building: '201901010001', why }] }
+    };
+    expect(want(alone, [], { partner: [{ outcome: 'differs' }] })).toEqual(['partner-differs']);
+    expect(want(aloneAway, [], { partner: [{ outcome: 'differs' }] })).toEqual([]);
+  });
 });

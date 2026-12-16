@@ -26,6 +26,11 @@ export interface ImagerySiteInput {
   site: string;
   lots: string[];
   buildings: string[];
+  /**
+   * Buildings of the site that stand on another parcel of their permit's lot (thing keys), with
+   * why: the site's images give them no event and hold them to nothing.
+   */
+  elsewhere: { building: string; why: string }[];
   readings: SiteReading[];
   documents: SiteDocumentClaim[];
   checks: PartnerCheckClaim[];
@@ -124,9 +129,20 @@ function oneSite(
   histories: Map<string, ThingHistory>,
   table: ImageryTable
 ): SiteResult {
-  const readings = input.readings.map((r) => ({ ...r, buildings: keysOf(r.buildings) }));
-  const documents = input.documents.map((d) => ({ ...d, buildings: keysOf(d.buildings) }));
-  const result = siteEvents(readings, documents, input.buildings, table);
+  // A building that stands elsewhere is not on the site's images: names of it are dropped, and a
+  // reading or document that names only such buildings changes none.
+  const away = new Set(input.elsewhere.map((e) => e.building));
+  const here = input.buildings.filter((b) => !away.has(b));
+  const onSite = <T extends { buildings: string[] | null }>(list: T[]): T[] =>
+    list
+      .map((r) => {
+        const named = keysOf(r.buildings);
+        return { ...r, buildings: named === null ? null : named.filter((b) => !away.has(b)) };
+      })
+      .filter((r) => r.buildings === null || r.buildings.length > 0);
+  const readings = onSite(input.readings);
+  const documents = onSite(input.documents);
+  const result = siteEvents(readings, documents, here, table);
   const dated = new Map<string, Dated>();
   for (const r of [...readings, ...documents])
     if (r.when !== null && r.rawWhen !== null)
@@ -138,7 +154,7 @@ function oneSite(
   const finishedBy = new Map<string, string>();
   for (const e of result.events)
     if (e.event === 'finished-seen')
-      for (const b of e.buildings ?? input.buildings)
+      for (const b of e.buildings ?? here)
         if (!finishedBy.has(b)) finishedBy.set(b, at(e.by).rawWhen);
   const deliveries = (b: string): string[] =>
     (histories.get(b)?.events ?? [])
@@ -156,7 +172,7 @@ function oneSite(
   for (const e of result.events) {
     const by = at(e.by);
     const after = e.after === null ? null : at(e.after);
-    const owners = e.buildings ?? input.buildings;
+    const owners = e.buildings ?? here;
     const to = NAMED_ALWAYS.includes(e.event)
       ? owners
       : owners.filter((b) => unfinished(b, by.rawWhen));
@@ -201,7 +217,7 @@ function oneSite(
   );
 
   const unassigned =
-    input.buildings.length > 1
+    here.length > 1
       ? result.order
           .filter(
             (r) =>
@@ -210,7 +226,7 @@ function oneSite(
           )
           .map((r) => r.claim)
       : [];
-  const finishedNotDelivered = input.buildings.filter(
+  const finishedNotDelivered = here.filter(
     (b) => finishedBy.has(b) && histories.get(b)?.entry.state !== 'delivered'
   );
   const gone = result.events.find((e) => e.event === 'old-building-gone');
@@ -236,7 +252,8 @@ function oneSite(
     verdict: c.verdict,
     restsOn: c.restsOn,
     ...partnerOutcome(c, {
-      input,
+      buildings: here,
+      away,
       histories,
       read: result.order.length > 0,
       finishedBy,
@@ -254,6 +271,7 @@ function oneSite(
     values: {
       lots: input.lots.join(','),
       buildings: input.buildings.join(','),
+      elsewhere: JSON.stringify(input.elsewhere),
       order: JSON.stringify(
         result.order.map((r) => ({
           claim: r.claim,
@@ -296,7 +314,8 @@ function subjectOf(key: string): DerivedItem['about'] {
 }
 
 /**
- * A verdict against the site's images. A verdict on a building of the site is held to it; any
+ * A verdict against the site's images. A verdict on a building that stands elsewhere is not
+ * compared. A verdict on a building of the site is held to it; any
  * other to the site's buildings on the check's own lots, or to all of them when none stands
  * there; on a site with no building thing, to whether the site has a finished image. Complete
  * agrees only when every one is finished on images, dead only when none is; unknown, and a site
@@ -305,7 +324,8 @@ function subjectOf(key: string): DerivedItem['about'] {
 function partnerOutcome(
   c: PartnerCheckClaim,
   o: {
-    input: ImagerySiteInput;
+    buildings: string[];
+    away: Set<string>;
     histories: Map<string, ThingHistory>;
     read: boolean;
     finishedBy: Map<string, string>;
@@ -313,8 +333,9 @@ function partnerOutcome(
   }
 ): { outcome: 'agrees' | 'differs' | 'not-compared'; why: string } {
   if (c.verdict === 'unknown') return { outcome: 'not-compared', why: 'unknown' };
+  if (o.away.has(c.thing)) return { outcome: 'not-compared', why: 'elsewhere' };
   if (!o.read) return { outcome: 'not-compared', why: 'no-site' };
-  const { buildings } = o.input;
+  const { buildings } = o;
   const onLots = buildings.filter((b) =>
     (o.histories.get(b)?.entry.lots ?? []).some((lot) => c.lots.includes(lot))
   );

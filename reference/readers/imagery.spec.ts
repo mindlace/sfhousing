@@ -84,6 +84,15 @@ describe('the image reading files', () => {
     expect(claims[1].values.buildings).toBe('201412163800');
   });
 
+  it('carries the buildings that stand elsewhere, with why, on every reading of the site', async () => {
+    const plain = await readSite({ '4591D146.json': fixture('4591D146.json') });
+    expect(plain.claims.every((c) => !('siteElsewhere' in c.values))).toBe(true);
+    const elsewhere = [{ building: '201602129567', why: 'filed on the parent lot' }];
+    const r = await readSite({ '4591D146.json': JSON.stringify({ ...site(), elsewhere }) });
+    expect(r.claims).toHaveLength(3);
+    for (const c of r.claims) expect(JSON.parse(c.values.siteElsewhere)).toEqual(elsewhere);
+  });
+
   it('keeps a month-only reading as its year with the month in rawWhen', async () => {
     expect(readingWhen({ month: '2020-06' })).toEqual({ when: { year: 2020 }, rawWhen: '2020-06' });
     const r = await readSite({ '4591D146.json': fixture('4591D146.json') });

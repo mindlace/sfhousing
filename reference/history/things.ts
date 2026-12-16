@@ -232,7 +232,15 @@ export function imagerySiteInputs(claims: Claim[]): {
   const siteOf = (id: string): ImagerySiteInput => {
     let s = bySite.get(id);
     if (!s) {
-      s = { site: id, lots: [], buildings: [], readings: [], documents: [], checks: [] };
+      s = {
+        site: id,
+        lots: [],
+        buildings: [],
+        elsewhere: [],
+        readings: [],
+        documents: [],
+        checks: []
+      };
       bySite.set(id, s);
     }
     return s;
@@ -249,6 +257,9 @@ export function imagerySiteInputs(claims: Claim[]): {
       const s = siteOf(v.site);
       addAll(s.lots, names(v.lots));
       addAll(s.buildings, names(v.siteBuildings).map(buildingKey));
+      for (const e of JSON.parse(v.siteElsewhere ?? '[]') as { building: string; why: string }[])
+        if (!s.elsewhere.some((x) => x.building === buildingKey(e.building)))
+          s.elsewhere.push({ building: buildingKey(e.building), why: e.why });
       s.readings.push({
         claim: c.id,
         when: c.when,

@@ -118,6 +118,16 @@ describe('imagery take', () => {
     ]);
   });
 
+  it('keeps the buildings the site file says stand elsewhere when it merges', async () => {
+    const elsewhere = [{ building: '201901010002', why: 'filed on the parent lot 0001000' }];
+    write(handPath(), siteFile({ elsewhere }));
+    writeReadings('first', { readings: [reading('2020-06-01'), reading('2022-06-01')] });
+    const r = await take('first');
+    expect(r.err).toEqual([]);
+    expect(readSite().elsewhere).toEqual(elsewhere);
+    expect(readSite().readings).toHaveLength(2);
+  });
+
   it('never drops or changes a reading already there; taking again adds nothing', async () => {
     writeReadings('first', { readings: [reading('2020-06-01'), reading('2022-06-01')] });
     expect((await take('first')).code).toBe(0);

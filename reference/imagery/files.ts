@@ -80,6 +80,18 @@ export const imagerySiteSchema = z
     buildings: names,
     groups: z.array(z.enum(LIST_GROUPS)),
     control: z.array(z.strictObject({ lat: z.number(), lon: z.number() })).optional(),
+    /**
+     * Buildings of the site that stand on another parcel of the lot their permit was filed on:
+     * the site's images are not held to them (ruling R52).
+     */
+    elsewhere: z
+      .array(
+        z.strictObject({
+          building: z.string().min(1),
+          why: z.string().regex(/\S/, { message: 'say why the building stands elsewhere' })
+        })
+      )
+      .optional(),
     readings: z.array(imageReadingSchema)
   })
   .superRefine((s, ctx) => {
@@ -96,6 +108,13 @@ export const imagerySiteSchema = z
         if (!held.has(b)) {
           ctx.addIssue({ code: 'custom', message: `the site holds no building ${b}` });
         }
+    for (const e of s.elsewhere ?? [])
+      if (!held.has(e.building)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `the site holds no building ${e.building} it says stands elsewhere`
+        });
+      }
   });
 
 const verdictSchema = z
@@ -158,6 +177,12 @@ export type ImagerySite = z.infer<typeof imagerySiteSchema>;
 export type PartnerCheck = z.infer<typeof verdictSchema>;
 export type SiteDocument = z.infer<typeof documentEntry>;
 export type DocumentSearch = z.infer<typeof siteDocumentsSchema>['searches'][number];
+
+/** The site's buildings but those it says stand elsewhere. */
+export function buildingsHere(site: Pick<ImagerySite, 'buildings' | 'elsewhere'>): string[] {
+  const away = new Set((site.elsewhere ?? []).map((e) => e.building));
+  return site.buildings.filter((b) => !away.has(b));
+}
 
 /**
  * A day is a day; a month is kept as its year with the month in rawWhen; a year is a year. No

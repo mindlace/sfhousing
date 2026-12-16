@@ -1211,6 +1211,31 @@ describe('traceImagery, more cases', () => {
   };
   const kinds = (found: { why: string }[]) => found.map((u) => unexplainedKind(u.why));
 
+  it('passes a site whose building stands elsewhere, and finds an event item given to it', () => {
+    const elsewhere = [{ building: A, why: 'filed on the parent lot 0001000' }];
+    const claims = (
+      [
+        ['2016-06-01', 'overgrown', 'not-seen'],
+        ['2018-06-01', 'bare', 'seen'],
+        ['2020-06-01', 'structure-unfinished', 'seen']
+      ] as R[]
+    ).map(([when, ground, work], n) =>
+      readingClaim({ site: '0001001', n, when, ground, work, siteBuildings: [A, B], elsewhere })
+    );
+    const { sites } = imagerySiteInputs(claims);
+    expect(sites[0].elsewhere).toEqual([{ building: `permit:${A}`, why: elsewhere[0].why }]);
+    const m = itemsOf(claims);
+    expect(m.eventItems.some((i) => i.about.id === A)).toBe(false);
+    expect(m.eventItems.some((i) => i.about.id === B)).toBe(true);
+    expect(traced(claims)).toEqual([]);
+    const forged = m.eventItems
+      .filter((i) => i.about.id === B)
+      .map((i) => ({ ...i, id: i.id.replace(B, A), about: { ...i.about, id: A } }));
+    expect(kinds(traced(claims, { eventItems: [...m.eventItems, ...forged] }))).toContain(
+      'imageryEventUnlisted'
+    );
+  });
+
   it('passes ranges from a month or a year to a later image, and no range within one', () => {
     for (const when of ['2021-05', '2021']) {
       const claims = claimsOf(

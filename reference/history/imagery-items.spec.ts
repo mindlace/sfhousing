@@ -98,6 +98,7 @@ function site(o: Partial<ImagerySiteInput> & { buildings: string[] }): ImagerySi
     readings: [],
     documents: [],
     checks: [],
+    elsewhere: [],
     ...o
   };
 }
@@ -609,5 +610,61 @@ describe('imageryItems', () => {
       (p) => p.outcome
     );
     expect(outcomes).toEqual(['agrees', 'differs']);
+  });
+
+  it('gives no event and no comparison to a building the site file says stands elsewhere', () => {
+    const elsewhere = [{ building: 'permit:2', why: 'filed on the parent lot 0001000' }];
+    const readings = [
+      naip('2016-06-01', 'overgrown', 'not-seen'),
+      naip('2018-06-01', 'bare', 'seen'),
+      naip('2020-06-01', 'finished-building', 'not-seen')
+    ];
+    const checks = [
+      {
+        claim: 'v1',
+        thing: 'permit:2',
+        verdict: 'dead' as const,
+        restsOn: 'images',
+        lots: ['0001001']
+      }
+    ];
+    const { siteItems, eventItems, counts } = run(
+      [site({ buildings: ['permit:1', 'permit:2'], readings, checks, elsewhere })],
+      [history('permit:1'), history('permit:2', { events: [['work-began', '2010-01-01']] })]
+    );
+    expect(eventsOf(eventItems, 'permit:2')).toEqual([]);
+    expect(eventsOf(eventItems, 'permit:1')).toEqual([
+      'site-cleared',
+      'work-seen',
+      'structure-seen',
+      'finished-seen'
+    ]);
+    expect(siteValue(siteItems, 'elsewhere')).toEqual(elsewhere);
+    expect(siteValue(siteItems, 'finishedNotDelivered')).toEqual(['permit:1']);
+    expect(siteValue(siteItems, 'partner')).toEqual([
+      {
+        thing: 'permit:2',
+        verdict: 'dead',
+        restsOn: 'images',
+        outcome: 'not-compared',
+        why: 'elsewhere'
+      }
+    ]);
+    expect(counts.againstPermit).toEqual({ agrees: 0, conflicts: 0, noPermitDay: 2 });
+
+    // A site whose only building stands elsewhere keeps its own events and gives none.
+    const alone = run(
+      [site({ buildings: ['permit:2'], readings, elsewhere })],
+      [history('permit:2')]
+    );
+    expect(alone.eventItems).toEqual([]);
+    const events = siteValue(alone.siteItems, 'events') as { event: string; buildings: null }[];
+    expect(events.map((e) => [e.event, e.buildings])).toEqual([
+      ['site-cleared', null],
+      ['work-seen', null],
+      ['structure-seen', null],
+      ['finished-seen', null]
+    ]);
+    expect(siteValue(alone.siteItems, 'finishedNotDelivered')).toEqual([]);
   });
 });
