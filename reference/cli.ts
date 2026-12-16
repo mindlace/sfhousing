@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
@@ -15,7 +15,10 @@ import { structureAskCommand, structureKnownCommand } from './history/ask-struct
 import { reportOf } from './history/report';
 import { historyCommand, historyKeyCommand } from './history/run';
 import { sampleHistoryCommand, showHistoryCommand } from './history/show';
+import { checkCommand } from './imagery/check';
+import { greennessCommand } from './imagery/greenness';
 import { imageryListCommand } from './imagery/list-command';
+import { SITE_FILES } from './imagery/load';
 import { imageryCacheDir, prepareCommand } from './imagery/prepare';
 import { buildEvidence, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
@@ -38,7 +41,8 @@ const USAGE =
   ' | history structure ask [--dry-run] [--concurrency <n>]' +
   ' | history structure known [--sample [--seed <n>]]' +
   ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--seed <text>] [--count <n>] [--kind <kind>]' +
-  ' | imagery list [--json] | imagery prepare [--site <lot>] [--cache-only]';
+  ' | imagery list [--json] | imagery prepare [--site <lot>] [--cache-only]' +
+  ' | imagery greenness <site> | imagery check [--dir <dir>]';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -211,7 +215,27 @@ export async function main(argv: string[]): Promise<number> {
         cacheOnly
       });
     }
-    console.error(`imagery takes list [--json] or prepare\n${USAGE}`);
+    if (sub === 'greenness' && args.length === 1 && !args[0].startsWith('--'))
+      return greennessCommand({ cacheDir: imageryCacheDir(), site: args[0], ...io });
+    if (sub === 'check') {
+      let dir = SITE_FILES;
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === '--dir' && args[i + 1] !== undefined && !args[i + 1].startsWith('--'))
+          dir = args[++i];
+        else {
+          console.error(`imagery check takes --dir <dir>\n${USAGE}`);
+          return 2;
+        }
+      }
+      const cacheDir = imageryCacheDir();
+      return checkCommand({
+        repoRoot,
+        dir,
+        cacheDir: existsSync(cacheDir) ? cacheDir : null,
+        out: io.out
+      });
+    }
+    console.error(`imagery takes list [--json], prepare, greenness <site> or check\n${USAGE}`);
     return 2;
   }
   if (command === 'findings') {
