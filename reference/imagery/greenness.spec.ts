@@ -236,6 +236,80 @@ describe('aerialBracket', () => {
     expect(aerialBracket(few, 5).bracket).toBeNull();
   });
 
+  const photo = (day: string, ground: string, work = 'not-seen'): AerialReading => ({
+    source: 'naip',
+    day,
+    ground,
+    work,
+    buildings: null
+  });
+
+  it('takes the next cleared photo after one with plants, not an earlier bare one', () => {
+    const series = [
+      photo('2012-05-20', 'bare'),
+      photo('2014-06-08', 'overgrown'),
+      photo('2016-06-25', 'overgrown'),
+      photo('2018-08-04', 'overgrown'),
+      photo('2020-05-24', 'bare', 'seen')
+    ];
+    expect(aerialBracket(series, 1).bracket).toEqual({ from: '2018-08-04', to: '2020-05-24' });
+  });
+
+  it('gives none for an early bare photo with no plants before it', () => {
+    const series = [photo('2018-08-04', 'bare'), photo('2020-05-24', 'bare', 'seen')];
+    expect(aerialBracket(series, 1).bracket).toBeNull();
+  });
+
+  it('skips a pair whose cleared photo is before 2018, and takes the first pair after', () => {
+    const series = [
+      photo('2014-06-08', 'overgrown'),
+      photo('2016-06-25', 'bare', 'seen'),
+      photo('2018-08-04', 'overgrown'),
+      photo('2020-05-24', 'bare', 'seen'),
+      photo('2022-05-18', 'overgrown'),
+      photo('2024-05-20', 'bare', 'seen')
+    ];
+    expect(aerialBracket(series, 1).bracket).toEqual({ from: '2018-08-04', to: '2020-05-24' });
+  });
+
+  it('takes neighbouring usable photos only: one it cannot read between is passed over', () => {
+    const series = [
+      photo('2016-06-25', 'overgrown'),
+      photo('2018-08-04', 'cannot-tell', 'cannot-tell'),
+      photo('2020-05-24', 'bare', 'seen')
+    ];
+    expect(aerialBracket(series, 1).bracket).toEqual({ from: '2016-06-25', to: '2020-05-24' });
+    const broken = [
+      photo('2016-06-25', 'overgrown'),
+      photo('2018-08-04', 'finished-building'),
+      photo('2020-05-24', 'bare', 'seen')
+    ];
+    expect(aerialBracket(broken, 1).bracket).toBeNull();
+  });
+
+  it('reads buildings read apart as the photo, by most buildings', () => {
+    const apart = (
+      day: string,
+      ground: string,
+      labels: string,
+      work = 'not-seen'
+    ): AerialReading => ({
+      source: 'naip',
+      day,
+      ground,
+      work,
+      buildings: labels.split('')
+    });
+    const series = [
+      apart('2018-08-04', 'overgrown', 'ABC'),
+      apart('2018-08-04', 'bare', 'D'),
+      apart('2020-05-24', 'overgrown', 'A'),
+      apart('2020-05-24', 'bare', 'BCD'),
+      apart('2022-05-18', 'bare', 'ABCD', 'seen')
+    ];
+    expect(aerialBracket(series, 4).bracket).toEqual({ from: '2018-08-04', to: '2020-05-24' });
+  });
+
   it('gives none, with the reason, when no photo with plants comes before one cleared', () => {
     const r = aerialBracket(
       calibration.filter((x) => (x.day ?? '') >= '2022'),
@@ -298,6 +372,49 @@ describe('satelliteClearing', () => {
     const c = satelliteClearing(judged, bracket);
     expect(proposedPasses(c).map((p) => p.day)).toEqual(days(c));
     expect(proposedPasses(satelliteClearing(judged, null))).toEqual([]);
+  });
+
+  it("takes the baseline only from passes before the bracket's start, and says what it skips", () => {
+    // 2018 and 2019 green, 2020 dry from June; the bracket starts in March 2020, so June 2020's
+    // baseline is May to July of 2018 and 2019.
+    const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12];
+    const year = (y: number, ratio: number, only = months) =>
+      only.map((m) => pass(`${y}-${String(m).padStart(2, '0')}-15`, ratio * 0.5, 0.5));
+    const judged = judgePasses([
+      ...year(2018, 0.8),
+      ...year(2019, 0.8),
+      ...year(2020, 0.8, [1, 2, 3, 4, 5]),
+      ...year(2020, 0.3, [6, 7, 8, 9, 10, 11, 12]),
+      ...year(2021, 0.3, [1, 2, 3])
+    ]);
+    const c = satelliteClearing(judged, { from: '2020-03-01', to: '2021-03-31' });
+    expect(c.points[0].lastBefore?.day).toBe('2020-05-15');
+    expect(c.points[0].firstAfter?.day).toBe('2020-06-15');
+    expect(c.points[0].skipped).toEqual([]);
+    // Move the bracket's start to before any pass: nothing has a baseline.
+    const none = satelliteClearing(judged, { from: '2018-01-01', to: '2021-03-31' });
+    expect(none.points[0].skipped.length).toBeGreaterThan(0);
+    expect(none.clearing).toBeNull();
+    // With the start in 2019, 2019's own green months are not a baseline for 2019's passes, and
+    // 2020's dry months never enter 2021's.
+    const early = satelliteClearing(judged, { from: '2019-06-01', to: '2021-03-31' });
+    expect(early.points[0].firstAfter?.day).toBe('2020-06-15');
+    expect(early.points[0].skipped).toEqual([]);
+  });
+
+  it('fails a hold with no kept pass in its 120 days', () => {
+    const judged = judgePasses([
+      ...[2018, 2019].flatMap((y) =>
+        Array.from({ length: 12 }, (_, m) =>
+          pass(`${y}-${String(m + 1).padStart(2, '0')}-15`, 0.4, 0.5)
+        )
+      ),
+      pass('2020-05-15', 0.4, 0.5),
+      pass('2020-06-15', 0.2, 0.5)
+    ]);
+    const c = satelliteClearing(judged, { from: '2020-01-01', to: '2020-12-31' });
+    expect(c.points[0].firstAfter).toBeNull();
+    expect(c.clearing).toBeNull();
   });
 
   it('gives none when any one point gives none', () => {
@@ -416,8 +533,9 @@ describe('greennessCommand', () => {
         })
       );
       expect(run()).toBe(0);
-      expect(out.slice(-3)).toEqual([
+      expect(out.slice(-4)).toEqual([
         'bracket: 2018-06-01 to 2022-06-01',
+        'point 1: 1 passes in the bracket skipped, no baseline (2020-06-08 first)',
         'point 1: none: no kept pass in the bracket 20% below its months, held 120 days',
         'clearing: none: point 1: no kept pass in the bracket 20% below its months, held 120 days'
       ]);

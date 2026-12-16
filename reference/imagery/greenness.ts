@@ -151,9 +151,15 @@ export interface AerialReading {
 
 const NO_BRACKET = 'no aerial photo with plants before one with bare ground or work seen';
 
+/** Sentinel-2 starts in 2017: a bracket must close in a photo of this year or later. */
+const FIRST_BRACKET_YEAR = 2018;
+
 /**
- * The bracket from one role's aerial readings: the last photo with plants (whole site, or more
- * than half the buildings) before the first with bare ground (the same) or work seen anywhere.
+ * The bracket from one role's aerial readings (R37): the first pair of neighbouring usable
+ * photos, the earlier with plants and the later with bare ground or work seen, whose later photo
+ * is of 2018 or after. A photo reads as its whole-site reading, or as more than half of the
+ * buildings; one whose every reading is `cannot-tell` is not usable and is passed over; any
+ * other photo (an old or a finished building, a mix) breaks the pair.
  */
 export function aerialBracket(
   readings: AerialReading[],
@@ -167,20 +173,26 @@ export function aerialBracket(
     const named = new Set(rs.filter((r) => r.ground === ground).flatMap((r) => r.buildings ?? []));
     return buildingCount > 0 && named.size > buildingCount / 2;
   };
-  const days = [...byDay.keys()].sort();
-  const cleared = days.find((d) => {
-    const rs = byDay.get(d) as AerialReading[];
-    return rs.some((r) => r.work === 'seen') || mostly(rs, 'bare');
-  });
-  const planted =
-    cleared === undefined
-      ? undefined
-      : days
-          .filter((d) => d < cleared && mostly(byDay.get(d) as AerialReading[], 'overgrown'))
-          .pop();
-  return cleared !== undefined && planted !== undefined
-    ? { bracket: { from: planted, to: cleared }, reason: null }
-    : { bracket: null, reason: NO_BRACKET };
+  const state = (rs: AerialReading[]): 'cleared' | 'planted' | 'unusable' | 'other' => {
+    if (rs.some((r) => r.work === 'seen') || mostly(rs, 'bare')) return 'cleared';
+    if (mostly(rs, 'overgrown')) return 'planted';
+    if (rs.every((r) => r.ground === 'cannot-tell')) return 'unusable';
+    return 'other';
+  };
+  const usable = [...byDay.keys()]
+    .sort()
+    .map((day) => ({ day, state: state(byDay.get(day) as AerialReading[]) }))
+    .filter((p) => p.state !== 'unusable');
+  for (let i = 1; i < usable.length; i++) {
+    const [before, after] = [usable[i - 1], usable[i]];
+    if (
+      before.state === 'planted' &&
+      after.state === 'cleared' &&
+      Number(after.day.slice(0, 4)) >= FIRST_BRACKET_YEAR
+    )
+      return { bracket: { from: before.day, to: after.day }, reason: null };
+  }
+  return { bracket: null, reason: NO_BRACKET };
 }
 
 export interface PointClearing {
@@ -190,6 +202,8 @@ export interface PointClearing {
   firstAfter: PassJudged | null;
   /** The point's ratio at each of the two passes. */
   ratios: [number | null, number | null];
+  /** Kept passes in the bracket with no baseline (no earlier pass in their months), skipped. */
+  skipped: string[];
   reason: string | null;
 }
 
@@ -225,11 +239,14 @@ export function satelliteClearing(
       const c = p.controlPoints[k];
       return c !== null && c !== undefined && c > 0 ? p.siteGreenness / c : null;
     };
+    // Only passes before the bracket's start, of earlier years (R37): the fall itself never
+    // enters a baseline.
     const baseline = (p: PassJudged): number | null => {
       const year = p.day.slice(0, 4);
       const same = kept
         .filter(
           (q) =>
+            q.day < bracket.from &&
             q.day.slice(0, 4) < year &&
             monthGap(monthOf(q.day), monthOf(p.day)) <= rules.monthSpread
         )
@@ -242,12 +259,16 @@ export function satelliteClearing(
       const b = baseline(p);
       return r !== null && b !== null && r <= (1 - rules.fallShare) * b;
     };
+    const judgeable = (p: PassJudged): boolean => ratio(p) !== null && baseline(p) !== null;
+    // A hold with no judgeable kept pass in its days fails: nothing shows the fall lasted.
     const held = (p: PassJudged): boolean => {
       const at = dayNumber(p.day);
-      return kept
-        .filter((q) => dayNumber(q.day) > at && dayNumber(q.day) - at <= rules.holdDays)
-        .every(fallen);
+      const next = kept.filter(
+        (q) => dayNumber(q.day) > at && dayNumber(q.day) - at <= rules.holdDays && judgeable(q)
+      );
+      return next.length > 0 && next.every(fallen);
     };
+    const skipped = kept.filter((p) => inBracket(p) && !judgeable(p)).map((p) => p.day);
     const firstAfter = kept.find((p) => inBracket(p) && fallen(p) && held(p)) ?? null;
     const share = `${Math.round(rules.fallShare * 100)}%`;
     if (firstAfter === null) {
@@ -256,6 +277,7 @@ export function satelliteClearing(
         lastBefore: null,
         firstAfter: null,
         ratios: [null, null],
+        skipped,
         reason: `no kept pass in the bracket ${share} below its months, held ${rules.holdDays} days`
       });
       continue;
@@ -274,6 +296,7 @@ export function satelliteClearing(
       lastBefore,
       firstAfter,
       ratios: [lastBefore ? ratio(lastBefore) : null, ratio(firstAfter)],
+      skipped,
       reason: lastBefore
         ? null
         : `no kept pass in the bracket before ${firstAfter.day} less than ${share} below its months`
@@ -406,13 +429,19 @@ export function greennessCommand(o: {
   const c = satelliteClearing(judged, bracket);
   const at = (p: PassJudged | null, r: number | null): string =>
     p ? `${p.day} (${r === null ? '-' : r.toFixed(2)})` : 'none';
-  for (const p of c.points)
+  for (const p of c.points) {
+    if (p.skipped.length > 0)
+      o.out(
+        `point ${p.point}: ${p.skipped.length} passes in the bracket skipped, no baseline` +
+          ` (${p.skipped[0]} first)`
+      );
     o.out(
       p.reason === null
         ? `point ${p.point}: last before ${at(p.lastBefore, p.ratios[0])},` +
             ` first after ${at(p.firstAfter, p.ratios[1])}`
         : `point ${p.point}: none: ${p.reason}`
     );
+  }
   o.out(
     c.clearing
       ? `clearing: last before ${c.clearing.lastBefore.day}, first after ${c.clearing.firstAfter.day}`

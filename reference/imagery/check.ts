@@ -186,14 +186,22 @@ export function checkSite(site: ImagerySite, cacheDir: string | null): string[] 
   const cache = cacheDir === null ? null : siteCacheOf(site.site, cacheDir);
   out.push(...(cache?.siteProblems ?? []));
   /** What R34 proposes for one role: its aerial readings' bracket, its own passes. */
-  const proposals = new Map<string, { passes: Set<PassJudged>; reason: string | null }>();
+  type Proposal = {
+    passes: Set<PassJudged>;
+    ends: [PassJudged, PassJudged] | null;
+    reason: string | null;
+  };
+  const proposals = new Map<string, Proposal>();
   const proposedFor = (role: string, judged: PassJudged[]) => {
     const known = proposals.get(role);
     if (known) return known;
     const own = site.readings.filter((x) => x.role === role);
     const { bracket, reason } = aerialBracket(own, site.buildings.length);
     const c = satelliteClearing(judged, bracket);
-    const made = { passes: new Set(proposedPasses(c)), reason: bracket ? c.reason : reason };
+    const ends: Proposal['ends'] = c.clearing
+      ? [c.clearing.lastBefore, c.clearing.firstAfter]
+      : null;
+    const made = { passes: new Set(proposedPasses(c)), ends, reason: bracket ? c.reason : reason };
     proposals.set(role, made);
     return made;
   };
@@ -226,6 +234,15 @@ export function checkSite(site: ImagerySite, cacheDir: string | null): string[] 
               out.push(`${at}: no clearing proposed (${proposed.reason})`);
             else if (!proposed.passes.has(pass))
               out.push(`${at}: not a pass the clearing proposes`);
+            else {
+              const isLast = proposed.ends?.[0] === pass;
+              const wanted = isLast ? 'overgrown' : 'bare';
+              if (r.ground !== wanted && r.ground !== 'cannot-tell')
+                out.push(
+                  `${at}: ground ${r.ground}; the ${isLast ? 'last pass before' : 'first pass after'}` +
+                    ` is ${wanted}`
+                );
+            }
           }
         }
       }
@@ -233,6 +250,20 @@ export function checkSite(site: ImagerySite, cacheDir: string | null): string[] 
     if (site.buildings.length === 1 && r.buildings !== null)
       out.push(`${at}: names a building; a site of one building is read whole`);
   });
+  // Both proposed passes or neither (R37).
+  for (const [role, proposal] of proposals) {
+    if (!proposal.ends) continue;
+    const read = proposal.ends.map((p) =>
+      site.readings.some((x) => x.role === role && x.source === 'sentinel-2' && x.image === p.image)
+    );
+    if (read[0] !== read[1]) {
+      const [had, lacked] = read[0] ? proposal.ends : [proposal.ends[1], proposal.ends[0]];
+      out.push(
+        `${site.site}: sentinel-2 (${role}): reads ${had.day} without ${lacked.day};` +
+          ' read both or neither'
+      );
+    }
+  }
   out.push(...imageProblems(site));
   if (cache) {
     out.push(...cache.problems);

@@ -109,6 +109,7 @@ const sentinelReading = (day: string, more: Partial<ImageReading> = {}): ImageRe
     source: 'sentinel-2',
     image: `S2A_${day}`,
     link: `${ES}/S2A_${day}`,
+    ground: 'cannot-tell',
     work: 'cannot-tell',
     note: 'ratio 0.8',
     ...more
@@ -274,6 +275,46 @@ describe('checkSites', () => {
       `0001001: reading 8 (sentinel-2 ${firstAfter}): sentinel.csv gives another link`,
       `0001001: sentinel-2 S2A_${firstAfter} (first): read whole 2 times`
     ]);
+  });
+
+  it('wants both proposed passes or neither, overgrown then bare (or cannot-tell)', () => {
+    const [lastBefore, firstAfter] = around('2021-06-10');
+    const aerial = [
+      naip('2020-06-01', { ground: 'overgrown' }),
+      naip('2022-06-01', { work: 'seen' })
+    ];
+    const control = [{ lat: 37.7, lon: -122.4 }];
+    writeCache('0001001', [item('2020-06-01'), item('2022-06-01')], true);
+    writeSentinel('0001001');
+    writeSite(site({ control, readings: [...aerial, sentinelReading(firstAfter)] }));
+    expect(check(true)).toEqual([
+      `0001001: sentinel-2 (first): reads ${firstAfter} without ${lastBefore}; read both or neither`
+    ]);
+    writeSite(
+      site({
+        control,
+        readings: [
+          ...aerial,
+          sentinelReading(lastBefore, { ground: 'bare' }),
+          sentinelReading(firstAfter, { ground: 'overgrown' })
+        ]
+      })
+    );
+    expect(check(true)).toEqual([
+      `0001001: reading 3 (sentinel-2 ${lastBefore}): ground bare; the last pass before is overgrown`,
+      `0001001: reading 4 (sentinel-2 ${firstAfter}): ground overgrown; the first pass after is bare`
+    ]);
+    writeSite(
+      site({
+        control,
+        readings: [
+          ...aerial,
+          sentinelReading(lastBefore, { ground: 'overgrown' }),
+          sentinelReading(firstAfter, { ground: 'cannot-tell' })
+        ]
+      })
+    );
+    expect(check(true)).toEqual([]);
   });
 
   it('refuses any satellite reading where the aerial readings give no bracket', () => {

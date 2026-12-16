@@ -75,7 +75,7 @@ Within what one reading covers: any structure decides; else what covers most of 
   _An old roof with its own yard and trees; a demolition half done._
 - `overgrown`: plants cover more than half of the lots' ground. _Grass, scrub or weeds over most
   of the lot, even with old pads or graded terraces showing through._ Dry, dead or mown grass is
-  plants.
+  plants, and so are mown or raked rows of dry grass.
 - `bare`: plants cover half of the lots' ground or less, and nothing stands. _Graded earth, cut
   terraces, tracks, gravel, an excavated hole or poured footings._
 - `structure-unfinished`: something standing that is not finished. _Scaffolding, a frame, decks
@@ -115,7 +115,7 @@ before you start on the satellite passes.
 
 A large site (`"large": true`) also has 10 m satellite passes from 2017. A pass sees the ground's
 greenness, never work: it narrows the day a site was cleared, between your own last aerial photo
-with plants and the next with bare ground or work seen.
+with plants and the next with bare ground or work seen, of 2018 or later.
 
 1. **Control ground.** On the aerial photos, pick two or three points of undisturbed ground beside
    the site: the cover the site had before work (grass or scrub), at least 20 m from every lot,
@@ -144,9 +144,10 @@ with plants and the next with bare ground or work seen.
 3. **Write the two proposed passes**, and no others: the last before `overgrown`, the first
    after `bare`. The sheet (`sentinel-sheet.png`, a typical clear pass of each quarter) only has
    to not contradict that in the pass's quarter; where it does, write `cannot-tell` and say why
-   in the note. `work`: always `cannot-tell`. `note`: the ratio, as `ratio 0.45 (site 0.19,
-control 0.42)`. `image`, `day` and `link` from the pass's row of `sentinel.csv`. When nothing
-   is proposed, write no satellite reading.
+   in the note. `work`: always `cannot-tell`. `note`: each control point's ratio, as
+   `point 1 ratio 0.89, point 2 ratio 0.80`. `image`, `day` and `link` from the pass's row of
+   `sentinel.csv`. Write both passes or neither; when nothing is proposed, write no satellite
+   reading.
 
 ## Your readings file
 
