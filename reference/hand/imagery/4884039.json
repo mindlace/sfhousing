@@ -4,6 +4,12 @@
   "lots": ["4884039"],
   "buildings": ["201608296272"],
   "groups": ["finished-sample"],
+  "elsewhere": [
+    {
+      "building": "201608296272",
+      "why": "Permit filed on lot 4884026, retired 26 Dec 2014 when lots 4884028 to 4884039 were made; the lots step maps it to 4884039 by its centre. The building stands on another of them."
+    }
+  ],
   "readings": [
     {
       "source": "naip",

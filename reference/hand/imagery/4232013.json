@@ -4,6 +4,12 @@
   "lots": ["4232013"],
   "buildings": ["202212229038"],
   "groups": ["finished-sample"],
+  "elsewhere": [
+    {
+      "building": "202212229038",
+      "why": "Permit filed on lot 4232006, retired 30 Aug 2022 when lots 4232011 to 4232023 were made; the lots step maps it to 4232013 by its centre. The building stands on another of them."
+    }
+  ],
   "readings": [
     {
       "source": "naip",
