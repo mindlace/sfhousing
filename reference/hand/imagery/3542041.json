@@ -95,6 +95,58 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Same roofed building with roof terrace and planting; no works."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2016-11-30 (date shown)",
+      "month": "2016-11",
+      "link": "https://earth.google.com/web/@37.767473,-122.429415,40a,170d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE2LTExLTMwGAFCAggBOgMKATBCAggA",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Old roofed building on the east, parked cars on the paved yard; no works."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2017-09-30 (date shown)",
+      "month": "2017-09",
+      "link": "https://earth.google.com/web/@37.767473,-122.429415,40a,170d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE3LTA5LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Old building gone; concrete deck with rebar and formwork, crane jib over it."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2017-10-30 (date shown)",
+      "month": "2017-10",
+      "link": "https://earth.google.com/web/@37.767473,-122.429415,40a,170d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE3LTEwLTMwGAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Concrete deck over the lot. Too blurred to name a machine."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2018-03-30 (date shown)",
+      "month": "2018-03",
+      "link": "https://earth.google.com/web/@37.767473,-122.429415,40a,170d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE4LTAzLTMwGAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Upper deck with materials, crane jib over it."
     }
   ]
 }
