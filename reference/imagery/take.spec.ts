@@ -41,10 +41,20 @@ const write = (path: string, value: unknown) => {
   writeFileSync(path, JSON.stringify(value, null, 2) + '\n');
 };
 const writeReadings = (role: string, value: unknown) =>
-  write(join(cacheDir, '0001001', `readings-${role}.json`), value);
+  write(join(cacheDir, '0001001', role, 'readings.json'), value);
+const BUILDINGS = [
+  { label: 'A', lots: ['0001001'], address: '1 Test St' },
+  { label: 'B', lots: ['0001001', '0001002'], address: '3 Test St' }
+];
+const labelsFile = (more: Record<string, unknown> = {}) => ({
+  site: '0001001',
+  labels: { A: '201901010001', B: '201901010002' },
+  buildings: BUILDINGS,
+  ...more
+});
 const readSite = (path = handPath()): ImagerySite => JSON.parse(readFileSync(path, 'utf8'));
 
-const take = async (role: 'first' | 'second' | 'earth', dir?: string) => {
+const take = async (role: 'first' | 'second' | 'earth') => {
   const out: string[] = [];
   const err: string[] = [];
   const code = await takeCommand({
@@ -52,7 +62,6 @@ const take = async (role: 'first' | 'second' | 'earth', dir?: string) => {
     cacheDir,
     site: '0001001',
     role,
-    dir: dir ?? null,
     out: (l) => out.push(l),
     err: (l) => err.push(l)
   });
@@ -63,11 +72,12 @@ beforeEach(() => {
   repoRoot = mkdtempSync(join(tmpdir(), 'imagery-take-'));
   cacheDir = join(repoRoot, 'cache');
   write(handPath(), siteFile());
-  write(join(cacheDir, 'labels', '0001001.json'), {
+  write(join(cacheDir, 'labels', '0001001.json'), labelsFile());
+  write(join(cacheDir, 'sites', '0001001.json'), {
     site: '0001001',
-    labels: { A: '201901010001', B: '201901010002' }
+    large: false,
+    buildings: BUILDINGS
   });
-  write(join(cacheDir, 'sites', '0001001.json'), { site: '0001001', large: false });
   write(join(cacheDir, '0001001', 'items.json'), [
     ...['2020-06-01', '2022-06-01'].map((day) => ({
       source: 'naip',
@@ -162,29 +172,51 @@ describe('imagery take', () => {
     expect(r.err.join('\n')).toMatch(/control/);
   });
 
-  it('with --dir, writes a copy of the site file with only that role readings', async () => {
+  it('takes second readings only into reference/known/imagery-second, never the hand file', async () => {
     writeReadings('first', { readings: [reading('2020-06-01'), reading('2022-06-01')] });
     expect((await take('first')).code).toBe(0);
     writeReadings('second', {
       readings: [reading('2020-06-01', { ground: 'overgrown' }), reading('2022-06-01')]
     });
-    const second = join(repoRoot, 'reference/known/imagery-second');
-    const r = await take('second', second);
+    const r = await take('second');
     expect(r.err).toEqual([]);
     expect(r.code).toBe(0);
-    const copy = readSite(join(second, '0001001.json'));
+    const copy = readSite(join(repoRoot, 'reference/known/imagery-second/0001001.json'));
     expect(copy.buildings).toEqual(['201901010001', '201901010002']);
     expect(copy.readings.map((x) => [x.role, x.ground])).toEqual([
       ['second', 'overgrown'],
       ['second', 'bare']
     ]);
     expect(readSite().readings.every((x) => x.role === 'first')).toBe(true);
+    // The hand file is never where a second reading goes, even with no first readings.
+    rmSync(join(repoRoot, 'reference/known'), { recursive: true });
+    write(handPath(), siteFile());
+    expect((await take('second')).code).toBe(0);
+    expect(readSite().readings).toEqual([]);
+  });
+
+  it('refuses a labels file of another site, or one that differs from what the reader saw', async () => {
+    writeReadings('first', { readings: [reading('2020-06-01'), reading('2022-06-01')] });
+    const moved = [{ ...BUILDINGS[0], lots: ['0001002'] }, BUILDINGS[1]];
+    const readdressed = [BUILDINGS[0], { ...BUILDINGS[1], address: '5 Test St' }];
+    for (const labels of [
+      labelsFile({ site: '0001002' }),
+      labelsFile({ labels: { A: '201901010001', B: '201901010002', C: '201901010003' } }),
+      labelsFile({ buildings: moved }),
+      labelsFile({ buildings: readdressed })
+    ]) {
+      write(join(cacheDir, 'labels', '0001001.json'), labels);
+      const r = await take('first');
+      expect(r.code).toBe(1);
+      expect(r.err.join('\n')).toMatch(/labels/);
+      expect(readSite().readings).toEqual([]);
+    }
   });
 
   it('needs the readings file, the labels and a site file', async () => {
     const r = await take('first');
     expect(r.code).toBe(2);
-    expect(r.err[0]).toMatch(/readings-first\.json/);
-    expect(existsSync(join(cacheDir, '0001001', 'readings-first.json'))).toBe(false);
+    expect(r.err[0]).toContain(join('0001001', 'first', 'readings.json'));
+    expect(existsSync(join(cacheDir, '0001001', 'first', 'readings.json'))).toBe(false);
   });
 });

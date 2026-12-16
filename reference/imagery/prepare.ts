@@ -62,6 +62,13 @@ export interface SiteBuilding {
   address: string | null;
 }
 
+/**
+ * A reader's own folder for a site (R30): its readings file, sentinel.csv, sheet and crossed
+ * crops. The shared aerial crops and items.json sit one level up.
+ */
+export const roleDir = (cacheDir: string, site: string, role: string): string =>
+  join(cacheDir, site, role);
+
 /** The labels file of a site, outside the folders a reader opens. */
 export const labelsPath = (cacheDir: string, site: string): string =>
   join(cacheDir, 'labels', `${site}.json`);
@@ -248,7 +255,12 @@ export async function prepareSites(o: {
     }
     writeJson(join(o.cacheDir, 'sites', `${e.site}.json`), cache);
     const { labels } = labelBuildings(buildings, lots, o.buildingFacts ?? new Map());
-    writeJson(labelsPath(o.cacheDir, e.site), { site: e.site, labels });
+    // The buildings as the readers see them, so take can tell if they changed since.
+    writeJson(labelsPath(o.cacheDir, e.site), {
+      site: e.site,
+      labels,
+      buildings: cache.buildings
+    });
   }
   return code;
 }

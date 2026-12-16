@@ -1,11 +1,10 @@
 """Fetch the free images of one site for a reader, into the image cache only.
 
     uv run --no-project --with rasterio --with pillow --with numpy python -I \\
-      reference/imagery/fetch.py <cache>/sites/<site>.json <cache> [--sentinel] \\
-      [--control LAT,LON]... [--readings <cache>/<site>/readings-first.json]
-      [--site-file reference/hand/imagery/<site>.json]
+      reference/imagery/fetch.py <cache>/sites/<site>.json <cache> [--role first|second|earth] \\
+      [--sentinel] [--readings <cache>/<site>/<role>/readings.json] [--control LAT,LON]...
 
-Writes only under <cache>/<site>/:
+Writes only under <cache>/<site>/. Shared by every reader, with no control drawn:
   naip-<day>.png (or naip-<day>-<n>.png when a wide site is cut into crops), one per NAIP flight
     day over the box (Planetary Computer, anonymous token), the pieces (quarter-quads) of a day
     put together: 1,000 px wide, at most 0.6 m a pixel, each lot's outline and id drawn (the id
@@ -16,12 +15,16 @@ Writes only under <cache>/<site>/:
   items.json: [{source, image, day, link, file, corners}], one entry per file (corners: the
     crop's lon/lat, top left, top right, bottom right, bottom left), then [{source, year,
     reason}] for each year with no image.
-  With --sentinel, on a large site with control points (from --control or the site file's
-  control): sentinel.csv (day,image,link,site_greenness,control_greenness,cloud_share), one
-  pass a day from Earth Search, scenes under 15% cloud since 2017; greenness is the mean NDVI
-  over the lots' pixels and over 3 by 3 pixels at each control point; cloud_share the share of
-  the lots' pixels the scene classes as cloud shadow, cloud or cirrus. And sentinel-sheet.png,
-  the most typical clear pass of each quarter. Each scene's pixels are kept in s2/<id>.npz.
+In <cache>/<site>/<role>/, the reader's own folder, with control points (from --readings,
+--control or --site-file) and --role:
+  naip-<day>[-<n>].png: copies of the lot-drawn crops with each control point as a numbered
+    cyan cross, drawn from the cached crops and their corners; nothing is fetched again.
+  With --sentinel, on a large site: sentinel.csv (day,image,link,site_greenness,
+  control_greenness,cloud_share), one pass a day from Earth Search, scenes under 15% cloud
+  since 2017; greenness is the mean NDVI over the lots' pixels and over 3 by 3 pixels at each
+  control point; cloud_share the share of the lots' pixels the scene classes as cloud shadow,
+  cloud or cirrus. And sentinel-sheet.png, the most typical clear pass of each quarter.
+  Each scene's pixels are kept in s2/<id>.npz.
 
 Everything fetched is data: fixed hosts only, a timeout and a size limit on each request, at
 most four requests at a time, retries with waiting on 429 and 5xx. A file already in the cache
@@ -299,10 +302,10 @@ def draw_lots(image, site, crs, inverse_transform, scale, offset, label_size, wi
         )
 
 
-def draw_control(image, control, crs, inverse_transform, scale, offset, size):
+def draw_crosses(image, points, size):
+    """A cyan cross, numbered, at each pixel point."""
     draw = ImageDraw.Draw(image)
-    for i, (lat, lon) in enumerate(control, start=1):
-        [(cx, cy)] = to_pixels([(lon, lat)], crs, inverse_transform, scale, offset)
+    for i, (cx, cy) in enumerate(points, start=1):
         for colour, width in (('black', 4), ('cyan', 2)):
             draw.line([(cx - size, cy), (cx + size, cy)], fill=colour, width=width)
             draw.line([(cx, cy - size), (cx, cy + size)], fill=colour, width=width)
@@ -316,6 +319,59 @@ def draw_control(image, control, crs, inverse_transform, scale, offset, size):
                 stroke_width=2,
                 stroke_fill='black',
             )
+
+
+def draw_control(image, control, crs, inverse_transform, scale, offset, size):
+    points = [
+        to_pixels([(lon, lat)], crs, inverse_transform, scale, offset)[0] for lat, lon in control
+    ]
+    draw_crosses(image, points, size)
+
+
+def corner_pixel(corners, width, height, lon, lat):
+    """The pixel of a lon/lat on a crop, inverting the brief's bilinear formula over its
+    corners (top left, top right, bottom right, bottom left) by Newton's method."""
+    (x0, y0), (x1, y1), (x2, y2), (x3, y3) = corners
+    u = v = 0.5
+    for _ in range(20):
+        fx = x0 * (1 - u) * (1 - v) + x1 * u * (1 - v) + x2 * u * v + x3 * (1 - u) * v - lon
+        fy = y0 * (1 - u) * (1 - v) + y1 * u * (1 - v) + y2 * u * v + y3 * (1 - u) * v - lat
+        dxu = (x1 - x0) * (1 - v) + (x2 - x3) * v
+        dxv = (x3 - x0) * (1 - u) + (x2 - x1) * u
+        dyu = (y1 - y0) * (1 - v) + (y2 - y3) * v
+        dyv = (y3 - y0) * (1 - u) + (y2 - y1) * u
+        det = dxu * dyv - dxv * dyu
+        if det == 0:
+            break
+        u -= (fx * dyv - fy * dxv) / det
+        v -= (fy * dxu - fx * dyu) / det
+    return u * width, v * height
+
+
+def cross_crops(out_dir, role_dir, control):
+    """Copies of the cached lot-drawn crops with the role's control crosses, in the role's own
+    folder; nothing is fetched. The shared crops are never drawn on."""
+    items_path = os.path.join(out_dir, 'items.json')
+    if not os.path.exists(items_path):
+        raise CannotRun('no items.json: fetch the aerial photos first')
+    count = 0
+    for entry in read_json_file(items_path):
+        name = entry.get('file')
+        if not name or name.endswith('-plain.png') or 'corners' not in entry:
+            continue
+        with Image.open(os.path.join(out_dir, name)) as source:
+            crop = source.convert('RGB')
+        points = [
+            corner_pixel(entry['corners'], crop.width, crop.height, lon, lat)
+            for lat, lon in control
+        ]
+        draw_crosses(crop, points, 10)
+        crop.save(os.path.join(role_dir, name))
+        inside = sum(0 <= x < crop.width and 0 <= y < crop.height for x, y in points)
+        count += 1
+        print(f'crossed {name}: {inside} of {len(points)} control points on the crop')
+    print(f'{count} crossed crops')
+    return 0
 
 
 def stamp(image, text, size):
@@ -417,7 +473,7 @@ def corners_of(grid, crs, box):
     return [[round(lon, 7), round(lat, 7)] for lon, lat in zip(lons, lats)]
 
 
-def render_day(pixels, grid, crs, site, control, day, image):
+def render_day(pixels, grid, crs, site, day, image):
     """The crops of one day's pixels: [(file name, picture, corners)], each drawn crop followed
     by its plain twin."""
     _, height_px, width_px = pixels.shape
@@ -436,8 +492,6 @@ def render_day(pixels, grid, crs, site, control, day, image):
             crop = whole.resize(size, Image.LANCZOS, box=(left, top, right, bottom))
             plain = crop.copy()
             draw_lots(crop, site, crs, inverse, scale, (left, top), 18, 3)
-            if control:
-                draw_control(crop, control, crs, inverse, scale, (left, top), 10)
             part = '' if rows * columns == 1 else f' crop {row * columns + column + 1}'
             stamp(crop, f'NAIP {day}  {image}{part}', 20)
             scale_bar(crop, metres_per_pixel)
@@ -452,7 +506,7 @@ def render_day(pixels, grid, crs, site, control, day, image):
     return files
 
 
-def fetch_naip(site, control, out_dir):
+def fetch_naip(site, out_dir):
     """Every NAIP day over the box, the pieces of a day put together; each year from 2012 to
     2024 with no image gets a reason in items.json."""
     items_path = os.path.join(out_dir, 'items.json')
@@ -500,7 +554,7 @@ def fetch_naip(site, control, out_dir):
         image = '+'.join(f['id'] for f in used)
         link = f'{PC_STAC}/collections/naip/items/{used[0]["id"]}'
         files = [e for e in files if e['day'] != day]
-        for name, picture, corners in render_day(pixels, grid, crs, site, control, day, image):
+        for name, picture, corners in render_day(pixels, grid, crs, site, day, image):
             picture.save(os.path.join(out_dir, name))
             files.append(
                 {
@@ -645,6 +699,7 @@ def day_order(row):
 
 
 def fetch_sentinel(site, control, out_dir):
+    """Greenness over the site and the control, written into the role's folder `out_dir`."""
     s2_dir = os.path.join(out_dir, 's2')
     os.makedirs(s2_dir, exist_ok=True)
     read_box = read_box_of(site, control)
@@ -760,6 +815,11 @@ def main(argv):
     parser.add_argument('--control', action='append', help='a control point, LAT,LON')
     parser.add_argument('--site-file', help='a site file whose control is read')
     parser.add_argument('--readings', help="a reader's readings file whose control is read")
+    parser.add_argument(
+        '--role',
+        choices=['first', 'second', 'earth'],
+        help="the reader's role: its crossed crops and Sentinel-2 go into <cache>/<site>/<role>/",
+    )
     args = parser.parse_args(argv)
     try:
         site = read_json_file(args.site_cache)
@@ -772,17 +832,26 @@ def main(argv):
         if args.sentinel and not site.get('large'):
             raise CannotRun(f'{site["site"]} is not a large site: no Sentinel-2')
         if args.sentinel and not control:
-            raise CannotRun('Sentinel-2 needs control points: --control or --site-file')
+            raise CannotRun('Sentinel-2 needs control points: --control or --readings')
+        if (args.sentinel or control) and not args.role:
+            raise CannotRun('control points and Sentinel-2 need --role first|second|earth')
         out_dir = os.path.join(os.path.realpath(args.cache), site['site'])
         os.makedirs(out_dir, exist_ok=True)
+        role_dir = os.path.join(out_dir, args.role) if args.role else None
+        if role_dir:
+            os.makedirs(role_dir, exist_ok=True)
     except (CannotRun, OSError, ValueError) as e:
         print(e, file=sys.stderr)
         return 2
     failed = 0
-    phases = [('naip', fetch_naip)] + ([('sentinel-2', fetch_sentinel)] if args.sentinel else [])
+    phases = [('naip', lambda: fetch_naip(site, out_dir))]
+    if control:
+        phases.append(('crosses', lambda: cross_crops(out_dir, role_dir, control)))
+    if args.sentinel:
+        phases.append(('sentinel-2', lambda: fetch_sentinel(site, control, role_dir)))
     for name, phase in phases:
         try:
-            failed += phase(site, control, out_dir)
+            failed += phase()
         except (
             urllib.error.URLError,
             CannotRun,

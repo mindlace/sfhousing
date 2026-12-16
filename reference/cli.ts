@@ -43,8 +43,8 @@ const USAGE =
   ' | history structure known [--sample [--seed <n>]]' +
   ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--seed <text>] [--count <n>] [--kind <kind>]' +
   ' | imagery list [--json] | imagery prepare [--site <lot>] [--cache-only]' +
-  ' | imagery greenness <site> | imagery check [--dir <dir>]' +
-  ' | imagery take <site> --role first|second|earth [--dir <dir>]';
+  ' | imagery greenness <site> --role first|second|earth | imagery check [--dir <dir>]' +
+  ' | imagery take <site> --role first|second|earth';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -217,8 +217,21 @@ export async function main(argv: string[]): Promise<number> {
         cacheOnly
       });
     }
-    if (sub === 'greenness' && args.length === 1 && !args[0].startsWith('--'))
-      return greennessCommand({ cacheDir: imageryCacheDir(), site: args[0], ...io });
+    /** `<site> --role first|second|earth` and nothing else, or null. */
+    const siteAndRole = (): { site: string; role: TakeRole } | null => {
+      const [site, flag, value, ...rest] = args;
+      if (site === undefined || site.startsWith('--') || flag !== '--role' || rest.length > 0)
+        return null;
+      return TAKE_ROLES.includes(value as TakeRole) ? { site, role: value as TakeRole } : null;
+    };
+    if (sub === 'greenness') {
+      const parsed = siteAndRole();
+      if (!parsed) {
+        console.error(`imagery greenness takes <site> --role first|second|earth\n${USAGE}`);
+        return 2;
+      }
+      return greennessCommand({ cacheDir: imageryCacheDir(), ...parsed, ...io });
+    }
     if (sub === 'check') {
       let dir = SITE_FILES;
       for (let i = 0; i < args.length; i++) {
@@ -238,25 +251,12 @@ export async function main(argv: string[]): Promise<number> {
       });
     }
     if (sub === 'take') {
-      const [site, ...flags] = args;
-      let role: TakeRole | null = null;
-      let dir: string | null = null;
-      let bad = site === undefined || site.startsWith('--');
-      for (let i = 0; i < flags.length && !bad; i++) {
-        const value = flags[i + 1];
-        if (flags[i] === '--role' && TAKE_ROLES.includes(value as TakeRole))
-          role = flags[++i] as TakeRole;
-        else if (flags[i] === '--dir' && value !== undefined && !value.startsWith('--'))
-          dir = flags[++i];
-        else bad = true;
-      }
-      if (bad || role === null) {
-        console.error(
-          `imagery take takes <site> --role first|second|earth [--dir <dir>]\n${USAGE}`
-        );
+      const parsed = siteAndRole();
+      if (!parsed) {
+        console.error(`imagery take takes <site> --role first|second|earth\n${USAGE}`);
         return 2;
       }
-      return takeCommand({ repoRoot, cacheDir: imageryCacheDir(), site, role, dir, ...io });
+      return takeCommand({ repoRoot, cacheDir: imageryCacheDir(), ...parsed, ...io });
     }
     console.error(
       `imagery takes list [--json], prepare, greenness <site>, check or take\n${USAGE}`

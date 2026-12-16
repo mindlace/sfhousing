@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { checkCommand, checkSites } from './check';
+import { checkCommand, checkSite, checkSites } from './check';
 import type { ImageReading, ImagerySite, SiteDocument } from './files';
 
 const PC = 'https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items';
@@ -86,16 +86,19 @@ const sentinelDays = Array.from({ length: 13 }, (_, i) => {
   const d = new Date(Date.UTC(2021, 2, 1) + i * 5 * 86_400_000);
   return d.toISOString().slice(0, 10);
 });
-const writeSentinel = (siteId: string, extra = '') =>
+/** The role's own sentinel.csv: ratio 0.8 until pass `fallAt`, then 0.5. */
+const writeSentinel = (siteId: string, extra = '', role = 'first', fallAt = 10) => {
+  mkdirSync(join(cacheDir, siteId, role), { recursive: true });
   writeFileSync(
-    join(cacheDir, siteId, 'sentinel.csv'),
+    join(cacheDir, siteId, role, 'sentinel.csv'),
     'day,image,link,site_greenness,control_greenness,cloud_share\n' +
       sentinelDays
-        .map((day, i) => `${day},S2A_${day},${ES}/S2A_${day},${i < 10 ? 0.4 : 0.25},0.5,0`)
+        .map((day, i) => `${day},S2A_${day},${ES}/S2A_${day},${i < fallAt ? 0.4 : 0.25},0.5,0`)
         .join('\n') +
       '\n' +
       extra
   );
+};
 const sentinelReading = (day: string, more: Partial<ImageReading> = {}): ImageReading =>
   naip(day, {
     source: 'sentinel-2',
@@ -206,7 +209,7 @@ describe('checkSites', () => {
     expect(check(true)).toEqual([
       '0001001: reading 3 (sentinel-2 2021-03-01): the site is not large',
       '0001001: reading 3 (sentinel-2 2021-03-01): the site has no control',
-      '0001001: reading 3 (sentinel-2 2021-03-01): no sentinel.csv in the image cache'
+      '0001001: reading 3 (sentinel-2 2021-03-01): no first/sentinel.csv in the image cache'
     ]);
   });
 
@@ -266,6 +269,28 @@ describe('checkSites', () => {
     ]);
   });
 
+  it("holds each role's satellite readings to that role's own passes", () => {
+    writeCache('0001001', [item('2020-06-01'), item('2022-06-01')], true);
+    writeSentinel('0001001', '', 'first', 10);
+    writeSentinel('0001001', '', 'second', 9);
+    const byRole = (role: 'first' | 'second', days: string[], lat: number) =>
+      site({
+        control: [{ lat, lon: -122.4 }],
+        readings: [
+          naip('2020-06-01', { role }),
+          naip('2022-06-01', { role }),
+          ...days.map((d) => sentinelReading(d, { role }))
+        ]
+      });
+    const first = [sentinelDays[9], sentinelDays[10]];
+    const second = [sentinelDays[8], sentinelDays[9]];
+    expect(checkSite(byRole('first', first, 37.7), cacheDir)).toEqual([]);
+    expect(checkSite(byRole('second', second, 37.71), cacheDir)).toEqual([]);
+    expect(checkSite(byRole('second', first, 37.71), cacheDir)).toEqual([
+      `0001001: reading 4 (sentinel-2 ${sentinelDays[10]}): not a pass the changes propose`
+    ]);
+  });
+
   it('refuses a day the calendar does not have, and an empty buildings list', () => {
     writeSite(
       site({
@@ -305,7 +330,7 @@ describe('checkSites', () => {
     );
     expect(check()).toEqual([
       '0001001: naip ca_m_3712230_ne_10_060_20200601 (first): building 201901010002 is not read',
-      '0002001: reading 1 (naip 2020-06-01): a site of one building is read whole'
+      '0002001: reading 1 (naip 2020-06-01): names a building; a site of one building is read whole'
     ]);
   });
 

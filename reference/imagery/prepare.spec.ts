@@ -149,7 +149,8 @@ describe('imagery prepare', () => {
     expect(text).not.toMatch(/20190101|stall-rule|groups/);
     expect(JSON.parse(readFileSync(join(dir, 'cache', 'labels', '0001001.json'), 'utf8'))).toEqual({
       site: '0001001',
-      labels: { A: '201901010003', B: '201901010001', C: '201901010002' }
+      labels: { A: '201901010003', B: '201901010001', C: '201901010002' },
+      buildings: JSON.parse(text).buildings
     });
   });
 

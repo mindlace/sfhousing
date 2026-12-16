@@ -273,7 +273,7 @@ describe('readPasses', () => {
 });
 
 describe('greennessCommand', () => {
-  it('prints every pass judged, and exits 2 with no sentinel.csv', () => {
+  it("prints every pass judged from the role's own sentinel.csv, and exits 2 with none", () => {
     const dir = mkdtempSync(join(tmpdir(), 'greenness-'));
     try {
       const out: string[] = [];
@@ -282,14 +282,18 @@ describe('greennessCommand', () => {
         greennessCommand({
           cacheDir: dir,
           site: '0001001',
+          role: 'second',
           out: (l) => out.push(l),
           err: (l) => err.push(l)
         });
       expect(run()).toBe(2);
-      expect(err[0]).toContain('sentinel.csv');
-      mkdirSync(join(dir, '0001001'));
+      expect(err[0]).toContain(join('0001001', 'second', 'sentinel.csv'));
+      mkdirSync(join(dir, '0001001', 'first'), { recursive: true });
+      writeFileSync(join(dir, '0001001', 'first', 'sentinel.csv'), 'not this one\n');
+      expect(run()).toBe(2);
+      mkdirSync(join(dir, '0001001', 'second'));
       writeFileSync(
-        join(dir, '0001001', 'sentinel.csv'),
+        join(dir, '0001001', 'second', 'sentinel.csv'),
         'day,image,link,site_greenness,control_greenness,cloud_share\n' +
           '2020-06-08,A,https://earth-search.aws.element84.com/v1/a,0.45,0.45,0\n' +
           '2020-06-18,B,https://earth-search.aws.element84.com/v1/b,0.18,0.45,0.2\n'

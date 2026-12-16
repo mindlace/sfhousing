@@ -10,8 +10,12 @@ of what each image shows, nothing more: read every image as if it were the only 
 - Open nothing under `reference/` but this brief, and run no command but the two below
   (`fetch.py` and `imagery greenness`). Never open the history, the evidence or a site file:
   their days and outcomes would colour your dating.
-- Write one file only: `<cache>/<site>/readings-<role>.json` (`<role>` is `first`, or `second`
-  for the second reader). Do not commit. The controller takes it into the record.
+- In the cache, open only `<cache>/sites/<site>.json`, the files directly in `<cache>/<site>/`
+  and your own folder `<cache>/<site>/<role>/`. Never open another role's folder, another
+  site's folder or `<cache>/labels/`.
+- Write one file only: `<cache>/<site>/<role>/readings.json` (`<role>` is `first`, or `second`
+  for the second reader; the controller tells you which). Do not commit. The controller takes
+  it into the record.
 - Name no person in a note. Notes are at most 200 characters.
 - Images never leave the cache folder. Keep the link, never the picture.
 
@@ -37,7 +41,8 @@ you `<site>`.
   with nothing drawn on it: look at both, the plain one to see the ground under the lines. A wide
   site is cut into several crops of one image (`naip-<day>-1.png`, `-2`, ..., each with its
   `-plain` twin): they are one image, read together. `items.json` gives each file's `image`,
-  `day`, `link` and `corners`, and the reason for any year with no image.
+  `day`, `link` and `corners`, and the reason for any year with no image. These are shared by
+  every reader; nothing of yours is drawn on them.
 
 ## The closed values
 
@@ -46,11 +51,22 @@ you expect the next image to show, or what the last one showed.
 
 ### Several buildings
 
-On a site of several buildings, where the lots of different buildings differ (one framed, one
-bare), write one reading for each building or group of buildings that differ, naming them by
-label; no building is named by two readings of one image, and every building is named in one of
-them. Where the whole site reads the same, read it once with `buildings: null`. On a site of one
-building, or none, always `null`.
+On a site of one building, or none, read the whole site: `buildings: null`. On a site of
+several, for each image:
+
+1. **Judge each building on its own lots**, all of them, by the values below. A lot under two
+   buildings counts for both. Work counts for a building when it is on its lots or within 20 m
+   of them (the scale bar).
+2. **Group the buildings whose ground and work are the same**, and write one reading per group,
+   naming its labels. A difference in work alone splits them. No building is named twice in one
+   image, and every building is named once.
+3. **If all are the same, write one reading with `buildings: null`** instead.
+
+_Example (made-up labels and lots). Building P stands on lots 1 and 2, Q on lot 2, R on lot 3.
+Lot 1 is grass, lot 2 graded with a loader on it, lot 3 graded and empty, the loader 40 m from
+it. P (lots 1 and 2: grass and graded, the loader on lot 2): plants under half, so `bare`, work
+`seen`. Q (lot 2): `bare`, `seen`. R (lot 3): `bare`, `not-seen`. Two readings: P and Q
+`bare`/`seen` with `buildings: ["P", "Q"]`, and R `bare`/`not-seen` with `buildings: ["R"]`._
 
 ### On the ground (`ground`)
 
@@ -59,7 +75,8 @@ Within what one reading covers: any structure decides; else what covers most of 
 - `old-building`: a building that stood before the project, or the building the permit alters.
   _An old roof with its own yard and trees; a demolition half done._
 - `overgrown`: plants cover more than half of the lots' ground. _Grass, scrub or weeds over most
-  of the lot, even with old pads or graded terraces showing through._
+  of the lot, even with old pads or graded terraces showing through._ Dry, dead or mown grass is
+  plants.
 - `bare`: plants cover half of the lots' ground or less, and nothing stands. _Graded earth, cut
   terraces, tracks, gravel, an excavated hole or poured footings._
 - `structure-unfinished`: something standing that is not finished. _Scaffolding, a frame, decks
@@ -69,6 +86,8 @@ Within what one reading covers: any structure decides; else what covers most of 
 - `cannot-tell`: shadow, blur, haze, trees or a crop edge hide the lots' ground. _A lot under a
   tree canopy or in deep shadow._
 
+Where plant cover is near half, write the closer value and `near half` in the note.
+
 ### Work under way (`work`)
 
 - `seen`: any lot shows work. _A crane, an excavator, a loader, a drill rig, a concrete truck or
@@ -76,7 +95,8 @@ Within what one reading covers: any structure decides; else what covers most of 
   even with nothing else; then write `crane, no other activity` in the note.
 - `not-seen`: every lot's ground is clear to see, at any photo scale, with no machine, truck,
   heap or stack. _An empty graded site in a 1 m photo is `not-seen` if its ground shows._ A
-  parked car on a street, or a fence alone, is not work.
+  parked car on a street, or a fence alone, is not work. Nor is a faint old track, or a flat or
+  grown-over rubble patch: a heap is fresh.
 - `cannot-tell`: any other case. _Part of a lot under shadow or trees, or haze over the site._
 
 ## Aerial photos (NAIP)
@@ -100,32 +120,36 @@ greenness, never work: it narrows the day a site was cleared, or shows it grown 
 
    ```sh
    uv run --no-project --with rasterio --with pillow --with numpy python -I \
-     reference/imagery/fetch.py <cache>/sites/<site>.json <cache> --sentinel \
-     --readings <cache>/<site>/readings-<role>.json
+     reference/imagery/fetch.py <cache>/sites/<site>.json <cache> --role <role> --sentinel \
+     --readings <cache>/<site>/<role>/readings.json
    PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts \
-     imagery greenness <site>
+     imagery greenness <site> --role <role>
    ```
 
-   The crops are drawn again with each control point as a cyan cross: check that each sits where
-   you meant. `imagery greenness` prints every pass with its ratio (site greenness over the
+   Your folder `<cache>/<site>/<role>/` then holds copies of the lot-drawn crops with each
+   control point as a numbered cyan cross: check that each sits where you meant, and move a
+   point and run again if not. It also holds `sentinel.csv` and `sentinel-sheet.png`, from your
+   control alone. `imagery greenness` prints every pass with its ratio (site greenness over the
    control's) and whether it is kept, then the passes it proposes: the clearing (the last pass
    before and the first after) and the regrowth.
 
-3. **Read only the proposed passes**, once `sentinel-sheet.png` (a typical clear pass of each
-   quarter) bears each out, and no others. `ground`: `overgrown` or `bare`, by the closed values;
-   where the sheet contradicts a proposed pass, `cannot-tell`, and the note says why. `work`:
+3. **Read only the proposed passes**, and no others. `ground`: the last pass before
+   `overgrown`, the first after `bare`, each regrowth pass `overgrown`. The sheet
+   (`sentinel-sheet.png`, a typical clear pass of each quarter) only has to not contradict that
+   in the pass's quarter; where it does, write `cannot-tell` and say why in the note. `work`:
    always `cannot-tell`. `note`: the ratio, as `ratio 0.45 (site 0.19, control 0.42)`. `image`,
    `day` and `link` from the pass's row of `sentinel.csv`.
 4. **Only what the photos bear out.** Write the clearing's two passes only where the aerial
    photos on either side bear it out: plants on the last photo before it, and bare ground or
    works on a later one. Otherwise leave both out. Write regrowth passes only after a clearing
-   or work seen in the photos; otherwise leave them out.
+   or work seen in the photos; otherwise leave them out. A site cleared before 2017 gets no
+   satellite regrowth: the passes propose regrowth only after a clearing they see.
 
 ## Your readings file
 
 ```json
 {
-  "control": [{ "lat": 37.72874, "lon": -122.37636 }],
+  "control": [{ "lat": 37.7, "lon": -122.4 }],
   "readings": [
     {
       "source": "naip",
@@ -136,11 +160,12 @@ greenness, never work: it narrows the day a site was cleared, or shows it grown 
       "work": "seen",
       "buildings": null,
       "read": "<today>",
-      "note": "Graded across all lots; two loaders and a truck by 4591D144."
+      "note": "Graded across all lots; two loaders and a truck by the east lot."
     }
   ]
 }
 ```
 
-`buildings` is `null` or a list of labels (`["A", "C"]`). `control` only for a large site. Write
+`buildings` is `null` or a list of labels (`["A", "C"]`). `control` only for a large site: your
+own points, never copied from anywhere. Write
 no `role` or `readBy`: the controller sets them.

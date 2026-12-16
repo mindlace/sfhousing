@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { format, resolveConfig } from 'prettier';
 import { z } from 'zod';
@@ -12,8 +12,8 @@ import {
   type ImageReading,
   type ImagerySite
 } from './files';
-import { SITE_FILES } from './load';
-import { labelsPath } from './prepare';
+import { SECOND_FILES, SITE_FILES } from './load';
+import { labelsPath, roleDir } from './prepare';
 
 /**
  * `imagery take`: a reader's readings file, written outside the repository with building labels
@@ -45,11 +45,25 @@ export const readerFileSchema = z.strictObject({
   control: z.array(z.strictObject({ lat: z.number(), lon: z.number() })).optional(),
   readings: z.array(readerReading)
 });
-const labelsSchema = z.strictObject({ site: z.string(), labels: z.record(z.string(), z.string()) });
+const shownBuilding = z.strictObject({
+  label: z.string(),
+  lots: z.array(z.string()),
+  address: z.string().nullable()
+});
+const labelsSchema = z.strictObject({
+  site: z.string(),
+  labels: z.record(z.string(), z.string()),
+  buildings: z.array(shownBuilding)
+});
+const shownSchema = z.object({ site: z.string(), buildings: z.array(shownBuilding) });
 
-/** The reader's file for a site and role, in the site's cache folder. */
+/** The reader's file for a site and role, in the role's own cache folder (R30). */
 export const readingsPath = (cacheDir: string, site: string, role: TakeRole): string =>
-  join(cacheDir, site, `readings-${role}.json`);
+  join(roleDir(cacheDir, site, role), 'readings.json');
+
+/** The folder a role's readings go to (R30): second apart, so it never feeds the evidence. */
+export const takeFolder = (role: TakeRole): string =>
+  role === 'second' ? SECOND_FILES : SITE_FILES;
 
 const posix = (p: string): string => p.split(sep).join('/');
 const sameReading = (a: ImageReading, b: ImageReading): boolean =>
@@ -63,23 +77,23 @@ function readJson(path: string): unknown {
 }
 
 /**
- * Takes `<cacheDir>/<site>/readings-<role>.json` into the site file (`dir` null) or into
- * `<dir>/<site>.json`, made from the site file with no readings when it is not there. 0 taken
- * (or nothing new), 1 refused (nothing written), 2 a file it needs is missing.
+ * Takes `<cacheDir>/<site>/<role>/readings.json` into the role's folder (`takeFolder`): the hand
+ * site file for first and earth, a copy of it with no readings, made when missing, for second.
+ * 0 taken (or nothing new), 1 refused (nothing written), 2 a file it needs is missing.
  */
 export async function takeCommand(o: {
   repoRoot: string;
   cacheDir: string;
   site: string;
   role: TakeRole;
-  dir: string | null;
   out: (l: string) => void;
   err: (l: string) => void;
 }): Promise<number> {
   const handPath = join(o.repoRoot, SITE_FILES, `${o.site}.json`);
   const readerPath = readingsPath(o.cacheDir, o.site, o.role);
   const labelsFile = labelsPath(o.cacheDir, o.site);
-  for (const path of [readerPath, labelsFile, handPath])
+  const shownPath = join(o.cacheDir, 'sites', `${o.site}.json`);
+  for (const path of [readerPath, labelsFile, shownPath, handPath])
     if (!existsSync(path)) {
       o.err(`no ${path}`);
       return 2;
@@ -98,7 +112,24 @@ export async function takeCommand(o: {
     const parsedReader = readerFileSchema.safeParse(readJson(readerPath));
     if (!parsedReader.success) return refuse(issues(parsedReader.error, readerPath));
     reader = parsedReader.data;
-    labels = labelsSchema.parse(readJson(labelsFile)).labels;
+    const parsedLabels = labelsSchema.safeParse(readJson(labelsFile));
+    if (!parsedLabels.success) return refuse(issues(parsedLabels.error, labelsFile));
+    const shown = shownSchema.parse(readJson(shownPath));
+    const file = parsedLabels.data;
+    // The labels must be those of the buildings the reader saw, or a letter lands on another
+    // permit.
+    if (file.site !== o.site) return refuse([`${o.site}: the labels file is of site ${file.site}`]);
+    const keys = Object.keys(file.labels).sort();
+    const shownLabels = shown.buildings.map((b) => b.label).sort();
+    if (
+      !isDeepStrictEqual(file.buildings, shown.buildings) ||
+      !isDeepStrictEqual(keys, shownLabels)
+    )
+      return refuse([
+        `${o.site}: the labels file differs from the buildings in the cache site file;` +
+          ' run imagery prepare --cache-only and read again'
+      ]);
+    labels = file.labels;
     hand = imagerySiteSchema.parse(readJson(handPath));
   } catch (e) {
     return refuse([`cannot read: ${(e as Error).message}`]);
@@ -133,7 +164,7 @@ export async function takeCommand(o: {
   if (unknown.size > 0)
     return refuse([...unknown].sort().map((l) => `${o.site}: no building labelled ${l}`));
 
-  const targetPath = o.dir === null ? handPath : join(resolve(o.repoRoot, o.dir), `${o.site}.json`);
+  const targetPath = join(o.repoRoot, takeFolder(o.role), `${o.site}.json`);
   let target: ImagerySite;
   if (existsSync(targetPath)) {
     const parsed = imagerySiteSchema.safeParse(readJson(targetPath));

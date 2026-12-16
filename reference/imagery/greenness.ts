@@ -254,22 +254,27 @@ export function readPasses(csvPath: string): Pass[] {
 
 const fixed = (n: number, digits: number, width: number): string => n.toFixed(digits).padEnd(width);
 
+/** A role's own sentinel.csv for a site (R30). */
+export const sentinelPath = (cacheDir: string, site: string, role: string): string =>
+  join(cacheDir, site, role, 'sentinel.csv');
+
 /**
- * `imagery greenness <site>`: every pass of `<cacheDir>/<site>/sentinel.csv`, judged. 0 printed,
- * 2 no file or one that does not read.
+ * `imagery greenness <site> --role <role>`: every pass of the role's own sentinel.csv, judged,
+ * then the passes proposed. 0 printed, 2 no file or one that does not read.
  */
 export function greennessCommand(o: {
   cacheDir: string;
   site: string;
+  role: string;
   out: (l: string) => void;
   err: (l: string) => void;
 }): number {
   let passes: Pass[];
   try {
-    passes = readPasses(join(o.cacheDir, o.site, 'sentinel.csv'));
+    passes = readPasses(sentinelPath(o.cacheDir, o.site, o.role));
   } catch (e) {
     if (!(e instanceof CannotRun)) throw e;
-    o.err(`${e.message}\n  run reference/imagery/fetch.py with --sentinel first`);
+    o.err(`${e.message}\n  run reference/imagery/fetch.py with --sentinel --role ${o.role} first`);
     return 2;
   }
   const judged = judgePasses(passes);

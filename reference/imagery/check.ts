@@ -14,6 +14,7 @@ import {
   proposedPasses,
   readPasses,
   satelliteChanges,
+  sentinelPath,
   type PassJudged
 } from './greenness';
 import { SITE_FILES } from './load';
@@ -150,18 +151,24 @@ function siteCacheOf(siteId: string, cacheDir: string) {
         else if (item.source === 'naip') reasons.add(item.year);
     }
   }
-  let passes: { judged: PassJudged[]; proposed: Set<PassJudged> } | string | null = null;
-  const passesOf = () => {
-    if (passes !== null) return passes;
-    const csvPath = join(cacheDir, siteId, 'sentinel.csv');
-    if (!existsSync(csvPath)) return (passes = 'no sentinel.csv in the image cache');
-    try {
-      const judged = judgePasses(readPasses(csvPath));
-      passes = { judged, proposed: new Set(proposedPasses(satelliteChanges(judged))) };
-    } catch (e) {
-      if (!(e instanceof CannotRun)) throw e;
-      passes = `sentinel.csv ${e.message}`;
-    }
+  type Passes = { judged: PassJudged[]; proposed: Set<PassJudged> } | string;
+  const byRole = new Map<string, Passes>();
+  /** The passes of one role's own sentinel.csv (R30), judged and proposed. */
+  const passesOf = (role: string): Passes => {
+    const known = byRole.get(role);
+    if (known !== undefined) return known;
+    const csvPath = sentinelPath(cacheDir, siteId, role);
+    let passes: Passes;
+    if (!existsSync(csvPath)) passes = `no ${role}/sentinel.csv in the image cache`;
+    else
+      try {
+        const judged = judgePasses(readPasses(csvPath));
+        passes = { judged, proposed: new Set(proposedPasses(satelliteChanges(judged))) };
+      } catch (e) {
+        if (!(e instanceof CannotRun)) throw e;
+        passes = `${role}/sentinel.csv ${e.message}`;
+      }
+    byRole.set(role, passes);
     return passes;
   };
   return { siteProblems, problems, large, files, reasons, passesOf };
@@ -192,7 +199,7 @@ export function checkSite(site: ImagerySite, cacheDir: string | null): string[] 
       if (cache?.large === false) out.push(`${at}: the site is not large`);
       if (!site.control || site.control.length === 0) out.push(`${at}: the site has no control`);
       if (cache) {
-        const passes = cache.passesOf();
+        const passes = cache.passesOf(r.role);
         if (typeof passes === 'string') out.push(`${at}: ${passes}`);
         else {
           const pass = passes.judged.find((p) => p.image === r.image);
@@ -205,7 +212,7 @@ export function checkSite(site: ImagerySite, cacheDir: string | null): string[] 
       }
     }
     if (site.buildings.length === 1 && r.buildings !== null)
-      out.push(`${at}: a site of one building is read whole`);
+      out.push(`${at}: names a building; a site of one building is read whole`);
   });
   out.push(...imageProblems(site));
   if (cache) {
