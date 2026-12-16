@@ -207,6 +207,10 @@ export interface ImageryReportData {
     lots: number;
     newAtBar: number;
     bar: number | null;
+    byHandRead: number;
+    byBar: number;
+    newByHandRead: number;
+    handReadNotAsked: string[];
   };
 }
 
@@ -226,7 +230,11 @@ const NO_STRUCTURE: ImageryReportData['newStructure'] = {
   unanswered: 0,
   lots: 0,
   newAtBar: 0,
-  bar: null
+  bar: null,
+  byHandRead: 0,
+  byBar: 0,
+  newByHandRead: 0,
+  handReadNotAsked: []
 };
 
 /** Every site file in a folder, in file order; none when the folder is absent. */
@@ -445,8 +453,12 @@ export function imageryLines(d: ImageryReportData, table: Table, gap: string[]):
     ...d.earth.left.map((s) => `  ${s.site}: ${s.reasons.join(', ')}`),
     ...gap,
     `new structure: asked ${ns.wanted}, answered ${ns.answered}, unanswered ${ns.unanswered}`,
-    `lots they are asked on ${ns.lots}; drawn as new at the bar ${share(ns.newAtBar, ns.answered)}`,
-    `the bar: ${ns.bar === null ? 'none' : ns.bar}`
+    `lots they are asked on ${ns.lots}`,
+    `decided by the hand readings ${ns.byHandRead} (new ${ns.newByHandRead}), ` +
+      `by the bar ${ns.byBar}; drawn as new at the bar ${share(ns.newAtBar, ns.byBar)}`,
+    `the bar: ${ns.bar === null ? 'none' : ns.bar}`,
+    `hand-read and not asked: ${ns.handReadNotAsked.length}`,
+    ...ns.handReadNotAsked.map((t) => `  ${t}`)
   ];
 }
 

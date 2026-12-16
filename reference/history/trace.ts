@@ -577,21 +577,40 @@ const drawnAt = (chance: number, bar: number | null): 'yes' | 'no' =>
   bar !== null && Math.round(chance * 1e6) >= Math.round(bar * 1e6) ? 'yes' : 'no';
 
 /**
- * A thing item's newStructure: with an answer, its chance is the answer's, as written, and its
- * newStructure that chance at the bar; with none, it carries neither.
+ * A thing item's newStructure: with an answer, its chance is the answer's, as written, and with
+ * none it has no chance. A hand-read yes or no is its newStructure, by `hand-read`; else, with an
+ * answer, the chance at the bar, by `bar`; with neither, it carries no newStructure.
  */
 function traceNewStructure(
   key: string,
   item: DerivedItem,
-  o: { answers: ReadonlyMap<string, DerivedItem>; bar: number | null } | undefined
+  o: NewStructureTrace | undefined
 ): Unexplained[] {
   const answer = o?.answers.get(key);
-  const { newStructure, newStructureChance } = item.values;
-  const sound = answer
-    ? newStructureChance === String(answer.figures.newStructure) &&
-      newStructure === drawnAt(answer.figures.newStructure, o!.bar)
-    : newStructure === undefined && newStructureChance === undefined;
-  return sound ? [] : [{ thing: key, item: item.id, claim: null, why: WHY.newStructureDiffers }];
+  const hand = o?.hand?.get(key);
+  const { newStructure, newStructureChance, newStructureBy } = item.values;
+  const chanceSound = answer
+    ? newStructureChance === String(answer.figures.newStructure)
+    : newStructureChance === undefined;
+  const decidedSound =
+    hand === 'yes' || hand === 'no'
+      ? newStructure === hand && newStructureBy === 'hand-read'
+      : answer
+        ? newStructure === drawnAt(answer.figures.newStructure, o!.bar) && newStructureBy === 'bar'
+        : newStructure === undefined && newStructureBy === undefined;
+  return chanceSound && decidedSound
+    ? []
+    : [{ thing: key, item: item.id, claim: null, why: WHY.newStructureDiffers }];
+}
+
+/**
+ * The stored answer of each asked alteration that has one, by thing key, the bar, and the hand
+ * reading of each asked alteration that has one.
+ */
+interface NewStructureTrace {
+  answers: ReadonlyMap<string, DerivedItem>;
+  bar: number | null;
+  hand?: ReadonlyMap<string, 'yes' | 'no' | 'unsure'>;
 }
 
 /**
@@ -606,8 +625,7 @@ export function traceRecord(o: {
   upper: DerivedItem[];
   rules: HistoryRules;
   leftOutFigures?: LeftOut;
-  /** The stored answer of each asked alteration that has one, by thing key, and the bar. */
-  newStructure?: { answers: ReadonlyMap<string, DerivedItem>; bar: number | null };
+  newStructure?: NewStructureTrace;
   imagery?: { claims: Claim[]; siteItems: DerivedItem[]; eventItems: DerivedItem[] };
 }): TraceResult {
   const { rules } = o;

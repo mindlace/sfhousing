@@ -932,7 +932,7 @@ describe('traceRecord', () => {
         newStructure: { answers: new Map(answered ? [[KEY, answer]] : []), bar }
       }).unexplained;
     const fault = { thing: KEY, item: thingItem.id, claim: null, why: WHY.newStructureDiffers };
-    const sound = { newStructureChance: '0.85', newStructure: 'yes' };
+    const sound = { newStructureChance: '0.85', newStructure: 'yes', newStructureBy: 'bar' };
     expect(faults(marked(sound), 0.8)).toEqual([]);
     expect(faults(marked({ ...sound, newStructure: 'no' }), 0.8)).toEqual([fault]);
     expect(faults(marked(sound), 0.9)).toEqual([fault]);
@@ -941,6 +941,51 @@ describe('traceRecord', () => {
     expect(faults(items, 0.8)).toEqual([fault]);
     expect(faults(marked(sound), 0.8, false)).toEqual([fault]);
     expect(faults(items, 0.8, false)).toEqual([]);
+    expect(faults(marked({ ...sound, newStructureBy: 'hand-read' }), 0.8)).toEqual([fault]);
+    expect(faults(marked({ newStructureChance: '0.85', newStructure: 'yes' }), 0.8)).toEqual([
+      fault
+    ]);
+  });
+
+  it('holds a hand-read alteration to its reading, an unsure one to the bar', () => {
+    const answer: DerivedItem = {
+      ...upper(`new-structure#${KEY}`, ['a']),
+      about: thing.subject,
+      event: 'judgment',
+      when: { day: '2026-12-15' },
+      figures: { newStructure: 0.85 },
+      values: { state: 'h' },
+      rule: { id: 'history/new-structure', version: 1 }
+    };
+    const marked = (values: Record<string, string>): DerivedItem[] =>
+      swap(thingItem.id, { values: { ...thingItem.values, ...values } });
+    const faults = (its: DerivedItem[], hand: 'yes' | 'no' | 'unsure', answered = true) =>
+      traceRecord({
+        things: [{ t: thing, items: its }],
+        upper: [],
+        rules,
+        newStructure: {
+          answers: new Map(answered ? [[KEY, answer]] : []),
+          bar: 0.8,
+          hand: new Map([[KEY, hand]])
+        }
+      }).unexplained;
+    const fault = { thing: KEY, item: thingItem.id, claim: null, why: WHY.newStructureDiffers };
+    const chance = { newStructureChance: '0.85' };
+    const byHand = (newStructure: string) => ({ newStructure, newStructureBy: 'hand-read' });
+    const byBar = (newStructure: string) => ({ newStructure, newStructureBy: 'bar' });
+    expect(faults(marked({ ...chance, ...byHand('no') }), 'no')).toEqual([]);
+    // The bar would draw it new: against the reading it is a fault.
+    expect(faults(marked({ ...chance, ...byBar('yes') }), 'no')).toEqual([fault]);
+    expect(faults(marked({ ...chance, ...byHand('yes') }), 'no')).toEqual([fault]);
+    expect(faults(marked({ ...chance, ...byHand('yes') }), 'yes')).toEqual([]);
+    expect(faults(marked({ ...chance, ...byBar('yes') }), 'unsure')).toEqual([]);
+    expect(faults(marked({ ...chance, ...byHand('yes') }), 'unsure')).toEqual([fault]);
+    // No answer: the reading alone, with no chance.
+    expect(faults(marked(byHand('no')), 'no', false)).toEqual([]);
+    expect(faults(marked({ ...chance, ...byHand('no') }), 'no', false)).toEqual([fault]);
+    expect(faults(items, 'no', false)).toEqual([fault]);
+    expect(faults(items, 'unsure', false)).toEqual([]);
   });
 
   it('reports a claim dropped silently as unexplained, counted by kind', () => {

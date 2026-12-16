@@ -60,7 +60,9 @@ export function formatCounts(
   if (ns)
     lines.push(
       `new structure wanted ${ns.wanted} answered ${ns.answered} unanswered ${ns.unanswered}` +
-        ` lots ${ns.lots} new at bar ${ns.newAtBar} bar ${ns.bar}`
+        ` lots ${ns.lots} new at bar ${ns.newAtBar} bar ${ns.bar}` +
+        ` by hand read ${ns.byHandRead} by bar ${ns.byBar}` +
+        ` hand read not asked ${ns.handReadNotAsked.length}`
     );
   lines.push(`blank count alterations ${things.blankCountAlterations}`);
   lines.push(`unmatched lot things ${things.unmatchedLotThings}`);

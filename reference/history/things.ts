@@ -11,7 +11,7 @@ import {
 import { loadThings } from './load';
 import { HISTORY_KINDS, PERMIT_DESK_SOURCES, type HistoryKind } from './kinds';
 import { readLotHows } from './lot-hows';
-import { newStructureWanted, readNewStructure } from './new-structure';
+import { newStructureWanted, readHandReadStructure, readNewStructure } from './new-structure';
 import { leftOutFigures, notHomesWanted, readNotHomes } from './not-homes';
 import { resolveThing, thingItems, type ThingHistory } from './resolve';
 import { readHistoryRules, UNUSED_REASONS, type UnusedReason } from './rules';
@@ -39,8 +39,10 @@ export interface ThingsCounts {
   };
   /**
    * The alterations asked whether they put up a new structure, those with a stored answer to their
-   * current request and those with none, the distinct lots they are asked on, those drawn as new
-   * at the bar, and the bar.
+   * current request and those with none, the distinct lots they are asked on, and the bar. Of the
+   * asked: `byHandRead` decided by a hand-read yes or no (`newByHandRead` of them yes), `byBar`
+   * by the answer at the bar (`newAtBar` of them drawn as new). `handReadNotAsked`: the
+   * hand-read permits that are no asked alteration, sorted; their reading decides nothing.
    */
   newStructure: {
     wanted: number;
@@ -49,6 +51,10 @@ export interface ThingsCounts {
     lots: number;
     newAtBar: number;
     bar: number | null;
+    byHandRead: number;
+    byBar: number;
+    newByHandRead: number;
+    handReadNotAsked: string[];
   };
   /** Permit-desk permits of type 3 or 8 with one of the two counts blank, read as no alteration. */
   blankCountAlterations: number;
@@ -348,8 +354,9 @@ function load(dataDir: string, table: ReturnType<typeof readHistoryRules>['notHo
 
 /**
  * Resolves every thing the committed evidence holds a claim about, once, and makes the things',
- * events', figures' and sites' items, traced against the claims. Reads the evidence, lots and
- * not-homes answers under `dataDir` and the rule tables under `repoRoot`.
+ * events', figures' and sites' items, traced against the claims. Reads the evidence, lots,
+ * not-homes and new-structure answers under `dataDir`, and the rule tables and the hand-read
+ * alterations under `repoRoot`.
  */
 export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
   const rules = readHistoryRules(repoRoot);
@@ -383,7 +390,11 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
       unanswered: 0,
       lots: 0,
       newAtBar: 0,
-      bar: rules.newStructure.bar
+      bar: rules.newStructure.bar,
+      byHandRead: 0,
+      byBar: 0,
+      newByHandRead: 0,
+      handReadNotAsked: []
     },
     blankCountAlterations: 0,
     unmatchedLotThings: 0,
@@ -494,15 +505,29 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     table: rules.newStructure
   });
   const structureAnswers = readNewStructure(dataDir);
+  const handRead = new Map(readHandReadStructure(repoRoot).map((c) => [c.thing, c.newStructure]));
+  const structureAsked = new Set(structure.map((w) => w.thing));
   const answered = new Map<string, DerivedItem>();
+  const handReadAsked = new Map<string, 'yes' | 'no' | 'unsure'>();
   for (const w of structure) {
     const answer = structureAnswers.get(w.hash);
-    if (!answer) continue;
-    answered.set(w.thing, answer);
+    const hand = handRead.get(w.thing);
+    if (hand) handReadAsked.set(w.thing, hand);
+    if (answer) answered.set(w.thing, answer);
     const thing = summaries.get(w.thing)!.thing;
-    markNewStructure(thing, answer.figures.newStructure, rules.newStructure.bar);
-    if (thing.values.newStructure === 'yes') counts.newStructure.newAtBar++;
+    markNewStructure(thing, answer?.figures.newStructure ?? null, rules.newStructure.bar, hand);
+    const yes = thing.values.newStructure === 'yes';
+    if (thing.values.newStructureBy === 'hand-read') {
+      counts.newStructure.byHandRead++;
+      if (yes) counts.newStructure.newByHandRead++;
+    } else if (thing.values.newStructureBy === 'bar') {
+      counts.newStructure.byBar++;
+      if (yes) counts.newStructure.newAtBar++;
+    }
   }
+  counts.newStructure.handReadNotAsked = [...handRead.keys()]
+    .filter((k) => !structureAsked.has(k))
+    .sort(cmp);
   counts.newStructure.wanted = structure.length;
   counts.newStructure.answered = answered.size;
   counts.newStructure.unanswered = structure.length - answered.size;
@@ -521,7 +546,7 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     upper: sites,
     rules,
     leftOutFigures: leftOut,
-    newStructure: { answers: answered, bar: rules.newStructure.bar },
+    newStructure: { answers: answered, bar: rules.newStructure.bar, hand: handReadAsked },
     imagery: { claims: imagery, siteItems: made.siteItems, eventItems: made.eventItems }
   });
   for (const reason of UNUSED_REASONS) counts.unused[reason] = trace.unused[reason];

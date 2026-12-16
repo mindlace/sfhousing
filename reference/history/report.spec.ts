@@ -63,7 +63,18 @@ const noImagery: ImageryReportData = {
     authorised: { inside: 0, outside: 0, none: 0, tooWide: 0, medianRangeDays: null }
   },
   earth: { wanted: 0, read: 0, left: [] },
-  newStructure: { wanted: 0, answered: 0, unanswered: 0, lots: 0, newAtBar: 0, bar: null }
+  newStructure: {
+    wanted: 0,
+    answered: 0,
+    unanswered: 0,
+    lots: 0,
+    newAtBar: 0,
+    bar: null,
+    byHandRead: 0,
+    byBar: 0,
+    newByHandRead: 0,
+    handReadNotAsked: []
+  }
 };
 
 const input: HistoryReportInput = {
@@ -716,6 +727,27 @@ describe('the imagery section', () => {
     expect(text).toContain('verdicts with no site: 2');
     expect(text).toContain('permit:8901055 dead: only unmatched lots');
     expect(text).toContain('permit:12 complete: its site was not read');
+  });
+
+  it('counts what the hand readings and the bar decided, and names those not asked', () => {
+    const text = withImagery({
+      newStructure: {
+        wanted: 251,
+        answered: 251,
+        unanswered: 0,
+        lots: 127,
+        newAtBar: 3,
+        bar: 0.9,
+        byHandRead: 36,
+        byBar: 215,
+        newByHandRead: 21,
+        handReadNotAsked: ['permit:1', 'permit:2']
+      }
+    });
+    expect(text).toContain('decided by the hand readings 36 (new 21), by the bar 215');
+    expect(text).toContain('drawn as new at the bar 3 of 215 (1.4%)');
+    expect(text).toContain('hand-read and not asked: 2');
+    expect(text).toContain('  permit:1\n  permit:2');
   });
 
   it('names the sites left for a person', () => {

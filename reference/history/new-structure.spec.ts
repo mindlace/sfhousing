@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -21,7 +21,7 @@ import {
   type NewStructureState,
   type NewStructureWanted
 } from './new-structure';
-import { readHistoryRules, type NewStructureTable } from './rules';
+import { HISTORY_RULE_PATHS, readHistoryRules, type NewStructureTable } from './rules';
 import { markNewStructure } from './thing';
 import { runThings } from './things';
 
@@ -298,6 +298,32 @@ describe('markNewStructure', () => {
     const near = item();
     markNewStructure(near, 0.7 + 0.1, 0.8);
     expect(near.values.newStructure).toBe('yes');
+    expect(near.values.newStructureBy).toBe('bar');
+  });
+
+  it('takes a hand-read yes or no over the chance, keeps the chance, and says so', () => {
+    const yes = item();
+    markNewStructure(yes, 0.4, 0.8, 'yes');
+    expect(yes.values).toMatchObject({
+      newStructureChance: '0.4',
+      newStructure: 'yes',
+      newStructureBy: 'hand-read'
+    });
+    const no = item();
+    markNewStructure(no, 0.95, 0.8, 'no');
+    expect(no.values).toMatchObject({
+      newStructureChance: '0.95',
+      newStructure: 'no',
+      newStructureBy: 'hand-read'
+    });
+    const unsure = item();
+    markNewStructure(unsure, 0.95, 0.8, 'unsure');
+    expect(unsure.values).toMatchObject({ newStructure: 'yes', newStructureBy: 'bar' });
+    // A hand reading with no answer: the reading, and no chance.
+    const unasked = item();
+    markNewStructure(unasked, null, 0.8, 'no');
+    expect(unasked.values.newStructureChance).toBeUndefined();
+    expect(unasked.values).toMatchObject({ newStructure: 'no', newStructureBy: 'hand-read' });
   });
 });
 
@@ -382,7 +408,12 @@ describe('the things step', () => {
       unanswered: 2,
       lots: 2,
       newAtBar: 0,
-      bar: table.bar
+      bar: table.bar,
+      byHandRead: 0,
+      byBar: 0,
+      newByHandRead: 0,
+      // The committed hand readings name none of these permits.
+      handReadNotAsked: expect.any(Array)
     });
     for (const t of first.things) {
       expect(t.values.newStructure).toBeUndefined();
@@ -409,5 +440,113 @@ describe('the things step', () => {
     const unanswered = second.things.find((t) => t.id === 'thing#permit:201901010002')!;
     expect(unanswered.values.newStructure).toBeUndefined();
     expect(second.counts.newStructure).toMatchObject({ wanted: 2, answered: 1, unanswered: 1 });
+  });
+
+  /** A repository in a fresh folder with the history's rules and these hand readings. */
+  const withHand = (hand: { thing: string; newStructure: string }[]) => {
+    const root = temp();
+    const dataDir = historyRepo(root, claims, lots);
+    for (const p of Object.values(HISTORY_RULE_PATHS)) {
+      mkdirSync(join(root, 'reference/rules'), { recursive: true });
+      copyFileSync(join(repoRoot, p), join(root, p));
+    }
+    mkdirSync(join(root, 'reference/known'), { recursive: true });
+    const alterations = hand.map((h) => ({ ...h, why: 'Read by hand.' }));
+    writeFileSync(
+      join(root, 'reference/known/new-structure.json'),
+      JSON.stringify({ alterations })
+    );
+    return { root, dataDir };
+  };
+  const answer = (root: string, dataDir: string, chances: number[]): void => {
+    const first = runThings(root, dataDir);
+    const { index, things } = loadThings(dataDir);
+    const wanted = newStructureWanted({
+      index,
+      things,
+      thingItems: first.things,
+      figureItems: first.figures,
+      table
+    });
+    writeNewStructure(
+      dataDir,
+      chances.flatMap((noul, i) =>
+        newStructureItems(wanted[i], { type: 'noul', noul }, table, DAY, false)
+      )
+    );
+  };
+  const valuesOf = (r: ReturnType<typeof runThings>, key: string) =>
+    r.things.find((t) => t.id === `thing#${key}`)!.values;
+
+  const DECIDES =
+    "decides a hand-read alteration by its reading whatever Jev's chance, " +
+    'leaves an unsure one to the bar, and counts both';
+  it(DECIDES, () => {
+    const { root, dataDir } = withHand([
+      { thing: 'permit:201901010001', newStructure: 'yes' },
+      { thing: 'permit:201901010002', newStructure: 'unsure' }
+    ]);
+    answer(root, dataDir, [0.1, 0.99]);
+    const r = runThings(root, dataDir);
+    expect(r.trace.unexplained).toEqual([]);
+    expect(valuesOf(r, 'permit:201901010001')).toMatchObject({
+      newStructureChance: '0.1',
+      newStructure: 'yes',
+      newStructureBy: 'hand-read'
+    });
+    expect(valuesOf(r, 'permit:201901010002')).toMatchObject({
+      newStructureChance: '0.99',
+      newStructure: table.bar === null ? 'no' : 'yes',
+      newStructureBy: 'bar'
+    });
+    expect(r.counts.newStructure).toMatchObject({
+      answered: 2,
+      byHandRead: 1,
+      byBar: 1,
+      newByHandRead: 1,
+      newAtBar: table.bar === null ? 0 : 1,
+      handReadNotAsked: []
+    });
+  });
+
+  it('decides a hand-read no over a high chance, and one with no answer by its reading', () => {
+    const { root, dataDir } = withHand([
+      { thing: 'permit:201901010001', newStructure: 'no' },
+      { thing: 'permit:201901010002', newStructure: 'yes' }
+    ]);
+    answer(root, dataDir, [0.99]);
+    const r = runThings(root, dataDir);
+    expect(r.trace.unexplained).toEqual([]);
+    expect(valuesOf(r, 'permit:201901010001')).toMatchObject({
+      newStructureChance: '0.99',
+      newStructure: 'no',
+      newStructureBy: 'hand-read'
+    });
+    const unanswered = valuesOf(r, 'permit:201901010002');
+    expect(unanswered.newStructureChance).toBeUndefined();
+    expect(unanswered).toMatchObject({ newStructure: 'yes', newStructureBy: 'hand-read' });
+    expect(r.counts.newStructure).toMatchObject({
+      answered: 1,
+      unanswered: 1,
+      byHandRead: 2,
+      byBar: 0,
+      newByHandRead: 1,
+      newAtBar: 0
+    });
+  });
+
+  it('reports a hand-read permit that is not among the asked alterations', () => {
+    const { root, dataDir } = withHand([
+      { thing: 'permit:201901010001', newStructure: 'yes' },
+      { thing: 'permit:299901010009', newStructure: 'no' },
+      { thing: 'permit:299901010008', newStructure: 'unsure' }
+    ]);
+    const r = runThings(root, dataDir);
+    expect(r.trace.unexplained).toEqual([]);
+    expect(r.counts.newStructure.handReadNotAsked).toEqual([
+      'permit:299901010008',
+      'permit:299901010009'
+    ]);
+    expect(r.things.some((t) => t.values.newStructureBy === 'hand-read')).toBe(true);
   });
 });

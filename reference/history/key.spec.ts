@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -11,6 +12,7 @@ import {
   historyProjectsInputs,
   historyThingsInputs
 } from './key';
+import { HAND_READ_STRUCTURE_PATH } from './new-structure';
 import { HISTORY_RULE_PATHS } from './rules';
 
 const dirs: string[] = [];
@@ -75,6 +77,13 @@ describe('the history keys', () => {
       'reference/history/things.ts',
       'reference/history/output.ts'
     ]);
+  });
+
+  it('covers the hand-read alterations, by their contents', () => {
+    const files = historyThingsInputs(repoRoot, temp()).files;
+    const hand = files.find((f) => f.path === HAND_READ_STRUCTURE_PATH);
+    const bytes = readFileSync(join(repoRoot, HAND_READ_STRUCTURE_PATH));
+    expect(hand?.sha256).toBe(createHash('sha256').update(bytes).digest('hex'));
   });
 
   it('covers the code that buckets, packs and shapes the output, and no grouping code', () => {

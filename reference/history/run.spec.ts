@@ -347,6 +347,9 @@ describe('history', () => {
     expect(out).toHaveLength(3);
     const plain = run(dataDir).out;
     expect(plain).toContain('things building 2');
+    expect(plain.find((l) => l.startsWith('new structure '))).toMatch(
+      / by hand read 0 by bar 0 hand read not asked \d+$/
+    );
     expect(plain).toContain('unexplained 0');
   });
 });

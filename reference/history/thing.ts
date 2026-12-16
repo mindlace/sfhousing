@@ -227,12 +227,29 @@ export function newStructureOf(chance: number, bar: number | null): 'yes' | 'no'
   return bar !== null && atOrAbove(chance, bar) ? 'yes' : 'no';
 }
 
+/** What decided an asked alteration's newStructure: its hand reading, or the chance at the bar. */
+export type NewStructureBy = 'hand-read' | 'bar';
+
 /**
- * An asked alteration's thing item with its answer: `newStructureChance`, Jev's chance as written,
- * and `newStructure`, that chance at the table's bar. An asked alteration with no answer gets
- * neither: absent is not "no".
+ * An asked alteration's thing item: `newStructureChance`, Jev's chance as written, where there is
+ * an answer; `newStructure`, a hand-read yes or no where there is one (unsure does not count),
+ * else the chance at the table's bar; and `newStructureBy`, which of the two decided it. With
+ * neither an answer nor a hand-read yes or no it gets none: absent is not "no".
  */
-export function markNewStructure(item: DerivedItem, chance: number, bar: number | null): void {
-  item.values.newStructureChance = String(chance);
-  item.values.newStructure = newStructureOf(chance, bar);
+export function markNewStructure(
+  item: DerivedItem,
+  chance: number | null,
+  bar: number | null,
+  handRead?: 'yes' | 'no' | 'unsure'
+): void {
+  if (chance !== null) item.values.newStructureChance = String(chance);
+  let by: NewStructureBy;
+  if (handRead === 'yes' || handRead === 'no') {
+    item.values.newStructure = handRead;
+    by = 'hand-read';
+  } else if (chance !== null) {
+    item.values.newStructure = newStructureOf(chance, bar);
+    by = 'bar';
+  } else return;
+  item.values.newStructureBy = by;
 }
