@@ -1,0 +1,349 @@
+import { describe, expect, it } from 'vitest';
+import type { Ground, ImageSource, Work } from '../imagery/files';
+import {
+  orderReadings,
+  siteEvents,
+  type SiteDocumentClaim,
+  type SiteEvent,
+  type SiteReading
+} from './imagery';
+import type { ImageryTable } from './rules';
+
+const table: ImageryTable = {
+  version: 1,
+  sourceOrder: ['naip', 'google-earth', 'street-view', 'sentinel-2'],
+  seesWork: { naip: true, 'google-earth': true, 'street-view': true, 'sentinel-2': false },
+  stop: { minImages: 2, minMonths: 6 },
+  agreeDays: 31,
+  againstPermit: [
+    { imagery: 'work-seen', permit: 'work-began' },
+    { imagery: 'finished-seen', permit: 'first-certificate' }
+  ]
+};
+
+/** A reading whose claim id is `<source>:<rawWhen>` unless one is given. */
+function reading(
+  rawWhen: string,
+  source: ImageSource,
+  ground: Ground,
+  work: Work,
+  extra: { claim?: string; buildings?: string[] | null } = {}
+): SiteReading {
+  const when = rawWhen.length === 10 ? { day: rawWhen } : { year: Number(rawWhen.slice(0, 4)) };
+  return {
+    claim: extra.claim ?? `${source}:${rawWhen}`,
+    when,
+    rawWhen,
+    source,
+    ground,
+    work,
+    buildings: extra.buildings ?? null
+  };
+}
+const naip = (day: string, ground: Ground, work: Work, extra = {}) =>
+  reading(day, 'naip', ground, work, extra);
+const satellite = (day: string, ground: Ground) =>
+  reading(day, 'sentinel-2', ground, 'cannot-tell');
+
+const of = (events: SiteEvent[], event: SiteEvent['event']) =>
+  events.filter((e) => e.event === event);
+const one = (events: SiteEvent[], event: SiteEvent['event']): SiteEvent => {
+  const found = of(events, event);
+  expect(found).toHaveLength(1);
+  return found[0];
+};
+
+const laSalle = (): SiteReading[] => [
+  naip('2018-08-04', 'overgrown', 'not-seen'),
+  naip('2020-05-24', 'overgrown', 'not-seen'),
+  satellite('2020-06-08', 'overgrown'),
+  satellite('2020-06-18', 'bare'),
+  naip('2022-05-18', 'bare', 'seen'),
+  satellite('2023-11-20', 'overgrown'),
+  satellite('2024-02-10', 'overgrown'),
+  naip('2024-05-20', 'overgrown', 'not-seen')
+];
+
+describe('siteEvents', () => {
+  it("reads La Salle's trial: cleared by 2020-06-18 after 2020-06-08, work seen on 2022-05-18, stopped after it by 2024-05-20 at the latest, no structure", () => {
+    const buildings = ['b1', 'b2', 'b3'];
+    const { events } = siteEvents(laSalle().reverse(), [], buildings, table);
+    expect(one(events, 'site-cleared')).toEqual({
+      event: 'site-cleared',
+      by: 'sentinel-2:2020-06-18',
+      after: 'sentinel-2:2020-06-08',
+      buildings: null
+    });
+    expect(one(events, 'work-seen').by).toBe('naip:2022-05-18');
+    const stop = one(events, 'work-stopped');
+    expect(stop.after).toBe('naip:2022-05-18');
+    expect(stop.buildings).toBeNull();
+    const byDay = stop.by.split(':')[1];
+    expect(byDay > '2022-05-18' && byDay <= '2024-05-20').toBe(true);
+    expect(stop.by).toBe('sentinel-2:2023-11-20');
+    expect(of(events, 'structure-seen')).toEqual([]);
+    expect(of(events, 'finished-seen')).toEqual([]);
+    expect(of(events, 'work-resumed')).toEqual([]);
+  });
+
+  it('gives a stop only after two idle images at least six months apart', () => {
+    const start = [naip('2022-05-01', 'bare', 'seen')];
+    const idle = [naip('2023-01-10', 'bare', 'not-seen'), naip('2023-05-10', 'bare', 'not-seen')];
+    const short = siteEvents([...start, ...idle], [], ['b1'], table);
+    expect(of(short.events, 'work-stopped')).toEqual([]);
+    const long = siteEvents(
+      [...start, ...idle, naip('2023-08-01', 'bare', 'not-seen')],
+      [],
+      ['b1'],
+      table
+    );
+    expect(one(long.events, 'work-stopped')).toMatchObject({
+      by: 'naip:2023-01-10',
+      after: 'naip:2022-05-01'
+    });
+  });
+
+  it('counts exactly six months from the first day of each month', () => {
+    const readings = [
+      naip('2022-05-01', 'bare', 'seen'),
+      naip('2023-01-31', 'bare', 'not-seen'),
+      naip('2023-07-01', 'bare', 'not-seen')
+    ];
+    const { events } = siteEvents(readings, [], ['b1'], table);
+    expect(one(events, 'work-stopped').by).toBe('naip:2023-01-31');
+  });
+
+  it('never makes a stop from idle images before the site was cleared or work was seen', () => {
+    const readings = [
+      naip('2012-06-01', 'overgrown', 'not-seen'),
+      naip('2014-06-01', 'overgrown', 'not-seen'),
+      naip('2016-06-01', 'overgrown', 'not-seen')
+    ];
+    const { events } = siteEvents(readings, [], ['b1'], table);
+    expect(events).toEqual([]);
+  });
+
+  it('never counts a Sentinel-2 pass as work seen, and counts its regrowth after clearing as idle', () => {
+    const before = siteEvents(
+      [
+        naip('2018-06-01', 'overgrown', 'not-seen'),
+        reading('2019-03-01', 'sentinel-2', 'bare', 'seen'),
+        satellite('2019-04-01', 'overgrown'),
+        satellite('2019-12-01', 'overgrown')
+      ],
+      [],
+      ['b1'],
+      table
+    );
+    expect(of(before.events, 'work-seen')).toEqual([]);
+    const cleared = one(before.events, 'site-cleared');
+    expect(cleared.by).toBe('sentinel-2:2019-03-01');
+    expect(one(before.events, 'work-stopped')).toMatchObject({
+      by: 'sentinel-2:2019-04-01',
+      after: 'sentinel-2:2019-03-01'
+    });
+    const bareOnly = siteEvents(
+      [
+        naip('2018-06-01', 'bare', 'seen'),
+        satellite('2019-01-01', 'bare'),
+        satellite('2019-12-01', 'bare')
+      ],
+      [],
+      ['b1'],
+      table
+    );
+    expect(of(bareOnly.events, 'work-stopped')).toEqual([]);
+  });
+
+  it('keeps a month-only image as the later end without making a day', () => {
+    const month = reading('2021-03', 'street-view', 'bare', 'seen');
+    const readings = [
+      naip('2020-06-01', 'bare', 'not-seen'),
+      naip('2021-03-05', 'bare', 'seen'),
+      month,
+      naip('2021-02-20', 'bare', 'not-seen')
+    ];
+    const { order, events } = siteEvents(readings, [], ['b1'], table);
+    expect(order.map((r) => r.rawWhen)).toEqual([
+      '2020-06-01',
+      '2021-02-20',
+      '2021-03',
+      '2021-03-05'
+    ]);
+    const seen = one(events, 'work-seen');
+    expect(seen).toEqual({
+      event: 'work-seen',
+      by: 'street-view:2021-03',
+      after: 'naip:2021-02-20',
+      buildings: null
+    });
+    const by = order.find((r) => r.claim === seen.by);
+    expect(by?.when).toEqual({ year: 2021 });
+    expect(by?.rawWhen).toBe('2021-03');
+  });
+
+  it('orders a year before every month of it and a month before every day of it', () => {
+    const readings = [
+      naip('2021-01-01', 'bare', 'not-seen'),
+      reading('2021-01', 'street-view', 'bare', 'not-seen'),
+      reading('2021', 'google-earth', 'bare', 'not-seen'),
+      naip('2020-12-31', 'bare', 'not-seen')
+    ];
+    expect(orderReadings(readings, table).map((r) => r.rawWhen)).toEqual([
+      '2020-12-31',
+      '2021',
+      '2021-01',
+      '2021-01-01'
+    ]);
+  });
+
+  it('skips cannot-tell in each field without breaking a run', () => {
+    const readings = [
+      naip('2018-06-01', 'overgrown', 'not-seen'),
+      naip('2019-01-01', 'cannot-tell', 'cannot-tell'),
+      naip('2019-06-01', 'bare', 'seen'),
+      naip('2020-01-01', 'bare', 'not-seen'),
+      naip('2020-03-01', 'bare', 'cannot-tell'),
+      naip('2020-05-01', 'cannot-tell', 'cannot-tell'),
+      naip('2020-07-01', 'cannot-tell', 'not-seen')
+    ];
+    const { events } = siteEvents(readings, [], ['b1'], table);
+    expect(one(events, 'site-cleared')).toMatchObject({
+      by: 'naip:2019-06-01',
+      after: 'naip:2018-06-01'
+    });
+    expect(one(events, 'work-stopped')).toMatchObject({
+      by: 'naip:2020-01-01',
+      after: 'naip:2019-06-01'
+    });
+  });
+
+  it('finds old-building-gone, structure-seen and finished-seen in order on a replaced building', () => {
+    const readings = [
+      naip('2012-06-01', 'old-building', 'not-seen'),
+      naip('2014-06-01', 'bare', 'seen'),
+      naip('2016-06-01', 'structure-unfinished', 'seen'),
+      naip('2018-06-01', 'finished-building', 'not-seen'),
+      naip('2020-06-01', 'finished-building', 'not-seen')
+    ];
+    const { events } = siteEvents(readings, [], ['b1'], table);
+    expect(events).toEqual([
+      {
+        event: 'old-building-gone',
+        by: 'naip:2014-06-01',
+        after: 'naip:2012-06-01',
+        buildings: null
+      },
+      { event: 'work-seen', by: 'naip:2014-06-01', after: 'naip:2012-06-01', buildings: null },
+      {
+        event: 'structure-seen',
+        by: 'naip:2016-06-01',
+        after: 'naip:2014-06-01',
+        buildings: ['b1']
+      },
+      { event: 'finished-seen', by: 'naip:2018-06-01', after: 'naip:2016-06-01', buildings: ['b1'] }
+    ]);
+  });
+
+  it('reads each building of a site of two from the readings that name it', () => {
+    const readings = [
+      naip('2014-06-01', 'bare', 'seen'),
+      naip('2016-06-01', 'structure-unfinished', 'seen', { claim: 'a16', buildings: ['a'] }),
+      naip('2018-06-01', 'finished-building', 'not-seen', { claim: 'a18', buildings: ['a'] }),
+      naip('2018-06-01', 'structure-unfinished', 'not-seen', { claim: 'b18', buildings: ['b'] }),
+      naip('2020-06-01', 'structure-unfinished', 'not-seen', { claim: 'b20', buildings: ['b'] }),
+      naip('2022-06-01', 'structure-unfinished', 'not-seen', { claim: 'b22', buildings: ['b'] })
+    ];
+    const { events, sameDayDiffer } = siteEvents(readings, [], ['a', 'b'], table);
+    expect(sameDayDiffer).toEqual([]);
+    expect(of(events, 'structure-seen')).toEqual([
+      { event: 'structure-seen', by: 'a16', after: null, buildings: ['a'] },
+      { event: 'structure-seen', by: 'b18', after: null, buildings: ['b'] }
+    ]);
+    expect(of(events, 'finished-seen')).toEqual([
+      { event: 'finished-seen', by: 'a18', after: 'a16', buildings: ['a'] }
+    ]);
+    expect(of(events, 'work-stopped')).toEqual([
+      { event: 'work-stopped', by: 'b20', after: 'b18', buildings: ['b'] }
+    ]);
+  });
+
+  it('finds work resumed after a stop, ranged from the last idle image', () => {
+    const readings = [
+      naip('2022-05-01', 'bare', 'seen'),
+      naip('2023-01-01', 'bare', 'not-seen'),
+      naip('2023-08-01', 'bare', 'not-seen'),
+      naip('2024-02-01', 'bare', 'not-seen'),
+      satellite('2024-04-01', 'bare'),
+      naip('2024-06-01', 'bare', 'seen')
+    ];
+    const { events } = siteEvents(readings, [], ['b1'], table);
+    expect(one(events, 'work-stopped')).toMatchObject({ by: 'naip:2023-01-01' });
+    expect(one(events, 'work-resumed')).toEqual({
+      event: 'work-resumed',
+      by: 'naip:2024-06-01',
+      after: 'naip:2024-02-01',
+      buildings: null
+    });
+  });
+
+  it("lists same-day readings that disagree and orders them by the table's source order", () => {
+    const readings = [
+      reading('2022-05-18', 'google-earth', 'bare', 'seen', { claim: 'a-earth' }),
+      reading('2022-05-18', 'naip', 'bare', 'not-seen', { claim: 'z-naip' }),
+      reading('2020-05-24', 'google-earth', 'overgrown', 'not-seen', { claim: 'b-earth' }),
+      reading('2020-05-24', 'naip', 'overgrown', 'not-seen', { claim: 'y-naip' }),
+      reading('2024-05-20', 'naip', 'bare', 'cannot-tell', { claim: 'x-naip' }),
+      reading('2024-05-20', 'google-earth', 'bare', 'not-seen', { claim: 'c-earth' })
+    ];
+    const { order, sameDayDiffer } = siteEvents(readings, [], ['b1'], table);
+    expect(order.map((r) => r.claim)).toEqual([
+      'y-naip',
+      'b-earth',
+      'z-naip',
+      'a-earth',
+      'x-naip',
+      'c-earth'
+    ]);
+    expect(sameDayDiffer).toEqual([['z-naip', 'a-earth']]);
+  });
+
+  it('gives each document its own event on its stated day, with no earlier end', () => {
+    const documents: SiteDocumentClaim[] = [
+      {
+        claim: 'd1',
+        when: { day: '2019-02-01' },
+        rawWhen: '2019-02-01',
+        stated: 'ground-broken',
+        buildings: null
+      },
+      {
+        claim: 'd2',
+        when: { day: '2020-04-01' },
+        rawWhen: '2020-04-01',
+        stated: 'paused',
+        buildings: ['b1']
+      },
+      { claim: 'd3', when: { year: 2021 }, rawWhen: '2021-09', stated: 'resumed', buildings: null }
+    ];
+    const { events } = siteEvents([], documents, ['b1'], table);
+    expect(events).toEqual([
+      { event: 'ground-broken-stated', by: 'd1', after: null, buildings: null },
+      { event: 'pause-stated', by: 'd2', after: null, buildings: ['b1'] },
+      { event: 'resumed-stated', by: 'd3', after: null, buildings: null }
+    ]);
+  });
+
+  it('makes no event from a reading or document with no day, month or year', () => {
+    const readings = [
+      naip('2018-06-01', 'overgrown', 'not-seen'),
+      { ...naip('2019-06-01', 'bare', 'seen'), when: null, rawWhen: null }
+    ];
+    const documents: SiteDocumentClaim[] = [
+      { claim: 'd1', when: null, rawWhen: null, stated: 'paused', buildings: null }
+    ];
+    const { order, events } = siteEvents(readings, documents, ['b1'], table);
+    expect(order.map((r) => r.claim)).toEqual(['naip:2018-06-01']);
+    expect(events).toEqual([]);
+  });
+});

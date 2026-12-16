@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "sourceOrder": ["naip", "google-earth", "street-view", "sentinel-2"],
+  "seesWork": { "naip": true, "google-earth": true, "street-view": true, "sentinel-2": false },
+  "stop": { "minImages": 2, "minMonths": 6 },
+  "agreeDays": 31,
+  "againstPermit": [
+    { "imagery": "work-seen", "permit": "work-began" },
+    { "imagery": "finished-seen", "permit": "first-certificate" }
+  ]
+}

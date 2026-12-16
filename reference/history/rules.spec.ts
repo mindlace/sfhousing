@@ -208,6 +208,34 @@ describe('readHistoryRules', () => {
     });
     expect(problemOf(noValue)).toContain('{value}');
   });
+
+  it('refuses an imagery table whose stop needs fewer than two images or whose source order misses a source', () => {
+    const path = HISTORY_RULE_PATHS.imagery;
+    const r = readHistoryRules(repoRoot);
+    expect(r.imagery.stop).toEqual({ minImages: 2, minMonths: 6 });
+    expect(r.imagery.agreeDays).toBe(31);
+    const oneImage = problemOf(tempRepo({ imagery: (j) => (j.stop.minImages = 1) }));
+    expect(oneImage).toContain(path);
+    expect(oneImage).toContain('stop.minImages');
+    const missing = problemOf(
+      tempRepo({ imagery: (j) => (j.sourceOrder = ['naip', 'google-earth', 'street-view']) })
+    );
+    expect(missing).toContain(path);
+    expect(missing).toContain('sourceOrder');
+    expect(missing).toContain('sentinel-2');
+    const twice = problemOf(
+      tempRepo({
+        imagery: (j) => (j.sourceOrder = ['naip', 'naip', 'google-earth', 'street-view'])
+      })
+    );
+    expect(twice).toContain('sourceOrder');
+    const satellite = problemOf(tempRepo({ imagery: (j) => (j.seesWork['sentinel-2'] = true) }));
+    expect(satellite).toContain('seesWork.sentinel-2');
+    const permit = problemOf(
+      tempRepo({ imagery: (j) => (j.againstPermit[0].permit = 'work-started') })
+    );
+    expect(permit).toContain('againstPermit.0.permit');
+  });
 });
 
 describe('matches', () => {
