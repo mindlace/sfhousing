@@ -40,7 +40,12 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const prepare = async (o: { entries?: ListEntry[]; cacheOnly?: boolean; site?: string | null }) => {
+const prepare = async (o: {
+  entries?: ListEntry[];
+  cacheOnly?: boolean;
+  site?: string | null;
+  buildingFacts?: Map<string, { lots: string[]; address: string | null }>;
+}) => {
   const out: string[] = [];
   const err: string[] = [];
   const code = await prepareSites({
@@ -52,6 +57,7 @@ const prepare = async (o: { entries?: ListEntry[]; cacheOnly?: boolean; site?: s
     cacheDir: join(dir, 'cache'),
     site: o.site ?? null,
     cacheOnly: o.cacheOnly ?? false,
+    buildingFacts: o.buildingFacts ?? new Map(),
     out: (l) => out.push(l),
     err: (l) => err.push(l)
   });
@@ -123,6 +129,20 @@ describe('imagery prepare', () => {
       expect(r.out).toContain('differs 0001001');
       expect(JSON.parse(readFileSync(cacheFile(), 'utf8')).lots).toEqual(['0001001', '0001002']);
     }
+  });
+
+  it("writes each building's lots and address, and no day, state or homes", async () => {
+    const two = { ...entry, buildings: ['201901010001', '201901010002'] };
+    const facts = new Map([
+      ['201901010001', { lots: ['0001002', '0009999'], address: '1 Test St' }],
+      ['201901010003', { lots: ['0001001'], address: 'elsewhere' }]
+    ]);
+    const r = await prepare({ entries: [two], cacheOnly: true, buildingFacts: facts });
+    expect(r.code).toBe(0);
+    expect(JSON.parse(readFileSync(cacheFile(), 'utf8')).buildings).toEqual([
+      { permit: '201901010001', lots: ['0001002'], address: '1 Test St' },
+      { permit: '201901010002', lots: [], address: null }
+    ]);
   });
 
   it('limits prepare to the site --site names', async () => {

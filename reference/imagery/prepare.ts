@@ -5,14 +5,14 @@ import { sharedCache } from '../../pipeline/lib/cache-root';
 import { verifyRaw, type LockEntry } from '../../pipeline/lib/lock';
 import { loadInputs } from '../lib/build';
 import { CannotRun } from '../lib/cannot-run';
+import type { DerivedItem } from '../lib/claim';
 import { allClaims } from '../lib/evidence';
 import { writeJson } from '../lib/store';
 import { readOutlines, type Outline } from '../lots/file';
 import { LOT_SOURCES } from '../lots/key';
 import { imagerySiteSchema, type ImagerySite } from './files';
-import type { ImageryListRules, ListEntry } from './list';
-import { readList } from './list-command';
-import { readSiteFile, SITE_FILES } from './load';
+import { readingList, type ImageryListRules, type ListEntry } from './list';
+import { readListInput, readSiteFile, SITE_FILES } from './load';
 
 /**
  * `imagery prepare`: a site file for each listed site with none, and the outlines the image
@@ -45,7 +45,20 @@ export interface SiteCache {
   large: boolean;
   /** The site's lots with no outline in the City's lot file. */
   missing: string[];
+  /**
+   * Each building (permit number) with the site's lots it stands on and its address, so a reader
+   * can name buildings without opening the history: no day, no state, no homes.
+   */
+  buildings: SiteBuilding[];
 }
+
+export interface SiteBuilding {
+  permit: string;
+  lots: string[];
+  address: string | null;
+}
+/** A permit's today's lots and its first address in the evidence. */
+export type BuildingFacts = Map<string, { lots: string[]; address: string | null }>;
 
 /** One outline per today's lot: the lot's own row first, else the first by blklot. */
 export function outlinesByLot(outlines: Outline[]): Map<string, Outline> {
@@ -71,9 +84,10 @@ function ringArea(ring: number[], latitude: number): number {
 
 /** The cache file of one site: outlines, padded box, area (outer rings less holes), large. */
 export function siteCache(
-  entry: Pick<ListEntry, 'site' | 'lots'>,
+  entry: Pick<ListEntry, 'site' | 'lots'> & { buildings?: string[] },
   outlines: Map<string, Outline>,
-  rules: Pick<ImageryListRules, 'paddingMetres' | 'largeSiteSquareMetres'>
+  rules: Pick<ImageryListRules, 'paddingMetres' | 'largeSiteSquareMetres'>,
+  buildingFacts: BuildingFacts = new Map()
 ): SiteCache {
   const found = entry.lots.flatMap((lot) => {
     const o = outlines.get(lot);
@@ -118,7 +132,15 @@ export function siteCache(
     bbox: [west - padLongitude, south - padLatitude, east + padLongitude, north + padLatitude],
     areaSquareMetres: Math.round(area),
     large: area >= rules.largeSiteSquareMetres,
-    missing
+    missing,
+    buildings: (entry.buildings ?? []).map((permit) => {
+      const facts = buildingFacts.get(permit);
+      return {
+        permit,
+        lots: (facts?.lots ?? []).filter((lot) => entry.lots.includes(lot)),
+        address: facts?.address ?? null
+      };
+    })
   };
 }
 
@@ -141,6 +163,7 @@ export async function prepareSites(o: {
   cacheDir: string;
   site: string | null;
   cacheOnly: boolean;
+  buildingFacts?: BuildingFacts;
   out: (l: string) => void;
   err: (l: string) => void;
 }): Promise<number> {
@@ -153,9 +176,11 @@ export async function prepareSites(o: {
   for (const e of entries) {
     // A site file's own lots make its cache, so the images match the readings' site.
     let lots = e.lots;
+    let buildings = e.buildings;
     const existing = readSiteFile(o.handDir, e.site);
     if (existing) {
       lots = existing.lots;
+      buildings = existing.buildings;
       if (!sameList(existing.lots, e.lots) || !sameList(existing.buildings, e.buildings)) {
         o.out(`differs ${e.site}`);
         code = 1;
@@ -175,7 +200,12 @@ export async function prepareSites(o: {
       writeFileSync(path, await format(JSON.stringify(file), { ...options, filepath: path }));
       o.out(`wrote ${e.site}`);
     }
-    const cache = siteCache({ site: e.site, lots }, o.outlines, o.rules);
+    const cache = siteCache(
+      { site: e.site, lots, buildings },
+      o.outlines,
+      o.rules,
+      o.buildingFacts ?? new Map()
+    );
     for (const lot of cache.missing) o.out(`no outline ${e.site} ${lot}`);
     if (cache.outlines.features.length === 0) {
       code = 1;
@@ -186,22 +216,56 @@ export async function prepareSites(o: {
   return code;
 }
 
-/** The first address the evidence gives for each entry's things, by claim id. */
-function namesOf(dataDir: string, entries: ListEntry[]): Map<string, string> {
-  const siteOf = new Map<string, string>();
-  for (const e of entries) for (const t of e.things) siteOf.set(t, e.site);
+/** The first address the evidence gives for each thing key, with its claim id. */
+function addressesOf(
+  dataDir: string,
+  keys: Set<string>
+): Map<string, { id: string; text: string }> {
   const best = new Map<string, { id: string; text: string }>();
   for (const c of allClaims(dataDir)) {
-    const site = siteOf.get(`${c.about.type}:${c.about.id}`);
-    if (site === undefined) continue;
+    const key = `${c.about.type}:${c.about.id}`;
+    if (!keys.has(key)) continue;
     const v = c.values;
     const text =
       v.address ?? [v.streetNumber, v.streetName, v.streetSuffix].filter(Boolean).join(' ');
     if (!text) continue;
-    const was = best.get(site);
-    if (!was || c.id < was.id) best.set(site, { id: c.id, text });
+    const was = best.get(key);
+    if (!was || c.id < was.id) best.set(key, { id: c.id, text });
   }
-  return new Map([...best].map(([site, b]) => [site, b.text]));
+  return best;
+}
+
+/** Each entry's first address among its things, by claim id. */
+function namesOf(
+  entries: ListEntry[],
+  addresses: Map<string, { id: string; text: string }>
+): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const e of entries) {
+    let best: { id: string; text: string } | undefined;
+    for (const t of e.things) {
+      const a = addresses.get(t);
+      if (a && (!best || a.id < best.id)) best = a;
+    }
+    if (best) out.set(e.site, best.text);
+  }
+  return out;
+}
+
+/** Each listed building's today's lots (the committed history's) and first address. */
+function buildingFactsOf(
+  entries: ListEntry[],
+  thingItems: DerivedItem[],
+  addresses: Map<string, { id: string; text: string }>
+): BuildingFacts {
+  const wanted = new Set(entries.flatMap((e) => e.buildings));
+  const out: BuildingFacts = new Map();
+  for (const t of thingItems) {
+    if (t.about.type !== 'permit' || !wanted.has(t.about.id)) continue;
+    const lots = (t.values.lots ?? '').split(',').filter((l) => l !== '');
+    out.set(t.about.id, { lots, address: addresses.get(`permit:${t.about.id}`)?.text ?? null });
+  }
+  return out;
 }
 
 /**
@@ -229,14 +293,21 @@ export async function prepareCommand(o: {
         `cannot read the City's lot file:\n${problems.map((p) => `  ${p}`).join('\n')}\n` +
           '  run npm run pipeline -- fetch --restore'
       );
-    const { rules, list } = readList(o.repoRoot, o.dataDir);
+    const { input } = readListInput(o.repoRoot, o.dataDir);
+    const { rules } = input;
+    const list = readingList(input);
     const cacheOnly = o.cacheOnly ?? false;
     const site = o.site ?? null;
     const entries = site === null ? list.entries : list.entries.filter((e) => e.site === site);
+    const keys = new Set(
+      entries.flatMap((e) => [...e.things, ...e.buildings.map((b) => `permit:${b}`)])
+    );
+    const addresses = addressesOf(o.dataDir, keys);
     const outlines = outlinesByLot(readOutlines(entry, o.rawDir).outlines);
     return await prepareSites({
       entries: list.entries,
-      names: cacheOnly ? new Map() : namesOf(o.dataDir, entries),
+      names: cacheOnly ? new Map() : namesOf(entries, addresses),
+      buildingFacts: buildingFactsOf(entries, input.thingItems, addresses),
       outlines,
       rules,
       handDir: join(o.repoRoot, SITE_FILES),

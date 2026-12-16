@@ -8,7 +8,9 @@ Writes only under <cache>/<site>/:
   naip-<day>.png (or naip-<day>-<n>.png when a wide site is cut into crops), one per NAIP item
     over the box (Planetary Computer, anonymous token): 1,000 px wide, at most 0.6 m a pixel,
     each lot's outline and id drawn, source, day and item stamped. An item more than 30% empty
-    is skipped; of two items of one day the fuller is kept.
+    is skipped; of two items of one day the fuller is kept. Each label sits just outside its
+    lot's outline, so it covers no lot's ground where there is room.
+  naip-<day>[-<n>]-plain.png: the same crop with nothing drawn on it, to look under the lines.
   items.json: [{source, image, day, link, file}], one entry per file.
   With --sentinel, on a large site with control points (from --control or the site file's
   control): sentinel.csv (day,image,link,site_greenness,control_greenness,cloud_share), one
@@ -186,30 +188,103 @@ def to_pixels(points, crs, inverse_transform, scale, offset=(0, 0)):
     return out
 
 
+LABEL_GAPS = (3, 12, 28, 48)
+LABEL_SAMPLES = 32
+LEADER_FROM = 6
+
+
+def ring_samples(ring, count):
+    """`count` points spread along a closed ring's perimeter."""
+    edges = [(ring[i], ring[(i + 1) % len(ring)]) for i in range(len(ring))]
+    lengths = [math.dist(a, b) for a, b in edges]
+    total = sum(lengths)
+    if total == 0:
+        return [ring[0]]
+    out, walked, edge = [], 0.0, 0
+    for k in range(count):
+        target = total * k / count
+        while walked + lengths[edge] < target:
+            walked += lengths[edge]
+            edge += 1
+        (ax, ay), (bx, by) = edges[edge]
+        t = (target - walked) / lengths[edge] if lengths[edge] else 0
+        out.append((ax + t * (bx - ax), ay + t * (by - ay)))
+    return out
+
+
+def place_label(size, text_size, ring, lots_mask, taken):
+    """The label's box just outside its lot: the spot beside the outline that covers the least
+    of any lot's ground, then of the labels already placed, then lies nearest. Returns the box
+    and the outline point it belongs to."""
+    width, height = size
+    text_width, text_height = text_size
+    cx = sum(p[0] for p in ring) / len(ring)
+    cy = sum(p[1] for p in ring) / len(ring)
+    best = None
+    for gap in LABEL_GAPS:
+        for px, py in ring_samples(ring, LABEL_SAMPLES):
+            dx, dy = px - cx, py - cy
+            norm = math.hypot(dx, dy) or 1
+            dx, dy = dx / norm, dy / norm
+            left = px + dx * (text_width / 2 + gap) - text_width / 2
+            top = py + dy * (text_height / 2 + gap) - text_height / 2
+            box = (round(left), round(top), round(left + text_width), round(top + text_height))
+            if box[0] < 0 or box[1] < 0 or box[2] > width or box[3] > height:
+                continue
+            ground = int(lots_mask[box[1] : box[3], box[0] : box[2]].sum())
+            labels = int(taken[box[1] : box[3], box[0] : box[2]].sum())
+            score = (ground, labels, gap)
+            if best is None or score < best[0]:
+                best = (score, box, (px, py))
+        if best is not None and best[0][:2] == (0, 0):
+            break
+    return (best[1], best[2]) if best else (None, None)
+
+
 def draw_lots(image, site, crs, inverse_transform, scale, offset, label_size, width):
+    """Each lot's outline, and with `label_size` its id just outside the outline (a thin leader
+    where it sits away from it), so no lot's ground is covered by a label where room allows."""
     draw = ImageDraw.Draw(image)
-    label = font(label_size) if label_size > 0 else None
+    lots = []
     for lot, rings in lot_rings(site):
-        biggest = []
+        pixels = [to_pixels(r, crs, inverse_transform, scale, offset) for r in rings]
+        lots.append((lot, [p for p in pixels if len(p) > 1]))
+    for _, rings in lots:
         for ring in rings:
-            pixels = to_pixels(ring, crs, inverse_transform, scale, offset)
-            if len(pixels) > 1:
-                draw.line(pixels + [pixels[0]], fill='black', width=width + 2)
-                draw.line(pixels + [pixels[0]], fill='yellow', width=width)
-            if len(pixels) > len(biggest):
-                biggest = pixels
-        if biggest and label is not None:
-            cx = sum(p[0] for p in biggest) / len(biggest)
-            cy = sum(p[1] for p in biggest) / len(biggest)
-            draw.text(
-                (cx, cy),
-                lot,
-                fill='yellow',
-                font=label,
-                anchor='mm',
-                stroke_width=2,
-                stroke_fill='black',
-            )
+            draw.line(ring + [ring[0]], fill='black', width=width + 2)
+            draw.line(ring + [ring[0]], fill='yellow', width=width)
+    if label_size <= 0:
+        return
+    label = font(label_size)
+    mask_image = Image.new('L', image.size, 0)
+    mask_draw = ImageDraw.Draw(mask_image)
+    for _, rings in lots:
+        for ring in rings:
+            if len(ring) > 2:
+                mask_draw.polygon(ring, fill=1, outline=1)
+    lots_mask = np.array(mask_image, dtype=bool)
+    taken = np.zeros_like(lots_mask)
+    for lot, rings in sorted(lots, key=lambda item: item[0]):
+        if not rings:
+            continue
+        ring = max(rings, key=len)
+        left, top, right, bottom = draw.textbbox((0, 0), lot, font=label, stroke_width=2)
+        box, anchor = place_label(image.size, (right - left, bottom - top), ring, lots_mask, taken)
+        if box is None:
+            continue
+        taken[box[1] : box[3], box[0] : box[2]] = True
+        nearest = (min(max(anchor[0], box[0]), box[2]), min(max(anchor[1], box[1]), box[3]))
+        if math.dist(nearest, anchor) > LEADER_FROM:
+            draw.line([anchor, nearest], fill='black', width=3)
+            draw.line([anchor, nearest], fill='yellow', width=1)
+        draw.text(
+            (box[0] - left, box[1] - top),
+            lot,
+            fill='yellow',
+            font=label,
+            stroke_width=2,
+            stroke_fill='black',
+        )
 
 
 def draw_control(image, control, crs, inverse_transform, scale, offset, size):
@@ -295,6 +370,7 @@ def naip_item(feature, token, site, control):
             scale = CROP_WIDTH / (right - left)
             size = (CROP_WIDTH, max(1, round((bottom - top) * scale)))
             crop = whole.resize(size, Image.LANCZOS, box=(left, top, right, bottom))
+            plain = crop.copy()
             draw_lots(crop, site, crs, inverse, scale, (left, top), 18, 3)
             if control:
                 draw_control(crop, control, crs, inverse, scale, (left, top), 10)
@@ -307,6 +383,7 @@ def naip_item(feature, token, site, control):
                 else f'naip-{day}-{row * columns + column + 1}.png'
             )
             files.append((name, crop))
+            files.append((name.replace('.png', '-plain.png'), plain))
     return files, empty
 
 
@@ -324,7 +401,9 @@ def fetch_naip(site, control, out_dir):
     failed = 0
     for day in sorted(by_day):
         done = have.get(('naip', day), [])
-        if done and all(os.path.exists(os.path.join(out_dir, e['file'])) for e in done):
+        files = {e['file'] for e in done}
+        whole = all(f.replace('.png', '-plain.png') in files for f in files if '-plain' not in f)
+        if done and whole and all(os.path.exists(os.path.join(out_dir, f)) for f in files):
             print(f'naip {day} cached {done[0]["image"]}')
             continue
         if token is None:
@@ -521,6 +600,9 @@ def fetch_sentinel(site, control, out_dir):
             print(f'skip sentinel-2 {feature["id"]}: no data at the control')
             continue
         row = (day, feature['id'], site_greenness, control_greenness, cloud, values[4:])
+        # A day with only a faulty scene (NDVI outside -1 to 1, as the offset taken twice off
+        # Sentinel-2C's early scenes gives) is written as measured: imagery greenness drops it.
+        # Nothing is corrected by guess.
         # Of two scenes of one day (Earth Search keeps reprocessed copies, and S2C flew beside
         # S2A in late 2024), the one whose NDVI can be real, then the clearer, then the first id.
         was = by_day.get(day)

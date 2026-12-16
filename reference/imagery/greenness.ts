@@ -25,12 +25,16 @@ export interface PassJudged extends Pass {
   why: 'cloud' | 'control-outlier' | 'impossible' | null;
 }
 
-/** Tuned on La Salle (site 4591D144), 2017 to 2026; see reference/briefs/imagery.md. */
+/**
+ * Tuned on La Salle (site 4591D144), 2017 to 2026 (R23). The control's greenness swings from
+ * about 0.28 in summer to 0.78 in winter within weeks, so a 45-day median dropped a dozen sound
+ * passes at season turns; 20 days drops the smoke-hazed pass of 1 October 2020 and few others.
+ */
 export const GREENNESS_RULES = {
   /** Share of the site's pixels under cloud, cloud shadow or cirrus. */
   maxCloudShare: 0.05,
   /** Days either side of a pass whose kept passes give the control's median. */
-  controlWindowDays: 45,
+  controlWindowDays: 20,
   /** Largest departure in NDVI of the control from that median. */
   controlDeparture: 0.15,
   /** Largest ratio of site to control greenness a pass may show. */
@@ -46,15 +50,20 @@ function median(values: number[]): number {
   return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+/** NDVI lies within -1 to 1; a value outside it is an error of the scene, such as the offset
+ * taken twice off Sentinel-2C's early scenes (marked not corrected though they are). */
+const possible = (p: Pass): boolean =>
+  Math.abs(p.siteGreenness) <= 1 && Math.abs(p.controlGreenness) <= 1;
+
 /**
- * Every pass in day order, judged in three steps: over `maxCloudShare` is cloud; then a control
- * more than `controlDeparture` from the median control of the other cloud-free passes within
- * `controlWindowDays` is a control outlier (none beside it, none judged); then a ratio over
- * `maxRatio`, or no ratio, is impossible.
+ * Every pass in day order, judged in four steps: greenness outside -1 to 1, site or control, is
+ * impossible; over `maxCloudShare` is cloud; then a control more than `controlDeparture` from the
+ * median control of the other possible, cloud-free passes within `controlWindowDays` is a control
+ * outlier (none beside it, none judged); then a ratio over `maxRatio`, or no ratio, is impossible.
  */
 export function judgePasses(passes: Pass[], rules = GREENNESS_RULES): PassJudged[] {
   const sorted = [...passes].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
-  const clear = sorted.filter((p) => p.cloudShare <= rules.maxCloudShare);
+  const clear = sorted.filter((p) => possible(p) && p.cloudShare <= rules.maxCloudShare);
   return sorted.map((p) => {
     const ratio = p.controlGreenness > 0 ? p.siteGreenness / p.controlGreenness : null;
     const judged = (why: PassJudged['why']): PassJudged => ({
@@ -63,6 +72,7 @@ export function judgePasses(passes: Pass[], rules = GREENNESS_RULES): PassJudged
       kept: why === null,
       why
     });
+    if (!possible(p)) return judged('impossible');
     if (p.cloudShare > rules.maxCloudShare) return judged('cloud');
     const at = dayNumber(p.day);
     const beside = clear.filter(

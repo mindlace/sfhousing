@@ -11,9 +11,10 @@ of what each image shows, nothing more: read every image as if it were the only 
   `reference/hand/imagery/<site>.json` (the second reader:
   `reference/known/imagery-second/<site>.json`, a copy of the site file with its readings
   emptied). Do not commit.
-- Never open another site's file, anything under `reference/known/` (but your own file, if you
-  are the second reader), or the evidence and history under `reference/data/`. The one exception
-  is in [Buildings](#buildings).
+- Never open another site's file, or anything under `reference/known/` (but your own file, if
+  you are the second reader). Never open the history or the evidence: nothing under
+  `reference/data/`, and no `history`, `claims` or `show` command. Their days would colour your
+  dating.
 - Name no person in a note. Notes are at most 200 characters.
 - Images are never committed and never leave the cache folder. Keep the link, never the picture.
 
@@ -30,10 +31,13 @@ uv run --no-project --with rasterio --with pillow --with numpy python -I \
 
 This writes `<cache>/<site>/naip-<day>.png`, one per NAIP aerial photo (2012 to 2024, May to
 August, every two years: 1 m a pixel to 2014, 60 cm from 2016), and `items.json`, which gives each
-file's image id, day and link. Each crop is 1,000 px wide and shows every lot's outline and id in
-yellow, the source, day and image id at the top left and a 20 m bar at the bottom left. A wide
-site is cut into several crops of one image (`naip-<day>-1.png`, `-2`, ...): they are one image,
-read together. A file already in the cache is not fetched again.
+file's image id, day and link. Each crop is 1,000 px wide and shows every lot's outline in
+yellow with its id just outside it, the source, day and image id at the top left and a 20 m bar
+at the bottom left. Beside each is the same crop with nothing drawn on it,
+`naip-<day>-plain.png`: look at both, the plain one to see the ground under the lines and
+labels. A wide site is cut into several crops of one image (`naip-<day>-1.png`, `-2`, ..., each
+with its `-plain` copy): they are one image, read together. A file already in the cache is not
+fetched again.
 
 ## What to look at
 
@@ -81,10 +85,9 @@ readings of one image, and never a whole-site reading beside named readings of t
 Name them all, or read the whole site once. Name the same buildings the same way from image to
 image. On a site with one building, or with no building in its file, always `null`.
 
-To know which permit stands where, run
-`PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH" npx tsx reference/cli.ts history show lot:<lot>`
-for each lot of the site and take from it only which of the site's permits stand on that lot.
-Read no day or event from it, and put nothing from it in a note.
+Which permit stands where is in `<cache>/sites/<site>.json`, under `buildings`: each permit
+number with the site's lots it stands on and its address. Several permits may share a lot; where
+the image does not tell them apart there, read them together or read the whole site.
 
 ## Aerial photos (NAIP)
 
@@ -136,9 +139,9 @@ never work: it narrows the day a site was cleared, or shows it grown back.
    The crops are drawn again with each control point as a cyan cross: check that each sits where
    you meant. `sentinel.csv` holds one pass a day; `sentinel-sheet.png` shows a typical clear pass
    of each quarter. `imagery greenness` prints every pass with its ratio (site greenness over the
-   control's) and whether it is kept: a pass with cloud or shadow over 5% of the site, control
-   ground unlike the passes beside it, or a ratio no real ground gives is dropped. Read only kept
-   passes.
+   control's) and whether it is kept: a pass with greenness outside -1 to 1 (an error of the
+   scene), cloud or shadow over 5% of the site, control ground unlike the passes within 20 days,
+   or a ratio no real ground gives is dropped. Read only kept passes.
 
 3. **Read only at changes**, from the ratio series and the sheet together: the last kept pass
    before a change and the first kept pass after it (overgrown to bare: the clearing), and passes
