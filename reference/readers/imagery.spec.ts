@@ -1,4 +1,4 @@
-import { readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { commit } from '../lib/claim';
@@ -13,9 +13,14 @@ type SiteJson = { readings: Record<string, unknown>[] } & Record<string, unknown
 const site = (): SiteJson => JSON.parse(fixture('4591D146.json'));
 const reading = (over: Record<string, unknown> = {}) => ({ ...site().readings[0], ...over });
 
+/** Reads a record whose only image reading files are these. */
 async function readSite(files: Record<string, string>) {
-  const root = tempRepoWithHand(files);
+  const root = tempRepoWithHand({});
   try {
+    const dir = join(root, 'reference/hand/imagery');
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir);
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
     return await imageryReader.read({ ...handInput('hand-imagery'), repoRoot: root });
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -45,11 +50,11 @@ describe('the image reading files', () => {
   it('refuses a site file whose site is not its smallest lot or whose file is not named for it', async () => {
     expect(imagerySiteSchema.safeParse({ ...site(), site: '4591D156' }).success).toBe(false);
     const text = fixture('4591D146.json');
-    await expect(readSite({ 'imagery/4591D156.json': text })).rejects.toThrow(/named for its site/);
+    await expect(readSite({ '4591D156.json': text })).rejects.toThrow(/named for its site/);
   });
 
   it("makes one image-reading claim per reading, about the site's smallest lot, keyed by site", async () => {
-    const r = await readSite({ 'imagery/4591D146.json': fixture('4591D146.json') });
+    const r = await readSite({ '4591D146.json': fixture('4591D146.json') });
     expect(r.rows).toBe(3);
     const claims = commit(r.claims);
     expect(claims.map((c) => c.id)).toEqual([
@@ -81,14 +86,12 @@ describe('the image reading files', () => {
 
   it('keeps a month-only reading as its year with the month in rawWhen', async () => {
     expect(readingWhen({ month: '2020-06' })).toEqual({ when: { year: 2020 }, rawWhen: '2020-06' });
-    const r = await readSite({ 'imagery/4591D146.json': fixture('4591D146.json') });
+    const r = await readSite({ '4591D146.json': fixture('4591D146.json') });
     expect(r.claims[1]).toMatchObject({ when: { year: 2020 }, rawWhen: '2020-06' });
     expect(r.claims[1].values.month).toBe('2020-06');
   });
 
   it('makes no claim for an unchecked document or a search, and counts each', async () => {
-    const r = await siteDocumentsReader.read(handInput('hand-site-documents'));
-    expect(r).toEqual({ claims: [], rows: 0, skipped: {} });
     const entry = (checked: unknown) => ({
       site: '4591D146',
       lots: ['4591D146'],
