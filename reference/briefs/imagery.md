@@ -100,8 +100,9 @@ Where plant cover is near half, write the closer value and `near half` in the no
 
 Look at the works ground: the lots and the graded or fenced ground that joins them.
 Ground beside the lots counts only where the lots themselves are graded or dug and the two run
-together as one. Where the lots are paved, built on or grown over and the graded ground stops at
-their edge, it is a neighbour's works: leave it out, and say so in the note.
+together as one. Where most of the lots is paved, built on or grown over, graded ground beside
+them is a neighbour's works, even where it crosses a strip at the lots' edge: leave it out, and
+say so in the note. Streets inside an outline are not the lots' ground.
 
 - `seen`: a machine, a truck or a crane on it. _An excavator, a loader, a drill rig, a concrete
   truck or pump, a dump truck._ A truck is clearly larger than a van; a pickup is a car. A crane
