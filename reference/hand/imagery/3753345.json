@@ -95,6 +95,45 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Roofed building with rooftop box and deck; no works around it."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2015-03-30 (date shown)",
+      "month": "2015-03",
+      "link": "https://earth.google.com/web/@37.779107,-122.403479,40a,80d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE1LTAzLTMwGAFCAggBOgMKATBCAggA",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Old dark roof south-west, long light roof and small sheds north-east, trees behind; no works."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2015-06-30 (date shown)",
+      "month": "2015-06",
+      "link": "https://earth.google.com/web/@37.779107,-122.403479,40a,80d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE1LTA2LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "cannot-tell",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Too blurred to tell the old roofs from a new one."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2016-04-30 (date shown)",
+      "month": "2016-04",
+      "link": "https://earth.google.com/web/@37.779107,-122.403479,40a,80d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE2LTA0LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "finished-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "New taller roof with a rooftop box and railings; no staging or machines."
     }
   ]
 }
