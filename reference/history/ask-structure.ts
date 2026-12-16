@@ -38,6 +38,8 @@ export const STRUCTURE_BANDS: { name: string; low: number; high: number }[] = [
   { name: '[0.8,1]', low: 0.8, high: 1.000001 }
 ];
 export const STRUCTURE_PER_BAND = 10;
+/** The hand-read cases, not unsure, a bar is set against. */
+export const HAND_READ_WANTED = 30;
 
 /** The committed history's thing and figure items: what the set is asked of. */
 function committedItems(dataDir: string): {
@@ -117,8 +119,9 @@ export async function structureAskCommand(o: {
 /**
  * `history structure known`: the hand-read alterations against the answers at each bar, those
  * with no answer, and the chosen bar (none while no hand-read conversion is answered). Exit 1 when
- * a hand-read case has no answer. `--sample [--seed <n>]` prints up to ten answered alterations
- * from each band of chance, drawn by `sampleKeys`.
+ * a hand-read case has no answer or fewer than `HAND_READ_WANTED` are not unsure.
+ * `--sample [--seed <n>]` prints up to ten answered alterations from each band of chance, drawn
+ * by `sampleKeys`.
  */
 export function structureKnownCommand(o: {
   repoRoot: string;
@@ -169,6 +172,8 @@ export function structureKnownCommand(o: {
     o.out(
       `hand-read ${hand.length} yes ${count('yes')} no ${count('no')} unsure ${count('unsure')}`
     );
+    const read = hand.length - count('unsure');
+    o.out(`hand-read not unsure ${read} of ${HAND_READ_WANTED} wanted`);
     o.out(`alterations answered ${chance.size} of ${wanted.length}`);
     const rows = structureBars(chance, hand);
     for (const r of rows)
@@ -179,10 +184,9 @@ export function structureKnownCommand(o: {
     const unmatched = hand.filter((c) => !chance.has(c.thing));
     o.out(`unmatched ${unmatched.length}`);
     for (const c of unmatched) o.out(`unmatched ${c.thing} (${c.newStructure})`);
-    // A bar needs hand-read conversions that were asked and answered to stand on.
-    const conversions = hand.filter((c) => c.newStructure === 'no' && chance.has(c.thing)).length;
-    o.out(`chosen bar ${conversions > 0 ? (chosenStructureBar(rows) ?? 'none') : 'none'}`);
-    return unmatched.length > 0 ? 1 : 0;
+    // With no hand-read conversion answered there is no bar (chosenStructureBar gives null).
+    o.out(`chosen bar ${chosenStructureBar(rows) ?? 'none'}`);
+    return unmatched.length > 0 || read < HAND_READ_WANTED ? 1 : 0;
   } catch (e) {
     if (!(e instanceof CannotRun)) throw e;
     o.err(e.message);

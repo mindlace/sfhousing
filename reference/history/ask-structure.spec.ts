@@ -35,8 +35,11 @@ const alteration = (id: string, on: string, after: number): Claim[] => [
   linkClaim(CHANGE, permit(id), lot(on), 'blklot', { id: `l${id}` })
 ];
 
+/** Permits of more asked alterations, each on a lot of its own. */
+const MORE = Array.from({ length: 30 }, (_, i) => `2019020200${String(i + 10)}`);
+
 /** Two asked alterations and one too small, with the history written; or none written. */
-function ready(o: { history?: boolean; hand?: unknown } = {}): {
+function ready(o: { history?: boolean; hand?: unknown; more?: number } = {}): {
   root: string;
   dataDir: string;
 } {
@@ -46,9 +49,15 @@ function ready(o: { history?: boolean; hand?: unknown } = {}): {
     [
       ...alteration('201901010001', 'L1', 12),
       ...alteration('201901010002', 'L2', 40),
-      ...alteration('201901010003', 'L3', 5)
+      ...alteration('201901010003', 'L3', 5),
+      ...MORE.slice(0, o.more ?? 0).flatMap((n) => alteration(n, `M${n}`, 15))
     ],
-    { L1: '0001001', L2: '0001002', L3: '0001003' }
+    {
+      L1: '0001001',
+      L2: '0001002',
+      L3: '0001003',
+      ...Object.fromEntries(MORE.map((n) => [`M${n}`, `9${n.slice(-6)}`]))
+    }
   );
   if (o.history !== false) {
     groupHere(root, dataDir);
@@ -170,9 +179,11 @@ describe('history structure known', () => {
     const r = ready({ hand });
     await ask(r, [], { TYPESAFE_API_KEY: 'k' }, standIn().ask);
     const { code, out } = known(r, []);
-    expect(code).toBe(0);
+    // Two read, not the 30 the bar asks for.
+    expect(code).toBe(1);
     expect(out[0]).toBe('hand-read 2 yes 1 no 1 unsure 0');
-    expect(out[1]).toBe('alterations answered 2 of 2');
+    expect(out[1]).toBe('hand-read not unsure 2 of 30 wanted');
+    expect(out[2]).toBe('alterations answered 2 of 2');
     expect(out).toContain('bar 0.5 drawn new 1 hand no drawn new 0 hand yes not drawn 0');
     expect(out).toContain('bar 0.95 drawn new 0 hand no drawn new 0 hand yes not drawn 1');
     expect(out).toContain('unmatched 0');
@@ -188,6 +199,32 @@ describe('history structure known', () => {
     expect(out).toContain('unmatched 1');
     expect(out).toContain('unmatched permit:201901010003 (no)');
     expect(out.at(-1)).toBe('chosen bar none');
+  });
+
+  it('exits 0 with 30 hand-read cases not unsure, each answered', async () => {
+    const alterations = [
+      { thing: 'permit:201901010001', newStructure: 'no', why: 'A conversion.' },
+      { thing: 'permit:201901010002', newStructure: 'yes', why: 'A new building.' },
+      ...MORE.slice(0, 28).map((n) => ({ thing: `permit:${n}`, newStructure: 'no', why: 'Kept.' }))
+    ];
+    const r = ready({ hand: { alterations }, more: 28 });
+    await ask(r, [], { TYPESAFE_API_KEY: 'k' }, standIn().ask);
+    const { code, out } = known(r, []);
+    expect(out[1]).toBe('hand-read not unsure 30 of 30 wanted');
+    expect(out.at(-1)).toBe('chosen bar 0.5');
+    expect(code).toBe(0);
+  });
+
+  it('draws another sample with another seed', async () => {
+    const r = ready({ more: 30 });
+    await ask(r, [], { TYPESAFE_API_KEY: 'k' }, standIn().ask);
+    const a = known(r, ['--sample']);
+    const b = known(r, ['--sample', '--seed', '7']);
+    const band = (out: string[]) => out.filter((l) => l.startsWith('[0.2,0.5) '));
+    expect(band(a.out)).toHaveLength(10);
+    expect(band(b.out)).toHaveLength(10);
+    expect(band(b.out)).not.toEqual(band(a.out));
+    expect(known(r, ['--sample', '--seed', '7']).out).toEqual(b.out);
   });
 
   it('draws the sample from each band of chance, the same each time', async () => {

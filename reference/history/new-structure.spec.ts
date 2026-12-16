@@ -102,7 +102,17 @@ const SPECS: Record<string, Spec> = {
     before: 0,
     after: 30
   },
-  'permit:201901010007': { kind: 'alteration', lots: ['0001007'], after: 10 }
+  'permit:201901010007': { kind: 'alteration', lots: ['0001007'], after: 10 },
+  // An ended building stands on no lot: the alteration beside it is asked.
+  'permit:201901010008': { kind: 'alteration', lots: ['0001008'], before: 0, after: 14 },
+  'permit:201901010009': { kind: 'building', state: 'ended', lots: ['0001008'], after: 14 },
+  // On a built lot and an empty one: asked, on the empty one only.
+  'permit:201901010010': {
+    kind: 'alteration',
+    lots: ['0001004', '0001010'],
+    before: 0,
+    after: 20
+  }
 };
 const LOTS = Object.fromEntries(
   Object.values(SPECS).flatMap((s) => s.lots.map((l) => [l, l] as [string, string]))
@@ -127,7 +137,10 @@ function world(changed?: string): {
           s.before ?? null,
           s.after!,
           key === changed ? 'Erect a 12 storey building' : undefined
-        )
+        ),
+        ...s.lots
+          .slice(1)
+          .map((l) => linkClaim(CHANGE, permit(id), lot(l), 'blklot', { id: `l${id}-${l}` }))
       );
   }
   const index = buildIndex(claims, new Map(Object.entries(LOTS)));
@@ -149,7 +162,18 @@ describe('newStructureWanted', () => {
     'and of none other';
   it(ASKS, () => {
     const { wanted } = world();
-    expect(wanted.map((w) => w.thing)).toEqual(['permit:201901010001', 'permit:201901010007']);
+    expect(wanted.map((w) => w.thing)).toEqual([
+      'permit:201901010001',
+      'permit:201901010007',
+      'permit:201901010008',
+      'permit:201901010010'
+    ]);
+    expect(wanted[2].lots).toEqual(['0001008']);
+    expect(wanted[3].lots).toEqual(['0001010']);
+    expect((wanted[3].request.state as NewStructureState).record.sites).toEqual([
+      '0001004',
+      '0001010'
+    ]);
     const [w] = wanted;
     expect(w.subject).toEqual({ type: 'permit', id: '201901010001' });
     expect(w.lots).toEqual(['0001001']);
@@ -169,6 +193,23 @@ describe('newStructureWanted', () => {
     expect(wanted[1].request.state).toMatchObject({ homes_before: null, homes_after: 10 });
     expect(state.same_lots).toEqual([]);
     expect(state.with).toEqual([]);
+  });
+
+  it('explains the fields the records show, and that the filed type does not settle it', () => {
+    for (const words of [
+      '`newHomes`',
+      '`netHomes`',
+      '`homes` is the homes a completion certifies',
+      'ending `Dr`',
+      'ending `Ndr`',
+      '`form`',
+      '`da`',
+      'the largest value that source gives',
+      'a new building can be filed as an alteration',
+      '`same_lots`',
+      '`with`'
+    ])
+      expect(table.guide).toContain(words);
   });
 
   it('shows the other records on the same lots', () => {
@@ -275,12 +316,33 @@ describe('structureBars', () => {
     ];
     const rows = structureBars(answers, hand);
     expect(rows.map((r) => r.bar)).toEqual([0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95]);
-    expect(rows[0]).toEqual({ bar: 0.5, drawnNew: 3, handNoDrawnNew: 1, handYesNotDrawn: 0 });
-    expect(rows[3]).toEqual({ bar: 0.65, drawnNew: 2, handNoDrawnNew: 0, handYesNotDrawn: 0 });
-    expect(rows[9]).toEqual({ bar: 0.95, drawnNew: 1, handNoDrawnNew: 0, handYesNotDrawn: 1 });
+    expect(rows[0]).toEqual({
+      bar: 0.5,
+      drawnNew: 3,
+      handNoDrawnNew: 1,
+      handYesNotDrawn: 0,
+      handNoAnswered: 2
+    });
+    expect(rows[3]).toEqual({
+      bar: 0.65,
+      drawnNew: 2,
+      handNoDrawnNew: 0,
+      handYesNotDrawn: 0,
+      handNoAnswered: 2
+    });
+    expect(rows[9]).toEqual({
+      bar: 0.95,
+      drawnNew: 1,
+      handNoDrawnNew: 0,
+      handYesNotDrawn: 1,
+      handNoAnswered: 2
+    });
     expect(chosenStructureBar(rows)).toBe(0.65);
     const always = structureBars(new Map([['permit:1', 0.99]]), [hand[0]]);
     expect(chosenStructureBar(always)).toBeNull();
+    // No hand-read conversion answered: no case the bar must not pass, so no bar.
+    const noConversion = structureBars(answers, [hand[1], hand[3]]);
+    expect(chosenStructureBar(noConversion)).toBeNull();
   });
 
   it('reads the hand-read alterations, none while the file is absent', () => {

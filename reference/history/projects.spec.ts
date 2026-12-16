@@ -278,6 +278,40 @@ describe('projectItems', () => {
     expect(byId(none, 'history#p2').values.oneBuilding).toBeUndefined();
   });
 
+  it('joins permits drawn new sharing any lot with the same homes, through each other', () => {
+    const tower = (lots: string, after: number): Spec => ({
+      kind: 'alteration',
+      values: { lots, newStructure: 'yes', newStructureChance: '0.9' },
+      figures: [
+        ['permit-issued', 'homesBefore', 0],
+        ['permit-issued', 'homesAfter', after]
+      ]
+    });
+    const things = summaries({
+      // A on 1 and 2, B on 2 and 3, C on 3: one building, the smallest lot two of them share.
+      'permit:201901010001': tower('0001001,0001002', 348),
+      'permit:201901010002': tower('0001002,0001003', 348),
+      'permit:201901010003': tower('0001003', 348),
+      // Both on 4 and 5: the smallest lot all share.
+      'permit:201901010004': tower('0001004,0001005', 60),
+      'permit:201901010005': tower('0001005,0001004', 60),
+      // A lot shared with the first three, other homes: its own building.
+      'permit:201901010006': tower('0001002', 20)
+    });
+    const items = projectItems(groups({ members: new Map([['p1', [...things.keys()]]]) }), things);
+    const project = byId(items, 'history#p1');
+    expect(JSON.parse(project.values.oneBuilding)).toEqual([
+      { lot: '0001002', homes: 20, permits: ['201901010006'] },
+      {
+        lot: '0001002',
+        homes: 348,
+        permits: ['201901010001', '201901010002', '201901010003']
+      },
+      { lot: '0001004', homes: 60, permits: ['201901010004', '201901010005'] }
+    ]);
+    expect(traceProject(project, things)).toEqual([]);
+  });
+
   it('names the member of the first and last heard of', () => {
     const p = byId(projectItems(oneProject, summaries(THINGS)), `history#${PROJECT}`);
     expect(p.values.firstHeardOf).toBe('permit-completed 2016-01-15');

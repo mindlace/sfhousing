@@ -34,7 +34,7 @@ export interface NewStructureWanted {
   subject: Subject;
   hash: string;
   request: JevRequest;
-  /** The thing's lots today on which no building thing stands, sorted. */
+  /** The thing's lots today on which no building thing that is not ended stands, sorted. */
   lots: string[];
   /** Homes after less homes before (none before counts as 0). */
   gain: number;
@@ -85,9 +85,9 @@ function stateOf(
 
 /**
  * Every alteration not ended, with no homes before (absent or 0) and at least `minGain` homes
- * after, on at least one lot today where no building thing stands: one request each, in key
- * order. Reads the history's thing and figure items (the committed ones, or the things step's
- * own) and asks of the record the index holds.
+ * after, on at least one lot today where no building thing stands (an ended one stands
+ * nowhere): one request each, in key order. Reads the history's thing and figure items (the
+ * committed ones, or the things step's own) and asks of the record the index holds.
  */
 export function newStructureWanted(o: {
   index: Index;
@@ -98,7 +98,8 @@ export function newStructureWanted(o: {
 }): NewStructureWanted[] {
   const built = new Set<string>();
   for (const item of o.thingItems)
-    if (item.values.kind === 'building') for (const lot of lotsOf(item)) built.add(lot);
+    if (item.values.kind === 'building' && item.values.state !== 'ended')
+      for (const lot of lotsOf(item)) built.add(lot);
   const figuresOf = new Map<string, DerivedItem[]>();
   for (const f of o.figureItems) {
     const key = subjectText(f);
@@ -233,6 +234,15 @@ export function readHandReadStructure(repoRoot: string): HandReadStructure[] {
   return parsed.data.alterations;
 }
 
+export interface StructureBarRow {
+  bar: number;
+  drawnNew: number;
+  handNoDrawnNew: number;
+  handYesNotDrawn: number;
+  /** The hand-read conversions answered: the cases a bar must not pass. */
+  handNoAnswered: number;
+}
+
 /**
  * At each bar, the answered alterations drawn as new, the hand-read conversions (`no`) drawn as
  * new and the hand-read new structures (`yes`) not drawn. `answers` is the chance by thing key;
@@ -241,7 +251,8 @@ export function readHandReadStructure(repoRoot: string): HandReadStructure[] {
 export function structureBars(
   answers: Map<string, number>,
   hand: HandReadStructure[]
-): { bar: number; drawnNew: number; handNoDrawnNew: number; handYesNotDrawn: number }[] {
+): StructureBarRow[] {
+  const handNoAnswered = hand.filter((c) => c.newStructure === 'no' && answers.has(c.thing)).length;
   return STRUCTURE_BARS.map((bar) => {
     let drawnNew = 0;
     for (const chance of answers.values()) if (atOrAbove(chance, bar)) drawnNew++;
@@ -254,12 +265,15 @@ export function structureBars(
       if (c.newStructure === 'no' && drawn) handNoDrawnNew++;
       if (c.newStructure === 'yes' && !drawn) handYesNotDrawn++;
     }
-    return { bar, drawnNew, handNoDrawnNew, handYesNotDrawn };
+    return { bar, drawnNew, handNoDrawnNew, handYesNotDrawn, handNoAnswered };
   });
 }
 
-/** The lowest bar at which no hand-read conversion is drawn as new; null when none. */
-export function chosenStructureBar(rows: ReturnType<typeof structureBars>): number | null {
-  const ok = rows.filter((r) => r.handNoDrawnNew === 0).map((r) => r.bar);
+/**
+ * The lowest bar at which no hand-read conversion is drawn as new; null when none, and null when
+ * no hand-read conversion is answered, since then no case stands that a bar must not pass.
+ */
+export function chosenStructureBar(rows: StructureBarRow[]): number | null {
+  const ok = rows.filter((r) => r.handNoAnswered > 0 && r.handNoDrawnNew === 0).map((r) => r.bar);
   return ok.length === 0 ? null : Math.min(...ok);
 }

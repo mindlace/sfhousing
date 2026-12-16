@@ -2,7 +2,6 @@ import type { Claim, DerivedItem, When } from '../lib/claim';
 import type { HeldClaim, ThingClaims } from './gather';
 import { traceImagery } from './imagery-trace';
 import type { LeftOut } from './figures';
-import { newStructureOf } from './thing';
 import type { ThingSummary } from './summary';
 import {
   matches,
@@ -444,27 +443,51 @@ export function traceProject(
 }
 
 /**
- * A project's buildings put up by alterations, re-read from the members: each member drawn as a
- * new structure, keyed by its first lot today and its homes after less before; one entry per key,
- * its permits sorted, the entries by lot then homes. Undefined when there are none.
+ * A project's buildings put up by alterations, re-read from the members: the members drawn as a
+ * new structure, gathered into buildings by growing each from one member through every member of
+ * the same homes that shares a lot with one already in it. Its lot is the smallest lot of all its
+ * members' lists, else the smallest in two of them, else (a single permit) its smallest. Entries
+ * by lot then homes, permits sorted. Undefined when there are none.
  */
 function expectedOneBuilding(members: ThingSummary[]): string | undefined {
-  const byKey = new Map<string, { lot: string; homes: number; permits: string[] }>();
-  for (const s of members) {
-    if (s.thing.values.newStructure !== 'yes') continue;
-    const lot = (s.thing.values.lots ?? '').split(',')[0] ?? '';
-    const before = firstFigure(s, 'homesBefore')?.figures.value ?? 0;
-    const after = firstFigure(s, 'homesAfter')?.figures.value ?? 0;
-    const homes = after - before;
-    const key = `${lot}\u0000${homes}`;
-    const entry = byKey.get(key) ?? { lot, homes, permits: [] };
-    entry.permits.push(s.thing.about.id);
-    byKey.set(key, entry);
+  const left = members
+    .filter((s) => s.thing.values.newStructure === 'yes')
+    .map((s) => ({
+      permit: s.thing.about.id,
+      lots: new Set((s.thing.values.lots ?? '').split(',').filter((l) => l !== '')),
+      homes:
+        (firstFigure(s, 'homesAfter')?.figures.value ?? 0) -
+        (firstFigure(s, 'homesBefore')?.figures.value ?? 0)
+    }));
+  if (left.length === 0) return undefined;
+  const list: { lot: string; homes: number; permits: string[] }[] = [];
+  while (left.length > 0) {
+    const building = [left.shift()!];
+    for (let grew = true; grew;) {
+      grew = false;
+      for (let i = left.length - 1; i >= 0; i--) {
+        const m = left[i];
+        const touches = building.some(
+          (b) => b.homes === m.homes && [...m.lots].some((l) => b.lots.has(l))
+        );
+        if (touches) {
+          building.push(m);
+          left.splice(i, 1);
+          grew = true;
+        }
+      }
+    }
+    const count = new Map<string, number>();
+    for (const b of building) for (const l of b.lots) count.set(l, (count.get(l) ?? 0) + 1);
+    const lots = [...count.keys()].sort();
+    const lot =
+      lots.find((l) => count.get(l) === building.length) ??
+      lots.find((l) => count.get(l)! >= 2) ??
+      lots[0] ??
+      '';
+    list.push({ lot, homes: building[0].homes, permits: building.map((b) => b.permit).sort() });
   }
-  if (byKey.size === 0) return undefined;
-  const list = [...byKey.values()]
-    .map((e) => ({ ...e, permits: e.permits.sort() }))
-    .sort((a, b) => (a.lot < b.lot ? -1 : a.lot > b.lot ? 1 : a.homes - b.homes));
+  list.sort((a, b) => (a.lot < b.lot ? -1 : a.lot > b.lot ? 1 : a.homes - b.homes));
   return JSON.stringify(list);
 }
 
@@ -549,6 +572,10 @@ export function traceSite(
   return out;
 }
 
+/** 'yes' when a chance is at or above the bar, in millionths; 'no' with no bar. */
+const drawnAt = (chance: number, bar: number | null): 'yes' | 'no' =>
+  bar !== null && Math.round(chance * 1e6) >= Math.round(bar * 1e6) ? 'yes' : 'no';
+
 /**
  * A thing item's newStructure: with an answer, its chance is the answer's, as written, and its
  * newStructure that chance at the bar; with none, it carries neither.
@@ -562,7 +589,7 @@ function traceNewStructure(
   const { newStructure, newStructureChance } = item.values;
   const sound = answer
     ? newStructureChance === String(answer.figures.newStructure) &&
-      newStructure === newStructureOf(answer.figures.newStructure, o!.bar)
+      newStructure === drawnAt(answer.figures.newStructure, o!.bar)
     : newStructure === undefined && newStructureChance === undefined;
   return sound ? [] : [{ thing: key, item: item.id, claim: null, why: WHY.newStructureDiffers }];
 }

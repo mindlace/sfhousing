@@ -194,27 +194,51 @@ function homesLines(members: ThingSummary[]): Record<string, number> {
 }
 
 /**
- * The buildings a project's alterations put up: each member drawn as a new structure
- * (`newStructure` yes), as { lot, homes, permits }, its lot its first lot today and its homes its
- * homes after less before. Several permits for one building, in one project on one lot with the
- * same homes, are one entry, so the building is counted once. Entries by lot, then homes; none
- * when no member is drawn as new.
+ * The buildings a project's alterations put up: the members drawn as a new structure
+ * (`newStructure` yes), each with its lots today and its homes after less before. Permits that
+ * give the same homes and share any lot are one building, joined through each other (A and B
+ * share a lot, B and C another: one), so the building is counted once. An entry's lot is the
+ * smallest every member holds, else the smallest two of them share; a single permit's, its
+ * smallest. Entries by lot, then homes, permits sorted; none when no member is drawn as new.
  */
 function oneBuilding(members: ThingSummary[]): { lot: string; homes: number; permits: string[] }[] {
-  const byKey = new Map<string, { lot: string; homes: number; permits: string[] }>();
-  for (const s of members) {
-    if (s.thing.values.newStructure !== 'yes') continue;
-    const lot = (s.thing.values.lots ?? '').split(',')[0] ?? '';
-    const before = anyFigure(s, 'homesBefore')?.figures.value ?? 0;
-    const after = anyFigure(s, 'homesAfter')?.figures.value ?? 0;
-    const homes = after - before;
-    const key = `${lot}\u0000${homes}`;
-    const entry = byKey.get(key);
-    if (entry) entry.permits.push(s.thing.about.id);
-    else byKey.set(key, { lot, homes, permits: [s.thing.about.id] });
-  }
-  for (const e of byKey.values()) e.permits.sort(cmp);
-  return [...byKey.values()].sort((a, b) => cmp(a.lot, b.lot) || a.homes - b.homes);
+  const drawn = members
+    .filter((s) => s.thing.values.newStructure === 'yes')
+    .map((s) => ({
+      permit: s.thing.about.id,
+      lots: (s.thing.values.lots ?? '').split(',').filter((l) => l !== ''),
+      homes:
+        (anyFigure(s, 'homesAfter')?.figures.value ?? 0) -
+        (anyFigure(s, 'homesBefore')?.figures.value ?? 0)
+    }));
+  // Union-find over the drawn permits: same homes and a lot in common.
+  const parent = drawn.map((_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+  for (let i = 0; i < drawn.length; i++)
+    for (let j = i + 1; j < drawn.length; j++)
+      if (drawn[i].homes === drawn[j].homes && drawn[i].lots.some((l) => drawn[j].lots.includes(l)))
+        parent[root(j)] = root(i);
+  const groups = new Map<number, typeof drawn>();
+  drawn.forEach((d, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), d]));
+  return [...groups.values()]
+    .map((g) => ({
+      lot: buildingLot(g.map((d) => d.lots)),
+      homes: g[0].homes,
+      permits: g.map((d) => d.permit).sort(cmp)
+    }))
+    .sort((a, b) => cmp(a.lot, b.lot) || a.homes - b.homes);
+}
+
+/** The smallest lot every list holds, else the smallest two lists share, else the smallest. */
+function buildingLot(lists: string[][]): string {
+  const all = [...new Set(lists.flat())].sort(cmp);
+  const holders = (lot: string) => lists.filter((l) => l.includes(lot)).length;
+  return (
+    all.find((lot) => holders(lot) === lists.length) ??
+    all.find((lot) => holders(lot) >= 2) ??
+    all[0] ??
+    ''
+  );
 }
 
 /**
