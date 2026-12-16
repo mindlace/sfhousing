@@ -83,7 +83,8 @@ Within what one reading covers: any structure decides; else what covers most of 
   _Scaffolding, a frame, decks or cores with no roof, a roofed shell with staging or open sides;
   a pit braced or shored with steel or timber, poured footings, a foundation or a new slab._
 - `finished-building`: a building with a roof and no works around it. _A roof with paving,
-  planting or parked cars around it, and no staging, piles or machines._
+  planting or parked cars around it, and no staging, piles or machines._ A flat
+  surface level with the street, casting no shadow, is not a roof: it is paving or a new slab.
 - `cannot-tell`: shadow, blur, haze, trees or a crop edge hide the lots' ground. _A lot under a
   tree canopy or in deep shadow._
 
@@ -105,10 +106,11 @@ Look at the works ground: the lots and the graded or fenced ground that joins th
   large as a truck (6 m) that you cannot name; or materials, heaps or site cabins on graded
   ground with no plants come up; or shadow, trees, haze or a crop edge hiding ground that could
   hold a machine.
-- `not-seen`: none of the above. One or two cars or vans, and anything smaller than a truck that
-  you cannot name, are ignored. So are materials, heaps or cabins where plants have come up on
-  the graded ground, cars on a public street or in the paved parking of a building in use, a
-  fence, a faint old track, and a flat or grown-over rubble patch.
+- `not-seen`: none of the above. These are ignored: one or two cars or vans; anything smaller
+  than a truck that you cannot name; cars on a public street; cars and trucks parked at a building
+  in use, or in its yard; a fence, a faint old track, and a flat or grown-over rubble patch. Where
+  plants have come up on the graded ground or a deck, materials, heaps, cabins and an object you
+  cannot name are ignored too, whatever their size.
 
 `seen` wins over `cannot-tell` when both are there.
 
