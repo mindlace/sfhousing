@@ -72,7 +72,8 @@ is `seen` for the one works ground. One reading: `bare`, `seen`, `buildings: nul
 Within what one reading covers: any structure decides; else what covers most of the lots' ground.
 
 - `old-building`: a building that stood before the project, or the building the permit alters.
-  _An old roof with its own yard and trees; a demolition half done._
+  _An old roof with its own yard and trees; a demolition with some
+  roof or a storey still up._ Once neither stands, rubble and wall stubs are ground, not a building.
 - `overgrown`: plants cover more than half of the lots' ground. _Grass, scrub or weeds over most
   of the lot, even with old pads or graded terraces showing through._ Dry, dead or mown grass is
   plants, and so are mown or raked rows of dry grass.
