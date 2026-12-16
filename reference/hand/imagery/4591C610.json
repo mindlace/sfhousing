@@ -95,6 +95,32 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Same roof, no works; cars on the street only."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2015-05-30 (date shown)",
+      "month": "2015-05",
+      "link": "https://earth.google.com/web/@37.72795,-122.36775,40a,200d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE1LTA1LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Dry brown grass over the lot; no machine on it."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2016-04-30 (date shown)",
+      "month": "2016-04",
+      "link": "https://earth.google.com/web/@37.72795,-122.36775,40a,200d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE2LTA0LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Lot dug with footing trenches; excavators and a truck beside them."
     }
   ]
 }
