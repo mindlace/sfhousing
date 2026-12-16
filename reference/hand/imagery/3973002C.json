@@ -95,6 +95,45 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Same finished building. No works."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2014-03-30 (date shown)",
+      "month": "2014-03",
+      "link": "https://earth.google.com/web/@37.763478,-122.407671,40a,150d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE0LTAzLTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Flat open ground, nothing standing; black and white image."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2014-10-30 (date shown)",
+      "month": "2014-10",
+      "link": "https://earth.google.com/web/@37.763478,-122.407671,40a,150d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE0LTEwLTMwGAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "New slab with two shaft openings; small materials, no machine named; blurred."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2015-03-30 (date shown)",
+      "month": "2015-03",
+      "link": "https://earth.google.com/web/@37.763478,-122.407671,40a,150d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE1LTAzLTMwGAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Concrete deck with column starts, formwork and materials all over; no machine on it."
     }
   ]
 }
