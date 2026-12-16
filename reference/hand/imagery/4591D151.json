@@ -121,6 +121,97 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Pale graded pad over the east of the lot, dry grass west and south; near half. Cars on the street only."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2020-08-30 (date shown)",
+      "month": "2020-08",
+      "link": "https://earth.google.com/web/@37.728278,-122.376423,40a,700d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDIwLTA4LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Graded with the terraces round it, none so in July; loaders on the tracks beside."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2021-02-28 (date shown)",
+      "month": "2021-02",
+      "link": "https://earth.google.com/web/@37.728278,-122.376423,40a,700d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDIxLTAyLTI4GAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Excavator and an open trench along the lower road beside the lot."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2023-07-30 (date shown)",
+      "month": "2023-07",
+      "link": "https://earth.google.com/web/@37.728278,-122.376423,40a,700d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDIzLTA3LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "New pads graded on the lot; machines on the same works' roads."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2024-01-30 (date shown)",
+      "month": "2024-01",
+      "link": "https://earth.google.com/web/@37.728278,-122.376423,40a,700d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDI0LTAxLTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Edged pads on the lot; an excavator with fresh tracks on the same works to the north-east."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2024-04-30 (date shown)",
+      "month": "2024-04",
+      "link": "https://earth.google.com/web/@37.728278,-122.376423,40a,700d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDI0LTA0LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Pale pads with plants up round them, near half; machines gone."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2025-01-30 (date shown)",
+      "month": "2025-01",
+      "link": "https://earth.google.com/web/@37.728278,-122.376423,40a,700d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDI1LTAxLTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Pale pads, plants up round them, near half; no machine."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2026-07-14 (date shown)",
+      "day": "2026-07-14",
+      "link": "https://earth.google.com/web/@37.728278,-122.376423,40a,700d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDI2LTA3LTE0GAFCAggBOgMKATBCAggA",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Dry scrub over the lot; no machine on it or beside it."
     }
   ]
 }
