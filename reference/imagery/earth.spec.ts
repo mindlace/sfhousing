@@ -122,6 +122,14 @@ describe('which sites go on to Google Earth', () => {
     expect(want(never, [])).toEqual([]);
   });
 
+  it('never takes a satellite pass of regrowth as the last idle image', () => {
+    const s = site([
+      naip('2020-06-01', 'bare', 'seen'),
+      { source: 'sentinel-2', when: '2022-09-01', ground: 'overgrown', work: 'cannot-tell' }
+    ]);
+    expect(want(s, [ev('work-seen', 'r0', null)])).toEqual([]);
+  });
+
   it('wants a site where the two readers differ on a field', () => {
     const s = site([naip('2020-06-01', 'bare', 'not-seen')]);
     const second = site([naip('2020-06-01', 'structure-unfinished', 'not-seen')]).file;

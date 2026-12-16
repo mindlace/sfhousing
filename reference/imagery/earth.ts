@@ -113,12 +113,12 @@ export function earthWanted(o: {
 
   // Work seen, and the last image that says anything of work idle with no stop after the work.
   const workSeen = (r: SiteReading) => seesWork[r.source] && r.work === 'seen';
+  // A pass from a source that does not see work is never idle (no satellite regrowth).
   const idle = (r: SiteReading) =>
-    (seesWork[r.source] &&
-      r.work === 'not-seen' &&
-      r.ground !== 'finished-building' &&
-      r.ground !== 'old-building') ||
-    (!seesWork[r.source] && r.ground === 'overgrown');
+    seesWork[r.source] &&
+    r.work === 'not-seen' &&
+    r.ground !== 'finished-building' &&
+    r.ground !== 'old-building';
   const usable = events.order.filter(
     (r) => (seesWork[r.source] && r.work !== 'cannot-tell') || idle(r)
   );
