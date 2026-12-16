@@ -31,7 +31,11 @@ export const EVENT_KINDS = [
   'history-figure',
   'history-thing',
   'history-site',
-  'history-project'
+  'history-project',
+  'image-reading',
+  'site-check',
+  'site-document',
+  'history-imagery'
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
@@ -44,7 +48,8 @@ export const MEASURES = [
   'own-document',
   'reviewer',
   'state-report',
-  'housing-production'
+  'housing-production',
+  'imagery'
 ] as const;
 export type Measure = (typeof MEASURES)[number];
 
