@@ -656,6 +656,10 @@
         "sha256": "dfa373f4fc50a01820c4b14996de442fe84d0bb2f5d93bd568bfde1509d2bbe6"
       },
       {
+        "path": "reference/history/answer-folder.ts",
+        "sha256": "4c9fa51dffcc2bd4408892d363bcf5c7eefe0d6dc3b271205a2d96dd9a7ce765"
+      },
+      {
         "path": "reference/history/events.ts",
         "sha256": "f9a2652edffe0f50bd36f3b62fdf1712d62cf42e06cfc892f1bbd1df26b2c76c"
       },
@@ -666,6 +670,18 @@
       {
         "path": "reference/history/gather.ts",
         "sha256": "2db54f62656318939b059d3a12e9f381e0e6568067707a5673d3f5fbb9c4249d"
+      },
+      {
+        "path": "reference/history/imagery-items.ts",
+        "sha256": "efcb273d4c29da3f4099d3796a9c44af9f768ccde502903c7dd18fe99fd53cfd"
+      },
+      {
+        "path": "reference/history/imagery-trace.ts",
+        "sha256": "9f5772822021efb895ff6537a6d9c75452b4fb6e7311bfe7279cf8765afe0061"
+      },
+      {
+        "path": "reference/history/imagery.ts",
+        "sha256": "5184ddfd38074c6b4ee4e305b92d35944e7b21584c631adea8d12447363cfc8c"
       },
       {
         "path": "reference/history/kinds.ts",
@@ -680,12 +696,16 @@
         "sha256": "763352ccc7f2d503dc1965b8802e65e6efa2b6d36a9b85074cdce679562d686a"
       },
       {
+        "path": "reference/history/new-structure.ts",
+        "sha256": "4f25c5581a2d8fcfbba3354002c56bf0041e3eb6bd0ba804c91980e50dba6e12"
+      },
+      {
         "path": "reference/history/not-homes.ts",
-        "sha256": "eb369ded6ebd684ce0f1a12c94951570b3d2d4189239b580290190f77472c5a1"
+        "sha256": "9c4c2b92af27f40b877776a91e0f4a1a9a63224d0633d331814ac82f55675349"
       },
       {
         "path": "reference/history/output.ts",
-        "sha256": "995a76e181b27479a36e3ba6eb2d7708d3a8c64a1f8ddd6d2abaa0c72a6ce5ab"
+        "sha256": "9a0cdc9205baaff97a7731db8482b533a7d14f6eff7965275060b1238fca9df1"
       },
       {
         "path": "reference/history/projects-step.ts",
@@ -693,7 +713,7 @@
       },
       {
         "path": "reference/history/projects.ts",
-        "sha256": "59a7166da640481de8d38268fae6f997bed63bbf25fdd5bef5f18c6fc7dc1f01"
+        "sha256": "50bc8015dd889e34413982545b9a2f6c2ef34b9a1f4caf375747e218edaa8615"
       },
       {
         "path": "reference/history/resolve.ts",
@@ -701,7 +721,7 @@
       },
       {
         "path": "reference/history/rules.ts",
-        "sha256": "56b8db14b3f8bb2fa88473079fc6705426dd69aaf1e6832be23326ffadcbe043"
+        "sha256": "a23bf0f083995b9ea88eac1cf2bf39a8208aab156616a27a18877ca094bcf61b"
       },
       {
         "path": "reference/history/site.ts",
@@ -717,19 +737,27 @@
       },
       {
         "path": "reference/history/thing.ts",
-        "sha256": "34fc12e5d9aed315090694e83f91541bc3d3650d55a56c661e8507828f7dce81"
+        "sha256": "6bccf95efef49a6b3e949714e541568587877495a3c7774cad2e7c98ca390f91"
       },
       {
         "path": "reference/history/things.ts",
-        "sha256": "d48a27ecdadaf45bf4f9d640e31485a99d127148f73b76556e571d468cb79bd2"
+        "sha256": "145e665d22a774dfab2982865b99cbc3aed36462ddf8125fb61d4073bf177e7c"
       },
       {
         "path": "reference/history/trace.ts",
-        "sha256": "6c90f48bb7704551b978cc22b27ca7abb60e18b9d691ec7cf7a00ddc3782eed3"
+        "sha256": "e8e976004a7a6df1e41786ecd82e327cf74849ae1dac568285cac76821e29031"
+      },
+      {
+        "path": "reference/history/unexplained.ts",
+        "sha256": "a8b84d05e9bbf85feb5c8c079e4e2764068c3040faf7ed81b938c2c23004d711"
+      },
+      {
+        "path": "reference/imagery/files.ts",
+        "sha256": "440e2d59ef8e7a96473917440c012e6dcff6547c6533bba5bd10032f331a7886"
       },
       {
         "path": "reference/lib/build.ts",
-        "sha256": "20680c73f1afc7f24708d8ad28171090fc0e8357982554ada8f40efcc76587c7"
+        "sha256": "dadbe7764657ab8d14f301d49055d278afb32e165207ae20bedaf8d1895189f8"
       },
       {
         "path": "reference/lib/cannot-run.ts",
@@ -737,11 +765,11 @@
       },
       {
         "path": "reference/lib/catalogue.ts",
-        "sha256": "360575dcad508a325ac03ddf16a7c14bc62fac0bbac059ffe1227fe601b4ceef"
+        "sha256": "3d2c1fbf9a0f31c0385c6bf40aecf950a3ba8560a57d21f76a39f92a6fb600e8"
       },
       {
         "path": "reference/lib/claim.ts",
-        "sha256": "3769b1478ba4f3170350b0a4bb33efbd4773041b562b6bdc9e9082c2c210148d"
+        "sha256": "48bcdc9d1da1943c36826b3100e544ed3932544ef460f0a836b4fbf600271a7d"
       },
       {
         "path": "reference/lib/csv.ts",
@@ -765,7 +793,7 @@
       },
       {
         "path": "reference/lib/key.ts",
-        "sha256": "8ff75f0139294c6c2d5d3c87ddd86867d2047dbc0b3b701d41a15c4b4ac47cbb"
+        "sha256": "d1575fa8f59c8fa5d812f0f797caf4af3af35d1f83616cd32660249726818a02"
       },
       {
         "path": "reference/lib/plumbing.ts",
@@ -805,10 +833,10 @@
       }
     ],
     "form": 1,
-    "groups": "a08f848e302ff9b8",
+    "groups": "a169a1afd354d457",
     "step": "history-projects",
-    "things": "134ec034268feeff"
+    "things": "0f23c60fe2194a3e"
   },
-  "key": "769848c9932abbd1",
+  "key": "c069e522232a6e73",
   "quality": 5
 }
