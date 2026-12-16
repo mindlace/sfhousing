@@ -93,7 +93,7 @@
         <tbody>
           <tr><th scope="row">Open buildings of 10 or more homes, authorised from 2005 and more than two years before the record's date, with no work-began day, or work begun and no inspection for two years</th><td>62 buildings, about 4,085 homes</td><td>The ones that may have stalled, or finished unrecorded</td></tr>
           <tr><th scope="row">30 Van Ness (Hayes Point), permit 201912139539</th><td>348 homes</td><td>A 47-story tower filed as an alteration, so the first rule misses it</td></tr>
-          <tr><th scope="row">The sites the owner's partner checked by hand, not already above</th><td>Up to 27</td><td>A second pair of eyes to compare with</td></tr>
+          <tr><th scope="row">The sites the owner's partner checked by hand, not already above</th><td>Up to 27 projects</td><td>A second pair of eyes to compare with</td></tr>
           <tr><th scope="row">Finished buildings of 10 or more homes, delivered 2017 or later: 10 with a work-began day and 10 without, drawn by the hash of a seed</th><td>20</td><td>Tests the inspections' start day, and the authorised day standing in for it, against something independent of both</td></tr>
         </tbody>
       </table>
@@ -111,7 +111,7 @@
           <tr><th scope="row">Work under way</th><td>Seen (machines, cranes, vehicles at work, materials); not seen; cannot tell</td></tr>
         </tbody>
       </table>
-      <p>It also keeps the image's source and day, a link that opens the place at that day, the lots, who read it (a person or a model, by role), the day it was read, and a short note. A day the source gives only as a month or a year is kept as that. No image is kept.</p>
+      <p>It also keeps the image's source and day, a link that opens the place at that day, the lots, who read it (a person or a model, by role), the day it was read, and a short note. Where the image tells the buildings on a site apart, it names the ones it is about; otherwise it is about the whole site. A day the source gives only as a month or a year is kept as that. No image is kept.</p>
       <p>Readings live in committed files under <code>reference/hand/</code>, one per site, and enter the evidence through a reader like any other source. <code>imagery</code> is a new way of measuring.</p>
     </section>
 
@@ -152,10 +152,12 @@
         </tbody>
       </table>
       <ul>
+        <li><strong>The day of a stop</strong> is the first idle image of the run. The later images only confirm it. A satellite pass can say what is on the ground and never that work is seen. Cleared ground grown back over a season, against the ground beside it, counts as an idle image.</li>
+        <li><strong>Whose event it is.</strong> A structure, a finish, or a stop after a structure belongs to the buildings the reading names, or to the only one the site has. Clearing, and a stop with no structure, belong to every unfinished building on the site. A reading that cannot tell which building it shows changes none, and is listed.</li>
         <li>These events sit beside the permit's own and never replace them. An image's "work seen" is not the inspections' "work began". A document's pause is its own event with its own day.</li>
         <li>A permit day and an image range agree when the day falls inside the range, give or take the 31 days the history already allows. Otherwise the two conflict, and both are kept.</li>
-        <li>A building the images show finished and the City does not is not marked delivered. The history lists it, and the page shows it as finished on the images' word.</li>
-        <li>The partner's verdicts enter as readings with the day of the check and no image day. They date nothing, and they are compared with the dated readings. Where a note rests on a listing site, the reading says so.</li>
+        <li>A building the images show finished and the City does not is not marked delivered. The history lists it, and the page draws it as completed from the first image that shows it, with the panel saying the City has no record. The headline counts it neither as completed nor as under way.</li>
+        <li>The partner's 27 saved verdicts and notes are in the owner's private "Construction Check" page, not in the repository. The first task exports them, without a name, into a committed file. They enter as readings with the day of the check and no image day. They date nothing, and they are compared with the dated readings. Where a note rests on a listing site, the reading says so.</li>
       </ul>
     </section>
 
@@ -170,7 +172,7 @@
         <li>The trace of session 3 covers the new events: each end of a range is a reading's day.</li>
         <li>A second reader, who has not seen the first readings, reads 12 sites, La Salle and 526 Mission among them. The report gives how often the two agree on each field.</li>
         <li>The readings are compared with the partner's verdicts, and every difference is listed.</li>
-        <li>La Salle is a worked case and a test: cleared in 2020, work seen on 18 May 2022, stopped by 20 May 2024, no structure.</li>
+        <li>La Salle is a worked case and a test: cleared in 2020, work seen on 18 May 2022, stopped between that day and 20 May 2024, no structure.</li>
         <li>For the 20 finished buildings the report gives how many start days fall inside the image range, for inspections and for authorised days apart. It is a finding for <code>docs/model.md</code>, not a gate.</li>
       </ul>
     </section>
@@ -208,22 +210,24 @@
         <caption>What is drawn, and from which day</caption>
         <thead><tr><th scope="col">State</th><th scope="col">Look</th><th scope="col">From</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Planning review, Approved, Permit issued</th><td>Today's three ghosts</td><td>The Planning or permit day, whichever reached further. A case with homes applied for and no building permit is a flat outline, since no height is recorded</td></tr>
+          <tr><th scope="row">Planning review, Approved, Permit issued</th><td>Today's three ghosts</td><td>The Planning or permit day, whichever reached further. A case with homes applied for and no building permit is a flat outline, since no height is recorded. It leaves the map when its project is delivered or ended, and after two years with no event; it returns if it is heard of again</td></tr>
           <tr><th scope="row">Building</th><td>Floors fill, as today</td><td>Work began by the inspections; else work seen in images; else, <strong>only if the building was later delivered</strong>, authorised</td></tr>
           <tr><th scope="row">Stalled (new)</th><td>Floors stop and lose the building colour. With no structure, the bare lot takes the stalled colour</td><td>A document's pause, or work stopped in images. Ends when work resumes or the building is finished</td></tr>
           <tr><th scope="row">Completed</th><td>Today's solid, then the surveyed building</td><td>First certificate, or the permit's completed day</td></tr>
           <tr><th scope="row">Stopped</th><td>Today's fading ghost</td><td>The stated ending. The panel gives which: withdrawn, expired, cancelled</td></tr>
-          <tr><th scope="row">Old building (new)</th><td>A flat outline of the lot, "shape not recorded"</td><td>The start of the ruler, to the demolition</td></tr>
+          <tr><th scope="row">Before (new)</th><td>A flat outline of the lot. The panel says "a building stood here, shape not recorded" where a demolition or an image says so, and "what stood here is not recorded" otherwise</td><td>The start of the ruler, until the lot is cleared or the new building starts. 1,070 of the 2,323 buildings delivered since 2005 have no demolition on their lots</td></tr>
           <tr><th scope="row">Demolition permitted (new)</th><td>The same outline in a demolition colour</td><td>The demolition permit's issue</td></tr>
-          <tr><th scope="row">Cleared (new)</th><td>Bare lot</td><td>The demolition's completed day, or the old building gone in images, until the next building starts</td></tr>
+          <tr><th scope="row">Cleared (new)</th><td>Bare lot</td><td>The demolition's completed day, or the old building or growth gone in images, until the next building starts</td></tr>
           <tr><th scope="row">Alteration (new)</th><td>A brief mark on the lot with the homes gained or lost</td><td>Its completed day or first certificate. The building does not change</td></tr>
         </tbody>
       </table>
       <ul>
         <li><strong>Authorised is not a start.</strong> An unfinished building with no sign of work stays "Permit issued" however long ago it was authorised. 289 open buildings have no inspection at all; drawing them rising would be wrong.</li>
-        <li><strong>Floors are an estimate.</strong> No source records floors built. A delivered building fills evenly from start to delivery; an undelivered one fills at the simulation's typical time and never reaches its top. The panel says so for a stalled building.</li>
-        <li><strong>A surveyed building is hidden until it is delivered.</strong> The map can hide one after a day; it must also hide one until a day, or today's building would stand years early. The tiles were surveyed in 2023, so a building delivered after the survey keeps its drawn shape. On the 153 lots with two or more deliveries, the surveyed buildings appear with the last.</li>
-        <li><strong>What came next may be unknown.</strong> 379 demolished lots have no later building in the record, and some were reused for something other than homes. If a surveyed building stands there today, the map shows the demolition as a mark and then the surveyed building, and the panel says what came next is not recorded. If none does, the lot stays cleared.</li>
+        <li><strong>Floors are an estimate.</strong> No source records floors built. A delivered building fills evenly from start to delivery; an undelivered one fills at the median time of finished buildings of its height and never reaches its top. Those medians come from the history, not from a calibration: from start to delivery, 570 days at 1 to 3 stories, 662 at 4 to 7, 763 at 8 to 12 and 963 above, over 2,295 buildings delivered since 2005. The panel says so for a stalled building.</li>
+        <li><strong>A surveyed building is hidden until it is delivered.</strong> The map can hide one after a day; it must also hide one until a day, or today's building would stand years early. The tiles were surveyed in 2023, so a building delivered after the survey keeps its drawn shape, and a building demolished after it is shown as surveyed until its demolition and then hidden. On the 153 lots with two or more deliveries, the surveyed buildings appear with the last.</li>
+        <li><strong>Shared lots.</strong> The map hides by lot, not by building. Where the record says another building stood on the lot throughout (at least 120 lots), hiding the new one would hide its neighbours too. There nothing is hidden: the surveyed buildings stand all along, the new building's start and completion are marks, and the panel says why. The report counts these lots.</li>
+        <li><strong>One look at a time.</strong> A new building's start ends the outline, the demolition colour and the cleared look, whatever day the demolition is given. A demolition issued and never completed ends the same way. The panel keeps every day as recorded.</li>
+        <li><strong>What came next may be unknown.</strong> 379 demolished lots have no later building in the record, and some were reused for something other than homes. If the survey found a building there after the demolition, the map shows the demolition as a mark and then the surveyed building, and the panel says what came next is not recorded. If none does, the lot stays cleared.</li>
         <li><strong>Alteration permits beside a new building's own permit</strong>, in one project, are part of that building. They get no mark and add no homes.</li>
         <li>Each state differs in more than colour, and the key names each one. The page meets WCAG 2.2 AA like the others.</li>
       </ul>
@@ -268,6 +272,6 @@
       <li>Documentation: <code>docs/dev/reference-record.md</code>, a page for <code>/history</code> linked from <code>CLAUDE.md</code>, and <code>docs/model.md</code> in the same commit as any number that moves.</li>
     </ul>
     <p>Publishing the page's file and the page to production waits for the owner's word.</p>
-    <aside data-kind="note"><strong>My calls, not the owner's.</strong> The closed lists a reading uses; two images and six months for a stop; a range's later image as its day; the 20 finished buildings and the 12 second readings; Jev for alterations that are new buildings; authorised standing in for a start only when the building was delivered; the old building's outline; what is shown when nothing is known to follow a demolition; the ruler from 2005; the four headline figures; the page linked from About; the 3 MB aim.</aside>
+    <aside data-kind="note"><strong>My calls, not the owner's.</strong> The closed lists a reading uses; two images and six months for a stop; a range's later image as its day; the 20 finished buildings and the 12 second readings; Jev for alterations that are new buildings; authorised standing in for a start only when the building was delivered; the outline for what stood before; what is shown when nothing is known to follow a demolition; leaving the surveyed buildings up on shared lots; a Planning outline leaving the map after two quiet years (about 8,200 cases); a building finished only on the images' word drawn but not counted; the ruler from 2005; the four headline figures; the page linked from About; the 3 MB aim.</aside>
   </section>
 </article>
