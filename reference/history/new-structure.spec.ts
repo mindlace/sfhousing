@@ -205,7 +205,8 @@ describe('newStructureWanted', () => {
       '`form`',
       '`da`',
       'the largest value that source gives',
-      'a new building can be filed as an alteration',
+      'they do not settle the question either way',
+      'a permit, a Planning case, a Planning project, a Planning record, a named building',
       '`same_lots`',
       '`with`'
     ])
