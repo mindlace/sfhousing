@@ -173,6 +173,19 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Concrete deck with openings and no roof; weed patches come up on it, so the brown lattice frame and materials are ignored."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2026-07-14 (date shown)",
+      "day": "2026-07-14",
+      "link": "https://earth.google.com/web/@37.789950,-122.398600,40a,170d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDI2LTA3LTE0GAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Both lots concrete decks with openings, no building; a rusted frame lies on the north one. No machine."
     }
   ]
 }
