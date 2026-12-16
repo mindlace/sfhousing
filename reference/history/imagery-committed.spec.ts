@@ -138,6 +138,37 @@ describe('the image readings in the committed history', () => {
     }
   });
 
+  it('a stop with no work or structure seen before it is marked on four sites and no other', () => {
+    const marked = sites
+      .filter((s) =>
+        (JSON.parse(s.values.events) as { event: string; noWorkSeenBefore?: boolean }[]).some(
+          (e) => e.event === 'work-stopped' && e.noWorkSeenBefore === true
+        )
+      )
+      .map((s) => s.about.id)
+      .sort();
+    expect(marked).toEqual(['0522002A', '2749045A', '3948002', '4884039']);
+    const items = imageEvents
+      .filter((e) => e.values.event === 'work-stopped' && e.values.noWorkSeenBefore === 'true')
+      .map((e) => `${e.values.site} ${e.about.type}:${e.about.id}`)
+      .sort();
+    expect(items).toEqual([
+      '0522002A permit:201406269575',
+      '2749045A permit:201711214504',
+      '3948002 permit:201612235806'
+    ]);
+    // La Salle's stop follows work seen: it is not marked.
+    for (const building of LA_SALLE)
+      expect(
+        imageEvents.some(
+          (e) =>
+            `${e.about.type}:${e.about.id}` === building &&
+            e.values.event === 'work-stopped' &&
+            e.values.noWorkSeenBefore === undefined
+        )
+      ).toBe(true);
+  });
+
   it('no building finished only on images is delivered', () => {
     const delivered = new Set([
       'certificate',
