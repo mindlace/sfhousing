@@ -643,3 +643,65 @@ describe('siteEvents', () => {
     ]);
   });
 });
+
+describe('siteEvents, a range needs two dates (R17)', () => {
+  /** Every event's earlier end is from a strictly earlier date than its later end, or none. */
+  const strictlyEarlier = (readings: SiteReading[], events: SiteEvent[]) => {
+    const raw = new Map(readings.map((r) => [r.claim, r.rawWhen as string]));
+    for (const e of events)
+      if (e.after !== null)
+        expect((raw.get(e.after) as string) < (raw.get(e.by) as string)).toBe(true);
+  };
+
+  it('bounds no event by a reading of the same month or year from another source', () => {
+    for (const when of ['2021-05', '2021']) {
+      const readings = [
+        reading(when, 'google-earth', 'bare', 'not-seen'),
+        reading(when, 'street-view', 'structure-unfinished', 'seen')
+      ];
+      const { events } = siteEvents(readings, [], ['A'], table);
+      expect(one(events, 'work-seen').after).toBeNull();
+      expect(one(events, 'structure-seen').after).toBeNull();
+      strictlyEarlier(readings, events);
+    }
+  });
+
+  it('bounds no event of a site of two by the whole-site reading of the same image', () => {
+    const readings = [
+      naip('2018-06-01', 'bare', 'not-seen', { claim: 'n18' }),
+      naip('2020-06-01', 'bare', 'not-seen', { claim: 'n20-0site' }),
+      naip('2020-06-01', 'structure-unfinished', 'seen', { claim: 'n20-a', buildings: ['A'] }),
+      naip('2022-06-01', 'bare', 'not-seen', { claim: 'n22-site' })
+    ];
+    const { events } = siteEvents(readings, [], ['A', 'B'], table);
+    strictlyEarlier(readings, events);
+    const work = of(events, 'work-seen').find((e) => e.by === 'n20-a');
+    expect(work?.after).toBe('n18');
+    expect(one(events, 'structure-seen')).toMatchObject({ by: 'n20-a', after: 'n18' });
+  });
+
+  it('gives no ground change between two sources of one day that disagree', () => {
+    const readings = [
+      naip('2020-06-01', 'overgrown', 'not-seen'),
+      reading('2020-06-01', 'google-earth', 'bare', 'not-seen'),
+      reading('2020-06-01', 'street-view', 'old-building', 'not-seen')
+    ];
+    const { events } = siteEvents(readings, [], ['A'], table);
+    expect(events).toEqual([]);
+  });
+
+  it('takes the last reading of an earlier date as the earlier end, past same-date ones', () => {
+    const readings = [
+      naip('2018-06-01', 'overgrown', 'not-seen'),
+      naip('2020-06-01', 'bare', 'not-seen'),
+      reading('2020-06-01', 'google-earth', 'overgrown', 'not-seen'),
+      reading('2020-06-01', 'street-view', 'bare', 'not-seen')
+    ];
+    const { events } = siteEvents(readings, [], ['A'], table);
+    strictlyEarlier(readings, events);
+    expect(one(events, 'site-cleared')).toMatchObject({
+      by: 'naip:2020-06-01',
+      after: 'naip:2018-06-01'
+    });
+  });
+});

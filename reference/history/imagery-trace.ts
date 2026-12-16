@@ -1,5 +1,5 @@
 import type { Claim, DerivedItem } from '../lib/claim';
-import { WHY, type Unexplained } from './trace';
+import { WHY, type Unexplained } from './unexplained';
 
 /**
  * The imagery trace: every site item and image event item back to the readings and documents
@@ -20,15 +20,21 @@ interface Listed {
 }
 
 const STRUCTURE = ['structure-unfinished', 'finished-building'];
+/** A satellite pass never sees work under way. */
+const seesWork = (source: string): boolean => source !== 'sentinel-2';
 /** What the later image must show, by event; a stated event's document states its own. */
-const SHOWS: Record<string, (ground: string, work: string) => boolean> = {
+const SHOWS: Record<string, (ground: string, work: string, source: string) => boolean> = {
   'old-building-gone': (ground) => ground !== 'old-building',
   'site-cleared': (ground) => ground === 'bare',
   'work-seen': (ground, work) => work === 'seen' || ground === 'structure-unfinished',
   'structure-seen': (ground) => STRUCTURE.includes(ground),
   'finished-seen': (ground) => ground === 'finished-building',
-  'work-stopped': (ground, work) =>
-    (work === 'not-seen' || ground === 'overgrown') && ground !== 'finished-building',
+  'work-stopped': (ground, work, source) =>
+    (seesWork(source) &&
+      work === 'not-seen' &&
+      ground !== 'old-building' &&
+      ground !== 'finished-building') ||
+    ground === 'overgrown',
   'work-resumed': (ground, work) => work === 'seen' || STRUCTURE.includes(ground)
 };
 const STATES: Record<string, string> = {
@@ -50,30 +56,18 @@ function listedEvents(site: DerivedItem): Listed[] {
   }
 }
 
-/**
- * Whether `after` is before `by`: by their dates as written; equal dates only when the two are
- * readings of one day by two different sources.
- */
-function inOrder(after: Claim, by: Claim): boolean {
-  const a = after.rawWhen ?? '';
-  const b = by.rawWhen ?? '';
-  if (a < b) return true;
-  if (a > b) return false;
-  return (
-    a.length === 10 &&
-    after.event === READING &&
-    by.event === READING &&
-    after.values.source !== by.values.source
-  );
-}
+/** A range needs two dates: `after`'s date as written is strictly before `by`'s. */
+const inOrder = (after: Claim, by: Claim): boolean => (after.rawWhen ?? '') < (by.rawWhen ?? '');
 
 /**
- * Each fault of the imagery items against their claims: a reading or document in no site item
- * or in two, and a check in two; a range end that is not a reading (or for a stated event a
+ * Each fault of the imagery items against their claims: a reading or document not in exactly
+ * its own site's item, a check in two, or in none though a site item's lots hold one of its; a
+ * range end that is not a reading (or for a stated event a
  * document) of the site, or an event item whose days are not its ends'; an earlier end not
  * before the later; a later image that does not show what its event says; an event item that its
- * site item does not list, or for a building neither the event nor (for the site's) the site
- * names.
+ * site item does not list (its from exactly the event's later and earlier end), for a building
+ * neither the event nor (for the site's) the site names, or with the id of another; and a
+ * structure or finish seen that names buildings with no event item for one of them.
  */
 export function traceImagery(o: {
   claims: Claim[];
@@ -82,16 +76,21 @@ export function traceImagery(o: {
 }): Unexplained[] {
   const out: Unexplained[] = [];
   const claims = new Map(o.claims.map((c) => [c.id, c]));
-  const placed = new Map<string, number>();
+  const placed = new Map<string, string[]>();
   for (const site of o.siteItems)
     for (const id of new Set(site.from)) {
-      placed.set(id, (placed.get(id) ?? 0) + 1);
+      placed.set(id, [...(placed.get(id) ?? []), site.about.id]);
       if (!claims.has(id))
         out.push({ thing: subjectText(site), item: site.id, claim: id, why: WHY.fromUnknown });
     }
+  const siteLots = o.siteItems.flatMap((s) => listOf(s.values.lots));
   for (const c of o.claims) {
-    const n = placed.get(c.id) ?? 0;
-    const once = c.event === CHECK ? n <= 1 : n === 1;
+    const held = placed.get(c.id) ?? [];
+    const once =
+      c.event === CHECK
+        ? held.length === 1 ||
+          (held.length === 0 && !listOf(c.values.lots).some((lot) => siteLots.includes(lot)))
+        : held.length === 1 && held[0] === c.values.site;
     if (!once)
       out.push({
         thing: `${c.about.type}:${c.about.id}`,
@@ -127,26 +126,33 @@ export function traceImagery(o: {
       }
       const shows = stated
         ? by.values.stated === STATES[e.event]
-        : (SHOWS[e.event]?.(by.values.ground, by.values.work) ?? false);
+        : (SHOWS[e.event]?.(by.values.ground, by.values.work, by.values.source) ?? false);
       if (!shows) fault(e.by, WHY.imageryByDisagrees);
     }
   }
 
+  const ids = new Set<string>();
+  const itemOf = new Set<string>();
   for (const item of o.eventItems) {
     const fault = (claim: string | null, why: string) =>
       out.push({ thing: subjectText(item), item: item.id, claim, why });
     const [byId, afterId = null] = item.from;
     const site = sites.get(item.values.site);
     const building = subjectText(item);
-    const event = (listed.get(item.values.site) ?? []).find(
-      (e) => e.event === item.values.event && e.by === byId && e.after === afterId
+    // Events of one kind and range may be listed once per building: any that owns it will do.
+    const owned = (listed.get(item.values.site) ?? []).some(
+      (e) =>
+        e.event === item.values.event &&
+        e.by === byId &&
+        e.after === afterId &&
+        item.from.length === (afterId === null ? 1 : 2) &&
+        (e.buildings === null
+          ? listOf(site?.values.buildings).includes(building)
+          : e.buildings.includes(building))
     );
-    const owned =
-      event !== undefined &&
-      (event.buildings === null
-        ? listOf(site?.values.buildings).includes(building)
-        : event.buildings.includes(building));
-    if (!site || !owned) {
+    const fresh = !ids.has(item.id);
+    ids.add(item.id);
+    if (!site || !owned || !fresh) {
       fault(byId ?? null, WHY.imageryEventUnlisted);
       continue;
     }
@@ -156,6 +162,19 @@ export function traceImagery(o: {
     const after = afterId === null ? null : claims.get(afterId);
     const afterDay = after === null ? undefined : (after?.rawWhen ?? '');
     if (item.values.after !== afterDay) fault(afterId, WHY.imageryEndNotReading);
+    itemOf.add(JSON.stringify([item.values.site, item.values.event, byId, afterId, building]));
   }
+  // A structure or finish seen goes to every building it names.
+  for (const site of o.siteItems)
+    for (const e of listed.get(site.about.id) ?? [])
+      if ((e.event === 'structure-seen' || e.event === 'finished-seen') && e.buildings !== null)
+        for (const building of e.buildings)
+          if (!itemOf.has(JSON.stringify([site.about.id, e.event, e.by, e.after, building])))
+            out.push({
+              thing: subjectText(site),
+              item: site.id,
+              claim: e.by,
+              why: WHY.imageryEventUnlisted
+            });
   return out;
 }

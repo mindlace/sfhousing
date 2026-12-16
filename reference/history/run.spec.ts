@@ -375,6 +375,25 @@ describe('history, the imagery counts', () => {
   });
 });
 
+describe('history, a manifest written before the imagery folders', () => {
+  it('checks it without throwing, and a run writes the folders into it', () => {
+    const { dataDir } = ready();
+    expect(run(dataDir).code).toBe(0);
+    const path = join(dataDir, 'history', 'things', 'manifest.json');
+    const manifest = JSON.parse(readFileSync(path, 'utf8')) as {
+      files: Record<string, unknown>;
+    };
+    delete manifest.files['imagery-sites'];
+    delete manifest.files['imagery-events'];
+    writeJson(path, manifest);
+    const checked = run(dataDir, { check: true });
+    expect(checked.err).toEqual([]);
+    expect(checked.code).toBe(0);
+    expect(run(dataDir).code).toBe(0);
+    expect(Object.keys(readThingsManifest(dataDir).files)).toContain('imagery-events');
+  });
+});
+
 describe('history key', () => {
   it('says whether each key is current, stale or absent, and lists the files it covers', () => {
     const { dataDir } = ready();

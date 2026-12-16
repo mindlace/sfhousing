@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Ground, Work } from '../imagery/files';
+import type { Ground, ImageSource, Work } from '../imagery/files';
 import type { Claim, DerivedItem, EventKind, Measure, When } from '../lib/claim';
 import type { HeldClaim, ThingClaims } from './gather';
 import type { LotOf } from './lot-hows';
@@ -8,7 +8,8 @@ import { resolveThing, thingItems } from './resolve';
 import { readHistoryRules } from './rules';
 import type { ThingSummary } from './projects';
 import { sitesOf } from './site';
-import { checkClaim, readingClaim } from './imagery-fixture';
+import type { SiteEvent } from './imagery';
+import { checkClaim, documentClaim, readingClaim } from './imagery-fixture';
 import { imageryItems } from './imagery-items';
 import { traceImagery } from './imagery-trace';
 import { imagerySiteInputs } from './things';
@@ -1104,5 +1105,295 @@ describe('traceImagery', () => {
       { thing: `lot:${SITE}`, item: `imagery#${SITE}`, claim: r1, why: WHY.imageryByDisagrees }
     ]);
     expect(r0).not.toBe(r1);
+  });
+});
+
+describe('traceImagery, more cases', () => {
+  const A = '201901010001';
+  const B = '201902020002';
+  type R = [string, Ground, Work, { source?: ImageSource; buildings?: string[] }?];
+  const claimsOf = (site: string, buildings: string[], rows: R[]): Claim[] =>
+    rows.map(([when, ground, work, extra], n) =>
+      readingClaim({ site, n, when, ground, work, siteBuildings: buildings, ...extra })
+    );
+  const itemsOf = (claims: Claim[]) =>
+    imageryItems({
+      sites: imagerySiteInputs(claims).sites,
+      histories: new Map(),
+      table: rules.imagery
+    });
+  const traced = (
+    claims: Claim[],
+    o: { siteItems?: DerivedItem[]; eventItems?: DerivedItem[] } = {}
+  ) => {
+    const m = itemsOf(claims);
+    return traceImagery({
+      claims,
+      siteItems: o.siteItems ?? m.siteItems,
+      eventItems: o.eventItems ?? m.eventItems
+    });
+  };
+  const kinds = (found: { why: string }[]) => found.map((u) => unexplainedKind(u.why));
+
+  it('passes ranges from a month or a year to a later image, and no range within one', () => {
+    for (const when of ['2021-05', '2021']) {
+      const claims = claimsOf(
+        '0001001',
+        [A],
+        [
+          ['2019', 'overgrown', 'not-seen', { source: 'google-earth' }],
+          [when, 'bare', 'not-seen', { source: 'google-earth' }],
+          [when, 'structure-unfinished', 'seen', { source: 'street-view' }],
+          ['2022-06-01', 'finished-building', 'not-seen']
+        ]
+      );
+      expect(itemsOf(claims).eventItems.length).toBeGreaterThan(0);
+      expect(traced(claims)).toEqual([]);
+    }
+  });
+
+  it('passes a site of two whose whole-site and named readings share an image', () => {
+    const claims = claimsOf(
+      '0001001',
+      [A, B],
+      [
+        ['2018-06-01', 'bare', 'not-seen'],
+        ['2020-06-01', 'bare', 'not-seen'],
+        ['2020-06-01', 'structure-unfinished', 'seen', { buildings: [A] }],
+        ['2022-06-01', 'finished-building', 'not-seen', { buildings: [A] }]
+      ]
+    );
+    expect(traced(claims)).toEqual([]);
+  });
+
+  it('passes merged events of a site of two, a site with no building, and stated events', () => {
+    const merged = claimsOf(
+      '0001001',
+      [A, B],
+      [
+        ['2016-06-01', 'overgrown', 'not-seen'],
+        ['2018-06-01', 'bare', 'not-seen'],
+        ['2019-06-01', 'bare', 'seen'],
+        ['2020-06-01', 'bare', 'not-seen'],
+        ['2021-06-01', 'bare', 'not-seen']
+      ]
+    );
+    const site = JSON.parse(itemsOf(merged).siteItems[0].values.events) as SiteEvent[];
+    expect(site.find((e) => e.event === 'work-stopped')?.buildings).toBeNull();
+    expect(traced(merged)).toEqual([]);
+    const bare = claimsOf(
+      '0002001',
+      [],
+      [
+        ['2016-06-01', 'overgrown', 'not-seen'],
+        ['2018-06-01', 'bare', 'not-seen'],
+        ['2020-06', 'finished-building', 'not-seen', { source: 'street-view' }]
+      ]
+    );
+    const stated = [
+      documentClaim({ site: '0002001', n: 0, when: '2019-02', stated: 'ground-broken' }),
+      documentClaim({ site: '0003001', n: 0, when: '2019-02-01', stated: 'paused', buildings: [A] })
+    ];
+    const all = [...bare, ...stated];
+    expect(itemsOf(all).siteItems.map((s) => s.id)).toEqual(['imagery#0002001', 'imagery#0003001']);
+    expect(traced(all)).toEqual([]);
+  });
+
+  it('finds a stated event its document does not state, and ends of one date', () => {
+    const claims = [
+      documentClaim({ site: '0003001', n: 0, when: '2019-02-01', stated: 'paused', buildings: [A] })
+    ];
+    const changed = claims.map((c) => ({ ...c, values: { ...c.values, stated: 'resumed' } }));
+    const m = itemsOf(claims);
+    expect(kinds(traceImagery({ claims: changed, ...m }))).toEqual(['imageryByDisagrees']);
+
+    const same = claimsOf(
+      '0001001',
+      [A],
+      [
+        ['2020-06-01', 'bare', 'not-seen', { source: 'google-earth' }],
+        ['2020-06-01', 'structure-unfinished', 'seen', { source: 'street-view' }]
+      ]
+    );
+    const made = itemsOf(same);
+    const site = made.siteItems[0];
+    const events = (JSON.parse(site.values.events) as SiteEvent[]).map((e) =>
+      e.event === 'structure-seen' ? { ...e, after: same[0].id } : e
+    );
+    const items = made.eventItems.map((i) =>
+      i.values.event === 'structure-seen'
+        ? { ...i, from: [same[1].id, same[0].id], values: { ...i.values, after: '2020-06-01' } }
+        : i
+    );
+    const found = traceImagery({
+      claims: same,
+      siteItems: [{ ...site, values: { ...site.values, events: JSON.stringify(events) } }],
+      eventItems: items
+    });
+    expect(kinds(found)).toEqual(['imageryEndsOutOfOrder']);
+  });
+
+  it("finds a reading in another site's item, and a check on a site's lots in none", () => {
+    const one = claimsOf('0001001', [A], [['2018-06-01', 'bare', 'not-seen']]);
+    const other = claimsOf('0002001', [], [['2018-06-01', 'bare', 'not-seen']]);
+    const check = checkClaim({ thing: `permit:${A}`, verdict: 'dead', lots: ['0001001'] });
+    const m = itemsOf([...one, ...other, check]);
+    const [first, second] = m.siteItems;
+    const moved = [
+      { ...first, from: [one[0].id, other[0].id] },
+      { ...second, from: [] }
+    ];
+    const found = traceImagery({
+      claims: [...one, ...other, check],
+      siteItems: moved,
+      eventItems: []
+    });
+    expect(found.map((u) => [u.claim, unexplainedKind(u.why)])).toEqual([
+      [other[0].id, 'imageryReadingUnplaced'],
+      [check.id, 'imageryReadingUnplaced']
+    ]);
+  });
+
+  it('holds a stop to an idle later image: work not seen, or overgrown on a satellite pass', () => {
+    const rows: R[] = [
+      ['2016-06-01', 'overgrown', 'not-seen'],
+      ['2018-06-01', 'bare', 'not-seen'],
+      ['2019-06-01', 'bare', 'seen'],
+      ['2020-06-01', 'bare', 'not-seen'],
+      ['2021-06-01', 'bare', 'not-seen']
+    ];
+    const claims = claimsOf('0001001', [A], rows);
+    const m = itemsOf(claims);
+    const stop = m.eventItems.find((i) => i.values.event === 'work-stopped')!;
+    const by = stop.from[0];
+    const as = (values: Record<string, string>) =>
+      traceImagery({
+        claims: claims.map((c) => (c.id === by ? { ...c, values: { ...c.values, ...values } } : c)),
+        ...m
+      });
+    expect(as({})).toEqual([]);
+    expect(kinds(as({ ground: 'old-building' }))).toEqual(['imageryByDisagrees']);
+    expect(kinds(as({ source: 'sentinel-2', work: 'cannot-tell' }))).toEqual([
+      'imageryByDisagrees'
+    ]);
+    expect(as({ source: 'sentinel-2', work: 'cannot-tell', ground: 'overgrown' })).toEqual([]);
+  });
+
+  it('finds a named structure with no event item, two items of one id, and a from of three', () => {
+    const claims = claimsOf(
+      '0001001',
+      [A, B],
+      [
+        ['2018-06-01', 'bare', 'not-seen'],
+        ['2020-06-01', 'structure-unfinished', 'seen', { buildings: [A] }]
+      ]
+    );
+    const m = itemsOf(claims);
+    const structure = m.eventItems.find((i) => i.values.event === 'structure-seen')!;
+    const without = m.eventItems.filter((i) => i !== structure);
+    expect(kinds(traceImagery({ claims, siteItems: m.siteItems, eventItems: without }))).toEqual([
+      'imageryEventUnlisted'
+    ]);
+    const twice = [...m.eventItems, structure];
+    expect(kinds(traceImagery({ claims, siteItems: m.siteItems, eventItems: twice }))).toEqual([
+      'imageryEventUnlisted'
+    ]);
+    const three = m.eventItems.map((i) =>
+      i === structure ? { ...i, from: [...i.from, claims[0].id] } : i
+    );
+    // The item is not the event's, and the event then has no item of its building.
+    const found = traceImagery({ claims, siteItems: m.siteItems, eventItems: three });
+    expect(found.map((u) => [u.item, unexplainedKind(u.why)])).toEqual([
+      [structure.id, 'imageryEventUnlisted'],
+      [m.siteItems[0].id, 'imageryEventUnlisted']
+    ]);
+  });
+});
+
+describe('traceImagery against the rules, on generated sites', () => {
+  /** A small fixed-seed generator: the same seed gives the same sites. */
+  function generator(seed: number) {
+    let state = seed >>> 0;
+    const next = () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)];
+    return { next, pick };
+  }
+  const GROUNDS: Ground[] = [
+    'old-building',
+    'overgrown',
+    'bare',
+    'structure-unfinished',
+    'finished-building',
+    'cannot-tell'
+  ];
+  const SOURCES: ImageSource[] = ['naip', 'google-earth', 'street-view', 'sentinel-2'];
+  const PERMITS = ['201901010001', '201902020002'];
+
+  it('finds no fault in the items the rules make of 300 generated sites', () => {
+    const { next, pick } = generator(20261215);
+    const faults: string[] = [];
+    let events = 0;
+    for (let i = 0; i < 300; i++) {
+      const site = String(1001001 + i).padStart(7, '0');
+      const buildings = PERMITS.slice(0, i % 3);
+      const named: (string[] | undefined)[] = [
+        undefined,
+        ...buildings.map((b) => [b]),
+        ...(buildings.length > 1 ? [buildings] : [])
+      ];
+      const claims: Claim[] = [];
+      const count = 2 + Math.floor(next() * 8);
+      for (let n = 0; n < count; n++) {
+        const year = 2014 + Math.floor(next() * 4) * 2 + Math.floor(next() * 2);
+        const month = String(1 + Math.floor(next() * 12)).padStart(2, '0');
+        const day = pick(['01', '15', '28']);
+        const form = next();
+        const when =
+          form < 0.7 ? `${year}-${month}-${day}` : form < 0.9 ? `${year}-${month}` : String(year);
+        const source = pick(SOURCES);
+        const work: Work =
+          source === 'sentinel-2'
+            ? pick(['not-seen', 'cannot-tell'] as const)
+            : pick(['seen', 'not-seen', 'cannot-tell'] as const);
+        claims.push(
+          readingClaim({
+            site,
+            n,
+            when,
+            ground: pick(GROUNDS),
+            work,
+            source,
+            siteBuildings: buildings,
+            buildings: pick(named)
+          })
+        );
+      }
+      if (next() < 0.2)
+        claims.push(
+          documentClaim({
+            site,
+            n: 0,
+            when: `${2016 + Math.floor(next() * 8)}-06`,
+            stated: pick(['ground-broken', 'paused', 'resumed'] as const),
+            buildings: pick(named)
+          })
+        );
+      const m = imageryItems({
+        sites: imagerySiteInputs(claims).sites,
+        histories: new Map(),
+        table: rules.imagery
+      });
+      events += m.eventItems.length;
+      for (const u of traceImagery({ claims, ...m }))
+        faults.push(`${site} ${u.item} ${u.claim} ${u.why}`);
+    }
+    expect(faults).toEqual([]);
+    expect(events).toBeGreaterThan(300);
   });
 });

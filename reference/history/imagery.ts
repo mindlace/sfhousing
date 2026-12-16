@@ -95,9 +95,14 @@ function readers(table: ImageryTable) {
   return { workSeen, workNotSeen, idle };
 }
 
-/** The last reading before `index` that passes `test`, as its claim id. */
+/**
+ * The last reading before `index` that passes `test` and has a strictly earlier date as written,
+ * as its claim id: a range needs two dates, so readings of one date never bound each other.
+ */
 function lastBefore(track: Dated[], index: number, test: (r: Dated) => boolean): string | null {
-  for (let i = index - 1; i >= 0; i--) if (test(track[i])) return track[i].claim;
+  const by = track[index].rawWhen;
+  for (let i = index - 1; i >= 0; i--)
+    if (track[i].rawWhen < by && test(track[i])) return track[i].claim;
   return null;
 }
 
@@ -132,9 +137,15 @@ function siteStarts(order: Dated[], table: ImageryTable, several: boolean): Star
   order.forEach((r, i) => {
     const ground = usableGround(r);
     if (ground === null) return;
+    // The last usable reading of the same ground from a strictly earlier date.
     let previous: Dated | null = null;
     for (let j = i - 1; j >= 0 && previous === null; j--)
-      if (usableGround(order[j]) !== null && sameGround(order[j], r)) previous = order[j];
+      if (
+        order[j].rawWhen < r.rawWhen &&
+        usableGround(order[j]) !== null &&
+        sameGround(order[j], r)
+      )
+        previous = order[j];
     if (previous === null) return;
     const event = (name: ImageryEvent): Start => ({
       event: { event: name, by: r.claim, after: (previous as Dated).claim, buildings: null },
@@ -190,7 +201,8 @@ interface ScanEvent {
 
 /**
  * One building's scan of stops and resumes over its track (positions are places in the order;
- * an earlier end is always a reading of the track, else null),
+ * an earlier end is always a reading of the track from a strictly earlier date, else null; the
+ * last such of the readings that qualify),
  * from its first start until a finished reading. A run of idle readings in a row, at least
  * stop.minImages and stop.minMonths first to last, is a stop by its first, after the last
  * reading with work seen, else the start's later image. A start reading that is itself idle
@@ -212,14 +224,26 @@ function scanBuilding(
   // An earlier end is only ever a reading of the building's own track.
   const own = new Set(track.map(({ reading }) => reading.claim));
   const ownOrNull = (claim: string | null) => (claim !== null && own.has(claim) ? claim : null);
+  const dateOf = new Map(track.map(({ reading }) => [reading.claim, reading.rawWhen]));
+  const ownList = (claim: string | null): string[] => {
+    const held = ownOrNull(claim);
+    return held === null ? [] : [held];
+  };
+  /** The last of `list` from a strictly earlier date than `by`'s. */
+  const latestBefore = (list: string[], by: Dated): string | null => {
+    for (let i = list.length - 1; i >= 0; i--)
+      if ((dateOf.get(list[i]) as string) < by.rawWhen) return list[i];
+    return null;
+  };
   let run: Dated[] = [];
-  let lastSeen: string | null = ownOrNull(start.event.by);
-  let lastIdle: string | null = null;
+  // The readings that may end a stop (work seen, or the fallback), and the idle ones.
+  let seen: string[] = ownList(start.event.by);
+  const idles: string[] = [];
   let stopped = false;
   const openRun = (r: Dated, earlierEnd: string | null) => {
     run = [r];
-    lastSeen = ownOrNull(earlierEnd);
-    lastIdle = r.claim;
+    seen = ownList(earlierEnd);
+    idles.push(r.claim);
   };
   for (const { reading: r, at } of track) {
     if (at < start.at) continue;
@@ -228,31 +252,31 @@ function scanBuilding(
     const firstStructure = structure !== null && r.claim === structure.by;
     if (at === start.at && r.claim === start.event.by) {
       if (!workSeen(r) && idle(r)) openRun(r, start.event.after);
-      else lastSeen = r.claim;
+      else seen.push(r.claim);
       continue;
     }
     if (workSeen(r)) {
-      if (stopped) out.push({ event: 'work-resumed', by: r.claim, after: lastIdle });
+      if (stopped) out.push({ event: 'work-resumed', by: r.claim, after: latestBefore(idles, r) });
       stopped = false;
       run = [];
-      lastSeen = r.claim;
+      seen.push(r.claim);
       continue;
     }
     if (firstStructure) {
-      if (stopped) out.push({ event: 'work-resumed', by: r.claim, after: lastIdle });
+      if (stopped) out.push({ event: 'work-resumed', by: r.claim, after: latestBefore(idles, r) });
       stopped = false;
       run = [];
       if (idle(r)) openRun(r, (structure as SiteEvent).after);
-      else lastSeen = r.claim;
+      else seen.push(r.claim);
       continue;
     }
     if (!idle(r)) continue;
-    lastIdle = r.claim;
+    idles.push(r.claim);
     if (stopped) continue;
     run.push(r);
     const months = monthIndex(r.rawWhen) - monthIndex(run[0].rawWhen);
     if (run.length >= table.stop.minImages && months >= table.stop.minMonths) {
-      out.push({ event: 'work-stopped', by: run[0].claim, after: lastSeen });
+      out.push({ event: 'work-stopped', by: run[0].claim, after: latestBefore(seen, run[0]) });
       stopped = true;
       run = [];
     }
