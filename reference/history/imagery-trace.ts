@@ -30,11 +30,10 @@ const SHOWS: Record<string, (ground: string, work: string, source: string) => bo
   'structure-seen': (ground) => STRUCTURE.includes(ground),
   'finished-seen': (ground) => ground === 'finished-building',
   'work-stopped': (ground, work, source) =>
-    (seesWork(source) &&
-      work === 'not-seen' &&
-      ground !== 'old-building' &&
-      ground !== 'finished-building') ||
-    ground === 'overgrown',
+    seesWork(source) &&
+    work === 'not-seen' &&
+    ground !== 'old-building' &&
+    ground !== 'finished-building',
   'work-resumed': (ground, work) => work === 'seen' || STRUCTURE.includes(ground)
 };
 const STATES: Record<string, string> = {

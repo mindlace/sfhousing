@@ -88,10 +88,9 @@ function readers(table: ImageryTable) {
   const workSeen = (r: SiteReading) => table.seesWork[r.source] && r.work === 'seen';
   const workNotSeen = (r: SiteReading) => table.seesWork[r.source] && r.work === 'not-seen';
   /** Idle, once the site was cleared or work was seen: work not seen and nothing finished or
-   * old, or regrowth on a pass from a source that does not see work. */
+   * old. A pass from a source that does not see work is never idle (no satellite regrowth). */
   const idle = (r: SiteReading) =>
-    (workNotSeen(r) && r.ground !== 'finished-building' && r.ground !== 'old-building') ||
-    (!table.seesWork[r.source] && r.ground === 'overgrown');
+    workNotSeen(r) && r.ground !== 'finished-building' && r.ground !== 'old-building';
   return { workSeen, workNotSeen, idle };
 }
 

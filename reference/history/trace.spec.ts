@@ -1355,7 +1355,7 @@ describe('traceImagery, more cases', () => {
     ]);
   });
 
-  it('holds a stop to an idle later image: work not seen, or overgrown on a satellite pass', () => {
+  it('holds a stop to an idle later image: work not seen, never a satellite pass', () => {
     const rows: R[] = [
       ['2016-06-01', 'overgrown', 'not-seen'],
       ['2018-06-01', 'bare', 'not-seen'],
@@ -1377,7 +1377,9 @@ describe('traceImagery, more cases', () => {
     expect(kinds(as({ source: 'sentinel-2', work: 'cannot-tell' }))).toEqual([
       'imageryByDisagrees'
     ]);
-    expect(as({ source: 'sentinel-2', work: 'cannot-tell', ground: 'overgrown' })).toEqual([]);
+    expect(kinds(as({ source: 'sentinel-2', work: 'cannot-tell', ground: 'overgrown' }))).toEqual([
+      'imageryByDisagrees'
+    ]);
   });
 
   it('finds a named structure with no event item, two items of one id, and a from of three', () => {
