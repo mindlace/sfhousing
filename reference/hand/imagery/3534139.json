@@ -95,6 +95,58 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Same roof with light well; planted east yard. No works."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2013-04-30 (date shown)",
+      "month": "2013-04",
+      "link": "https://earth.google.com/web/@37.768560,-122.426308,40a,150d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDEzLTA0LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "The two skylit roofs still stand; the crane in view is the building across the street."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2013-06-30 (date shown)",
+      "month": "2013-06",
+      "link": "https://earth.google.com/web/@37.768560,-122.426308,40a,150d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDEzLTA2LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Roofs gone, lot graded; three excavators on it."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2014-02-28 (date shown)",
+      "month": "2014-02",
+      "link": "https://earth.google.com/web/@37.768560,-122.426308,40a,150d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE0LTAyLTI4GAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Timber frame over the whole lot, part sheathed; stacks of lumber, no machine named."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2015-03-30 (date shown)",
+      "month": "2015-03",
+      "link": "https://earth.google.com/web/@37.768560,-122.426308,40a,150d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE1LTAzLTMwGAFCAggBOgMKATBCAggA",
+      "ground": "finished-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "White roof with a light well over the lot; no works."
     }
   ]
 }
