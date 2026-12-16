@@ -1,0 +1,273 @@
+<article>
+  <header>
+    <h1>Imagery and the /history page: session 4 of the reference record</h1>
+    <p>Dated readings of aerial and satellite images join the record, so it can say when work on a site began and stopped. Then a page replays the history on the map, with demolitions, cleared lots, alterations and stalled sites drawn for the first time.</p>
+  </header>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>The simulation is to be benchmarked against a synthesized history. That history is built (<a href="2026-12-14-reference-history-design.html">session 3</a>). The page puts it in front of a person's eyes before any number is computed from it, and what the page needs from the history is the contract a rebuilt engine must later supply (<a href="2026-12-11-reference-record-design.html">the reference record design</a>). The owner chose the page before the catalogue of observables on 15 December 2026.</p>
+    <p>Two things stand in the way.</p>
+    <ul>
+      <li><strong>The map cannot draw much of what the history holds.</strong> It draws a new building from planning to completion, or stopped. It has no look for a demolition, a cleared lot, an alteration, or a site where work began and then stopped.</li>
+      <li><strong>The history cannot see a stall.</strong> No source it reads states one. Nine buildings (293 homes) at 869 to 899 La Salle Avenue, 999 Oakdale and 988 Oakdale were graded and abandoned. Their permits are open and authorised, and they have no inspections at all.</li>
+    </ul>
+    <p>A trial on that site on 15 December 2026 showed that images answer it.</p>
+    <figure id="fig-la-salle">
+      <img src="assets/2026-12-15-history-page-design/la-salle-2018-2024.jpg" alt="Four aerial photos of the La Salle Avenue site: overgrown in 2018 and 2020, graded with vehicles in 2022, overgrown and empty in 2024.">
+      <figcaption>Figure 1. NAIP aerial photos, USDA: 4 August 2018, 24 May 2020, 18 May 2022, 20 May 2024. The circles are the nine permits.</figcaption>
+    </figure>
+    <table id="tbl-trial">
+      <caption>What the trial read</caption>
+      <thead><tr><th scope="col">Reading</th><th scope="col">Day</th><th scope="col">Rests on</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Overgrown, untouched</th><td>24 May 2020</td><td>Aerial photo</td></tr>
+        <tr><th scope="row">Ground cleared, the probable start</th><td>Between 8 and 18 June 2020</td><td>Satellite greenness against the hillside beside it; the ground stayed bare through the next winter</td></tr>
+        <tr><th scope="row">Graded, vehicles on site</th><td>18 May 2022</td><td>Aerial photo</td></tr>
+        <tr><th scope="row">Growing back</th><td>Winter 2023 to 2024</td><td>Satellite greenness. Work most likely stopped during 2023</td></tr>
+        <tr><th scope="row">Overgrown, empty, no building</th><td>20 May 2024</td><td>Aerial photo</td></tr>
+      </tbody>
+    </table>
+    <p>Free images date a start closely on a large site. They date a stop only to within months, because plants growing back lag the last day of work. Sharper images are needed for that.</p>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals, non-goals, anti-goals</h2>
+    <ul>
+      <li><strong>Goal.</strong> What an image shows on its day is evidence in the record, with a link to the image, like any other claim.</li>
+      <li><strong>Goal.</strong> The history says, for each site read, when it was cleared, when work was first and last seen, whether a structure rose, and whether it was finished, each as a range between two images.</li>
+      <li><strong>Goal.</strong> Every unfinished building of 10 or more homes that may have stalled is read.</li>
+      <li><strong>Goal.</strong> <code>/history</code> replays 2005 to the record's date on the map, and a person can press anything on it and see what it rests on.</li>
+      <li><strong>Goal.</strong> Demolitions, cleared lots, alterations and stalled sites each have a look.</li>
+      <li><strong>Non-goal.</strong> The catalogue of observables, the adapter for today's engine, and scoring the simulation. They are session 5 and after.</li>
+      <li><strong>Non-goal.</strong> The wider search of outside documents for unsettled groupings, and a stronger model to check what documents say. The owner approved the stronger model for that later project, not this one.</li>
+      <li><strong>Non-goal.</strong> Any change to the dataset, its version, the simulation's rules or the game. The build's <code>construction-verified.json</code> calls three finished buildings not built; that fix is a separate change.</li>
+      <li><strong>Anti-goal.</strong> A stall inferred from silence. Of 845 finished buildings with a work-began day, 165 went more than a year without an inspection.</li>
+      <li><strong>Anti-goal.</strong> A day drawn as exact when it is a range, a floor count or a shape presented as recorded when it is not, or an empty lot where the record does not know what stood.</li>
+      <li><strong>Anti-goal.</strong> Any image kept in the repository or on our servers as part of the record. (Figure 1 is public-domain illustration in this document.)</li>
+    </ul>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <p>For knowing that a site stalled:</p>
+    <ul>
+      <li><strong>A. Silence.</strong> Call a site stalled after two years without an inspection. Needs nothing new. It misses La Salle entirely and would mislabel about 3% of buildings that finished. Dropped; silence only puts a building on the reading list.</li>
+      <li><strong>B. Free images only.</strong> Aerial photos every two years, and satellite passes every few days at 10 m. Open to automate. Stops stay loose, and a 25-foot lot is smaller than three pixels wide.</li>
+      <li><strong>C. Free images first, Google Earth's history for what they leave loose, and documents where one states a pause.</strong> Chosen by the owner. Google Earth is viewed at a human pace, and only links and facts are kept.</li>
+    </ul>
+    <p>For the page, the choice was made in the reference record design: a thin page of its own over the simulation's map and ruler. A cut-down page with a year slider and counts, and a replay inside the engine, were turned down there.</p>
+  </section>
+
+  <section id="sec-shape">
+    <h2>Two parts, in order</h2>
+    <p>Each part gets its own plan. The second is written when the first is built.</p>
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 760 190" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">Images and documents become evidence, then history, then the page's file, then the map</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node external" id="n-images"><rect x="10" y="20" width="130" height="44"/><text x="75" y="42">images</text></g>
+        <g class="node external" id="n-docs"><rect x="10" y="110" width="130" height="44"/><text x="75" y="132">documents</text></g>
+        <g class="node missing" id="n-readings"><rect x="180" y="65" width="130" height="44"/><text x="245" y="87">readings</text></g>
+        <g class="node" id="n-history"><rect x="350" y="65" width="130" height="44"/><text x="415" y="87">history</text></g>
+        <g class="node missing" id="n-file"><rect x="520" y="65" width="90" height="44"/><text x="565" y="87">page file</text></g>
+        <g class="node result" id="n-page"><rect x="650" y="65" width="100" height="44"/><text x="700" y="87">/history</text></g>
+        <g class="edge" data-from="n-images" data-to="n-readings"><path d="M140 42L180 76"/></g>
+        <g class="edge" data-from="n-docs" data-to="n-readings"><path d="M140 132L180 98"/></g>
+        <g class="edge" data-from="n-readings" data-to="n-history"><path d="M310 87H348"/></g>
+        <g class="edge" data-from="n-history" data-to="n-file"><path d="M480 87H518"/></g>
+        <g class="edge" data-from="n-file" data-to="n-page"><path d="M610 87H648"/></g>
+      </svg>
+      <figcaption>Figure 2. The flow is one way. Dashed parts are new.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-imagery">
+    <h2>Part 1: imagery in the record</h2>
+
+    <section id="sec-list">
+      <h3>What is read</h3>
+      <table id="tbl-list">
+        <caption>The reading list</caption>
+        <thead><tr><th scope="col">Group</th><th scope="col">Size</th><th scope="col">Why</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Open buildings of 10 or more homes, authorised from 2005 and more than two years before the record's date, with no work-began day, or work begun and no inspection for two years</th><td>62 buildings, about 4,085 homes</td><td>The ones that may have stalled, or finished unrecorded</td></tr>
+          <tr><th scope="row">30 Van Ness (Hayes Point), permit 201912139539</th><td>348 homes</td><td>A 47-story tower filed as an alteration, so the first rule misses it</td></tr>
+          <tr><th scope="row">The sites the owner's partner checked by hand, not already above</th><td>Up to 27</td><td>A second pair of eyes to compare with</td></tr>
+          <tr><th scope="row">Finished buildings of 10 or more homes, delivered 2017 or later: 10 with a work-began day and 10 without, drawn by the hash of a seed</th><td>20</td><td>Tests the inspections' start day, and the authorised day standing in for it, against something independent of both</td></tr>
+        </tbody>
+      </table>
+      <p>A command prints the list from the committed history, so it can be made again. Buildings on one site share their images.</p>
+    </section>
+
+    <section id="sec-reading">
+      <h3>A reading</h3>
+      <p>One reading is one image of one site on one day. It is about today's lots, not a permit: an image shows ground, and several permits can share it. It says two things, from closed lists.</p>
+      <table id="tbl-reading">
+        <caption>What a reading says</caption>
+        <thead><tr><th scope="col">Field</th><th scope="col">Values</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">On the ground</th><td>Old building; overgrown or untouched; bare; structure unfinished; finished building; cannot tell</td></tr>
+          <tr><th scope="row">Work under way</th><td>Seen (machines, cranes, vehicles at work, materials); not seen; cannot tell</td></tr>
+        </tbody>
+      </table>
+      <p>It also keeps the image's source and day, a link that opens the place at that day, the lots, who read it (a person or a model, by role), the day it was read, and a short note. A day the source gives only as a month or a year is kept as that. No image is kept.</p>
+      <p>Readings live in committed files under <code>reference/hand/</code>, one per site, and enter the evidence through a reader like any other source. <code>imagery</code> is a new way of measuring.</p>
+    </section>
+
+    <section id="sec-sources">
+      <h3>Where the images come from</h3>
+      <table id="tbl-images">
+        <caption>Sources, in the order they are tried</caption>
+        <thead><tr><th scope="col">Source</th><th scope="col">Gives</th><th scope="col">Used for</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">NAIP aerial photos (USDA)</th><td>May to August of 2012, 2014, 2016, 2018, 2020, 2022 and 2024; 1 m to 2014, 60 cm from 2016</td><td>Every site. Two or more readings each</td></tr>
+          <tr><th scope="row">Sentinel-2 satellite (Copernicus)</th><td>From 2017, every few days without cloud, 10 m</td><td>Large sites only, to narrow the day the ground was cleared, measured against undisturbed ground beside it</td></tr>
+          <tr><th scope="row">Google Earth's history and Street View</th><td>Uneven days, sharp enough to see machines</td><td>What the first two leave loose, above all the stop</td></tr>
+        </tbody>
+      </table>
+      <aside data-kind="decision"><strong>Decision, the owner's, 15 December 2026.</strong> Google Earth may be read by an automated browser at a human pace, because what is taken is a fact: when building started or stopped. Only links and facts are kept.</aside>
+      <p>At a human pace means one view at a time in a normal browser window, no parallel sessions, no saved tiles, and only sites on the list. If Google refuses or shows a challenge, the run stops and the remaining sites go to a person. Requests carry a place and nothing about this project.</p>
+    </section>
+
+    <section id="sec-documents">
+      <h3>Documents that state a pause</h3>
+      <p>For a site the images show idle, and for 30 Van Ness and 526 Mission (Oceanwide Center) in any case, a search is made for a document that states when ground was broken, when work was paused, or when it resumed. An entry needs the document's title, address, day, and the exact line, in the form <code>reference/hand/outside-permits.json</code> already uses. A search that finds nothing is recorded. Each entry is read by a person or a second reader against its line; Jev's document check is not used here, because it turned down 14 of 24 findings a reader had marked as stated.</p>
+    </section>
+
+    <section id="sec-events">
+      <h3>What the history gains</h3>
+      <p>A committed rule table turns a site's readings, in day order, into site events. Each event is a range: it happened after one image and no later than another. Its day is the later image's, the first day it is known to be true, and the earlier image's day is kept beside it. No day is computed between them.</p>
+      <table id="tbl-events">
+        <caption>Site events from readings</caption>
+        <thead><tr><th scope="col">Event</th><th scope="col">When it is read</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Old building gone</th><td>An old building, then none</td></tr>
+          <tr><th scope="row">Site cleared</th><td>Overgrown or untouched, then bare</td></tr>
+          <tr><th scope="row">Work seen</th><td>The first image with work under way or an unfinished structure</td></tr>
+          <tr><th scope="row">Structure seen</th><td>The first image with an unfinished or finished structure after the ground was clear</td></tr>
+          <tr><th scope="row">Work stopped</th><td>After the site was cleared or work was seen: two or more images in a row, at least six months from first to last, with work not seen and the building not finished. The earlier end of the range is the last image with work seen, or the clearing</td></tr>
+          <tr><th scope="row">Work resumed</th><td>Work seen again after a stop</td></tr>
+          <tr><th scope="row">Finished seen</th><td>The first image with the finished building</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>These events sit beside the permit's own and never replace them. An image's "work seen" is not the inspections' "work began". A document's pause is its own event with its own day.</li>
+        <li>A permit day and an image range agree when the day falls inside the range, give or take the 31 days the history already allows. Otherwise the two conflict, and both are kept.</li>
+        <li>A building the images show finished and the City does not is not marked delivered. The history lists it, and the page shows it as finished on the images' word.</li>
+        <li>The partner's verdicts enter as readings with the day of the check and no image day. They date nothing, and they are compared with the dated readings. Where a note rests on a listing site, the reading says so.</li>
+      </ul>
+    </section>
+
+    <section id="sec-towers">
+      <h3>Alterations that are new buildings</h3>
+      <p>On 121 lots the only permits that add 10 or more homes to none are alterations. Some put up a building (30 Van Ness). Others convert one that already stood. The page must draw the first rising and must not draw the second rising. Jev is asked of each, with everything the record holds about it, whether the permit puts up a new structure. The answers are committed like the others, with a bar chosen against at least 30 read by hand. Below the bar it is drawn as an alteration. Several permits for one building, in one project on one lot with the same count of homes, are one building and are counted once.</p>
+    </section>
+
+    <section id="sec-sound">
+      <h3>How part 1 is held sound</h3>
+      <ul>
+        <li>The trace of session 3 covers the new events: each end of a range is a reading's day.</li>
+        <li>A second reader, who has not seen the first readings, reads 12 sites, La Salle and 526 Mission among them. The report gives how often the two agree on each field.</li>
+        <li>The readings are compared with the partner's verdicts, and every difference is listed.</li>
+        <li>La Salle is a worked case and a test: cleared in 2020, work seen on 18 May 2022, stopped by 20 May 2024, no structure.</li>
+        <li>For the 20 finished buildings the report gives how many start days fall inside the image range, for inspections and for authorised days apart. It is a finding for <code>docs/model.md</code>, not a gate.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-page">
+    <h2>Part 2: the /history page</h2>
+
+    <section id="sec-layout">
+      <h3>What is on it</h3>
+      <pre><code data-lang="text">+--------------------------------------------------------------+
+| SF Housing   1,204 homes completed in the last 12 months  [=]|
+|              61 removed · 5,310 under way · 293 stalled      |
++--------------------------------------------------------------+
+|                                            +---------------+ |
+|                 the map                    | 899 La Salle  | |
+|                                            | 44 homes      | |
+|   [Key] [Layers]                           | Stalled       | |
+|                                            | events...     | |
+|                                            +---------------+ |
++--------------------------------------------------------------+
+| > Play   2005 ----|---- 2015 ----------o---- 2026            |
++--------------------------------------------------------------+</code></pre>
+      <p>The layout, not the look; the numbers are made up. The map, the key and the ruler are the simulation's own parts. There is no engine, worker, policy or game on the page. It is linked from About, not from the game.</p>
+      <ul>
+        <li><strong>Time.</strong> The ruler runs from 1 January 2005, when the City's Housing Production rows begin, to the record's date. It opens at the record's date, paused. What was finished before 2005 is simply there.</li>
+        <li><strong>Headline.</strong> Homes completed and homes removed in the 12 months to the playhead; homes under way and homes stalled on that day. On a phone the first figure shows and the rest open on a tap.</li>
+        <li><strong>Panel.</strong> Pressing a site opens its project: homes at each stage, then every event with its day or range, how well it is supported, and its sources. An image reading links to its image. The Planning side and the permit side are two tracks. A project not heard from for more than two years says since when.</li>
+      </ul>
+    </section>
+
+    <section id="sec-looks">
+      <h3>The looks</h3>
+      <table id="tbl-looks">
+        <caption>What is drawn, and from which day</caption>
+        <thead><tr><th scope="col">State</th><th scope="col">Look</th><th scope="col">From</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Planning review, Approved, Permit issued</th><td>Today's three ghosts</td><td>The Planning or permit day, whichever reached further. A case with homes applied for and no building permit is a flat outline, since no height is recorded</td></tr>
+          <tr><th scope="row">Building</th><td>Floors fill, as today</td><td>Work began by the inspections; else work seen in images; else, <strong>only if the building was later delivered</strong>, authorised</td></tr>
+          <tr><th scope="row">Stalled (new)</th><td>Floors stop and lose the building colour. With no structure, the bare lot takes the stalled colour</td><td>A document's pause, or work stopped in images. Ends when work resumes or the building is finished</td></tr>
+          <tr><th scope="row">Completed</th><td>Today's solid, then the surveyed building</td><td>First certificate, or the permit's completed day</td></tr>
+          <tr><th scope="row">Stopped</th><td>Today's fading ghost</td><td>The stated ending. The panel gives which: withdrawn, expired, cancelled</td></tr>
+          <tr><th scope="row">Old building (new)</th><td>A flat outline of the lot, "shape not recorded"</td><td>The start of the ruler, to the demolition</td></tr>
+          <tr><th scope="row">Demolition permitted (new)</th><td>The same outline in a demolition colour</td><td>The demolition permit's issue</td></tr>
+          <tr><th scope="row">Cleared (new)</th><td>Bare lot</td><td>The demolition's completed day, or the old building gone in images, until the next building starts</td></tr>
+          <tr><th scope="row">Alteration (new)</th><td>A brief mark on the lot with the homes gained or lost</td><td>Its completed day or first certificate. The building does not change</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><strong>Authorised is not a start.</strong> An unfinished building with no sign of work stays "Permit issued" however long ago it was authorised. 289 open buildings have no inspection at all; drawing them rising would be wrong.</li>
+        <li><strong>Floors are an estimate.</strong> No source records floors built. A delivered building fills evenly from start to delivery; an undelivered one fills at the simulation's typical time and never reaches its top. The panel says so for a stalled building.</li>
+        <li><strong>A surveyed building is hidden until it is delivered.</strong> The map can hide one after a day; it must also hide one until a day, or today's building would stand years early. The tiles were surveyed in 2023, so a building delivered after the survey keeps its drawn shape. On the 153 lots with two or more deliveries, the surveyed buildings appear with the last.</li>
+        <li><strong>What came next may be unknown.</strong> 379 demolished lots have no later building in the record, and some were reused for something other than homes. If a surveyed building stands there today, the map shows the demolition as a mark and then the surveyed building, and the panel says what came next is not recorded. If none does, the lot stays cleared.</li>
+        <li><strong>Alteration permits beside a new building's own permit</strong>, in one project, are part of that building. They get no mark and add no homes.</li>
+        <li>Each state differs in more than colour, and the key names each one. The page meets WCAG 2.2 AA like the others.</li>
+      </ul>
+      <p>The new colours and the stalled, demolition, cleared and alteration looks are shown to the owner as mockups on the real map before the page's plan is written.</p>
+    </section>
+
+    <section id="sec-counting">
+      <h3>How homes are counted</h3>
+      <p>Completed: each building's certificates on their own days; where no certificate carries homes, its permitted homes on its completion day. An alteration that adds homes adds its gain on its completed day. Removed: a demolition's recorded homes, and an alteration's loss. 296 of the 1,397 demolitions completed since 2005 have no count; they count as none and the panel says "not recorded". Figures the history left out as not homes stay out. Under way: started, not finished, not stalled. The headline is a reading aid, not the catalogue's series, and a link to its definitions says so.</p>
+    </section>
+
+    <section id="sec-contract">
+      <h3>The page's file and the map</h3>
+      <ul>
+        <li>A command builds one compact file from the committed history, holding only what the page shows: about 20,000 things on the map. The aim is under 3 MB compressed. If the panel's details push it over, they go in files read on demand.</li>
+        <li>It is addressed by a hash of its inputs, published beside the datasets under a prefix of its own, served by a sibling of the data route, and named by a committed pointer. A published key is never overwritten. A local loader puts it into local storage for development and tests.</li>
+        <li>The file's form is written down in <code>docs/dev/</code> as the contract: what any source must supply to be shown this way. It names no engine type.</li>
+        <li>The code that turns the file into the map's feed is the page's, under <code>src/</code>. The record does not know of it.</li>
+        <li>What the map gains is optional and shared. The simulation and the Paint pages send none of it, and they draw as they do today.</li>
+      </ul>
+    </section>
+
+    <section id="sec-page-tests">
+      <h3>How part 2 is held sound</h3>
+      <ul>
+        <li>The mapping is tested on a hand-built history with one site for each look and each rule above, on the days before, at and after each change.</li>
+        <li>In the browser: the page plays, scrubs both ways to the same picture, opens a panel, and passes the accessibility check, on a small committed file, with no dataset calibration loaded.</li>
+        <li>The simulation's map tests and the map benchmark (<code>npm run bench:map</code>) pass unchanged, and the page is added to the benchmark.</li>
+        <li>A walk through six real sites by eye before hand-over, with screenshots: 899 La Salle, 526 Mission, 30 Van Ness, 399 Fremont, 65 Ocean, 1831 Broderick.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>File layouts, names, and the exact fields of a reading and of the page's file.</li>
+      <li>How the images are fetched and shown to a reader, and how greenness is measured.</li>
+      <li>How the map holds a pause in filling floors and the new lot looks.</li>
+      <li>Wording, within the app's short style. Colours are the owner's, from the mockups.</li>
+      <li>Credits on the About page for NAIP and Copernicus Sentinel data.</li>
+      <li>Documentation: <code>docs/dev/reference-record.md</code>, a page for <code>/history</code> linked from <code>CLAUDE.md</code>, and <code>docs/model.md</code> in the same commit as any number that moves.</li>
+    </ul>
+    <p>Publishing the page's file and the page to production waits for the owner's word.</p>
+    <aside data-kind="note"><strong>My calls, not the owner's.</strong> The closed lists a reading uses; two images and six months for a stop; a range's later image as its day; the 20 finished buildings and the 12 second readings; Jev for alterations that are new buildings; authorised standing in for a start only when the building was delivered; the old building's outline; what is shown when nothing is known to follow a demolition; the ruler from 2005; the four headline figures; the page linked from About; the 3 MB aim.</aside>
+  </section>
+</article>
