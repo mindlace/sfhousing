@@ -1,0 +1,49 @@
+{
+  "site": "4591D146",
+  "name": "Test site, two lots and two buildings",
+  "lots": ["4591D156", "4591D146"],
+  "buildings": ["201412163800", "201602129567"],
+  "groups": ["named"],
+  "control": [{ "lat": 37.7, "lon": -122.4 }],
+  "readings": [
+    {
+      "source": "naip",
+      "image": "naip-2018-0507",
+      "day": "2018-05-07",
+      "link": "https://example.org/naip/2018",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Bare ground across both lots."
+    },
+    {
+      "source": "street-view",
+      "image": "street-view-2020-06",
+      "month": "2020-06",
+      "link": "https://example.org/sv/2020-06",
+      "ground": "structure-unfinished",
+      "work": "seen",
+      "buildings": ["201412163800"],
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-17",
+      "note": "Framing on the corner building."
+    },
+    {
+      "source": "sentinel-2",
+      "image": "s2-2021-07-01",
+      "day": "2021-07-01",
+      "link": "https://example.org/s2/2021-07-01",
+      "ground": "cannot-tell",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-17",
+      "note": ""
+    }
+  ]
+}
