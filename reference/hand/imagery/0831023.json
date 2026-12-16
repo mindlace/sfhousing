@@ -95,6 +95,32 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Same finished buildings; no works."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2013-06-30 (date shown)",
+      "month": "2013-06",
+      "link": "https://earth.google.com/web/@37.774962,-122.425120,40a,260d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDEzLTA2LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Paved lot and trees; no works."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2014-02-28 (date shown)",
+      "month": "2014-02",
+      "link": "https://earth.google.com/web/@37.774962,-122.425120,40a,260d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE0LTAyLTI4GAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Timber frames over the whole lot, a red crane boom over them."
     }
   ]
 }
