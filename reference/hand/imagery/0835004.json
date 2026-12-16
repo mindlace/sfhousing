@@ -95,6 +95,97 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Deep pit shored and braced with steel struts, ramp on the west. Two cars and an unnamed 7 m object on the ramp; no machine named."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2022-06-30 (date shown)",
+      "month": "2022-06",
+      "link": "https://earth.google.com/web/@37.775955,-122.418941,40a,260d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDIyLTA2LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Lot graded flat and empty, no machine."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2022-07-30 (date shown)",
+      "month": "2022-07",
+      "link": "https://earth.google.com/web/@37.775955,-122.418941,40a,260d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDIyLTA3LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Large machine in the middle of the graded lot, another in the south; materials along Market."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2023-04-30 (date shown)",
+      "month": "2023-04",
+      "link": "https://earth.google.com/web/@37.775955,-122.418941,40a,260d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDIzLTA0LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Braced pit with an earth floor; a crawler crane, an excavator and loaders."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2023-05-30 (date shown)",
+      "month": "2023-05",
+      "link": "https://earth.google.com/web/@37.775955,-122.418941,40a,260d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDIzLTA1LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Pit floor covered by a slab; a truck or crane about 8 m long on the west deck."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2024-04-30 (date shown)",
+      "month": "2024-04",
+      "link": "https://earth.google.com/web/@37.775955,-122.418941,40a,260d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDI0LTA0LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Same slab and struts, nothing added since May 2023; two cars on the deck, no machine."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2025-05-30 (date shown)",
+      "month": "2025-05",
+      "link": "https://earth.google.com/web/@37.775955,-122.418941,40a,260d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDI1LTA1LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Pit unchanged; a few cars parked on the deck, no machine."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2026-07-14 (date shown)",
+      "day": "2026-07-14",
+      "link": "https://earth.google.com/web/@37.775955,-122.418941,40a,260d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDI2LTA3LTE0GAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Pit unchanged; parking stalls painted on the deck, no machine."
     }
   ]
 }
