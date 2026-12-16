@@ -95,6 +95,32 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Same finished blocks and old wings; no works."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2013-06-30 (date shown)",
+      "month": "2013-06",
+      "link": "https://earth.google.com/web/@37.771697,-122.426147,40a,400d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDEzLTA2LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Old campus buildings and parking; no works."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2014-02-28 (date shown)",
+      "month": "2014-02",
+      "link": "https://earth.google.com/web/@37.771697,-122.426147,40a,400d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE0LTAyLTI4GAFCAggBOgMKATBCAggA",
+      "ground": "structure-unfinished",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "West half dug with several excavators, concrete going up in the north; the old buildings to be kept still stand."
     }
   ]
 }
