@@ -110,7 +110,8 @@ their edge, it is a neighbour's works: leave it out, and say so in the note.
   ground with no plants come up; or shadow, trees, haze or a crop edge hiding ground that could
   hold a machine.
 - `not-seen`: none of the above. These are ignored: one or two cars or vans; anything smaller
-  than a truck that you cannot name; cars on a public street; cars and trucks parked at a building
+  than a truck that you cannot name; cars on a public street or parked in a paved
+  parking lot; cars and trucks parked at a building
   in use, or in its yard; a fence, a faint old track, and a flat or grown-over rubble patch. Where
   plants have come up on the graded ground or a deck, materials, heaps, cabins and an object you
   cannot name are ignored too, whatever their size.
