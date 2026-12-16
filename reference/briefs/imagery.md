@@ -70,6 +70,7 @@ is `seen` for the one works ground. One reading: `bare`, `seen`, `buildings: nul
 ### On the ground (`ground`)
 
 Within what one reading covers: any structure decides; else what covers most of the lots' ground.
+Where several stand, an unfinished one decides; else the kind, old or finished, that covers more.
 
 - `old-building`: a building that stood before the project, or the building the permit alters.
   _An old roof with its own yard and trees; a demolition with some
