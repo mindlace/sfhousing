@@ -96,15 +96,17 @@ scale bar), off the public street.
 
 - `seen`: a machine or a truck on the works ground, or stacked materials, fresh spoil heaps,
   site cabins or a crane there. _An excavator, a loader, a drill rig, a concrete truck or pump,
-  a dump truck._ A crane counts even with nothing else; then write `crane, no other activity` in
-  the note. `seen` wins when something else there is `cannot-tell`.
+  a dump truck._ A truck is clearly larger than a van; a pickup is a car. A crane counts even with
+  nothing else; then write `crane, no other activity` in the note. `seen` wins when something else
+  there is `cannot-tell`.
 - `cannot-tell`: no work seen, but a car or a van alone on the works ground, or an object you
   cannot name, or part of the ground hidden by shadow, trees, haze or a crop edge. _A white van
   parked on a graded lot; a pale square you cannot make out._
 - `not-seen`: none of the above: all the works ground clear to see, at any photo scale, with no
   machine, truck, car, van, heap, stack or unnamed object. _An empty graded site in a 1 m photo
   is `not-seen` if its ground shows._ A car on the public street, or a fence alone, is not work;
-  nor is a faint old track, or a flat or grown-over rubble patch: a heap is fresh.
+  nor is a faint old track, or a flat or grown-over rubble patch: a heap is fresh. Cars in the
+  paved parking of a building in use are not work either, and do not make it `cannot-tell`.
 
 ## Aerial photos (NAIP)
 
