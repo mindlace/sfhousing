@@ -95,6 +95,19 @@
       "role": "first",
       "read": "2026-12-15",
       "note": "Full paved parking lot, rows of parked cars; no structure, staging or machines."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2026-07-14 (date shown)",
+      "day": "2026-07-14",
+      "link": "https://earth.google.com/web/@37.78375,-122.409494,40a,130d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDI2LTA3LTE0GAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Paved parking lot full of parked cars; no works."
     }
   ]
 }
