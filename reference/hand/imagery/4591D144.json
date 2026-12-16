@@ -28,5 +28,149 @@
     "201604144797"
   ],
   "groups": ["stall-rule", "partner"],
-  "readings": []
+  "control": [
+    { "lat": 37.728809, "lon": -122.375222 },
+    { "lat": 37.728811, "lon": -122.375536 }
+  ],
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_1_20120520_20120730",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Dry grass and scrub over the old terraces on every lot, old pads showing through; a flat white rubble patch on lot 154, no machines."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_1_20140608_20140923",
+      "day": "2014-06-08",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_1_20140608_20140923",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Dry grass and scattered shrubs over all lots, old pads showing through; no machines or trucks."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_.6_20160625_20161004",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Grass and many shrubs over all lots; old pads faint; no machines or trucks."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20180804_20190210",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20180804_20190210",
+      "ground": "overgrown",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Shrubs cleared, dry grass still over most lots with scraped tan patches, near half; an open bin or box about 8 m on the track south of lot 144."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20200524",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Grass grown back over all lots and terraces; no machines or trucks."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20220518",
+      "ground": "bare",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Whole site graded to grey earth; excavators and loaders on lot 154, an excavator on lot 160, more machines by the east entrance."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20240520",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": [
+        "201412163806",
+        "201603141951",
+        "201602129567",
+        "201602179815",
+        "201604144797",
+        "201603141960",
+        "201603293366",
+        "201603293371"
+      ],
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Weeds and dry grass back over most of these lots, lot 144 near half; stored pipes and a cabin south of lot 145 with grass come up round them."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20240520",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": ["201602179819", "201602179818", "201412163800"],
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Lots 145, 146, 148 and 153 pale gravel and tracks with thin weeds, near half; stored materials south of lot 145 with grass round them."
+    },
+    {
+      "source": "sentinel-2",
+      "image": "S2B_10SEG_20200628_0_L2A",
+      "day": "2020-06-28",
+      "link": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_10SEG_20200628_0_L2A",
+      "ground": "overgrown",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "ratio 1.23 (site 0.140, control 0.113)"
+    },
+    {
+      "source": "sentinel-2",
+      "image": "S2B_10SEG_20201125_0_L2A",
+      "day": "2020-11-25",
+      "link": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_10SEG_20201125_0_L2A",
+      "ground": "bare",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "ratio 0.43 (site 0.151, control 0.348)"
+    }
+  ]
 }
