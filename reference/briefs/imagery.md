@@ -88,7 +88,8 @@ Within what one reading covers: any structure decides; else what covers most of 
 
 A paved parking lot with no building is `bare`, and the cars parked in it are ignored, however
 many. A tall building beside a lot can lean over it in a photo, its side wall showing: that roof
-is not on the lot. Read the ground you can see, and `cannot-tell` when most of it is hidden.
+is not on the lot. Read the ground you can see, and `cannot-tell` when most of it is hidden. A photo
+can also sit a few metres off the outline: match the lot to the neighbouring roofs and streets.
 
 Where plant cover is near half, write the closer value and `near half` in the note.
 
