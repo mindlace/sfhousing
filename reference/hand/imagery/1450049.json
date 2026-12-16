@@ -95,6 +95,32 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "Same roofed building, leaning east in the photo; no works."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2015-03-30 (date shown)",
+      "month": "2015-03",
+      "link": "https://earth.google.com/web/@37.78126,-122.477627,40a,190d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE1LTAzLTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Paved parking lot with parked cars, bare strip at the north end; no works."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2016-04-30 (date shown)",
+      "month": "2016-04",
+      "link": "https://earth.google.com/web/@37.78126,-122.477627,40a,190d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE2LTA0LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Same paved lot, parked cars; no machine, nothing dug."
     }
   ]
 }
