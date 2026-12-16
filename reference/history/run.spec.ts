@@ -18,7 +18,7 @@ import type { Ground, Work } from '../imagery/files';
 import { groupHere, historyRepo } from './history-repo';
 import { checkClaim, readingClaim } from './imagery-fixture';
 import { historyProjectsInputs, historyThingsInputs } from './key';
-import { historyCommand, historyKeyCommand } from './run';
+import { formatCounts, historyCommand, historyKeyCommand } from './run';
 import { HISTORY_PACK_QUALITY } from './output';
 import { readProjectsManifest, readThingsManifest } from './store';
 
@@ -351,6 +351,20 @@ describe('history', () => {
       / by hand read 0 by bar 0 hand read not asked \d+$/
     );
     expect(plain).toContain('unexplained 0');
+  });
+});
+
+describe('history, a manifest written before the hand readings', () => {
+  it('prints its new-structure counts, the missing ones as 0', () => {
+    const { dataDir } = ready();
+    expect(run(dataDir).code).toBe(0);
+    const m = readThingsManifest(dataDir);
+    const { wanted, answered, unanswered, lots, newAtBar, bar } = m.counts.newStructure;
+    const old = { wanted, answered, unanswered, lots, newAtBar, bar };
+    const counts = { ...m.counts, newStructure: old as typeof m.counts.newStructure };
+    expect(formatCounts(counts, m.trace, readProjectsManifest(dataDir).counts, 0)).toContain(
+      ' by hand read 0 by bar 0 hand read not asked 0\n'
+    );
   });
 });
 

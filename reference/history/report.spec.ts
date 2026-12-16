@@ -880,6 +880,21 @@ describe('the imagery section', () => {
       thingEvents: [item({ about: 'permit:1', event: 'work-began', rawWhen: '2020-03-01' })]
     });
 
+    it('reads a new-structure block written before the hand readings, missing counts 0', () => {
+      const old = { wanted: 251, answered: 251, unanswered: 0, lots: 127, newAtBar: 4, bar: 0.9 };
+      const before = imageryReportData({
+        repoRoot: root,
+        counts: { newStructure: old as ImageryReportData['newStructure'] },
+        siteItems,
+        eventItems: [],
+        thingItems: [],
+        thingEvents: []
+      });
+      expect(before.newStructure).toMatchObject({ ...old, byHandRead: 0, handReadNotAsked: [] });
+      const text = historyReport({ ...input, imagery: before });
+      expect(text).toContain('decided by the hand readings 0 (new 0), by the bar 0');
+    });
+
     it('counts the finished sample and those with no work seen', () => {
       expect(data.sample).toEqual({ buildings: 2, noWorkSeen: 1 });
       expect(data.starts.inspections).toMatchObject({ inside: 1, outside: 0 });

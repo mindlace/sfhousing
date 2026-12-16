@@ -8,6 +8,7 @@ import type { DerivedItem, When } from '../lib/claim';
 import { siteReadingsOf } from '../imagery/list-command';
 import { IMAGERY_EVENTS, siteEvents } from './imagery';
 import { againstPermit, span, type ImageryCounts } from './imagery-items';
+import { newStructureCounts, type NewStructureCounts } from './new-structure';
 import { readHistoryRules } from './rules';
 
 /**
@@ -200,18 +201,7 @@ export interface ImageryReportData {
   sample: { buildings: number; noWorkSeen: number };
   starts: Record<'inspections' | 'authorised', StartsRange>;
   earth: { wanted: number; read: number; left: { site: string; reasons: EarthReason[] }[] };
-  newStructure: {
-    wanted: number;
-    answered: number;
-    unanswered: number;
-    lots: number;
-    newAtBar: number;
-    bar: number | null;
-    byHandRead: number;
-    byBar: number;
-    newByHandRead: number;
-    handReadNotAsked: string[];
-  };
+  newStructure: NewStructureCounts;
 }
 
 const NO_COUNTS: ImageryCounts = {
@@ -223,18 +213,6 @@ const NO_COUNTS: ImageryCounts = {
   unassigned: 0,
   finishedNotDelivered: 0,
   partner: { agrees: 0, differs: 0, notCompared: 0 }
-};
-const NO_STRUCTURE: ImageryReportData['newStructure'] = {
-  wanted: 0,
-  answered: 0,
-  unanswered: 0,
-  lots: 0,
-  newAtBar: 0,
-  bar: null,
-  byHandRead: 0,
-  byBar: 0,
-  newByHandRead: 0,
-  handReadNotAsked: []
 };
 
 /** Every site file in a folder, in file order; none when the folder is absent. */
@@ -251,7 +229,7 @@ const jsonList = <T>(text: string | undefined): T[] => JSON.parse(text ?? '[]') 
 /** The section's data from the written history's items and counts and the repository's files. */
 export function imageryReportData(o: {
   repoRoot: string;
-  counts: { imagery?: ImageryCounts; newStructure?: ImageryReportData['newStructure'] };
+  counts: { imagery?: ImageryCounts; newStructure?: Partial<NewStructureCounts> };
   siteItems: DerivedItem[];
   eventItems: DerivedItem[];
   thingItems: DerivedItem[];
@@ -376,7 +354,7 @@ export function imageryReportData(o: {
       read: wantedSites.filter((s) => s.read).length,
       left: wantedSites.filter((s) => !s.read).map(({ site, reasons }) => ({ site, reasons }))
     },
-    newStructure: o.counts.newStructure ?? NO_STRUCTURE
+    newStructure: newStructureCounts(o.counts.newStructure)
   };
 }
 

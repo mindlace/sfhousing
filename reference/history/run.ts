@@ -4,6 +4,7 @@ import { CannotRun } from '../lib/cannot-run';
 import { keyOf } from '../lib/key';
 import { readJson, writeJson, type FileEntry, type Prepared } from '../lib/store';
 import { historyProjectsInputs, historyThingsInputs } from './key';
+import { newStructureCounts } from './new-structure';
 import {
   HISTORY_MANIFEST,
   manifestText,
@@ -56,14 +57,15 @@ export function formatCounts(
   lines.push(
     `not homes things ${nh.things} asked ${nh.asked} not asked ${nh.notAsked} left out ${nh.leftOut} bar ${nh.bar}`
   );
-  const ns = things.newStructure;
-  if (ns)
+  if (things.newStructure) {
+    const ns = newStructureCounts(things.newStructure);
     lines.push(
       `new structure wanted ${ns.wanted} answered ${ns.answered} unanswered ${ns.unanswered}` +
         ` lots ${ns.lots} new at bar ${ns.newAtBar} bar ${ns.bar}` +
         ` by hand read ${ns.byHandRead} by bar ${ns.byBar}` +
         ` hand read not asked ${ns.handReadNotAsked.length}`
     );
+  }
   lines.push(`blank count alterations ${things.blankCountAlterations}`);
   lines.push(`unmatched lot things ${things.unmatchedLotThings}`);
   lines.push(`before coverage ${things.beforeCoverage}`);

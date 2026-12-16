@@ -13,6 +13,7 @@ import { loadThings } from './load';
 import {
   chosenStructureBar,
   newStructureItems,
+  newStructureCounts,
   newStructureWanted,
   readHandReadStructure,
   readNewStructure,
@@ -389,6 +390,24 @@ describe('structureBars', () => {
     expect(() => readHandReadStructure(root)).toThrow(CannotRun);
     writeFileSync(path, '{');
     expect(() => readHandReadStructure(root)).toThrow(CannotRun);
+    // Two readings of one permit: which decides would be the file's order.
+    const twice = [entry, { ...entry, newStructure: 'no', why: 'Read again.' }];
+    writeFileSync(path, JSON.stringify({ alterations: twice }));
+    expect(() => readHandReadStructure(root)).toThrow(/permit:201912139539.*twice/);
+  });
+
+  it('fills the counts a manifest written before the hand readings lacks', () => {
+    const old = { wanted: 251, answered: 251, unanswered: 0, lots: 127, newAtBar: 4, bar: 0.9 };
+    expect(newStructureCounts(old)).toEqual({
+      ...old,
+      byHandRead: 0,
+      byBar: 0,
+      newByHandRead: 0,
+      handReadNotAsked: []
+    });
+    const now = { ...old, byHandRead: 36, byBar: 215, newByHandRead: 21, handReadNotAsked: ['p'] };
+    expect(newStructureCounts(now)).toEqual(now);
+    expect(newStructureCounts(undefined)).toMatchObject({ wanted: 0, bar: null });
   });
 });
 
@@ -400,8 +419,8 @@ describe('the things step', () => {
   const lots = { L1: '0001001', L2: '0001002' };
 
   it('gives an answered alteration its chance and newStructure, an unanswered one neither', () => {
-    const dataDir = historyRepo(temp(), claims, lots);
-    const first = runThings(repoRoot, dataDir);
+    const { root, dataDir } = withHand([]);
+    const first = runThings(root, dataDir);
     expect(first.counts.newStructure).toEqual({
       wanted: 2,
       answered: 0,
@@ -412,8 +431,7 @@ describe('the things step', () => {
       byHandRead: 0,
       byBar: 0,
       newByHandRead: 0,
-      // The committed hand readings name none of these permits.
-      handReadNotAsked: expect.any(Array)
+      handReadNotAsked: []
     });
     for (const t of first.things) {
       expect(t.values.newStructure).toBeUndefined();
@@ -433,7 +451,7 @@ describe('the things step', () => {
       dataDir,
       newStructureItems(wanted[0], { type: 'noul', noul: 0.4 }, table, DAY, false)
     );
-    const second = runThings(repoRoot, dataDir);
+    const second = runThings(root, dataDir);
     expect(second.trace.unexplained).toEqual([]);
     const answered = second.things.find((t) => t.id === 'thing#permit:201901010001')!;
     expect(answered.values).toMatchObject({ newStructureChance: '0.4', newStructure: 'no' });

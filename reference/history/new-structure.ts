@@ -231,7 +231,54 @@ export function readHandReadStructure(repoRoot: string): HandReadStructure[] {
       `${HAND_READ_STRUCTURE_PATH}: ` +
         parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
     );
+  const seen = new Set<string>();
+  for (const c of parsed.data.alterations) {
+    if (seen.has(c.thing))
+      throw new CannotRun(`${HAND_READ_STRUCTURE_PATH}: ${c.thing} is read twice`);
+    seen.add(c.thing);
+  }
   return parsed.data.alterations;
+}
+
+/**
+ * The history's new-structure counts: the alterations asked, answered and not, their lots, and the
+ * bar. Of the asked: `byHandRead` decided by a hand-read yes or no (`newByHandRead` of them yes),
+ * `byBar` by the answer at the bar (`newAtBar` of them drawn as new). `handReadNotAsked`: the
+ * hand-read permits that are no asked alteration, sorted; their reading decides nothing.
+ */
+export interface NewStructureCounts {
+  wanted: number;
+  answered: number;
+  unanswered: number;
+  lots: number;
+  newAtBar: number;
+  bar: number | null;
+  byHandRead: number;
+  byBar: number;
+  newByHandRead: number;
+  handReadNotAsked: string[];
+}
+
+/**
+ * A manifest's new-structure counts, read whole: a field a manifest written before it lacks is 0
+ * (none for the list, null for the bar), and an absent block is all of them.
+ */
+export function newStructureCounts(
+  block: Partial<NewStructureCounts> | undefined
+): NewStructureCounts {
+  return {
+    wanted: 0,
+    answered: 0,
+    unanswered: 0,
+    lots: 0,
+    newAtBar: 0,
+    bar: null,
+    byHandRead: 0,
+    byBar: 0,
+    newByHandRead: 0,
+    handReadNotAsked: [],
+    ...block
+  };
 }
 
 export interface StructureBarRow {

@@ -11,7 +11,13 @@ import {
 import { loadThings } from './load';
 import { HISTORY_KINDS, PERMIT_DESK_SOURCES, type HistoryKind } from './kinds';
 import { readLotHows } from './lot-hows';
-import { newStructureWanted, readHandReadStructure, readNewStructure } from './new-structure';
+import {
+  newStructureCounts,
+  newStructureWanted,
+  readHandReadStructure,
+  readNewStructure,
+  type NewStructureCounts
+} from './new-structure';
 import { leftOutFigures, notHomesWanted, readNotHomes } from './not-homes';
 import { resolveThing, thingItems, type ThingHistory } from './resolve';
 import { readHistoryRules, UNUSED_REASONS, type UnusedReason } from './rules';
@@ -37,25 +43,7 @@ export interface ThingsCounts {
     leftOut: number;
     bar: number | null;
   };
-  /**
-   * The alterations asked whether they put up a new structure, those with a stored answer to their
-   * current request and those with none, the distinct lots they are asked on, and the bar. Of the
-   * asked: `byHandRead` decided by a hand-read yes or no (`newByHandRead` of them yes), `byBar`
-   * by the answer at the bar (`newAtBar` of them drawn as new). `handReadNotAsked`: the
-   * hand-read permits that are no asked alteration, sorted; their reading decides nothing.
-   */
-  newStructure: {
-    wanted: number;
-    answered: number;
-    unanswered: number;
-    lots: number;
-    newAtBar: number;
-    bar: number | null;
-    byHandRead: number;
-    byBar: number;
-    newByHandRead: number;
-    handReadNotAsked: string[];
-  };
+  newStructure: NewStructureCounts;
   /** Permit-desk permits of type 3 or 8 with one of the two counts blank, read as no alteration. */
   blankCountAlterations: number;
   /** Things with a lot id the lots step could not match to today's. */
@@ -384,18 +372,7 @@ export function runThings(repoRoot: string, dataDir: string): ThingsOutput {
     unused: Object.fromEntries(UNUSED_REASONS.map((r) => [r, 0])) as Record<UnusedReason, number>,
     contradicted: {},
     notHomes: { things: wanted.length, asked, notAsked, leftOut: 0, bar: rules.notHomes.bar },
-    newStructure: {
-      wanted: 0,
-      answered: 0,
-      unanswered: 0,
-      lots: 0,
-      newAtBar: 0,
-      bar: rules.newStructure.bar,
-      byHandRead: 0,
-      byBar: 0,
-      newByHandRead: 0,
-      handReadNotAsked: []
-    },
+    newStructure: { ...newStructureCounts(undefined), bar: rules.newStructure.bar },
     blankCountAlterations: 0,
     unmatchedLotThings: 0,
     beforeCoverage: 0,
