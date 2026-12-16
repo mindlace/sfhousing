@@ -2,7 +2,6 @@ import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { commit } from '../lib/claim';
-import type { ReadInput } from '../lib/reader';
 import { imageReadingSchema, imagerySiteSchema, readingWhen } from '../imagery/files';
 import { handInput, repoRoot } from '../test/fixture';
 import { tempRepoWithHand } from '../test/temp-repo';
@@ -13,12 +12,6 @@ const fixture = (name: string): string =>
 type SiteJson = { readings: Record<string, unknown>[] } & Record<string, unknown>;
 const site = (): SiteJson => JSON.parse(fixture('4591D146.json'));
 const reading = (over: Record<string, unknown> = {}) => ({ ...site().readings[0], ...over });
-
-/** The input read from another file, so a temp repo never writes through a linked hand file. */
-const withPath = (input: ReadInput, path: string): ReadInput => ({
-  ...input,
-  spec: { ...input.spec, path }
-});
 
 async function readSite(files: Record<string, string>) {
   const root = tempRepoWithHand(files);
@@ -114,10 +107,10 @@ describe('the image reading files', () => {
         { site: '4591D146', searched: '2026-12-16', for: 'a stop notice', found: 'nothing' }
       ]
     });
-    const root = tempRepoWithHand({ 'docs-test.json': file });
+    const root = tempRepoWithHand({ 'site-documents.json': file });
     try {
       const got = await siteDocumentsReader.read({
-        ...withPath(handInput('hand-site-documents'), 'reference/hand/docs-test.json'),
+        ...handInput('hand-site-documents'),
         repoRoot: root
       });
       expect(got.rows).toBe(3);
