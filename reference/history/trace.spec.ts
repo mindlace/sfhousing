@@ -1355,6 +1355,66 @@ describe('traceImagery, more cases', () => {
     ]);
   });
 
+  it('holds noWorkSeenBefore to the readings before a stop, both ways', () => {
+    const cleared = claimsOf(
+      '0001001',
+      [A],
+      [
+        ['2016-06-01', 'old-building', 'not-seen'],
+        ['2018-06-01', 'bare', 'not-seen'],
+        ['2020-06-01', 'bare', 'not-seen']
+      ]
+    );
+    const m = itemsOf(cleared);
+    const stopItem = m.eventItems.find((i) => i.values.event === 'work-stopped')!;
+    expect(stopItem.values.noWorkSeenBefore).toBe('true');
+    expect(traced(cleared)).toEqual([]);
+    const strip = (site: DerivedItem): DerivedItem => ({
+      ...site,
+      values: {
+        ...site.values,
+        events: JSON.stringify(
+          (JSON.parse(site.values.events) as Record<string, unknown>[]).map(
+            ({ noWorkSeenBefore: _, ...e }) => e
+          )
+        )
+      }
+    });
+    expect(kinds(traced(cleared, { siteItems: m.siteItems.map(strip) }))).toContain(
+      'imageryStopFlagDiffers'
+    );
+    const { noWorkSeenBefore: _, ...unflagged } = stopItem.values;
+    const items = m.eventItems.map((i) => (i === stopItem ? { ...i, values: unflagged } : i));
+    expect(kinds(traced(cleared, { eventItems: items }))).toEqual(['imageryStopFlagDiffers']);
+
+    const worked = claimsOf(
+      '0001001',
+      [A],
+      [
+        ['2016-06-01', 'overgrown', 'not-seen'],
+        ['2018-06-01', 'bare', 'seen'],
+        ['2020-06-01', 'bare', 'not-seen'],
+        ['2022-06-01', 'bare', 'not-seen']
+      ]
+    );
+    const w = itemsOf(worked);
+    expect(traced(worked)).toEqual([]);
+    const flag = (site: DerivedItem): DerivedItem => ({
+      ...site,
+      values: {
+        ...site.values,
+        events: JSON.stringify(
+          (JSON.parse(site.values.events) as { event: string }[]).map((e) =>
+            e.event === 'work-stopped' ? { ...e, noWorkSeenBefore: true } : e
+          )
+        )
+      }
+    });
+    expect(kinds(traced(worked, { siteItems: w.siteItems.map(flag) }))).toContain(
+      'imageryStopFlagDiffers'
+    );
+  });
+
   it('holds a stop to an idle later image: work not seen, never a satellite pass', () => {
     const rows: R[] = [
       ['2016-06-01', 'overgrown', 'not-seen'],

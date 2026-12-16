@@ -51,7 +51,10 @@ export const WHY = {
   imageryReadingUnplaced:
     'a reading or document is in no site item, or a reading, document or check in two',
   imageryEventUnlisted: 'an image event is not in its site item',
-  imageryByDisagrees: 'the later image does not show what the event says'
+  imageryByDisagrees: 'the later image does not show what the event says',
+  imageryStopFlagDiffers:
+    "a stop's noWorkSeenBefore is not whether its buildings' images show work or a structure " +
+    'by its later image'
 } as const;
 export type UnexplainedKind = keyof typeof WHY;
 

@@ -123,6 +123,49 @@ describe('siteEvents', () => {
     expect(one(events, 'work-stopped').by).toBe('naip:2023-01-31');
   });
 
+  it('marks a stop that follows only a clearing: no work and no structure seen before it', () => {
+    const cleared = siteEvents(
+      [
+        naip('2016-06-01', 'old-building', 'not-seen'),
+        naip('2018-06-01', 'bare', 'not-seen'),
+        naip('2020-06-01', 'bare', 'not-seen')
+      ],
+      [],
+      ['b1'],
+      table
+    );
+    expect(one(cleared.events, 'work-stopped')).toEqual({
+      event: 'work-stopped',
+      by: 'naip:2018-06-01',
+      after: 'naip:2016-06-01',
+      buildings: null,
+      noWorkSeenBefore: true
+    });
+    const worked = siteEvents(
+      [
+        naip('2016-06-01', 'overgrown', 'not-seen'),
+        naip('2018-06-01', 'bare', 'seen'),
+        naip('2020-06-01', 'bare', 'not-seen'),
+        naip('2022-06-01', 'bare', 'not-seen')
+      ],
+      [],
+      ['b1'],
+      table
+    );
+    expect(one(worked.events, 'work-stopped')).not.toHaveProperty('noWorkSeenBefore');
+    const built = siteEvents(
+      [
+        naip('2016-06-01', 'overgrown', 'not-seen'),
+        naip('2018-06-01', 'structure-unfinished', 'not-seen'),
+        naip('2020-06-01', 'structure-unfinished', 'not-seen')
+      ],
+      [],
+      ['b1'],
+      table
+    );
+    expect(one(built.events, 'work-stopped')).not.toHaveProperty('noWorkSeenBefore');
+  });
+
   it('never makes a stop from idle images before the site was cleared or work was seen', () => {
     const readings = [
       naip('2012-06-01', 'overgrown', 'not-seen'),
@@ -400,7 +443,8 @@ describe('siteEvents', () => {
       event: 'work-stopped',
       by: 'naip:2020-06-01',
       after: 'naip:2018-06-01',
-      buildings: null
+      buildings: null,
+      noWorkSeenBefore: true
     });
   });
 
@@ -538,7 +582,7 @@ describe('siteEvents', () => {
     ];
     const { events } = siteEvents(readings, [], ['a', 'b'], table);
     expect(of(events, 'work-stopped')).toEqual([
-      { event: 'work-stopped', by: 'b18', after: null, buildings: ['b'] }
+      { event: 'work-stopped', by: 'b18', after: null, buildings: ['b'], noWorkSeenBefore: true }
     ]);
   });
 

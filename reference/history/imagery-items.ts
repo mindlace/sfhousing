@@ -44,6 +44,8 @@ export interface ImageryCounts {
   unassigned: number;
   finishedNotDelivered: number;
   partner: { agrees: number; differs: number; notCompared: number };
+  /** Site events of work stopped with no work or structure seen before them. */
+  stopsNoWorkSeenBefore: number;
 }
 export type AgainstPermit = 'agrees' | 'conflicts' | 'no-permit-day';
 
@@ -142,6 +144,11 @@ function oneSite(
       .filter((r) => r.buildings === null || r.buildings.length > 0);
   const readings = onSite(input.readings);
   const documents = onSite(input.documents);
+  // Readings and documents that name only buildings standing elsewhere: listed, used for nothing.
+  const used = new Set([...readings, ...documents].map((r) => r.claim));
+  const aboutElsewhere = [...input.readings, ...input.documents]
+    .map((r) => r.claim)
+    .filter((claim) => !used.has(claim));
   const result = siteEvents(readings, documents, here, table);
   const dated = new Map<string, Dated>();
   for (const r of [...readings, ...documents])
@@ -180,6 +187,7 @@ function oneSite(
     for (const b of to) {
       const values: Record<string, string> = { event: e.event, site: input.site };
       if (after) values.after = after.rawWhen;
+      if (e.noWorkSeenBefore) values.noWorkSeenBefore = 'true';
       if (paired) {
         const permit = permitWhen(b, paired.permit);
         const permitDay = permit ? whenText(permit) : null;
@@ -272,6 +280,7 @@ function oneSite(
       lots: input.lots.join(','),
       buildings: input.buildings.join(','),
       elsewhere: JSON.stringify(input.elsewhere),
+      aboutElsewhere: JSON.stringify(aboutElsewhere),
       order: JSON.stringify(
         result.order.map((r) => ({
           claim: r.claim,
@@ -367,7 +376,8 @@ export function imageryItems(o: {
     againstPermit: { agrees: 0, conflicts: 0, noPermitDay: 0 },
     unassigned: 0,
     finishedNotDelivered: 0,
-    partner: { agrees: 0, differs: 0, notCompared: 0 }
+    partner: { agrees: 0, differs: 0, notCompared: 0 },
+    stopsNoWorkSeenBefore: 0
   };
   const siteItems: DerivedItem[] = [];
   const eventItems: DerivedItem[] = [];
@@ -380,7 +390,10 @@ export function imageryItems(o: {
       const source: ImageSource = reading.source;
       counts.bySource[source] = (counts.bySource[source] ?? 0) + 1;
     }
-    for (const e of r.siteEvents) counts.events[e.event]++;
+    for (const e of r.siteEvents) {
+      counts.events[e.event]++;
+      if (e.noWorkSeenBefore) counts.stopsNoWorkSeenBefore++;
+    }
     for (const item of r.events) {
       const against = item.values.againstPermit;
       if (against === 'agrees') counts.againstPermit.agrees++;

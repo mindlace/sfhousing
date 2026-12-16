@@ -6,7 +6,7 @@ import type { ListGroup } from '../imagery/files';
 import { readPartnerChecks, readSiteFile, SECOND_FILES, SITE_FILES } from '../imagery/load';
 import type { DerivedItem, When } from '../lib/claim';
 import { siteReadingsOf } from '../imagery/list-command';
-import { IMAGERY_EVENTS, siteEvents } from './imagery';
+import { IMAGERY_EVENTS, siteEvents, type SiteEvent } from './imagery';
 import { againstPermit, span, type ImageryCounts } from './imagery-items';
 import { newStructureCounts, type NewStructureCounts } from './new-structure';
 import { readHistoryRules } from './rules';
@@ -203,6 +203,11 @@ export interface ImageryReportData {
   earth: { wanted: number; read: number; left: { site: string; reasons: EarthReason[] }[] };
   /** Buildings a site file says stand on another parcel: its images are not held to them. */
   elsewhere: { site: string; building: string; why: string }[];
+  /** Readings and documents that name only buildings standing elsewhere, by site. */
+  aboutElsewhere: { site: string; claim: string }[];
+  /** Sites with a stop that no image showed work or a structure before, and the buildings given
+   * one (none when it is the site's alone). */
+  stopsNoWorkSeen: { site: string; buildings: string[] }[];
   newStructure: NewStructureCounts;
 }
 
@@ -214,7 +219,8 @@ const NO_COUNTS: ImageryCounts = {
   againstPermit: { agrees: 0, conflicts: 0, noPermitDay: 0 },
   unassigned: 0,
   finishedNotDelivered: 0,
-  partner: { agrees: 0, differs: 0, notCompared: 0 }
+  partner: { agrees: 0, differs: 0, notCompared: 0 },
+  stopsNoWorkSeenBefore: 0
 };
 
 /** Every site file in a folder, in file order; none when the folder is absent. */
@@ -334,6 +340,29 @@ export function imageryReportData(o: {
       });
   }
 
+  const stopsNoWorkSeen = o.siteItems
+    .filter((s) =>
+      jsonList<SiteEvent>(s.values.events).some(
+        (e) => e.event === 'work-stopped' && e.noWorkSeenBefore === true
+      )
+    )
+    .map((s) => ({
+      site: s.about.id,
+      buildings: [
+        ...new Set(
+          o.eventItems
+            .filter(
+              (i) =>
+                i.values.site === s.about.id &&
+                i.values.event === 'work-stopped' &&
+                i.values.noWorkSeenBefore === 'true'
+            )
+            .map(itemKey)
+        )
+      ].sort(cmp)
+    }))
+    .sort((a, b) => cmp(a.site, b.site));
+
   return {
     counts: o.counts.imagery ?? NO_COUNTS,
     sitesRead: { total: first.length, byGroup },
@@ -363,6 +392,10 @@ export function imageryReportData(o: {
         why: e.why
       }))
     ),
+    aboutElsewhere: o.siteItems.flatMap((s) =>
+      jsonList<string>(s.values.aboutElsewhere).map((claim) => ({ site: s.about.id, claim }))
+    ),
+    stopsNoWorkSeen,
     newStructure: newStructureCounts(o.counts.newStructure)
   };
 }
@@ -434,20 +467,26 @@ export function imageryLines(d: ImageryReportData, table: Table, gap: string[]):
       `with no work seen, not counted below: ${d.sample.noWorkSeen}`,
     range('work began (inspections)', d.starts.inspections),
     range('authorised', d.starts.authorised),
+    `work stopped with no work or structure seen before it: ${c.stopsNoWorkSeenBefore}`,
+    ...d.stopsNoWorkSeen.map(
+      (s) => `  ${s.site}: ${s.buildings.length > 0 ? s.buildings.join(', ') : 'the site only'}`
+    ),
     ...gap,
     `buildings their site's images are not held to (another parcel): ${d.elsewhere.length}`,
     ...d.elsewhere.map((e) => `  ${e.site} ${e.building}: ${e.why}`),
+    `readings and documents naming only those, used for nothing: ${d.aboutElsewhere.length}`,
+    ...d.aboutElsewhere.map((a) => `  ${a.site} ${a.claim}`),
     ...gap,
     `Google Earth wanted for ${d.earth.wanted} sites, read ${d.earth.read}, ` +
-      `left for a person ${d.earth.left.length}`,
+      `wanted and not viewed ${d.earth.left.length}`,
     ...d.earth.left.map((s) => `  ${s.site}: ${s.reasons.join(', ')}`),
     ...gap,
     `new structure: asked ${ns.wanted}, answered ${ns.answered}, unanswered ${ns.unanswered}`,
     `lots they are asked on ${ns.lots}`,
-    `decided by the hand readings ${ns.byHandRead} (new ${ns.newByHandRead}), ` +
+    `decided by the cases read from documents ${ns.byHandRead} (new ${ns.newByHandRead}), ` +
       `by the bar ${ns.byBar}; drawn as new at the bar ${share(ns.newAtBar, ns.byBar)}`,
     `the bar: ${ns.bar === null ? 'none' : ns.bar}`,
-    `hand-read and not asked: ${ns.handReadNotAsked.length}`,
+    `read from documents and not asked: ${ns.handReadNotAsked.length}`,
     ...ns.handReadNotAsked.map((t) => `  ${t}`)
   ];
 }

@@ -170,6 +170,9 @@ describe('imageryItems', () => {
     for (const thing of ['permit:1', 'permit:2'])
       expect(eventsOf(eventItems, thing)).toEqual(['site-cleared', 'work-stopped']);
     expect(eventsOf(eventItems, 'permit:3')).toEqual([]);
+    for (const stop of eventItems.filter((i) => i.values.event === 'work-stopped'))
+      expect(stop.values.noWorkSeenBefore).toBe('true');
+    expect(counts.stopsNoWorkSeenBefore).toBe(1);
     const cleared = eventItems.find(
       (i) => i.id === 'imagery-event#permit:1:site-cleared:2020-06-01'
     );
@@ -195,7 +198,13 @@ describe('imageryItems', () => {
     });
     expect(siteValue(siteItems, 'events')).toEqual([
       { event: 'site-cleared', by: 'naip:2020-06-01', after: 'naip:2018-06-01', buildings: null },
-      { event: 'work-stopped', by: 'naip:2020-06-01', after: 'naip:2018-06-01', buildings: null }
+      {
+        event: 'work-stopped',
+        by: 'naip:2020-06-01',
+        after: 'naip:2018-06-01',
+        buildings: null,
+        noWorkSeenBefore: true
+      }
     ]);
     expect(siteValue(siteItems, 'order')).toEqual(
       readings.map((r) => ({
@@ -640,6 +649,7 @@ describe('imageryItems', () => {
       'finished-seen'
     ]);
     expect(siteValue(siteItems, 'elsewhere')).toEqual(elsewhere);
+    expect(siteValue(siteItems, 'aboutElsewhere')).toEqual([]);
     expect(siteValue(siteItems, 'finishedNotDelivered')).toEqual(['permit:1']);
     expect(siteValue(siteItems, 'partner')).toEqual([
       {
@@ -666,5 +676,21 @@ describe('imageryItems', () => {
       ['finished-seen', null]
     ]);
     expect(siteValue(alone.siteItems, 'finishedNotDelivered')).toEqual([]);
+  });
+
+  it('lists a reading that names only buildings standing elsewhere, and uses it for nothing', () => {
+    const elsewhere = [{ building: 'permit:2', why: 'filed on the parent lot 0001000' }];
+    const readings = [
+      naip('2016-06-01', 'overgrown', 'not-seen'),
+      naip('2018-06-01', 'bare', 'seen', { buildings: ['permit:2'] }),
+      naip('2020-06-01', 'bare', 'not-seen')
+    ];
+    const { siteItems, eventItems } = run(
+      [site({ buildings: ['permit:1', 'permit:2'], readings, elsewhere })],
+      [history('permit:1'), history('permit:2')]
+    );
+    expect(siteValue(siteItems, 'aboutElsewhere')).toEqual(['naip:2018-06-01']);
+    expect(eventsOf(eventItems, 'permit:1')).toEqual(['site-cleared']);
+    expect(siteItems[0].from).toContain('naip:2018-06-01');
   });
 });

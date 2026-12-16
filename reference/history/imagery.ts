@@ -46,6 +46,9 @@ export interface SiteEvent {
   by: string;
   after: string | null;
   buildings: string[] | null;
+  /** On a stop only: no image of its buildings up to its later image's date shows work or a
+   * structure, so it follows only a clearing or a demolition. */
+  noWorkSeenBefore?: true;
 }
 export interface SiteEventsResult {
   /** The dated readings in order. */
@@ -196,6 +199,7 @@ interface ScanEvent {
   event: 'work-stopped' | 'work-resumed' | 'work-seen';
   by: string;
   after: string | null;
+  noWorkSeenBefore?: true;
 }
 
 /**
@@ -208,6 +212,8 @@ interface ScanEvent {
  * opens the run, and the stop is then after the start event's own earlier end. The first
  * structure proves work went on: it ends a run and resumes a stop (after the last idle); if it
  * is idle it opens a new run, after the structure event's earlier end. Work seen resumes a stop.
+ * A stop is marked noWorkSeenBefore when no image of the site about the building, by its first
+ * idle image's date, shows work or a structure.
  * A finished reading of the building ends the scan with no resume (a whole-site one on a site of
  * several is read for its work only); any other reading is skipped.
  */
@@ -216,7 +222,8 @@ function scanBuilding(
   start: Start,
   structure: SiteEvent | null,
   table: ImageryTable,
-  several: boolean
+  several: boolean,
+  workShownBy: (rawWhen: string) => boolean
 ): ScanEvent[] {
   const { workSeen, idle } = readers(table);
   const out: ScanEvent[] = [];
@@ -275,7 +282,12 @@ function scanBuilding(
     run.push(r);
     const months = monthIndex(r.rawWhen) - monthIndex(run[0].rawWhen);
     if (run.length >= table.stop.minImages && months >= table.stop.minMonths) {
-      out.push({ event: 'work-stopped', by: run[0].claim, after: latestBefore(seen, run[0]) });
+      out.push({
+        event: 'work-stopped',
+        by: run[0].claim,
+        after: latestBefore(seen, run[0]),
+        ...(workShownBy(run[0].rawWhen) ? {} : { noWorkSeenBefore: true as const })
+      });
       stopped = true;
       run = [];
     }
@@ -385,7 +397,7 @@ export function siteEvents(
   // Work seen, stops and resumes, by building, merged where buildings share them.
   const scanned = new Map<string, { event: ScanEvent; buildings: string[] }>();
   const share = (event: ScanEvent, building: string | null) => {
-    const key = JSON.stringify([event.event, event.by, event.after]);
+    const key = JSON.stringify([event.event, event.by, event.after, !!event.noWorkSeenBefore]);
     const entry = scanned.get(key) ?? { event, buildings: [] };
     if (building !== null) entry.buildings.push(building);
     scanned.set(key, entry);
@@ -438,7 +450,15 @@ export function siteEvents(
       reading,
       at: place.get(reading.claim) as number
     }));
-    for (const event of scanBuilding(placed, start, structure, table, several))
+    // Work or a structure shown, by the date given, on any image of the site about the building.
+    const workShownBy = (rawWhen: string) =>
+      order.some(
+        (r) =>
+          r.rawWhen <= rawWhen &&
+          (building === null || r.buildings === null || r.buildings.includes(building)) &&
+          (workSeen(r) || isStructure(r.ground))
+      );
+    for (const event of scanBuilding(placed, start, structure, table, several, workShownBy))
       share(event, building);
   }
   for (const { event, buildings: sharing } of scanned.values())

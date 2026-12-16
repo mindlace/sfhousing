@@ -17,6 +17,7 @@ interface Listed {
   by: string;
   after: string | null;
   buildings: string[] | null;
+  noWorkSeenBefore?: boolean;
 }
 
 const STRUCTURE = ['structure-unfinished', 'finished-building'];
@@ -42,6 +43,8 @@ const STATES: Record<string, string> = {
   'resumed-stated': 'resumed'
 };
 
+/** A building as a site item names it: a bare permit number is a permit. */
+const permitKey = (name: string): string => (name.includes(':') ? name : `permit:${name}`);
 const subjectText = (item: DerivedItem): string => `${item.about.type}:${item.about.id}`;
 const listOf = (text: string | undefined): string[] =>
   text === undefined || text === '' ? [] : text.split(',');
@@ -66,7 +69,9 @@ const inOrder = (after: Claim, by: Claim): boolean => (after.rawWhen ?? '') < (b
  * before the later; a later image that does not show what its event says; an event item that its
  * site item does not list (its from exactly the event's later and earlier end), for a building
  * neither the event nor (for the site's) the site names, for one the site says stands elsewhere,
- * or with the id of another; and a
+ * or with the id of another; a stop marked noWorkSeenBefore though a reading of the site about
+ * its buildings, by its later image's date, shows work or a structure, or unmarked though none
+ * does, and an event item whose mark is not its event's; and a
  * structure or finish seen that names buildings with no event item for one of them.
  */
 export function traceImagery(o: {
@@ -106,6 +111,9 @@ export function traceImagery(o: {
     const events = listedEvents(site);
     listed.set(site.about.id, events);
     const own = new Set(site.from);
+    const away = new Set(
+      (JSON.parse(site.values.elsewhere ?? '[]') as { building: string }[]).map((e) => e.building)
+    );
     const fault = (claim: string | null, why: string) =>
       out.push({ thing: subjectText(site), item: site.id, claim, why });
     for (const e of events) {
@@ -128,6 +136,25 @@ export function traceImagery(o: {
         ? by.values.stated === STATES[e.event]
         : (SHOWS[e.event]?.(by.values.ground, by.values.work, by.values.source) ?? false);
       if (!shows) fault(e.by, WHY.imageryByDisagrees);
+      if (e.event === 'work-stopped') {
+        // Exactly when no reading of the site about the stop's buildings, by its later image's
+        // date, shows work or a structure is it marked; a name that stands elsewhere is no one's.
+        const shown = [...own].some((id) => {
+          const r = claims.get(id);
+          if (!r || r.event !== READING || r.rawWhen === null) return false;
+          const named = listOf(r.values.buildings);
+          const names = named.map(permitKey).filter((b) => !away.has(b));
+          const about =
+            named.length === 0 ||
+            (names.length > 0 &&
+              (e.buildings === null || names.some((b) => e.buildings?.includes(b))));
+          const work =
+            (seesWork(r.values.source) && r.values.work === 'seen') ||
+            STRUCTURE.includes(r.values.ground);
+          return about && work && r.rawWhen <= (by.rawWhen as string);
+        });
+        if ((e.noWorkSeenBefore === true) === shown) fault(e.by, WHY.imageryStopFlagDiffers);
+      }
     }
   }
 
@@ -140,7 +167,7 @@ export function traceImagery(o: {
     const site = sites.get(item.values.site);
     const building = subjectText(item);
     // Events of one kind and range may be listed once per building: any that owns it will do.
-    const owned = (listed.get(item.values.site) ?? []).some(
+    const owner = (listed.get(item.values.site) ?? []).find(
       (e) =>
         e.event === item.values.event &&
         e.by === byId &&
@@ -150,6 +177,7 @@ export function traceImagery(o: {
           ? listOf(site?.values.buildings).includes(building)
           : e.buildings.includes(building))
     );
+    const owned = owner !== undefined;
     const fresh = !ids.has(item.id);
     ids.add(item.id);
     // A building that stands elsewhere has no event from the site's images.
@@ -166,6 +194,8 @@ export function traceImagery(o: {
     const after = afterId === null ? null : claims.get(afterId);
     const afterDay = after === null ? undefined : (after?.rawWhen ?? '');
     if (item.values.after !== afterDay) fault(afterId, WHY.imageryEndNotReading);
+    if ((item.values.noWorkSeenBefore === 'true') !== (owner?.noWorkSeenBefore === true))
+      fault(byId, WHY.imageryStopFlagDiffers);
     itemOf.add(JSON.stringify([item.values.site, item.values.event, byId, afterId, building]));
   }
   // A structure or finish seen goes to every building it names.

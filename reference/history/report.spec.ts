@@ -41,7 +41,8 @@ const noImagery: ImageryReportData = {
     againstPermit: { agrees: 0, conflicts: 0, noPermitDay: 0 },
     unassigned: 0,
     finishedNotDelivered: 0,
-    partner: { agrees: 0, differs: 0, notCompared: 0 }
+    partner: { agrees: 0, differs: 0, notCompared: 0 },
+    stopsNoWorkSeenBefore: 0
   },
   sitesRead: { total: 0, byGroup: { 'stall-rule': 0, named: 0, partner: 0, 'finished-sample': 0 } },
   readings: {},
@@ -64,6 +65,8 @@ const noImagery: ImageryReportData = {
   },
   earth: { wanted: 0, read: 0, left: [] },
   elsewhere: [],
+  aboutElsewhere: [],
+  stopsNoWorkSeen: [],
   newStructure: {
     wanted: 0,
     answered: 0,
@@ -730,7 +733,7 @@ describe('the imagery section', () => {
     expect(text).toContain('permit:12 complete: its site was not read');
   });
 
-  it('counts what the hand readings and the bar decided, and names those not asked', () => {
+  it('counts what the cases read from documents and the bar decided, and names those not asked', () => {
     const text = withImagery({
       newStructure: {
         wanted: 251,
@@ -745,13 +748,13 @@ describe('the imagery section', () => {
         handReadNotAsked: ['permit:1', 'permit:2']
       }
     });
-    expect(text).toContain('decided by the hand readings 36 (new 21), by the bar 215');
+    expect(text).toContain('decided by the cases read from documents 36 (new 21), by the bar 215');
     expect(text).toContain('drawn as new at the bar 3 of 215 (1.4%)');
-    expect(text).toContain('hand-read and not asked: 2');
+    expect(text).toContain('read from documents and not asked: 2');
     expect(text).toContain('  permit:1\n  permit:2');
   });
 
-  it('names the sites left for a person', () => {
+  it('names the sites wanted and not viewed', () => {
     const text = withImagery({
       earth: {
         wanted: 3,
@@ -762,7 +765,7 @@ describe('the imagery section', () => {
         ]
       }
     });
-    expect(text).toContain('Google Earth wanted for 3 sites, read 1, left for a person 2');
+    expect(text).toContain('Google Earth wanted for 3 sites, read 1, wanted and not viewed 2');
     expect(text).toContain('0001001: readers-differ, nothing-told');
     expect(text).toContain('0002002: stop-unconfirmed');
   });
@@ -788,12 +791,27 @@ describe('the imagery section', () => {
     expect(got.inspections).toMatchObject({ inside: 1, medianRangeDays: 31 });
   });
 
+  it('counts the stops with no work seen before them apart, each site with its buildings', () => {
+    const text = withImagery({
+      counts: { ...noImagery.counts, stopsNoWorkSeenBefore: 2 },
+      stopsNoWorkSeen: [
+        { site: '0001001', buildings: ['permit:1', 'permit:2'] },
+        { site: '0002002', buildings: [] }
+      ]
+    });
+    expect(text).toContain('work stopped with no work or structure seen before it: 2');
+    expect(text).toContain('  0001001: permit:1, permit:2\n  0002002: the site only');
+  });
+
   it('lists each building that stands elsewhere, with why', () => {
     const text = withImagery({
       elsewhere: [{ site: '4232013', building: 'permit:202212229038', why: 'filed on 4232006' }]
     });
     expect(text).toContain("buildings their site's images are not held to (another parcel): 1");
     expect(text).toContain('  4232013 permit:202212229038: filed on 4232006');
+    const about = withImagery({ aboutElsewhere: [{ site: '4232013', claim: 'hand-imagery#x' }] });
+    expect(about).toContain('readings and documents naming only those, used for nothing: 1');
+    expect(about).toContain('  4232013 hand-imagery#x');
   });
 
   describe('imageryReportData with a building that stands elsewhere', () => {
@@ -829,6 +847,41 @@ describe('the imagery section', () => {
       eventItems: [],
       thingItems: [],
       thingEvents: []
+    });
+
+    it('lists each site with a stop marked as no work seen before it, and its buildings', () => {
+      const stop = (flagged: boolean) =>
+        JSON.stringify([
+          {
+            event: 'work-stopped',
+            by: 'a',
+            after: null,
+            buildings: null,
+            ...(flagged ? { noWorkSeenBefore: true } : {})
+          }
+        ]);
+      const flaggedItem = item({ about: 'permit:1', event: 'work-stopped', rawWhen: '2020-06-01' });
+      flaggedItem.values.noWorkSeenBefore = 'true';
+      const got = imageryReportData({
+        repoRoot: root,
+        counts: {},
+        siteItems: [
+          siteItem('0001001', { events: stop(true), aboutElsewhere: JSON.stringify(['r9']) }),
+          siteItem('0006006', { events: stop(true) }),
+          siteItem('0007007', { events: stop(false) })
+        ],
+        eventItems: [
+          flaggedItem,
+          item({ about: 'permit:7', event: 'work-stopped', rawWhen: '2020-06-01', site: '0007007' })
+        ],
+        thingItems: [],
+        thingEvents: []
+      });
+      expect(got.stopsNoWorkSeen).toEqual([
+        { site: '0001001', buildings: ['permit:1'] },
+        { site: '0006006', buildings: [] }
+      ]);
+      expect(got.aboutElsewhere).toEqual([{ site: '0001001', claim: 'r9' }]);
     });
 
     it('leaves it out of the sample and of Google Earth, and lists it', () => {
@@ -931,7 +984,7 @@ describe('the imagery section', () => {
       thingEvents: [item({ about: 'permit:1', event: 'work-began', rawWhen: '2020-03-01' })]
     });
 
-    it('reads a new-structure block written before the hand readings, missing counts 0', () => {
+    it('reads a new-structure block written before the cases read from documents, missing counts 0', () => {
       const old = { wanted: 251, answered: 251, unanswered: 0, lots: 127, newAtBar: 4, bar: 0.9 };
       const before = imageryReportData({
         repoRoot: root,
@@ -943,7 +996,7 @@ describe('the imagery section', () => {
       });
       expect(before.newStructure).toMatchObject({ ...old, byHandRead: 0, handReadNotAsked: [] });
       const text = historyReport({ ...input, imagery: before });
-      expect(text).toContain('decided by the hand readings 0 (new 0), by the bar 0');
+      expect(text).toContain('decided by the cases read from documents 0 (new 0), by the bar 0');
     });
 
     it('counts the finished sample and those with no work seen', () => {
@@ -976,7 +1029,7 @@ describe('the imagery section', () => {
       expect(data.finishedNotDelivered).toEqual(['permit:3', 'permit:4']);
     });
 
-    it('counts the sites wanted for Google Earth, read and left for a person', () => {
+    it('counts the sites wanted for Google Earth, read and not viewed', () => {
       // The sample site with no work seen is wanted too: its start range is told nothing.
       expect(data.earth.wanted).toBe(3);
       expect(data.earth.read).toBe(1);
