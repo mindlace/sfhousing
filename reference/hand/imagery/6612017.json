@@ -95,6 +95,32 @@
       "role": "first",
       "read": "2026-12-16",
       "note": "New dark flat roof with a white hatch over the street part, casting shadow; pale yard behind. No staging or machines seen."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2021-05-31 (date shown)",
+      "month": "2021-05",
+      "link": "https://earth.google.com/web/@37.744397,-122.432437,40a,120d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDIxLTA1LTMxGAFCAggBOgMKATBCAggA",
+      "ground": "old-building",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "House being pulled down: broken timber over its footprint; no machine in view."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2022-04-30 (date shown)",
+      "month": "2022-04",
+      "link": "https://earth.google.com/web/@37.744397,-122.432437,40a,120d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDIyLTA0LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "bare",
+      "work": "seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Whole lot dug to brown earth; a small excavator at the back."
     }
   ]
 }
