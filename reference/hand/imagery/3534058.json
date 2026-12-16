@@ -4,5 +4,97 @@
   "lots": ["3534058"],
   "buildings": ["201806081368"],
   "groups": ["stall-rule"],
-  "readings": []
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_1_20120520_20120730",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Hazy. Dark roof with skylights on the corner, pale roof on the east part. No machines."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_1_20140613_20140923",
+      "day": "2014-06-13",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_1_20140613_20140923",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same footprint: dark corner roof, pale east roof with a row of small regular marks. No staging or machines."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_.6_20160625_20161004",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same roofs; rooftop equipment on the taller east part, which casts a shadow east. No machines."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20180804_20190209",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20180804_20190209",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same roofs. The tall building to the south-west leans over the lot's south-west edge. No machines."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20200524",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same roofs. No staging, machines or trucks."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20220518",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same roofs. Cars in the parking lot to the east, beyond the lot, ignored."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20240520",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same roofs, the east roof stained or patchy. No staging, machines or trucks."
+    }
+  ]
 }
