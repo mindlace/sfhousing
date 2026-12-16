@@ -107,8 +107,9 @@ their edge, it is a neighbour's works: leave it out, and say so in the note.
   truck or pump, a dump truck._ A truck is clearly larger than a van; a pickup is a car. A crane
   alone counts; then write `crane, no other activity` in the note.
 - `cannot-tell`: no machine, truck or crane, but three or more cars or vans, or an object as
-  large as a truck (6 m) that you cannot name; or materials, heaps or site cabins on graded
-  ground with no plants come up; or shadow, trees, haze or a crop edge hiding ground that could
+  large as a truck (6 m) that you cannot name; or materials, heaps or site cabins, with no
+  plants come up, on graded ground, on or beside an unfinished structure, or on paving with no
+  building in use; or shadow, trees, haze or a crop edge hiding ground that could
   hold a machine.
 - `not-seen`: none of the above. These are ignored: one or two cars or vans; anything smaller
   than a truck that you cannot name; cars on a public street or parked in a paved
