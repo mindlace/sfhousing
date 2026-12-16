@@ -21,7 +21,7 @@ import {
   type EvidenceManifest,
   type SourceEntry
 } from './evidence';
-import { evidenceInputs, keyOf, retrievedDayOf } from './key';
+import { evidenceInputs, handFiles, keyOf, retrievedDayOf } from './key';
 import { EXTRACT_SOURCES, type ReaderEntry, type ReadInput } from './reader';
 import { redact } from './redact';
 import { prepare, writeJson, writePrepared, yearOf, type Prepared } from './store';
@@ -115,10 +115,7 @@ const sha256 = (b: Buffer): string => createHash('sha256').update(b).digest('hex
 /** The sha256 of each file a source's reader reads: its locked files, or the hand file's own. */
 function rawOf(repoRoot: string, spec: SourceSpec, entry: LockEntry | null): string[] {
   if (entry) return entry.files.map((f) => f.sha256);
-  if (!spec.path) return [];
-  const full = join(repoRoot, spec.path);
-  if (!existsSync(full)) throw new CannotRun(`${spec.path}: missing`);
-  return [sha256(readFileSync(full))];
+  return handFiles(repoRoot, spec).map((f) => sha256(readFileSync(join(repoRoot, f))));
 }
 
 /**

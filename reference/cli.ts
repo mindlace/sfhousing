@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
@@ -11,9 +11,16 @@ import { groupCommand, groupsKeyCommand } from './group/run';
 import { showCommand } from './group/show';
 import { worklistCommand } from './group/worklist';
 import { askCommand, knownHomesCommand } from './history/ask';
+import { structureAskCommand, structureKnownCommand } from './history/ask-structure';
 import { reportOf } from './history/report';
 import { historyCommand, historyKeyCommand } from './history/run';
 import { sampleHistoryCommand, showHistoryCommand } from './history/show';
+import { checkCommand } from './imagery/check';
+import { greennessCommand } from './imagery/greenness';
+import { imageryListCommand } from './imagery/list-command';
+import { SITE_FILES } from './imagery/load';
+import { TAKE_ROLES, takeCommand, type TakeRole } from './imagery/take';
+import { imageryCacheDir, prepareCommand } from './imagery/prepare';
 import { buildEvidence, loadInputs } from './lib/build';
 import { CannotRun } from './lib/cannot-run';
 import { claimsCommand, coverageCommand, keyCommand } from './lib/coverage';
@@ -32,7 +39,12 @@ const USAGE =
   ' | worklist [--top <n>] [--json] [<case id>] | show <project id | type:id> | show <type:id> <type:id>' +
   ' | history [--check] [--force] [--markdown] | history ask [--dry-run] [--concurrency <n>]' +
   ' | history known [--sample [--seed <n>]]' +
-  ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--seed <text>] [--count <n>] [--kind <kind>]';
+  ' | history structure ask [--dry-run] [--concurrency <n>]' +
+  ' | history structure known [--sample [--seed <n>]]' +
+  ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--seed <text>] [--count <n>] [--kind <kind>]' +
+  ' | imagery list [--json] | imagery prepare [--site <lot>] [--cache-only]' +
+  ' | imagery greenness <site> --role first|second|earth | imagery check [--dir <dir>]' +
+  ' | imagery take <site> --role first|second|earth';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -136,6 +148,20 @@ export async function main(argv: string[]): Promise<number> {
     if (sub === 'known') {
       return knownHomesCommand({ repoRoot, dataDir: dataDir(repoRoot), args, ...io });
     }
+    if (sub === 'structure') {
+      const [what, ...more] = args;
+      const at = { repoRoot, dataDir: dataDir(repoRoot), args: more, ...io };
+      if (what === 'ask')
+        return structureAskCommand({
+          ...at,
+          env: process.env,
+          // The one clock read of the step, taken once: the day asked, in UTC.
+          today: new Date().toISOString().slice(0, 10)
+        });
+      if (what === 'known') return structureKnownCommand(at);
+      console.error(`history structure takes ask or known\n${USAGE}`);
+      return 2;
+    }
     if (sub === 'show') {
       return showHistoryCommand({ dataDir: dataDir(repoRoot), args, ...io });
     }
@@ -165,6 +191,77 @@ export async function main(argv: string[]): Promise<number> {
       ...(check ? {} : { report: () => reportOf(repoRoot, dataDir(repoRoot), markdown) }),
       ...io
     });
+  }
+  if (command === 'imagery') {
+    const [sub, ...args] = rest;
+    const at = { repoRoot, dataDir: dataDir(repoRoot), ...io };
+    if (sub === 'list' && args.every((a) => a === '--json'))
+      return imageryListCommand({ ...at, json: args.includes('--json') });
+    if (sub === 'prepare') {
+      let site: string | null = null;
+      let cacheOnly = false;
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === '--cache-only') cacheOnly = true;
+        else if (args[i] === '--site' && args[i + 1] !== undefined && !args[i + 1].startsWith('--'))
+          site = args[++i];
+        else {
+          console.error(`imagery prepare takes --site <lot> and --cache-only\n${USAGE}`);
+          return 2;
+        }
+      }
+      return prepareCommand({
+        ...at,
+        rawDir: sharedCache().raw,
+        cacheDir: imageryCacheDir(),
+        site,
+        cacheOnly
+      });
+    }
+    /** `<site> --role first|second|earth` and nothing else, or null. */
+    const siteAndRole = (): { site: string; role: TakeRole } | null => {
+      const [site, flag, value, ...rest] = args;
+      if (site === undefined || site.startsWith('--') || flag !== '--role' || rest.length > 0)
+        return null;
+      return TAKE_ROLES.includes(value as TakeRole) ? { site, role: value as TakeRole } : null;
+    };
+    if (sub === 'greenness') {
+      const parsed = siteAndRole();
+      if (!parsed) {
+        console.error(`imagery greenness takes <site> --role first|second|earth\n${USAGE}`);
+        return 2;
+      }
+      return greennessCommand({ cacheDir: imageryCacheDir(), ...parsed, ...io });
+    }
+    if (sub === 'check') {
+      let dir = SITE_FILES;
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === '--dir' && args[i + 1] !== undefined && !args[i + 1].startsWith('--'))
+          dir = args[++i];
+        else {
+          console.error(`imagery check takes --dir <dir>\n${USAGE}`);
+          return 2;
+        }
+      }
+      const cacheDir = imageryCacheDir();
+      return checkCommand({
+        repoRoot,
+        dir,
+        cacheDir: existsSync(cacheDir) ? cacheDir : null,
+        out: io.out
+      });
+    }
+    if (sub === 'take') {
+      const parsed = siteAndRole();
+      if (!parsed) {
+        console.error(`imagery take takes <site> --role first|second|earth\n${USAGE}`);
+        return 2;
+      }
+      return takeCommand({ repoRoot, cacheDir: imageryCacheDir(), ...parsed, ...io });
+    }
+    console.error(
+      `imagery takes list [--json], prepare, greenness <site>, check or take\n${USAGE}`
+    );
+    return 2;
   }
   if (command === 'findings') {
     return findingsCommand({

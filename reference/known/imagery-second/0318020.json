@@ -1,0 +1,100 @@
+{
+  "site": "0318020",
+  "name": "651 Geary St",
+  "lots": ["0318020"],
+  "buildings": ["201706219947"],
+  "groups": ["stall-rule"],
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_1_20120520_20120730",
+      "ground": "cannot-tell",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "The tall east neighbour leans over the east half and its shadow crosses the middle; west part grey with small white objects."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_1_20140613_20140923",
+      "day": "2014-06-13",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_1_20140613_20140923",
+      "ground": "cannot-tell",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "The east neighbour's roof, with its red block and ring court, leans over most of the lot; only a grey strip shows."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_.6_20160625_20161004",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Grey-brown dirt on the west strip and both ends; east half under the neighbour's lean. A few small white items at the south end."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20180804_20190209",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20180804_20190209",
+      "ground": "cannot-tell",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "West strip in deep shadow, middle under the neighbour's lean; light debris at the south end."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20200524",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Olive-green weedy ground in shade on the open strip, east part under the lean; near half. Nothing truck-sized."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20220518",
+      "ground": "cannot-tell",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "West half in shadow; east strip pale dirt with a shrub at the north end."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20240520",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Vacant lot: dirt and flat rubble, weeds and shrubs at the north end. No machine or heaps."
+    }
+  ]
+}

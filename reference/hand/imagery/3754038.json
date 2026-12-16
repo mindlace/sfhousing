@@ -1,0 +1,100 @@
+{
+  "site": "3754038",
+  "name": "1089 Folsom St",
+  "lots": ["3754038", "3754039"],
+  "buildings": ["201702149384"],
+  "groups": ["stall-rule"],
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_1_20120520_20120730",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Old flat roofs over both lots; blurry image. No machines."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_1_20140613_20140923",
+      "day": "2014-06-13",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_1_20140613_20140923",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Grey flat roofs over both lots, joined to the row. No works."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_.6_20160625_20161004",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same roofs; lower beige roof or yard at the street end of 3754038. No works."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20180804_20190209",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20180804_20190209",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same old roofs on both lots. No works."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20200524",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same old roofs on both lots. No works."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20220518",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same old roofs, hazy image. Tan patch beside the SW edge is on the neighbour. No works."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20240520",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same old roofs; one car or blue object in the low front area of 3754038. No works."
+    }
+  ]
+}

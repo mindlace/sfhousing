@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Lock } from '../../pipeline/lib/lock';
 import { storeBytes } from '../../pipeline/lib/raw';
 import { repoRoot } from '../test/fixture';
+import { tempRepoWithHand } from '../test/temp-repo';
 import { buildEvidence, loadInputs, unmatched, type BuildOptions, type Inputs } from './build';
 import { CannotRun } from './cannot-run';
 import type { Catalogue, SourceSpec } from './catalogue';
@@ -395,6 +396,24 @@ describe('buildEvidence', () => {
     for (const c of allClaims(data)) {
       expect(JSON.stringify(c)).not.toContain(sha.slice(0, 8));
       expect(JSON.stringify(c)).not.toContain(handSha.slice(0, 8));
+    }
+  });
+
+  it('builds a hand directory source and keeps the sha256 of each of its files', async () => {
+    const texts = { 'a.json': '{"a":1}', 'b.json': '{"b":2}' };
+    const root = tempRepoWithHand({ 'x/a.json': texts['a.json'], 'x/b.json': texts['b.json'] });
+    const sha = (t: string) => createHash('sha256').update(t).digest('hex');
+    const reader = fakeReader('fake');
+    try {
+      const r = await buildEvidence({
+        ...opts([reader], [hand('fake', 'reference/hand/x/')]),
+        repoRoot: root
+      });
+      expect(r.manifest.sources.map((s) => [s.id, s.raw])).toEqual([
+        ['fake', [sha(texts['a.json']), sha(texts['b.json'])]]
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 

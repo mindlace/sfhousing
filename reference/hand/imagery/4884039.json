@@ -1,0 +1,145 @@
+{
+  "site": "4884039",
+  "name": "2800 Arelious Walker Dr",
+  "lots": ["4884039"],
+  "buildings": ["201608296272"],
+  "groups": ["finished-sample"],
+  "elsewhere": [
+    {
+      "building": "201608296272",
+      "why": "Permit filed on lot 4884026, retired 26 Dec 2014 when lots 4884028 to 4884039 were made; the lots step maps it to 4884039 by its centre. The building stands on another of them."
+    }
+  ],
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_1_20120520_20120730",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Old two-storey rows with yards and trees across the site; cars parked at buildings in use."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_1_20140608_20140923",
+      "day": "2014-06-08",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_1_20140608_20140923",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Old rows still stand. Narrow east strip graded, nothing on it; machines on the graded field east are a neighbour's works, left out."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_.6_20160625_20161004",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Old rows still stand. Narrow east strip graded, nothing on it; machines and trucks at the new blocks east are a neighbour's works, left out."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20180804_20190210",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20180804_20190210",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Old rows still stand; east strip grown over; works next door finished. Cars at buildings in use only."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20200524",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Rows gone: flat old pads and walks, no shadows, with dry grass and trees between, near half. No machines or cabins."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20220518",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Old pads and walks with dry grass and trees between, near half. No works."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20240520",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Old pads and walks with dry grass and trees between, near half. No works."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2019-09-30 (date shown)",
+      "month": "2019-09",
+      "link": "https://earth.google.com/web/@37.719854,-122.387400,40a,620d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDE5LTA5LTMwGAFCAggBOgMKATBCAggA",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Old rows of roofs still stand; no works seen."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2020-02-29 (date shown)",
+      "month": "2020-02",
+      "link": "https://earth.google.com/web/@37.719854,-122.387400,40a,620d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDIwLTAyLTI5GAFCAggBOgMKATBCAggA",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Rows gone: flat pale pads without shadows, grass between; no machine seen."
+    },
+    {
+      "source": "google-earth",
+      "image": "google-earth 2026-07-14 (date shown)",
+      "day": "2026-07-14",
+      "link": "https://earth.google.com/web/@37.719854,-122.387400,40a,620d,35y,0h,0t,0r/data=ChYqEAgBEgoyMDI2LTA3LTE0GAFCAggBOgMKATBCAggA",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "earth",
+      "read": "2026-12-16",
+      "note": "Old pads with dry grass and trees between; nothing built, no machine."
+    }
+  ]
+}

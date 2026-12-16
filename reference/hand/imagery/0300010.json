@@ -1,0 +1,100 @@
+{
+  "site": "0300010",
+  "name": "736 Hyde St",
+  "lots": ["0300010"],
+  "buildings": ["201706129054"],
+  "groups": ["partner"],
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_1_20120520_20120730",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Blurry. Open paved strip between buildings with two or three small coloured shapes, likely parked cars; nothing standing seen."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_1_20140613_20140923",
+      "day": "2014-06-13",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_1_20140613_20140923",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Open paved lot between buildings, south edge in the south building's shadow; a few small objects, no machines."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_.6_20160625_20161004",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Paved parking lot with three parked cars, in use; no structure, heaps or machines."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20180804_20190209",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20180804_20190209",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Paved parking lot, one red car; south strip under the tall neighbour's lean; nothing else."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20200524",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Paved parking, a red and two dark cars; a wall's shadow over the south half. The lot to the south is cleared, behind that wall."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20220518",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Hazy. Paved parking with two or three cars; new building finished on the lot to the south."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20240520",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-15",
+      "note": "Paved parking with a red and a dark car; no structure, staging or machines."
+    }
+  ]
+}

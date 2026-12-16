@@ -1,7 +1,9 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { closure } from '../lib/imports';
 import { hashFiles, keyOf, type FileHash } from '../lib/key';
 import { readJson, type FileEntry } from '../lib/store';
+import { HAND_READ_STRUCTURE_PATH } from './new-structure';
 import { HISTORY_RULE_PATHS } from './rules';
 
 /**
@@ -29,7 +31,9 @@ export interface HistoryThingsInputs {
   lots: string;
   /** keyOf of the not-homes manifest's files; 'none' when absent. */
   notHomes: string;
-  /** closure(HISTORY_THINGS_ENTRIES) and the six rule files. */
+  /** keyOf of the new-structure manifest's files; 'none' when absent. */
+  newStructure: string;
+  /** closure(HISTORY_THINGS_ENTRIES), the eight rule files and the hand-read alterations. */
   files: FileHash[];
 }
 export interface HistoryProjectsInputs {
@@ -55,9 +59,12 @@ export function historyThingsInputs(repoRoot: string, dataDir: string): HistoryT
     evidence: keyIn(join(dataDir, 'evidence', 'manifest.json')),
     lots: keyIn(join(dataDir, 'lots', 'manifest.json')),
     notHomes: filesIn(join(dataDir, 'not-homes', 'manifest.json')),
+    newStructure: filesIn(join(dataDir, 'new-structure', 'manifest.json')),
     files: hashFiles(repoRoot, [
       ...closure(repoRoot, HISTORY_THINGS_ENTRIES),
-      ...Object.values(HISTORY_RULE_PATHS)
+      ...Object.values(HISTORY_RULE_PATHS),
+      // Absent, it decides nothing and is left out.
+      ...(existsSync(join(repoRoot, HAND_READ_STRUCTURE_PATH)) ? [HAND_READ_STRUCTURE_PATH] : [])
     ])
   };
 }

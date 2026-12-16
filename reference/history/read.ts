@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import type { DerivedItem, Subject } from '../lib/claim';
 import { readBucket, yearOf, type FileEntry } from '../lib/store';
 import { thingKey } from '../group/things';
+import { IMAGERY_EVENTS } from './imagery';
 import { projectBucket, projectsDir, siteBucket, thingBucket, thingsDir } from './output';
 import { readProjectsManifest, readThingsManifest } from './store';
 import type { ThingSummary } from './summary';
@@ -62,6 +63,40 @@ export function siteHistory(dataDir: string, lot: string): DerivedItem | null {
       (i) => i.id === `site#${lot}`
     ) ?? null
   );
+}
+
+/** A site's imagery item (`imagery#<site>`), from one bucket; null when none. */
+export function imageryOfSite(dataDir: string, site: string): DerivedItem | null {
+  const manifest = readThingsManifest(dataDir);
+  const probe = { about: { id: site } } as DerivedItem;
+  return (
+    inBucket(
+      join(thingsDir(dataDir), 'imagery-sites'),
+      manifest.files['imagery-sites'] ?? [],
+      siteBucket(probe)
+    ).find((i) => i.id === `imagery#${site}`) ?? null
+  );
+}
+
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const eventRank = (i: DerivedItem): number =>
+  (IMAGERY_EVENTS as readonly string[]).indexOf(i.values.event);
+
+/** A thing's image event items, from one bucket, by their later image, then event. */
+export function imageryOfThing(dataDir: string, s: Subject): DerivedItem[] {
+  const manifest = readThingsManifest(dataDir);
+  const key = thingKey(s);
+  const bucket = yearOf(key.slice(s.type.length + 1));
+  return inBucket(
+    join(thingsDir(dataDir), 'imagery-events'),
+    manifest.files['imagery-events'] ?? [],
+    bucket
+  )
+    .filter((i) => subjectText(i) === key)
+    .sort(
+      (a, b) =>
+        cmp(a.rawWhen ?? '', b.rawWhen ?? '') || eventRank(a) - eventRank(b) || cmp(a.id, b.id)
+    );
 }
 
 /** The project id a thing is a member of, from `history-member#<key>` in one bucket; null when none. */

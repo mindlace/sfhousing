@@ -1,0 +1,100 @@
+{
+  "site": "3639006",
+  "name": "2675 Folsom St",
+  "lots": ["3639006", "3639007"],
+  "buildings": ["201607283625"],
+  "groups": ["stall-rule"],
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_1_20120520_20120730",
+      "ground": "old-building",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Old warehouse roof covers most of 006; north yard paved with a blue tarp and stored things; mixed heap in the south yard I cannot name."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_1_20140613_20140923",
+      "day": "2014-06-13",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_1_20140613_20140923",
+      "ground": "old-building",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Same warehouse; north yard holds stored goods and a trailer; colourful heap in the south yard, like salvage, not named."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_.6_20160625_20161004",
+      "ground": "old-building",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Same warehouse and a parked truck; south yard full of a mixed heap of goods I cannot name; north yard paved, a few small things."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20180804_20190209",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20180804_20190209",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Same warehouse; heap gone, south yard bare dirt; north yard empty paving."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20200524",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Same warehouse; both yards empty, south yard in tree shadow."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20220518",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Same warehouse; yards empty, a few weeds on the north paving."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20240520",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Same warehouse; north yard dirt with weed patches, south yard bare."
+    }
+  ]
+}

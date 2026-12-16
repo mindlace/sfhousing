@@ -61,6 +61,13 @@ describe('claim form', () => {
     expect(claimId(row, 'filed_date')).toBe('datasf-permits-newcon#ab12cd34:7:filed_date');
   });
 
+  it('accepts the imagery way of measuring and the four new claim kinds', () => {
+    for (const event of ['image-reading', 'site-check', 'site-document', 'history-imagery']) {
+      const c = { ...aSourceClaim, event, measure: 'imagery' };
+      expect(evidenceSchema.safeParse(c).success).toBe(true);
+    }
+  });
+
   it('accepts a source claim and a derived item naming its rule and inputs', () => {
     expect(evidenceSchema.safeParse(aSourceClaim).success).toBe(true);
     expect(evidenceSchema.safeParse(aDerivedItem).success).toBe(true);

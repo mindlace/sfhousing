@@ -873,7 +873,7 @@
   "form": 1,
   "inputs": {
     "checks": "609218f548cb0b82",
-    "evidence": "68a2f8b2d082ba53",
+    "evidence": "a098cc726002638c",
     "files": [
       {
         "path": "pipeline/lib/atomic.ts",
@@ -1177,7 +1177,7 @@
       },
       {
         "path": "reference/lib/build.ts",
-        "sha256": "20680c73f1afc7f24708d8ad28171090fc0e8357982554ada8f40efcc76587c7"
+        "sha256": "dadbe7764657ab8d14f301d49055d278afb32e165207ae20bedaf8d1895189f8"
       },
       {
         "path": "reference/lib/cannot-run.ts",
@@ -1185,11 +1185,11 @@
       },
       {
         "path": "reference/lib/catalogue.ts",
-        "sha256": "360575dcad508a325ac03ddf16a7c14bc62fac0bbac059ffe1227fe601b4ceef"
+        "sha256": "3d2c1fbf9a0f31c0385c6bf40aecf950a3ba8560a57d21f76a39f92a6fb600e8"
       },
       {
         "path": "reference/lib/claim.ts",
-        "sha256": "3769b1478ba4f3170350b0a4bb33efbd4773041b562b6bdc9e9082c2c210148d"
+        "sha256": "48bcdc9d1da1943c36826b3100e544ed3932544ef460f0a836b4fbf600271a7d"
       },
       {
         "path": "reference/lib/csv.ts",
@@ -1213,7 +1213,7 @@
       },
       {
         "path": "reference/lib/key.ts",
-        "sha256": "8ff75f0139294c6c2d5d3c87ddd86867d2047dbc0b3b701d41a15c4b4ac47cbb"
+        "sha256": "d1575fa8f59c8fa5d812f0f797caf4af3af35d1f83616cd32660249726818a02"
       },
       {
         "path": "reference/lib/plumbing.ts",
@@ -1265,8 +1265,8 @@
       }
     ],
     "judgments": "bb62b56a2b6dd19c",
-    "lots": "42f8c62278ab920d",
+    "lots": "7c6296a03784fbcb",
     "step": "groups"
   },
-  "key": "a08f848e302ff9b8"
+  "key": "b814c35dfd5aad7a"
 }

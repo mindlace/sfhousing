@@ -1,0 +1,203 @@
+{
+  "keyed": "2026-12-16",
+  "entries": [
+    {
+      "site": "0835004",
+      "lots": ["0835004"],
+      "buildings": null,
+      "stated": "ground-broken",
+      "month": "2022-09",
+      "address": "30 Van Ness Avenue",
+      "document": {
+        "title": "Supplemental Work Underway As Lendlease Keeps 30 Van Ness Avenue On Hold, San Francisco",
+        "url": "https://sfyimby.com/2025/07/supplemental-work-underway-as-lendlease-keeps-30-van-ness-avenue-on-hold-san-francisco.html",
+        "dated": "2025-07-30"
+      },
+      "quote": "Construction started at 30 Van Ness Avenue in September of 2022, with nearly a year of excavation and construction culminating in the existing multi-story foundation structure.",
+      "checked": {
+        "by": "second-reader",
+        "day": "2026-12-16"
+      }
+    },
+    {
+      "site": "0835004",
+      "lots": ["0835004"],
+      "buildings": null,
+      "stated": "paused",
+      "month": "2023-02",
+      "address": "30 North Van Ness Avenue",
+      "document": {
+        "title": "Lendlease halts construction of $1B Hayes Point condo project in SF",
+        "url": "https://therealdeal.com/sanfrancisco/2023/08/14/lendlease-halts-construction-of-1b-condo-project-in-sf",
+        "dated": "2023-08-14"
+      },
+      "quote": "In February, Lendlease halted construction just seven months after the project broke ground to iron out permitting with BART.",
+      "checked": {
+        "by": "second-reader",
+        "day": "2026-12-16"
+      }
+    },
+    {
+      "site": "0835004",
+      "lots": ["0835004"],
+      "buildings": null,
+      "stated": "resumed",
+      "month": "2023-04",
+      "address": "30 North Van Ness Avenue",
+      "document": {
+        "title": "Lendlease halts construction of $1B Hayes Point condo project in SF",
+        "url": "https://therealdeal.com/sanfrancisco/2023/08/14/lendlease-halts-construction-of-1b-condo-project-in-sf",
+        "dated": "2023-08-14"
+      },
+      "quote": "Construction resumed in April after Bay Area Rapid Transit demanded Lendlease demonstrate the project wouldn’t adversely impact the Van Ness Muni station and the rail tunnel next door.",
+      "checked": {
+        "by": "second-reader",
+        "day": "2026-12-16"
+      }
+    },
+    {
+      "site": "0835004",
+      "lots": ["0835004"],
+      "buildings": null,
+      "stated": "paused",
+      "month": "2023-08",
+      "address": "30 Van Ness Avenue",
+      "document": {
+        "title": "Supplemental Work Underway As Lendlease Keeps 30 Van Ness Avenue On Hold, San Francisco",
+        "url": "https://sfyimby.com/2025/07/supplemental-work-underway-as-lendlease-keeps-30-van-ness-avenue-on-hold-san-francisco.html",
+        "dated": "2025-07-30"
+      },
+      "quote": "Then, in August 2023, Lendlease halted construction due to market conditions, most notably the record-high office vacancy rates.",
+      "checked": {
+        "by": "second-reader",
+        "day": "2026-12-16"
+      }
+    },
+    {
+      "site": "3708012",
+      "lots": ["3708012", "3708055"],
+      "buildings": null,
+      "stated": "ground-broken",
+      "day": "2016-12-08",
+      "address": "First and Mission streets",
+      "document": {
+        "title": "Ground Broken For Oceanwide Center, To Feature 2nd-Tallest Building In San Francisco",
+        "url": "https://www.cbsnews.com/sanfrancisco/news/ground-broken-2nd-tallest-san-francisco-building",
+        "dated": "2016-12-08"
+      },
+      "quote": "The construction of the second tallest building in San Francisco broke ground Thursday morning near the site of what will be the Transbay Transit Center, a coming regional transit hub.",
+      "checked": {
+        "by": "second-reader",
+        "day": "2026-12-16"
+      }
+    },
+    {
+      "site": "3708012",
+      "lots": ["3708012"],
+      "buildings": ["201510301302"],
+      "stated": "paused",
+      "month": "2019-10",
+      "address": "Mission Street",
+      "document": {
+        "title": "$48 Million in Construction Liens Filed on San Francisco's Oceanwide Center",
+        "url": "https://www.levelset.com/news/oceanwide-center-48-million-lien-claims/",
+        "dated": "2020-08-07"
+      },
+      "quote": "According to the San Francisco Business Times, construction of a 54-story residency and hotel tower on Mission Street was halted as of October of 2019.",
+      "checked": {
+        "by": "second-reader",
+        "day": "2026-12-16"
+      }
+    },
+    {
+      "site": "3708012",
+      "lots": ["3708012", "3708055"],
+      "buildings": null,
+      "stated": "paused",
+      "year": 2020,
+      "address": "First and Mission",
+      "document": {
+        "title": "Oceanwide Center Still Hole In Ground",
+        "url": "https://sfyimby.com/2024/11/oceanwide-center-still-hole-in-ground-san-francisco.html",
+        "dated": "2024-11-28"
+      },
+      "quote": "By the fall of 2020, crews were nearly finished with the foundation when work officially paused.",
+      "checked": {
+        "by": "second-reader",
+        "day": "2026-12-16"
+      }
+    }
+  ],
+  "searches": [
+    {
+      "site": "4591D144",
+      "searched": "2026-12-16",
+      "for": "ground-breaking, pause or restart of work at 762-899 La Salle Ave and 969, 999 Oakdale Ave",
+      "found": "nothing",
+      "note": "Web searches by address and by Hunters Point Shipyard Phase 1 (Hilltop/Hillside, Lennar), OCII Phase 1 pages and resolutions, Hunters View pages, news (SF YIMBY, The Real Deal, Builder): no document found that names these addresses or shows block 4591D in a line stating a start, pause or restart."
+    },
+    {
+      "site": "4591D147",
+      "searched": "2026-12-16",
+      "for": "ground-breaking, pause or restart of work at 966 Oakdale Ave",
+      "found": "nothing",
+      "note": "Web searches by address and by Hunters Point Shipyard Phase 1 (Hilltop/Hillside, Lennar), OCII Phase 1 pages and resolutions, Hunters View pages, news (SF YIMBY, The Real Deal, Builder): no document found that names these addresses or shows block 4591D in a line stating a start, pause or restart."
+    },
+    {
+      "site": "4591D149",
+      "searched": "2026-12-16",
+      "for": "ground-breaking, pause or restart of work at 968 Oakdale Ave",
+      "found": "nothing",
+      "note": "Web searches by address and by Hunters Point Shipyard Phase 1 (Hilltop/Hillside, Lennar), OCII Phase 1 pages and resolutions, Hunters View pages, news (SF YIMBY, The Real Deal, Builder): no document found that names these addresses or shows block 4591D in a line stating a start, pause or restart."
+    },
+    {
+      "site": "4591D158",
+      "searched": "2026-12-16",
+      "for": "ground-breaking, pause or restart of work at 988 Oakdale Ave",
+      "found": "nothing",
+      "note": "Web searches by address and by Hunters Point Shipyard Phase 1 (Hilltop/Hillside, Lennar), OCII Phase 1 pages and resolutions, Hunters View pages, news (SF YIMBY, The Real Deal, Builder): no document found that names these addresses or shows block 4591D in a line stating a start, pause or restart."
+    },
+    {
+      "site": "3708012",
+      "searched": "2026-12-16",
+      "for": "resumption of work at 526 Mission St and 50 1st St (Oceanwide Center)",
+      "found": "nothing",
+      "note": "News (Construction Dive, SocketSite, SF YIMBY, Chronicle, Levelset) and the builders' update pages through August 2020 (archived); none states a restart."
+    },
+    {
+      "site": "0522002A",
+      "searched": "2026-12-16",
+      "for": "start, pause or restart of work at 2601 Van Ness Ave",
+      "found": "nothing",
+      "note": "Web search by address, SocketSite and SF YIMBY; only Planning packets and listings, none states a start or pause."
+    },
+    {
+      "site": "2749045A",
+      "searched": "2026-12-16",
+      "for": "start, pause or restart of work at 4547 20th St (also 4545 20th St)",
+      "found": "nothing",
+      "note": "Web search by both addresses; only real estate directories."
+    },
+    {
+      "site": "3753070",
+      "searched": "2026-12-16",
+      "for": "start, pause or restart of work at 254 Clara St (255 Shipley St)",
+      "found": "nothing",
+      "note": "Web search by both addresses, SocketSite 2018 approval post, architect's project page, Planning packet; none states a start or pause."
+    },
+    {
+      "site": "3948002",
+      "searched": "2026-12-16",
+      "for": "start, pause or restart of work at 98 Pennsylvania Ave",
+      "found": "nothing",
+      "note": "SF YIMBY's three posts (2020, 2022), SocketSite, Planning packets; only plans and expected timing, no start or pause stated."
+    },
+    {
+      "site": "3708012",
+      "searched": "2026-12-16",
+      "for": "the day work on the Mission Street tower at First and Mission paused",
+      "found": "nothing",
+      "note": "The builder's November 7, 2019 update (web.archive.org copy of swinertonwebcor.com/november-7-2019-update/) gives only the day of the announcement, Oct 15, 2019, that work on the Mission Street tower will suspend, and still calls it the planned suspension; it states no day, month or year on which that work stopped."
+    }
+  ]
+}

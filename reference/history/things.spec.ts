@@ -2,11 +2,15 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import type { Ground, Work } from '../imagery/files';
 import type { Claim } from '../lib/claim';
 import { claim, kase, lot, linkClaim, permit } from '../group/fixture';
 import { repoRoot } from '../test/fixture';
 import type { HeldClaim, ThingClaims } from './gather';
-import { historyRepo } from './history-repo';
+import { groupHere, historyRepo } from './history-repo';
+import { checkClaim, readingClaim } from './imagery-fixture';
+import { historyCommand } from './run';
+import { readThingsManifest } from './store';
 import { runThings, stateDayCounts } from './things';
 
 const dirs: string[] = [];
@@ -409,5 +413,72 @@ describe('the State row and the excess over permitted', () => {
       buildings: 1,
       excess: 3
     });
+  });
+});
+
+describe('the imagery folders', () => {
+  const P = '201901010001';
+  const SITE = '0001001';
+  const reading = (n: number, when: string, ground: Ground, work: Work) =>
+    readingClaim({ site: SITE, n, when, ground, work, siteBuildings: [P] });
+  const claims: Claim[] = [
+    claim(NEW, permit(P), 'issued', {
+      day: '2019-03-01',
+      field: 'issued_date',
+      values: { permitType: '1' }
+    }),
+    claim(NEW, permit(P), 'status', {
+      day: '2019-03-01',
+      field: 'status_date',
+      figures: { proposedHomes: 12 },
+      values: { permitType: '1', status: 'issued' }
+    }),
+    linkClaim(NEW, permit(P), lot('L1'), 'blklot'),
+    reading(0, '2016-06-01', 'overgrown', 'not-seen'),
+    reading(1, '2018-06-01', 'bare', 'not-seen'),
+    reading(2, '2020-06-01', 'structure-unfinished', 'seen'),
+    reading(3, '2022-06-01', 'finished-building', 'not-seen'),
+    // A verdict on a lot no site holds: compared with nothing.
+    checkClaim({ thing: 'permit:209901010009', verdict: 'dead', lots: ['0009009'] })
+  ];
+
+  it('writes the imagery folders and their counts from a hand-built repo', () => {
+    const root = temp();
+    const dataDir = historyRepo(root, claims, { L1: SITE });
+    const out = runThings(repoRoot, dataDir);
+    expect(out.trace.unexplained).toEqual([]);
+    expect(out.imagerySites.map((i) => i.id)).toEqual([`imagery#${SITE}`]);
+    expect(out.imagerySites[0].values.buildings).toBe(`permit:${P}`);
+    expect(out.imageryEvents.map((i) => i.id)).toEqual([
+      `imagery-event#permit:${P}:site-cleared:2018-06-01`,
+      `imagery-event#permit:${P}:work-seen:2020-06-01`,
+      `imagery-event#permit:${P}:structure-seen:2020-06-01`,
+      `imagery-event#permit:${P}:finished-seen:2022-06-01`
+    ]);
+    expect(out.trace.itemsByRule['history/imagery/site']).toBe(1);
+    expect(out.counts.imagery).toMatchObject({
+      sites: 1,
+      readings: 4,
+      bySource: { naip: 4 },
+      partner: { agrees: 0, differs: 0, notCompared: 1 }
+    });
+    expect(out.counts.imagery.events['work-seen']).toBe(1);
+
+    groupHere(root, dataDir);
+    expect(historyCommand({ repoRoot, dataDir, out: () => {}, err: () => {} })).toBe(0);
+    const manifest = readThingsManifest(dataDir);
+    expect(manifest.files['imagery-sites'].map((f) => f.bucket)).toEqual(['0']);
+    expect(manifest.files['imagery-events'].map((f) => f.bucket)).toEqual(['2019']);
+    expect(manifest.counts.imagery.readings).toBe(4);
+  });
+
+  it('writes the two folders empty, and changes nothing else, with no imagery claims', () => {
+    const plain = claims.filter((c) => c.measure !== 'imagery');
+    const out = runThings(repoRoot, historyRepo(temp(), plain, { L1: SITE }));
+    expect(out.imagerySites).toEqual([]);
+    expect(out.imageryEvents).toEqual([]);
+    expect(out.counts.imagery.sites).toBe(0);
+    expect(out.trace.unexplained).toEqual([]);
+    expect(out.trace.itemsByRule['history/imagery/site']).toBeUndefined();
   });
 });

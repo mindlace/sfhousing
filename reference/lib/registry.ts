@@ -10,6 +10,7 @@ import {
 } from '../readers/planning';
 import { censusReader } from '../readers/census';
 import { housingInventoryReader, outsidePermitsReader } from '../readers/hand';
+import { imageryReader, partnerChecksReader, siteDocumentsReader } from '../readers/imagery';
 import { stateA2Reader, stateAReader } from '../readers/state';
 import type { ReaderEntry } from './reader';
 
@@ -39,6 +40,9 @@ export const READERS: ReaderEntry[] = [
   { ...censusReader, split: 'none' },
   { ...housingInventoryReader, split: 'none' },
   { ...outsidePermitsReader, split: 'none' },
+  { ...imageryReader, split: 'none' },
+  { ...partnerChecksReader, split: 'none' },
+  { ...siteDocumentsReader, split: 'none' },
   permitsCitedReader,
   permitsReader('datasf-permits-demolition'),
   permitsReader('datasf-permits-unit-change'),

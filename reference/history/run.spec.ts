@@ -14,9 +14,11 @@ import { readQuestions } from '../group/questions';
 import { pairState, stateHash } from '../group/state';
 import { stated } from '../group/stated';
 import { buildIndex } from '../group/things';
+import type { Ground, Work } from '../imagery/files';
 import { groupHere, historyRepo } from './history-repo';
+import { checkClaim, readingClaim } from './imagery-fixture';
 import { historyProjectsInputs, historyThingsInputs } from './key';
-import { historyCommand, historyKeyCommand } from './run';
+import { formatCounts, historyCommand, historyKeyCommand } from './run';
 import { HISTORY_PACK_QUALITY } from './output';
 import { readProjectsManifest, readThingsManifest } from './store';
 
@@ -178,7 +180,15 @@ describe('history', () => {
     expect(first.out.at(-1)).toBe(`history-projects ${projects.key}`);
     expect(things.counts.things.building).toBe(2);
     expect(things.trace.things).toBe(3);
-    expect(Object.keys(things.files).sort()).toEqual(['events', 'figures', 'sites', 'things']);
+    expect(Object.keys(things.files).sort()).toEqual([
+      'events',
+      'figures',
+      'imagery-events',
+      'imagery-sites',
+      'sites',
+      'things'
+    ]);
+    expect(things.files['imagery-sites']).toEqual([]);
     expect(things.files.things.map((f) => f.bucket)).toEqual(['2018', '2019']);
     expect(things.files.sites.map((f) => f.bucket)).toEqual(['0']);
     expect(projects.files.projects.map((f) => f.bucket)).toEqual(['2018', '2019']);
@@ -337,7 +347,67 @@ describe('history', () => {
     expect(out).toHaveLength(3);
     const plain = run(dataDir).out;
     expect(plain).toContain('things building 2');
+    expect(plain.find((l) => l.startsWith('new structure '))).toMatch(
+      / by hand read 0 by bar 0 hand read not asked \d+$/
+    );
     expect(plain).toContain('unexplained 0');
+  });
+});
+
+describe('history, a manifest written before the hand readings', () => {
+  it('prints its new-structure counts, the missing ones as 0', () => {
+    const { dataDir } = ready();
+    expect(run(dataDir).code).toBe(0);
+    const m = readThingsManifest(dataDir);
+    const { wanted, answered, unanswered, lots, newAtBar, bar } = m.counts.newStructure;
+    const old = { wanted, answered, unanswered, lots, newAtBar, bar };
+    const counts = { ...m.counts, newStructure: old as typeof m.counts.newStructure };
+    expect(formatCounts(counts, m.trace, readProjectsManifest(dataDir).counts, 0)).toContain(
+      ' by hand read 0 by bar 0 hand read not asked 0\n'
+    );
+  });
+});
+
+describe('history, the imagery counts', () => {
+  it('prints the imagery counts', () => {
+    const reading = (n: number, when: string, ground: Ground, work: Work) =>
+      readingClaim({ site: '0001001', n, when, ground, work, siteBuildings: [P1] });
+    const { dataDir } = ready([
+      ...CLAIMS,
+      reading(0, '2018-06-01', 'bare', 'not-seen'),
+      reading(1, '2020-06-01', 'structure-unfinished', 'seen'),
+      checkClaim({ thing: `permit:${P1}`, verdict: 'dead', lots: ['0001001'] })
+    ]);
+    const { code, out } = run(dataDir);
+    expect(code).toBe(0);
+    expect(out).toContain('imagery sites 1 readings 2 naip 2');
+    expect(out).toContain(
+      'imagery events finished-seen 0 ground-broken-stated 0 old-building-gone 0' +
+        ' pause-stated 0 resumed-stated 0 site-cleared 0 structure-seen 1 work-resumed 0' +
+        ' work-seen 1 work-stopped 0'
+    );
+    expect(out).toContain('imagery against permit agrees 0 conflicts 0 no permit day 1');
+    expect(out).toContain('imagery unassigned 0 finished not delivered 0');
+    expect(out).toContain('imagery partner agrees 1 differs 0 not compared 0');
+  });
+});
+
+describe('history, a manifest written before the imagery folders', () => {
+  it('checks it without throwing, and a run writes the folders into it', () => {
+    const { dataDir } = ready();
+    expect(run(dataDir).code).toBe(0);
+    const path = join(dataDir, 'history', 'things', 'manifest.json');
+    const manifest = JSON.parse(readFileSync(path, 'utf8')) as {
+      files: Record<string, unknown>;
+    };
+    delete manifest.files['imagery-sites'];
+    delete manifest.files['imagery-events'];
+    writeJson(path, manifest);
+    const checked = run(dataDir, { check: true });
+    expect(checked.err).toEqual([]);
+    expect(checked.code).toBe(0);
+    expect(run(dataDir).code).toBe(0);
+    expect(Object.keys(readThingsManifest(dataDir).files)).toContain('imagery-events');
   });
 });
 

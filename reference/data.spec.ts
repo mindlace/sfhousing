@@ -68,8 +68,9 @@ describe('the committed data', () => {
   });
 
   it('holds the evidence, the lots and the dataset version this pass may not move', async () => {
-    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('68a2f8b2d082ba53');
-    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('42f8c62278ab920d');
+    // the imagery pass: every image reading, site document and partner check in the evidence
+    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('a098cc726002638c');
+    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('7c6296a03784fbcb');
     expect(await treeDatasetVersion(repoRoot)).toBe('2026-12-04-fd00b53d');
   });
 
@@ -92,9 +93,15 @@ describe('the committed data', () => {
     expect(ids.filter((id) => !notice.includes(`\`${id}\``))).toEqual([]);
   });
 
-  it('holds every file the lots, judgments, repeats, checks, groups, not-homes and history manifests name, as hashed', () => {
+  const HOLDS =
+    'holds every file the lots, judgments, repeats, checks, groups, not-homes, new-structure ' +
+    'and history manifests name, as hashed';
+  it(HOLDS, () => {
     const differ: string[] = [];
     let n = 0;
+    // No new-structure manifest is no answers yet, not a missing file.
+    const optional = (rel: string): boolean =>
+      rel === 'new-structure' && !existsSync(join(dataDir(repoRoot), rel, 'manifest.json'));
     for (const rel of [
       'lots',
       'judgments',
@@ -102,9 +109,10 @@ describe('the committed data', () => {
       'checks',
       'groups',
       'not-homes',
+      'new-structure',
       'history/things',
       'history/projects'
-    ])
+    ].filter((r) => !optional(r)))
       for (const [path, want] of named(rel)) {
         n++;
         const file = join(dataDir(repoRoot), path);

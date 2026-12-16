@@ -194,6 +194,54 @@ function homesLines(members: ThingSummary[]): Record<string, number> {
 }
 
 /**
+ * The buildings a project's alterations put up: the members drawn as a new structure
+ * (`newStructure` yes), each with its lots today and its homes after less before. Permits that
+ * give the same homes and share any lot are one building, joined through each other (A and B
+ * share a lot, B and C another: one), so the building is counted once. An entry's lot is the
+ * smallest every member holds, else the smallest two of them share; a single permit's, its
+ * smallest. Entries by lot, then homes, permits sorted; none when no member is drawn as new.
+ */
+function oneBuilding(members: ThingSummary[]): { lot: string; homes: number; permits: string[] }[] {
+  const drawn = members
+    .filter((s) => s.thing.values.newStructure === 'yes')
+    .map((s) => ({
+      permit: s.thing.about.id,
+      lots: (s.thing.values.lots ?? '').split(',').filter((l) => l !== ''),
+      homes:
+        (anyFigure(s, 'homesAfter')?.figures.value ?? 0) -
+        (anyFigure(s, 'homesBefore')?.figures.value ?? 0)
+    }));
+  // Union-find over the drawn permits: same homes and a lot in common.
+  const parent = drawn.map((_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+  for (let i = 0; i < drawn.length; i++)
+    for (let j = i + 1; j < drawn.length; j++)
+      if (drawn[i].homes === drawn[j].homes && drawn[i].lots.some((l) => drawn[j].lots.includes(l)))
+        parent[root(j)] = root(i);
+  const groups = new Map<number, typeof drawn>();
+  drawn.forEach((d, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), d]));
+  return [...groups.values()]
+    .map((g) => ({
+      lot: buildingLot(g.map((d) => d.lots)),
+      homes: g[0].homes,
+      permits: g.map((d) => d.permit).sort(cmp)
+    }))
+    .sort((a, b) => cmp(a.lot, b.lot) || a.homes - b.homes);
+}
+
+/** The smallest lot every list holds, else the smallest two lists share, else the smallest. */
+function buildingLot(lists: string[][]): string {
+  const all = [...new Set(lists.flat())].sort(cmp);
+  const holders = (lot: string) => lists.filter((l) => l.includes(lot)).length;
+  return (
+    all.find((lot) => holders(lot) === lists.length) ??
+    all.find((lot) => holders(lot) >= 2) ??
+    all[0] ??
+    ''
+  );
+}
+
+/**
  * Ended: every member ended, none delivered. Delivered: every building delivered (a project with
  * no building: every alteration, and with none of those, every demolition). Delivered in part:
  * some of them. Otherwise open. A member that is not held, or whose kind is unresolved, is open.
@@ -220,12 +268,13 @@ const derived = (
 /**
  * history#<project>: event 'history-project', about the project, values { mark, state,
  * firstHeardOf, firstHeardOfBy, lastHeardOf, lastHeardOfBy, replaces?, replacedBy?, tiedTo?,
- * replacedWithin? }, figures { homesEntitled?, homesPermitted?, homesDelivered?, homesAltered?,
- * homesRemoved?, netHomesCompletedHousingProduction?, entitledLessPermitted? }, from the members'
- * thing item ids. history-member#<thing key>: event 'link', about the thing, link the project,
- * values { mark }, from [thing item id]. A member the things do not hold is left out, and a
- * project with none held gets no item (`projectsWithoutThings`). A project with no mark cannot
- * run.
+ * replacedWithin?, oneBuilding? }, figures { homesEntitled?, homesPermitted?, homesDelivered?,
+ * homesAltered?, homesRemoved?, netHomesCompletedHousingProduction?, entitledLessPermitted? },
+ * from the members' thing item ids. history-member#<thing key>: event 'link', about the thing,
+ * link the project, values { mark }, from [thing item id]. A member the things do not hold is
+ * left out, and a project with none held gets no item (`projectsWithoutThings`). A project with
+ * no mark cannot run. `oneBuilding` is a JSON list of { lot, homes, permits }, one per building
+ * the project's alterations put up (`oneBuilding`).
  *
  * `replaces`, `replacedBy`, `tiedTo` are JSON lists of project ids. A replaced link between two
  * projects is oriented only by the first heard of day of the two linked things (the earlier is
@@ -309,6 +358,8 @@ export function projectItems(
     if (replaces.has(project)) values.replaces = listOf(replaces.get(project)!);
     if (replacedBy.has(project)) values.replacedBy = listOf(replacedBy.get(project)!);
     if (tiedTo.has(project)) values.tiedTo = listOf(tiedTo.get(project)!);
+    const buildings = oneBuilding(list.map((m) => m.s));
+    if (buildings.length > 0) values.oneBuilding = JSON.stringify(buildings);
     if (within.has(project))
       values.replacedWithin = JSON.stringify(
         [...within.get(project)!.values()].sort((a, b) => cmp(a[0], b[0]) || cmp(a[1], b[1]))

@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { CannotRun } from '../lib/cannot-run';
+import { IMAGE_SOURCES, type ImageSource } from '../imagery/files';
 import { EVENT_KINDS, type EventKind } from '../lib/claim';
+import { IMAGERY_EVENTS, type ImageryEvent } from './imagery';
 import { HISTORY_EVENTS, HISTORY_KINDS, type HistoryEvent, type HistoryKind } from './kinds';
 
 export const HISTORY_RULE_PATHS = {
@@ -11,7 +13,9 @@ export const HISTORY_RULE_PATHS = {
   inspections: 'reference/rules/history-inspections.json',
   contradictions: 'reference/rules/history-contradictions.json',
   unused: 'reference/rules/history-unused.json',
-  notHomes: 'reference/rules/history-not-homes.json'
+  notHomes: 'reference/rules/history-not-homes.json',
+  newStructure: 'reference/rules/history-new-structure.json',
+  imagery: 'reference/rules/history-imagery.json'
 } as const;
 
 /** A claim this row reads: by source, the claim's event and field, and optionally its values. */
@@ -117,6 +121,34 @@ export interface NotHomesTable {
   /** A figure is left out at or below 1 minus this chance of dwellings; null leaves none out. */
   bar: number | null;
 }
+/** Whether an alteration puts up a new structure (reference/history/new-structure.ts). */
+export interface NewStructureTable {
+  version: number;
+  /** The pinned model the question is asked of. */
+  model: string;
+  /** An alteration from no homes is asked when it adds at least this many. */
+  minGain: number;
+  /** What the fields of the state are, given once in the request's state. */
+  guide: string;
+  /** The question, asked as written. */
+  instructions: string;
+  /** A chance at or above this is a new structure; null draws every one as an alteration. */
+  bar: number | null;
+}
+/** How a site's image readings become ranged events (reference/history/imagery.ts). */
+export interface ImageryTable {
+  version: number;
+  /** Same-day readings are ordered by this; every source once. */
+  sourceOrder: ImageSource[];
+  /** Whether a source can see work under way; a satellite pass never can. */
+  seesWork: Record<ImageSource, boolean>;
+  /** A stop: at least minImages idle readings in a row, at least minMonths first to last. */
+  stop: { minImages: number; minMonths: number };
+  /** A permit day agrees with an image range within this many days of it. */
+  agreeDays: number;
+  /** Which image event each permit event is compared with. */
+  againstPermit: { imagery: ImageryEvent; permit: HistoryEvent }[];
+}
 export interface HistoryRules {
   events: EventsTable;
   figures: FiguresTable;
@@ -124,6 +156,8 @@ export interface HistoryRules {
   contradictions: ContradictionsTable;
   unused: UnusedTable;
   notHomes: NotHomesTable;
+  newStructure: NewStructureTable;
+  imagery: ImageryTable;
 }
 
 const text = z.string().min(1);
@@ -220,6 +254,14 @@ const notHomesSchema = z.strictObject({
   instructions: text,
   bar: z.number().min(0).max(1).nullable()
 });
+const newStructureSchema = z.strictObject({
+  version,
+  model: z.string().regex(/^jev-\d+\.\d+\.\d+$/, 'must be a pinned model such as jev-1.14.0'),
+  minGain: z.number().int().positive(),
+  guide: text,
+  instructions: text,
+  bar: z.number().min(0).max(1).nullable()
+});
 export const NOT_HOMES_PLACEHOLDERS = [
   '{source}',
   '{figure}',
@@ -241,6 +283,33 @@ function checkNotHomes(t: NotHomesTable): void {
   }
   for (const p of NOT_HOMES_PLACEHOLDERS)
     if (!t.instructions.includes(p)) throw new CannotRun(`${path}: instructions: no ${p}`);
+}
+
+const imagerySchema = z.strictObject({
+  version,
+  sourceOrder: z.array(z.enum(IMAGE_SOURCES)),
+  seesWork: z.strictObject(
+    Object.fromEntries(IMAGE_SOURCES.map((s) => [s, z.boolean()])) as Record<
+      ImageSource,
+      z.ZodBoolean
+    >
+  ),
+  stop: z.strictObject({
+    minImages: z.number().int().min(2, 'a stop needs at least two images'),
+    minMonths: z.number().int().positive()
+  }),
+  agreeDays: z.number().int().nonnegative(),
+  againstPermit: z.array(z.strictObject({ imagery: z.enum(IMAGERY_EVENTS), permit: event }))
+});
+function checkImagery(t: ImageryTable): void {
+  const path = HISTORY_RULE_PATHS.imagery;
+  for (const source of IMAGE_SOURCES) {
+    const count = t.sourceOrder.filter((s) => s === source).length;
+    if (count === 0) throw new CannotRun(`${path}: sourceOrder: misses ${source}`);
+    if (count > 1) throw new CannotRun(`${path}: sourceOrder: names ${source} twice`);
+  }
+  if (t.seesWork['sentinel-2'])
+    throw new CannotRun(`${path}: seesWork.sentinel-2: a satellite pass never sees work`);
 }
 
 function readTable<T>(repoRoot: string, path: string, schema: z.ZodType<T>): T {
@@ -304,7 +373,7 @@ const sortedMatch = (m: object): unknown =>
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
   );
 
-/** Reads and checks all six; any problem is CannotRun naming the file and field. */
+/** Reads and checks all eight; any problem is CannotRun naming the file and field. */
 export function readHistoryRules(repoRoot: string): HistoryRules {
   const unused = readTable(repoRoot, HISTORY_RULE_PATHS.unused, unusedSchema) as UnusedTable;
   if (unused.reasons.map((r) => r.id).join() !== UNUSED_REASONS.join())
@@ -334,13 +403,22 @@ export function readHistoryRules(repoRoot: string): HistoryRules {
   );
   const notHomes = readTable(repoRoot, HISTORY_RULE_PATHS.notHomes, notHomesSchema);
   checkNotHomes(notHomes);
+  const newStructure = readTable(
+    repoRoot,
+    HISTORY_RULE_PATHS.newStructure,
+    newStructureSchema
+  ) as NewStructureTable;
+  const imagery = readTable(repoRoot, HISTORY_RULE_PATHS.imagery, imagerySchema) as ImageryTable;
+  checkImagery(imagery);
   return {
     events,
     figures,
     inspections: readTable(repoRoot, HISTORY_RULE_PATHS.inspections, inspectionsSchema),
     contradictions,
     unused,
-    notHomes
+    notHomes,
+    newStructure,
+    imagery
   };
 }
 

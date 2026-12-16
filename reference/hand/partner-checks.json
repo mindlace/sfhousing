@@ -1,0 +1,276 @@
+{
+  "exported": "2026-12-15",
+  "page": "Construction Check, hand checks kept on a private page",
+  "checks": [
+    {
+      "project": "BP:200009069760",
+      "verdict": "dead",
+      "checked": "2026-10-20",
+      "note": "No change to buildings at this site on satellite or earth history, but street view is blurred",
+      "restsOn": "images",
+      "thing": "permit:200009069760",
+      "lots": ["0105028"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "BP:201602290780",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "permit:201602290780",
+      "lots": ["4591D158"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "BP:8901055",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "The Fillmore Center was built here in 1990-91. Is this part of that?",
+      "restsOn": "not-stated",
+      "thing": "permit:8901055",
+      "lots": [],
+      "unmatchedLots": ["0731017"]
+    },
+    {
+      "project": "PRJ:1988.314",
+      "verdict": "complete",
+      "checked": "2026-10-20",
+      "note": "Images are unclear but building unit is listed on Zillow and says it was built in 1998.",
+      "restsOn": "listing",
+      "thing": "case:1988.314",
+      "lots": [],
+      "unmatchedLots": ["0150029"]
+    },
+    {
+      "project": "PRJ:1989.069",
+      "verdict": "complete",
+      "checked": "2026-10-20",
+      "note": "Zillow and Redfin lists property as a single family home",
+      "restsOn": "listing",
+      "thing": "case:1989.069",
+      "lots": ["2628042"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:1990.762",
+      "verdict": "complete",
+      "checked": "2026-10-21",
+      "note": "Appears to have been constructed with 20 Liebig as 2 single family homes",
+      "restsOn": "not-stated",
+      "thing": "case:1990.762",
+      "lots": [],
+      "unmatchedLots": ["7160008"]
+    },
+    {
+      "project": "PRJ:2002.0773",
+      "verdict": "dead",
+      "checked": "2026-10-20",
+      "note": "Zillow says this building was built in 2004; 3 units.",
+      "restsOn": "listing",
+      "thing": "case:2002.0773",
+      "lots": ["1536049"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2003.0374",
+      "verdict": "dead",
+      "checked": "2026-10-21",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "case:2003.0374",
+      "lots": ["6942039"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2009.0102",
+      "verdict": "dead",
+      "checked": "2026-10-23",
+      "note": "permits have been filed for 1956 and this lot",
+      "restsOn": "not-stated",
+      "thing": "case:2009.0102",
+      "lots": ["2086007A"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2013.0196:BP:201412163800",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "permit:201412163800",
+      "lots": ["4591D146"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2013.0196:BP:201602129567",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "permit:201602129567",
+      "lots": ["4591D146", "4591D156"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2013.0196:BP:201602179815",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "permit:201602179815",
+      "lots": ["4591D146", "4591D157"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2013.0196:BP:201602179818",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "permit:201602179818",
+      "lots": ["4591D145", "4591D153"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2013.0196:BP:201602179819",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "permit:201602179819",
+      "lots": ["4591D144", "4591D148"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2013.0196:BP:201603141951",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "permit:201603141951",
+      "lots": ["4591D145", "4591D155"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2013.0196:BP:201603141960",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "permit:201603141960",
+      "lots": ["4591D150", "4591D154"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2013.0196:BP:201604144797",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "permit:201604144797",
+      "lots": ["4591D146", "4591D160"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2015-002664PRJ",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "case:2015-002664PRJ",
+      "lots": ["0752001"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2015-015199PRJ",
+      "verdict": "dead",
+      "checked": "2026-10-20",
+      "note": "appears to be currently under construction  as of 2026",
+      "restsOn": "not-stated",
+      "thing": "case:2015-015199PRJ",
+      "lots": ["1517022"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2016-006319PRJ",
+      "verdict": "dead",
+      "checked": "2026-10-20",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "case:2016-006319PRJ",
+      "lots": ["4645002B"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2016-007396PRJ",
+      "verdict": "dead",
+      "checked": "2026-10-20",
+      "note": "Existing building was demolished, but nothing has been built as of 2026",
+      "restsOn": "not-stated",
+      "thing": "case:2016-007396PRJ",
+      "lots": ["0859022"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2016-012030PRJ",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "case:2016-012030PRJ",
+      "lots": ["3753070"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2016-014870PRJ",
+      "verdict": "dead",
+      "checked": "2026-10-19",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "case:2016-014870PRJ",
+      "lots": ["0300010"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2017-003299PRJ",
+      "verdict": "dead",
+      "checked": "2026-10-23",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "case:2017-003299PRJ",
+      "lots": ["5327027"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2017-005279PRJ",
+      "verdict": "unknown",
+      "checked": "2026-10-23",
+      "note": "building was razed, and new building was being built as of 2025, unclear whether it is 2 units, or if it has been finished yet",
+      "restsOn": "not-stated",
+      "thing": "case:2017-005279PRJ",
+      "lots": ["6612017"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2017-015590PRJ",
+      "verdict": "dead",
+      "checked": "2026-10-23",
+      "note": "This address doesn't seem to exist; there is an empty lot at 4547 20th St",
+      "restsOn": "not-stated",
+      "thing": "case:2017-015590PRJ",
+      "lots": ["2749045A"],
+      "unmatchedLots": []
+    },
+    {
+      "project": "PRJ:2019-000606PRJ",
+      "verdict": "dead",
+      "checked": "2026-10-20",
+      "note": "",
+      "restsOn": "not-stated",
+      "thing": "case:2019-000606PRJ",
+      "lots": ["4652028"],
+      "unmatchedLots": []
+    }
+  ]
+}

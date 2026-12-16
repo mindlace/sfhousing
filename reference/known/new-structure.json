@@ -1,0 +1,504 @@
+{
+  "alterations": [
+    {
+      "thing": "permit:200006243563",
+      "newStructure": "no",
+      "why": "14 homes over ground-floor retail built within the existing shell of the gutted Coliseum Theatre; the demolition permit on the lot was cancelled.",
+      "document": {
+        "title": "Coliseum Theatre, 745 Clement Street (PCAD)",
+        "url": "https://pcad.lib.washington.edu/building/19690"
+      }
+    },
+    {
+      "thing": "permit:200010062476",
+      "newStructure": "no",
+      "why": "Renovates the existing one-storey-over-basement building for a garage and retail and adds residential storeys above it; no demolition on the lot."
+    },
+    {
+      "thing": "permit:200205035712",
+      "newStructure": "no",
+      "why": "Senior homes made by adding a floor and reducing retail in the building of 200010062476, with facade changes; no demolition on the lot."
+    },
+    {
+      "thing": "permit:200305154682",
+      "newStructure": "yes",
+      "why": "112 units on 4 floors over 2 levels of parking behind two kept walls of the 1882 one-storey California Warehouse; interior removed.",
+      "document": {
+        "title": "San Francisco Historic District: South End (California Warehouse, 88 Townsend)",
+        "url": "https://noehill.com/SF/LANDMARKS/sf_south_end.asp"
+      }
+    },
+    {
+      "thing": "permit:200404272369",
+      "newStructure": "no",
+      "why": "Converts the existing 5-storey commercial/retail building to 60 homes."
+    },
+    {
+      "thing": "permit:200405073300",
+      "newStructure": "no",
+      "why": "Renovates the existing commercial store and adds residential storeys above it; no demolition on the lot."
+    },
+    {
+      "thing": "permit:200405184212",
+      "newStructure": "unsure",
+      "why": "Renovation of the ground floor and street-facing first floor over an existing slab, yet the 20 condos are sold as a new 2007 building; no document shows what stood before."
+    },
+    {
+      "thing": "permit:200508029182",
+      "newStructure": "yes",
+      "why": "Shoring for new construction permit 200306247810, which erects a four-storey 50-unit senior building."
+    },
+    {
+      "thing": "permit:200806184721",
+      "newStructure": "no",
+      "why": "Tenant improvements on the ground and second floors of the existing building for residential care."
+    },
+    {
+      "thing": "permit:201201122110",
+      "newStructure": "no",
+      "why": "Renews 200509082313: interior redesign of the existing 7-storey historic office building into 66 homes."
+    },
+    {
+      "thing": "permit:201205180743",
+      "newStructure": "unsure",
+      "why": "Roof spa for 2235 Third St, which preserves and renovates two historic buildings and adds three new buildings over a garage; both kept and new work carry the homes.",
+      "document": {
+        "title": "2225-2255 Third Street, Planning Case No. 2002.1302E (CEQA notice)",
+        "url": "https://ceqanet.lci.ca.gov/2006072101"
+      }
+    },
+    {
+      "thing": "permit:201209270791",
+      "newStructure": "yes",
+      "why": "Shoring for 200602215057, which erects an 8-storey, 35-unit building on a former service station."
+    },
+    {
+      "thing": "permit:201212146208",
+      "newStructure": "no",
+      "why": "Hood system in 178 Townsend, where 200608290851 is a 4-storey vertical addition and change of use of the existing historic building."
+    },
+    {
+      "thing": "permit:201308154439",
+      "newStructure": "no",
+      "why": "Evacuation maps for 200710185824: interior renovation of the existing building into 88 apartments, no change to height or bulk."
+    },
+    {
+      "thing": "permit:201311152083",
+      "newStructure": "no",
+      "why": "Sprinklers for 201010143017: interior renovation of an existing commercial building into 67 homes."
+    },
+    {
+      "thing": "permit:201312184508",
+      "newStructure": "yes",
+      "why": "Removes three structures keeping only the facades at 1660 and 1670 Pine and builds two new residential towers over a podium."
+    },
+    {
+      "thing": "permit:201402118314",
+      "newStructure": "no",
+      "why": "Smoke guards in the existing building made a 10-room tourist hotel under 201311222691."
+    },
+    {
+      "thing": "permit:201403100361",
+      "newStructure": "yes",
+      "why": "Keeps the facade of a one-storey garage and builds a new 7-storey, 22-unit residential building."
+    },
+    {
+      "thing": "permit:201412234432",
+      "newStructure": "yes",
+      "why": "Fire service for 200602215057, which erects an 8-storey, 35-unit building on a former service station."
+    },
+    {
+      "thing": "permit:201507161644",
+      "newStructure": "yes",
+      "why": "New 9-storey building; the case report demolishes the one-storey building and keeps only its Sutter Street facade.",
+      "document": {
+        "title": "Planning Commission case report 2013.1238CV, 1238 Sutter Street",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2013.1238CV.pdf"
+      }
+    },
+    {
+      "thing": "permit:201508134138",
+      "newStructure": "yes",
+      "why": "Sales office in the building of 200705010136, which the lot's crane and underpinning permits call new construction beside an existing building."
+    },
+    {
+      "thing": "permit:201512094600",
+      "newStructure": "yes",
+      "why": "New building rising behind the kept historic facade of a two-storey garage.",
+      "document": {
+        "title": "Tenderloin Rising: 28 New Condos and Coffee Closer to Reality (SocketSite)",
+        "url": "https://socketsite.com/archives/2016/04/tenderloin-rising-28-new-condos-on-eddy-closer-to-reality.html"
+      }
+    },
+    {
+      "thing": "permit:201612013863",
+      "newStructure": "yes",
+      "why": "Underpinning for 201507161644, the new 9-storey building behind the kept facade at 1238 Sutter.",
+      "document": {
+        "title": "Planning Commission case report 2013.1238CV, 1238 Sutter Street",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2013.1238CV.pdf"
+      }
+    },
+    {
+      "thing": "permit:201703312940",
+      "newStructure": "unsure",
+      "why": "Keeps the two-storey historic funeral home with an addition on it and builds a connected new building on the parking lot beside it; the permit does not say which holds the homes.",
+      "document": {
+        "title": "Certificate of Exemption 2014.1510E, 2238-2254 Market Street",
+        "url": "https://sfmea.sfplanning.org/2014.1510E.pdf"
+      }
+    },
+    {
+      "thing": "permit:201705187023",
+      "newStructure": "yes",
+      "why": "Sprinklers for 201507161644, the new 9-storey building behind the kept facade at 1238 Sutter.",
+      "document": {
+        "title": "Planning Commission case report 2013.1238CV, 1238 Sutter Street",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2013.1238CV.pdf"
+      }
+    },
+    {
+      "thing": "permit:201706260357",
+      "newStructure": "yes",
+      "why": "Evacuation signs in the new building of 201406249199, as the description says."
+    },
+    {
+      "thing": "permit:201712156665",
+      "newStructure": "yes",
+      "why": "Removes the entire wood-frame structure keeping the brick facade and builds a new 6-storey, 63-unit building."
+    },
+    {
+      "thing": "permit:201801108321",
+      "newStructure": "yes",
+      "why": "Wiring for 201507161644, the new 9-storey building behind the kept facade at 1238 Sutter.",
+      "document": {
+        "title": "Planning Commission case report 2013.1238CV, 1238 Sutter Street",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2013.1238CV.pdf"
+      }
+    },
+    {
+      "thing": "permit:201803194006",
+      "newStructure": "unsure",
+      "why": "Shoring for 201703312940, which keeps the two-storey historic funeral home with an addition on it and builds a connected new building on the parking lot beside it.",
+      "document": {
+        "title": "Certificate of Exemption 2014.1510E, 2238-2254 Market Street",
+        "url": "https://sfmea.sfplanning.org/2014.1510E.pdf"
+      }
+    },
+    {
+      "thing": "permit:201806192283",
+      "newStructure": "yes",
+      "why": "Evacuation maps for 201507161644, the new 9-storey building behind the kept facade at 1238 Sutter.",
+      "document": {
+        "title": "Planning Commission case report 2013.1238CV, 1238 Sutter Street",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2013.1238CV.pdf"
+      }
+    },
+    {
+      "thing": "permit:201806263029",
+      "newStructure": "yes",
+      "why": "Demolishes a parking garage and builds a new six-storey, 40-unit building; the description's 'convert (e) garage' is the kept brick facade.",
+      "document": {
+        "title": "Planning Commission executive summary 2014.0244ENX, 230 7th Street",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2014.0244ENX.pdf"
+      }
+    },
+    {
+      "thing": "permit:201807023483",
+      "newStructure": "yes",
+      "why": "Demolishes the 1925 one-storey building, keeping its front facade, and builds over it and over the parking lot next door.",
+      "document": {
+        "title": "Discretionary review 2017-009796DRP, 1088 Howard Street",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2017-009796DRPc1.pdf"
+      }
+    },
+    {
+      "thing": "permit:201809281780",
+      "newStructure": "yes",
+      "why": "Stormwater planters for 201403100361, the new 7-storey building behind a kept garage facade."
+    },
+    {
+      "thing": "permit:201903296630",
+      "newStructure": "yes",
+      "why": "Revision to 201806263029, the new six-storey building where a parking garage was demolished.",
+      "document": {
+        "title": "Planning Commission executive summary 2014.0244ENX, 230 7th Street",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2014.0244ENX.pdf"
+      }
+    },
+    {
+      "thing": "permit:201905231573",
+      "newStructure": "yes",
+      "why": "Foundation piers for 201403100361, the new 7-storey building behind a kept garage facade."
+    },
+    {
+      "thing": "permit:201907095359",
+      "newStructure": "no",
+      "why": "A 9-storey vertical addition on top of the existing 2-storey retail building, which stays."
+    },
+    {
+      "thing": "permit:201907196377",
+      "newStructure": "unsure",
+      "why": "Keeps the historic Buon Gusto building with additions over it and builds on the vacant parking lot beside it; the permit does not say which holds the homes."
+    },
+    {
+      "thing": "permit:201908239642",
+      "newStructure": "yes",
+      "why": "Fire service for 201806263029, the new six-storey building where a parking garage was demolished.",
+      "document": {
+        "title": "Planning Commission executive summary 2014.0244ENX, 230 7th Street",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2014.0244ENX.pdf"
+      }
+    },
+    {
+      "thing": "permit:201911066666",
+      "newStructure": "unsure",
+      "why": "Foundation revision for 201703312940, which keeps the historic funeral home with an addition on it and builds a connected new building on the parking lot beside it.",
+      "document": {
+        "title": "Certificate of Exemption 2014.1510E, 2238-2254 Market Street",
+        "url": "https://sfmea.sfplanning.org/2014.1510E.pdf"
+      }
+    },
+    {
+      "thing": "permit:201911126971",
+      "newStructure": "unsure",
+      "why": "Tower crane for 201703312940, which keeps the historic funeral home with an addition and builds a connected new building on the parking lot beside it.",
+      "document": {
+        "title": "Certificate of Exemption 2014.1510E, 2238-2254 Market Street",
+        "url": "https://sfmea.sfplanning.org/2014.1510E.pdf"
+      }
+    },
+    {
+      "thing": "permit:201912068937",
+      "newStructure": "no",
+      "why": "Keeps the historic 4-storey building with its office and PDR uses and adds a vertical addition above it."
+    },
+    {
+      "thing": "permit:201912139539",
+      "newStructure": "yes",
+      "why": "Permit keeps existing walls under a new 47-storey tower; the five-storey building was in fact cleared before construction.",
+      "document": {
+        "title": "Demolition Complete for 30 Van Ness Avenue Skyscraper (SF YIMBY)",
+        "url": "https://sfyimby.com/2022/01/demolition-complete-for-30-van-ness-avenue-skyscraper-civic-center-san-francisco.html"
+      }
+    },
+    {
+      "thing": "permit:202005117397",
+      "newStructure": "yes",
+      "why": "Shoring for 201806263029, the new six-storey building where a parking garage was demolished.",
+      "document": {
+        "title": "Planning Commission executive summary 2014.0244ENX, 230 7th Street",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2014.0244ENX.pdf"
+      }
+    },
+    {
+      "thing": "permit:202011098487",
+      "newStructure": "unsure",
+      "why": "Revision to 201703312940, which keeps the historic funeral home with an addition and builds a connected new building on the parking lot beside it.",
+      "document": {
+        "title": "Certificate of Exemption 2014.1510E, 2238-2254 Market Street",
+        "url": "https://sfmea.sfplanning.org/2014.1510E.pdf"
+      }
+    },
+    {
+      "thing": "permit:202101213043",
+      "newStructure": "no",
+      "why": "Revision to 201912230310: change of use of the existing retail/office building to a youth navigation centre."
+    },
+    {
+      "thing": "permit:202106243172",
+      "newStructure": "yes",
+      "why": "Evacuation plans for 201806263029, the new six-storey building where a parking garage was demolished.",
+      "document": {
+        "title": "Planning Commission executive summary 2014.0244ENX, 230 7th Street",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2014.0244ENX.pdf"
+      }
+    },
+    {
+      "thing": "permit:202111192777",
+      "newStructure": "yes",
+      "why": "As-built revision to 201903296630, the new six-storey building where a parking garage was demolished.",
+      "document": {
+        "title": "Planning Commission executive summary 2014.0244ENX, 230 7th Street",
+        "url": "https://commissions.sfplanning.org/cpcpackets/2014.0244ENX.pdf"
+      }
+    },
+    {
+      "thing": "permit:202202017075",
+      "newStructure": "yes",
+      "why": "Fire service for 201912139539, the new 47-storey tower; the five-storey building was cleared before construction.",
+      "document": {
+        "title": "Demolition Complete for 30 Van Ness Avenue Skyscraper (SF YIMBY)",
+        "url": "https://sfyimby.com/2022/01/demolition-complete-for-30-van-ness-avenue-skyscraper-civic-center-san-francisco.html"
+      }
+    },
+    {
+      "thing": "permit:202208150519",
+      "newStructure": "yes",
+      "why": "Timber storeys over a 3-storey base that is itself new: all of the one-storey industrial building but its facade was demolished.",
+      "document": {
+        "title": "Bigger Plans for a Project That's Already Broken Ground (SocketSite)",
+        "url": "https://socketsite.com/archives/2021/10/bigger-plans-for-a-soma-project-thats-already-broken-ground.html"
+      }
+    },
+    {
+      "thing": "permit:202303073189",
+      "newStructure": "yes",
+      "why": "Plumbing review for 201912139539, the new 47-storey tower; the five-storey building was cleared before construction.",
+      "document": {
+        "title": "Demolition Complete for 30 Van Ness Avenue Skyscraper (SF YIMBY)",
+        "url": "https://sfyimby.com/2022/01/demolition-complete-for-30-van-ness-avenue-skyscraper-civic-center-san-francisco.html"
+      }
+    },
+    {
+      "thing": "permit:202409261735",
+      "newStructure": "unsure",
+      "why": "Final inspection for work under 201703312940, which keeps the historic funeral home with an addition and builds a connected new building on the parking lot beside it.",
+      "document": {
+        "title": "Certificate of Exemption 2014.1510E, 2238-2254 Market Street",
+        "url": "https://sfmea.sfplanning.org/2014.1510E.pdf"
+      }
+    },
+    {
+      "thing": "permit:202509235878",
+      "newStructure": "yes",
+      "why": "Repairs the podium slab of the building on former Central Freeway Parcel M, permitted as a new building under site permit 200810013158.",
+      "document": {
+        "title": "Super Skinny Hayes Valley Development Fully Permitted! But... (SocketSite)",
+        "url": "https://socketsite.com/archives/2021/09/skinny-hayes-valley-development-now-fully-permitted-but.html"
+      }
+    },
+    {
+      "thing": "permit:8311396",
+      "newStructure": "no",
+      "why": "Horizontal extension and storey addition to the building on the lot, which dates from 1907.",
+      "document": {
+        "title": "289 9th Ave, parcel 1424-017 (PropertyShark)",
+        "url": "https://www.propertyshark.com/mason/Property/30461073/289-9-Ave-San-Francisco-CA-94118/"
+      }
+    },
+    {
+      "thing": "permit:8409090",
+      "newStructure": "yes",
+      "why": "Sprinklers for the 12-home building on a lot cleared by demolition in 1984; the building on the parcel dates from 1986.",
+      "document": {
+        "title": "699 Monterey Blvd, parcel 3115-055 (PropertyShark)",
+        "url": "https://www.propertyshark.com/mason/Property/30515571/699-Monterey-Blvd-San-Francisco-CA-94127/"
+      }
+    },
+    {
+      "thing": "permit:8707410",
+      "newStructure": "no",
+      "why": "Vertical addition to the building on the lot; no demolition recorded."
+    },
+    {
+      "thing": "permit:9025186",
+      "newStructure": "no",
+      "why": "Horizontal addition with a change of occupancy (9304286) to the existing building; no demolition on the lots."
+    },
+    {
+      "thing": "permit:9113308",
+      "newStructure": "no",
+      "why": "Conversion of the existing building to a residential hotel with seismic upgrade."
+    },
+    {
+      "thing": "permit:9119902S",
+      "newStructure": "no",
+      "why": "Garage and courtyard for the conversion of a 1900 brick warehouse into lofts in 1993.",
+      "document": {
+        "title": "701 Minnesota St #119 (MLSListings)",
+        "url": "https://about.mlslistings.com/property/sf425072350/701-minnesota-st-119-san-francisco-ca-94107"
+      }
+    },
+    {
+      "thing": "permit:9210720",
+      "newStructure": "no",
+      "why": "Commercial tenant improvement on the 9th floor of the office building that already stands on the lot."
+    },
+    {
+      "thing": "permit:9213636",
+      "newStructure": "no",
+      "why": "Fire alarm for the conversion of a 1900 brick warehouse into lofts in 1993.",
+      "document": {
+        "title": "701 Minnesota St #119 (MLSListings)",
+        "url": "https://about.mlslistings.com/property/sf425072350/701-minnesota-st-119-san-francisco-ca-94107"
+      }
+    },
+    {
+      "thing": "permit:9213854S",
+      "newStructure": "yes",
+      "why": "Homes over the base of a 63-unit senior building on a lot whose service station was demolished in 1986; in service from 1994.",
+      "document": {
+        "title": "Larkin Pine Senior Housing, 1303 Larkin St (Affordable Housing Hub)",
+        "url": "https://affordablehousinghub.org/housing/california/san-francisco-county/san-francisco/larkin-pine-senior-housing-26710-lihtc"
+      }
+    },
+    {
+      "thing": "permit:9500191S",
+      "newStructure": "yes",
+      "why": "A new structure of 66 lofts was built inside the kept brick shell of the 1867 Oriental Warehouse.",
+      "document": {
+        "title": "The Oriental Warehouse (SocketSite)",
+        "url": "https://socketsite.com/archives/2006/07/the_oriental_warehouse_650_delancey.html"
+      }
+    },
+    {
+      "thing": "permit:9619486",
+      "newStructure": "no",
+      "why": "Seismic, electrical, plumbing and roof framing work on the existing building."
+    },
+    {
+      "thing": "permit:9825695S",
+      "newStructure": "yes",
+      "why": "Retail building on the lot demolished (9825696, 1999); a 15-unit condominium building at 1720 Clay dates from 2000.",
+      "document": {
+        "title": "1720 Clay St (Compass)",
+        "url": "https://www.compass.com/building/1720-clay-st-san-francisco-ca-94109/785439996079181741/"
+      }
+    },
+    {
+      "thing": "permit:9825937",
+      "newStructure": "no",
+      "why": "Vertical and horizontal addition to the building on the lot; no demolition recorded."
+    },
+    {
+      "thing": "permit:9913228S",
+      "newStructure": "unsure",
+      "why": "'Vertical addition' of 12 homes with a site plan and curb cut revision; nothing on the lot shows whether a building stood beneath."
+    },
+    {
+      "thing": "permit:9913396S",
+      "newStructure": "yes",
+      "why": "One of five 'vertical addition' permits adding about 370 homes over a podium that is on another permit (9913157S)."
+    },
+    {
+      "thing": "permit:9913397S",
+      "newStructure": "yes",
+      "why": "One of five 'vertical addition' permits adding about 370 homes over a podium that is on another permit (9913157S)."
+    },
+    {
+      "thing": "permit:9913398S",
+      "newStructure": "yes",
+      "why": "One of five 'vertical addition' permits adding about 370 homes over a podium that is on another permit (9913157S)."
+    },
+    {
+      "thing": "permit:9913399S",
+      "newStructure": "yes",
+      "why": "One of five 'vertical addition' permits adding about 370 homes over a podium that is on another permit (9913157S)."
+    },
+    {
+      "thing": "permit:9913400S",
+      "newStructure": "yes",
+      "why": "One of five 'vertical addition' permits adding about 370 homes over a podium that is on another permit (9913157S)."
+    },
+    {
+      "thing": "permit:9925552S",
+      "newStructure": "yes",
+      "why": "New building behind the kept Market Street facade of the Emporium, its dome moved to a new atrium; the 376 were a hotel tower later removed (200312303185).",
+      "document": {
+        "title": "Bloomingdale's San Francisco (KPF)",
+        "url": "https://www.kpf.com/project/bloomingdales-san-francisco"
+      }
+    }
+  ]
+}

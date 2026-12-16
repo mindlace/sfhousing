@@ -1,0 +1,100 @@
+{
+  "site": "5327027",
+  "name": "1782 Quesada Av",
+  "lots": ["5327027"],
+  "buildings": ["201703080963"],
+  "groups": ["partner"],
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_1_20120520_20120730",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Narrow lot between houses, no roof; green plants over most of it with a pale dirt strip and some tree shadow. Blurred at 1 m."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_1_20140608_20140923",
+      "day": "2014-06-08",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_1_20140608_20140923",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Lot covered in grass between the houses, no roof, nothing on it."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_.6_20160625_20161004",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Green plants over the lot, west edge in house shadow; no roof, nothing on it."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20180804_20190210",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20180804_20190210",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Grass and weeds over the lot, some dry patches; no roof, nothing on it."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20200524",
+      "ground": "cannot-tell",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Most of the lot in deep shadow of the house to the west; the slivers seen are green plants."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20220518",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Grass and weeds over the whole lot; no roof, nothing on it."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712221_ne_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712221_ne_10_060_20240520",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Grass and weeds over the lot, a little house shadow on the west edge; no roof, nothing on it."
+    }
+  ]
+}

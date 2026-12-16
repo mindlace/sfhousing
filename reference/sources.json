@@ -281,6 +281,27 @@
       "held": "hand",
       "path": "reference/hand/outside-permits.json",
       "measure": { "default": "own-document" }
+    },
+    {
+      "id": "hand-imagery",
+      "label": "What aerial, satellite and street images show at each site, read by hand",
+      "held": "hand",
+      "path": "reference/hand/imagery/",
+      "measure": { "default": "imagery" }
+    },
+    {
+      "id": "hand-partner-checks",
+      "label": "A partner's saved verdicts on sites, kept by hand",
+      "held": "hand",
+      "path": "reference/hand/partner-checks.json",
+      "measure": { "default": "reviewer" }
+    },
+    {
+      "id": "hand-site-documents",
+      "label": "Published documents that state a pause or a start at a site, keyed by hand",
+      "held": "hand",
+      "path": "reference/hand/site-documents.json",
+      "measure": { "default": "own-document" }
     }
   ]
 }

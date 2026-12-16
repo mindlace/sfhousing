@@ -1,6 +1,6 @@
 {
   "byHow": {
-    "active": 34299,
+    "active": 34317,
     "retired-inside": 6544,
     "retired-stated": 12,
     "sub-lot": 1803,
@@ -9,13 +9,13 @@
   "files": [
     {
       "bucket": "0",
-      "items": 9803,
-      "sha256": "11ac867453f5365b8ef4303b609cf354037629e02f1f1a3d9eea706204c92729"
+      "items": 9804,
+      "sha256": "729b6de361c3c59defaffa5b33b1bd5fae9152c932f1e007f541ab59c9777512"
     },
     {
       "bucket": "1",
-      "items": 9358,
-      "sha256": "b72aba7960f41350f26ad94a90644222672d13ec9dcad19449f51d3ad3a3aa5d"
+      "items": 9360,
+      "sha256": "ad3e4d95104843b5860cc827a5f7a4043f8288c71b82604b3494ce539c56beb4"
     },
     {
       "bucket": "2",
@@ -24,13 +24,13 @@
     },
     {
       "bucket": "3",
-      "items": 7320,
-      "sha256": "3753b6b844419cdc8d99514a4604ba5828bf3326cc67fb91975b7c469885e498"
+      "items": 7328,
+      "sha256": "4e09db5190dbfb28ac928bf576090fcd3f1aabdd71c513d635c06c89c68fece9"
     },
     {
       "bucket": "4",
-      "items": 3750,
-      "sha256": "8bc0b76b8a0ee4bfc6502d0de1613f7f8a55b1741b0e2da1cf40071c92b46bd8"
+      "items": 3755,
+      "sha256": "a5ae19ef1f74939d0a14ea345568ebd1d8bd66f1f745e57a372fb6623333c92e"
     },
     {
       "bucket": "5",
@@ -44,13 +44,13 @@
     },
     {
       "bucket": "7",
-      "items": 1775,
-      "sha256": "c82ee07fa72bbe369c29c70b3ff827e8a498cbf14857d82f1708cd71222b9a25"
+      "items": 1776,
+      "sha256": "0b5e7b13de5929f2b2d36c6dd73c6e9e20c1138f5fc8aa9ca8a35e5cef2d7354"
     },
     {
       "bucket": "8",
-      "items": 134,
-      "sha256": "1ede57c54d74b51ff1a0431a823da13d444f67475a41bc920cfdc584fd7d18f4"
+      "items": 135,
+      "sha256": "8d5618e03d94c2b5b6f9ee04dec18a5186129cc64769048dead68055a1611807"
     },
     {
       "bucket": "9",
@@ -60,7 +60,7 @@
   ],
   "form": 1,
   "inputs": {
-    "evidence": "68a2f8b2d082ba53",
+    "evidence": "a098cc726002638c",
     "files": [
       {
         "path": "pipeline/lib/atomic.ts",
@@ -76,7 +76,7 @@
       },
       {
         "path": "reference/lib/build.ts",
-        "sha256": "20680c73f1afc7f24708d8ad28171090fc0e8357982554ada8f40efcc76587c7"
+        "sha256": "dadbe7764657ab8d14f301d49055d278afb32e165207ae20bedaf8d1895189f8"
       },
       {
         "path": "reference/lib/cannot-run.ts",
@@ -84,11 +84,11 @@
       },
       {
         "path": "reference/lib/catalogue.ts",
-        "sha256": "360575dcad508a325ac03ddf16a7c14bc62fac0bbac059ffe1227fe601b4ceef"
+        "sha256": "3d2c1fbf9a0f31c0385c6bf40aecf950a3ba8560a57d21f76a39f92a6fb600e8"
       },
       {
         "path": "reference/lib/claim.ts",
-        "sha256": "3769b1478ba4f3170350b0a4bb33efbd4773041b562b6bdc9e9082c2c210148d"
+        "sha256": "48bcdc9d1da1943c36826b3100e544ed3932544ef460f0a836b4fbf600271a7d"
       },
       {
         "path": "reference/lib/csv.ts",
@@ -108,7 +108,7 @@
       },
       {
         "path": "reference/lib/key.ts",
-        "sha256": "8ff75f0139294c6c2d5d3c87ddd86867d2047dbc0b3b701d41a15c4b4ac47cbb"
+        "sha256": "d1575fa8f59c8fa5d812f0f797caf4af3af35d1f83616cd32660249726818a02"
       },
       {
         "path": "reference/lib/plumbing.ts",
@@ -171,8 +171,8 @@
     ],
     "step": "lots"
   },
-  "key": "42f8c62278ab920d",
-  "lots": 46202,
+  "key": "7c6296a03784fbcb",
+  "lots": 46220,
   "noGeometry": 272,
   "restored": 101
 }

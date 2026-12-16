@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -95,6 +96,17 @@ describe("the record's boundaries", () => {
     const walked = filesUnder(['pipeline', 'src']);
     expect(walked.length).toBeGreaterThan(100);
     expect(walked.filter(importsReference)).toEqual([]);
+  });
+
+  it('holds no image under reference/', () => {
+    const tracked = execFileSync('git', ['ls-files', '-z', 'reference'], {
+      cwd: repoRoot,
+      encoding: 'utf8'
+    })
+      .split('\0')
+      .filter(Boolean);
+    expect(tracked.length).toBeGreaterThan(0);
+    expect(tracked.filter((f) => /\.(png|jpe?g|tiff?|webp)$/i.test(f))).toEqual([]);
   });
 
   it('has a CannotRun that is an Error', () => {

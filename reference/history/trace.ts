@@ -1,5 +1,6 @@
-import type { DerivedItem, When } from '../lib/claim';
+import type { Claim, DerivedItem, When } from '../lib/claim';
 import type { HeldClaim, ThingClaims } from './gather';
+import { traceImagery } from './imagery-trace';
 import type { LeftOut } from './figures';
 import type { ThingSummary } from './summary';
 import {
@@ -10,61 +11,9 @@ import {
   type UnusedReason
 } from './rules';
 import { yearOf } from './support';
+import { unexplainedKind, WHY, type Unexplained, type UnexplainedKind } from './unexplained';
 
-/** One thing or item the trace cannot account for. `item` and `claim` are null when none applies. */
-export interface Unexplained {
-  thing: string;
-  item: string | null;
-  claim: string | null;
-  why: string;
-}
-
-/** Each kind of fault and the words it is reported in; a kind is counted by its name here. */
-export const WHY = {
-  dayNotPicked: "the day is not the picked claim's",
-  valueNotPicked: "the value is not a figure of the picked claim's",
-  pickedNotInFrom: 'the picked claim is not in the from',
-  pickedNotClaim: 'the picked claim is not a claim of the thing',
-  fromUnknown: 'a from names an id that is neither a claim nor an item',
-  neither: 'the claim is neither used nor listed unused',
-  both: 'the claim is both used and listed unused',
-  listedTwice: 'the claim is listed unused under two reasons',
-  listedUnknown: 'a list of unused claims names an id that is not a claim of the thing',
-  reasonUnknown: 'an unused reason is not in the closed list',
-  noThingItem: 'the thing has no thing item',
-  heardNotMember: "a heard of is no member's resolved day",
-  cycle: 'the froms lead back to the item',
-  speakerNotInFrom: "a claim that speaks to the event is not in the event's from",
-  coverageUnfounded:
-    'a claim listed before coverage is not an on-site claim of a thing that began before the inspections',
-  listedButSpeaks: 'a claim listed as speaking to no event speaks to a row of the tables',
-  figureWhenNotEvent: "the figure's day is not its event's",
-  lineNoMemberFigure: 'a homes line has no member figure behind it',
-  lineValueDiffers: "a homes line is not the sum of its members' figures",
-  lineAbsent: 'a homes line is absent though members have the figures',
-  siteEventMissing: 'a site names an event that no event item holds',
-  siteEventDiffers: "a site's event differs from its event item",
-  siteNotInFrom: "a site's thing or event is not in its from",
-  siteOutOfOrder: "a site's things are not in the order of what happened on the lot",
-  claimedDiffers: "the claimed list is not what the from's claims say, in the from's order",
-  fallbackInFrom:
-    "a claim of a fallback speaker is in the event's from though a speaker ranked before it gives a day",
-  standInHow:
-    'an event picked from a fallback speaker does not say it stands in, or one that says so was not',
-  fallbackUnfounded:
-    "a claim listed as a fallback not needed is no fallback speaker's claim standing aside"
-} as const;
-export type UnexplainedKind = keyof typeof WHY;
-
-const KIND_OF_WHY = new Map<string, UnexplainedKind>(
-  (Object.keys(WHY) as UnexplainedKind[]).map((k) => [WHY[k], k])
-);
-/** The kind of fault a report line is, by its words. */
-export function unexplainedKind(why: string): UnexplainedKind {
-  const kind = KIND_OF_WHY.get(why);
-  if (!kind) throw new Error(`not a reason the trace gives: ${why}`);
-  return kind;
-}
+export { unexplainedKind, WHY, type Unexplained, type UnexplainedKind } from './unexplained';
 
 export interface TraceResult {
   things: number;
@@ -488,7 +437,58 @@ export function traceProject(
   for (const name of expected.keys())
     if (item.figures[name] === undefined)
       out.push({ thing, item: item.id, claim: name, why: WHY.lineAbsent });
+  if (item.values.oneBuilding !== expectedOneBuilding(members))
+    out.push({ thing, item: item.id, claim: 'oneBuilding', why: WHY.oneBuildingDiffers });
   return out;
+}
+
+/**
+ * A project's buildings put up by alterations, re-read from the members: the members drawn as a
+ * new structure, gathered into buildings by growing each from one member through every member of
+ * the same homes that shares a lot with one already in it. Its lot is the smallest lot of all its
+ * members' lists, else the smallest in two of them, else (a single permit) its smallest. Entries
+ * by lot then homes, permits sorted. Undefined when there are none.
+ */
+function expectedOneBuilding(members: ThingSummary[]): string | undefined {
+  const left = members
+    .filter((s) => s.thing.values.newStructure === 'yes')
+    .map((s) => ({
+      permit: s.thing.about.id,
+      lots: new Set((s.thing.values.lots ?? '').split(',').filter((l) => l !== '')),
+      homes:
+        (firstFigure(s, 'homesAfter')?.figures.value ?? 0) -
+        (firstFigure(s, 'homesBefore')?.figures.value ?? 0)
+    }));
+  if (left.length === 0) return undefined;
+  const list: { lot: string; homes: number; permits: string[] }[] = [];
+  while (left.length > 0) {
+    const building = [left.shift()!];
+    for (let grew = true; grew;) {
+      grew = false;
+      for (let i = left.length - 1; i >= 0; i--) {
+        const m = left[i];
+        const touches = building.some(
+          (b) => b.homes === m.homes && [...m.lots].some((l) => b.lots.has(l))
+        );
+        if (touches) {
+          building.push(m);
+          left.splice(i, 1);
+          grew = true;
+        }
+      }
+    }
+    const count = new Map<string, number>();
+    for (const b of building) for (const l of b.lots) count.set(l, (count.get(l) ?? 0) + 1);
+    const lots = [...count.keys()].sort();
+    const lot =
+      lots.find((l) => count.get(l) === building.length) ??
+      lots.find((l) => count.get(l)! >= 2) ??
+      lots[0] ??
+      '';
+    list.push({ lot, homes: building[0].homes, permits: building.map((b) => b.permit).sort() });
+  }
+  list.sort((a, b) => (a.lot < b.lot ? -1 : a.lot > b.lot ? 1 : a.homes - b.homes));
+  return JSON.stringify(list);
 }
 
 /** A day before a year of the same year, as one line of text. */
@@ -572,16 +572,61 @@ export function traceSite(
   return out;
 }
 
+/** 'yes' when a chance is at or above the bar, in millionths; 'no' with no bar. */
+const drawnAt = (chance: number, bar: number | null): 'yes' | 'no' =>
+  bar !== null && Math.round(chance * 1e6) >= Math.round(bar * 1e6) ? 'yes' : 'no';
+
+/**
+ * A thing item's newStructure: with an answer, its chance is the answer's, as written, and with
+ * none it has no chance. A hand-read yes or no is its newStructure, by `hand-read`; else, with an
+ * answer, the chance at the bar, by `bar`; with neither, it carries no newStructure.
+ */
+function traceNewStructure(
+  key: string,
+  item: DerivedItem,
+  o: NewStructureTrace | undefined
+): Unexplained[] {
+  const answer = o?.answers.get(key);
+  const hand = o?.hand?.get(key);
+  const { newStructure, newStructureChance, newStructureBy } = item.values;
+  const chanceSound = answer
+    ? newStructureChance === String(answer.figures.newStructure)
+    : newStructureChance === undefined;
+  const decidedSound =
+    hand === 'yes' || hand === 'no'
+      ? newStructure === hand && newStructureBy === 'hand-read'
+      : answer
+        ? newStructure === drawnAt(answer.figures.newStructure, o!.bar) && newStructureBy === 'bar'
+        : newStructure === undefined && newStructureBy === undefined;
+  return chanceSound && decidedSound
+    ? []
+    : [{ thing: key, item: item.id, claim: null, why: WHY.newStructureDiffers }];
+}
+
+/**
+ * The stored answer of each asked alteration that has one, by thing key, the bar, and the hand
+ * reading of each asked alteration that has one.
+ */
+interface NewStructureTrace {
+  answers: ReadonlyMap<string, DerivedItem>;
+  bar: number | null;
+  hand?: ReadonlyMap<string, 'yes' | 'no' | 'unsure'>;
+}
+
 /**
  * The whole record. `things` yields each thing with its items; every row is kept until the end,
  * since the project and site traces read the member items and the event items; `upper` is the items above the things (sites, projects, members), whose from must name
- * a claim or an item that exists and must not lead back to the item itself. Reads only.
+ * a claim or an item that exists and must not lead back to the item itself. `imagery` is the
+ * imagery claims with the site and image event items made of them, traced by `traceImagery`;
+ * its items are counted, its claims are not among the things'. Reads only.
  */
 export function traceRecord(o: {
   things: Iterable<{ t: ThingClaims; items: DerivedItem[] }>;
   upper: DerivedItem[];
   rules: HistoryRules;
   leftOutFigures?: LeftOut;
+  newStructure?: NewStructureTrace;
+  imagery?: { claims: Claim[]; siteItems: DerivedItem[]; eventItems: DerivedItem[] };
 }): TraceResult {
   const { rules } = o;
   const unexplained: Unexplained[] = [];
@@ -613,6 +658,8 @@ export function traceRecord(o: {
     for (const [reason, n] of r.unused) unused[reason as UnusedReason] += n;
     for (const c of t.claims) claimIds.add(c.id);
     for (const item of its) count(item);
+    const own = its.find((i) => i.event === 'history-thing');
+    if (own) unexplained.push(...traceNewStructure(t.key, own, o.newStructure));
   }
 
   const summaryOf = new Map<string, ThingSummary>();
@@ -671,6 +718,11 @@ export function traceRecord(o: {
         stack.push({ id, next: 0 });
       }
     }
+  }
+
+  if (o.imagery) {
+    unexplained.push(...traceImagery(o.imagery));
+    for (const item of [...o.imagery.siteItems, ...o.imagery.eventItems]) count(item);
   }
 
   if (unexplained.length === 0) {

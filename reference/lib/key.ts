@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { canonicalJson, type LockEntry } from '../../pipeline/lib/lock';
 import type { Inputs } from './build';
 import { CannotRun } from './cannot-run';
-import { CATALOGUE_PATH, type Catalogue } from './catalogue';
+import { CATALOGUE_PATH, type Catalogue, type SourceSpec } from './catalogue';
 import { DAY_RULES_PATH } from './days';
 import { closure } from './imports';
 
@@ -49,9 +49,28 @@ export interface EvidenceInputs {
   files: FileHash[];
 }
 
-/** closure(EVIDENCE_ENTRIES), reference/sources.json, reference/rules/days.json, each hand source's path. */
+/**
+ * A hand source's files, repo-relative: [path] for a file; for a path ending in '/', every *.json
+ * directly under it, sorted; [] when that directory is absent. CannotRun for a missing file.
+ */
+export function handFiles(repoRoot: string, spec: SourceSpec): string[] {
+  const path = spec.path;
+  if (!path) return [];
+  const full = join(repoRoot, path);
+  if (path.endsWith('/')) {
+    if (!existsSync(full) || !statSync(full).isDirectory()) return [];
+    return readdirSync(full)
+      .filter((n) => n.endsWith('.json'))
+      .sort(cmp)
+      .map((n) => `${path}${n}`);
+  }
+  if (!existsSync(full)) throw new CannotRun(`${path}: missing`);
+  return [path];
+}
+
+/** closure(EVIDENCE_ENTRIES), reference/sources.json, reference/rules/days.json, each hand source's files. */
 export function evidenceFiles(repoRoot: string, catalogue: Catalogue): string[] {
-  const hand = catalogue.sources.flatMap((s) => (s.held === 'hand' && s.path ? [s.path] : []));
+  const hand = catalogue.sources.flatMap((s) => (s.held === 'hand' ? handFiles(repoRoot, s) : []));
   return [
     ...new Set([...closure(repoRoot, EVIDENCE_ENTRIES), CATALOGUE_PATH, DAY_RULES_PATH, ...hand])
   ].sort(cmp);

@@ -23,12 +23,352 @@
         "sha256": "62a940eb9edd7d960095364b224e6f94a8b946b1b3a0439c408e0a4626766c8f"
       },
       {
+        "path": "reference/hand/imagery/0105028.json",
+        "sha256": "d570d06d1fd7eb4b5b944f9b109ba7fe32cbb4e3f863ec71b228d320143811c5"
+      },
+      {
+        "path": "reference/hand/imagery/0300010.json",
+        "sha256": "9a2d0775b451728bd5884ad35a3c32e93e7e020d687bd89ebbf0561f9ac02d80"
+      },
+      {
+        "path": "reference/hand/imagery/0317007.json",
+        "sha256": "5accb0abe74e0fd07046767feafb418b874e3d3399f5d5b077d8053939d54467"
+      },
+      {
+        "path": "reference/hand/imagery/0318020.json",
+        "sha256": "936b0ddd52f7467281649898256e4022d63e84f2f4a248a5c26f7e3e8164e9f3"
+      },
+      {
+        "path": "reference/hand/imagery/0340002.json",
+        "sha256": "8137d431caa8a7abc925efb981b63552ce0ec073789310bece2cbb2c3170155d"
+      },
+      {
+        "path": "reference/hand/imagery/0346002.json",
+        "sha256": "3fae15cff3c37468fe78c3fa3e94cd10568c604e3fbd9a325bba7a6762e12035"
+      },
+      {
+        "path": "reference/hand/imagery/0522002A.json",
+        "sha256": "80ee95495cbd0946b47ec6a83e94caf97ce22dea5e5ffe2d1ef0dd8090d2fdb5"
+      },
+      {
+        "path": "reference/hand/imagery/0645015.json",
+        "sha256": "fb9409034844b5c4856c79c7f7a164bf138f5166931911daa341fa5588afb3b5"
+      },
+      {
+        "path": "reference/hand/imagery/0671051.json",
+        "sha256": "e45298cebeb2e7cfcd735a54732a654339c44e95c5a820b5f96d9c34d51e1ce2"
+      },
+      {
+        "path": "reference/hand/imagery/0744002.json",
+        "sha256": "66dee029f132c85ae364eaeb1c4272067a610c127dc1f76815c1c2a96146ad84"
+      },
+      {
+        "path": "reference/hand/imagery/0752001.json",
+        "sha256": "e420113a6da2ab3f130ebed2f50738ca779a72a7fb6fc50dc6b4c4bf7de84fa5"
+      },
+      {
+        "path": "reference/hand/imagery/0763009.json",
+        "sha256": "1790c57c04c9691cf987cb2f193a451b4f95ab75566d4a46aeaba85226f5d58f"
+      },
+      {
+        "path": "reference/hand/imagery/0785052.json",
+        "sha256": "02921dde6d269dd078fb76a7abd3dc151210092d138d6f2e8c9f43c67df8aa8a"
+      },
+      {
+        "path": "reference/hand/imagery/0831023.json",
+        "sha256": "bbcfae5ce36222a43de2f0d101ebe8ec84f57d78a708f4f7a220d968a6257c08"
+      },
+      {
+        "path": "reference/hand/imagery/0835004.json",
+        "sha256": "d2bd16166ef7cfca715c152dff616e1d2dd11a85cbae3543bdb75c39e60fdc3c"
+      },
+      {
+        "path": "reference/hand/imagery/0855010.json",
+        "sha256": "a21ab23f66fa1c4d6428cb74900f4418c372c7a1477c40d96cc0dbd015298c44"
+      },
+      {
+        "path": "reference/hand/imagery/0857002.json",
+        "sha256": "d6b8e9de5729706fd2377c76138b89f949220a71c8702c0233991948dcc9da2d"
+      },
+      {
+        "path": "reference/hand/imagery/0859022.json",
+        "sha256": "2d742122c62725c48d5e7b803568cb5f17eff52c8ba53eeedfa696096aa926b8"
+      },
+      {
+        "path": "reference/hand/imagery/1450049.json",
+        "sha256": "17bbe56ab2e79d98d77840c28751a10a3e92677160194c019ca19f540a291fcf"
+      },
+      {
+        "path": "reference/hand/imagery/1517022.json",
+        "sha256": "a9bc31056d4810ff7fd2db7a429b8bdb75b8217018df7ea7e9acf9fcb53361bb"
+      },
+      {
+        "path": "reference/hand/imagery/1536049.json",
+        "sha256": "7354df96c15ed2b5e6ea7c47b16a882df5d3bc2883c77b2c434487348ed4052f"
+      },
+      {
+        "path": "reference/hand/imagery/2086007A.json",
+        "sha256": "b4bac21d7029cdf5edd24377e603756c0c29736ee0a28ebdd79af5f4fbe5900d"
+      },
+      {
+        "path": "reference/hand/imagery/2628042.json",
+        "sha256": "abc1f2705a08550bf952e9f02f8e0c25174ba7f5e7477dddc7d46954874afe93"
+      },
+      {
+        "path": "reference/hand/imagery/2749045A.json",
+        "sha256": "9a9361cc845237343ece4f554dac59b7142f249b37ef7b59c3dcc207a2e67162"
+      },
+      {
+        "path": "reference/hand/imagery/3501015.json",
+        "sha256": "3ea565ae12c3d6afa0ac5e1294206293d9f6a24c455cc9c86ba7d04bf7010a25"
+      },
+      {
+        "path": "reference/hand/imagery/3518119.json",
+        "sha256": "69646310f09095674640f5dcdab3e5c4436941b99869e21deb077885706a7599"
+      },
+      {
+        "path": "reference/hand/imagery/3521053A.json",
+        "sha256": "643def7ed49a692708910ffce7f9aaddf7c99cef4f359848a6747073ef81efbd"
+      },
+      {
+        "path": "reference/hand/imagery/3532004A.json",
+        "sha256": "c58f351f40639dd1bcdf0c325e517ee906835e6204c124e3442b0b3d9f52e3f8"
+      },
+      {
+        "path": "reference/hand/imagery/3534058.json",
+        "sha256": "89847233b64e6021ce45a618f80682a2b743c82f7f90ade1420e2a264f29be42"
+      },
+      {
+        "path": "reference/hand/imagery/3534139.json",
+        "sha256": "6d02bb613e6b3d7492897100616e2cfcfd55ff06092e6dbabc16714c1824cf48"
+      },
+      {
+        "path": "reference/hand/imagery/3537100.json",
+        "sha256": "34ea5ac47ec6574a82a739d32f6f460b3c1b0ce3e733367ce89b3b7876c64bbb"
+      },
+      {
+        "path": "reference/hand/imagery/3542041.json",
+        "sha256": "ee9db004b16ba27704e5b423312bf65aac9ab2dbd687b194c27efb8ae332b3de"
+      },
+      {
+        "path": "reference/hand/imagery/3547052.json",
+        "sha256": "3e90d75affb843f3fd18dd826fa0858f23c15213e74a51d3375d09a1dfee95a4"
+      },
+      {
+        "path": "reference/hand/imagery/3548033.json",
+        "sha256": "4267b4e9d92416555c9df0a9b56266fd54650b70015c2bf10b92ee2c44e9bfd1"
+      },
+      {
+        "path": "reference/hand/imagery/3553052.json",
+        "sha256": "61edae008880bd8ce5451a1b7bcbf557cc7dac2ac17aacbfd00e82b86e5faa09"
+      },
+      {
+        "path": "reference/hand/imagery/3554003A.json",
+        "sha256": "b3054aa3b99847c2d72e05dc3d4b9d8b7e1c424600716af6becf678b70b598c2"
+      },
+      {
+        "path": "reference/hand/imagery/3590035.json",
+        "sha256": "c9e687e7f1cc867f5dd06f692c1eb3e0a0aa3847b230cae5f2702c2e1293a096"
+      },
+      {
+        "path": "reference/hand/imagery/3635004.json",
+        "sha256": "62b70514f9141d32cdf4fa69061fb4072aa6f9137e7928e1fa7f8d1ad27cb8c4"
+      },
+      {
+        "path": "reference/hand/imagery/3639006.json",
+        "sha256": "4c97261f9202fdca64d7b16a50be0eddf82c30fe4bfa61082349750a08db3df8"
+      },
+      {
+        "path": "reference/hand/imagery/3644021.json",
+        "sha256": "92f15fd953f17049a9bbf25c4e9c42e43b865121eddbb0f99a211e5112384af9"
+      },
+      {
+        "path": "reference/hand/imagery/3701021.json",
+        "sha256": "47b900c5597cd5deed8b6389266505a88400de11d9cdfb495911d6690bab7623"
+      },
+      {
+        "path": "reference/hand/imagery/3702A002.json",
+        "sha256": "2a9bd1673a2b835fd9cf51986dac618b23d78fd4e091815ec7eaa14287377791"
+      },
+      {
+        "path": "reference/hand/imagery/3703086.json",
+        "sha256": "ac0de0e0ad89a74f5361087be7418773bfa8f4871bcb6a6f494e7175744f8309"
+      },
+      {
+        "path": "reference/hand/imagery/3708012.json",
+        "sha256": "16fde188cb2b1d0271e7b4deae786d49059b54700d2e7dc626fcb688fc20b081"
+      },
+      {
+        "path": "reference/hand/imagery/3726191.json",
+        "sha256": "ba0fc08fb2a2b4c191153834bb336700a5fa5b593d9e5ea4b09e9f3fa193e2f1"
+      },
+      {
+        "path": "reference/hand/imagery/3726215.json",
+        "sha256": "035d21edf38f57d1944e8064bd3c98ecbc72f409737274d452300f673792b7b0"
+      },
+      {
+        "path": "reference/hand/imagery/3731001.json",
+        "sha256": "ad0429880247f537ad2c5247a1c63825fb2116482a59085b3c381dccb8fd6b54"
+      },
+      {
+        "path": "reference/hand/imagery/3732028.json",
+        "sha256": "c228a670c0ab56b706de1c5ffe5d51c1ea8f64ea441abf85a600a7cbfd2a993f"
+      },
+      {
+        "path": "reference/hand/imagery/3736086.json",
+        "sha256": "ddd430b5c924ff3de2e7f1a6712170199355e30265a1a7b0d28a22e4e91ad59c"
+      },
+      {
+        "path": "reference/hand/imagery/3738016.json",
+        "sha256": "b5bb9633c608d3be40a389234097e7b89955b49d87c739caca7c3076d6b753ee"
+      },
+      {
+        "path": "reference/hand/imagery/3747012.json",
+        "sha256": "219217b23a26773394640f6390d8460fa9e0ccfa3cb8fb99aed928eb4eecdf2b"
+      },
+      {
+        "path": "reference/hand/imagery/3750050.json",
+        "sha256": "3aa03f25bdfc7a924420b5ef5413ed3445adb33a982fed4428dc8092f0c5650c"
+      },
+      {
+        "path": "reference/hand/imagery/3753070.json",
+        "sha256": "81d8e596df190b0ecc4f6f459874d86ddf782b06a5f2a316c24db95defc509ca"
+      },
+      {
+        "path": "reference/hand/imagery/3753122.json",
+        "sha256": "2816bfe7d6bc5067c17ef5f7c8313fec02ef4b28862b8d7437b17e3958b41abc"
+      },
+      {
+        "path": "reference/hand/imagery/3753345.json",
+        "sha256": "431dc4c4a8516136f5cb9b0c8552979c264405bbbef405a643809e189054a05b"
+      },
+      {
+        "path": "reference/hand/imagery/3753846.json",
+        "sha256": "8f4b1e6a1b35abdfeb58e1c9ef0c462c7a61b83f28c2b5aaf2da99ad2079c4cf"
+      },
+      {
+        "path": "reference/hand/imagery/3754038.json",
+        "sha256": "bbe57081183a94c6fe63a9e1689482a5a8857723de33e6f3ff07048880b4b49d"
+      },
+      {
+        "path": "reference/hand/imagery/3948002.json",
+        "sha256": "cf365ae510245fb88d0f2c01fdb8da9a6ad63294b41b27019b1c0c7e73d049aa"
+      },
+      {
+        "path": "reference/hand/imagery/3973002C.json",
+        "sha256": "3a88161c2e9a30db3b9f0d75ee009279689a8ff6e7a9bdba6f51e367a6fdb028"
+      },
+      {
+        "path": "reference/hand/imagery/4224015.json",
+        "sha256": "7efb6a099cf3a102629bfef5db82b5935d70fe052cd80630211a943a1fd213bf"
+      },
+      {
+        "path": "reference/hand/imagery/4232013.json",
+        "sha256": "7a7b9c7eea511a06f728d4a653438be6881001bc91048c5b35e8930cbe2638f2"
+      },
+      {
+        "path": "reference/hand/imagery/4591C468.json",
+        "sha256": "421b04a585c9bb0e87d61059bdf436a51cd0756be0bc20a9acd6f930840f0c31"
+      },
+      {
+        "path": "reference/hand/imagery/4591C610.json",
+        "sha256": "ea00b73556110af3ef5b2bc2db29c5c0001651e073c284771c5385c81118ed6f"
+      },
+      {
+        "path": "reference/hand/imagery/4591C639.json",
+        "sha256": "d984320bf4d487eceadcd0628745a7a83c5305b18a752922a0deaf8dc6a98ac1"
+      },
+      {
+        "path": "reference/hand/imagery/4591D144.json",
+        "sha256": "b52016d987e723df56f353651c70dab5a842f4f6d57b661dd78b51577ff16d9a"
+      },
+      {
+        "path": "reference/hand/imagery/4591D147.json",
+        "sha256": "d889855dde4b79f1762afd130f9b156b94d9c2ae25017dccab3092c86e654e0d"
+      },
+      {
+        "path": "reference/hand/imagery/4591D149.json",
+        "sha256": "62ca21370d3ba9e7699b07f6fb6997eecd38b8a0de0551a4c29e47cb19772198"
+      },
+      {
+        "path": "reference/hand/imagery/4591D151.json",
+        "sha256": "9a3712c668c0fb4e6f5e73afe6e9a9ed9eb03644b75d2fe5dab6f054bd43b4e0"
+      },
+      {
+        "path": "reference/hand/imagery/4591D152.json",
+        "sha256": "33c13777896d5bc8d24c0247235186bedf0bd77007a152c638967c83542e83dd"
+      },
+      {
+        "path": "reference/hand/imagery/4591D158.json",
+        "sha256": "cc2d3df7809675048855eefe88669a105fabbae4284221b61d91f683eb99ed3a"
+      },
+      {
+        "path": "reference/hand/imagery/4591D159.json",
+        "sha256": "29fcde55233eb533a11997a3e86bdab3455181804925f5ab0b857a404e8aeae1"
+      },
+      {
+        "path": "reference/hand/imagery/4645002B.json",
+        "sha256": "1a0f96edf2b2826d346f57c3ebfdbf96ea97fde6cd6d2b0315a4fd8ffca6feb2"
+      },
+      {
+        "path": "reference/hand/imagery/4652028.json",
+        "sha256": "40277334d48d7c0a00cf948354fe5df4cde147876a61ddf4ced3ee28a998c9f5"
+      },
+      {
+        "path": "reference/hand/imagery/4884039.json",
+        "sha256": "37cc80bd44b6ed0e1e65eb11b7c654dd63cfcfae8dded3375b2642c4e1af9ce8"
+      },
+      {
+        "path": "reference/hand/imagery/4991075.json",
+        "sha256": "f66c72b5fe6711196783f621eb8e2b5485603ddf0e1ab21d405e2470b71e9408"
+      },
+      {
+        "path": "reference/hand/imagery/5260001.json",
+        "sha256": "229e1d6fdce56f7c42591b99dd7898f65b55012f1a310005f64806c3515f6645"
+      },
+      {
+        "path": "reference/hand/imagery/5272045.json",
+        "sha256": "0909d5e4f8e5af3b058f79f9f8104e5c5c05ef111db93aa67d83c98628c16be2"
+      },
+      {
+        "path": "reference/hand/imagery/5327027.json",
+        "sha256": "3f6828f00d2c55f1e1cecf054a8fbd03064ef529c3fd5ae417df083f5ab3273a"
+      },
+      {
+        "path": "reference/hand/imagery/6612017.json",
+        "sha256": "24deb81c6ddb5f6d00a5d1e67db726a48165ad42ea57e9ef2dd8701f13fcffde"
+      },
+      {
+        "path": "reference/hand/imagery/6942039.json",
+        "sha256": "987c6a7b897f863e7633088e2c207c69554239c2c84449cb276c1d0b176bcd6e"
+      },
+      {
+        "path": "reference/hand/imagery/7308011.json",
+        "sha256": "d79aeee60c77cd020d17c2b1ccd11abace5c0f56f6f5d928e570e483dac4a353"
+      },
+      {
+        "path": "reference/hand/imagery/8901005.json",
+        "sha256": "e078f62d1ae922e4c90bc41a187a24e3b83437ba497f3a14e09fa84136a0eb91"
+      },
+      {
         "path": "reference/hand/outside-permits.json",
         "sha256": "80e3bbb30b9c4a1d101f9b908a2909252954877897f34cd522737808a66cea26"
       },
       {
+        "path": "reference/hand/partner-checks.json",
+        "sha256": "3daf69c085c8ae76bd57d21041d560e11bcf293c460f18d90e45ae8d2d8301d0"
+      },
+      {
+        "path": "reference/hand/site-documents.json",
+        "sha256": "9549e939f840d9dd166180014e2ed133e19fe49cb38b0f966626b475b97dc16d"
+      },
+      {
+        "path": "reference/imagery/files.ts",
+        "sha256": "dd2d6c1749c409951c6252650cbc766f04a589fade4939ee944a9286cbe62ab1"
+      },
+      {
         "path": "reference/lib/build.ts",
-        "sha256": "20680c73f1afc7f24708d8ad28171090fc0e8357982554ada8f40efcc76587c7"
+        "sha256": "dadbe7764657ab8d14f301d49055d278afb32e165207ae20bedaf8d1895189f8"
       },
       {
         "path": "reference/lib/cannot-run.ts",
@@ -36,11 +376,11 @@
       },
       {
         "path": "reference/lib/catalogue.ts",
-        "sha256": "360575dcad508a325ac03ddf16a7c14bc62fac0bbac059ffe1227fe601b4ceef"
+        "sha256": "3d2c1fbf9a0f31c0385c6bf40aecf950a3ba8560a57d21f76a39f92a6fb600e8"
       },
       {
         "path": "reference/lib/claim.ts",
-        "sha256": "3769b1478ba4f3170350b0a4bb33efbd4773041b562b6bdc9e9082c2c210148d"
+        "sha256": "48bcdc9d1da1943c36826b3100e544ed3932544ef460f0a836b4fbf600271a7d"
       },
       {
         "path": "reference/lib/csv.ts",
@@ -60,7 +400,7 @@
       },
       {
         "path": "reference/lib/key.ts",
-        "sha256": "8ff75f0139294c6c2d5d3c87ddd86867d2047dbc0b3b701d41a15c4b4ac47cbb"
+        "sha256": "d1575fa8f59c8fa5d812f0f797caf4af3af35d1f83616cd32660249726818a02"
       },
       {
         "path": "reference/lib/pages.ts",
@@ -80,7 +420,7 @@
       },
       {
         "path": "reference/lib/registry.ts",
-        "sha256": "98562c96f3a1af5d91581f75239aedcc85525f16c59392a4954600e6203b7fd6"
+        "sha256": "b848c13ffae3a054b06c6a0b1f0cf31507fdf35920738ee090e85749a5ed028b"
       },
       {
         "path": "reference/lib/store.ts",
@@ -101,6 +441,10 @@
       {
         "path": "reference/readers/hand.ts",
         "sha256": "f8b5cd1a9f05b928f320f91281f5bb92d1bfe69dc01f13ea19e07f05aedc5135"
+      },
+      {
+        "path": "reference/readers/imagery.ts",
+        "sha256": "91d35e893b51b244dfeedb5ab6df8c3415fa9429f5857e15fd3ec073844448a9"
       },
       {
         "path": "reference/readers/inspections.ts",
@@ -128,7 +472,7 @@
       },
       {
         "path": "reference/sources.json",
-        "sha256": "840a74c39d1eb77634870ed5faf53abfb2a78c9f3c39fe0bd6f2f3aa550c9ceb"
+        "sha256": "a32ed360c56635e8e0c6c2427252a866e2aa3fdf035a9c9dfec23739cbab4480"
       }
     ],
     "form": 2,
@@ -501,7 +845,22 @@
       },
       {
         "files": [],
+        "id": "hand-imagery",
+        "retrievedDay": null
+      },
+      {
+        "files": [],
         "id": "hand-outside-permits",
+        "retrievedDay": null
+      },
+      {
+        "files": [],
+        "id": "hand-partner-checks",
+        "retrievedDay": null
+      },
+      {
+        "files": [],
+        "id": "hand-site-documents",
         "retrievedDay": null
       },
       {
@@ -528,7 +887,7 @@
     ],
     "step": "evidence"
   },
-  "key": "68a2f8b2d082ba53",
+  "key": "a098cc726002638c",
   "sources": [
     {
       "claims": 103298,
@@ -2168,6 +2527,152 @@
       "rows": 7,
       "skipped": {
         "not-confirmed": 4
+      }
+    },
+    {
+      "claims": 749,
+      "files": [
+        {
+          "bucket": "all",
+          "items": 749,
+          "sha256": "cc307eed6c1038171bdb57e1ade8116e419400201995e5e190de432a2b6afe2d"
+        }
+      ],
+      "id": "hand-imagery",
+      "notes": {},
+      "raw": [
+        "d570d06d1fd7eb4b5b944f9b109ba7fe32cbb4e3f863ec71b228d320143811c5",
+        "9a2d0775b451728bd5884ad35a3c32e93e7e020d687bd89ebbf0561f9ac02d80",
+        "5accb0abe74e0fd07046767feafb418b874e3d3399f5d5b077d8053939d54467",
+        "936b0ddd52f7467281649898256e4022d63e84f2f4a248a5c26f7e3e8164e9f3",
+        "8137d431caa8a7abc925efb981b63552ce0ec073789310bece2cbb2c3170155d",
+        "3fae15cff3c37468fe78c3fa3e94cd10568c604e3fbd9a325bba7a6762e12035",
+        "80ee95495cbd0946b47ec6a83e94caf97ce22dea5e5ffe2d1ef0dd8090d2fdb5",
+        "fb9409034844b5c4856c79c7f7a164bf138f5166931911daa341fa5588afb3b5",
+        "e45298cebeb2e7cfcd735a54732a654339c44e95c5a820b5f96d9c34d51e1ce2",
+        "66dee029f132c85ae364eaeb1c4272067a610c127dc1f76815c1c2a96146ad84",
+        "e420113a6da2ab3f130ebed2f50738ca779a72a7fb6fc50dc6b4c4bf7de84fa5",
+        "1790c57c04c9691cf987cb2f193a451b4f95ab75566d4a46aeaba85226f5d58f",
+        "02921dde6d269dd078fb76a7abd3dc151210092d138d6f2e8c9f43c67df8aa8a",
+        "bbcfae5ce36222a43de2f0d101ebe8ec84f57d78a708f4f7a220d968a6257c08",
+        "d2bd16166ef7cfca715c152dff616e1d2dd11a85cbae3543bdb75c39e60fdc3c",
+        "a21ab23f66fa1c4d6428cb74900f4418c372c7a1477c40d96cc0dbd015298c44",
+        "d6b8e9de5729706fd2377c76138b89f949220a71c8702c0233991948dcc9da2d",
+        "2d742122c62725c48d5e7b803568cb5f17eff52c8ba53eeedfa696096aa926b8",
+        "17bbe56ab2e79d98d77840c28751a10a3e92677160194c019ca19f540a291fcf",
+        "a9bc31056d4810ff7fd2db7a429b8bdb75b8217018df7ea7e9acf9fcb53361bb",
+        "7354df96c15ed2b5e6ea7c47b16a882df5d3bc2883c77b2c434487348ed4052f",
+        "b4bac21d7029cdf5edd24377e603756c0c29736ee0a28ebdd79af5f4fbe5900d",
+        "abc1f2705a08550bf952e9f02f8e0c25174ba7f5e7477dddc7d46954874afe93",
+        "9a9361cc845237343ece4f554dac59b7142f249b37ef7b59c3dcc207a2e67162",
+        "3ea565ae12c3d6afa0ac5e1294206293d9f6a24c455cc9c86ba7d04bf7010a25",
+        "69646310f09095674640f5dcdab3e5c4436941b99869e21deb077885706a7599",
+        "643def7ed49a692708910ffce7f9aaddf7c99cef4f359848a6747073ef81efbd",
+        "c58f351f40639dd1bcdf0c325e517ee906835e6204c124e3442b0b3d9f52e3f8",
+        "89847233b64e6021ce45a618f80682a2b743c82f7f90ade1420e2a264f29be42",
+        "6d02bb613e6b3d7492897100616e2cfcfd55ff06092e6dbabc16714c1824cf48",
+        "34ea5ac47ec6574a82a739d32f6f460b3c1b0ce3e733367ce89b3b7876c64bbb",
+        "ee9db004b16ba27704e5b423312bf65aac9ab2dbd687b194c27efb8ae332b3de",
+        "3e90d75affb843f3fd18dd826fa0858f23c15213e74a51d3375d09a1dfee95a4",
+        "4267b4e9d92416555c9df0a9b56266fd54650b70015c2bf10b92ee2c44e9bfd1",
+        "61edae008880bd8ce5451a1b7bcbf557cc7dac2ac17aacbfd00e82b86e5faa09",
+        "b3054aa3b99847c2d72e05dc3d4b9d8b7e1c424600716af6becf678b70b598c2",
+        "c9e687e7f1cc867f5dd06f692c1eb3e0a0aa3847b230cae5f2702c2e1293a096",
+        "62b70514f9141d32cdf4fa69061fb4072aa6f9137e7928e1fa7f8d1ad27cb8c4",
+        "4c97261f9202fdca64d7b16a50be0eddf82c30fe4bfa61082349750a08db3df8",
+        "92f15fd953f17049a9bbf25c4e9c42e43b865121eddbb0f99a211e5112384af9",
+        "47b900c5597cd5deed8b6389266505a88400de11d9cdfb495911d6690bab7623",
+        "2a9bd1673a2b835fd9cf51986dac618b23d78fd4e091815ec7eaa14287377791",
+        "ac0de0e0ad89a74f5361087be7418773bfa8f4871bcb6a6f494e7175744f8309",
+        "16fde188cb2b1d0271e7b4deae786d49059b54700d2e7dc626fcb688fc20b081",
+        "ba0fc08fb2a2b4c191153834bb336700a5fa5b593d9e5ea4b09e9f3fa193e2f1",
+        "035d21edf38f57d1944e8064bd3c98ecbc72f409737274d452300f673792b7b0",
+        "ad0429880247f537ad2c5247a1c63825fb2116482a59085b3c381dccb8fd6b54",
+        "c228a670c0ab56b706de1c5ffe5d51c1ea8f64ea441abf85a600a7cbfd2a993f",
+        "ddd430b5c924ff3de2e7f1a6712170199355e30265a1a7b0d28a22e4e91ad59c",
+        "b5bb9633c608d3be40a389234097e7b89955b49d87c739caca7c3076d6b753ee",
+        "219217b23a26773394640f6390d8460fa9e0ccfa3cb8fb99aed928eb4eecdf2b",
+        "3aa03f25bdfc7a924420b5ef5413ed3445adb33a982fed4428dc8092f0c5650c",
+        "81d8e596df190b0ecc4f6f459874d86ddf782b06a5f2a316c24db95defc509ca",
+        "2816bfe7d6bc5067c17ef5f7c8313fec02ef4b28862b8d7437b17e3958b41abc",
+        "431dc4c4a8516136f5cb9b0c8552979c264405bbbef405a643809e189054a05b",
+        "8f4b1e6a1b35abdfeb58e1c9ef0c462c7a61b83f28c2b5aaf2da99ad2079c4cf",
+        "bbe57081183a94c6fe63a9e1689482a5a8857723de33e6f3ff07048880b4b49d",
+        "cf365ae510245fb88d0f2c01fdb8da9a6ad63294b41b27019b1c0c7e73d049aa",
+        "3a88161c2e9a30db3b9f0d75ee009279689a8ff6e7a9bdba6f51e367a6fdb028",
+        "7efb6a099cf3a102629bfef5db82b5935d70fe052cd80630211a943a1fd213bf",
+        "7a7b9c7eea511a06f728d4a653438be6881001bc91048c5b35e8930cbe2638f2",
+        "421b04a585c9bb0e87d61059bdf436a51cd0756be0bc20a9acd6f930840f0c31",
+        "ea00b73556110af3ef5b2bc2db29c5c0001651e073c284771c5385c81118ed6f",
+        "d984320bf4d487eceadcd0628745a7a83c5305b18a752922a0deaf8dc6a98ac1",
+        "b52016d987e723df56f353651c70dab5a842f4f6d57b661dd78b51577ff16d9a",
+        "d889855dde4b79f1762afd130f9b156b94d9c2ae25017dccab3092c86e654e0d",
+        "62ca21370d3ba9e7699b07f6fb6997eecd38b8a0de0551a4c29e47cb19772198",
+        "9a3712c668c0fb4e6f5e73afe6e9a9ed9eb03644b75d2fe5dab6f054bd43b4e0",
+        "33c13777896d5bc8d24c0247235186bedf0bd77007a152c638967c83542e83dd",
+        "cc2d3df7809675048855eefe88669a105fabbae4284221b61d91f683eb99ed3a",
+        "29fcde55233eb533a11997a3e86bdab3455181804925f5ab0b857a404e8aeae1",
+        "1a0f96edf2b2826d346f57c3ebfdbf96ea97fde6cd6d2b0315a4fd8ffca6feb2",
+        "40277334d48d7c0a00cf948354fe5df4cde147876a61ddf4ced3ee28a998c9f5",
+        "37cc80bd44b6ed0e1e65eb11b7c654dd63cfcfae8dded3375b2642c4e1af9ce8",
+        "f66c72b5fe6711196783f621eb8e2b5485603ddf0e1ab21d405e2470b71e9408",
+        "229e1d6fdce56f7c42591b99dd7898f65b55012f1a310005f64806c3515f6645",
+        "0909d5e4f8e5af3b058f79f9f8104e5c5c05ef111db93aa67d83c98628c16be2",
+        "3f6828f00d2c55f1e1cecf054a8fbd03064ef529c3fd5ae417df083f5ab3273a",
+        "24deb81c6ddb5f6d00a5d1e67db726a48165ad42ea57e9ef2dd8701f13fcffde",
+        "987c6a7b897f863e7633088e2c207c69554239c2c84449cb276c1d0b176bcd6e",
+        "d79aeee60c77cd020d17c2b1ccd11abace5c0f56f6f5d928e570e483dac4a353",
+        "e078f62d1ae922e4c90bc41a187a24e3b83437ba497f3a14e09fa84136a0eb91"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 749,
+      "skipped": {}
+    },
+    {
+      "claims": 27,
+      "files": [
+        {
+          "bucket": "all",
+          "items": 27,
+          "sha256": "ddb8352b944a36fbcfd87a4af8da00e8ed1410360c8af975fe3888d42159dd17"
+        }
+      ],
+      "id": "hand-partner-checks",
+      "notes": {},
+      "raw": [
+        "3daf69c085c8ae76bd57d21041d560e11bcf293c460f18d90e45ae8d2d8301d0"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 27,
+      "skipped": {}
+    },
+    {
+      "claims": 7,
+      "files": [
+        {
+          "bucket": "all",
+          "items": 7,
+          "sha256": "8f9ac870905276d83b598e9cfad2d4c6c9c72ed79d11bb9b4aca8f22b4ac5b4f"
+        }
+      ],
+      "id": "hand-site-documents",
+      "notes": {},
+      "raw": [
+        "9549e939f840d9dd166180014e2ed133e19fe49cb38b0f966626b475b97dc16d"
+      ],
+      "redacted": {
+        "email": 0,
+        "phone": 0
+      },
+      "rows": 17,
+      "skipped": {
+        "search-found-nothing": 10
       }
     },
     {

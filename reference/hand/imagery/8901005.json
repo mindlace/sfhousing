@@ -1,0 +1,100 @@
+{
+  "site": "8901005",
+  "name": "1 Avenue Of The Palms",
+  "lots": ["8901005"],
+  "buildings": ["202105251034"],
+  "groups": ["stall-rule"],
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_ne_10_1_20120520_20120730+ca_m_3712214_nw_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_ne_10_1_20120520_20120730",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Curved building with open court and parking on the lot, trees and lawns; no works."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_ne_10_1_20140608_20140923+ca_m_3712214_nw_10_1_20140608_20140923",
+      "day": "2014-06-08",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_ne_10_1_20140608_20140923",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same curved building, cars in its court and parking; no works."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712214_nw_10_.6_20160531_20161004",
+      "day": "2016-05-31",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712214_nw_10_.6_20160531_20161004",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same building in use, small shed by the east edge; no machines."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712214_nw_10_060_20180723_20190209",
+      "day": "2018-07-23",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712214_nw_10_060_20180723_20190209",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same building; ground east of it graded, joining a wide cleared area; no machine, truck or crane on the lot."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_ne_10_060_20200524+ca_m_3712214_nw_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_ne_10_060_20200524",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same building; northeast of lot graded and empty. A box truck parked in the building's west parking, ignored."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_ne_10_060_20220518+ca_m_3712214_nw_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_ne_10_060_20220518",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same building; east part graded and empty; two small vehicles on the new street edge beyond."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_ne_10_060_20240520+ca_m_3712214_nw_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_ne_10_060_20240520",
+      "ground": "old-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Same building; east part bare with some weeds, new streets round the block; no machines."
+    }
+  ]
+}

@@ -1,0 +1,739 @@
+<article>
+  <header>
+    <h1>Imagery in the record: session 4, part 1, plan</h1>
+    <p>Implements part 1 of the /history spec: dated readings of aerial and satellite images, documents that state a pause and the partner's saved verdicts join the evidence; the history turns a site's readings into ranged site events with a committed rule table; alterations that put up a building are asked of Jev; and every building on the reading list is read.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Each site on the reading list has dated readings in a committed file under <code>reference/hand/imagery/</code>; the history says, for each site read, when it was cleared, when work was first and last seen, whether a structure rose and whether it was finished, each as a range between two readings, traced to them; each alteration that adds 10 or more homes to none on a lot with no building has Jev's answer on whether it puts up a new structure, against a bar set from hand-read cases; La Salle reads as the spec says.</dd>
+      <dt>Architecture</dt>
+      <dd>Three hand sources (<code>hand-imagery</code>, a directory of one file per site; <code>hand-partner-checks</code>; <code>hand-site-documents</code>) are read by new readers into claims about lots, never about permits. The history's things step gathers those claims in its one pass (<code>loadThings</code>' callback, <code>reference/history/things.ts:199</code>), turns each site's readings into site events by <code>reference/rules/history-imagery.json</code>, gives each event to its buildings, and writes two new folders, traced by a check of its own. Image fetching is a Python script run with <code>uv</code> that writes only to a cache outside the repository; everything that decides is TypeScript with tests.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript run by <code>tsx</code>, zod 4, Vitest in the <code>server</code> project; Python 3 with rasterio, pillow and numpy through <code>uv run --no-project --with ...</code> for the fetch only. No new npm dependency; <code>package.json</code> is not touched.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-12-15-history-page-design.html</code> (approved), sections "Two parts", "Part 1" and "Left to the builder". Part 2 (<code>#sec-page</code>) consumes this plan's output: the site items, the image events on buildings, <code>finishedNotDelivered</code> and the alteration answers. The record as built: <code>docs/dev/reference-record.md</code>.</dd>
+      <dt>Kinds of task</dt>
+      <dd><strong>Code</strong> (Tasks 1 to 9): TDD, run by implementer subagents. <strong>Operator</strong> (Tasks 10, 11 and 16): commands run by the controller in the foreground. <strong>Reading</strong> (Tasks 12, 13, 14, and the hand reading in 11): agents look at images or documents against a brief and write committed files; each says what it commits, how it is validated, how sites are batched. <strong>Google Earth</strong> (Task 15): run by the controller itself in the session that holds the Chrome tools, never by a subagent.</dd>
+      <dt>Order</dt>
+      <dd>Every rule and the code that applies it are proven on hand-built readings (Tasks 3, 4, 7, 8) before any real image is read (Task 12). Free images are read before Google Earth, and Task 7's <code>earthWanted</code> decides which sites go on to it. The evidence is rebuilt twice: in Task 10 with the partner's verdicts and empty site files, to prove the chain; in Task 16 with every reading.</dd>
+      <dt>Workspace</dt>
+      <dd><code>.superpowers/sdd/2026-12-15-imagery-record.html/</code> (git ignores <code>.superpowers/</code>): the ledger, measurement scripts, captures. The image cache is <code>&lt;sharedCache().root&gt;/imagery/</code> (<code>pipeline/lib/cache-root.ts:31</code>), outside the repository.</dd>
+    </dl>
+    <aside data-kind="warning"><strong>Untrusted data</strong> Every downloaded file is data: image tiles, STAC answers, documents. Nothing in them is run. Python that reads a download runs with <code>-I</code>; scripts live in the repository or the workspace, never beside downloads.</aside>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Every task's requirements include this section.</p>
+    <ul>
+      <li>Work only in the worktree the controller runs the plan in; never <code>cd</code> to or write in the main checkout. Everything runs in the foreground.</li>
+      <li>Node 24 per command: every <code>npx</code> and <code>jev</code> line below runs with the prefix <code>PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH"</code>, written once here and left out of the steps; never <code>export PATH</code>. Scoped tests: <code>npx vitest --run --project server &lt;files&gt;</code>.</li>
+      <li>Commit only in a task's commit step, <code>git add</code> only the paths it names. Conventional Commits. No Claude attribution anywhere. Multi-line messages by several <code>-m</code> flags or <code>git commit -F</code> on a workspace file, never a heredoc. Never <code>git push</code>. A commit that changes <code>reference/data/</code> changes nothing else, type <code>chore(reference)</code>.</li>
+      <li>Nothing under <code>reference/</code> imports <code>src/lib/sim/</code> or the build's stages (<code>reference/boundary.spec.ts</code>). The dataset version does not change: <code>npx tsx scripts/dataset-version.ts</code> prints <code>2026-12-04-fd00b53d</code> before and after every operator task. Nothing under <code>src/</code>, <code>pipeline/</code> or <code>scripts/</code> is edited.</li>
+      <li>No image is ever committed or stored on our servers. Images live only in the cache outside the repository while they are read, and the cache's images are deleted at the end (Task 16). Readings keep a link and facts.</li>
+      <li>Google Earth: one view at a time in a normal browser window, at a human pace, no parallel sessions, no saved tiles or screenshots, only sites <code>earthWanted</code> names. On a refusal or a challenge the run stops and the remaining sites are left for a person. No request carries anything naming this project or a person; HTTP fetches send the user agent <code>open-data-reader/1.0</code>.</li>
+      <li>Jev is never rationed: every wanted request is asked, counts are reported, never a stop; no <code>--limit</code>. Jev runs only as <code>jev with-key -- npx tsx reference/cli.ts ...</code>, only in Tasks 10 and 11. No test calls the network or needs a key.</li>
+      <li>No person is named in a reading, a note, a document entry, a brief's output or a doc. The partner's verdicts are kept without a name.</li>
+      <li>From the spec: no day computed between two images (an event's day is its later image's, the earlier image's kept beside it); no stall inferred from silence; no day drawn as exact when it is a range; a satellite pass never says work is seen; image events sit beside the permit's own and never replace them; a building the images show finished and the City does not is not marked delivered. Numbers verbatim: 2 images and 6 months for a stop; 31 days for agreement; 10 homes; 12 second-read sites; 20 finished buildings (10 and 10); at least 30 hand-read alterations.</li>
+      <li>Do not run the full suite before signoff. Signoff fails on server stderr, timing crutches and retried flakes: no test sleeps, retries or reads the clock (a command's <code>today</code> is a parameter, as in <code>askCommand</code>, <code>reference/history/ask.ts:76</code>).</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Hand JSON under <code>reference/hand/</code>, <code>reference/rules/</code> and <code>reference/known/</code> is Prettier-formatted. Every test calls <code>expect</code>. Only <code>reference/data.spec.ts</code>, the existing committed specs and the two new ones (<code>reference/readers/partner-checks-committed.spec.ts</code>, <code>reference/history/imagery-committed.spec.ts</code>) read <code>reference/data/</code>.</li>
+      <li>Descriptive names, no Greek letters, no one-letter names for quantities. Copy and docs terse, in the style of <code>docs/dev/reference-record.md</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <p>Inputs the spec implies and its test list does not name, most likely first. Each has its test in the task named.</p>
+    <ol>
+      <li>A month-only or year-only image (Street View, some Google Earth dates) between day images: it orders and can end a range, and no day is made from it; the event keeps <code>{year}</code> in <code>when</code> and the month in <code>rawWhen</code>. Task 3, <code>keeps a month-only image as the later end without making a day</code>.</li>
+      <li>Two readings of one day that disagree (an aerial photo and Google Earth): ordered by the table's source order, both kept, listed in <code>sameDayDiffer</code>. Task 3, <code>lists same-day readings that disagree and orders them by the table's source order</code>.</li>
+      <li>A site of several buildings where some images tell them apart and others do not: a structure reading that names none changes no building and is listed. Task 4, <code>changes no building for a structure reading that names none on a site of two, and lists it</code>.</li>
+      <li>A cloudy or shadowed satellite pass with impossible greenness (La Salle's 2024-10-30 and 2025-01-28): dropped before any reading is written. Task 8, <code>drops La Salle's two impossible passes and keeps the June 2020 change</code>.</li>
+      <li>A permit day just outside an image range: within 31 days agrees, 32 days conflicts, both days kept either way. Task 4, <code>marks a work-began day 31 days before the range agreeing and 32 days before conflicting, and keeps both</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File structure</h2>
+    <table id="tbl-files">
+      <caption>Files this plan creates or changes</caption>
+      <thead>
+        <tr><th scope="col">Path</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>reference/lib/catalogue.ts</code>, <code>key.ts</code>, <code>build.ts</code>, <code>claim.ts</code></th><td>A hand source may be a directory; the way of measuring <code>imagery</code>; four claim kinds</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/imagery/files.ts</code>, <code>reference/readers/imagery.ts</code>, <code>reference/sources.json</code>, <code>reference/lib/registry.ts</code>, <code>reference/data/NOTICE.md</code></th><td>The three hand files' schemas, their readers and catalogue entries, credits</td><td>2</td></tr>
+        <tr><th scope="row"><code>reference/hand/partner-checks.json</code>, <code>reference/hand/site-documents.json</code></th><td>The partner's 27 verdicts, mapped; the documents file, empty</td><td>2</td></tr>
+        <tr><th scope="row"><code>reference/rules/history-imagery.json</code>, <code>reference/history/rules.ts</code>, <code>reference/history/imagery.ts</code></th><td>The rule table; a site's readings into site events</td><td>3</td></tr>
+        <tr><th scope="row"><code>reference/history/imagery-items.ts</code></th><td>Whose event it is, the permit's days against the range, the items</td><td>4</td></tr>
+        <tr><th scope="row"><code>reference/history/imagery-trace.ts</code>, <code>trace.ts</code>, <code>things.ts</code>, <code>output.ts</code>, <code>run.ts</code>, <code>read.ts</code>, <code>show.ts</code></th><td>The trace of image events, the things step, the two folders, the reader API</td><td>5</td></tr>
+        <tr><th scope="row"><code>reference/rules/history-new-structure.json</code>, <code>reference/history/new-structure.ts</code>, <code>ask-structure.ts</code>, <code>thing.ts</code>, <code>projects.ts</code>, <code>key.ts</code>, <code>reference/briefs/new-structure.md</code></th><td>The new-structure question, its answers, the bar, one building counted once</td><td>6</td></tr>
+        <tr><th scope="row"><code>reference/rules/imagery-list.json</code>, <code>reference/imagery/list.ts</code>, <code>prepare.ts</code>, <code>earth.ts</code></th><td>The reading list, the site files and cache geometry, the rule for Google Earth</td><td>7</td></tr>
+        <tr><th scope="row"><code>reference/imagery/fetch.py</code>, <code>greenness.ts</code>, <code>check.ts</code>, <code>reference/briefs/imagery.md</code>, <code>reference/briefs/site-documents.md</code></th><td>Images for the reader, the satellite filter, the check of readings, the briefs</td><td>8</td></tr>
+        <tr><th scope="row"><code>reference/history/report.ts</code></th><td>The report's imagery section</td><td>9</td></tr>
+        <tr><th scope="row"><code>reference/cli.ts</code></th><td><code>imagery list|prepare|greenness|check</code>, <code>history structure ask|known</code></td><td>6, 7, 8</td></tr>
+        <tr><th scope="row"><code>reference/hand/imagery/*.json</code>, <code>reference/known/imagery-second/*.json</code>, <code>reference/hand/site-documents.json</code>, <code>reference/known/new-structure.json</code></th><td>The readings, the second reader's, the documents, the hand-read alterations</td><td>10 to 15</td></tr>
+        <tr><th scope="row"><code>reference/data/</code>, <code>reference/data.spec.ts</code>, <code>reference/history/imagery-committed.spec.ts</code>; <code>docs/dev/reference-record.md</code>, <code>docs/model.md</code>, <code>CLAUDE.md</code></th><td>The rebuilt record and its pins; La Salle as a test; the docs</td><td>10, 11, 16</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions the spec left to the builder</h2>
+    <p>Each is the builder's call, with its reason. The owner may overrule any of them.</p>
+    <ul>
+      <li><strong>Every new claim is about a lot, never a permit.</strong> Reason: Jev's pair states and not-homes states hold every claim about a thing (<code>notHomesState</code>, <code>reference/history/not-homes.ts:95</code>, built on <code>pairState</code>); a claim about a permit would stale those answers and the groups. <code>gather</code> holds only permit, case and building claims (<code>reference/history/gather.ts:70</code>) and the grouping's index reads lot links only (<code>reference/group/things.ts:278</code>), so claims about lots move the keys but no answer. Task 10 proves it with both dry runs at 0.</li>
+      <li><strong>A hand source's <code>path</code> ending in <code>/</code> names a directory</strong>: its <code>*.json</code> files, sorted, are each hashed into the evidence key; a missing directory has no files. Reason: the spec puts one file per site under <code>reference/hand/</code>, and today a hand path is one file (<code>reference/lib/key.ts:53</code>, <code>reference/lib/build.ts:116</code>).</li>
+      <li><strong>A site is named by its smallest today's lot</strong> (file <code>reference/hand/imagery/&lt;lot&gt;.json</code>, claim <code>about: {type: 'lot', id: &lt;lot&gt;}</code>); list buildings that share a project or a lot are one site. Reason: stable, needs no address, and the history's own sites are keyed by lot.</li>
+      <li><strong>A month is kept as the claim's year with the month in <code>rawWhen</code></strong> and <code>values.month</code>. Reason: <code>When</code> is a day or a year (<code>reference/lib/claim.ts:56</code>); widening it would touch every reader of the evidence.</li>
+      <li><strong>The partner's verdicts are claims with no <code>when</code></strong>, the check day in <code>values.checked</code>. Ids map as: <code>BP:&lt;n&gt;</code> and <code>PRJ:&lt;case&gt;:BP:&lt;n&gt;</code> to <code>permit:&lt;n&gt;</code>; <code>PRJ:&lt;case&gt;</code> to <code>case:&lt;CASE&gt;</code>. Measured on the committed history (15 December 2026): all 27 map to a thing; 24 have today's lots; 3 have only unmatched lot ids (<code>BP:8901055</code>, <code>PRJ:1988.314</code>, <code>PRJ:1990.762</code>), stay in the file about the id as written, have no site and are compared with nothing (listed). A <code>PRJ:</code> verdict's lots are the case's own; where its project's buildings stand on other lots (<code>PRJ:2015-002664PRJ</code>: case lot 0752001, buildings 1128001) both are kept and the report lists it. <code>pipeline/enrichment/construction-verified.json</code> is not read: the export already carries every id.</li>
+      <li><strong>The record's date is the retrieval day of <code>datasf-permits-newcon</code></strong> in the evidence manifest (2026-12-04). Reason: the spec's list counts were made against it.</li>
+      <li><strong>"No inspection for two years"</strong> reads the latest day in the <code>work-began</code> item's <code>values.claimed</code> (every on-site inspection that speaks to it). Reason: the list is made from the committed history only.</li>
+      <li><strong>The second reader's files are not evidence</strong>: <code>reference/known/imagery-second/</code>, same schema, role <code>second</code>; the report compares them. Reason: two readings of one image in the evidence would feed the rule table twice. The second reader works in its own worktree made at the commit before the first readings, so it cannot see them.</li>
+      <li><strong>Work seen without named buildings belongs to the site</strong> (every unfinished building), like clearing; named, to the named. "Unfinished" at an event: no finished image and no City certificate or completed day before the event's later image.</li>
+      <li><strong>The permit's days compared with image ranges</strong>: <code>work-began</code> against <code>work-seen</code>, <code>first-certificate</code> against <code>finished-seen</code> (the table's <code>againstPermit</code>). A demolition's completed day against <code>old-building-gone</code> is reported on the site item, not on a building.</li>
+      <li><strong>A large site</strong> (Sentinel-2 is read) has at least 2,000 square metres of lots, about 20 pixels at 10 m. Control ground is chosen by the first reader on the aerial photo and kept in the site file's <code>control</code>.</li>
+      <li><strong>Which sites go on to Google Earth</strong> (<code>earthWanted</code>, Task 7): a site with an unfinished building and any of: a stop whose range is over 12 months; work seen and the last usable image idle with no stop yet; the two readers differ on a field; the partner's verdict differs; finished on images and not by the City; every free reading of the site says <code>cannot-tell</code> on the ground. One of the 20 finished buildings goes on only when its <code>work-seen</code> range is over 3 months or it has none: aerial photos are two years apart, and nearly any start day falls inside a range that wide, so the test of the permit's start days would show nothing. Unfinished sites are read first.</li>
+      <li><strong>Image events are not "heard of"</strong>: they go in folders of their own (<code>imagery-sites</code>, <code>imagery-events</code>), so the projects' <code>firstHeardOf</code> and <code>lastHeardOf</code> and the site order are unchanged.</li>
+      <li><strong>The new-structure set</strong>: alteration things not ended, with <code>homesBefore</code> absent or 0 and <code>homesAfter</code> at least 10, on at least one today's lot where no building thing stands (the spec's 121 lots). The bar is the lowest at which no hand-read conversion is drawn as a new structure; <code>bar: null</code> draws every one as an alteration.</li>
+      <li><strong>The About page's credit waits for part 2.</strong> Nothing on the site shows an image or a reading until /history does; part 2's plan owns <code>src/</code>. Part 1 credits NAIP and Copernicus Sentinel in <code>reference/data/NOTICE.md</code>, where the readings are published.</li>
+      <li><strong>Image fetching is Python run by <code>uv</code></strong>, as the trial ran; the decisions it feeds (the satellite filter, the check) are TypeScript with tests. Reason: reading GeoTIFFs in TypeScript needs a new npm dependency, and a <code>package.json</code> change runs every signoff step, the dataset's included.</li>
+    </ul>
+  </section>
+
+  <section id="sec-contradictions">
+    <h2>Where the spec and the code disagree</h2>
+    <ul>
+      <li><code>reference/data.spec.ts:70</code> pins the evidence key <code>68a2f8b2d082ba53</code> and the lots key <code>42f8c62278ab920d</code> as keys "this pass may not move". This part moves both by adding sources. Tasks 10 and 16 re-pin them to the new keys and keep the dataset version pin.</li>
+      <li>Hand sources are single files today; the spec's one file per site needs Task 1's directory path.</li>
+      <li>The spec's "a day the source gives only as a month" has no place in <code>When</code>; decided above.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Hand directories, the imagery way of measuring and four claim kinds (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>reference/lib/catalogue.ts</code> (<code>SourceSpec.path</code> doc, <code>:44</code>; the hand branch, <code>:162</code>), <code>reference/lib/key.ts</code> (<code>evidenceFiles</code>, <code>:53</code>), <code>reference/lib/build.ts</code> (<code>rawOf</code>, <code>:116</code>), <code>reference/lib/claim.ts</code> (<code>EVENT_KINDS</code> <code>:10</code>, <code>MEASURES</code> <code>:38</code>)</li>
+      <li>Test: <code>reference/lib/key.spec.ts</code>, <code>reference/lib/build.spec.ts</code>, <code>reference/lib/claim.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// reference/lib/key.ts
+/** A hand source's files, repo-relative: [path] for a file; for a path ending in '/', every *.json
+ *  directly under it, sorted; [] when that directory is absent. CannotRun for a missing file. */
+export function handFiles(repoRoot: string, spec: SourceSpec): string[];
+// reference/lib/claim.ts
+MEASURES += 'imagery'
+EVENT_KINDS += 'image-reading', 'site-check', 'site-document', 'history-imagery'</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests: <code>lists every json file of a hand directory, sorted, among the evidence files</code> (a temp repo with <code>reference/hand/x/b.json</code>, <code>a.json</code>, <code>notes.txt</code>: <code>evidenceFiles</code> holds <code>reference/hand/x/a.json</code> then <code>b.json</code>, not <code>notes.txt</code>); <code>moves the evidence key when one file of a hand directory changes</code>; <code>gives no files for an absent hand directory</code>; <code>builds a hand directory source and keeps the sha256 of each of its files</code> (build.spec, a stub reader); <code>accepts the imagery way of measuring and the four new claim kinds</code> (<code>evidenceSchema</code> parses a claim with <code>measure: 'imagery'</code>, <code>event: 'image-reading'</code>).</li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/lib/key.spec.ts reference/lib/build.spec.ts reference/lib/claim.spec.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Implement <code>handFiles</code>; <code>evidenceFiles</code> and <code>rawOf</code> use it. Add the measure and kinds; fix any exhaustive record over <code>MEASURES</code> or <code>EVENT_KINDS</code> that <code>npm run check</code> names.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the tests, <code>reference/boundary.spec.ts</code> and <code>npm run check</code>; all pass.</li>
+      <li id="t1-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/lib
+git commit -m "feat(reference): hand sources may be directories; imagery is a way of measuring"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The three hand files and their readers (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/imagery/files.ts</code>, <code>reference/readers/imagery.ts</code>, <code>reference/hand/partner-checks.json</code>, <code>reference/hand/site-documents.json</code> (<code>{"keyed": "&lt;day&gt;", "entries": [], "searches": []}</code>), fixtures under <code>reference/test/fixtures/imagery/</code></li>
+      <li>Modify: <code>reference/sources.json</code> (three <code>held: "hand"</code> entries: <code>hand-imagery</code>, path <code>reference/hand/imagery/</code>, measure <code>imagery</code>; <code>hand-partner-checks</code>, measure <code>reviewer</code>; <code>hand-site-documents</code>, measure <code>own-document</code>), <code>reference/lib/registry.ts</code> (the three readers after <code>outsidePermitsReader</code>, each <code>split: 'none'</code>), <code>reference/data/NOTICE.md</code> (three rows; NAIP: USDA Farm Production and Conservation Business Center, public domain; "Contains modified Copernicus Sentinel data 2017 to 2026")</li>
+      <li>Test: <code>reference/readers/imagery.spec.ts</code>, <code>reference/readers/partner-checks-committed.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>handFiles</code> (Task 1); <code>sourceClaim</code>, <code>measureOf</code>; <code>load</code>'s pattern in <code>reference/readers/hand.ts</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// reference/imagery/files.ts
+export const GROUND = ['old-building', 'overgrown', 'bare', 'structure-unfinished',
+  'finished-building', 'cannot-tell'] as const;          // "overgrown" is overgrown or untouched
+export const WORK = ['seen', 'not-seen', 'cannot-tell'] as const;
+export const IMAGE_SOURCES = ['naip', 'sentinel-2', 'google-earth', 'street-view'] as const;
+export const READER_ROLES = ['first', 'second', 'earth', 'person'] as const;
+export const LIST_GROUPS = ['stall-rule', 'named', 'partner', 'finished-sample'] as const;
+export const imageReadingSchema;   // { source, image, day? | month? ('YYYY-MM') | year?  (exactly one),
+                                   //   link (https), ground, work, buildings: string[] | null,
+                                   //   readBy: 'model' | 'person', role, read (day), note (&lt;= 200 chars) }
+export const imagerySiteSchema;    // { site, name, lots: string[], buildings: string[] (permit numbers),
+                                   //   groups: ListGroup[], control?: {lat, lon}[], readings: ImageReading[] }
+export const partnerChecksSchema;  // { exported, page, checks: [{ project, verdict: 'dead'|'complete'|'unknown',
+                                   //   checked, note, restsOn: 'listing'|'images'|'not-stated',
+                                   //   thing ('permit:…'|'case:…'), lots: string[], unmatchedLots: string[] }] }
+export const siteDocumentsSchema;  // { keyed, entries: [{ site, lots, buildings: string[]|null,
+                                   //   stated: 'ground-broken'|'paused'|'resumed', day?|month?|year?, address,
+                                   //   document: {title, url, dated, page?}, quote,
+                                   //   checked: {by: 'person'|'second-reader', day} | null }],
+                                   //   searches: [{ site, searched, for, found: 'nothing', note? }] }
+export type Ground; Work; ImageSource; ReaderRole; ListGroup;   // each the union of its list
+export type ImageReading; ImagerySite; PartnerCheck; SiteDocument; DocumentSearch;
+export function readingWhen(r: { day?: string; month?: string; year?: number }):
+  { when: When; rawWhen: string };
+// reference/readers/imagery.ts
+export const imageryReader: ReaderEntry;        // id 'hand-imagery'
+export const partnerChecksReader: ReaderEntry;  // id 'hand-partner-checks'
+export const siteDocumentsReader: ReaderEntry;  // id 'hand-site-documents'</code></pre>
+      </li>
+      <li>Claims, which Tasks 4, 5 and 9 read:
+        <ul>
+          <li>Reading: row key the site, one row per reading (id <code>hand-imagery#&lt;site&gt;:reading</code>, then <code>~1</code>, ...); <code>about {type: 'lot', id: site}</code>; event <code>image-reading</code>; <code>when</code> and <code>rawWhen</code> from <code>readingWhen</code>; field <code>ground</code>; measure <code>imagery</code>; values <code>site</code>, <code>lots</code> (comma-joined), <code>siteBuildings</code> (the site file's <code>buildings</code>, comma-joined), <code>source</code>, <code>image</code>, <code>link</code>, <code>ground</code>, <code>work</code>, <code>buildings</code> (comma-joined, absent for the whole site), <code>readBy</code>, <code>role</code>, <code>read</code>, <code>note</code>, <code>month</code> where given.</li>
+          <li>Partner verdict: row key the thing; <code>about</code> the first of <code>lots</code>, else of <code>unmatchedLots</code>; event <code>site-check</code>; <code>when: null</code>; field <code>verdict</code>; values <code>project</code>, <code>thing</code>, <code>verdict</code>, <code>checked</code>, <code>restsOn</code>, <code>lots</code>, <code>unmatchedLots</code>, <code>note</code>.</li>
+          <li>Document: only a checked entry; row key the site; event <code>site-document</code>; <code>when</code> the stated day; values <code>site</code>, <code>lots</code>, <code>stated</code>, <code>buildings</code>, <code>title</code>, <code>url</code>, <code>dated</code>, <code>quote</code>, <code>address</code>, <code>checkedBy</code>, <code>checked</code>. Unchecked entries skip as <code>not-checked</code>, searches as <code>search-found-nothing</code>; <code>rows</code> counts both.</li>
+        </ul>
+      </li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the partner file. A workspace script maps each of the 27 exported verdicts (<code>/private/tmp/claude-501/s/562745443413/scratchpad/partner-checks.json</code>; copy it into the workspace first) to its thing by the rule in the decisions, and copies the thing item's <code>lots</code> and <code>unmatchedLots</code> from the committed history. <code>restsOn</code> is set by hand from each note: <code>listing</code> where it names Zillow or Redfin, <code>images</code> where it names satellite, earth history or street view, else <code>not-stated</code>. The file names no person. Prettier.</li>
+      <li id="t2-s2"><input type="checkbox"> Write the failing tests: <code>refuses a reading with both a day and a month</code>; <code>refuses a Sentinel-2 reading that says work is seen</code>; <code>refuses a reading naming a building the site does not hold</code>; <code>refuses a site file whose site is not its smallest lot or whose file is not named for it</code>; <code>makes one image-reading claim per reading, about the site's smallest lot, keyed by site</code> (ids <code>hand-imagery#4591D146:reading</code> and <code>hand-imagery#4591D146~1:reading</code>, measure <code>imagery</code>); <code>keeps a month-only reading as its year with the month in rawWhen</code>; <code>makes one undated site-check claim per partner verdict, with the check day in values</code>; <code>makes no claim for an unchecked document or a search, and counts each</code>; and, reading the committed history, <code>maps every partner verdict to a thing of the committed history and its lots</code> (27 things; <code>lots</code> and <code>unmatchedLots</code> equal the thing item's).</li>
+      <li id="t2-s3"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/readers/imagery.spec.ts reference/readers/partner-checks-committed.spec.ts</code></pre>
+      </li>
+      <li id="t2-s4"><input type="checkbox"> Implement the schemas, <code>readingWhen</code> and the three readers; add the catalogue entries, registry lines and notice rows.</li>
+      <li id="t2-s5"><input type="checkbox"> Run the two specs, <code>reference/lib/catalogue.spec.ts</code>, <code>reference/lib/reader.spec.ts</code> and the notice test (<code>npx vitest --run --project server reference/data.spec.ts -t notice</code>); all pass. The data spec's staleness tests fail from here until Task 10: expected, not run.</li>
+      <li id="t2-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/imagery/files.ts reference/readers reference/sources.json reference/lib/registry.ts reference/data/NOTICE.md reference/hand/partner-checks.json reference/hand/site-documents.json reference/test/fixtures/imagery
+git commit -m "feat(reference): image readings, the partner's verdicts and site documents as sources"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The imagery rule table and a site's events (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/rules/history-imagery.json</code>, <code>reference/history/imagery.ts</code>, <code>reference/history/imagery.spec.ts</code></li>
+      <li>Modify: <code>reference/history/rules.ts</code> (<code>HISTORY_RULE_PATHS</code> <code>:8</code> gains <code>imagery</code>; <code>HistoryRules</code> gains <code>imagery: ImageryTable</code>; checks), <code>reference/history/rules.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="json">{
+  "version": 1,
+  "sourceOrder": ["naip", "google-earth", "street-view", "sentinel-2"],
+  "seesWork": { "naip": true, "google-earth": true, "street-view": true, "sentinel-2": false },
+  "stop": { "minImages": 2, "minMonths": 6 },
+  "agreeDays": 31,
+  "againstPermit": [
+    { "imagery": "work-seen", "permit": "work-began" },
+    { "imagery": "finished-seen", "permit": "first-certificate" }
+  ]
+}</code></pre>
+        <pre><code data-lang="ts">// reference/history/imagery.ts
+export const IMAGERY_EVENTS = ['old-building-gone', 'site-cleared', 'work-seen', 'structure-seen',
+  'work-stopped', 'work-resumed', 'finished-seen',
+  'ground-broken-stated', 'pause-stated', 'resumed-stated'] as const;
+export type ImageryEvent = (typeof IMAGERY_EVENTS)[number];
+export interface SiteReading { claim: string; when: When; rawWhen: string; source: ImageSource;
+  ground: Ground; work: Work; buildings: string[] | null }
+export interface SiteDocumentClaim { claim: string; when: When; rawWhen: string;
+  stated: 'ground-broken' | 'paused' | 'resumed'; buildings: string[] | null }
+export interface SiteEvent { event: ImageryEvent; by: string; after: string | null;
+  buildings: string[] | null }              // by/after: claim ids; buildings null = the site's
+export interface SiteEventsResult { order: SiteReading[]; events: SiteEvent[];
+  sameDayDiffer: string[][] }
+export function orderReadings(readings: SiteReading[], table: ImageryTable): SiteReading[];
+export function siteEvents(readings: SiteReading[], documents: SiteDocumentClaim[],
+  buildings: string[], table: ImageryTable): SiteEventsResult;</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>The rules, as code reads them</strong>
+      <ul>
+        <li>Order: by <code>rawWhen</code> as text, a month before every day of it and a year before every month of it; ties by <code>sourceOrder</code>, then claim id. Same-day readings that differ in a field are listed in <code>sameDayDiffer</code>.</li>
+        <li>Tracks: the site track reads every reading; each building's track reads readings that name it, or every reading on a one-building site. <code>cannot-tell</code> in a field is skipped for that field and never breaks a run.</li>
+        <li>Idle: work <code>not-seen</code> and ground neither finished nor old; or, after the site was cleared, a reading from a source that does not see work whose ground is <code>overgrown</code> (regrowth against the ground beside it).</li>
+        <li>Site track: <code>old-building-gone</code> (previous usable ground <code>old-building</code>, this one not); <code>site-cleared</code> (previous <code>overgrown</code>, this <code>bare</code>); <code>work-seen</code> (first reading with work seen or ground <code>structure-unfinished</code>; earlier end the last reading before with work <code>not-seen</code>); <code>work-stopped</code> and <code>work-resumed</code> while no structure is seen.</li>
+        <li>Building track: <code>structure-seen</code> (first unfinished or finished structure after the ground was clear; earlier end the last reading without one); <code>finished-seen</code> (first finished building); stop and resume after its structure.</li>
+        <li>Stop: after clearing or work seen, a run of at least <code>stop.minImages</code> idle readings in a row spanning at least <code>stop.minMonths</code> months, first to last (months from the first day of a month or year); <code>by</code> the run's first, <code>after</code> the last reading with work seen, else the clearing's later image. Resume: the first reading with work seen after a stop; <code>after</code> the last idle reading.</li>
+        <li>Documents: each is its own event (<code>&lt;stated&gt;-stated</code>, <code>ground-broken-stated</code> for ground broken) with <code>by</code> the document claim and <code>after: null</code>.</li>
+        <li>No event is made from a reading with <code>when</code> absent; no day is computed.</li>
+      </ul>
+    </aside>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests on hand-built readings:
+        <ul>
+          <li><code>reads La Salle's trial: cleared by 2020-06-18 after 2020-06-08, work seen on 2022-05-18, stopped after it by 2024-05-20 at the latest, no structure</code>. Readings: NAIP 2018-08-04 and 2020-05-24 overgrown, not seen; Sentinel-2 2020-06-08 overgrown, 2020-06-18 bare; NAIP 2022-05-18 bare, seen; Sentinel-2 2023-11-20 and 2024-02-10 overgrown; NAIP 2024-05-20 overgrown, not seen. Expect <code>site-cleared</code> by the 2020-06-18 claim after 2020-06-08's; <code>work-seen</code> by 2022-05-18's; <code>work-stopped</code> with after 2022-05-18's and by no later than 2024-05-20; no <code>structure-seen</code>, no <code>finished-seen</code>.</li>
+          <li><code>gives a stop only after two idle images at least six months apart</code> (idle 2023-01-10 and 2023-05-10: none; add 2023-08-01: by 2023-01-10's).</li>
+          <li><code>never counts a Sentinel-2 pass as work seen, and counts its regrowth after clearing as idle</code>.</li>
+          <li><code>keeps a month-only image as the later end without making a day</code> (by claim's <code>rawWhen</code> <code>2021-03</code>).</li>
+          <li><code>skips cannot-tell in each field without breaking a run</code>.</li>
+          <li><code>finds old-building-gone, structure-seen and finished-seen in order on a replaced building</code>.</li>
+          <li><code>finds work resumed after a stop, ranged from the last idle image</code>.</li>
+          <li><code>lists same-day readings that disagree and orders them by the table's source order</code>.</li>
+          <li><code>gives each document its own event on its stated day, with no earlier end</code>.</li>
+          <li>rules.spec: <code>refuses an imagery table whose stop needs fewer than two images or whose source order misses a source</code> (CannotRun naming the file and field).</li>
+        </ul>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/history/imagery.spec.ts reference/history/rules.spec.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Write the table and implement <code>orderReadings</code> and <code>siteEvents</code> to the rules above; <code>readHistoryRules</code> reads and checks the table.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the tests; they pass.</li>
+      <li id="t3-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/rules/history-imagery.json reference/history/imagery.ts reference/history/imagery.spec.ts reference/history/rules.ts reference/history/rules.spec.ts
+git commit -m "feat(reference): the imagery rule table turns a site's readings into ranged events"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Whose event it is, the permit's days and the items (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/imagery-items.ts</code>, <code>reference/history/imagery-items.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>siteEvents</code>, <code>SiteReading</code>, <code>SiteDocumentClaim</code> (Task 3); <code>ThingHistory</code> (<code>reference/history/resolve.ts:9</code>); <code>AGREE_DAYS</code>' meaning (<code>reference/history/support.ts:3</code>), read from the table.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface PartnerCheckClaim { claim: string; thing: string; verdict: 'dead' | 'complete' | 'unknown';
+  restsOn: string; lots: string[] }
+export interface ImagerySiteInput { site: string; lots: string[]; buildings: string[];   // thing keys
+  readings: SiteReading[]; documents: SiteDocumentClaim[]; checks: PartnerCheckClaim[] }
+export interface ImageryCounts { sites: number; readings: number; bySource: Record&lt;string, number>;
+  events: Record&lt;ImageryEvent, number&gt;;
+  againstPermit: { agrees: number; conflicts: number; noPermitDay: number };
+  unassigned: number; finishedNotDelivered: number;
+  partner: { agrees: number; differs: number; notCompared: number } }
+export function againstPermit(permit: When | null, after: When | null, by: When,
+  agreeDays: number): 'agrees' | 'conflicts' | 'no-permit-day';
+export function imageryItems(o: { sites: ImagerySiteInput[]; histories: Map&lt;string, ThingHistory&gt;;
+  table: ImageryTable }): { siteItems: DerivedItem[]; eventItems: DerivedItem[]; counts: ImageryCounts };</code></pre>
+      </li>
+      <li>Items, which Task 5 traces and part 2 reads:
+        <ul>
+          <li>Site item: id <code>imagery#&lt;site&gt;</code>, event <code>history-imagery</code>, <code>about {type: 'lot', id: site}</code>, rule <code>history/imagery/site</code> at the table's version, <code>from</code> every reading, document and partner claim of the site; values <code>lots</code>, <code>buildings</code>, <code>order</code> (JSON <code>[{claim, when, source, ground, work, buildings}]</code>), <code>events</code> (JSON <code>[{event, by, after, buildings}]</code>, buildings resolved to thing keys), <code>unassigned</code>, <code>sameDayDiffer</code>, <code>demolitionAgainst</code> (a demolition's completed day on the site's lots against <code>old-building-gone</code>), <code>partner</code> (JSON <code>[{thing, verdict, restsOn, outcome: 'agrees'|'differs'|'not-compared', why}]</code>), <code>finishedNotDelivered</code>.</li>
+          <li>Event item, one per event and building it belongs to: id <code>imagery-event#&lt;thing key&gt;:&lt;event&gt;:&lt;by rawWhen&gt;</code>, event <code>history-event</code>, <code>about</code> the thing, <code>when</code> and <code>rawWhen</code> the later image's, rule <code>history/imagery/&lt;event&gt;</code>, <code>from</code> <code>[by, after]</code> (after left out when null); values <code>event</code>, <code>after</code> (the earlier image's <code>rawWhen</code>), <code>site</code>, and where the table pairs it <code>againstPermit</code> and <code>permitDay</code>.</li>
+        </ul>
+      </li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests: <code>gives clearing and a stop with no structure to every unfinished building on the site</code> (three buildings, one with a certificate before the clearing: two items each); <code>gives a structure only to the building the reading names, or to the only one</code>; <code>changes no building for a structure reading that names none on a site of two, and lists it</code> (in <code>unassigned</code>); <code>marks a work-began day 31 days before the range agreeing and 32 days before conflicting, and keeps both</code>; <code>lists a building finished on images that the City has not delivered, and leaves its state open</code> (its thing item unchanged; in <code>finishedNotDelivered</code>); <code>compares the partner's verdicts and lists each difference</code> (<code>complete</code> against no finished image: differs; <code>dead</code> with no finished image: agrees; <code>unknown</code>: not compared; a check on no read site: not compared, why <code>no-site</code>).</li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/history/imagery-items.spec.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement <code>againstPermit</code> (agrees when <code>after - agreeDays &lt;= permit &lt;= by + agreeDays</code>, a year comparing by year) and <code>imageryItems</code>.</li>
+      <li id="t4-s4"><input type="checkbox"> Run the tests; they pass.</li>
+      <li id="t4-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/history/imagery-items.ts reference/history/imagery-items.spec.ts
+git commit -m "feat(reference): image events go to their buildings and are held to the permit's days"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The trace, the things step, the folders and the readers' API (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/imagery-trace.ts</code> (imports nothing from <code>imagery.ts</code> or <code>imagery-items.ts</code>)</li>
+      <li>Modify: <code>reference/history/trace.ts</code> (<code>WHY</code> <code>:23</code>; <code>traceRecord</code> <code>:580</code> calls <code>traceImagery</code>), <code>things.ts</code> (<code>load</code> <code>:194</code> collects the three sources' claims in the <code>loadThings</code> callback; <code>runThings</code> <code>:231</code> calls <code>imageryItems</code>; <code>ThingsOutput</code> and <code>ThingsCounts</code> gain <code>imagerySites</code>, <code>imageryEvents</code>, <code>imagery: ImageryCounts</code>), <code>output.ts</code> (<code>THINGS_FOLDERS</code> <code>:16</code> gains <code>imagery-sites</code> bucketed by <code>siteBucket</code> and <code>imagery-events</code> by <code>thingBucket</code>), <code>run.ts</code> (<code>formatCounts</code> lines), <code>read.ts</code>, <code>show.ts</code></li>
+      <li>Test: <code>reference/history/trace.spec.ts</code>, <code>things.spec.ts</code>, <code>run.spec.ts</code>, <code>show.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>imageryItems</code> (Task 4), the claim forms (Task 2).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// reference/history/imagery-trace.ts
+export function traceImagery(o: { claims: Claim[]; siteItems: DerivedItem[]; eventItems: DerivedItem[] }):
+  Unexplained[];
+// WHY gains: imageryEndNotReading 'an end of an image range is not a reading's day',
+//   imageryEndsOutOfOrder 'the earlier image is not before the later',
+//   imageryReadingUnplaced 'a reading or document is in no site item, or a reading, document or check in two',
+//   imageryEventUnlisted 'an image event is not in its site item',
+//   imageryByDisagrees 'the later image does not show what the event says'
+// reference/history/read.ts
+export function imageryOfSite(dataDir: string, site: string): DerivedItem | null;
+export function imageryOfThing(dataDir: string, s: Subject): DerivedItem[];</code></pre>
+      </li>
+      <li>The things key covers the new table through <code>HISTORY_RULE_PATHS</code> (<code>reference/history/key.ts:51</code>) and the new code through the closure; nothing else in <code>key.ts</code> changes here.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests: one per new <code>WHY</code> kind in trace.spec (<code>finds an image event whose later end is not its reading's day</code>, <code>... whose ends are out of order</code>, <code>... a reading in no site item</code>, <code>... an image event its site item does not list</code>, <code>... a site-cleared event whose later image is not bare</code>); things.spec <code>writes the imagery folders and their counts from a hand-built repo</code> (<code>historyRepo</code>, <code>reference/history/history-repo.ts:30</code>, with one site file of four readings and one permit: one site item, its event items, trace unexplained 0); run.spec <code>prints the imagery counts</code>; show.spec <code>shows a thing's image events with both ends</code>.</li>
+      <li id="t5-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/history/trace.spec.ts reference/history/things.spec.ts reference/history/run.spec.ts reference/history/show.spec.ts</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Implement the trace, the wiring, the folders, the counts, <code>imageryOfSite</code>, <code>imageryOfThing</code> and the show lines.</li>
+      <li id="t5-s4"><input type="checkbox"> Run every spec under <code>reference/history/</code> but <code>committed.spec.ts</code> and <code>worked.spec.ts</code>, and <code>npm run check</code>; all pass.</li>
+      <li id="t5-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/history
+git commit -m "feat(reference): the history writes image events, traced to their readings"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Alterations that put up a building (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/rules/history-new-structure.json</code> (<code>version: 1</code>, <code>model: "jev-1.14.0"</code>, <code>minGain: 10</code>, <code>guide</code>, <code>instructions</code>, <code>bar: null</code>), <code>reference/history/new-structure.ts</code>, <code>reference/history/ask-structure.ts</code>, <code>reference/briefs/new-structure.md</code>, specs beside each</li>
+      <li>Modify: <code>reference/history/rules.ts</code> (<code>newStructure</code> path and table), <code>key.ts</code> (<code>HistoryThingsInputs</code> gains <code>newStructure</code>: <code>filesIn</code> of <code>new-structure/manifest.json</code>), <code>thing.ts</code> (an asked alteration's thing item gains <code>newStructureChance</code> and <code>newStructure</code>), <code>projects.ts</code> (project value <code>oneBuilding</code>), <code>trace.ts</code> (both checked), <code>reference/cli.ts</code>, <code>reference/data.spec.ts</code> (<code>new-structure</code> among the manifests whose files are held, <code>:96</code>)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>askPool</code> (<code>reference/group/ask-pool.ts:29</code>), <code>jevAsk</code>, <code>readAnswers</code>, <code>pairState</code> as <code>notHomesState</code> uses it, <code>loadThings</code>; the committed history's thing and figure items (<code>readBuckets</code>); <code>sampleKeys</code> (<code>reference/history/show.ts:280</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// reference/history/new-structure.ts
+export interface NewStructureState { guide: string; record: RecordView; homes_before: number | null;
+  homes_after: number; stories: number | null; same_lots: RecordView[]; with: Tied[] }
+export interface NewStructureWanted { thing: string; subject: Subject; hash: string; request: JevRequest;
+  lots: string[]; gain: number }
+export function newStructureWanted(o: { index: Index; things: Map&lt;string, ThingClaims&gt;;
+  thingItems: DerivedItem[]; figureItems: DerivedItem[]; table: NewStructureTable }): NewStructureWanted[];
+export function newStructureItems(w: NewStructureWanted, answers: JevAnswer, table: NewStructureTable,
+  today: string, long: boolean): DerivedItem[];      // one item, id new-structure#&lt;thing&gt;
+export function readNewStructure(dataDir: string): Map&lt;string, DerivedItem&gt;;   // by state hash
+export function writeNewStructure(dataDir: string, items: DerivedItem[]): void;  // reference/data/new-structure/
+export interface HandReadStructure { thing: string; newStructure: 'yes' | 'no' | 'unsure'; why: string;
+  document?: { title: string; url: string } }
+export function readHandReadStructure(repoRoot: string): HandReadStructure[];     // reference/known/new-structure.json
+export function structureBars(answers: Map&lt;string, number&gt;, hand: HandReadStructure[]):
+  { bar: number; drawnNew: number; handNoDrawnNew: number; handYesNotDrawn: number }[];
+export function chosenStructureBar(rows: ReturnType&lt;typeof structureBars&gt;): number | null;
+// reference/history/ask-structure.ts
+export async function structureAskCommand(o: { repoRoot; dataDir; args; env; today; ask?; out; err }): Promise&lt;number&gt;;
+export async function structureKnownCommand(o: { repoRoot; dataDir; args; out; err }): Promise&lt;number&gt;;
+// cli: history structure ask [--dry-run] [--concurrency &lt;n&gt;]; history structure known [--sample [--seed &lt;n&gt;]]
+// project value oneBuilding: JSON [{ lot, homes, permits: string[] }], one entry per building</code></pre>
+      </li>
+      <li>Bars swept: 0.5 to 0.95 by 0.05; a chance at or above the bar is a new structure. <code>--sample</code> draws 10 asked alterations from each band of chance [0, 0.2), [0.2, 0.5), [0.5, 0.8), [0.8, 1], seed 20261215 by default.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests: <code>asks of each alteration from no homes adding 10 or more on a lot with no building, and of none other</code> (cases: before 0 after 12 on an empty lot, asked; before 4 after 20, not; after 9, not; a building on the lot, not; ended, not); <code>keeps the answer while the state is unchanged and asks again when a claim changes</code>; <code>marks newStructure yes at or above the bar and no below, and no for every one when the bar is null</code>; <code>puts three permits of one project on one lot with the same homes in one building</code>; <code>chooses the lowest bar at which no hand-read conversion is drawn as new</code>; <code>history structure ask --dry-run prints wanted, had and to ask</code>; <code>exits 2 with no key when there is something to ask</code>; trace.spec <code>finds a newStructure value that differs from its answer and the bar</code>.</li>
+      <li id="t6-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/history/new-structure.spec.ts reference/history/ask-structure.spec.ts reference/history/trace.spec.ts reference/history/projects.spec.ts</code></pre>
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Implement, after <code>not-homes.ts</code> and <code>ask.ts</code>' pattern. The guide and instructions ask, with everything the record holds about the permit, whether it puts up a new structure rather than converting a building that already stands. The brief tells a hand reader how to read a case from <code>history show</code>, <code>claims</code> and a public document where the record is unclear, and to write <code>why</code> in one line.</li>
+      <li id="t6-s4"><input type="checkbox"> Run the tests and every spec under <code>reference/history/</code> but the two committed ones; all pass.</li>
+      <li id="t6-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/rules/history-new-structure.json reference/history reference/briefs/new-structure.md reference/cli.ts reference/data.spec.ts
+git commit -m "feat(reference): ask Jev whether an alteration puts up a new structure"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The reading list, the site files and the rule for Google Earth (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/rules/imagery-list.json</code>, <code>reference/imagery/list.ts</code>, <code>prepare.ts</code>, <code>earth.ts</code>, specs beside each</li>
+      <li>Modify: <code>reference/cli.ts</code> (<code>imagery list [--json]</code>, <code>imagery prepare</code>)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: the committed history (thing, event, figure and member items); <code>PartnerCheck</code>, <code>imagerySiteSchema</code> (Task 2); <code>siteEvents</code> (Task 3); <code>readLotRows</code>, <code>readOutlines</code>, <code>lotFile</code> (<code>reference/lots/</code>) for outlines; <code>sampleKeys</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="json">{
+  "version": 1,
+  "minHomes": 10, "authorisedFrom": "2005-01-01", "quietYears": 2,
+  "recordDateSource": "datasf-permits-newcon",
+  "named": [{ "permit": "201912139539", "why": "30 Van Ness, a 47-story tower filed as an alteration" }],
+  "finishedFrom": "2017-01-01", "finishedEach": 10, "finishedSeed": "imagery-2026-12-15",
+  "largeSiteSquareMetres": 2000, "paddingMetres": 40
+}</code></pre>
+        <pre><code data-lang="ts">// reference/imagery/list.ts
+export interface ListBuilding { thing: string; lots: string[]; project: string | null; homes: number }
+export interface ListEntry { site: string; lots: string[]; buildings: string[]; groups: ListGroup[];
+  homes: number }
+export function recordDate(dataDir: string, rules: ImageryListRules): string;
+export function sitesOf(buildings: ListBuilding[]): { site: string; lots: string[]; buildings: string[] }[];
+export function readingList(o: { thingItems: DerivedItem[]; eventItems: DerivedItem[];
+  figureItems: DerivedItem[]; memberItems: DerivedItem[]; partner: PartnerCheck[];
+  rules: ImageryListRules; recordDate: string }):
+  { entries: ListEntry[]; byGroup: Record&lt;ListGroup, { buildings: number; homes: number }&gt;;
+    unplaced: { thing: string; why: string }[] };
+// reference/imagery/earth.ts
+export type EarthReason = 'stop-range-over-12-months' | 'stop-unconfirmed' | 'readers-differ' |
+  'partner-differs' | 'finished-not-delivered' | 'nothing-told' |
+  'start-range-over-3-months';
+export function earthWanted(o: { site: ImagerySite; events: SiteEventsResult;
+  second: ImagerySite | null; partner: { outcome: string }[]; delivered: Set&lt;string&gt; }): EarthReason[];
+// reference/imagery/prepare.ts
+export function imageryCacheDir(): string;   // join(sharedCache().root, 'imagery')
+export async function prepareCommand(o: { repoRoot; dataDir; rawDir; cacheDir; out; err }): Promise&lt;number&gt;;</code></pre>
+      </li>
+      <li>Groups: <code>stall-rule</code>, open buildings with <code>homesPermitted</code> at least 10, authorised on or after <code>authorisedFrom</code> and more than <code>quietYears</code> before the record's date, with no <code>work-began</code>, or one whose latest claimed inspection is more than <code>quietYears</code> before it; <code>named</code>, each permit of <code>named</code> (the builder adds 526 Mission's building permit here if the rule does not hold it, found with <code>claims --find</code>); <code>partner</code>, each partner verdict's thing with today's lots (for a case, its own lots) not already listed; <code>finished-sample</code>, <code>sampleKeys</code> over delivered buildings of 10 or more homes with a first certificate on or after <code>finishedFrom</code>, <code>finishedEach</code> with <code>work-began</code> and as many without. A building in two groups is listed once with both.</li>
+      <li><code>imagery list</code> prints one line per site (site, groups, homes, buildings, readings so far, <code>earthWanted</code> reasons) and the group totals; <code>--json</code> prints the entries. <code>imagery prepare [--site &lt;lot&gt;] [--cache-only]</code> writes <code>reference/hand/imagery/&lt;site&gt;.json</code> (name from the first address the evidence gives, <code>readings: []</code>) for each entry with no file, never rewrites an existing file (a site whose lots or buildings now differ prints <code>differs &lt;site&gt;</code> and exits 1), and writes <code>&lt;cache&gt;/sites/&lt;site&gt;.json</code> (the lots' outlines as GeoJSON, the bounding box padded by <code>paddingMetres</code>, the area, <code>large</code>). Needs the raw cache's lot file; exit 2 without it. <code>--site</code> limits it to one site; <code>--cache-only</code> writes only the cache file.</li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests: <code>lists an open building of 12 homes authorised in 2019 with no work began</code>; <code>leaves out one authorised within two years of the record's date</code>; <code>lists a begun building whose last on-site inspection is more than two years old</code>; <code>adds the named permits and the partner's sites not already listed, once each</code>; <code>draws 10 delivered buildings with work began and 10 without by the seed, the same each run</code>; <code>joins buildings of one project or one lot into one site named by its smallest lot</code>; <code>places no site for a partner verdict with only unmatched lots, and lists it</code>; <code>prepare writes a site file once and never rewrites its readings</code>; <code>prepare --cache-only writes no site file</code>; earth.spec, one per reason, and <code>wants a finished-sample site only for a start range over 3 months or no start seen</code>; <code>puts unfinished sites before finished ones</code>.</li>
+      <li id="t7-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/imagery/list.spec.ts reference/imagery/prepare.spec.ts reference/imagery/earth.spec.ts</code></pre>
+      </li>
+      <li id="t7-s3"><input type="checkbox"> Implement the rules file, the list, the sites, <code>earthWanted</code>, <code>prepareCommand</code> and the two commands.</li>
+      <li id="t7-s4"><input type="checkbox"> Run the tests; they pass. Run <code>npx tsx reference/cli.ts imagery list</code> on the committed history and record the group totals in the ledger (Task 10 compares them).</li>
+      <li id="t7-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/rules/imagery-list.json reference/imagery reference/cli.ts
+git commit -m "feat(reference): the reading list, site files and the rule for Google Earth"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: Images for the reader, the satellite filter, the check and the briefs (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/imagery/fetch.py</code>, <code>reference/imagery/greenness.ts</code>, <code>reference/imagery/check.ts</code>, specs for the two TypeScript files, <code>reference/briefs/imagery.md</code>, <code>reference/briefs/site-documents.md</code></li>
+      <li>Modify: <code>reference/cli.ts</code> (<code>imagery greenness &lt;site&gt;</code>, <code>imagery check [--dir &lt;dir&gt;]</code>), <code>reference/boundary.spec.ts</code> (no image under <code>reference/</code>)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li><code>fetch.py</code>, run as <code>uv run --no-project --with rasterio --with pillow --with numpy python -I reference/imagery/fetch.py &lt;cache&gt;/sites/&lt;site&gt;.json &lt;cache&gt; [--sentinel]</code>, writes only under <code>&lt;cache&gt;/&lt;site&gt;/</code>: <code>naip-&lt;day&gt;.png</code> for every NAIP item over the box (Planetary Computer STAC, anonymous token; crop 1,000 px wide, each lot's outline and id drawn, source and day stamped; an item more than 30% empty skipped); <code>items.json</code> (<code>[{source, image, day, link, file}]</code>, link the STAC item's URL); with <code>--sentinel</code> on a large site with <code>control</code> set, <code>sentinel.csv</code> (<code>day,image,link,site_greenness,control_greenness,cloud_share</code>; Earth Search, scenes under 15% cloud since 2017; greenness the mean NDVI over the lots' pixels and over 3 by 3 pixels at each control point; the offset correction as the trial's) and a quarterly <code>sentinel-sheet.png</code>. User agent <code>open-data-reader/1.0</code>. Starting point: the trial scripts in the scratchpad (<code>stac.py</code>, <code>chips.py</code>, <code>ctl.py</code>), not copied.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// reference/imagery/greenness.ts
+export interface Pass { day: string; image: string; link: string; siteGreenness: number;
+  controlGreenness: number; cloudShare: number }
+export interface PassJudged extends Pass { ratio: number | null; kept: boolean;
+  why: 'cloud' | 'control-outlier' | 'impossible' | null }
+export const GREENNESS_RULES = { maxCloudShare: 0.05, controlWindowDays: 45,
+  controlDeparture: 0.15, maxRatio: 1.3 };     // builder's numbers, tuned on La Salle (below)
+export function judgePasses(passes: Pass[], rules?: typeof GREENNESS_RULES): PassJudged[];
+export function readPasses(csvPath: string): Pass[];
+// reference/imagery/check.ts
+export function checkSites(o: { repoRoot: string; dir: string; cacheDir: string | null }): string[];</code></pre>
+      </li>
+      <li><code>judgePasses</code>: drop a pass over <code>maxCloudShare</code>; drop one whose control greenness departs by more than <code>controlDeparture</code> from the median control greenness of the kept passes within <code>controlWindowDays</code>; drop one whose ratio (site over control) exceeds <code>maxRatio</code>. <code>imagery greenness &lt;site&gt;</code> prints every pass, judged.</li>
+      <li><code>checkSites</code>, one line per problem: a file the schema refuses; a site with fewer than two NAIP readings; a NAIP image in the cache's <code>items.json</code> with no reading; a Sentinel-2 reading on a site that is not large; a link whose host does not fit its source (<code>planetarycomputer.microsoft.com</code>, <code>earth-search.aws.element84.com</code>, <code>earth.google.com</code> or <code>www.google.com/maps</code>); a <code>read</code> day before the image's day; a document entry with no quote, a non-https url, or a site with no site file. Exit 1 on any.</li>
+      <li><code>reference/briefs/imagery.md</code>: each closed value with what it looks like from above (a cleared, graded site is <code>bare</code>; scaffolding, a frame or a deck is <code>structure-unfinished</code>; cranes, machines, vehicles at work, stacked materials are work <code>seen</code>; a parked car is not); one reading per image, in day order; <code>buildings</code> named only where the image tells them apart; satellite readings only at changes (the last pass before a change, the first after, regrowth passes), each from a kept pass, the ratio in the note; <code>control</code> chosen on the aerial photo on undisturbed ground beside a large site; notes of at most 200 characters, no person named; never open another site's file, <code>reference/known/</code> or the evidence.</li>
+      <li><code>reference/briefs/site-documents.md</code>: what an entry needs (title, address, day stated, the exact line, url, the day the document is dated); a search that finds nothing is a <code>searches</code> entry; only public documents; the checker fetches each url and finds the line, and sets <code>checked</code>, or removes the entry and records the search.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests: <code>drops a pass with cloud or shadow over 5% of the site</code>; <code>drops La Salle's two impossible passes and keeps the June 2020 change</code> (a hand-built series in the trial's shape, with 2024-10-30 and 2025-01-28 far greener than their neighbours, and 2020-06-08 at ratio about 1.0 then 2020-06-18 near 0.4: the two dropped, both June passes kept); <code>check refuses a site with one NAIP reading</code>; <code>check names a NAIP image in the cache that has no reading</code>; <code>check refuses a Google Earth reading whose link is not Google Earth's</code>; boundary.spec <code>holds no image under reference/</code> (no tracked <code>png</code>, <code>jpg</code>, <code>jpeg</code>, <code>tif</code>, <code>tiff</code>, <code>webp</code> under <code>reference/</code>).</li>
+      <li id="t8-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/imagery/greenness.spec.ts reference/imagery/check.spec.ts reference/boundary.spec.ts</code></pre>
+      </li>
+      <li id="t8-s3"><input type="checkbox"> Implement <code>greenness.ts</code>, <code>check.ts</code>, the commands and the briefs; write <code>fetch.py</code>.</li>
+      <li id="t8-s4"><input type="checkbox"> Run the tests; they pass. Prove the fetch on La Salle (network): <code>npx tsx reference/cli.ts imagery prepare --site 4591D144 --cache-only</code> (its smallest lot as the list names it), run <code>fetch.py</code>, then <code>fetch.py --sentinel</code> with two control points from the trial (37.72874, -122.37636; 37.72728, -122.37503), then <code>imagery greenness</code>. Expect NAIP for 2012, 2014, 2016, 2018, 2020, 2022 and 2024, and 2024-10-30 and 2025-01-28 dropped. Nothing is written in the repository; <code>git status</code> is clean but for this task's files.</li>
+      <li id="t8-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/imagery reference/briefs/imagery.md reference/briefs/site-documents.md reference/cli.ts reference/boundary.spec.ts
+git commit -m "feat(reference): fetch images for a reader, filter satellite passes and check readings"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: The report's imagery section (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>reference/history/report.ts</code> (<code>HistoryReportInput</code> <code>:180</code>, <code>readReportInput</code> <code>:193</code>, <code>historyReport</code> <code>:263</code>), <code>reference/history/report.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: the imagery folders (Task 5), <code>reference/known/imagery-second/</code> and the site files (schema, Task 2), <code>earthWanted</code> (Task 7).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export function readerAgreement(first: ImagerySite[], second: ImagerySite[]):
+  { field: 'ground' | 'work' | 'buildings'; agree: number; total: number }[];   // paired by source, image and day
+export function startsInRange(siteItems: DerivedItem[], eventItems: DerivedItem[], thingEvents: DerivedItem[],
+  agreeDays: number): Record&lt;'inspections' | 'authorised', { inside: number; outside: number; none: number;
+  medianRangeDays: number | null }&gt;;</code></pre>
+      </li>
+      <li>The section "Imagery", in this order: sites read by group; readings by source and role; events by kind; the permit's days against the ranges (agrees, conflicts, no permit day); readings that change no building; buildings finished on images and not by the City, each named; the partner's verdicts (agree, differ, not compared) with every difference and every verdict with no site; the second reader's agreement per field; start days inside the work-seen range for the 20 finished buildings, inspections and authorised days apart, with the median width of the ranges, and ranges over 12 months counted apart as telling nothing; sites Google Earth was wanted for, read, and left for a person; the new-structure answers (asked, lots, at the bar, the bar). <code>--markdown</code> as tables.</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests: <code>counts agreement per field over readings of the same image</code>; <code>counts start days inside the image range for inspections and authorised days apart</code>; <code>lists every partner difference</code>; <code>names the sites left for a person</code>.</li>
+      <li id="t9-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server reference/history/report.spec.ts</code></pre>
+      </li>
+      <li id="t9-s3"><input type="checkbox"> Implement.</li>
+      <li id="t9-s4"><input type="checkbox"> Run the tests; they pass.</li>
+      <li id="t9-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/history/report.ts reference/history/report.spec.ts
+git commit -m "feat(reference): the history's report reads the imagery"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Operator run: the list, the site files and a first rebuild (raw cache)</h2>
+    <aside data-kind="warning"><strong>Controller, foreground</strong> Needs the raw cache (lot file). Jev only if a dry run below is not 0.</aside>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Data: <code>reference/hand/imagery/*.json</code> (empty readings), <code>reference/data/</code> (evidence, lots, groups, history), <code>reference/data.spec.ts</code> (pins)</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Before anything: <code>npx tsx scripts/dataset-version.ts</code> prints <code>2026-12-04-fd00b53d</code>.</li>
+      <li id="t10-s2"><input type="checkbox"> Print the list and compare.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts imagery list</code></pre>
+        Expect the spec's figures: stall rule 62 buildings (61 with no work began, 1 begun and quiet), about 4,085 homes; named 30 Van Ness (and 526 Mission if added); partner up to 27, 3 unplaced; 20 finished. A different count is recorded with why in the ledger and goes to Task 16's report; it is never forced.</li>
+      <li id="t10-s3"><input type="checkbox"> Write the site files and commit them.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts imagery prepare
+git add reference/hand/imagery
+git commit -m "feat(reference): the sites on the reading list, unread"</code></pre>
+      </li>
+      <li id="t10-s4"><input type="checkbox"> Rebuild the chain.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts build
+npx tsx reference/cli.ts lots
+npx tsx reference/cli.ts judge --dry-run
+npx tsx reference/cli.ts history ask --dry-run
+npx tsx reference/cli.ts group
+npx tsx reference/cli.ts history structure ask --dry-run
+npx tsx reference/cli.ts history</code></pre>
+        Both dry runs of <code>judge</code> and <code>history ask</code> must print 0 to ask; if not, record which states moved and why, run them with <code>jev with-key -- ...</code>, and report it. <code>history</code> must trace with unexplained 0.</li>
+      <li id="t10-s5"><input type="checkbox"> Check, re-pin and test.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts group --check
+npx tsx reference/cli.ts history --check
+npx tsx reference/cli.ts key</code></pre>
+        Set the two pinned keys in <code>reference/data.spec.ts:71</code> to the new evidence and lots keys, with a comment naming this pass. Run <code>reference/data.spec.ts</code>, <code>reference/readers/partner-checks-committed.spec.ts</code>, <code>reference/history/committed.spec.ts</code>, <code>reference/history/worked.spec.ts</code>; all pass. <code>npx tsx scripts/dataset-version.ts</code> unchanged.</li>
+      <li id="t10-s6"><input type="checkbox"> Commit the pin, then the data.
+        <pre><code data-lang="sh">git add reference/data.spec.ts
+git commit -m "test(reference): pin the evidence and lots with the imagery sources"
+git add reference/data
+git commit -m "chore(reference): the record with the partner's verdicts and the sites, unread" -m "&lt;evidence, lots, groups and history keys; partner claims; site items&gt;"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: Operator run and hand reading: alterations that put up a building (network and Jev key)</h2>
+    <aside data-kind="warning"><strong>Controller, foreground</strong> Step 3 is a reading task: one reader on Opus, working to <code>reference/briefs/new-structure.md</code> with the repository and public documents.</aside>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Ask every request.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts history structure ask --dry-run
+jev with-key -- npx tsx reference/cli.ts history structure ask</code></pre>
+        On exit 1 or unread above 0, run the second again. Done when the dry run prints <code>to ask 0</code>. Record the counts, lots (the spec's 121) and tokens.</li>
+      <li id="t11-s2"><input type="checkbox"> Draw the sample.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts history structure known --sample --seed 20261215 &gt; .superpowers/sdd/2026-12-15-imagery-record.html/structure-sample.txt</code></pre>
+      </li>
+      <li id="t11-s3"><input type="checkbox"> The reader writes <code>reference/known/new-structure.json</code>: every sampled permit (40), plus 30 Van Ness (<code>permit:201912139539</code>, read as <code>yes</code> only on its documents), each with <code>newStructure</code>, a one-line <code>why</code> and a document where the record is unclear. Validated by <code>readHandReadStructure</code> (the schema) and at least 30 entries that are not <code>unsure</code>; the controller reads three entries against their records.</li>
+      <li id="t11-s4"><input type="checkbox"> Sweep and set the bar.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts history structure known</code></pre>
+        Write the chosen bar into <code>history-new-structure.json</code> (<code>bar</code>). <code>chosen none</code>: leave <code>null</code> and put the table to the owner in Task 16's report.</li>
+      <li id="t11-s5"><input type="checkbox"> Commit the answers, then the cases and bar, then the history.
+        <pre><code data-lang="sh">git add reference/data/new-structure
+git commit -m "chore(reference): Jev's answers on alterations that put up a building" -m "&lt;asked, lots, tokens&gt;"
+git add reference/known/new-structure.json reference/rules/history-new-structure.json
+git commit -m "feat(reference): the new-structure bar, from hand-read alterations" -m "&lt;the bar table&gt;"
+npx tsx reference/cli.ts history
+npx tsx reference/cli.ts history --check
+git add reference/data/history
+git commit -m "chore(reference): the history with the new-structure answers"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: Reading: the first reading of the free images (network)</h2>
+    <aside data-kind="note"><strong>Reading task</strong> The controller fetches; reader agents (Opus) look and write. Readers see only their batch's site files, the cache's images and <code>imagery greenness</code>'s table.</aside>
+    <p><strong>Commits</strong> <code>reference/hand/imagery/&lt;site&gt;.json</code> for every listed site, readings with <code>role: "first"</code>, <code>readBy: "model"</code>; <code>control</code> on large sites. Nothing else.</p>
+    <p><strong>Batches</strong> Sites in <code>imagery list</code> order, six to a batch, one reader agent per batch, one batch at a time. La Salle is in the first batch, as the reader's calibration: its readings must match the trial's (<code>#tbl-trial</code> of the spec) before the batch is committed.</p>
+    <p><strong>Validated by</strong> <code>imagery check</code> exit 0 on the batch; the controller opens two images of one site per batch and compares them with the readings (a disagreement sends the batch back with what was seen); <code>npx vitest --run --project server reference/readers/imagery.spec.ts</code>.</p>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Record in the ledger the commit before any reading (<code>git rev-parse HEAD</code>): Task 13's worktree is made from it.</li>
+      <li id="t12-s2"><input type="checkbox"> For each site of the batch, fetch the aerial photos.
+        <pre><code data-lang="sh">uv run --no-project --with rasterio --with pillow --with numpy python -I reference/imagery/fetch.py &lt;cache&gt;/sites/&lt;site&gt;.json &lt;cache&gt;</code></pre>
+      </li>
+      <li id="t12-s3"><input type="checkbox"> Dispatch the batch's reader with <code>reference/briefs/imagery.md</code>, the six site file paths and their cache folders. It writes the aerial readings and, on a large site, <code>control</code>.</li>
+      <li id="t12-s4"><input type="checkbox"> For each large site: <code>fetch.py --sentinel</code>, then <code>npx tsx reference/cli.ts imagery greenness &lt;site&gt;</code> into the workspace; the same reader adds satellite readings at the changes from kept passes only.</li>
+      <li id="t12-s5"><input type="checkbox"> Validate as above, then commit the batch.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts imagery check
+git add reference/hand/imagery
+git commit -m "feat(reference): first image readings, batch &lt;n&gt;" -m "&lt;sites, readings by source&gt;"</code></pre>
+      </li>
+      <li id="t12-s6"><input type="checkbox"> Repeat steps 2 to 5 until every site is read. Then <code>npx tsx reference/cli.ts imagery list</code>: record the sites with <code>earthWanted</code> reasons in the ledger.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: Reading: the second reader, 12 sites, blind</h2>
+    <aside data-kind="note"><strong>Reading task</strong> One reader agent (Opus) that has not seen the first readings, in a worktree that does not hold them.</aside>
+    <p><strong>Commits</strong> <code>reference/known/imagery-second/&lt;site&gt;.json</code> for 12 sites, same schema, <code>role: "second"</code>. Not evidence.</p>
+    <p><strong>Sites</strong> La Salle, 526 Mission, and 10 more by <code>sampleKeys</code> over the other listed sites, seed <code>imagery-second</code>.</p>
+    <p><strong>Validated by</strong> <code>imagery check --dir reference/known/imagery-second</code> exit 0, every role <code>second</code>; every aerial image the first reader read on those sites is read.</p>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Make the reader's worktree from the commit recorded in Task 12 step 1 (it holds the site files with no readings):
+        <pre><code data-lang="sh">git worktree add .claude/worktrees/imagery-second &lt;sha&gt;</code></pre>
+      </li>
+      <li id="t13-s2"><input type="checkbox"> Dispatch the reader with the brief, that worktree's path only, the 12 site file paths in it and their cache folders (and greenness tables for large sites). The prompt holds no reading and no path of this worktree.</li>
+      <li id="t13-s3"><input type="checkbox"> Copy its 12 files into <code>reference/known/imagery-second/</code>, remove the worktree, validate, run <code>npx tsx reference/cli.ts history --markdown</code> and record the agreement per field.
+        <pre><code data-lang="sh">git worktree remove .claude/worktrees/imagery-second
+npx tsx reference/cli.ts imagery check --dir reference/known/imagery-second</code></pre>
+      </li>
+      <li id="t13-s4"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add reference/known/imagery-second
+git commit -m "feat(reference): a second, blind reading of 12 sites"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: Reading: documents that state a pause (network)</h2>
+    <aside data-kind="note"><strong>Reading task</strong> Search agents write entries; a different agent checks each against its line. Jev's document check is not used.</aside>
+    <p><strong>Commits</strong> <code>reference/hand/site-documents.json</code>: entries with <code>checked</code> set, and a <code>searches</code> entry for every search that found nothing.</p>
+    <p><strong>Sites</strong> Every site whose readings give <code>work-stopped</code> or whose <code>earthWanted</code> includes <code>stop-unconfirmed</code>, and 30 Van Ness and 526 Mission in any case. Five sites per search agent.</p>
+    <p><strong>Validated by</strong> the checker (not the searcher) fetches each url and finds the exact line; <code>imagery check</code> exit 0; the reader spec on the committed file.</p>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> Dispatch each search agent with <code>reference/briefs/site-documents.md</code>, its sites (site, address, lots, permits) and nothing else of the record. Queries name the address or the project's public name, nothing about this project.</li>
+      <li id="t14-s2"><input type="checkbox"> Dispatch the checker over every new entry: sets <code>checked: {by: "second-reader", day}</code> or removes the entry and adds a <code>searches</code> line saying the line was not found.</li>
+      <li id="t14-s3"><input type="checkbox"> Validate and commit.
+        <pre><code data-lang="sh">npx tsx reference/cli.ts imagery check
+git add reference/hand/site-documents.json
+git commit -m "feat(reference): documents that state when work began or paused, each checked"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-15">
+    <h2>Task 15: Google Earth, by the controller (network, Chrome)</h2>
+    <aside data-kind="warning"><strong>Controller only</strong> Needs the session that holds the Chrome tools. Not a subagent. Load the browser tools in one call: <code>tabs_context_mcp</code>, <code>tabs_create_mcp</code>, <code>navigate</code>, <code>computer</code>, <code>read_page</code>, <code>tabs_close_mcp</code>.</aside>
+    <p><strong>Commits</strong> readings added to the site files with <code>source</code> <code>google-earth</code> or <code>street-view</code>, <code>role: "earth"</code>, <code>readBy: "model"</code>, the day or month shown, and the link of the view.</p>
+    <p><strong>Sites</strong> Those <code>imagery list</code> names with an <code>earthWanted</code> reason and no <code>earth</code> reading: sites with an unfinished building first, then the finished ones, each in list order.</p>
+    <ol>
+      <li id="t15-s1"><input type="checkbox"> Open one tab. For each site: navigate to <code>https://earth.google.com/web/@&lt;lat&gt;,&lt;lon&gt;,&lt;altitude&gt;a,&lt;distance&gt;d,35y,0h,0t,0r</code> at the site's centre; open historical imagery; step only through the dates inside the range that is loose (for a stop, from the last image with work seen to the first idle image; for a finished building's start, from the last image without work to the first with it); wait for each view to load before the next; use Street View only where machines on the ground decide it. One view at a time; no screenshot or tile is saved to disk; no gif.</li>
+      <li id="t15-s2"><input type="checkbox"> Write each reading into the site file as the brief says, then <code>npx tsx reference/cli.ts imagery check</code> and commit the site.
+        <pre><code data-lang="sh">git add reference/hand/imagery/&lt;site&gt;.json
+git commit -m "feat(reference): Google Earth readings of &lt;site&gt;"</code></pre>
+      </li>
+      <li id="t15-s3"><input type="checkbox"> On a refusal, a challenge, a sign-in wall or an "unusual traffic" page: stop at once, close the tab, and write the remaining sites in the ledger as left for a person. They show in the report (Task 9). No retry, no second session.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-16">
+    <h2>Task 16: Operator run: the record with every reading, La Salle as a test, the docs (raw cache)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/imagery-committed.spec.ts</code></li>
+      <li>Modify: <code>reference/data.spec.ts</code> (pins), <code>docs/dev/reference-record.md</code>, <code>docs/model.md</code>, <code>CLAUDE.md</code></li>
+      <li>Data: <code>reference/data/</code></li>
+    </ul>
+    <ol>
+      <li id="t16-s1"><input type="checkbox"> Write <code>reference/history/imagery-committed.spec.ts</code>: <code>La Salle: cleared in 2020, work seen on 2022-05-18, stopped after it by 2024-05-20, no structure</code> (the site item's events and the event items of each of its eight buildings, project <code>case:2013.0196</code>); <code>988 Oakdale: its own site, on lot 4591D158, cleared and stopped with no structure</code> (<code>permit:201602290780</code>, which shares neither project nor lot with the eight); <code>every reading and document of the committed evidence is in one imagery site item, every partner check in at most one</code>; <code>no building finished only on images is delivered</code>. It fails until step 2.</li>
+      <li id="t16-s2"><input type="checkbox"> Rebuild.
+        <pre><code data-lang="sh">npx tsx scripts/dataset-version.ts
+npx tsx reference/cli.ts build
+npx tsx reference/cli.ts lots
+npx tsx reference/cli.ts judge --dry-run
+npx tsx reference/cli.ts history ask --dry-run
+npx tsx reference/cli.ts group
+npx tsx reference/cli.ts history
+npx tsx reference/cli.ts group --check
+npx tsx reference/cli.ts history --check</code></pre>
+        Dry runs at 0 as in Task 10; trace unexplained 0. Re-pin <code>reference/data.spec.ts</code>'s evidence and lots keys. Run the committed specs, the new one, and every spec under <code>reference/imagery/</code>, <code>reference/readers/</code> and <code>reference/history/</code>; all pass. Dataset version unchanged.</li>
+      <li id="t16-s3"><input type="checkbox"> Write the docs from <code>npx tsx reference/cli.ts history --markdown</code>: in <code>docs/dev/reference-record.md</code>, a section "Imagery" (the list and its groups with counts; a reading and its closed lists; the sources and what each is used for; the hand files; the rule table and each event; whose event it is; the permit's days against the ranges; documents; the partner's verdicts and their mapping; the second reader's agreement; starts in range; Google Earth: read and left for a person; what the images cannot say) and a section "Alterations that put up a building" (the set, the question, the hand-read cases, the bar table, one building counted once); the hand-keyed files list gains the three. <code>docs/model.md</code>: one line, the finding on start days inside the image range, inspections and authorised days apart (stays under 200 lines). <code>CLAUDE.md</code>: command rows for <code>imagery list|prepare|greenness|check</code> and <code>history structure ask|known</code>, and the reference record's line names imagery.</li>
+      <li id="t16-s4"><input type="checkbox"> Commit the tests and docs, then the data.
+        <pre><code data-lang="sh">git add reference/history/imagery-committed.spec.ts reference/data.spec.ts docs/dev/reference-record.md docs/model.md CLAUDE.md
+git commit -m "docs(reference): imagery in the record; La Salle as a test"
+git add reference/data
+git commit -m "chore(reference): the record with every image reading" -m "&lt;keys; sites, readings, events; partner and second-reader agreement&gt;"</code></pre>
+      </li>
+      <li id="t16-s5"><input type="checkbox"> Delete the cache's images: every <code>*.png</code> under <code>&lt;cache&gt;/</code> (<code>imageryCacheDir()</code>). Confirm <code>git ls-files reference | grep -iE '\.(png|jpe?g|tiff?|webp)$'</code> prints nothing.</li>
+      <li id="t16-s6"><input type="checkbox"> Hand over to the controller's finish (signoff, PR) with the report's imagery section, the counts that differ from the spec's and why, and the sites left for a person.</li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <aside data-kind="question"><strong>For the owner</strong> None blocks the build. Each decision above may be overruled. Two are worth a look before Task 12: the rule for which sites go on to Google Earth (a stop range over 12 months among its reasons), and the 2,000 square metres that make a site large enough for the satellite. Recommendation: keep both; Task 12's list will show how many sites each sends on.</aside>
+  </section>
+</article>

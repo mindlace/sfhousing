@@ -1,0 +1,100 @@
+{
+  "site": "2086007A",
+  "name": "1966 Great Hy",
+  "lots": ["2086007A"],
+  "buildings": ["200904106077"],
+  "groups": ["partner"],
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712212_se_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712212_se_10_1_20120520_20120730",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Shrubs and green cover over the visible lot; east third in deep shadow. Nothing stands."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712212_se_10_1_20140613_20140923",
+      "day": "2014-06-13",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712212_se_10_1_20140613_20140923",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Yard with shrubs at both ends and a bare dirt middle; plant cover near half. Nothing stands."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712212_se_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712212_se_10_.6_20160625_20161004",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Low scrub and weeds over most of the lot; nothing stands."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712212_se_10_060_20180804_20190209",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712212_se_10_060_20180804_20190209",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Weeds and scrub, partly shaded, with patches of bare ground; plant cover near half. Nothing stands."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712212_se_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712212_se_10_060_20200524",
+      "ground": "overgrown",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Dry grass over most of the lot with green shrubs along the south side; nothing stands."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712212_se_10_060_20220519",
+      "day": "2022-05-19",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712212_se_10_060_20220519",
+      "ground": "bare",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "Lot cleared flat, grey with no plants; a round heap of sand or soil and a blue tarp on it. No machine."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712212_se_10_060_20240529",
+      "day": "2024-05-29",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712212_se_10_060_20240529",
+      "ground": "bare",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "first",
+      "read": "2026-12-16",
+      "note": "No plants; west half covered with light materials or boards, the heap still mid lot. Nothing clearly standing; no machine."
+    }
+  ]
+}

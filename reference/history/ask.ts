@@ -1,7 +1,15 @@
 import { CannotRun } from '../lib/cannot-run';
 import type { DerivedItem } from '../lib/claim';
 import { askPool } from '../group/ask-pool';
-import { jevAsk, JevError, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from '../group/jev';
+import {
+  jevAsk,
+  JevError,
+  MAX_REFUSED,
+  MAX_REQUEST_CHARS,
+  type Ask,
+  type JevReply
+} from '../group/jev';
+import type { JevRequest } from '../group/questions';
 import { readAnswers } from '../group/judgments';
 import type { Index } from '../group/things';
 import type { ThingClaims } from './gather';
@@ -25,8 +33,14 @@ const STOPPED = `stopped: more than ${MAX_REFUSED} refused`;
 const ASK_USAGE = 'usage: npx tsx reference/cli.ts history ask [--dry-run] [--concurrency <n>]';
 const KNOWN_USAGE = 'usage: npx tsx reference/cli.ts history known [--sample [--seed <n>]]';
 
-const sizeOf = (w: NotHomesWanted): number => JSON.stringify(w.request).length;
-const questionsOf = (w: NotHomesWanted): number => Object.keys(w.request.questions).length;
+/** What every history question to Jev asks with: the thing, its filing hash and the request. */
+export interface AskJob {
+  thing: string;
+  hash: string;
+  request: JevRequest;
+}
+const sizeOf = (w: AskJob): number => JSON.stringify(w.request).length;
+const questionsOf = (w: AskJob): number => Object.keys(w.request.questions).length;
 
 /** The table, the index, the held claims and every request: the evidence is read once. */
 function load(
@@ -46,11 +60,12 @@ function load(
   return { table, index, things, wanted, zero: zeroCount.n };
 }
 
-interface AskArgs {
+export interface AskArgs {
   dryRun: boolean;
   concurrency?: number;
 }
-function parseAskArgs(args: string[]): AskArgs {
+/** `[--dry-run] [--concurrency <n>]`; `name` is the command as its usage names it. */
+export function parseAskArgs(args: string[], name: string, usage: string): AskArgs {
   const out: AskArgs = { dryRun: false };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
@@ -58,20 +73,107 @@ function parseAskArgs(args: string[]): AskArgs {
     else if (a === '--concurrency') {
       const v = args[++i];
       if (v === undefined || !/^[1-9]\d*$/.test(v))
-        throw new CannotRun(`--concurrency takes a whole number\n${ASK_USAGE}`);
+        throw new CannotRun(`--concurrency takes a whole number\n${usage}`);
       out.concurrency = Number(v);
-    } else throw new CannotRun(`history ask does not take ${a}\n${ASK_USAGE}`);
+    } else throw new CannotRun(`${name} does not take ${a}\n${usage}`);
   }
   return out;
 }
 
 /**
+ * Asks each wanted request with no stored answer, as `history ask` and `history structure ask`
+ * both do. Nothing is capped or sampled: a request over `MAX_REQUEST_CHARS` is named and never
+ * sent; one refused as too long is sent once more in long context; one refused otherwise is named
+ * and the run goes on (exit 1), until more than `MAX_REFUSED`. `have` holds the stored items by
+ * hash; `tail` ends both count lines. 0 ran, 1 the service failed or a request was refused, 2 no
+ * key though there is something to ask.
+ */
+export async function askWanted<W extends AskJob>(o: {
+  args: AskArgs;
+  wanted: W[];
+  have: Map<string, DerivedItem[]>;
+  read: (w: W, reply: JevReply, long: boolean) => DerivedItem[];
+  write: (items: DerivedItem[]) => void;
+  tail: string;
+  noKey: string;
+  env: Record<string, string | undefined>;
+  ask?: Ask;
+  out: (l: string) => void;
+  err: (l: string) => void;
+}): Promise<number> {
+  const { wanted, have, tail } = o;
+  const wantedHashes = new Set(wanted.map((w) => w.hash));
+  const kept = wanted.filter((w) => have.has(w.hash));
+  const missing = wanted.filter((w) => !have.has(w.hash));
+  const fit = missing.filter((w) => sizeOf(w) <= MAX_REQUEST_CHARS);
+  const tooLarge = missing.filter((w) => sizeOf(w) > MAX_REQUEST_CHARS);
+  if (o.args.dryRun) {
+    const chars = fit.reduce((n, w) => n + sizeOf(w), 0);
+    const questions = fit.reduce((n, w) => n + questionsOf(w), 0);
+    o.out(
+      `wanted ${wanted.length} had ${kept.length} to ask ${fit.length}` +
+        ` too large ${tooLarge.length} questions ${questions}` +
+        ` about ${Math.round(chars / 4)} tokens${tail}`
+    );
+    return 0;
+  }
+  const key = o.env.TYPESAFE_API_KEY;
+  if (!key && fit.length > 0) {
+    o.err(o.noKey);
+    return 2;
+  }
+  const ask: Ask =
+    o.ask ??
+    (key
+      ? jevAsk({ key })
+      : async () => {
+          throw new JevError(null, o.noKey);
+        });
+  const removed = [...have.keys()].filter((h) => !wantedHashes.has(h)).length;
+  const keptItems = kept.flatMap((w) => have.get(w.hash)!);
+  const current = (done: DerivedItem[][]): DerivedItem[] => [...keptItems, ...done.flat()];
+  if (fit.length === 0) {
+    // Nothing to ask: the stored answers are rewritten only to drop those no request wants.
+    if (removed > 0) o.write(keptItems);
+    o.out(
+      `asked 0 had ${kept.length} removed ${removed} unread 0 too large ${tooLarge.length}` +
+        ` refused 0 long 0 tokens 0 questions 0${tail}`
+    );
+    for (const w of tooLarge) o.out(`too large ${w.thing} ${sizeOf(w)}`);
+    return 0;
+  }
+  const pool = await askPool({
+    jobs: fit.map((w) => ({ ...w, label: w.thing, chars: sizeOf(w) })),
+    ask,
+    concurrency: Math.max(1, o.args.concurrency ?? 8),
+    read: (w, reply, long) => o.read(w, reply, long),
+    save: (done) => o.write(current(done)),
+    saveEvery: 2000
+  });
+  const questions = pool.done.reduce((n, items) => n + items.length, 0);
+  o.out(
+    `asked ${pool.done.length} had ${kept.length} removed ${removed} unread ${pool.unread}` +
+      ` too large ${tooLarge.length} refused ${pool.refused.length} long ${pool.long.length}` +
+      ` tokens ${pool.tokens} questions ${questions}${tail}`
+  );
+  for (const w of tooLarge) o.out(`too large ${w.thing} ${sizeOf(w)}`);
+  for (const r of pool.refused) o.out(`refused ${r.label} ${r.chars} ${r.message}`);
+  for (const l of pool.long) o.out(`long ${l.label} ${l.chars}`);
+  if (pool.failed !== null) {
+    o.err(pool.failed);
+    return 1;
+  }
+  if (pool.stopped) {
+    o.err(STOPPED);
+    return 1;
+  }
+  return pool.refused.length > 0 ? 1 : 0;
+}
+
+/**
  * `history ask`: asks, of every thing with a homes figure, whether each figure counts dwellings,
- * for each request with no stored answer (`reference/data/not-homes/`). Nothing is capped or
- * sampled: a request over `MAX_REQUEST_CHARS` is named and never sent; one refused as too long
- * is sent once more in long context; one refused otherwise is named and the run goes on (exit 1),
- * until more than `MAX_REFUSED`. 0 ran, 1 the service failed or a request was refused, 2 could
- * not run.
+ * for each request with no stored answer (`reference/data/not-homes/`), by `askWanted`. 0 ran, 1
+ * the service failed or a request was refused, 2 could not run.
  */
 export async function askCommand(o: {
   repoRoot: string;
@@ -84,71 +186,22 @@ export async function askCommand(o: {
   err: (l: string) => void;
 }): Promise<number> {
   try {
-    const args = parseAskArgs(o.args);
+    const args = parseAskArgs(o.args, 'history ask', ASK_USAGE);
     const { table, wanted, zero } = load(o.repoRoot, o.dataDir);
-    const have = readNotHomes(o.dataDir);
-    const wantedHashes = new Set(wanted.map((w) => w.hash));
-    const kept = wanted.filter((w) => have.has(w.hash));
-    const missing = wanted.filter((w) => !have.has(w.hash));
-    const fit = missing.filter((w) => sizeOf(w) <= MAX_REQUEST_CHARS);
-    const tooLarge = missing.filter((w) => sizeOf(w) > MAX_REQUEST_CHARS);
-    if (args.dryRun) {
-      const chars = fit.reduce((n, w) => n + sizeOf(w), 0);
-      const questions = fit.reduce((n, w) => n + questionsOf(w), 0);
-      o.out(
-        `wanted ${wanted.length} had ${kept.length} to ask ${fit.length} too large ${tooLarge.length} questions ${questions} about ${Math.round(chars / 4)} tokens zero figures not asked ${zero}`
-      );
-      return 0;
-    }
-    const key = o.env.TYPESAFE_API_KEY;
-    if (!key && fit.length > 0) {
-      o.err(NO_KEY);
-      return 2;
-    }
-    const ask: Ask =
-      o.ask ??
-      (key
-        ? jevAsk({ key })
-        : async () => {
-            throw new JevError(null, NO_KEY);
-          });
-    const removed = [...have.keys()].filter((h) => !wantedHashes.has(h)).length;
-    const keptItems = kept.flatMap((w) => have.get(w.hash)!);
-    const current = (done: DerivedItem[][]): DerivedItem[] => [...keptItems, ...done.flat()];
-    if (fit.length === 0) {
-      // Nothing to ask: the stored answers are rewritten only to drop those no request wants.
-      if (removed > 0) writeNotHomes(o.dataDir, keptItems);
-      o.out(
-        `asked 0 had ${kept.length} removed ${removed} unread 0 too large ${tooLarge.length} refused 0 long 0 tokens 0 questions 0 zero figures not asked ${zero}`
-      );
-      for (const w of tooLarge) o.out(`too large ${w.thing} ${sizeOf(w)}`);
-      return 0;
-    }
-    const pool = await askPool({
-      jobs: fit.map((w) => ({ ...w, label: w.thing, chars: sizeOf(w) })),
-      ask,
-      concurrency: Math.max(1, args.concurrency ?? 8),
+    return await askWanted({
+      args,
+      wanted,
+      have: readNotHomes(o.dataDir),
       read: (w, reply, long) =>
         notHomesItems(w, readAnswers(reply, w.request), table, o.today, long),
-      save: (done) => writeNotHomes(o.dataDir, current(done)),
-      saveEvery: 2000
+      write: (items) => writeNotHomes(o.dataDir, items),
+      tail: ` zero figures not asked ${zero}`,
+      noKey: NO_KEY,
+      env: o.env,
+      ask: o.ask,
+      out: o.out,
+      err: o.err
     });
-    const questions = pool.done.reduce((n, items) => n + items.length, 0);
-    o.out(
-      `asked ${pool.done.length} had ${kept.length} removed ${removed} unread ${pool.unread} too large ${tooLarge.length} refused ${pool.refused.length} long ${pool.long.length} tokens ${pool.tokens} questions ${questions} zero figures not asked ${zero}`
-    );
-    for (const w of tooLarge) o.out(`too large ${w.thing} ${sizeOf(w)}`);
-    for (const r of pool.refused) o.out(`refused ${r.label} ${r.chars} ${r.message}`);
-    for (const l of pool.long) o.out(`long ${l.label} ${l.chars}`);
-    if (pool.failed !== null) {
-      o.err(pool.failed);
-      return 1;
-    }
-    if (pool.stopped) {
-      o.err(STOPPED);
-      return 1;
-    }
-    return pool.refused.length > 0 ? 1 : 0;
   } catch (e) {
     if (!(e instanceof CannotRun)) throw e;
     o.err(e.message);

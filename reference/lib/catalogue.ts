@@ -37,7 +37,7 @@ export interface SourceSpec {
   license?: string;
   homepage?: string;
   fetch?: SocrataFetch | FilesFetch | IdsFetch;
-  /** Repo-relative path of a hand-keyed file. */
+  /** Repo-relative path of a hand-keyed file; ending in '/', a directory of *.json files. */
   path?: string;
   /** false: locked for its bytes only (a document behind a hand file); no reader. */
   claims?: boolean;

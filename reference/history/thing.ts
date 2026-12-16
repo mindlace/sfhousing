@@ -1,10 +1,11 @@
 import { CannotRun } from '../lib/cannot-run';
-import type { Subject, When } from '../lib/claim';
+import type { DerivedItem, Subject, When } from '../lib/claim';
 import type { EventsResult, ResolvedEvent } from './events';
 import type { FiguresResult } from './figures';
 import type { HeldClaim, ThingClaims } from './gather';
 import type { HistoryEvent, HistoryKind } from './kinds';
 import type { LotOf } from './lot-hows';
+import { atOrAbove } from './new-structure';
 import {
   UNUSED_REASONS,
   matches,
@@ -219,4 +220,36 @@ export function thingEntry(o: {
     unused: new Map(UNUSED_REASONS.filter((r) => unused.has(r)).map((r) => [r, unused.get(r)!])),
     from
   };
+}
+
+/** 'yes' when the chance is at or above the bar, compared in millionths; 'no' while it is null. */
+export function newStructureOf(chance: number, bar: number | null): 'yes' | 'no' {
+  return bar !== null && atOrAbove(chance, bar) ? 'yes' : 'no';
+}
+
+/** What decided an asked alteration's newStructure: its hand reading, or the chance at the bar. */
+export type NewStructureBy = 'hand-read' | 'bar';
+
+/**
+ * An asked alteration's thing item: `newStructureChance`, Jev's chance as written, where there is
+ * an answer; `newStructure`, a hand-read yes or no where there is one (unsure does not count),
+ * else the chance at the table's bar; and `newStructureBy`, which of the two decided it. With
+ * neither an answer nor a hand-read yes or no it gets none: absent is not "no".
+ */
+export function markNewStructure(
+  item: DerivedItem,
+  chance: number | null,
+  bar: number | null,
+  handRead?: 'yes' | 'no' | 'unsure'
+): void {
+  if (chance !== null) item.values.newStructureChance = String(chance);
+  let by: NewStructureBy;
+  if (handRead === 'yes' || handRead === 'no') {
+    item.values.newStructure = handRead;
+    by = 'hand-read';
+  } else if (chance !== null) {
+    item.values.newStructure = newStructureOf(chance, bar);
+    by = 'bar';
+  } else return;
+  item.values.newStructureBy = by;
 }

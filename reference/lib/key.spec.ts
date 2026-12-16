@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { LockEntry } from '../../pipeline/lib/lock';
 import { repoRoot } from '../test/fixture';
+import { tempRepoWithHand } from '../test/temp-repo';
 import { loadInputs, type Inputs } from './build';
 import { CannotRun } from './cannot-run';
 import type { SourceSpec } from './catalogue';
@@ -11,6 +12,7 @@ import {
   EVIDENCE_ENTRIES,
   evidenceFiles,
   evidenceInputs,
+  handFiles,
   hashFiles,
   keyOf,
   retrievedDayOf
@@ -99,6 +101,53 @@ describe('the evidence key', () => {
     expect(a.sources.map((s) => s.id)).toEqual(['a', 'b', 'h']);
     expect(a.sources[2]).toEqual({ id: 'h', files: [], retrievedDay: null });
     expect(a.sources[0].retrievedDay).toBe('2026-12-04');
+  });
+
+  describe('a hand directory', () => {
+    const handDir = (files: Record<string, string>): { root: string; spec: SourceSpec } => {
+      const root = tempRepoWithHand(
+        Object.fromEntries(Object.entries(files).map(([n, t]) => [`x/${n}`, t]))
+      );
+      temps.push(root);
+      return { root, spec: hand('d', 'reference/hand/x/') };
+    };
+    const cat = (spec: SourceSpec) => ({ sources: [spec] });
+
+    it('lists every json file of a hand directory, sorted, among the evidence files', () => {
+      const { root, spec } = handDir({ 'b.json': '{}', 'a.json': '{}', 'notes.txt': 'x' });
+      const files = evidenceFiles(root, cat(spec));
+      expect(files).toContain('reference/hand/x/a.json');
+      expect(files.indexOf('reference/hand/x/a.json')).toBe(
+        files.indexOf('reference/hand/x/b.json') - 1
+      );
+      expect(files).not.toContain('reference/hand/x/notes.txt');
+      expect(files).not.toContain('reference/hand/x/');
+      expect(handFiles(root, spec)).toEqual(['reference/hand/x/a.json', 'reference/hand/x/b.json']);
+    });
+
+    it('moves the evidence key when one file of a hand directory changes', () => {
+      const { root, spec } = handDir({ 'a.json': '{}', 'b.json': '{}' });
+      const at = () =>
+        keyOf({
+          ...evidenceInputs(root, { ...base, catalogue: cat(spec) }),
+          files: hashFiles(root, handFiles(root, spec))
+        });
+      const before = at();
+      writeFileSync(join(root, 'reference/hand/x/b.json'), '{"a":1}');
+      expect(at()).not.toBe(before);
+    });
+
+    it('gives no files for an absent hand directory', () => {
+      const root = tempRepoWithHand({});
+      temps.push(root);
+      expect(handFiles(root, hand('d', 'reference/hand/none/'))).toEqual([]);
+    });
+
+    it('names a missing hand file as cannot run', () => {
+      const root = tempRepoWithHand({});
+      temps.push(root);
+      expect(() => handFiles(root, hand('d', 'reference/hand/none.json'))).toThrow(CannotRun);
+    });
   });
 
   it("does not hold a later step's files, the commands or the tests", () => {

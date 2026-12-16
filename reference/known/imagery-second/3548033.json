@@ -1,0 +1,100 @@
+{
+  "site": "3548033",
+  "name": "1863 Mission St",
+  "lots": ["3548033"],
+  "buildings": ["200603277584"],
+  "groups": ["finished-sample"],
+  "readings": [
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_1_20120520_20120730",
+      "day": "2012-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_1_20120520_20120730",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Paved lot level with the street, two cars and a small orange item; shadow of the south neighbour on its south edge."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_1_20140613_20140923",
+      "day": "2014-06-13",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_1_20140613_20140923",
+      "ground": "bare",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Paved lot with a few small objects; neighbour's shadow along the south edge."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_.6_20160625_20161004",
+      "day": "2016-06-25",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_.6_20160625_20161004",
+      "ground": "bare",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Paved lot used as a yard: lumber piles along the north and east, vans and dark boxes I cannot name; no building on it."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20180804_20190209",
+      "day": "2018-08-04",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20180804_20190209",
+      "ground": "bare",
+      "work": "cannot-tell",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Paved, south half in shadow; timber and materials along the north edge, small yellow and dark objects at the west end."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20200524",
+      "day": "2020-05-24",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20200524",
+      "ground": "structure-unfinished",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "New white roofs over the lot, but the street face shows a brown strip like staging and the west roof is still plain. Unsure."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20220518",
+      "day": "2022-05-18",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20220518",
+      "ground": "finished-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Roofed building with a planted roof deck on the west wing and a light well; planting by the street face."
+    },
+    {
+      "source": "naip",
+      "image": "ca_m_3712213_se_10_060_20240520",
+      "day": "2024-05-20",
+      "link": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_se_10_060_20240520",
+      "ground": "finished-building",
+      "work": "not-seen",
+      "buildings": null,
+      "readBy": "model",
+      "role": "second",
+      "read": "2026-12-16",
+      "note": "Same building and roof deck; nothing around it."
+    }
+  ]
+}
