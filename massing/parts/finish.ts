@@ -108,9 +108,10 @@ export function finish(
 }
 
 /**
- * A part's frontage and own size. Its frontage on a street side is the length, along the side,
- * of its front row (its cells nearest that side and within a cell of its least distance to it),
- * when that distance is within barMaxSetbackM; its frontage is the sum over sides. Its main side
+ * A part's frontage and own size. On a street side, take the part's nearest cell at each 1 m
+ * position along the side: the position counts when that cell is within barMaxSetbackM of the
+ * side and nothing else is built between them, so a bay, stoop or notch changes nothing. Its
+ * frontage is the length of the positions that count, summed over sides. Its main side
  * is the one it has most frontage on, else the one most of its cells are nearest, else (a lot
  * with no street side) the lot's front along x. Width and depth are the spans of its cells along
  * and across the main side, cell edge to cell edge.
@@ -119,7 +120,7 @@ export function frameOf(
   st: CutState,
   cells: readonly number[]
 ): { frontageM: number; widthM: number; depthM: number } {
-  const { g, frontDist, streetSide, sideDir } = st;
+  const { g, streetSide, sideDir } = st;
   const centre = (k: number): Pt => {
     const i = k % g.nx;
     return [(i + 0.5) * g.cellM, ((k - i) / g.nx + 0.5) * g.cellM];
@@ -127,18 +128,46 @@ export function frameOf(
   const along = (p: Pt, dir: Pt): number => p[0] * dir[0] + p[1] * dir[1];
   const frontage = sideDir.map(() => 0);
   const nearest = sideDir.map(() => 0);
+  const inPart = new Set(cells);
+  for (const k of cells)
+    if (streetSide[k] >= 0 && streetSide[k] < sideDir.length) nearest[streetSide[k]]++;
   for (let s = 0; s < sideDir.length; s++) {
-    const mine = cells.filter((k) => streetSide[k] === s);
-    nearest[s] = mine.length;
-    if (!mine.length) continue;
-    let least = Infinity;
-    for (const k of mine) least = Math.min(least, frontDist[k]);
-    if (least - g.cellM / 2 > PART_RULES.barMaxSetbackM) continue;
-    const bins = new Set<number>();
-    for (const k of mine)
-      if (frontDist[k] < least + g.cellM)
-        bins.add(Math.floor(along(centre(k), sideDir[s]) / g.cellM));
-    frontage[s] = bins.size * g.cellM;
+    // the part's nearest cell to the side at each 1 m position along it
+    const best = new Map<number, { k: number; d: number; to: Pt }>();
+    for (const k of cells) {
+      const p = centre(k);
+      let d = Infinity;
+      let to: Pt = p;
+      for (const [a, b] of st.sideEdges[s]) {
+        const q = closestOn(p, a, b);
+        const dq = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        if (dq < d) {
+          d = dq;
+          to = q;
+        }
+      }
+      const bin = Math.floor(along(p, sideDir[s]) / g.cellM);
+      const held = best.get(bin);
+      if (!held || d < held.d) best.set(bin, { k, d, to });
+    }
+    let count = 0;
+    for (const { k, d, to } of best.values()) {
+      if (d - g.cellM / 2 > PART_RULES.barMaxSetbackM) continue;
+      // nothing else built between it and the street
+      const p = centre(k);
+      let clear = true;
+      for (let t = g.cellM; t < d - g.cellM / 2 && clear; t += g.cellM / 2) {
+        const x = p[0] + ((to[0] - p[0]) * t) / d;
+        const y = p[1] + ((to[1] - p[1]) * t) / d;
+        const i = Math.floor(x / g.cellM);
+        const j = Math.floor(y / g.cellM);
+        if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) break;
+        const r = j * g.nx + i;
+        if (g.inLot[r] && g.stories[r] > 0 && !inPart.has(r)) clear = false;
+      }
+      if (clear) count++;
+    }
+    frontage[s] = count * g.cellM;
   }
   const frontageM = frontage.reduce((sum, f) => sum + f, 0);
   let main = -1;
@@ -159,4 +188,15 @@ export function frameOf(
     return cells.length ? high - low + g.cellM : 0;
   };
   return { frontageM, widthM: span(dir), depthM: span(across) };
+}
+
+function closestOn(p: Pt, a: Pt, b: Pt): Pt {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const lengthSq = dx * dx + dy * dy;
+  const t =
+    lengthSq === 0
+      ? 0
+      : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lengthSq));
+  return [a[0] + t * dx, a[1] + t * dy];
 }

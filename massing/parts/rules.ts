@@ -34,6 +34,10 @@ export const PART_RULES = {
   towerMaxShare: 0.5,
   /** ...unless it has towerAloneStories and the building covers under this share of its lot. */
   towerAloneCover: 0.5,
+  /**
+   * ...or it is a high-rise: this many stories or more and at least as tall as its longer side.
+   */
+  towerHighStories: 22,
   /** A stepped top's plate is under this share of the plate below. */
   stepShare: 0.8,
   /** And set back from that plate's street face by this much, or inside it on every side. */
@@ -50,6 +54,8 @@ export const PART_RULES = {
    * deep-block test only: too narrow to light a plan.
    */
   wellMaxM: 4,
+  /** A piece of a mass left outside the core, all within this of it, joins the deep block. */
+  coreReachM: 8,
   /** A piece behind a street bar this shallow or less is the bar's ragged back edge. */
   barRaggedM: 3,
   /** Street sides whose directions agree this closely (a cosine) are one street side. */

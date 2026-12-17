@@ -84,11 +84,19 @@ export function cutLevels(st: CutState): Levels {
       if (rise < PART_RULES.towerRise) continue;
       if (!standsOn && lowest < PART_RULES.towerAloneStories) continue;
       if (rise * STORY_M < PART_RULES.towerTall * shortM) continue;
-      // with no base under it, a compact building whole is no tower unless it stands alone
+      // with no base under it, a compact building whole is no tower unless it stands alone, or
+      // is a high-rise: towerHighStories or more, at least as tall as its longer side
       const alone =
         lowest >= PART_RULES.towerAloneStories &&
         st.builtCount < PART_RULES.towerAloneCover * st.lotCount;
-      if (!baseTop && plate.length >= PART_RULES.towerMaxShare * st.builtCount && !alone) continue;
+      const highRise = lowest >= PART_RULES.towerHighStories && rise * STORY_M >= longM;
+      if (
+        !baseTop &&
+        plate.length >= PART_RULES.towerMaxShare * st.builtCount &&
+        !alone &&
+        !highRise
+      )
+        continue;
       for (const k of plate) towerOf[k] = towers.length;
       towers.push(plate);
     }

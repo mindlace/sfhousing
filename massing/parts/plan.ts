@@ -267,7 +267,8 @@ export function cutPlan(st: CutState, { baseTop, lowerTop, rest }: Levels): Plan
 /**
  * The deep blocks' cells: of each connected mass of the rest on a street (starting within
  * barMaxSetbackM of it), what holds a disc barLitDepthM across, with light wells no wider than
- * wellMaxM counted solid, grown back over the mass by barRaggedM at most. What the disc cannot
+ * wellMaxM counted solid, grown back over the mass by barRaggedM at most; a leftover piece lying
+ * wholly within coreReachM of that is the block's too. What the disc cannot
  * reach (the legs of an L or a U, thin ends, anything under barLitDepthM across) is left to the
  * bars and wings. It reads the mass alone: not the number of streets or which is nearest.
  */
@@ -305,7 +306,14 @@ export function deepBlockCells(st: CutState, rest: (k: number) => boolean): numb
     let front = Infinity;
     for (const k of mass) front = Math.min(front, frontDist[k]);
     if (front - g.cellM / 2 > PART_RULES.barMaxSetbackM) continue;
-    for (const k of mass) if (toOpened[k] <= grow * grow) out.push(k);
+    const inCore = new Set(mass.filter((k) => toOpened[k] <= grow * grow));
+    if (!inCore.size) continue;
+    out.push(...inCore);
+    // a leftover lying wholly within coreReachM of the core is the block's own; a leg runs on
+    const near = (PART_RULES.coreReachM / g.cellM) ** 2;
+    const left = new Set(mass.filter((k) => !inCore.has(k)));
+    for (const piece of components(g, (k) => left.has(k), [...left]))
+      if (piece.every((k) => toOpened[k] <= near)) out.push(...piece);
   }
   return out;
 }

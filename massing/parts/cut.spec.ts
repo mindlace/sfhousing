@@ -476,6 +476,57 @@ describe('cutParts', () => {
     expect(bars.map((p) => [p.frontageM, p.widthM, p.depthM])).toEqual([[30, 30, 12]]);
   });
 
+  it('measures a 20 m wall past a 3 m bay in front of it', () => {
+    const lot = plainLot('bay', 30, 30);
+    const massing = stack([rect(5, 3, 25, 15), 4], [rect(12, 0, 15, 3), 4]);
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    expect(cut.parts.filter((p) => p.kind === 'street-bar').map((p) => p.frontageM)).toEqual([20]);
+  });
+
+  it('gives no frontage to a part with another built in front of it', () => {
+    // a tower set back 4 m on a podium: the podium stands between it and the street
+    const lot = plainLot('behind', 40, 40);
+    const massing = stack([rect(10, 4, 30, 24), 20], [rect(0, 0, 40, 40), 2]);
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    expect(cut.parts.map((p) => [p.kind, p.frontageM])).toEqual([
+      ['base', 40],
+      ['tower', 0]
+    ]);
+  });
+
+  it('calls a 40-story mass filling its lot a tower, and the same plan at 8 stories not', () => {
+    const lot = plainLot('fills', 30, 40);
+    const at = (stories: number) =>
+      cutParts(gridOf({ lot, massing: stack([rect(0, 0, 30, 40), stories]) }), lot)
+        .parts.filter(isBuilt)
+        .map((p) => p.kind);
+    expect(at(40)).toEqual(['tower']);
+    expect(at(8)).not.toContain('tower');
+  });
+
+  it('reads a diamond-shaped mass on a street as one deep block with no bars at its corners', () => {
+    const lot = plainLot('diamond', 60, 62);
+    const diamond: Ring = [
+      [30, 2],
+      [58, 30],
+      [30, 58],
+      [2, 30]
+    ];
+    const cut = cutParts(gridOf({ lot, massing: stack([diamond, 6]) }), lot);
+    expect(cut.parts.filter(isBuilt).map((p) => p.kind)).toEqual(['deep-block']);
+  });
+
+  it('keeps a 12 m leg 20 m long off a deep block as a wing or bar', () => {
+    const lot = plainLot('leg', 40, 60);
+    const massing = stack([rect(0, 0, 40, 40), 5], [rect(0, 40, 12, 60), 5]);
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    expect(cut.parts.filter((p) => p.kind === 'deep-block')).toHaveLength(1);
+    const leg = cut.parts.filter((p) => isBuilt(p) && p.kind !== 'deep-block');
+    expect(leg.length).toBeGreaterThan(0);
+    for (const p of leg) expect(['side-wing', 'street-bar', 'rear-bar']).toContain(p.kind);
+    expect(leg.reduce((sum, p) => sum + p.floorAreaM2, 0)).toBeGreaterThanOrEqual(12 * 12 * 5);
+  });
+
   it('marks a run of like parts repeated', () => {
     // three 10 m bars of four stories, 6 m apart, on a 50 m deep lot with the street on its left
     const lot = plainLot('rows', 60, 50, [false, false, false, true]);
