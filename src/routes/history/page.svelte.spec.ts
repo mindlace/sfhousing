@@ -760,7 +760,8 @@ describe('/history', () => {
     const reset = document.createElement('button');
     reset.className = 'sim-map-reset';
     reset.textContent = 'Reset view';
-    box.append(zoom, reset);
+    box.appendChild(zoom);
+    box.appendChild(reset);
     const shown = () => [zoom, reset].map((e) => getComputedStyle(e).display !== 'none');
     expect(shown()).toEqual([true, true]);
     // 399 Fremont St's panel was narrower than the screen: a short panel is full width too.
