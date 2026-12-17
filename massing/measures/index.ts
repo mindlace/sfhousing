@@ -1,9 +1,9 @@
 import { rasterize } from '../geom/grid';
 import { simplifyToDetail, type Massing } from '../geom/massing';
 import type { Lot } from '../population/types';
+import { outlineHullFill } from './hull';
 import { measureInPlace } from './in-place';
 import { measureLot } from './lot';
-import { cornerCount } from './outline';
 import type { Measures } from './registry';
 
 export * from './registry';
@@ -17,7 +17,7 @@ export function measureBuilding(m: Massing, lot: Lot, homes: number): Measures {
   const detailed = simplifyToDetail(m);
   const grid = rasterize(detailed, lot.outer, lot.streetSides);
   return {
-    ...measureLot(grid, cornerCount(detailed), lot.areaM2, homes),
+    ...measureLot(grid, outlineHullFill(detailed), lot.areaM2, homes),
     ...measureInPlace(grid, lot, lot.neighbours)
   };
 }

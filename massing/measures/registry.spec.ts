@@ -13,6 +13,13 @@ describe('the measure registry', () => {
     }
   });
 
+  it('reads how full the outline is as a plain lot measure', () => {
+    const fill = MEASURES.find((m) => m.id === 'hullFill')!;
+    expect(fill).toMatchObject({ kind: 'lot', size: false, damage: undefined });
+    expect(fill.words(0.62)).toBe('fills 62% of the simplest outline around it');
+    expect(MEASURES.some((m) => (m.id as string) === 'cornersPerArea')).toBe(false);
+  });
+
   it('marks floor area, height and density as size', () => {
     const size = MEASURES.filter((m) => m.size).map((m) => m.id);
     expect(size.sort()).toEqual([

@@ -10,7 +10,7 @@ export const LOT_MEASURE_IDS = [
   'roofLevels',
   'wallPerArea',
   'stepPerArea',
-  'cornersPerArea',
+  'hullFill',
   'enclosedCourt',
   'upperShare',
   'crownShare',
@@ -71,11 +71,7 @@ export const MEASURES: readonly MeasureDef[] = [
   def('stepPerArea', 'lot', (v) => `has roof steps ${v.toFixed(1)} sides of its square long`, {
     damage: 'roof'
   }),
-  def(
-    'cornersPerArea',
-    'lot',
-    (v) => `has ${v.toFixed(2)} corners for each 3 m of the side of a square the lot's size`
-  ),
+  def('hullFill', 'lot', (v) => `fills ${percent(v)} of the simplest outline around it`),
   def('enclosedCourt', 'lot', (v) => `encloses ${percent(v)} of the lot as a court`, {
     damage: 'court'
   }),

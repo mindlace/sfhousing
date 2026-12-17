@@ -55,8 +55,8 @@ describe('the lot measures', () => {
     // a 10 × 20 m rectangle: 60 m of wall over 4 sqrt(200); the estimate is within 4% (corners and the 2.5% angle error)
     expect(x.wallPerArea).toBeGreaterThan((15 / Math.sqrt(200)) * 0.96);
     expect(x.wallPerArea).toBeLessThan((15 / Math.sqrt(200)) * 1.04);
-    // 4 corners, per sqrt(200 m² over 9 m² cells)
-    expect(x.cornersPerArea).toBeCloseTo((4 * 3) / Math.sqrt(200), 6);
+    // the built ground is its own hull
+    expect(x.hullFill).toBeCloseTo(1, 10);
     expect(x.logLotArea).toBeCloseTo(Math.log(200), 10);
     expect(x.logHomes).toBeCloseTo(Math.log(10), 10);
   });
@@ -129,6 +129,62 @@ describe('the lot measures', () => {
         tolerance
       );
     }
+  });
+
+  describe('how full the outline is', () => {
+    /** 40 × 50 m, the street on the front: room for each shape below, in line with the grid. */
+    const open = (): FixtureLot => ({ ...plain(rect(0, 0, 40, 50)), areaM2: 2000 });
+    const fill = (f: FixtureLot, rings: Ring[]): number =>
+      measure(
+        f,
+        rings.map((ring) => ({ ring, baseM: 0, topM: 12.4 }))
+      ).hullFill;
+
+    it('reads a rectangle in line with the grid as full', () => {
+      // 22 × 32 m: the outline is its own hull, 704 m² over 704 m²
+      expect(fill(open(), [rect(4, 4, 26, 36)])).toBeCloseTo(1, 10);
+    });
+
+    it('hardly moves for a 0.15 m saw-tooth along one wall', () => {
+      // teeth 0.15 m deep every 1 m up the 32 m right wall: about 2.4 m² more built and 4.8 m²
+      // more hull, 706.4 / 708.8 = 0.997 against 1
+      const teeth: Ring = [[4, 4]];
+      for (let y = 4; y < 36; y += 1) teeth.push([26, y], [26.15, y + 0.5], [26, y + 1]);
+      teeth.push([4, 36]);
+      const sawn = fill(open(), [teeth]);
+      expect(Math.abs(sawn - fill(open(), [rect(4, 4, 26, 36)]))).toBeLessThan(0.02);
+    });
+
+    it('reads an L as part full', () => {
+      // a 26 × 12 m bar and a 10 × 24 m wing: 312 + 240 = 552 m² built. The hull runs
+      // (2, 2), (28, 2), (28, 14), (12, 38), (2, 38): by the shoelace, from (2, 2),
+      // 26·12 + (26·36 − 10·12) + 10·36 = 312 + 816 + 360 = 1,488, half is 744 m². 552 / 744
+      expect(fill(open(), [rect(2, 2, 28, 14), rect(2, 14, 12, 38)])).toBeCloseTo(552 / 744, 10);
+    });
+
+    it('counts an enclosed court as not built', () => {
+      // a 30 × 40 m block round a 14 × 24 m court: 1,200 − 336 = 864 m² built, hull 1,200 m²
+      const x = measure(
+        open(),
+        [rect(5, 5, 35, 13), rect(5, 37, 35, 45), rect(5, 13, 13, 37), rect(27, 13, 35, 37)].map(
+          (ring) => ({ ring, baseM: 0, topM: 12.4 })
+        )
+      );
+      expect(x.enclosedCourt).toBeCloseTo(336 / 2000, 10);
+      expect(x.hullFill).toBeCloseTo(864 / 1200, 10);
+    });
+
+    it('reads two buildings on one lot by the hull round both', () => {
+      // 8 × 10 m and 10 × 6 m: 140 m² built. The hull runs (2, 2), (10, 2), (26, 6), (26, 12),
+      // (2, 12); (16, 6) falls inside it (the lower chain turns right there). From (2, 2):
+      // 8·4 + (24·10 − 24·4) + 24·10 = 32 + 144 + 240 = 416, half is 208 m². 140 / 208
+      const lot = { ...plain(rect(0, 0, 30, 20)), areaM2: 600 };
+      expect(fill(lot, [rect(2, 2, 10, 12), rect(16, 6, 26, 12)])).toBeCloseTo(140 / 208, 10);
+    });
+
+    it('gives 0 with no building on the lot', () => {
+      expect(fill(open(), [])).toBe(0);
+    });
   });
 
   it('gives the same measures for the same massing given as boxes or as solids', () => {

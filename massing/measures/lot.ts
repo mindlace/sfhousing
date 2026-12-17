@@ -9,8 +9,6 @@ const LEVEL_SHARE = 0.05;
 const BANDS_M = [7, 14, 21];
 /** The rear is the part of the depth beyond this share. */
 const REAR_FROM = 0.7;
-/** The trial's cells were 3 m: corners are counted per sqrt of that many cells. */
-const TRIAL_CELL_M = 3;
 /** Boundary-length estimate, see `boundaryLengthM`: the middle of the eight directions' sine sums. */
 const DIRECTION_SUM = 5.07;
 
@@ -96,10 +94,13 @@ function enclosedCells(g: HeightGrid): number {
   return enclosed;
 }
 
-/** Every lot measure from one raster; `corners` is the outline's (outline.ts). A lot with no building gives 0 for the shape measures. */
+/**
+ * Every lot measure from one raster but `hullFill`, which is the outline's (hull.ts). A lot with
+ * no building gives 0 for the shape measures.
+ */
 export function measureLot(
   g: HeightGrid,
-  corners: number,
+  hullFill: number,
   lotAreaM2: number,
   homes: number
 ): LotMeasures {
@@ -148,7 +149,7 @@ export function measureLot(
       roofLevels: 0,
       wallPerArea: 0,
       stepPerArea: 0,
-      cornersPerArea: 0,
+      hullFill,
       enclosedCourt: lotCells ? enclosedCells(g) / lotCells : 0,
       upperShare: 0,
       crownShare: 0,
@@ -177,7 +178,7 @@ export function measureLot(
     roofLevels,
     wallPerArea: wallM / (4 * Math.sqrt(builtM2)),
     stepPerArea: stepM / Math.sqrt(builtM2),
-    cornersPerArea: corners / Math.sqrt((lotCells * cellArea) / (TRIAL_CELL_M * TRIAL_CELL_M)),
+    hullFill,
     enclosedCourt: enclosedCells(g) / lotCells,
     upperShare: upper / builtCells,
     crownShare: crown / builtCells,
