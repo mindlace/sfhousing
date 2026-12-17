@@ -107,6 +107,12 @@ export const LOT_LOOK = {
   mark: 7
 } as const;
 export type LotLookKind = (typeof LOT_LOOK)[keyof typeof LOT_LOOK];
+/**
+ * A mark's `markOf` for a building rising on a lot it shares with a standing building: the map
+ * draws such a building as this mark alone (an upward triangle), at every zoom. No record has it
+ * as its `kind`.
+ */
+export const SHARED_BUILDING_MARK = 9;
 
 /**
  * The top of `floors` stalled floors above their base, metres: the generator's ground storey, then
@@ -138,9 +144,10 @@ export interface LotLooks {
 /**
  * Throws a `RangeError` on a column of the wrong length, start indices that do not run from 0
  * up to the vertex count, a record with a NaN `from` or `to` or `from` after `to`, a kind above
- * `LOT_LOOK.mark`, a mark whose `markOf` is above `LOT_LOOK.stalledFloors` (a mark stands for one
- * of kinds 0 to 4: the unbuilt outline has none, the stalled mark stands for the site; `markOf` is
- * read on mark records only), a tag of 0 homes (`homes` is read on tags only), or a
+ * `LOT_LOOK.mark`, a mark whose `markOf` is above `LOT_LOOK.stalledFloors` and not
+ * `SHARED_BUILDING_MARK` (a mark stands for one of kinds 0 to 4 or a building on a shared lot: the
+ * unbuilt outline has none, the stalled mark stands for the site; `markOf` is read on mark records
+ * only), a tag of 0 homes (`homes` is read on tags only), or a
  * `stalledFloors` record whose `topM` is not its `baseM` plus `floorsTopM(floors)` to within
  * FLOORS_TOP_TOLERANCE_M.
  */
@@ -174,7 +181,11 @@ export function validateLotLooks(l: LotLooks): void {
       throw new RangeError(`lot looks: record ${i} has from ${l.from[i]} after to ${l.to[i]}`);
     if (l.kind[i] > LOT_LOOK.mark)
       throw new RangeError(`lot looks: record ${i} has kind ${l.kind[i]}, above ${LOT_LOOK.mark}`);
-    if (l.kind[i] === LOT_LOOK.mark && l.markOf[i] > LOT_LOOK.stalledFloors)
+    if (
+      l.kind[i] === LOT_LOOK.mark &&
+      l.markOf[i] > LOT_LOOK.stalledFloors &&
+      l.markOf[i] !== SHARED_BUILDING_MARK
+    )
       throw new RangeError(
         `lot looks: mark record ${i} has markOf ${l.markOf[i]}, above ${LOT_LOOK.stalledFloors}`
       );

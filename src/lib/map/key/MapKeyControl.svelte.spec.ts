@@ -527,4 +527,21 @@ describe('MapKeyControl', () => {
       expect(pill.textContent?.trim(), s).toBe('+4');
     }
   });
+
+  it("KeySwatch draws the shared lot's building mark as a triangle", async () => {
+    await render(KeyHost, { props: { withLooks: true } });
+    await keyToggle().click();
+    await expect.element(keyPanel()).toBeVisible();
+    const [r, g, b] = hexToRgba(TOKENS.light['look-shared']);
+    const mark = keyPanel()
+      .element()
+      .querySelector<HTMLElement>('[data-swatch="shared"] [data-part="triangle"]')!;
+    for (const s of ['light', 'dark'] as const) {
+      await scheme(s);
+      const [rs, gs, bs] = s === 'light' ? [r, g, b] : hexToRgba(TOKENS.dark['look-shared']);
+      const style = getComputedStyle(mark);
+      expect(style.backgroundColor, s).toBe(`rgb(${rs}, ${gs}, ${bs})`);
+      expect(style.clipPath, s).toContain('polygon');
+    }
+  });
 });

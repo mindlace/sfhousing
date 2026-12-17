@@ -16,7 +16,7 @@ import { buildBars, evalBar } from './timelapse/bars';
 import { FAR_UNITS_PER_SLICE, FarDeclutter, declutter } from './timelapse/declutter';
 import { SYNTHETIC_LOOKUPS, makeSyntheticTimeline } from './test/synthetic-timeline';
 import { STAGE_ORDER } from '$lib/timelapse/types';
-import { LOT_LOOK } from './types';
+import { LOT_LOOK, SHARED_BUILDING_MARK } from './types';
 import { lotLooksOf, squareLot } from './test/lot-looks';
 
 interface Props {
@@ -1851,5 +1851,20 @@ describe('TimelineController lot looks', () => {
     c.setTime(250);
     deps.view = viewAt(15);
     expect(c.debugSnapshot().looksShown).toBe(0);
+  });
+  it("counts a shared lot's building mark at every zoom", () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    c.setLotLooks(
+      lotLooksOf([
+        { kind: LOT_LOOK.mark, ring: ring(0), from: 0, to: 100, markOf: SHARED_BUILDING_MARK }
+      ])
+    );
+    c.setTime(50);
+    expect(c.debugSnapshot().looksShown).toBe(1);
+    deps.view = viewAt(15);
+    expect(c.debugSnapshot().looksShown).toBe(1);
+    deps.view = viewAt(18);
+    expect(c.debugSnapshot().looksShown).toBe(1);
   });
 });

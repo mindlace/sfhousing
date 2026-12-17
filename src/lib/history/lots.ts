@@ -7,7 +7,7 @@
  * beyond the named constants and types.
  */
 import { COMPLETE_HOLD_DAYS } from '$lib/map/timelapse/constants';
-import { LOT_LOOK, type HideEntry, type LotLookKind } from '$lib/map/types';
+import { LOT_LOOK, SHARED_BUILDING_MARK, type HideEntry, type LotLookKind } from '$lib/map/types';
 import { OPEN_DAY } from '$lib/timelapse/time';
 import { dayOfText, earliestDay, knownFrom, type Day, type DayText } from './days';
 import type { HistoryFile, LotFacts, NewBuilding, Project, Thing } from './file';
@@ -106,8 +106,11 @@ export interface LotLook {
   kind: LotLookKind;
   from: Day;
   to: Day;
-  /** On a mark: the look it stands for (before, demolition, cleared, slab or stalled floors). */
-  markOf?: LotLookKind;
+  /**
+   * On a mark: the look it stands for (before, demolition, cleared, slab or stalled floors), or
+   * SHARED_BUILDING_MARK for a building on a shared lot.
+   */
+  markOf?: LotLookKind | typeof SHARED_BUILDING_MARK;
   /** The project a press on it opens. */
   project: string;
   /** Stalled floors and the unbuilt outline: the floors built. */
@@ -786,11 +789,8 @@ export function stalledLooksOf(plans: BuildingPlan[]): LotLook[] {
   );
 }
 
-/**
- * The mark a building on a shared lot takes. The map's marks stand for flat looks only, so for now
- * it is the before mark (a hollow square); Task 8 gives the map a mark of its own.
- */
-const SHARED_MARK: LotLookKind = LOT_LOOK.before;
+/** The mark a building on a shared lot takes: the map's own (an upward triangle). */
+const SHARED_MARK = SHARED_BUILDING_MARK;
 
 /**
  * A building on a shared lot: a mark on its first lot from its arrival to COMPLETE_HOLD_DAYS after

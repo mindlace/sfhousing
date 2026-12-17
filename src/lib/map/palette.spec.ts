@@ -408,7 +408,9 @@ describe('lot look tokens', () => {
       'look-sand-dot': ['#9C8251', '#A8936A'],
       'look-before': ['#5E5A52', '#B4AFA5'],
       'look-tag': ['#2B2A28', '#F3EFE6'],
-      'look-tag-text': ['#FFFFFF', '#1C1D1F']
+      'look-tag-text': ['#FFFFFF', '#1C1D1F'],
+      // Added with the mark for a building on a shared lot (ruling R31), not in the spec's table.
+      'look-shared': ['#2E6F8E', '#7FB8D4']
     };
     const got: Record<string, [string, string]> = {};
     for (const n of Object.keys(TOKENS.light) as TokenName[])
@@ -416,4 +418,14 @@ describe('lot look tokens', () => {
     expect(got).toEqual(want);
     expect(LOOK_TOKENS).toEqual(Object.keys(want));
   });
+
+  it.each(['light', 'dark'] as const)(
+    "%s: the shared lot's building mark has 3:1 against land and differs from the other looks",
+    (theme) => {
+      const t = TOKENS[theme];
+      expect(contrast(t['look-shared'], t.land)).toBeGreaterThanOrEqual(3);
+      for (const n of LOOK_TOKENS)
+        if (n !== 'look-shared') expect(t['look-shared'], n).not.toBe(t[n]);
+    }
+  );
 });

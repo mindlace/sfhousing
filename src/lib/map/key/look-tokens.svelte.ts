@@ -13,7 +13,8 @@ export const LOOK_SWATCHES: readonly Swatch['kind'][] = [
   'sand',
   'slab',
   'stalled',
-  'tag'
+  'tag',
+  'shared'
 ];
 
 export interface LookTokenUse {

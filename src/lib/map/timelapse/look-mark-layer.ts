@@ -3,7 +3,8 @@
 // Each mark keeps its look's shape: a hollow square for before (picked whole), a yellow and black
 // striped diamond for the tape, a sand disc with darker dots for a cleared lot, a filled grey
 // square with its edge for a slab or stalled floors (the unbuilt outline has no mark: the stalled
-// mark stands for the site). Shape alone tells them apart, in either theme. The same layer draws a
+// mark stands for the site), and an upward triangle with a land halo for a building rising on a
+// shared lot (SHARED_BUILDING_MARK). Shape alone tells them apart, in either theme. The same layer draws a
 // homes tag's stem (TAG_STEM): a short line up from the tag's point to its pill. Days and the zoom
 // gate come from the WindowExtension the composite gives it.
 import {
@@ -19,7 +20,7 @@ import type { ShaderModule } from '@luma.gl/shadertools';
 import { LOOK_MARK_PX, TAG_STEM_PX } from './constants';
 import { TAG_STEM } from './lot-looks';
 import { TOKENS, hexToRgba, type TokenName } from '../palette';
-import type { Theme } from '../types';
+import { SHARED_BUILDING_MARK, type Theme } from '../types';
 
 type Rgb = [number, number, number];
 
@@ -37,6 +38,8 @@ export type LookMarkModuleProps = {
   stalledEdge: Rgb;
   /** A homes tag's stem: the pill's colour. */
   tag: Rgb;
+  /** A building on a shared lot. */
+  shared: Rgb;
 };
 
 const glslFloat = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -51,7 +54,8 @@ const NAMES = [
   'sandDot',
   'stalled',
   'stalledEdge',
-  'tag'
+  'tag',
+  'shared'
 ] as const;
 
 // std140; field order matches `uniformTypes`.
@@ -70,6 +74,16 @@ const lookMarkModule = {
     'vec3<f32>'
   >
 } as const satisfies ShaderModule<LookMarkModuleProps>;
+
+/**
+ * The shared lot's building mark: an upward triangle, px about the anchor (y up), its apex at
+ * `top`, its base at `bottom`, its half-width growing by `slope` a px down from the apex.
+ */
+const TRIANGLE = {
+  top: LOOK_MARK_PX / 2 + 1,
+  bottom: -(LOOK_MARK_PX / 2 - 1),
+  slope: (LOOK_MARK_PX / 2 + 1) / LOOK_MARK_PX
+};
 
 /** Half the quad, px: room for the diamond's tips. */
 const HALF_PX = LOOK_MARK_PX / 2 + 3;
@@ -106,8 +120,8 @@ void main(void) {
 }
 `;
 
-// Shapes in px about the anchor (y up). A mark for kinds 0 to 4 and a tag's stem; anything else
-// draws nothing.
+// Shapes in px about the anchor (y up). A mark for kinds 0 to 4, a building on a shared lot and a
+// tag's stem; anything else draws nothing.
 // `markShape` below is the CPU reference: keep the two in step.
 const fs = /* glsl */ `\
 #version 300 es
@@ -123,6 +137,10 @@ out vec4 fragColor;
 const float LM_R = ${glslFloat(LOOK_MARK_PX / 2)};
 const float LM_STEM_PX = ${glslFloat(TAG_STEM_PX)};
 const float LM_TAG_STEM = ${glslFloat(TAG_STEM)};
+const float LM_SHARED = ${glslFloat(SHARED_BUILDING_MARK)};
+const float LM_TRI_TOP = ${glslFloat(TRIANGLE.top)};
+const float LM_TRI_BOTTOM = ${glslFloat(TRIANGLE.bottom)};
+const float LM_TRI_SLOPE = ${glslFloat(TRIANGLE.slope)};
 
 vec3 lm_shape(vec2 p, float kind, out bool drawn) {
   drawn = true;
@@ -136,6 +154,14 @@ vec3 lm_shape(vec2 p, float kind, out bool drawn) {
     }
     if (sq > LM_R) return lookMark.land;
     return lookMark.before;
+  }
+  if (abs(kind - LM_SHARED) < 0.5) {
+    // A building on a shared lot: an upward triangle, a 1 px land halo out; picked whole.
+    float side = (LM_TRI_SLOPE * (LM_TRI_TOP - p.y) - abs(p.x))
+      / sqrt(1.0 + LM_TRI_SLOPE * LM_TRI_SLOPE);
+    float d = min(p.y - LM_TRI_BOTTOM, side);
+    if (d < -1.0) { drawn = false; return vec3(0.0); }
+    return d < 0.0 ? lookMark.land : lookMark.shared;
   }
   if (abs(kind - LM_TAG_STEM) < 0.5) {
     // A homes tag's stem: 1.5 px wide, from the tag's point up to its pill.
@@ -197,6 +223,13 @@ export function markShape(kind: number, x: number, y: number): MarkColour | null
     if (sq > r) return 'land';
     return 'before';
   }
+  if (kind === SHARED_BUILDING_MARK) {
+    const { top, bottom, slope } = TRIANGLE;
+    const side = (slope * (top - y) - Math.abs(x)) / Math.sqrt(1 + slope * slope);
+    const d = Math.min(y - bottom, side);
+    if (d < -1) return null;
+    return d < 0 ? 'land' : 'shared';
+  }
   if (kind === TAG_STEM) {
     if (Math.abs(x) > 0.75 || y < 0 || y > TAG_STEM_PX) return null;
     return 'tag';
@@ -245,7 +278,8 @@ function colours(theme: Theme): LookMarkModuleProps {
     sandDot: rgb01(theme, 'look-sand-dot'),
     stalled: rgb01(theme, 'look-stalled'),
     stalledEdge: rgb01(theme, 'look-stalled-edge'),
-    tag: rgb01(theme, 'look-tag')
+    tag: rgb01(theme, 'look-tag'),
+    shared: rgb01(theme, 'look-shared')
   };
 }
 

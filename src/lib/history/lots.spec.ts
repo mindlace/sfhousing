@@ -4,7 +4,7 @@ import { dayOfText, type Day } from './days';
 import { parseHistoryFile, type NewBuilding } from './file';
 import { MARK_HOLD_DAYS, TAG_DAYS, startOf, stallsOf } from './phases';
 import { isShared, lotContexts, planHistory, type LotPlan } from './lots';
-import { LOT_LOOK, type LotLookKind } from '$lib/map/types';
+import { LOT_LOOK, SHARED_BUILDING_MARK, type LotLookKind } from '$lib/map/types';
 import { OPEN_DAY } from '$lib/timelapse/time';
 
 // Each test reads the hand-built file's lot for its rule (docs/dev/history-page.md) and looks at
@@ -30,7 +30,7 @@ const looksAt = (lot: string, at: Day): LotLookKind[] =>
     .map((l) => l.kind)
     .sort();
 /** The looks the marks shown on a day stand for. */
-const marksAt = (lot: string, at: Day): LotLookKind[] =>
+const marksAt = (lot: string, at: Day): (LotLookKind | typeof SHARED_BUILDING_MARK)[] =>
   lotPlan(lot)
     .looks.filter((l) => l.kind === LOT_LOOK.mark && at >= l.from && at < l.to)
     .map((l) => l.markOf!)
@@ -182,6 +182,11 @@ describe('looks of a lot', () => {
     expect(lotPlan('3512016').panelNote).toBe('shared');
   });
 
+  it("gives a shared lot's building the map's mark of its own", () => {
+    const marks = lotPlan('3512016').looks.filter((l) => l.project === 'two-lot-shared');
+    expect(marks.map((l) => [l.kind, l.markOf])).toEqual([[LOT_LOOK.mark, SHARED_BUILDING_MARK]]);
+  });
+
   it('shows a demolition mark then the tile building when nothing recorded came next', () => {
     const lot = '3512014';
     const done = day('2009-06-15');
@@ -249,7 +254,8 @@ describe('looks of a lot', () => {
       for (const l of plan.looks) {
         expect(l.project, lot).not.toBe('');
         expect(l.from, lot).toBeLessThan(l.to);
-        if (l.kind === LOT_LOOK.mark) expect(l.markOf, lot).toBeLessThanOrEqual(stalledFloors);
+        if (l.kind === LOT_LOOK.mark && l.markOf !== SHARED_BUILDING_MARK)
+          expect(l.markOf, lot).toBeLessThanOrEqual(stalledFloors);
       }
   });
 });

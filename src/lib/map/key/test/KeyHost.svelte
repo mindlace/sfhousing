@@ -40,7 +40,8 @@
     { kind: 'sand', tokens: ['look-sand', 'look-sand-dot'] },
     { kind: 'slab', tokens: ['look-stalled', 'look-stalled-edge'] },
     { kind: 'stalled', tokens: ['look-stalled', 'look-stalled-edge', 'look-unbuilt'] },
-    { kind: 'tag', tokens: ['look-tag', 'look-tag-text'] }
+    { kind: 'tag', tokens: ['look-tag', 'look-tag-text'] },
+    { kind: 'shared', tokens: ['look-shared'] }
   ];
 </script>
 

@@ -543,7 +543,7 @@ export class TimelineController {
         zoom = barZoomAt(view.zoom, focalW, w, 'far');
       }
       const kind = l.kind[i] as LotLookKind;
-      if (kind === LOT_LOOK.mark ? markShown(zoom) : flatShown(kind, zoom)) n++;
+      if (kind === LOT_LOOK.mark ? markShown(zoom, l.markOf[i]) : flatShown(kind, zoom)) n++;
     }
     return n;
   }

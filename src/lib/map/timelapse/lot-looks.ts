@@ -432,7 +432,7 @@ export function lookGeometry(l: LotLooks): LookGeometry {
     gatePoint(l, i, a, b, point);
     gate[4 * i] = point[2 * i];
     gate[4 * i + 1] = point[2 * i + 1];
-    const [min, max] = lookZoomRange(kind);
+    const [min, max] = lookZoomRange(kind, l.markOf[i]);
     gate[4 * i + 2] = Math.max(-ZOOM_UNBOUNDED, Math.min(ZOOM_UNBOUNDED, min));
     gate[4 * i + 3] = Math.max(-ZOOM_UNBOUNDED, Math.min(ZOOM_UNBOUNDED, max));
     switch (kind) {

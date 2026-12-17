@@ -13,7 +13,13 @@ import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 import { MARK_ZOOM, TAG_MIN_ZOOM, flatShown, lookShown, markShown } from './look-state';
 import type { TimelineClock } from './types';
 import { TOKENS, hexToRgba, type TokenName } from '../palette';
-import { LOT_LOOK, type LotLooks, type Theme } from '../types';
+import {
+  LOT_LOOK,
+  SHARED_BUILDING_MARK,
+  type LotLookKind,
+  type LotLooks,
+  type Theme
+} from '../types';
 import { lotLooksOf, ringMean, squareLot, type Ring } from '../test/lot-looks';
 import type { Day } from '$lib/timelapse/time';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
@@ -728,4 +734,100 @@ describe('LotLooksLayer on the GPU', () => {
     expect(looks.projectId[hit!.index]).toBe('p-b');
     expect(errors).toEqual([]);
   });
+
+  it.each(['light', 'dark'] as const)(
+    "draws a shared lot's building mark as a triangle no other mark makes, at every zoom (%s)",
+    async (theme) => {
+      await zoomTo(15);
+      const kinds: (LotLookKind | typeof SHARED_BUILDING_MARK)[] = [
+        LOT_LOOK.before,
+        LOT_LOOK.demolition,
+        LOT_LOOK.cleared,
+        LOT_LOOK.slab,
+        SHARED_BUILDING_MARK
+      ];
+      // 40 m apart: about 21 px at z15, so the five fit across the canvas.
+      const anchors = kinds.map((_, i): [number, number] => [
+        CENTRE[0] + (40 * i - 80) / M_PER_DEG_LNG,
+        CENTRE[1]
+      ]);
+      const looks = lotLooksOf(
+        kinds.map((markOf, i) => ({
+          kind: LOT_LOOK.mark,
+          ring: lotAt(20, 40 * i - 80),
+          from: 0,
+          to: 100,
+          markOf,
+          anchor: anchors[i],
+          projectId: `p-${markOf}`
+        }))
+      );
+      await show(lots(looks, theme));
+      render(50, theme);
+      const colours = LOOK_MARK_COLOURS[theme];
+      const rgb = (slot: keyof typeof colours): Rgb =>
+        colours[slot].map((v) => Math.round(v * 255)) as Rgb;
+      const silhouette = (i: number) => {
+        const [cx, cy] = px(anchors[i]);
+        const mask = new Set<string>();
+        for (let y = Math.floor(cy) - 9; y <= Math.floor(cy) + 9; y++)
+          for (let x = Math.floor(cx) - 9; x <= Math.floor(cx) + 9; x++)
+            if (!near(readAt(x, y), BG, 40))
+              mask.add(`${x - Math.floor(cx)},${y - Math.floor(cy)}`);
+        return mask;
+      };
+      // The shared mark's pixels as markShape says, where no boundary crosses the pixel.
+      const shared = kinds.length - 1;
+      const [cx, cy] = px(anchors[shared]);
+      let checked = 0;
+      for (let y = Math.floor(cy) - 9; y <= Math.floor(cy) + 9; y++)
+        for (let x = Math.floor(cx) - 9; x <= Math.floor(cx) + 9; x++) {
+          const ox = x + 0.5 - cx;
+          const oy = cy - (y + 0.5);
+          const ref = markShape(SHARED_BUILDING_MARK, ox, oy);
+          const firm = [
+            [0.3, 0],
+            [-0.3, 0],
+            [0, 0.3],
+            [0, -0.3]
+          ].every(([dx, dy]) => markShape(SHARED_BUILDING_MARK, ox + dx, oy + dy) === ref);
+          if (!firm) continue;
+          checked++;
+          const c = readAt(x, y);
+          const want = ref ? rgb(ref) : BG;
+          expect(near(c, want, 3), `shared at ${ox},${oy}: ${c} want ${want}`).toBe(true);
+        }
+      expect(checked).toBeGreaterThan(250);
+      // A triangle: its apex up, its base wide, its upper corners empty.
+      expect(near(at(anchors[shared]), rgb('shared'))).toBe(true);
+      expect(near(at(anchors[shared], 0, -5), rgb('shared'))).toBe(true);
+      expect(near(at(anchors[shared], -5, 4), rgb('shared'))).toBe(true);
+      expect(near(at(anchors[shared], -5, -4), BG)).toBe(true);
+      expect(near(at(anchors[shared], 5, -4), BG)).toBe(true);
+      const mine = silhouette(shared);
+      for (let i = 0; i < shared; i++) {
+        const other = silhouette(i);
+        const differ =
+          [...mine].filter((p) => !other.has(p)).length +
+          [...other].filter((p) => !mine.has(p)).length;
+        expect(differ, `the shared mark and mark ${kinds[i]}`).toBeGreaterThan(15);
+      }
+      // Picked as the other marks are.
+      const hit = deck.pickObject({ x: cx, y: cy, radius: 0 });
+      expect(hit?.layer?.id).toBe('timeline-lots');
+      expect(looks.projectId[hit!.index]).toBe(`p-${SHARED_BUILDING_MARK}`);
+      // Zoomed in it still shows (nothing else draws the building), where a flat look's mark
+      // gives way.
+      const [lng, lat] = anchors[shared];
+      deck.setProps({ viewState: { ...VIEW_STATE, longitude: lng, latitude: lat, zoom: 17 } });
+      deck.redraw('zoom');
+      await nextFrame();
+      render(50, theme);
+      expect(near(at(anchors[shared]), rgb('shared'))).toBe(true);
+      expect(near(at(anchors[shared], 0, -5), rgb('shared'))).toBe(true);
+      expect(markShown(17)).toBe(false);
+      await zoomTo(16);
+      expect(errors).toEqual([]);
+    }
+  );
 });

@@ -1,7 +1,7 @@
 // Test helpers for lot looks: square lots in metres and a `LotLooks` built from plain records.
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
 import { OPEN_DAY } from '$lib/timelapse/time';
-import type { LotLookKind, LotLooks } from '../types';
+import type { LotLookKind, LotLooks, SHARED_BUILDING_MARK } from '../types';
 
 export type Ring = [number, number][];
 
@@ -27,7 +27,7 @@ export interface LookRecord {
   from?: number;
   to?: number;
   anchor?: [number, number];
-  markOf?: LotLookKind;
+  markOf?: LotLookKind | typeof SHARED_BUILDING_MARK;
   baseM?: number;
   topM?: number;
   floors?: number;

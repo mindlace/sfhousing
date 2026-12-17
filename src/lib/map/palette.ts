@@ -43,7 +43,10 @@ export type TokenName =
   | 'tl-halo-policy'
   | (typeof LOOK_TOKENS)[number];
 
-/** The lot looks' colours (history page spec, #tbl-look-colours), in `TOKENS` order. */
+/**
+ * The lot looks' colours (history page spec, #tbl-look-colours), in `TOKENS` order; `look-shared`
+ * is the mark of a building on a shared lot (ruling R31), added after the spec's table.
+ */
 export const LOOK_TOKENS = [
   'look-stalled',
   'look-stalled-edge',
@@ -54,7 +57,8 @@ export const LOOK_TOKENS = [
   'look-sand-dot',
   'look-before',
   'look-tag',
-  'look-tag-text'
+  'look-tag-text',
+  'look-shared'
 ] as const;
 
 /** Spec §4.3 verbatim, with the one-hue-per-meaning transit, pipeline and brush tokens from spec 2026-10-31 §8; `transit-*` from transit spec §6.1; `tl-*` from timelapse-render spec §4.6 (`tl-halo-*`: map-on-screen slice 5, the stage tones and the site accent); `look-*` from the history page spec's look colours. Hex, or rgba() for highlight. */
@@ -119,7 +123,8 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     'look-sand-dot': '#9C8251',
     'look-before': '#5E5A52',
     'look-tag': '#2B2A28',
-    'look-tag-text': '#FFFFFF'
+    'look-tag-text': '#FFFFFF',
+    'look-shared': '#2E6F8E'
   },
   dark: {
     land: '#1C1D1F',
@@ -181,7 +186,8 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     'look-sand-dot': '#A8936A',
     'look-before': '#B4AFA5',
     'look-tag': '#F3EFE6',
-    'look-tag-text': '#1C1D1F'
+    'look-tag-text': '#1C1D1F',
+    'look-shared': '#7FB8D4'
   }
 };
 

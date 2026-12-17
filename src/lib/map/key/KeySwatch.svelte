@@ -6,7 +6,7 @@
   a plain outline; tape, a border striped in its two tokens; sand, its first token dotted with its
   second; slab, its first token edged in its second; stalled, floors in its first token lined in
   its second under a dashed outline in its third; tag, "+4" in its second token on a pill in its
-  first.
+  first; shared, an upward triangle in its token (the mark of a building on a shared lot).
 -->
 <script lang="ts">
   import type { Swatch } from './rows';
@@ -117,6 +117,14 @@
       style:background-color={color(swatch.tokens[0])}
       style:color={color(swatch.tokens[1])}>+4</span
     >
+  {:else if swatch.kind === 'shared'}
+    <span
+      class="inline-block h-3.5 w-3.5"
+      data-part="triangle"
+      data-token={swatch.tokens[0]}
+      style:background-color={color(swatch.tokens[0])}
+      style:clip-path="polygon(50% 0, 100% 100%, 0 100%)"
+    ></span>
   {:else}
     <!-- A diamond in its token. -->
     {#each swatch.tokens as token (token)}

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { MARK_ZOOM, TAG_MIN_ZOOM, flatShown, lookShown, markShown } from './look-state';
-import { LOT_LOOK } from '../types';
+import {
+  MARK_ZOOM,
+  TAG_MIN_ZOOM,
+  flatShown,
+  lookShown,
+  lookZoomRange,
+  markShown
+} from './look-state';
+import { LOT_LOOK, SHARED_BUILDING_MARK } from '../types';
 import { OPEN_DAY } from '$lib/timelapse/time';
 
 describe('look state', () => {
@@ -36,5 +43,15 @@ describe('look state', () => {
     // A mark is never a flat look: markShown gates it.
     expect(flatShown(LOT_LOOK.mark, 12)).toBe(false);
     expect(flatShown(LOT_LOOK.mark, 18)).toBe(false);
+  });
+
+  it("shows a shared lot's building mark at every zoom, the other marks below MARK_ZOOM", () => {
+    expect(markShown(3, SHARED_BUILDING_MARK)).toBe(true);
+    expect(markShown(18, SHARED_BUILDING_MARK)).toBe(true);
+    expect(markShown(18, LOT_LOOK.before)).toBe(false);
+    expect(markShown(15, LOT_LOOK.before)).toBe(true);
+    expect(lookZoomRange(LOT_LOOK.mark, SHARED_BUILDING_MARK)).toEqual([-Infinity, Infinity]);
+    expect(lookZoomRange(LOT_LOOK.mark, LOT_LOOK.cleared)).toEqual([-Infinity, MARK_ZOOM]);
+    expect(lookZoomRange(LOT_LOOK.mark)).toEqual([-Infinity, MARK_ZOOM]);
   });
 });

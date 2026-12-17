@@ -12,7 +12,13 @@ import {
 } from './lot-looks';
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 import { MARK_ZOOM } from './look-state';
-import { LOT_LOOK, floorsTopM, validateLotLooks, type LotLookKind } from '../types';
+import {
+  LOT_LOOK,
+  SHARED_BUILDING_MARK,
+  floorsTopM,
+  validateLotLooks,
+  type LotLookKind
+} from '../types';
 import { lotLooksOf, ringMean, squareLot } from '../test/lot-looks';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
 
@@ -446,6 +452,27 @@ describe('stalled floors, the unbuilt outline and tags', () => {
     expect(() =>
       validateLotLooks(lotLooksOf([{ kind: LOT_LOOK.before, ring, from: 1, to: 2 }]))
     ).not.toThrow();
+  });
+
+  it("takes a shared lot's building mark and gates it at every zoom", () => {
+    const ring = squareLot(O, 10);
+    const looks = lotLooksOf([
+      { kind: LOT_LOOK.mark, ring, from: 1, to: 9, markOf: SHARED_BUILDING_MARK },
+      { kind: LOT_LOOK.mark, ring, from: 1, to: 9, markOf: LOT_LOOK.before }
+    ]);
+    expect(() => validateLotLooks(looks)).not.toThrow();
+    // Beside it, still no mark for the unbuilt outline, a tag or the stem's slot.
+    for (const k of [5, 6, 8])
+      expect(() =>
+        validateLotLooks(
+          lotLooksOf([{ kind: LOT_LOOK.mark, ring, from: 1, to: 2, markOf: k as LotLookKind }])
+        )
+      ).toThrow(/markOf/);
+    const g = lookGeometry(looks);
+    expect([...g.marks.markOf]).toEqual([SHARED_BUILDING_MARK, LOT_LOOK.before]);
+    expect(g.gate[2]).toBeLessThan(-30);
+    expect(g.gate[3]).toBeGreaterThan(30);
+    expect(g.gate[4 + 3]).toBe(MARK_ZOOM);
   });
 });
 
