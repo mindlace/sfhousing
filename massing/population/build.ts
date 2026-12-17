@@ -6,7 +6,8 @@ import { readLock, verifyRaw, type Lock } from '../../pipeline/lib/lock';
 import { fnv1a32 } from '../../src/lib/generator/seed';
 import { fromFrame, frameFromFront, toFrame, type Frame, type Pt, type Ring } from '../geom/frame';
 import { rasterize } from '../geom/grid';
-import { DETAIL, floorAreaM2, simplifyToDetail, type Massing } from '../geom/massing';
+import { plainForm } from '../geom/clean';
+import { DETAIL, floorAreaM2, type Massing } from '../geom/massing';
 import { region } from '../geom/rings';
 import { CannotRun } from '../lib/cannot-run';
 import { readJsonGz, writeJsonGz } from '../lib/gz';
@@ -39,7 +40,7 @@ import {
 } from './types';
 
 /** Raised when a rule of the population changes, so the cache key changes with it. */
-export const POPULATION_RULES_VERSION = 6;
+export const POPULATION_RULES_VERSION = 7;
 /** The spec's tall row: 42 m, about 13 stories. */
 export const TALL_M = 42;
 /** Buildings per band in the committed test sample, each from another group. */
@@ -216,7 +217,7 @@ async function neighboursOf(
   const own = new Map<string, Massing>();
   for (const id of ids) {
     const m = adapter.massingOf(id);
-    own.set(id, m ? simplifyToDetail(m) : EMPTY);
+    own.set(id, m ? plainForm(m, lots.get(id)!.rings) : EMPTY);
   }
   const byId = new Map(sample.map((b) => [b.id, b]));
   const out = new Map(
@@ -383,7 +384,7 @@ export async function buildPopulation(opts: {
       let massing = EMPTY;
       let builtShare = 0;
       if (raw) {
-        massing = simplifyToDetail(raw);
+        massing = plainForm(raw, lot.rings);
         let grid;
         try {
           grid = rasterize(massing, lot.outer, lot.streetSides);

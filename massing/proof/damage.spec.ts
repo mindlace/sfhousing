@@ -5,6 +5,7 @@ import { foldsFor } from '../judge/run';
 import { rngFor } from '../lib/rng';
 import {
   buildingOn,
+  rect,
   cornerLot,
   courtBuilding,
   lotOf,
@@ -12,7 +13,7 @@ import {
   slab,
   syntheticPopulation
 } from '../test/fixtures';
-import { damage, damagedScore, DAMAGES } from './damage';
+import { asSimulated, damage, damagedScore, DAMAGES } from './damage';
 
 const pop = syntheticPopulation();
 const lib = foldsFor(pop)[0].library;
@@ -132,5 +133,17 @@ describe('damage', () => {
       half.tellingApart.headline.estimate
     );
     expect(DAMAGES).toEqual(['fill-courts', 'level-roofs', 'push-front', 'other-lot']);
+  });
+
+  it('sends a spoiled building down the whole simulated path, the tidy included', () => {
+    // a 5 m fin 0.5 m thick off the slab's side is what the tidy opens away
+    const finned: Massing = {
+      columns: [
+        { rings: [rect(5, 5, 45, 20)], topM: 24.8 },
+        { rings: [rect(45, 10, 50, 10.5)], topM: 24.8 }
+      ]
+    };
+    const out = asSimulated(finned, corner.rings);
+    expect(area(ground(out))).toBeCloseTo(600, 1);
   });
 });

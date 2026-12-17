@@ -279,3 +279,99 @@ describe('corners', () => {
     expect(corners([solid(rect(0, 0, 5, 5), 0, 3, 1), solid(triangle, 0, 3, 1)])).toBe(7);
   });
 });
+
+describe('the tidy on a whole building', () => {
+  const lot = rect(0, 0, 40, 30);
+  // a tall 10 x 20 m column with a 0.8 m tongue reaching 6 m into the lower 20 x 20 m one
+  const tall: Ring = [
+    [0, 0],
+    [10, 0],
+    [10, 8],
+    [16, 8],
+    [16, 8.8],
+    [10, 8.8],
+    [10, 20],
+    [0, 20]
+  ];
+  const lowNotched: Ring = [
+    [10, 0],
+    [30, 0],
+    [30, 20],
+    [10, 20],
+    [10, 8.8],
+    [16, 8.8],
+    [16, 8],
+    [10, 8]
+  ];
+  const areaAt = (out: Solid[], top: number) =>
+    out.filter((s) => s.topM === top).reduce((sum, s) => sum + ringArea(s.ring), 0);
+  const groundOf = (out: Solid[]) => area(region(out.map((s) => s.ring)));
+
+  it('gives ground freed inside a building to the column it shares most edge with', () => {
+    const out = cleanSolids([solid(tall, 0, 15.5, 5), solid(lowNotched, 0, 9.3, 3)], [lot]);
+    expect(checkSolids(out, [lot])).toEqual({ outsideLot: 0, overlapping: 0, unsupported: 0 });
+    // the tongue opens away from the tall column and goes to the low one: no gap
+    expect(groundOf(out)).toBeCloseTo(600, 1);
+    expect(areaAt(out, 15.5)).toBeCloseTo(200, 1);
+    expect(areaAt(out, 9.3)).toBeCloseTo(400, 1);
+  });
+
+  it('still loses a thin tongue on the outside of the building', () => {
+    const low: Ring = [
+      [10, 0],
+      [30, 0],
+      [30, 8],
+      [36, 8],
+      [36, 8.8],
+      [30, 8.8],
+      [30, 20],
+      [10, 20]
+    ];
+    const out = cleanSolids([solid(rect(0, 0, 10, 20), 0, 15.5, 5), solid(low, 0, 9.3, 3)], [lot]);
+    expect(groundOf(out)).toBeCloseTo(600, 1);
+    expect(area(intersect(region(out.map((s) => s.ring)), [rect(30, 7, 37, 10)]))).toBeLessThan(
+      0.01
+    );
+  });
+
+  it('gives a piece under 4 m² inside the building to its neighbour', () => {
+    // a 1.8 x 2 m roof part at 12.4 m sits in the low column's corner against the tall one
+    const out = cleanSolids(
+      [
+        solid(rect(0, 0, 10, 20), 0, 15.5, 5),
+        solid(
+          [
+            [10, 0],
+            [30, 0],
+            [30, 20],
+            [10, 20],
+            [10, 2],
+            [11.8, 2],
+            [11.8, 0]
+          ],
+          0,
+          9.3,
+          3
+        ),
+        solid(rect(10, 0, 11.8, 2), 0, 12.4, 4)
+      ],
+      [lot]
+    );
+    expect(groundOf(out)).toBeCloseTo(600, 1);
+    expect(out.filter((s) => s.topM === 12.4)).toEqual([]);
+  });
+});
+
+describe('splitting holes', () => {
+  it('fills a hole too small to cut around instead of failing', () => {
+    // a 1 mm square hole: cuts at millimetre precision cannot pass through it
+    const hole: Ring = [
+      [5, 5],
+      [5, 5.001],
+      [5.001, 5.001],
+      [5.001, 5]
+    ];
+    const pieces = splitHoles([rect(0, 0, 10, 10), hole]);
+    expect(pieces.reduce((s, r) => s + ringArea(r), 0)).toBeCloseTo(100, 3);
+  });
+});

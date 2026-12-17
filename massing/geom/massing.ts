@@ -38,8 +38,15 @@ export interface DetailLevel {
   minRoofPartM2: number;
 }
 
-/** Steps under one story merged into the larger neighbour's top; roof parts under 20 m² folded in. */
-export const DETAIL: DetailLevel = { id: 'flat-3.1m-20m2', stepMergeM: 3.1, minRoofPartM2: 20 };
+/**
+ * Steps under one story merged into the larger neighbour's top; roof parts under 20 m² folded in;
+ * then the outline tidy every strategy's solids get (`plainForm` in clean.ts).
+ */
+export const DETAIL: DetailLevel = {
+  id: 'flat-3.1m-20m2-tidy',
+  stepMergeM: 3.1,
+  minRoofPartM2: 20
+};
 
 /** The spec's story: floor area is column area times top over this. */
 export const STORY_M = 3.1;

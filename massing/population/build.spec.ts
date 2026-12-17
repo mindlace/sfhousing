@@ -7,7 +7,8 @@ import { rasterize } from '../geom/grid';
 import { area, boundsNear, boundsOf, intersect, region } from '../geom/rings';
 import { CannotRun } from '../lib/cannot-run';
 import { createHash } from 'node:crypto';
-import { DETAIL, boxesToMassing, simplifyToDetail } from '../geom/massing';
+import { plainForm } from '../geom/clean';
+import { DETAIL, boxesToMassing } from '../geom/massing';
 import { writeJsonGz } from '../lib/gz';
 import { podiumTower, courtBuilding, cornerLot, skewLot, slab } from '../test/fixtures';
 import { buildPopulation, loadPopulation, populationDir, populationKey, tableOf } from './build';
@@ -170,10 +171,10 @@ describe('the committed sample', () => {
 
 /**
  * The geometry every cached population was built with: fixture boxes through boxesToMassing,
- * simplifyToDetail and rasterize, rounded to the centimetre and hashed. A change in any of them
+ * the plain form (detail level and tidy) and rasterize, rounded to the centimetre and hashed. A change in any of them
  * changes the population without changing the sources, so the key must change too.
  */
-const GEOMETRY_PIN = '191d4d649d1222e1';
+const GEOMETRY_PIN = '41cd42ad070f60f4';
 
 describe('the geometry behind the cache', () => {
   it('pins boxes to massing, DETAIL and raster on fixture lots', () => {
@@ -184,7 +185,7 @@ describe('the geometry behind the cache', () => {
     ];
     const cm = (v: number) => Math.round(v * 100);
     const parts = cases.map(({ lot, boxes }) => {
-      const massing = simplifyToDetail(boxesToMassing(lot.rings, boxes, lot.rings));
+      const massing = plainForm(boxesToMassing(lot.rings, boxes, lot.rings), lot.rings);
       const grid = rasterize(massing, lot.outer, lot.streetSides);
       return {
         columns: massing.columns.map((c) => ({

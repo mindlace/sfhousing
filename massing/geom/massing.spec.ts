@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { rngFor } from '../lib/rng';
 import type { RealBuilding } from '../population/types';
 import sample from '../test/sample.json';
-import { podiumTower, rect } from '../test/fixtures';
+import { courtBuilding, podiumTower, rect, skewLot, wedgeLot } from '../test/fixtures';
+import { columnsToSolids, cleanSolids, plainForm } from './clean';
 import type { Pt, Ring } from './frame';
 import {
   boxesToMassing,
@@ -132,7 +133,7 @@ describe('solids to a height field', () => {
 
 describe('the detail level', () => {
   it('names the level it applies', () => {
-    expect(DETAIL).toEqual({ id: 'flat-3.1m-20m2', stepMergeM: 3.1, minRoofPartM2: 20 });
+    expect(DETAIL).toEqual({ id: 'flat-3.1m-20m2-tidy', stepMergeM: 3.1, minRoofPartM2: 20 });
   });
 
   it('merges a step under one story and a roof part under 20 m2', () => {
@@ -306,3 +307,36 @@ function randomColumns(seed: number): Massing {
     solids.map((s) => ({ ring: s.ring, bottomM: 0, topM: s.top, stories: 1 }))
   );
 }
+
+describe('the plain form', () => {
+  /** splitHoles, cleanSolids, solidsToMassing and simplifyToDetail: what every strategy goes through. */
+  const again = (m: Massing, lotRings: Ring[]): Massing =>
+    simplifyToDetail(solidsToMassing(cleanSolids(columnsToSolids(m), lotRings)));
+  const builtGround = (m: Massing): number =>
+    area(union(...m.columns.filter((c) => c.topM >= 2.4).map((c) => c.rings)));
+
+  function expectStable(m: Massing, lotRings: Ring[], name: string): void {
+    const form = plainForm(m, lotRings);
+    const back = again(form, lotRings);
+    const ground = builtGround(form);
+    const floor = floorAreaM2(form);
+    expect(Math.abs(builtGround(back) - ground), name).toBeLessThanOrEqual(0.01 * ground);
+    expect(Math.abs(floorAreaM2(back) - floor), name).toBeLessThanOrEqual(0.01 * floor);
+  }
+
+  it("is the detail level with the tidy every strategy's solids get", () => {
+    expect(DETAIL.id).toBe('flat-3.1m-20m2-tidy');
+    const m = boxesToMassing([fp], podiumTower(), [lot]);
+    expect(plainForm(m, [lot])).toEqual(again(simplifyToDetail(m), [lot]));
+  });
+
+  it('comes back nearly the same through the simulated path, over the sample, odd lots and random columns', () => {
+    const buildings = (sample as unknown as { buildings: RealBuilding[] }).buildings;
+    for (const b of buildings) expectStable(b.massing, b.lot.rings, b.id);
+    for (const odd of [skewLot(), wedgeLot()])
+      for (const boxes of [courtBuilding(), podiumTower()])
+        expectStable(boxesToMassing(odd.rings, boxes, odd.rings), odd.rings, odd.id);
+    const wide = [rect(-80, -80, 80, 80)];
+    for (let seed = 0; seed < 25; seed++) expectStable(randomColumns(seed), wide, `random ${seed}`);
+  });
+});

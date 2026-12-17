@@ -1,4 +1,4 @@
-import { splitHoles } from '../geom/clean';
+import { cleanSolids, columnsToSolids } from '../geom/clean';
 import type { Pt, Ring } from '../geom/frame';
 import { storiesOf } from '../geom/grid';
 import {
@@ -171,20 +171,12 @@ export function damage(id: DamageId, b: RealBuilding, library: Library, rng: Rng
   }
 }
 
-/** A massing through the path every simulated building takes: solids, height field, detail. */
-export function asSimulated(m: Massing): Massing {
-  return simplifyToDetail(
-    solidsToMassing(
-      m.columns.flatMap((c) =>
-        splitHoles(c.rings).map((ring) => ({
-          ring,
-          bottomM: 0,
-          topM: c.topM,
-          stories: Math.max(1, Math.round(c.topM / STORY_M))
-        }))
-      )
-    )
-  );
+/**
+ * A massing through the path every simulated building takes: solids, the shared tidy, height
+ * field, detail level.
+ */
+export function asSimulated(m: Massing, lot: Ring[]): Massing {
+  return simplifyToDetail(solidsToMassing(cleanSolids(columnsToSolids(m), lot)));
 }
 
 /** One building a damage changes: its fold's real row and its spoiled twin's measures. */
@@ -223,7 +215,7 @@ function damageSet(pop: Population, id: DamageId): DamageSet {
         const damaged = damage(id, b, fold.library, rngFor('damage', id, b.id));
         if (!damaged) continue;
         spoiled = measureVector(
-          measureBuilding(asSimulated(damaged), b.lot, homesWanted(b, curve))
+          measureBuilding(asSimulated(damaged, b.lot.rings), b.lot, homesWanted(b, curve))
         );
       } catch (thrown) {
         const reason = thrown instanceof Error ? thrown.message : String(thrown);
