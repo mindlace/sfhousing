@@ -11,8 +11,10 @@ import {
 } from '../../src/lib/history/file';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
 import { fnv1a32, generateForUnits } from '../../src/lib/generator';
+import { areaD, EndType, FillRule, inflatePathsD, intersectD, JoinType } from 'clipper2-ts';
 import {
   buildShapes,
+  cutLot,
   encodeRing,
   lotsWithoutRing,
   overlapsOf,
@@ -364,6 +366,70 @@ describe('shapes', () => {
       'v1'
     );
     expect(shapes.buildings['permit:24']).toEqual(alone.buildings['permit:24']);
+  });
+
+  it('cuts a shared lot in halves by homes until each part holds one building', () => {
+    const square40: ParcelRecord = {
+      ...lots.get('3512017')!,
+      polygon: [
+        [
+          [-20, -20],
+          [20, -20],
+          [20, 20],
+          [-20, 20]
+        ]
+      ],
+      areaM2: 1600
+    };
+    const path = (rec: ParcelRecord) => rec.polygon[0].map(([x, y]) => ({ x, y }));
+    const aspect = (rec: ParcelRecord) => {
+      const xs = rec.polygon.flat().map(([x]) => x);
+      const ys = rec.polygon.flat().map(([, y]) => y);
+      const [w, h] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+      return Math.max(w, h) / Math.min(w, h);
+    };
+    for (const n of [4, 48]) {
+      const pieces = cutLot(square40, Array(n).fill(1));
+      expect(pieces).toHaveLength(n);
+      for (const piece of pieces) {
+        // Equal shares, less a 0.1 m margin round each plot.
+        expect(piece.areaM2).toBeGreaterThan(1600 / n - 10);
+        expect(piece.areaM2).toBeLessThan(1600 / n - 1);
+        // Plots near square, not one row of strips (48 strips would be 48 to 1); a group of
+        // three splits one and two, so a plot can be a third as wide as it is long.
+        expect(aspect(piece)).toBeLessThanOrEqual(n === 4 ? 1.01 : 3.2);
+      }
+      for (let i = 0; i < n; i++)
+        for (let j = i + 1; j < n; j++) {
+          // Apart by more than the file's decimetres can move a corner (0.07 m).
+          const grown = (rec: ParcelRecord) =>
+            inflatePathsD([path(rec)], 0.09, JoinType.Miter, EndType.Polygon);
+          const shared = intersectD(grown(pieces[i]), grown(pieces[j]), FillRule.NonZero, 3);
+          expect(shared.reduce((sum, q) => sum + areaD(q), 0)).toBe(0);
+        }
+    }
+    // Homes 10, 10 and 20: halves [10, 10] and [20], then quarters.
+    const byHomes = cutLot(square40, [10, 10, 20]).map((p) => p.areaM2);
+    [400, 400, 800].forEach((want, k) => expect(Math.abs(byHomes[k] - want)).toBeLessThan(15));
+  });
+
+  it('takes the survey where homes or stories are unknown only when it covers a quarter of the lot', () => {
+    const parts: TileParts = new Map([
+      // 64 m² of a 300 m² lot: over 20 m², under a quarter.
+      ['3512008', [square('3512008', 8, 12)]],
+      // 81 m² of a 300 m² lot: over a quarter.
+      ['3512009', [square('3512009', 9, 12)]]
+    ]);
+    const unknown = { delivered: '2015-06-01', homes: null, homesPermitted: null };
+    const r = recordOf([
+      building('permit:27', ['3512008'], unknown),
+      building('permit:28', ['3512009'], unknown)
+    ]);
+    const { shapes } = shapesOf(r, lots, parts, 'v1');
+    expect(shapes.buildings['permit:27'].by).toBe('lot');
+    expect(shapes.lots['3512008'].tileTopM).toBeNull();
+    expect(shapes.buildings['permit:28'].by).toBe('survey');
+    expect(shapes.lots['3512009'].tileTopM).toBe(12);
   });
 
   it('names a lot whose ring collapses as a lot without a ring', () => {

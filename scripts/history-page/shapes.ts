@@ -9,7 +9,17 @@
  * - by the lot: with homes or stories unknown, no lot record or no massing, its lots' rings as a
  *   footprint (top 0, stories 0), never a box with height.
  */
-import { areaD, FillRule, intersectD, unionD, type PathD, type PathsD } from 'clipper2-ts';
+import {
+  areaD,
+  EndType,
+  FillRule,
+  inflatePathsD,
+  intersectD,
+  JoinType,
+  unionD,
+  type PathD,
+  type PathsD
+} from 'clipper2-ts';
 import type { ParcelRecord } from '../../src/lib/data/parcel';
 import { fnv1a32, generateForUnits, type TypologyId } from '../../src/lib/generator';
 import { FTF_M, GROUND_FTF_M } from '../../src/lib/generator/constants';
@@ -145,6 +155,8 @@ export const NEEDLE_RISE_M = 3 * FTF_M;
  * buildings' bodies begin (docs/dev/history-page.md, "Building the file").
  */
 export const SURVEY_SHARE = 0.5;
+/** Where homes or stories are unknown, a survey shape covers at least this share of its lots. */
+export const LOT_SHARE = 0.25;
 /** Under this, a part has no area. */
 const NO_AREA_M2 = 0.01;
 
@@ -223,17 +235,16 @@ function longAxis(ring: [number, number][]): { x: number; y: number } {
   return { x: best.x, y: best.y };
 }
 
-/**
- * A lot cut across its long side into pieces in proportion to `weights`, in order along the
- * side; each piece a lot record of the same id and frame. Ours, not the record's.
- */
-export function cutLot(rec: ParcelRecord, weights: number[]): ParcelRecord[] {
-  const region = unionD(pathsOf(rec), [], FillRule.EvenOdd, 3);
+/** The margin kept round each plot of a shared lot, m. */
+const PLOT_MARGIN_M = 0.1;
+
+/** A region cut in two across its long side, the first part `share` of its area. */
+function halve(region: PathsD, share: number): [PathsD, PathsD] {
   const total = pathsM2(region);
-  const u = longAxis(rec.polygon[0]);
-  const points = rec.polygon.flat();
-  const along = points.map(([x, y]) => x * u.x + y * u.y);
-  const across = points.map(([x, y]) => -x * u.y + y * u.x);
+  const points = region.flat();
+  const u = longAxis(points.map(({ x, y }): [number, number] => [x, y]));
+  const along = points.map(({ x, y }) => x * u.x + y * u.y);
+  const across = points.map(({ x, y }) => -x * u.y + y * u.x);
   const [low, high] = [Math.min(...along) - 1, Math.max(...along) + 1];
   const [side0, side1] = [Math.min(...across) - 1, Math.max(...across) + 1];
   const strip = (from: number, to: number): PathsD => [
@@ -242,23 +253,53 @@ export function cutLot(rec: ParcelRecord, weights: number[]): ParcelRecord[] {
       return { x: t * u.x - s * u.y, y: t * u.y + s * u.x };
     })
   ];
-  const areaBelow = (t: number) => pathsM2(intersectD(region, strip(low, t), FillRule.NonZero, 3));
-  const sum = weights.reduce((a, b) => a + b, 0);
-  const cuts = [low];
-  let share = 0;
-  for (let k = 0; k < weights.length - 1; k++) {
-    share += weights[k] / sum;
-    let [a, z] = [cuts.at(-1)!, high];
-    for (let i = 0; i < 50; i++) {
-      const mid = (a + z) / 2;
-      if (areaBelow(mid) < share * total) a = mid;
-      else z = mid;
-    }
-    cuts.push((a + z) / 2);
+  const part = (from: number, to: number) =>
+    intersectD(region, strip(from, to), FillRule.NonZero, 3);
+  let [a, z] = [low, high];
+  for (let i = 0; i < 50; i++) {
+    const mid = (a + z) / 2;
+    if (pathsM2(part(low, mid)) < share * total) a = mid;
+    else z = mid;
   }
-  cuts.push(high);
-  return weights.map((_, k) => {
-    const piece = intersectD(region, strip(cuts[k], cuts[k + 1]), FillRule.NonZero, 3);
+  const cut = (a + z) / 2;
+  return [part(low, cut), part(cut, high)];
+}
+
+/** Where to split `weights`, in order, into two groups as near equal as the order allows. */
+function splitAt(weights: number[]): number {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let [best, bestGap, before] = [1, Infinity, 0];
+  for (let k = 1; k < weights.length; k++) {
+    before += weights[k - 1];
+    const gap = Math.abs(total - 2 * before);
+    if (gap < bestGap) [best, bestGap] = [k, gap];
+  }
+  return best;
+}
+
+/**
+ * A lot cut among buildings with `weights` (their homes, in order by id): cut in two across the
+ * long side of its least-area rectangle, the buildings split into two groups as near equal as
+ * their order allows and each side's area in proportion to its group, then each part again the
+ * same way until each holds one building. Each piece a lot record of the same id and frame.
+ * Ours, not the record's.
+ */
+export function cutLot(rec: ParcelRecord, weights: number[]): ParcelRecord[] {
+  const pieces: PathsD[] = [];
+  const cut = (region: PathsD, part: number[]) => {
+    if (part.length === 1) return void pieces.push(region);
+    const k = splitAt(part);
+    const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+    const [first, second] = halve(region, sum(part.slice(0, k)) / sum(part));
+    cut(first, part.slice(0, k));
+    cut(second, part.slice(k));
+  };
+  cut(unionD(pathsOf(rec), [], FillRule.EvenOdd, 3), weights);
+  return pieces.map((whole) => {
+    // A margin round each plot: plots meet at corners only one of them holds, and the file's
+    // decimetres move a corner up to 0.07 m, which along a long cut overlaps its neighbour.
+    const inset = inflatePathsD(whole, -PLOT_MARGIN_M, JoinType.Miter, EndType.Polygon, 2, 3);
+    const piece = pathsM2(inset) > 0 ? inset : whole;
     return {
       ...rec,
       polygon: piece.map((path) => path.map(({ x, y }): [number, number] => [x, y])),
@@ -328,7 +369,13 @@ export interface ShapeNotes {
   lotsWithoutRing: string[];
   generatorErrors: { id: string; message: string }[];
   /** Every lone building completed by the survey day with tile parts: the survey's cover. */
-  surveyShares: { id: string; surveyM2: number; generatorM2: number | null; taken: boolean }[];
+  surveyShares: {
+    id: string;
+    surveyM2: number;
+    generatorM2: number | null;
+    lotM2: number;
+    taken: boolean;
+  }[];
   /** Lots whose tile parts were left: none usable, or a building's survey refused. */
   sliverLots: string[];
   sharedLots: { lot: string; buildings: string[] }[];
@@ -440,6 +487,7 @@ export function shapesOf(
     if (!lone.has(b.id) || completed === null || completed > day || parts.length === 0) continue;
     const anchor = lots.get(b.lots[0])!.labelPoint;
     const surveyM2 = coveredM2(parts.map((p) => metresOf(p.ring, anchor)));
+    const lotM2 = recordsOf(b).reduce((sum, rec) => sum + ringM2(lotRing(rec)), 0);
     const homes = homesOf(group);
     const generated =
       known(homes) && known(b.stories)
@@ -449,8 +497,8 @@ export function shapesOf(
       ? coveredM2(generated.parts.map((p) => metresOf(ringOf(p.ring, anchor), anchor)))
       : null;
     const taken =
-      generatorM2 !== null ? surveyM2 >= SURVEY_SHARE * generatorM2 : surveyM2 >= MIN_PART_M2;
-    notes.surveyShares.push({ id: b.id, surveyM2, generatorM2, taken });
+      generatorM2 !== null ? surveyM2 >= SURVEY_SHARE * generatorM2 : surveyM2 >= LOT_SHARE * lotM2;
+    notes.surveyShares.push({ id: b.id, surveyM2, generatorM2, lotM2, taken });
     surveyed.add(b.id);
     if (taken) {
       const encoded = parts
@@ -635,7 +683,7 @@ export function shapesReport(
   return [
     '## Shapes beside the survey',
     '',
-    `Survey day ${shapes.tileSurveyDay}; dataset ${shapes.datasetVersion}. Stories from a height: ${GROUND_FTF_M} m, then ${FTF_M} m a floor. A survey shape needs its kept tile parts (none of no area, no sliver under ${MIN_PART_M2} m² standing ${round1(NEEDLE_RISE_M)} m over the body) to cover ${SURVEY_SHARE} of the generator's footprint, or ${MIN_PART_M2} m² where homes or stories are unknown.`,
+    `Survey day ${shapes.tileSurveyDay}; dataset ${shapes.datasetVersion}. Stories from a height: ${GROUND_FTF_M} m, then ${FTF_M} m a floor. A survey shape needs its kept tile parts (none of no area, no sliver under ${MIN_PART_M2} m² standing ${round1(NEEDLE_RISE_M)} m over the body) to cover ${SURVEY_SHARE} of the generator's footprint, or ${LOT_SHARE} of its lots where homes or stories are unknown.`,
     '',
     ...table(
       ['Buildings', 'Count', 'Median stories, survey less permit'],
@@ -659,12 +707,13 @@ export function shapesReport(
     '### Survey refused',
     '',
     ...table(
-      ['Building', 'Survey m²', 'Generator m²', 'Share'],
+      ['Building', 'Survey m²', 'Generator m²', 'Lots m²', 'Share'],
       refused.map((s) => [
         s.id,
         round1(s.surveyM2),
         s.generatorM2 === null ? '' : round1(s.generatorM2),
-        s.generatorM2 ? round1((100 * s.surveyM2) / s.generatorM2) / 100 : ''
+        round1(s.lotM2),
+        round1((100 * s.surveyM2) / (s.generatorM2 ?? s.lotM2)) / 100
       ])
     ),
     '',
