@@ -211,10 +211,16 @@ describe('SimMap historyLots', { timeout: 30_000 }, () => {
   });
 
   it('retrying the buildings re-adds the history layer and its filter', async () => {
+    // The failed source is logged each time it fails: at first, and again after Retry.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const failures = () =>
+      warn.mock.calls.filter((c) => String(c[0]).includes('source "buildings" failed')).length;
     const broken = { ...manifest, buildingsTiles: `${FIXTURE}missing-buildings.pmtiles` };
     const { map } = await mount({ manifest: broken, historyLots: [P] });
     const retry = page.getByRole('button', { name: 'Retry' });
     await expect.element(retry).toBeVisible();
+    const before = failures();
+    expect(before).toBeGreaterThan(0);
     await retry.click();
     expect(map.getLayer(BUILDINGS_LAYER)).toBeDefined();
     expect(map.getLayer(HISTORY_BUILDINGS_LAYER)).toBeDefined();
@@ -223,5 +229,6 @@ describe('SimMap historyLots', { timeout: 30_000 }, () => {
     const ids = layerIds(map);
     expect(ids.indexOf(HISTORY_DEPTH_LAYER)).toBe(ids.indexOf(BUILDINGS_LAYER) - 1);
     expect(ids.indexOf(HISTORY_BUILDINGS_LAYER)).toBe(ids.indexOf(BUILDINGS_LAYER) + 1);
+    await expect.poll(failures).toBeGreaterThan(before);
   });
 });
