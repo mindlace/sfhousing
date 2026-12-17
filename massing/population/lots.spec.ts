@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTableFromRows, openDuck, type CellValue, type Duck } from '../../pipeline/lib/duck';
-import { applyLotRules, removalsOf, type ShapedLot } from './lots';
+import { applyLotRules, removalsOf, sameGroundGroups, type ShapedLot } from './lots';
 
 type RollRow = [
   year: number,
@@ -23,8 +23,18 @@ async function tables(
   roll: RollRow[],
   blklots: [blklot: string, mapblklot: string][],
   completions: [blocklot: string, units: number, year: number][] = [],
-  areas: Record<string, number> = {}
+  areas: Record<string, number> = {},
+  groups: [id: string, groupId: string][] = []
 ): Promise<void> {
+  await createTableFromRows(
+    db,
+    'lot_groups',
+    [
+      ['id', 'VARCHAR'],
+      ['group_id', 'VARCHAR']
+    ],
+    groups
+  );
   await createTableFromRows(
     db,
     'src_roll',
@@ -76,8 +86,12 @@ interface PopulationRow {
   last_year: number;
   homes_from: string;
   use_class: string;
+  twin_ids: string;
 }
-const population = () => db.all<PopulationRow>('SELECT * FROM population_lots ORDER BY id');
+const population = () =>
+  db.all<PopulationRow>(
+    'SELECT id, homes, year, last_year, homes_from, use_class FROM population_lots ORDER BY id'
+  );
 
 describe('the roll and completion rules', () => {
   it('sums homes over condo sublots and takes the latest roll year per parcel', async () => {
@@ -246,5 +260,120 @@ describe('removals', () => {
       { lotId: 'x', hasShape: true, builtShare: 0.1, floorAreaM2: 10, homes: 10 }
     ]);
     expect(removals).toEqual([{ reason: 'under-20pct-built', lotId: 'x' }]);
+  });
+});
+
+describe('twin lots: one outline under two map lots', () => {
+  it('counts a two-lot condo once with all its homes', async () => {
+    await tables(
+      [
+        [2025, '0503112', 'MRES', 'D', 1985, 1],
+        [2025, '0503114', 'MRES', 'D', 1984, 7],
+        [2025, '0503115', 'MRES', 'D', 1986, 7]
+      ],
+      [
+        ['0503112', '0503112'],
+        ['0503113', '0503113'],
+        ['0503114', '0503113'],
+        ['0503115', '0503113']
+      ],
+      [],
+      {},
+      [
+        ['0503112', '0503112'],
+        ['0503113', '0503112']
+      ]
+    );
+    await applyLotRules(db);
+    expect(await population()).toEqual([
+      {
+        id: '0503112',
+        homes: 15,
+        year: 1984,
+        last_year: 1986,
+        homes_from: 'roll',
+        use_class: 'residential'
+      }
+    ]);
+    const [row] = await db.all<{ twin_ids: string }>('SELECT twin_ids FROM population_lots');
+    expect(row.twin_ids).toBe('0503113');
+  });
+
+  it('counts a group whose second lot holds one home, though neither passes alone', async () => {
+    await tables(
+      [
+        [2025, '0600010', 'COMO', 'O', 1912, 1],
+        [2025, '0600011', 'MRES', 'D', 1914, 1]
+      ],
+      [
+        ['0600010', '0600010'],
+        ['0600011', '0600011']
+      ],
+      [],
+      {},
+      [
+        ['0600010', '0600010'],
+        ['0600011', '0600010']
+      ]
+    );
+    await applyLotRules(db);
+    expect((await population()).map((r) => [r.id, r.homes, r.year, r.use_class])).toEqual([
+      ['0600010', 2, 1912, 'residential']
+    ]);
+  });
+
+  it('lets a completion row on any lot of the group count for the group, never over the roll', async () => {
+    await tables(
+      [
+        [2025, '0700001', 'MRES', 'D', 2012, 1],
+        [2025, '0710002', 'MRES', 'D', 2014, 6]
+      ],
+      [
+        ['0700001', '0700001'],
+        ['0700002', '0700002'],
+        ['0710001', '0710001'],
+        ['0710002', '0710002']
+      ],
+      [
+        ['0700002', 40, 2012], // the group's roll shows 1 home: the record's 40 count
+        ['0710001', 9, 2014] // the group's roll shows 6: nothing added
+      ],
+      {},
+      [
+        ['0700001', '0700001'],
+        ['0700002', '0700001'],
+        ['0710001', '0710001'],
+        ['0710002', '0710001']
+      ]
+    );
+    await applyLotRules(db);
+    expect((await population()).map((r) => [r.id, r.homes, r.homes_from])).toEqual([
+      ['0700001', 40, 'completions'],
+      ['0710001', 6, 'roll']
+    ]);
+  });
+
+  it('groups lots on the same ground and leaves adjoining or slightly overlapping lots alone', async () => {
+    const square = (x: number, y: number, size: number) =>
+      `ST_GeomFromText('POLYGON((${x} ${y}, ${x + size} ${y}, ${x + size} ${y + size}, ${x} ${y + size}, ${x} ${y}))')`;
+    await db.run(`CREATE TABLE parcels AS SELECT * FROM (VALUES
+      ('0001002', ${square(0, 0, 20)}),
+      ('0001001', ${square(0, 0, 20)}),
+      ('0001003', ${square(0.1, 0, 20)}),
+      ('0001004', ${square(20, 0, 20)}),
+      ('0001005', ${square(36, 0, 20)}),
+      ('0002001', ${square(100, 0, 10)}),
+      ('0002002', ${square(100, 0, 30)})
+    ) AS t(id, geom)`);
+    const groups = await sameGroundGroups(db);
+    // 0001001-3 are one outline (0.1 m apart: 99.5% shared); 0001004 only touches them; 0001005
+    // overlaps 0001004 by a fifth; 0002001 lies inside 0002002 but covers a ninth of it
+    expect(groups).toEqual([
+      ['0001001', '0001001'],
+      ['0001002', '0001001'],
+      ['0001003', '0001001']
+    ]);
+    const [{ n }] = await db.all<{ n: number }>('SELECT count(*) AS n FROM lot_groups');
+    expect(n).toBe(3);
   });
 });

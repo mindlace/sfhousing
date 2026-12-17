@@ -11,7 +11,7 @@ import { region } from '../geom/rings';
 import { CannotRun } from '../lib/cannot-run';
 import { readJsonGz, writeJsonGz } from '../lib/gz';
 import { boxesAdapter, type AdapterLot } from './adapters';
-import { applyLotRules, removalOf, type LotRulesCounts } from './lots';
+import { applyLotRules, removalOf, sameGroundGroups, type LotRulesCounts } from './lots';
 import { drawSample, groupOf } from './sample';
 import { entryOf, loadSources, polygonsOfGeoJson, POPULATION_SOURCES } from './sources';
 import { frameLot, ParcelIndex } from './street';
@@ -32,13 +32,13 @@ import {
 } from './types';
 
 /** Raised when a rule of the population changes, so the cache key changes with it. */
-export const POPULATION_RULES_VERSION = 1;
+export const POPULATION_RULES_VERSION = 2;
 /** The spec's tall row: 42 m, about 13 stories. */
 export const TALL_M = 42;
 /** Lots this close to a sample lot are its neighbours. */
 export const NEIGHBOUR_M = 0.5;
-/** A lot overlapping more than this share of the smaller of the two is the same ground. */
-export const SAME_GROUND_SHARE = 0.5;
+/** A lot overlapping more than this share of the smaller of the two is never a neighbour. */
+export const NEIGHBOUR_SAME_GROUND_SHARE = 0.5;
 /** Buildings per band in the committed test sample, each from another group. */
 export const TEST_SAMPLE_PER_BAND = 3;
 
@@ -96,6 +96,7 @@ interface CandidateRow {
   year: number;
   homes_from: 'roll' | 'completions';
   use_class: 'residential' | 'residential-hotel';
+  twin_ids: string;
 }
 
 const EMPTY: Massing = { columns: [] };
@@ -109,7 +110,8 @@ function emptyTable(): BandEraTable {
     total: 0,
     frameFallbacks: 0,
     residentialHotels: 0,
-    completionsAdded: 0
+    completionsAdded: 0,
+    twinGroups: 0
   };
 }
 
@@ -124,6 +126,7 @@ export function tableOf(buildings: RealBuilding[]): BandEraTable {
     if (b.lot.frameFallback) table.frameFallbacks++;
     if (b.useClass === 'residential-hotel') table.residentialHotels++;
     if (b.homesFrom === 'completions') table.completionsAdded++;
+    if (b.twinIds.length) table.twinGroups++;
   }
   return table;
 }
@@ -140,7 +143,7 @@ async function candidateRows(db: Duck): Promise<CandidateRow[]> {
   return db.all<CandidateRow>(`SELECT p.id, ST_AsGeoJSON(p.geom) AS geom, p.x0, p.y0,
       p.label_lng, p.label_lat, ST_X(ST_Centroid(p.geom)) AS centre_x,
       ST_Y(ST_Centroid(p.geom)) AS centre_y, p.neighborhood, a.block, l.homes, l.year,
-      l.homes_from, l.use_class
+      l.homes_from, l.use_class, l.twin_ids
     FROM population_lots l JOIN parcels p ON p.id = l.id JOIN lot_areas a ON a.id = l.id
     ORDER BY p.id`);
 }
@@ -175,7 +178,7 @@ async function neighboursOf(
   const gap = NEIGHBOUR_M;
   const near = await db.all<{ id: string; neighbour: string; same_ground: boolean }>(`
     SELECT s.id, p.id AS neighbour,
-      ST_Area(ST_Intersection(a.geom, p.geom)) > ${SAME_GROUND_SHARE} * least(a.area_m2, p.area_m2)
+      ST_Area(ST_Intersection(a.geom, p.geom)) > ${NEIGHBOUR_SAME_GROUND_SHARE} * least(a.area_m2, p.area_m2)
         AS same_ground
     FROM sample_lots s JOIN parcel_bounds a ON a.id = s.id
       JOIN parcel_bounds p ON p.x0 <= a.x1 + ${gap} AND p.x1 >= a.x0 - ${gap}
@@ -240,7 +243,7 @@ function reportOf(pop: Population, rules: LotRulesCounts, seconds: number): stri
     );
     lines.push('');
     lines.push(
-      `Frame fallbacks ${n(t.frameFallbacks)}; residential hotels ${n(t.residentialHotels)}; from the completion record ${n(t.completionsAdded)}.`
+      `Frame fallbacks ${n(t.frameFallbacks)}; residential hotels ${n(t.residentialHotels)}; from the completion record ${n(t.completionsAdded)}; twin lots counted once ${n(t.twinGroups)}.`
     );
     return lines;
   };
@@ -309,6 +312,9 @@ export async function buildPopulation(opts: {
     const sourceCounts: Record<string, number> = {};
     await loadSources(db, lock, opts.rawDir, workDir, sourceCounts, out);
     lap('sources loaded');
+    const groups = await sameGroundGroups(db);
+    sourceCounts['twins.groups'] = new Set(groups.map(([, g]) => g)).size;
+    sourceCounts['twins.lots'] = groups.length;
     const rules = await applyLotRules(db);
     sourceCounts['roll.parcel-not-active'] = rules.rollRowsWithoutLot;
     sourceCounts['roll.year-built-out-of-range'] = rules.rollYearsOutOfRange;
@@ -394,7 +400,8 @@ export async function buildPopulation(opts: {
         source: adapter.source,
         detail: DETAIL.id,
         massing,
-        lidarIds: adapter.shapeIdsOf(row.id)
+        lidarIds: adapter.shapeIdsOf(row.id),
+        twinIds: row.twin_ids ? row.twin_ids.split(',') : []
       });
     }
     lap(`${staying.length} buildings stay`);

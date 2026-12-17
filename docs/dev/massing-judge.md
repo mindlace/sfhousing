@@ -17,7 +17,8 @@
 - **`RH`** is "Residential Hotel & SRO" in the City's roll (use `COMH`), read on 2026-12-16 from `https://data.sf.gov/resource/wv5m-vpq2.json?$select=property_class_code,property_class_code_definition,use_code&$where=property_class_code='RH'&$group=property_class_code,property_class_code_definition,use_code`.
 - **Shape** (`adapters.ts`, `boxesAdapter`): the Overture buildings sharing more than 15 m² and more than 30% of themselves with the lot; their box rows other than `front`, the whole footprint where the box geometry is NULL, clipped to the lot; boxes become columns tallest first. A lot whose buildings have no box row has no LiDAR shape. Box rows with an unreadable or non-positive height are refused when read and counted (`boxes.height-unreadable`).
 - **Street sides and front** (`street.ts`): a side is a street side when, at 20%, 50% and 80% along it, the points 2.5 m and 5 m outward both fall in no map lot (the lot itself included), at two places of the three. The front is the side direction (outward normals within cos 0.95) with the most street length, and in it the longest side. With no street side the longest side is the front, marked a street side, and the lot counts as a frame fallback.
-- **Floor area** is the DETAIL massing's columns, area times top over 3.1 m; it sets the band and the floor-per-home guard. The built share is the 1 m raster's built cells over its lot cells.
+- **Twin lots** (`sameGroundGroups`): map lots whose shared area is at least 95% of the larger are one outline under several mapblklots (a condo split), and any chain of such pairs is one building. Before any rule its homes are summed over every lot of the group, its years are the earliest and latest, it is residential when any lot is, and completion rows on any of its lots count for it; it is kept once under the lowest lot id, the others in `twinIds`. Lots that touch or overlap a little stay apart.
+- **Floor area** is the DETAIL massing's columns, area times top over 3.1 m; it sets the band and the floor-per-home guard. Real and simulated buildings are sized the same way, at the level they are compared. The built share is the 1 m raster's built cells over its lot cells.
 - **Removals**, each lot's first fault in this order, counted: no LiDAR shape; under 20% built; floor per home outside 15 to 320 m².
 - **Sample** (`sample.ts`): in the two smaller bands the first 600 of each era by `fnv1a32('massing-sample:' + id)`, the two larger whole. Groups are `fnv1a32('massing-group:' + block) % 5`, the block as `SQL_BLOCK_OF`.
 - **Neighbours**, for the sample only: the buildings of every map lot within 0.5 m, in the lot's frame, at DETAIL. A map lot over more than half of the smaller of the two is the same ground under another id (a condo split over two mapblklots), left out and counted (`neighbours.same-ground-lot`).
@@ -30,16 +31,16 @@
 
 ### The run on 2026-12-16
 
-Key `3180a0f34c3a…`, 4 min 19 s on this machine (the frame and shape of 31,112 lots about 2 min, the sample's neighbours about 2 min). The filtered population is 30,383 (the spec's 30,386):
+Key `05b23df83127…` (rules version 2), 4 min 42 s on this machine (the frame and shape of 31,114 lots about 2 min, the sample's neighbours about 2 min). The filtered population is 30,384 (the spec's 30,386):
 
 | Size band (floor area) | 1901 to 1945 | 1946 to 1989 | 1990 to 2022 |    All |
 | ---------------------- | -----------: | -----------: | -----------: | -----: |
 | Under 500 m²           |       13,410 |        4,488 |          714 | 18,612 |
-| 500 to 3,000 m²        |        7,450 |        2,789 |          682 | 10,921 |
+| 500 to 3,000 m²        |        7,451 |        2,789 |          682 | 10,922 |
 | 3,000 to 10,000 m²     |          313 |          164 |          159 |    636 |
-| 10,000 m² or more      |           15 |           81 |          118 |    214 |
-| 42 m or taller         |           11 |           41 |           39 |     91 |
+| 10,000 m² or more      |           16 |           80 |          118 |    214 |
+| 42 m or taller         |           12 |           40 |           39 |     91 |
 
-Candidates 31,112 (roll 31,009, completion record 103). Removed: no LiDAR shape 144, under 20% built 57, floor per home outside 528. Frame fallbacks 177, residential hotels 62, from the completion record 92. The sample is 4,450.
+Candidates 31,114 (roll 31,011, completion record 103). Removed: no LiDAR shape 144, under 20% built 57, floor per home outside 529. Frame fallbacks 177, residential hotels 62, from the completion record 92. Twin groups 470 (945 lots), 318 of them kept, 130 in the sample. The sample is 4,450.
 
-The spec's table counts the roll only. Without the 92 completion-record lots (44, 26, 12 and 10 in the four bands, all 1990 to 2022, 4 of them 42 m or taller) every band cell is within 4% of it. The 42 m row's 1901 to 1945 cell is 11 against 14: floor area at DETAIL takes two of them over 320 m² a home (0097008: 319 raw, 328 at DETAIL; 0222009: 309 and 337).
+The spec's table counts the roll only. Without the 92 completion-record lots (44, 26, 12 and 10 in the four bands, all 1990 to 2022, 4 of them 42 m or taller) every band cell is within 4% of it but one building: 0304020 (twin 0304024, whose year is earlier) moves from 1946 to 1989 into 1901 to 1945, 16 against 15 in the largest band. The 42 m row's 1901 to 1945 cell is 12 against 14: floor area at DETAIL takes two over 320 m² a home (0097008: 319 raw, 328 at DETAIL; 0222009: 309 and 337).

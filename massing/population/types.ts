@@ -51,6 +51,8 @@ export interface RealBuilding {
   /** In the lot's frame, at DETAIL. */
   massing: Massing;
   lidarIds: string[];
+  /** Other map lots on the same ground, counted into this building. */
+  twinIds: string[];
 }
 
 export type RemovalReason = 'no-lidar-shape' | 'under-20pct-built' | 'floor-per-home-outside';
@@ -75,6 +77,8 @@ export interface BandEraTable {
   frameFallbacks: number;
   residentialHotels: number;
   completionsAdded: number;
+  /** Buildings counted once over twin lots. */
+  twinGroups: number;
 }
 
 export interface PopulationCounts {
