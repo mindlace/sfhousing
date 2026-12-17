@@ -1,5 +1,11 @@
 import { rngFor, type Rng } from '../lib/rng';
-import { measureBuilding, measureVector, type Measures } from '../measures';
+import {
+  MEASURES,
+  measureBuilding,
+  measureVector,
+  type MeasureId,
+  type Measures
+} from '../measures';
 import type { RealBuilding } from '../population/types';
 
 /** Every fit carries the ids of the buildings it was fitted on. */
@@ -23,7 +29,16 @@ export interface FloorPerHomeBands extends Fitted {
   p95: number[];
 }
 
-/** Median and interquartile range of each measure. */
+/**
+ * The measures every distance between two buildings reads (scaler, near copy, and Task 7's
+ * variety, odd and sameness): all but logHomes, since homes are asked for, not seen, and are
+ * drawn for old buildings. logLotArea stays: it carries the shape's scale.
+ */
+export const DISTANCE_MEASURES: readonly MeasureId[] = MEASURES.map((m) => m.id).filter(
+  (id) => id !== 'logHomes'
+);
+
+/** Median and interquartile range of each distance measure, in DISTANCE_MEASURES order. */
 export interface Scaler extends Fitted {
   centre: Float64Array;
   spread: Float64Array;
@@ -118,6 +133,15 @@ export function fitFloorPerHomeBands(buildings: readonly RealBuilding[]): FloorP
   return { fittedOn: idsOf(buildings), p5, p95 };
 }
 
+function checkWidth(rows: readonly Float64Array[]): void {
+  const wrong = rows.find((row) => row.length !== DISTANCE_MEASURES.length);
+  if (wrong)
+    throw new Error(
+      `a row of ${wrong.length} values; distances read the ` +
+        `${DISTANCE_MEASURES.length} distance measures`
+    );
+}
+
 /**
  * Median and interquartile range per column. A column with no interquartile range is spread by
  * its standard deviation, and a constant one by 1, so no measure divides by zero.
@@ -125,7 +149,8 @@ export function fitFloorPerHomeBands(buildings: readonly RealBuilding[]): FloorP
 export function fitScaler(rows: readonly Float64Array[], ids: readonly string[]): Scaler {
   if (!rows.length || rows.length !== ids.length)
     throw new Error(`the scaler needs one id a row, got ${rows.length} rows and ${ids.length} ids`);
-  const width = rows[0].length;
+  checkWidth(rows);
+  const width = DISTANCE_MEASURES.length;
   const centre = new Float64Array(width);
   const spread = new Float64Array(width);
   for (let col = 0; col < width; col++) {
@@ -143,8 +168,8 @@ export function fitScaler(rows: readonly Float64Array[], ids: readonly string[])
 
 /**
  * The 1st percentile of each building's scaled distance to its nearest other. `rows` are the
- * buildings' measure vectors in order; without them the buildings are measured with the homes
- * their own floor-per-home curve asks for.
+ * buildings' DISTANCE_MEASURES vectors in order; without them the buildings are measured with
+ * the homes their own floor-per-home curve asks for.
  */
 export function fitNearCopy(
   buildings: readonly RealBuilding[],
@@ -155,10 +180,11 @@ export function fitNearCopy(
   let vectors = rows;
   if (!vectors) {
     const curve = fitFloorPerHome(buildings);
-    vectors = buildings.map((b) => measureVector(measureReal(b, curve)));
+    vectors = buildings.map((b) => measureVector(measureReal(b, curve), DISTANCE_MEASURES));
   }
   if (vectors.length !== buildings.length)
     throw new Error(`${vectors.length} rows for ${buildings.length} buildings`);
+  checkWidth(vectors);
   const count = vectors.length;
   const width = scaler.centre.length;
   const scaled = new Float64Array(count * width);

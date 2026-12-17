@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { rngFor } from '../lib/rng';
-import { measureBuilding } from '../measures';
+import { MEASURES, measureBuilding, measureVector } from '../measures';
 import { bandOf, eraOf, type RealBuilding } from '../population/types';
 import sample from '../test/sample.json';
 import {
+  DISTANCE_MEASURES,
   fitFloorPerHome,
   fitFloorPerHomeBands,
   fitNearCopy,
@@ -198,11 +199,73 @@ describe('fitFloorPerHomeBands', () => {
   });
 });
 
+/** A distance row: these values first, every other distance measure 0. */
+const wide = (...values: number[]): Float64Array => {
+  const row = new Float64Array(DISTANCE_MEASURES.length);
+  row.set(values);
+  return row;
+};
+const scalerOf = (spread: number) => {
+  const spreads = new Float64Array(DISTANCE_MEASURES.length).fill(1);
+  spreads[0] = spread;
+  return {
+    centre: new Float64Array(DISTANCE_MEASURES.length),
+    spread: spreads,
+    fittedOn: new Set<string>()
+  };
+};
+
+describe('the distance measures', () => {
+  it('are every measure but logHomes, logLotArea kept', () => {
+    expect([...DISTANCE_MEASURES]).toEqual(
+      MEASURES.map((m) => m.id).filter((id) => id !== 'logHomes')
+    );
+    expect(DISTANCE_MEASURES).toContain('logLotArea');
+  });
+
+  it('are what the scaler and the near-copy distance read, and nothing else', () => {
+    const narrow = [Float64Array.of(1, 2), Float64Array.of(3, 4)];
+    expect(() => fitScaler(narrow, ['a', 'b'])).toThrow(/distance measures/);
+    const buildings = [building('a', 2000, 300, 2), building('b', 2000, 300, 2)];
+    expect(() => fitNearCopy(buildings, scalerOf(1), narrow)).toThrow(/distance measures/);
+  });
+
+  it('put two buildings of the same shape and lot with different homes wanted at distance 0', () => {
+    const real = (sample as unknown as { buildings: RealBuilding[] }).buildings.filter(
+      (b) => !b.id.startsWith('4715')
+    );
+    const base = real.find((b) => b.id === '1265041')!; // 1908, 452 m²
+    const recent = {
+      ...base,
+      id: 'same-new',
+      year: 2005,
+      era: '1990-2022' as const,
+      homesRoll: 40
+    };
+    const other = real.find((b) => b.id === '1843035')!; // 1991, 386 m², 2 homes: 193 m² a home
+    // The near-copy fit draws the old copy's homes from these two 1990-2022 buildings: an id
+    // whose draw lands on 1843035 is asked for round(452 / 193) = 2 homes, not 40.
+    const ownCurve = fitFloorPerHome([recent, other]);
+    const old = Array.from({ length: 50 }, (_, k) => ({ ...base, id: `same-old-${k}` })).find(
+      (b) => homesWanted(b, ownCurve) === 2
+    )!;
+    expect(old).toBeDefined();
+    const curve = fitFloorPerHome(alike('f', 50, 10, 100));
+    const rows = real.map((b) => measureVector(measureReal(b, curve), DISTANCE_MEASURES));
+    const scaler = fitScaler(
+      rows,
+      real.map((b) => b.id)
+    );
+    // Old and recent are each other's nearest; 1843035 is farther: distances 0, 0 and more.
+    expect(fitNearCopy([old, recent, other], scaler).distance).toBe(0);
+  });
+});
+
 describe('fitScaler', () => {
   it('centres on the median and spreads by the interquartile range', () => {
-    const rows = [1, 2, 3, 4, 5].map((v) => Float64Array.of(v, 10 * v, v === 5 ? 1 : 0));
+    const rows = [1, 2, 3, 4, 5].map((v) => wide(v, 10 * v, v === 5 ? 1 : 0));
     const scaler = fitScaler(rows, ['a', 'b', 'c', 'd', 'e']);
-    expect(Array.from(scaler.centre)).toEqual([3, 30, 0]);
+    expect(Array.from(scaler.centre.slice(0, 3))).toEqual([3, 30, 0]);
     // Quartiles at 2 and 4, 20 and 40; the third column has none (0 to 0), so its spread is
     // the standard deviation: mean 0.2, variance (4 × 0.04 + 0.64) / 5 = 0.16.
     expect(scaler.spread[0]).toBeCloseTo(2, 12);
@@ -212,7 +275,7 @@ describe('fitScaler', () => {
   });
 
   it('spreads a constant column by 1', () => {
-    const scaler = fitScaler([Float64Array.of(7), Float64Array.of(7)], ['a', 'b']);
+    const scaler = fitScaler([wide(7), wide(7)], ['a', 'b']);
     expect(scaler.spread[0]).toBe(1);
   });
 });
@@ -223,12 +286,8 @@ describe('fitNearCopy', () => {
     // The closest pair are each other's nearest, so the two lowest agree: 1st percentile 1.
     const xs = [0, 10, 30, 60, 100];
     const buildings = xs.map((_, k) => building(`n${k}`, 2000, 300, 2));
-    const rows = xs.map((x) => Float64Array.of(x));
-    const scaler = {
-      centre: Float64Array.of(0),
-      spread: Float64Array.of(10),
-      fittedOn: new Set<string>()
-    };
+    const rows = xs.map((x) => wide(x));
+    const scaler = scalerOf(10);
     const near = fitNearCopy(buildings, scaler, rows);
     expect(near.distance).toBeCloseTo(1, 12);
     expect([...near.fittedOn].sort()).toEqual(buildings.map((b) => b.id).sort());
@@ -239,12 +298,8 @@ describe('fitNearCopy', () => {
     // Of 200, the 1st percentile sits at 0.01 × 199 = 1.99: 1 + 0.99 × (2 − 1) = 1.99.
     const xs = Array.from({ length: 100 }, (_, k) => [1000 * k, 1000 * k + k + 1]).flat();
     const buildings = xs.map((_, k) => building(`q${k}`, 2000, 300, 2));
-    const rows = xs.map((x) => Float64Array.of(x));
-    const scaler = {
-      centre: Float64Array.of(0),
-      spread: Float64Array.of(1),
-      fittedOn: new Set<string>()
-    };
+    const rows = xs.map((x) => wide(x));
+    const scaler = scalerOf(1);
     expect(fitNearCopy(buildings, scaler, rows).distance).toBeCloseTo(1.99, 12);
   });
 });

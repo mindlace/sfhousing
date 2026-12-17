@@ -2,6 +2,7 @@ import { measureVector } from '../measures';
 import type { PartRanges, PartRecord } from '../parts/types';
 import type { RealBuilding } from '../population/types';
 import {
+  DISTANCE_MEASURES,
   fitFloorPerHome,
   fitFloorPerHomeBands,
   fitNearCopy,
@@ -32,7 +33,7 @@ export function makeLibrary(buildings: readonly RealBuilding[]): Library {
   const ids = new Set(own.map((b) => b.id));
   if (ids.size !== own.length) throw new Error('a library holds each building once');
   const floorPerHome = fitFloorPerHome(own);
-  const rows = own.map((b) => measureVector(measureReal(b, floorPerHome)));
+  const rows = own.map((b) => measureVector(measureReal(b, floorPerHome), DISTANCE_MEASURES));
   const scaler = fitScaler(
     rows,
     own.map((b) => b.id)
