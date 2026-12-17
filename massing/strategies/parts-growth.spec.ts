@@ -574,6 +574,66 @@ describe('parts', () => {
     expect(checked).toBeGreaterThan(0);
   });
 
+  it('keeps a base whole under what it carries, past its longest, and names it passed', () => {
+    // a one-story base 40 x 30 m carrying a street bar 10 x 12 m 3 stories of its own; on a lot
+    // 130 m wide the base maps to 130 m, past the longest base (the towers' 60 m) and its own 40:
+    // as copies it would be two of 65 m end to end
+    const source = buildingOn(
+      plainLot('carrier', 40, 40),
+      boxesToMassing(
+        [rect(0, 0, 40, 30)],
+        [
+          { ring: null, baseM: 0, topM: STORY_M },
+          { ring: rect(0, 0, 10, 12), baseM: STORY_M, topM: 4 * STORY_M }
+        ],
+        plainLot('carrier', 40, 40).rings
+      ),
+      10
+    );
+    const lot = plainLot('wide', 130, 40);
+    const input = { lot, homes: 10, seed: 1, library };
+    const longest = partRangesFor(library, bandOf(floorWanted(input))).base.widthM[1];
+    expect(longest).toBeLessThan(65);
+    const laid = layOut(input, source, false);
+    const bases = laid.filter((p) => p.kind === 'base');
+    expect(bases).toHaveLength(1);
+    expect(bases[0].repeated).toBe(false);
+    expect(bases[0].at.x0).toBeCloseTo(0, 6);
+    expect(bases[0].at.w).toBeCloseTo(130, 6);
+    // the bar, 10 of 40 m, maps to 32.5 m and stands whole on the base
+    const bars = laid.filter((p) => p.kind === 'street-bar');
+    expect(bars).toHaveLength(1);
+    expect(bars[0].parent).toBe(bases[0]);
+    expect(bars[0].at.w).toBeCloseTo(32.5, 6);
+    expect(planFrom(input, source, false).passed).toContain('base');
+  });
+
+  it('drops a part with no ground and says when the floor falls short', () => {
+    // a block 8 x 8 m at the back right corner of a lot 30 m square, 2 stories; the lot is a
+    // triangle with its corner there cut away, so the block has no ground on it
+    const source = buildingOn(plainLot('corner', 30, 30), columnsOf([rect(22, 22, 30, 30), 2]), 2);
+    const triangle: Ring = [
+      [0, 0],
+      [30, 0],
+      [0, 30]
+    ];
+    const lot = lotOf({
+      id: 'triangle',
+      outer: triangle,
+      rings: [triangle],
+      areaM2: 450,
+      streetSides: [true, false, false]
+    });
+    for (const homes of [1, 4, 12]) {
+      const input = { lot, homes, seed: 1, library };
+      expect(layOut(input, source, false)).toHaveLength(0);
+      const plan = planFrom(input, source, false);
+      expect(plan.laid).toHaveLength(0);
+      expect(plan.floorHeldM2).toBe(0);
+      expect(plan.short).toBe(true);
+    }
+  });
+
   it('cuts back in the order of rule 10 and stops within half a top plate', () => {
     const lot = plainLot('shrink', 40, 50);
     let settledCount = 0;
