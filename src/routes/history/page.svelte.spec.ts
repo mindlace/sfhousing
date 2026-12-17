@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axe from 'axe-core';
 import { render } from 'vitest-browser-svelte';
 import { cdp, page, userEvent } from 'vitest/browser';
+import { flushSync, tick } from 'svelte';
 import '../layout.css';
 import { manifestUrl } from '$lib/data/manifest';
+import { formatShortMonthYear } from '$lib/fzp/format';
 import { callsOf, stub } from '$lib/fzp/test/sim-map-stub';
 import { Headline } from '$lib/history/count';
 import { HEADLINE, LOAD, NOTES, PANEL, RULER_NAME } from '$lib/history/copy';
@@ -53,6 +55,7 @@ beforeEach(async () => {
   inProcess.workers.length = 0;
   inProcess.crash = false;
   inProcess.headlineFails = false;
+  inProcess.holdPanels = false;
   inProcess.fetch = async () => json(hand);
   manifestAnswer = () => json(manifestJson);
   key = (++keyNumber).toString(16).padStart(16, '0');
@@ -341,6 +344,66 @@ describe('/history', () => {
     await expect.element(page.getByTestId('tl-play-label')).toHaveTextContent('Play');
     const rested = Number(slider().element().getAttribute('aria-valuenow'));
     await expect.poll(panelDays).toEqual([RECORD_DAY, START_DAY, rested]);
+  });
+
+  it('a drag with the panel open asks one day at a time, and the panel follows it', async () => {
+    await open();
+    press('alteration-beside-building');
+    await expect.element(page.getByText('Application filed')).toBeVisible();
+    const worker = inProcess.workers[0];
+    inProcess.holdPanels = true;
+    const ruler = slider().element() as HTMLElement;
+    const box = ruler.getBoundingClientRect();
+    const dayNow = () => Number(ruler.getAttribute('aria-valuenow'));
+    const divider = () => page.getByTestId('history-panel-after').first();
+    const status = () => page.getByTestId('history-panel').getByRole('status');
+    // At most one request on its way, and the panel never goes to Loading.
+    const steady = () => {
+      expect(worker.held.length).toBeLessThanOrEqual(1);
+      expect(status().element().textContent).not.toContain(PANEL.loading);
+    };
+    const drag = (type: string, share: number) => {
+      ruler.dispatchEvent(
+        new PointerEvent(type, {
+          clientX: box.left + box.width * share,
+          clientY: box.top + 5,
+          pointerId: 1,
+          button: 0,
+          bubbles: true
+        })
+      );
+      flushSync();
+      steady();
+    };
+    const answer = async () => {
+      steady();
+      worker.held.shift()!();
+      await tick();
+      steady();
+    };
+
+    drag('pointerdown', 0.05);
+    const first = dayNow();
+    await expect.poll(panelDays).toEqual([RECORD_DAY, first]);
+    for (const share of [0.1, 0.15, 0.2]) drag('pointermove', share);
+    const passed = dayNow();
+    // The record's day still shows, and nothing more was asked while the first is on its way.
+    await expect.element(page.getByText('Application filed')).toBeVisible();
+    expect(panelDays()).toEqual([RECORD_DAY, first]);
+    // The day passed on the way is shown while the latest is asked.
+    await answer();
+    await expect.element(divider()).toHaveTextContent(PANEL.after(formatShortMonthYear(first)));
+    await expect.poll(panelDays).toEqual([RECORD_DAY, first, passed]);
+    drag('pointermove', 0.3);
+    drag('pointerup', 0.3);
+    const last = dayNow();
+    await answer();
+    await expect.element(divider()).toHaveTextContent(PANEL.after(formatShortMonthYear(passed)));
+    await expect.poll(panelDays).toEqual([RECORD_DAY, first, passed, last]);
+    await answer();
+    await expect.element(divider()).toHaveTextContent(PANEL.after(formatShortMonthYear(last)));
+    expect(panelDays().at(-1)).toBe(last);
+    expect(worker.held).toHaveLength(0);
   });
 
   it('a second press while the first panel loads wins', async () => {

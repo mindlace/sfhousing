@@ -14,8 +14,8 @@ export interface PanelFacts<View> {
   wanted: { project: string; day: Day } | null;
   /** The last answer kept: a view of a project at a day, or null where it could not be made. */
   shown: { project: string; day: Day; view: View | null } | null;
-  /** The request on its way. */
-  asked: { worker: number; project: string; day: Day } | null;
+  /** The requests sent to the current worker and not yet answered. */
+  asked: { project: string; day: Day }[];
 }
 
 export type PanelEvent<View> =
@@ -44,8 +44,12 @@ export const panelStart = <View>(): PanelFacts<View> => ({
   headline: 'waiting',
   wanted: null,
   shown: null,
-  asked: null
+  asked: []
 });
+
+/** The kept answer when it is of the wanted project, else null. */
+const shownOf = <View>(f: PanelFacts<View>) =>
+  f.wanted && f.shown?.project === f.wanted.project ? f.shown : null;
 
 /** The facts after an event. Messages of a worker that is not the current one count for nothing. */
 function after<View>(f: PanelFacts<View>, e: PanelEvent<View>): PanelFacts<View> {
@@ -53,11 +57,12 @@ function after<View>(f: PanelFacts<View>, e: PanelEvent<View>): PanelFacts<View>
   const gone = (): PanelFacts<View> => ({
     ...f,
     worker: { id: f.worker!.id, status: 'gone' },
-    headline: f.headline === 'in' ? 'in' : 'failed'
+    headline: f.headline === 'in' ? 'in' : 'failed',
+    asked: []
   });
   switch (e.type) {
     case 'started':
-      return { ...f, worker: { id: e.worker, status: 'loading' }, asked: null };
+      return { ...f, worker: { id: e.worker, status: 'loading' }, asked: [] };
     case 'feed':
       return current && f.worker!.status === 'loading'
         ? { ...f, worker: { id: e.worker, status: 'ready' } }
@@ -73,14 +78,18 @@ function after<View>(f: PanelFacts<View>, e: PanelEvent<View>): PanelFacts<View>
     case 'crash':
       return current ? gone() : f;
     case 'answer': {
-      const a = f.asked;
-      const mine =
-        current && f.worker!.status === 'ready' && a?.project === e.project && a.day === e.day;
-      if (!mine) return f;
-      const kept = f.wanted?.project === e.project;
+      const i = f.asked.findIndex((a) => a.project === e.project && a.day === e.day);
+      if (!current || f.worker!.status !== 'ready' || i < 0) return f;
+      const asked = f.asked.filter((_, j) => j !== i);
+      // An answer for the wanted day is kept. One for a day the playhead passed is kept while the
+      // wanted day has none, so the panel follows a drag; a null one for such a day is dropped.
+      const want = f.wanted;
+      const atWanted = shownOf(f)?.day === want?.day;
+      const kept =
+        want?.project === e.project && (e.day === want.day || (e.view !== null && !atWanted));
       return {
         ...f,
-        asked: null,
+        asked,
         shown: kept ? { project: e.project, day: e.day, view: e.view } : f.shown
       };
     }
@@ -102,37 +111,33 @@ function after<View>(f: PanelFacts<View>, e: PanelEvent<View>): PanelFacts<View>
   }
 }
 
-/** The request for the wanted panel is on its way to a worker that answers. */
-const askedFor = <View>(f: PanelFacts<View>): boolean =>
-  !!f.wanted &&
-  f.worker?.status === 'ready' &&
-  f.asked?.worker === f.worker.id &&
-  f.asked.project === f.wanted.project &&
-  f.asked.day === f.wanted.day;
+/** A request for the wanted project is with a worker that answers: one at a time. */
+const onItsWay = <View>(f: PanelFacts<View>): boolean =>
+  f.worker?.status === 'ready' && f.asked.some((a) => a.project === f.wanted?.project);
 
 /** One event: the new facts, what the panel shows, and what the page does next. */
 export function panelStep<View>(facts: PanelFacts<View>, e: PanelEvent<View>): PanelStep<View> {
   let f = after(facts, e);
   const want = f.wanted;
+  const shown = shownOf(f);
   let act: PanelAct = { kind: 'none' };
   if (e.type === 'retryPage' && facts.headline === 'failed') act = { kind: 'start' };
-  else if (want && !(f.shown?.project === want.project && f.shown.day === want.day)) {
-    // Not yet answered for this project and day: ask a worker that answers, unless asked; start
-    // one only for an open or a Retry, never for the playhead.
+  else if (want && !onItsWay(f) && (!shown || (shown.view !== null && shown.day !== want.day))) {
+    // Nothing yet, or a view of another day: ask a worker that answers. A failure waits for Retry.
+    // Start a worker only for an open or a Retry, never for the playhead.
     const opened = e.type === 'open' || e.type === 'retryPanel';
-    if (f.worker?.status === 'ready' && !askedFor(f))
-      act = { kind: 'ask', worker: f.worker.id, ...want };
-    else if (f.worker?.status !== 'ready' && f.worker?.status !== 'loading' && opened)
-      act = { kind: 'start' };
+    if (f.worker?.status === 'ready') act = { kind: 'ask', worker: f.worker.id, ...want };
+    else if (f.worker?.status !== 'loading' && opened) act = { kind: 'start' };
   }
-  if (act.kind === 'ask') f = { ...f, asked: { worker: act.worker, ...want! } };
-  const shown = want && f.shown?.project === want.project ? f.shown : null;
+  if (act.kind === 'ask')
+    f = { ...f, asked: [...f.asked, { project: want!.project, day: want!.day }] };
+  const coming = onItsWay(f) || f.worker?.status === 'loading';
   const view = shown?.view ?? null;
   const show = !want
     ? 'none'
-    : view !== null && (shown!.day === want.day || askedFor(f))
+    : view !== null && (shown!.day === want.day || coming)
       ? 'ready'
-      : askedFor(f) || f.worker?.status === 'loading'
+      : !shown && coming
         ? 'loading'
         : 'failed';
   return {

@@ -14,11 +14,14 @@ export const inProcess: {
   crash: boolean;
   /** When set, the next worker's headline table throws. */
   headlineFails: boolean;
+  /** When set, panel requests wait in the worker's `held` until the test answers them. */
+  holdPanels: boolean;
 } = {
   fetch: () => Promise.reject(new Error('no fetch set')),
   workers: [],
   crash: false,
-  headlineFails: false
+  headlineFails: false,
+  holdPanels: false
 };
 
 export class InProcessWorker implements WorkerLike {
@@ -26,6 +29,8 @@ export class InProcessWorker implements WorkerLike {
   onerror: WorkerLike['onerror'] = null;
   terminated = false;
   sent: ToWorker[] = [];
+  /** Panel requests held while `inProcess.holdPanels` is set: each answers when called. */
+  held: (() => void)[] = [];
   #host;
   #crash = inProcess.crash;
 
@@ -51,6 +56,10 @@ export class InProcessWorker implements WorkerLike {
     this.sent.push(msg);
     if (this.#crash) {
       void Promise.resolve().then(() => this.onerror?.(new Error('worker crashed')));
+      return;
+    }
+    if (msg.type === 'panel' && inProcess.holdPanels) {
+      this.held.push(() => this.#host.handle(msg));
       return;
     }
     void Promise.resolve().then(() => this.#host.handle(msg));
