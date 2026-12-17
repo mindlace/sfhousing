@@ -69,6 +69,20 @@ export interface SfhMapDebug {
    * `setOverlayLayers`. Resolves to the face, rim path and chain counts.
    */
   loadSyntheticLimits(seed?: number): Promise<{ faces: number; rimPaths: number; chains: number }>;
+  /**
+   * bench:map only (docs/dev/map-perf.md "History scale cases"): sets bar mode 'off', then applies
+   * `makeSyntheticHistory(seed)`'s update through SimMap's `applyTimeline` and its looks through
+   * `setLotLooks`, as the history page does. Resolves to its counts: slots, cells, parts and their
+   * vertices, hide entries, look records, the tape's and the unbuilt outline's dashes and every
+   * look vertex (`lookGeometryCounts`), and the ruler's days.
+   */
+  loadSyntheticHistory(seed: number): Promise<SyntheticHistoryCounts>;
+  /**
+   * What the loaded synthetic history shows on `day` in the map's view (`historyShownAt` with the
+   * map's bounds: buildings and look records in time, no zoom gate; hidden lots citywide); null
+   * before `loadSyntheticHistory`.
+   */
+  syntheticHistoryShown(day: Day): { buildings: number; looks: number; hiddenLots: number } | null;
   /** SimMap's `applyTimeline` (enters timeline mode; queues until the map is ready). */
   applyTimeline(u: TimelineUpdate): void;
   /** SimMap's `setTime`. */
@@ -98,6 +112,20 @@ export interface SfhMapDebug {
   readonly pendingGenerated: number;
 }
 
+export interface SyntheticHistoryCounts {
+  slots: number;
+  cells: number;
+  parts: number;
+  partVertices: number;
+  hides: number;
+  looks: number;
+  tapeDashes: number;
+  unbuiltDashes: number;
+  lookVertices: number;
+  from: Day;
+  to: Day;
+}
+
 declare global {
   interface Window {
     __sfhMap?: SfhMapDebug;
@@ -116,6 +144,11 @@ export function installDebug(
   partAt: (x: number, y: number) => TimelinePartLookup | null
 ): () => void {
   if (import.meta.env.VITE_E2E !== '1') return () => {};
+  /** The synthetic history `loadSyntheticHistory` applied, and its `historyShownAt`. */
+  let history: {
+    data: { update: TimelineUpdate; looks: LotLooks };
+    shownAt: typeof import('./test/synthetic-history').historyShownAt;
+  } | null = null;
   const hook: SfhMapDebug = {
     get map() {
       return get().map;
@@ -215,6 +248,40 @@ export function installDebug(
       timeline.applyTimeline(u);
       const projects = u.cells.reduce((a, c) => a + c.slotProjectIds.length, 0);
       return { projects, cells: u.cells.length };
+    },
+    loadSyntheticHistory: async (seed) => {
+      const { makeSyntheticHistory, historyShownAt, lookGeometryCounts } =
+        await import('./test/synthetic-history');
+      const h = makeSyntheticHistory(seed);
+      timeline.setBarMode('off');
+      timeline.applyTimeline(h.update);
+      timeline.setLotLooks(h.looks);
+      history = { data: h, shownAt: historyShownAt };
+      const cells = h.update.cells;
+      return {
+        slots: cells.reduce((a, c) => a + c.slotProjectIds.length, 0),
+        cells: cells.length,
+        parts: cells.reduce((a, c) => a + c.partCount, 0),
+        partVertices: cells.reduce((a, c) => a + c.positions.length / 2, 0),
+        hides: h.update.demolish.length,
+        looks: h.looks.kind.length,
+        ...(({ tapeDashes, unbuiltDashes, vertices }) => ({
+          tapeDashes,
+          unbuiltDashes,
+          lookVertices: vertices
+        }))(lookGeometryCounts(h.looks)),
+        from: h.from,
+        to: h.to
+      };
+    },
+    syntheticHistoryShown: (day) => {
+      if (!history) return null;
+      const b = get().map?.getBounds();
+      return history.shownAt(
+        history.data,
+        day,
+        b ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : undefined
+      );
     },
     loadSyntheticLimits: async (seed = 1) => {
       const [{ heightLimitsLayer }, { makeSyntheticLimits }] = await Promise.all([

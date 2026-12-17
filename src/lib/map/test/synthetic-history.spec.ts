@@ -1,0 +1,178 @@
+import { describe, expect, it } from 'vitest';
+import {
+  FIXTURE_SURVEYED_LOTS,
+  HISTORY_FROM,
+  HISTORY_TO,
+  historyShownAt,
+  lookGeometryCounts,
+  makeSyntheticHistory
+} from './synthetic-history';
+import { LOT_LOOK, validateLotLooks, type LotLooks, type TimedPackedCell } from '../types';
+import { validateTimedCell } from '../timelapse/encode';
+import { OPEN_DAY } from '$lib/timelapse/time';
+import { STAGE_ORDER } from '$lib/timelapse/types';
+
+const NS = STAGE_ORDER.length;
+const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
+const DAY_MS = 86_400_000;
+const yearOf = (day: number) => new Date(day * DAY_MS).getUTCFullYear();
+
+/** FNV-1a over every typed array's bytes and every string, in order: a cheap identity check. */
+function digest(values: unknown[]): number {
+  let h = 0x811c9dc5;
+  const byte = (b: number) => (h = Math.imul(h ^ b, 0x01000193) >>> 0);
+  for (const v of values) {
+    if (ArrayBuffer.isView(v))
+      for (const b of new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) byte(b);
+    else for (const c of JSON.stringify(v)) byte(c.charCodeAt(0) & 0xff);
+  }
+  return h;
+}
+const digestOf = (h: ReturnType<typeof makeSyntheticHistory>) =>
+  digest([
+    ...h.update.cells.flatMap((c) => Object.values(c)),
+    h.update.demolish,
+    ...Object.values(h.looks)
+  ]);
+
+const history = makeSyntheticHistory(1);
+const slots = (cells: TimedPackedCell[]) => cells.reduce((a, c) => a + c.slotProjectIds.length, 0);
+const kinds = (l: LotLooks) => {
+  const n = new Map<number, number>();
+  for (const k of l.kind) n.set(k, (n.get(k) ?? 0) + 1);
+  return n;
+};
+
+describe('makeSyntheticHistory', () => {
+  it('gives 20,000 slots, 12,000 hide entries and 30,000 look records, the same for the same seed', () => {
+    expect(slots(history.update.cells)).toBe(20_000);
+    expect(history.update.demolish).toHaveLength(12_000);
+    expect(history.looks.kind).toHaveLength(30_000);
+    expect(history.from).toBe(HISTORY_FROM);
+    expect(history.to).toBe(HISTORY_TO);
+    expect(digestOf(makeSyntheticHistory(1))).toBe(digestOf(history));
+    expect(digestOf(makeSyntheticHistory(2))).not.toBe(digestOf(history));
+  });
+
+  it('is a valid revision 0: every cell passes the timed check, build days on every slot', () => {
+    expect(history.update.revision).toBe(0);
+    for (const c of history.update.cells) {
+      expect(() => validateTimedCell(c)).not.toThrow();
+      expect(c.slotBuildDays).toHaveLength(c.slotProjectIds.length);
+      expect(c.slotBuildDays!.every((d) => d > 0)).toBe(true);
+      expect(c.slotProjectIds.length).toBeLessThanOrEqual(1500);
+    }
+    expect(() => validateLotLooks(history.looks)).not.toThrow();
+  });
+
+  it('starts and completes buildings in every year from 2005 to 2026', () => {
+    const starts = new Set<number>();
+    const completions = new Set<number>();
+    for (const c of history.update.cells)
+      c.slotProjectIds.forEach((_, s) => {
+        const start = c.slotStages[NS * s + CONSTRUCTION];
+        if (start >= HISTORY_FROM && start <= HISTORY_TO) starts.add(yearOf(start));
+        const end = c.slotEnd[2 * s];
+        if (c.slotEnd[2 * s + 1] === 1 && end >= HISTORY_FROM && end <= HISTORY_TO)
+          completions.add(yearOf(end));
+      });
+    const years = Array.from({ length: 22 }, (_, i) => 2005 + i);
+    expect([...starts].sort()).toEqual(years);
+    expect([...completions].sort()).toEqual(years);
+  });
+
+  it('has buildings of 1 to 50 storeys', () => {
+    const stories = history.update.cells.flatMap((c) =>
+      c.slotProjectIds.map((_, s) => c.parcelMeta[4 * s + 2])
+    );
+    expect(Math.min(...stories)).toBe(1);
+    expect(Math.max(...stories)).toBe(50);
+  });
+
+  it('hides half the entries until a day, half from a day on, edges in every year', () => {
+    const d = history.update.demolish;
+    const until = d.filter((e) => e.until !== undefined);
+    expect(until).toHaveLength(6_000);
+    expect(until.every((e) => e.until! > e.day)).toBe(true);
+    const edgeYears = new Set(
+      d
+        .flatMap((e) => [e.day, e.until ?? e.day])
+        .filter((x) => x >= HISTORY_FROM && x <= HISTORY_TO)
+        .map(yearOf)
+    );
+    expect(edgeYears.size).toBe(22);
+    // The fixture's surveyed buildings (drawn by the buildings tiles) carry both kinds, overlapping.
+    for (const id of FIXTURE_SURVEYED_LOTS) {
+      const own = d.filter((e) => e.parcelId === id);
+      expect(own.some((e) => e.until === undefined)).toBe(true);
+      expect(own.some((e) => e.until !== undefined)).toBe(true);
+    }
+  });
+
+  it('covers every look kind, 2,000 stalled, a mark for every flat and stalled look', () => {
+    const n = kinds(history.looks);
+    for (const k of Object.values(LOT_LOOK)) expect(n.get(k) ?? 0).toBeGreaterThan(0);
+    expect((n.get(LOT_LOOK.slab) ?? 0) + (n.get(LOT_LOOK.stalledFloors) ?? 0)).toBe(2_000);
+    const marked = [
+      LOT_LOOK.before,
+      LOT_LOOK.demolition,
+      LOT_LOOK.cleared,
+      LOT_LOOK.slab,
+      LOT_LOOK.stalledFloors
+    ].reduce((a: number, k) => a + (n.get(k) ?? 0), 0);
+    expect(n.get(LOT_LOOK.mark)).toBe(marked);
+    // Tags show for 180 days each.
+    const l = history.looks;
+    for (let i = 0; i < l.kind.length; i++)
+      if (l.kind[i] === LOT_LOOK.tag) expect(l.to[i] - l.from[i]).toBe(180);
+  });
+
+  it('gives every record of one lot one anchor', () => {
+    const l = history.looks;
+    const anchors = new Map<string, string>();
+    let shared = 0;
+    for (let i = 0; i < l.kind.length; i++) {
+      const a = `${l.anchor[2 * i]},${l.anchor[2 * i + 1]}`;
+      const had = anchors.get(l.parcelId[i]);
+      if (had !== undefined) {
+        expect(a).toBe(had);
+        shared++;
+      } else anchors.set(l.parcelId[i], a);
+    }
+    expect(shared).toBeGreaterThan(20_000);
+  });
+
+  it('lays lots close together, some large and curved', () => {
+    const l = history.looks;
+    let curved = 0;
+    for (let i = 0; i < l.kind.length; i++)
+      if (l.startIndices[i + 1] - l.startIndices[i] > 16) curved++;
+    expect(curved).toBeGreaterThan(0);
+    // Many lots in the dense quarter around the Mission (the zoom 15.5 bench camera).
+    const shown = historyShownAt(history, 18_000, [-122.44, 37.75, -122.39, 37.79]);
+    expect(shown.buildings).toBeGreaterThan(2_000);
+  });
+
+  it('shows a realistic share of looks and buildings on a day', () => {
+    for (const day of [13_700, 16_800, 19_900]) {
+      const s = historyShownAt(history, day);
+      expect(s.looks).toBeGreaterThan(1_000);
+      expect(s.looks).toBeLessThan(25_000);
+      expect(s.buildings).toBeGreaterThan(1_000);
+      expect(s.hiddenLots).toBeGreaterThan(100);
+    }
+    // At the record's date the stalled sites still open are shown.
+    const l = history.looks;
+    let open = 0;
+    for (let i = 0; i < l.kind.length; i++)
+      if (l.kind[i] === LOT_LOOK.stalledFloors && l.to[i] === OPEN_DAY) open++;
+    expect(open).toBeGreaterThan(0);
+  });
+
+  it('counts the dashes and vertices the looks become', () => {
+    const c = lookGeometryCounts(history.looks);
+    expect(c.tapeDashes).toBeGreaterThan(10_000);
+    expect(c.unbuiltDashes).toBeGreaterThan(10_000);
+    expect(c.vertices).toBeGreaterThan(c.tapeDashes);
+  });
+});

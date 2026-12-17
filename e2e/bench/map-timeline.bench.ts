@@ -272,3 +272,169 @@ for (const { name, daysPerS, limits, halos, city, far, pulse, camera } of CASES)
     test.info().annotations.push({ type: 'bench:map', description: line });
     expect(p95, line).toBeLessThanOrEqual(BAR_MS);
   });
+
+// History scale cases (docs/dev/map-perf.md "History scale cases"): the history page's load on the
+// real page and SimMap: `makeSyntheticHistory(1)` (20,000 slots with build days, 12,000 hide
+// entries, 30,000 look records) in bar mode 'off', played over the ruler (2005-01-01 to
+// 2026-12-04) or dragged back and forth across it, during the same pan, at zoom 15.5 over the
+// Mission (the dense quarter and the fixture's surveyed buildings, whose lots carry hide entries)
+// and at the desktop default.
+
+/** The ruler (src/lib/map/test/synthetic-history.ts HISTORY_FROM, HISTORY_TO). */
+const HISTORY_FROM = 12784;
+const HISTORY_TO = 20791;
+/** The Mission, over the fixture's buildings, at the street cases' zoom and pitch. */
+const MISSION = {
+  center: [-122.4185, 37.7602] as [number, number],
+  zoom: 15.5,
+  pitch: 55,
+  bearing: 0
+};
+/** Days whose shown looks and buildings the line reports: 2008-07-01, 2016-01-01, 2024-07-01. */
+const SHOWN_DAYS = [14061, 16801, 19905];
+
+const HISTORY_CASES = [
+  { name: 'playback, zoom 15.5', daysPerS: PLAYBACK_DAYS_PER_S, camera: MISSION },
+  {
+    name: 'drag, zoom 15.5',
+    daysPerS: (HISTORY_TO - HISTORY_FROM) / (DRAG_SWEEP_MS / 1000),
+    camera: MISSION
+  },
+  { name: 'playback, desktop default', daysPerS: PLAYBACK_DAYS_PER_S, camera: CITY },
+  {
+    name: 'drag, desktop default',
+    daysPerS: (HISTORY_TO - HISTORY_FROM) / (DRAG_SWEEP_MS / 1000),
+    camera: CITY
+  }
+] as const;
+
+/** Sets the day and waits until the pump has caught up and two frames have drawn it. */
+async function settleAt(page: Page, day: number) {
+  await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), day);
+  await page.waitForFunction(
+    () => (window as Win).__sfhMap!.timelineSnapshot()?.pending === 0,
+    null,
+    {
+      timeout: 60_000
+    }
+  );
+  await page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+  );
+}
+
+for (const { name, daysPerS, camera } of HISTORY_CASES)
+  test(`bench:map: history scale ${name}`, async ({ page }) => {
+    await transitLayersOn(page);
+    await newVisitor(page);
+    await page.goto('/');
+    await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready', {
+      timeout: 30_000
+    });
+    await page.waitForFunction(() => !!(window as Win).__sfhMap?.snapshot());
+    await page.waitForFunction(() => !!(window as Win).__sfhBrush?.ready);
+    const renderer = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+      const r = gl && ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      return r;
+    });
+    const dpr = await page.evaluate(() => devicePixelRatio);
+
+    // The page opens at the record's date.
+    await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), HISTORY_TO);
+    const counts = await page.evaluate(() => (window as Win).__sfhMap!.loadSyntheticHistory(1));
+    expect(counts).toMatchObject({ slots: 20_000, hides: 12_000, looks: 30_000 });
+    expect([counts.from, counts.to]).toEqual([HISTORY_FROM, HISTORY_TO]);
+    await page.waitForFunction(
+      (n) => ((window as Win).__sfhMap!.timelineSnapshot()?.cells ?? 0) >= n,
+      counts.cells,
+      { timeout: 120_000 }
+    );
+    await page.evaluate(
+      (f) =>
+        new Promise<void>((resolve) => {
+          const map = (window as Win).__sfhMap!.map!;
+          map.once('idle', () => resolve());
+          map.jumpTo(f);
+        }),
+      camera
+    );
+    await settleAt(page, HISTORY_TO);
+    const catchUpOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);
+
+    // What three days show at this camera: looks drawn (the snapshot, with the zoom gate), looks
+    // and buildings in time in the view, lots hidden citywide.
+    const shown: string[] = [];
+    for (const day of SHOWN_DAYS) {
+      await settleAt(page, day);
+      const s = await page.evaluate((d) => {
+        const m = (window as Win).__sfhMap!;
+        return { drawn: m.timelineSnapshot()!.looksShown, ...m.syntheticHistoryShown(d)! };
+      }, day);
+      expect(s.looks).toBeGreaterThan(0);
+      shown.push(`${day}:${s.drawn}/${s.looks}/${s.buildings}/${s.hiddenLots}`);
+    }
+    await settleAt(page, HISTORY_FROM);
+
+    const deltas = await page.evaluate(
+      ({ ms, speed, start: d0, end: d1, rate }) =>
+        new Promise<number[]>((resolve) => {
+          const hook = (window as Win).__sfhMap!;
+          const map = hook.map!;
+          const span = d1 - d0;
+          const out: number[] = [];
+          let start = -1;
+          let last = -1;
+          const step = (t: number) => {
+            if (start < 0) start = last = t;
+            const dt = t - last;
+            if (dt > 0) out.push(dt);
+            last = t;
+            const el = t - start;
+            if (el >= ms) return resolve(out);
+            const phase = ((rate * el) / 1000) % (2 * span);
+            hook.setTime(d0 + (phase <= span ? phase : 2 * span - phase));
+            const dir = Math.floor(el / 2500) % 2 === 0 ? 1 : -1;
+            map.panBy([(dir * speed * dt) / 1000, 0], { animate: false });
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }),
+      { ms: PAN_MS, speed: PAN_PX_PER_S, start: HISTORY_FROM, end: HISTORY_TO, rate: daysPerS }
+    );
+
+    const after = await page.evaluate(() => {
+      const m = (window as Win).__sfhMap!;
+      const s = m.timelineSnapshot();
+      return {
+        cells: s?.cells ?? 0,
+        looks: s?.looks ?? 0,
+        bars: s?.bars ?? 0,
+        barMode: s?.barMode ?? 'street',
+        pumpMaxOps: m.demolishMaxFrameOps
+      };
+    });
+    // Nothing replaced the synthetic history during the pan; no bars in mode 'off'.
+    expect(after.cells).toBe(counts.cells);
+    expect(after.looks).toBe(counts.looks);
+    expect(after.barMode).toBe('off');
+    expect(after.bars).toBe(0);
+    expect(after.pumpMaxOps).toBeGreaterThan(0);
+
+    const sorted = [...deltas].sort((a, b) => a - b);
+    const p50 = pct(sorted, 50);
+    const p95 = pct(sorted, 95);
+    const line =
+      `bench:map history=${name} frames=${deltas.length} p50=${p50.toFixed(1)}ms ` +
+      `p95=${p95.toFixed(1)}ms slots=${counts.slots} cells=${counts.cells} parts=${counts.parts} ` +
+      `partVertices=${counts.partVertices} hides=${counts.hides} looks=${counts.looks} ` +
+      `tapeDashes=${counts.tapeDashes} unbuiltDashes=${counts.unbuiltDashes} ` +
+      `lookVertices=${counts.lookVertices} shown(day:drawn/looks/buildings/hidden)=${shown.join(',')} ` +
+      `pumpMaxOps=${after.pumpMaxOps} (catch-up ${catchUpOps}) bar=${BAR_MS}ms ${verdict(p95)} ` +
+      `dpr=${dpr} renderer="${renderer}"`;
+    console.log(line);
+    test.info().annotations.push({ type: 'bench:map', description: line });
+    expect(p95, line).toBeLessThanOrEqual(BAR_MS);
+  });
