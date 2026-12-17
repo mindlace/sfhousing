@@ -81,7 +81,7 @@ The files are published under a folder named by a key over every served file: th
 npx tsx scripts/history-page/cli.ts build [--from <origin> | --dataset <dir>] [--version <v>] [--out <dir>]
 ```
 
-It reads the committed history (`reference/data`) and one dataset, and writes `<out>/<key>/history.json`, `panel/<n>.json` and `report.md`. `--dataset` reads a built dataset folder (`pipeline/out/<v>`); otherwise the version (default: the tree's) is read from `<origin>` (default production) by plain GETs of its public files, as `scripts/data-local.ts` does, into `<cache root>/history-page/datasets/<v>/` (`SFH_CACHE_DIR`, else `~/.cache/sfhousing`), only the manifest, the parcel chunks and `buildings.pmtiles`; a file already there is not fetched again. `--out` defaults to `scratch/history-page/`, which git ignores; neither is an input to the dataset version. The file is checked against the contract before it is written. The build writes into a temporary folder beside `<out>/<key>` and renames it at the end, so a key's folder is whole or absent; a folder already there must hold the same files byte for byte (success), and anything else is an error that changes nothing. A tile file shorter than its header says, or a parcel chunk with another number of lots than the manifest gives, is refused: a cut-short copy, cached or not, is never read as fewer buildings. The command prints the key, each file's raw and gzipped size, the time and the peak memory. It uploads nothing; `load-local` and `upload` come with serving (not there yet).
+It reads the committed history (`reference/data`) and one dataset, and writes `<out>/<key>/history.json`, `panel/<n>.json` and `report.md`. `--dataset` reads a built dataset folder (`pipeline/out/<v>`); otherwise the version (default: the tree's) is read from `<origin>` (default production) by plain GETs of its public files, as `scripts/data-local.ts` does, into `<cache root>/history-page/datasets/<v>/` (`SFH_CACHE_DIR`, else `~/.cache/sfhousing`), only the manifest, the parcel chunks and `buildings.pmtiles`; a file already there is not fetched again. `--out` defaults to `scratch/history-page/`, which git ignores; neither is an input to the dataset version. The file is checked against the contract before it is written. The build writes into a temporary folder beside `<out>/<key>` and renames it at the end, so a key's folder is whole or absent; a folder already there must hold the same files byte for byte (success), and anything else is an error that changes nothing. A tile file shorter than its header says, or a parcel chunk with another number of lots than the manifest gives, is refused: a cut-short copy, cached or not, is never read as fewer buildings. The command prints the key, each file's raw and gzipped size, the time and the peak memory. It uploads nothing; `load-local` and `upload` are under "Serving and the gate".
 
 The shapes (`scripts/history-page/shapes.ts`):
 
@@ -149,6 +149,29 @@ A lot carries more than one project only where their days do not overlap:
 - 3512015: the net 0 alteration (2011) has no tag and comes before the two-lot building (2015).
 - 3512016: `homes-city-only` is delivered in 2009 and nothing is demolished after it, so `two-lot-shared`, which starts in 2015, shares the lot by rule.
 - 3512001: the crane alteration is in the same project as the building and changes nothing on the map.
+
+## Serving and the gate
+
+The served files of a key's folder, `history.json` and `panel/<n>.json`, sit in R2 at `history/<key>/<path>` and are served at `/history-data/<key>/<path>` (`src/routes/history-data/[key]/[...path]/+server.ts`) by the data route's own code (`serveObject`, `src/lib/server/data/serve.ts`): the same ranges, ETags and immutable caching ([data-serving.md](data-serving.md)). The key is 16 lowercase hex (`HISTORY_KEY_RE`); any other key, any other path (`report.md`, `..`) is a 404 `no-store` before R2 is read. `report.md` is never uploaded.
+
+The page reads the key in `src/lib/history/published.ts` (`PUBLISHED.key`); under `ENVIRONMENT=development` the var `HISTORY_KEY` overrides it (`historyKey`, `src/lib/server/history-gate.ts`), for e2e's fixture or a local build.
+
+**The gate.** The var `HISTORY_PAGE` is `"off"` in both environments in `wrangler.jsonc`. The page and its files are served when it is `"on"`, or when `ENVIRONMENT` is `development` (dev, preview, e2e; the vite dev server counts too, as in the root layout) (`historyOn`). Off, `/history-data/...` answers as a path that does not exist: 404, `no-store`, so no cache keeps it once the gate opens.
+
+What a merge does: staging deploys at once and production at the next release ([deploy.md](deploy.md), "Release flow"), both with the gate off; nothing is uploaded, so `/history` and its files are 404s on both.
+
+**Locally.** `npm run data:history -- <dir>` (`cli.ts load-local`) puts a key's folder, or each key's folder in a folder (dot-folders skipped), into the local bucket, `history.json` last, and drops the local worker's response cache. Then `npm run dev` serves it; set `HISTORY_KEY` in `.dev.vars` when the key is not `PUBLISHED.key`.
+
+**Uploading.** `npx tsx scripts/history-page/cli.ts upload <out>/<key>` prints each R2 key and its size and sends nothing. Only `--really-upload` sends, through `wrangler r2 object put --remote` to the bucket both environments share, and no task or test runs it. Both commands refuse a folder whose name is not the key its served files give (`folderKey`), that lacks a panel bucket a project of `history.json` names, or that holds a file the page does not know; the file and each bucket are read against the contract first. The upload refuses a key whose `history.json` is already in the bucket, and sends `history.json` last, so an upload cut short never looks published and a rerun finishes it.
+
+**Turning the page on** is the owner's, in this order:
+
+1. Build the file and check that its key is `PUBLISHED.key`: `npx tsx scripts/history-page/cli.ts build --out <dir>`.
+2. Upload it: `npx tsx scripts/history-page/cli.ts upload <dir>/<key>`, read the plan, then the same with `--really-upload` (needs wrangler logged in to the account).
+3. Set `HISTORY_PAGE` to `"on"` in `env.staging.vars` of `wrangler.jsonc`, merge, and look at staging.
+4. Set it to `"on"` in the top-level `vars`, merge, and cut a release for production.
+
+A new file later is a new key: upload it, then change `PUBLISHED` in a commit. The old key stays in the bucket.
 
 ## The rules
 

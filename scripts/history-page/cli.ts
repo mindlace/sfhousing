@@ -6,7 +6,10 @@
  *     panel/<n>.json and report.md. --dataset reads a built dataset directory; otherwise the
  *     version (default: the tree's) is read from <origin> (default production) by plain GETs into
  *     the cache outside the repository. Uploads nothing.
- *   load-local <dir>, upload <dir> [--really-upload]: not there yet (Task 12).
+ *   load-local <dir>
+ *     A key's folder, or a folder of them, into the local bucket under history/<key>/ (load.ts).
+ *   upload <key folder> [--really-upload]
+ *     Prints what would go to the remote bucket and sends nothing; only --really-upload sends.
  */
 import { createHash } from 'node:crypto';
 import {
@@ -19,7 +22,7 @@ import {
   rmSync,
   writeFileSync
 } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { cacheRoot } from '../../pipeline/lib/cache-root';
@@ -194,17 +197,30 @@ export function parseBuildArgs(argv: string[]): BuildArgs | { error: string } {
 
 const USAGE = [
   'usage: cli.ts build [--from <origin> | --dataset <dir>] [--version <v>] [--out <dir>]',
-  '       cli.ts load-local <dir>              (not there yet: Task 12)',
-  '       cli.ts upload <dir> [--really-upload] (not there yet: Task 12)'
+  '       cli.ts load-local <key folder | folder of key folders>',
+  '       cli.ts upload <key folder> [--really-upload]   (without the flag nothing is sent)'
 ].join('\n');
 
 const megabytes = (n: number) => `${(n / 1e6).toFixed(2)} MB`;
 
 async function main(argv: string[]): Promise<number> {
   const [command, ...rest] = argv;
-  if (command === 'load-local' || command === 'upload') {
-    console.error(`${command} is not there yet (Task 12); nothing was sent.`);
-    return 2;
+  if (command === 'upload') {
+    // Imported here: load.ts imports folderKey from this file.
+    const { uploadCommand } = await import('./load');
+    return uploadCommand(rest);
+  }
+  if (command === 'load-local') {
+    const { keyFolders, loadLocal } = await import('./load');
+    if (rest.length !== 1 || rest[0].startsWith('-')) {
+      console.error(USAGE);
+      return 2;
+    }
+    for (const dir of keyFolders(rest[0])) {
+      loadLocal(dir, basename(dir));
+      console.log(`Loaded ${dir} into local R2 under history/${basename(dir)}/`);
+    }
+    return 0;
   }
   if (command !== 'build') {
     console.error(USAGE);
