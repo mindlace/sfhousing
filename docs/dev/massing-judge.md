@@ -44,3 +44,38 @@ Key `89d52a5c7206…` (rules version 4), 3 min 55 s on this machine (the frame a
 Candidates 31,113 (roll 31,010, completion record 103). Removed: no LiDAR shape 144, under 20% built 57, floor per home outside 529. Frame fallbacks 177, residential hotels 62, from the completion record 92. Twin groups 500 (1,006 lots), 323 of them kept, 132 in the sample. The sample is 4,450.
 
 The spec's table counts the roll only. Without the 92 completion-record lots (44, 26, 12 and 10 in the four bands, all 1990 to 2022, 4 of them 42 m or taller) every band cell is within 4% of it but one building: 0304020 (twin 0304024, whose year is earlier) moves from 1946 to 1989 into 1901 to 1945, 16 against 15 in the largest band. The 42 m row's 1901 to 1945 cell is 12 against 14: floor area at DETAIL takes two over 320 m² a home (0097008: 319 raw, 328 at DETAIL; 0222009: 309 and 337).
+
+## The judge
+
+`massing/judge/` tells simulated buildings from real ones and says how, by guards beside the score. Nothing here is fitted on a building the judge then sees as real.
+
+- **The forest** (`forest.ts`, `FOREST`): 100 trees of depth 8, leaves of 5 rows or more, the square root of the measures tried at each split, 16 thresholds drawn from the node's own values; seeded, no dependency. Each tree draws half its rows from each class, so a fold that leans to one class does not push its held rows' scores the other way. A row is one building's measures (every measure, `logHomes` included), real (0) or simulated (1).
+- **Folds and libraries** (`folds.ts`, `library.ts`): the five groups by block. For each group in turn the other four are the library, the only buildings a strategy sees, and every table fitted to real buildings (floor per home, its band percentiles, the scaler, the near-copy distance) is fitted on them alone and carries `fittedOn`. Library buildings are frozen: a strategy copies before it changes one. A lot's neighbours are context, never a shape source.
+- **The leak rule**: the judge trains and tests only inside the hidden group, again split five ways by block (`outOfFoldScores`), so a building a strategy could have copied is never one the judge knows as real. The five groups' out-of-fold scores are pooled.
+- **A run** (`run.ts`): the strategy on every hidden lot, with the homes its fold's library wants for the real building (`homesWanted`; the real building gets the same homes) and the seed `fnv1a32(lotId) ^ seed`. A lot that throws is caught and counted; one that returns nothing or no solids gives no building, and its real building is dropped too, so both sides hold as many.
+- **Distances** between buildings (variety, sameness, odd, near copies) are `distanceBetween` on the fold library's scaler over every measure but `logHomes`, each difference counted at most 3 spreads.
+
+### Scores
+
+Every interval is 95%, from 1,000 draws of city blocks with replacement; the report gives each band's pairs, the blocks they stand on and the draws skipped (a draw where a band holds one class only). On pure noise over blocks as uneven as the real ones, the intervals ran slightly narrow: they held 0.50 in 92 to 96% of runs.
+
+- **Telling apart**: the AUC of the pooled out-of-fold scores in each size band (the real building's band); the headline is the plain mean of the four bands, its interval from the same draws. 0.50 is a coin toss, lower is better.
+- **Without size**: the same, by a second forest without floor area, height and density (`size` in `MEASURES`).
+- **By era**: the AUC of the rows whose real building is of that era.
+- **Variety**: the share of hidden real buildings whose nearest simulated building of another block is no farther than their nearest real one of another block. Real against real reads about 0.5.
+- **What gives it away**: each measure's own AUC folded about 0.5, the top five, lot area, homes and having neighbours left out, in words with both medians.
+- **Sameness nearby**: of pairs within 200 m (`centre7131`) hidden in the same fold, the share that are near copies (under the library's near-copy distance), simulated against real.
+- **Odd**: a simulated building farther from every hidden real building of its fold (its own lot's included) than the 99th percentile of real buildings' distance to their nearest other real one of the fold.
+- **Compare**: the first strategy's headline less the second's over the same block draws; "too close to call" while the interval holds zero. Scores from different sources or detail levels are never compared.
+
+### Guards
+
+Counts beside the score, most with the hidden real buildings under the same test:
+
+- **Invalid**: a solid outside the lot, overlapping or unsupported (`checkSolids`), or a source outside the library.
+- **Nothing** and **errors**: lots that gave no building, and those that threw.
+- **Floor per home outside**: floor area over homes outside the library's 5th to 95th percentile for the building's own band; the real rate is over the hidden 1990 to 2022 buildings and their roll homes.
+- **Near copies**: under the near-copy distance from one library building. **Neighbour copies**: shifted by the best whole metre, over 95% of the building's cells fall on the neighbours' built cells within one story; containment one way, so a row house beside a like one counts (39% of real buildings do).
+- **Over 8 solids**, **over 128 corners**, **staircase runs** (the simulated solids; the real buildings' column outlines), and the median and slowest milliseconds a lot.
+
+A strategy is unfit, whatever its score, above 2% invalid lots or when its floor per home falls outside more than twice as often as real buildings'.

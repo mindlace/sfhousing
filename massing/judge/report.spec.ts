@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { rngFor } from '../lib/rng';
+import type { BandIndex, Population } from '../population/types';
+import type { Interval } from './bootstrap';
+import type { JudgeRow } from './forest';
+import { reportMarkdown } from './report';
+import { compare, emptyGuards, type StrategyScore } from './score';
+
+const pop = {
+  key: 'report-spec',
+  source: 'building-boxes',
+  detail: 'flat-3.1m-20m2',
+  buildings: [],
+  counts: {}
+} as unknown as Population;
+
+/** Pairs on 400 blocks, two a block; band 3 holds only 60 pairs. */
+const rows: JudgeRow[] = [];
+for (let k = 0; k < 800; k++) {
+  const band = (k < 60 ? 3 : k % 3) as BandIndex;
+  for (const label of [0, 1] as const)
+    rows.push({
+      id: `R${k}`,
+      block: `B${k >> 1}`,
+      band,
+      era: '1990-2022',
+      label,
+      x: new Float64Array(1)
+    });
+}
+
+const point = (estimate: number): Interval => ({
+  estimate,
+  low: estimate - 0.05,
+  high: estimate + 0.05,
+  skipped: 0
+});
+
+/** A score whose simulated rows score `lift` above a real row's on average. */
+function fakeScore(strategy: string, lift: number, key: string): StrategyScore {
+  const rng = rngFor('report-spec', key);
+  const scores = Float64Array.from(rows, (row) => rng() + row.label * lift);
+  const bands = [point(0.6), point(0.6), point(0.6), { ...point(0.6), skipped: 3 }];
+  return {
+    strategy,
+    source: 'building-boxes',
+    detail: 'flat-3.1m-20m2',
+    tellingApart: { headline: point(0.6), byBand: bands },
+    withoutSize: { headline: point(0.55), byBand: bands },
+    byEra: { '1901-1945': point(0.6), '1946-1989': point(0.6), '1990-2022': point(0.6) },
+    variety: point(0.4),
+    giveaways: [
+      {
+        measure: 'coverage',
+        separation: 0.8,
+        realMedian: 0.73,
+        simulatedMedian: 0.8,
+        words: 'covers 80% of the lot; real ones: covers 73% of the lot'
+      }
+    ],
+    sameness: { simulated: 0.02, real: 0.01 },
+    odd: { flagged: ['R7'], of: 800 },
+    guards: { ...emptyGuards(), lots: 800, realModern: 800 },
+    unfit: [],
+    rows,
+    scores
+  };
+}
+
+describe('compare and the report', () => {
+  it('says too close to call when the difference interval holds zero', () => {
+    const first = fakeScore('first', 0.2, 'a');
+    const twin = fakeScore('twin', 0.2, 'b');
+    const far = fakeScore('far', 0.9, 'c');
+    const close = compare(first, twin);
+    expect(close.difference.low).toBeLessThan(0);
+    expect(close.difference.high).toBeGreaterThan(0);
+    expect(close.verdict).toBe('too close to call');
+    // the one told apart more often is behind
+    expect(compare(far, first).verdict).toBe('second ahead');
+    expect(compare(first, far).verdict).toBe('first ahead');
+
+    const report = reportMarkdown([first, twin], pop);
+    expect(report).toContain('| first | twin | ');
+    expect(report).toContain('too close to call');
+  });
+
+  it('names the source and detail first and shows blocks, skipped draws and wide bands', () => {
+    const report = reportMarkdown([fakeScore('first', 0.2, 'a')], pop);
+    const lines = report.split('\n').filter((line) => line.trim());
+    expect(lines[1]).toBe(
+      'Source `building-boxes`, detail `flat-3.1m-20m2`, population `report-spec`.'
+    );
+    // band 3: 60 pairs on 30 blocks, marked wide, 3 draws skipped
+    expect(report).toMatch(
+      /\| first \| 10,000 m² or more \| 60 \(wide\) \| 30 \| 0\.60 \| 0\.55 to 0\.65 \| 3 \|/
+    );
+    // band 0: pairs 60..799 with k % 3 = 0
+    const bandZero = Array.from({ length: 740 }, (_, i) => i + 60).filter((k) => k % 3 === 0);
+    const blocks = new Set(bandZero.map((k) => k >> 1)).size;
+    expect(report).toContain(`| first | under 500 m² | ${bandZero.length} | ${blocks} | 0.60 |`);
+    expect(report).toContain('covers 80% of the lot; real ones: covers 73% of the lot');
+  });
+
+  it('shows the control beside the strategies', () => {
+    const report = reportMarkdown(
+      [fakeScore('first', 0.2, 'a')],
+      pop,
+      fakeScore('real against real', 0, 'd')
+    );
+    expect(report).toContain('| real against real | all bands |');
+  });
+});

@@ -231,6 +231,10 @@ export function trainForest(
 
 /** The forest's share for simulated: the mean over its trees of the leaf's simulated share. */
 export function predictForest(forest: Forest, x: Float64Array): number {
+  if (x.length !== forest.features)
+    throw new Error(
+      `predictForest: a vector of ${x.length} values for a forest of ${forest.features} features`
+    );
   let sum = 0;
   for (const entry of forest.trees) {
     const tree = entry as Tree;

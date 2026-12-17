@@ -1,6 +1,15 @@
-import type { Ring } from '../geom/frame';
-import type { Box } from '../geom/massing';
+import type { Pt, Ring } from '../geom/frame';
+import { DETAIL, floorAreaM2, STORY_M, type Box, type Massing } from '../geom/massing';
 import { intersect, pointInRing, region, union } from '../geom/rings';
+import { rngFor } from '../lib/rng';
+import { groupOf } from '../population/sample';
+import {
+  bandOf,
+  eraOf,
+  type Population,
+  type PopulationCounts,
+  type RealBuilding
+} from '../population/types';
 
 /** A synthetic lot in its own frame (metres, front edge on y = 0); a subset of the population's `Lot`. */
 export interface FixtureLot {
@@ -129,4 +138,110 @@ function largestOuter(rings: Ring[]): Ring {
     }
   }
   return best;
+}
+
+const syntheticStories = [
+  [2, 2],
+  [3, 5],
+  [6, 8],
+  [7, 10]
+] as const;
+const syntheticSize = [
+  [7, 25],
+  [14, 32],
+  [26, 40],
+  [50, 60]
+] as const;
+
+/**
+ * A population of `count` synthetic buildings on rectangular lots, three to a block, blocks
+ * 120 m apart on a grid: building k aims at band k % 4 and is of era (k / 4) % 3. Each is one
+ * column of whole stories over a front bar of 50 to 80% of the lot's depth, half of them with a
+ * side wing (an L), so only footprints and heights vary. Each lot has a taller building on its
+ * left and a lower one on its right, both smaller than its own, so no building copies one.
+ */
+export function syntheticPopulation(count = 300): Population {
+  const buildings: RealBuilding[] = [];
+  for (let k = 0; k < count; k++) {
+    const rng = rngFor('synthetic-building', k);
+    const aim = k % 4;
+    const blockIndex = Math.floor(k / 3);
+    const block = `S${String(blockIndex).padStart(3, '0')}`;
+    const id = `L${String(k).padStart(4, '0')}`;
+    const width = syntheticSize[aim][0] + Math.floor(rng() * 4);
+    const depth = syntheticSize[aim][1];
+    const [low, high] = syntheticStories[aim];
+    const stories = low + Math.floor(rng() * (high - low + 1));
+    const barDepth = Math.round(depth * (0.5 + 0.3 * rng()));
+    const wingWidth = Math.max(3, Math.round(width * 0.4));
+    const wingDepth = Math.round(depth * 0.85);
+    const ring: Ring =
+      rng() < 0.5
+        ? rect(0, 0, width, barDepth)
+        : [
+            [0, 0],
+            [width, 0],
+            [width, barDepth],
+            [wingWidth, barDepth],
+            [wingWidth, wingDepth],
+            [0, wingDepth]
+          ];
+    const massing: Massing = { columns: [{ rings: [ring], topM: stories * STORY_M }] };
+    const floor = floorAreaM2(massing);
+    const year = [1920, 1965, 2005][Math.floor(k / 4) % 3];
+    const leftWidth = Math.max(3, Math.round(width * 0.6));
+    const neighbours: Massing = {
+      columns: [
+        {
+          rings: [rect(-leftWidth, 2, 0, 2 + Math.round(depth * 0.5))],
+          topM: (stories + 2) * STORY_M
+        },
+        {
+          rings: [rect(width, 0, width + 5, Math.round(depth * 0.7))],
+          topM: Math.max(1, stories - 1) * STORY_M
+        }
+      ]
+    };
+    const centre: Pt = [(blockIndex % 10) * 120 + 25 * (k % 3), Math.floor(blockIndex / 10) * 120];
+    const outer = rect(0, 0, width, depth);
+    buildings.push({
+      id,
+      lot: {
+        id,
+        outlineId: id,
+        block,
+        outer,
+        rings: [outer],
+        areaM2: width * depth,
+        streetSides: [true, false, false, false],
+        frameFallback: false,
+        frame: { origin: centre, u: [1, 0], v: [0, 1] },
+        label7131: centre,
+        labelLngLat: [0, 0],
+        centre7131: centre,
+        neighbourhood: 'Synthetic',
+        neighbours
+      },
+      homesRoll: Math.max(2, Math.round(floor / (70 + 70 * rng()))),
+      year,
+      era: eraOf(year),
+      floorAreaM2: floor,
+      band: bandOf(floor),
+      group: groupOf(block),
+      homesFrom: 'roll',
+      useClass: 'residential',
+      source: 'building-boxes',
+      detail: DETAIL.id,
+      massing,
+      lidarIds: [],
+      twinIds: []
+    });
+  }
+  return {
+    key: 'synthetic',
+    source: 'building-boxes',
+    detail: DETAIL.id,
+    buildings,
+    counts: {} as PopulationCounts
+  };
 }

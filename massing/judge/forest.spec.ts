@@ -101,6 +101,17 @@ describe('trainForest and predictForest', () => {
     );
   });
 
+  it("refuses a vector whose length is not the forest's", () => {
+    const rows = cloudRows(100, 'length');
+    const forest = trainForest(
+      rows.map((r) => r.x),
+      Uint8Array.from(rows.map((r) => r.label)),
+      SMALL
+    );
+    expect(() => predictForest(forest, new Float64Array(4))).toThrow(/5 features/);
+    expect(() => predictForest(forest, new Float64Array(6))).toThrow(/5 features/);
+  });
+
   it('gives a share between 0 and 1', () => {
     const rows = cloudRows(200, 'share');
     const forest = trainForest(
@@ -130,14 +141,40 @@ describe('outOfFoldScores', () => {
 
   it('scores pure noise near 0.50 in every band when one forest covers all bands', () => {
     // 4 bands of 1800, 1800, 600, 200 rows of noise, labels by block; each band's 95% interval
-    // holds 0.5. Blocks hold about 10 rows of any band, as city blocks do, so the share of
-    // simulated rows differs from fold to fold: the case that biased the trial's small forests.
+    // holds 0.5. Blocks are as uneven as city blocks: 2.8 buildings on average, with a spread
+    // about equal to the mean (a log-normal of that mean and spread, rounded, at least 1), and
+    // any band in any block, so the share of simulated rows differs from fold to fold: the case
+    // that biased the trial's small forests.
     const rng = rngFor('noise');
     const bandSizes = [1800, 1800, 600, 200];
+    const total = bandSizes.reduce((sum, size) => sum + size, 0);
+    const blockOf: string[] = [];
+    const logSpread = Math.sqrt(Math.log(2));
+    while (blockOf.length < total) {
+      const size = Math.max(
+        1,
+        Math.round(Math.exp(Math.log(2.8) - logSpread ** 2 / 2 + logSpread * normal(rng)))
+      );
+      const block = `block${blockOf.length}`;
+      for (let k = 0; k < size; k++) blockOf.push(block);
+    }
+    const slots = shuffled(blockOf.slice(0, total), 'noise-blocks');
+    const sizes = [
+      ...slots.reduce((m, b) => m.set(b, (m.get(b) ?? 0) + 1), new Map<string, number>()).values()
+    ];
+    const mean = sizes.reduce((sum, size) => sum + size, 0) / sizes.length;
+    const spread = Math.sqrt(
+      sizes.reduce((sum, size) => sum + (size - mean) ** 2, 0) / sizes.length
+    );
+    expect(mean).toBeGreaterThan(2.5);
+    expect(mean).toBeLessThan(3.1);
+    expect(spread / mean).toBeGreaterThan(0.75);
+    expect(spread / mean).toBeLessThan(1.25);
     const rows: JudgeRow[] = [];
+    let slot = 0;
     bandSizes.forEach((size, band) => {
       for (let i = 0; i < size; i++) {
-        const block = `block${Math.floor(rng() * 440)}`;
+        const block = slots[slot++];
         rows.push({
           id: `n${band}-${i}`,
           block,

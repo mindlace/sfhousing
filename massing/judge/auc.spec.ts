@@ -24,6 +24,13 @@ describe('auc', () => {
     expect(auc([...scores].reverse(), [...labels].reverse())).toBeCloseTo(7.5 / 9, 12);
   });
 
+  it('refuses a score that is not finite and a label other than 0 or 1', () => {
+    expect(() => auc([0.1, NaN], [0, 1])).toThrow(/finite/);
+    expect(() => auc([0.1, Infinity], [0, 1])).toThrow(/finite/);
+    expect(() => auc([0.1, 0.2], [0, 2])).toThrow(/label/);
+    expect(() => auc([0.1, 0.2], [0, 0.5])).toThrow(/label/);
+  });
+
   it('is undefined (NaN) when one class is missing', () => {
     expect(auc([0.1, 0.2], [1, 1])).toBeNaN();
     expect(auc([], [])).toBeNaN();
