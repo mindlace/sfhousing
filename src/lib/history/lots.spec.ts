@@ -359,3 +359,85 @@ describe('a flat building (by the lot, or no shape) takes no tile building off i
     expect(drawnOn(h, 'permit:flat', day('2018-01-01'))).toBe(false);
   });
 });
+
+describe('a large lot: one permit does not clear a park (R70)', () => {
+  const removal = demolish('demolition:d', ['P'], {
+    issued: '2012-01-10',
+    completed: '2012-04-24'
+  });
+  const lookKinds = (plan: LotPlan, at: Day) =>
+    plan.looks
+      .filter((l) => l.kind !== LOT_LOOK.mark && at >= l.from && at < l.to)
+      .map((l) => l.kind);
+  const markKinds = (plan: LotPlan, at: Day) =>
+    plan.looks
+      .filter((l) => l.kind === LOT_LOOK.mark && at >= l.from && at < l.to)
+      .map((l) => l.markOf);
+
+  it('leaves the tile buildings up where no shaped building rises after or stands, with only the marks', () => {
+    const park = permit('permit:hall', ['P'], { workBegan: '2009-03-01', delivered: '2010-06-01' });
+    const plan = planHistory(
+      historyFile([park, removal], [{ id: 'P', tile: true, large: true }], [], [], ['permit:hall'])
+    ).lots.get('P')!;
+    expect(plan.hide).toEqual([]);
+    for (const at of ['2006-01-01', '2012-02-01', '2012-04-24', '2013-01-01', '2026-01-01'])
+      expect(lookKinds(plan, day(at))).toEqual([]);
+    // The marks keep the days the looks would have had: what stood before, then the tape.
+    expect(markKinds(plan, day('2006-01-01'))).toEqual([before]);
+    expect(markKinds(plan, day('2012-02-01'))).toEqual([demolition]);
+    // The same demolition on a small lot still clears it.
+    const small = planHistory(
+      historyFile(
+        [park, { ...removal, lots: ['Q'] }, { ...park, lots: ['Q'] }],
+        [{ id: 'Q', tile: true }],
+        [],
+        [],
+        ['permit:hall']
+      )
+    ).lots.get('Q')!;
+    expect(small.hide.length).toBeGreaterThan(0);
+  });
+
+  it('clears it where a shaped building rises on it after the demolition', () => {
+    const next = permit('permit:next', ['P'], { workBegan: '2013-01-01', delivered: '2014-06-01' });
+    const plan = planHistory(
+      historyFile([next, removal], [{ id: 'P', tile: true, large: true }])
+    ).lots.get('P')!;
+    expect(plan.hide).toEqual([
+      { parcelId: 'P', day: RULER_START, until: day('2014-06-01') + COMPLETE_HOLD_DAYS }
+    ]);
+    expect(lookKinds(plan, day('2012-02-01'))).toEqual([demolition]);
+    expect(lookKinds(plan, day('2012-06-01'))).toEqual([cleared]);
+  });
+
+  it('clears it where a shaped building stands there when the demolition ends it', () => {
+    const stood = permit('permit:stood', ['P'], {
+      workBegan: '2006-01-01',
+      delivered: '2007-01-01'
+    });
+    const late = demolish('demolition:late', ['P'], {
+      issued: '2015-06-01',
+      completed: '2016-01-01'
+    });
+    const plan = planHistory(
+      historyFile([stood, late], [{ id: 'P', tile: true, large: true }])
+    ).lots.get('P')!;
+    expect(plan.hide).toEqual([{ parcelId: 'P', day: RULER_START, until: day('2016-01-01') }]);
+    expect(lookKinds(plan, day('2015-07-01'))).toEqual([demolition]);
+  });
+});
+
+describe('a bare lot shows its tile building (R72)', () => {
+  it('stands the tile building on a roofed lot with nothing drawn and no look (6572001)', () => {
+    // g stands on A and B; a demolition on B ends it on both, and A would be bare.
+    const g = permit('g', ['A', 'B'], { workBegan: '2015-01-01', delivered: '2024-01-01' });
+    const d1 = demolish('d1', ['B'], { issued: '2024-06-01', completed: '2025-01-01' });
+    const plan = planHistory(historyFile([g, d1], [{ id: 'A', tile: true }, { id: 'B' }]));
+    const hide = plan.lots.get('A')!.hide;
+    const hiddenOn = (at: Day) =>
+      hide.some((h) => at >= h.day && (h.until === undefined || at < h.until));
+    expect(hiddenOn(day('2020-01-01'))).toBe(true);
+    expect(hiddenOn(day('2025-01-01'))).toBe(false);
+    expect(hiddenOn(day('2026-01-01'))).toBe(false);
+  });
+});

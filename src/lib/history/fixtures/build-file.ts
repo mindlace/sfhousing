@@ -14,6 +14,9 @@ import type {
 
 export const SURVEY = '2023-04-30';
 
+/** A triangle 200 m by 200 m: 20,000 m², over LARGE_LOT_M2 (ruling R70). */
+const LARGE_RING = [0, 0, 2000, 0, 0, 2000];
+
 /** A new building with no days but those given. */
 export function building(
   id: string,
@@ -70,12 +73,12 @@ export function planningCase(
 
 /**
  * A page file holding `things`, one project per project id, on `lots` (`tile`: a tile building
- * 10 m tall). Every building has a generator shape unless `noShape` names it (none) or `byLot`
+ * 10 m tall; `large`: a lot of 20,000 m², else 50 m²). Every building has a generator shape unless `noShape` names it (none) or `byLot`
  * does (its lot's ring, flat).
  */
 export function historyFile(
   things: Thing[],
-  lots: { id: string; tile?: boolean }[],
+  lots: { id: string; tile?: boolean; large?: boolean }[],
   facts: LotFacts[] = [],
   noShape: string[] = [],
   byLot: string[] = []
@@ -108,7 +111,11 @@ export function historyFile(
       lots: Object.fromEntries(
         lots.map((l) => [
           l.id,
-          { ring, anchor: [-122.4, 37.77] as [number, number], tileTopM: l.tile ? 10 : null }
+          {
+            ring: l.large ? LARGE_RING : ring,
+            anchor: [-122.4, 37.77] as [number, number],
+            tileTopM: l.tile ? 10 : null
+          }
         ])
       ),
       buildings

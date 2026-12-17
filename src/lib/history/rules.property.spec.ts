@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { dayOfText } from './days';
 import { building, demolition, historyFile } from './fixtures/build-file';
-import { oracleStory } from './fixtures/oracle';
+import { oracleStory, tileStands } from './fixtures/oracle';
 import {
   type Case,
   CASES,
   ORDERS,
   SEED,
-  bareReason,
   checkCase,
-  gapStartOf,
   generator,
   makeCase,
   ordersOf
@@ -41,7 +39,7 @@ describe('the rules on random lots', () => {
     expect([...counts].filter(([, n]) => n === 0).map(([o]) => o)).toEqual([]);
   });
 
-  it('allows a bare lot only from the day its building ended on another lot', () => {
+  it('stands the tile building where its building ended on another lot (R72)', () => {
     const file = historyFile(
       [
         building('g', ['A', 'B'], { workBegan: '2015-01-01', delivered: '2024-01-01' }),
@@ -49,15 +47,16 @@ describe('the rules on random lots', () => {
       ],
       [{ id: 'A', tile: true }, { id: 'B' }]
     );
-    const h = planHistory(file);
     const story = oracleStory(file);
     const t = dayOfText('2026-01-01');
-    const ended = dayOfText('2025-01-01');
-    expect(gapStartOf(h, 'A', t)).toBe(ended);
-    expect(bareReason(story, 'A', t, ended)).toBe('its building ended on another lot');
-    // A gap that began later, on another day, is not this case: the check still reports it.
-    expect(bareReason(story, 'A', t, dayOfText('2025-06-01'))).toBeNull();
+    expect(tileStands(story, 'A', t)).toBe(true);
+    expect(
+      planHistory(file)
+        .lots.get('A')!
+        .hide.every((e) => e.until !== undefined && e.until <= t)
+    ).toBe(true);
   });
+
   it('shows the tile building after an unfinished flat building leaves a lot that would be bare (R65)', () => {
     // Found at 20,000 lots, seed 20261217, case 9578: b2 (no shape) begins, then leaves unfinished
     // at b1's arrival; b1 shares the lot, so nothing else is drawn before the demolition d3.

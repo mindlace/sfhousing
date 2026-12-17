@@ -8,8 +8,10 @@
 import { COMPLETE_HOLD_DAYS } from '$lib/map/timelapse/constants';
 import { OPEN_DAY } from '$lib/timelapse/time';
 import { dayOfText, earliestDay, knownFrom, type Day, type Recorded } from '../days';
-import type { Demolition, HistoryFile, NewBuilding, Thing } from '../file';
+import { ringOf, type Demolition, type HistoryFile, type NewBuilding, type Thing } from '../file';
+import { LARGE_LOT_M2 } from '../lots';
 import { QUIET_DAYS } from '../phases';
+import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
 
 const RULER = dayOfText('2005-01-01');
 const day = (text: string | undefined) => (text === undefined ? null : dayOfText(text));
@@ -61,6 +63,9 @@ export interface OracleStory {
   buildings: OracleBuilding[];
   clearings: Map<string, Clearing[]>;
   demolitions: Map<string, Demolition[]>;
+  /** The clearings and demolitions that clear the ground (on a large lot, for a solid building). */
+  ground: Map<string, Clearing[]>;
+  groundDemolitions: Map<string, Demolition[]>;
   tileLots: Set<string>;
 }
 
@@ -222,9 +227,50 @@ export function oracleStory(file: HistoryFile): OracleStory {
       things.filter((t): t is Demolition => t.kind === 'demolition' && t.lots.includes(lot))
     );
   }
-  const story: OracleStory = { file, survey, buildings, clearings, demolitions, tileLots };
+  const story: OracleStory = {
+    file,
+    survey,
+    buildings,
+    clearings,
+    demolitions,
+    ground: new Map(),
+    groundDemolitions: new Map(),
+    tileLots
+  };
   tell(story);
+  // Ruling R70: on a lot over LARGE_LOT_M2, a clearing or a demolition clears the ground only
+  // where a building with a shape rises there after it or stands there on its day.
+  for (const lot of lotIds) {
+    const shaped = on(story, lot).filter((b) => !b.shared && !b.flat && b.arrival !== null);
+    const forABuilding = (d: Day) =>
+      !isLarge(file, lot) ||
+      shaped.some((b) => b.arrival! >= d || (b.arrival! <= d && d <= (b.end ?? OPEN_DAY)));
+    story.ground.set(
+      lot,
+      clearings.get(lot)!.filter((c) => forABuilding(c.day))
+    );
+    story.groundDemolitions.set(
+      lot,
+      demolitions.get(lot)!.filter((d) => {
+        const when = day(d.completed) ?? day(d.issued);
+        return when === null || forABuilding(when);
+      })
+    );
+  }
   return story;
+}
+
+/** The lot's area over LARGE_LOT_M2, from its ring in degrees, by the plan's factors. */
+function isLarge(file: HistoryFile, lot: string): boolean {
+  const shape = file.shapes.lots[lot];
+  if (!shape) return false;
+  const ring = ringOf(shape.ring, shape.anchor);
+  let sum = 0;
+  ring.forEach(([lng, lat], i) => {
+    const [lng2, lat2] = ring[(i + 1) % ring.length];
+    sum += (lng * lat2 - lng2 * lat) * M_PER_DEG_LNG * M_PER_DEG_LAT;
+  });
+  return Math.abs(sum) / 2 > LARGE_LOT_M2;
 }
 
 const isOwn = (c: Clearing, b: OracleBuilding) => c.from === 'image' && b.ids.includes(c.thing!);
@@ -404,7 +450,7 @@ export function drawnOn(s: OracleStory, lot: string, t: Day): OracleBuilding[] {
     if (!upOn(b, t)) return false;
     if (!b.flat) return true;
     const tiles = b.lots.filter((l) => s.tileLots.has(l));
-    return tiles.length === 0 || tiles.some((l) => !tileStands(s, l, t));
+    return tiles.length === 0 || tiles.some((l) => !tileStandsByWindow(s, l, t));
   });
 }
 
@@ -419,7 +465,7 @@ export function tileMayStand(
   const own = on(s, lot).filter((b) => !b.shared && !b.flat && b.arrival !== null);
   const endOf = (b: OracleBuilding) => b.end ?? OPEN_DAY;
   const up = own.filter((b) => b.arrival! <= s.survey && endOf(b) > s.survey);
-  const clears = s.clearings.get(lot)!.map((c) => c.day);
+  const clears = s.ground.get(lot)!.map((c) => c.day);
   let from: number;
   let to: number;
   if (up.length > 0 && up.every((b) => b.completed !== null && b.completed <= s.survey)) {
@@ -476,9 +522,18 @@ export function tileMayStand(
   };
 }
 
-/** The tile building stands on day t: it may, and no solid building of the lot is drawn. */
-export function tileStands(s: OracleStory, lot: string, t: Day): boolean {
+/** By its window: the tile building may stand, and no solid building of the lot is drawn. */
+function tileStandsByWindow(s: OracleStory, lot: string, t: Day): boolean {
   return s.tileLots.has(lot) && solidOn(s, lot, t).length === 0 && tileMayStand(s, lot, t).stands;
+}
+
+/**
+ * The tile building stands on day t: by its window, or, last of all (ruling R72), where nothing of
+ * the lot is drawn and no look lies on its ground.
+ */
+export function tileStands(s: OracleStory, lot: string, t: Day): boolean {
+  if (tileStandsByWindow(s, lot, t)) return true;
+  return s.tileLots.has(lot) && drawnOn(s, lot, t).length === 0 && flatOn(s, lot, t) === null;
 }
 
 export type Flat = 'before' | 'tape' | 'cleared' | null;
@@ -494,8 +549,8 @@ export type Flat = 'before' | 'tape' | 'cleared' | null;
 export function flatOn(s: OracleStory, lot: string, t: Day, withLeavings = true): Flat {
   if (t < RULER) return null;
   const own = on(s, lot).filter((b) => !b.shared && b.arrival !== null);
-  const demos = s.demolitions.get(lot)!;
-  const clears = s.clearings.get(lot)!;
+  const demos = s.groundDemolitions.get(lot)!;
+  const clears = s.ground.get(lot)!;
   const tileStarts = s.tileLots.has(lot) ? tileMayStand(s, lot, t, withLeavings).starts : [];
   type Event = { day: number; order: number; does: Flat | 'end'; demolition?: string };
   const events: Event[] = [
@@ -550,7 +605,7 @@ export function unknownNextOn(s: OracleStory, lot: string): Day | null {
   if (own.some((b) => b.arrival! > s.survey)) return null;
   const gapFrom = Math.max(-Infinity, ...own.map(endOf));
   const last = most(
-    s.clearings
+    s.ground
       .get(lot)!
       .map((c) => c.day)
       .filter((d) => d >= gapFrom && d <= s.survey)

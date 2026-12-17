@@ -598,6 +598,30 @@ describe('what the real record showed (17 December 2026)', () => {
     expect(shapesOf(allUnknown, lots, parts, 'v1').shapes.lots['3512008'].tileTopM).toBeNull();
   });
 
+  it('R71: takes the greatest thickness over parts and joined pieces of 20 m² or more', () => {
+    // A body 6.5 m square (3.25 m thick) with a thin strip along it: joined, 1.6 m thick.
+    const touching = [
+      placed('3512008', -3, -3, 6.5, 6.5, 9),
+      placed('3512008', 3.5, -3, 0.5, 20, 9)
+    ];
+    const unknownHere = recordOf([
+      building('permit:42', ['3512008'], {
+        delivered: '2012-01-01',
+        homes: null,
+        homesPermitted: null
+      })
+    ]);
+    const a = shapesOf(unknownHere, lots, new Map([['3512008', touching]]), 'v1');
+    expect(a.shapes.lots['3512008'].tileTopM).toBe(9);
+    expect(a.shapes.buildings['permit:42'].by).toBe('survey');
+    // 128 27th Av: a larger thin band apart from a smaller house part 2.65 m thick.
+    const apart = [placed('3512008', -8, -8, 2, 15, 4), placed('3512008', 2, -3, 5.3, 5.3, 5.6)];
+    const known = recordOf([building('permit:43', ['3512008'], { delivered: '2012-01-01' })]);
+    const b = shapesOf(known, lots, new Map([['3512008', apart]]), 'v1');
+    expect(b.shapes.lots['3512008'].tileTopM).toBe(5.6);
+    expect(b.notes.surveyShares.find((x) => x.id === 'permit:43')!.thickM).toBeCloseTo(2.65, 1);
+  });
+
   it('R65: shares a tile lot between buildings that rise on it together, by the record’s days, before any is shaped', () => {
     const r = recordOf([
       building('permit:40', ['3512010'], { workBegan: '2024-01-01', delivered: '2025-06-01' }),

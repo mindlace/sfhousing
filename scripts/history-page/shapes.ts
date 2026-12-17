@@ -155,7 +155,7 @@ export const NEEDLE_RISE_M = 3 * FTF_M;
  * buildings' bodies begin (docs/dev/history-page.md, "Building the file").
  */
 export const SURVEY_SHARE = 0.5;
-/** Where homes or stories are unknown, a survey's largest part is at least this thick, m. */
+/** Where homes or stories are unknown, a survey's thickness (R71) is at least this, m. */
 export const BODY_THICK_UNKNOWN_M = 3;
 /** Otherwise, and on a lot with no building of the file, at least this thick, m. */
 export const BODY_THICK_M = 2;
@@ -216,17 +216,27 @@ function joinedPieces(parts: { ring: [number, number][] }[]): PathD[] {
   );
 }
 
-/** The largest piece of parts joined (`joinedPieces`), by area, with its size; null with none. */
+/**
+ * The parts' measure: the largest joined piece's area (`joinedPieces`), and the greatest thickness
+ * over every part and every joined piece of MIN_PART_M2 or more (ruling R71: a body beside a strip
+ * it touches, or apart from larger thin bands, is still a body); null with no part.
+ */
 function largestOf(parts: { ring: [number, number][] }[]) {
-  return joinedPieces(parts)
-    .map(sizeOf)
-    .reduce<{ areaM2: number; thickM: number } | null>(
-      (best, size) => (best === null || size.areaM2 > best.areaM2 ? size : best),
-      null
-    );
+  if (parts.length === 0) return null;
+  const pieces = joinedPieces(parts).map(sizeOf);
+  if (pieces.length === 0) return null;
+  const origin = parts[0].ring[0];
+  const own = parts.map((p) => sizeOf(metresOf(p.ring, origin)));
+  const areaM2 = Math.max(...pieces.map((x) => x.areaM2));
+  const thick = [...own, ...pieces].filter((x) => x.areaM2 >= MIN_PART_M2).map((x) => x.thickM);
+  const largest = pieces.find((x) => x.areaM2 === areaM2)!;
+  return { areaM2, thickM: thick.length > 0 ? Math.max(...thick) : largest.thickM };
 }
 
-/** A body, not a sliver: a largest part of MIN_PART_M2 or more and `thickM` thick or more. */
+/**
+ * A body, not a sliver: a largest piece of MIN_PART_M2 or more and a part or piece of that size
+ * `thickM` thick or more.
+ */
 const isBody = (largest: { areaM2: number; thickM: number } | null, thickM: number) =>
   largest !== null && largest.areaM2 >= MIN_PART_M2 && largest.thickM >= thickM;
 
@@ -768,7 +778,7 @@ export function shapesReport(
   return [
     '## Shapes beside the survey',
     '',
-    `Survey day ${shapes.tileSurveyDay}; dataset ${shapes.datasetVersion}. Stories from a height: ${GROUND_FTF_M} m, then ${FTF_M} m a floor. A survey shape needs its kept tile parts (none of no area, no sliver under ${MIN_PART_M2} m² standing ${round1(NEEDLE_RISE_M)} m over the body) to cover ${SURVEY_SHARE} of the generator's footprint with a largest part ${BODY_THICK_M} m thick, or, where homes or stories are unknown, a largest part of ${MIN_PART_M2} m² and ${BODY_THICK_UNKNOWN_M} m thick and parts over ${LOTS_SHARE} of its lots' area where the lots hold ${CAMPUS_LOTS_M2} m² or more (thickness: twice the area over the perimeter; parts that touch are joined). A lot has a tile roof where its largest kept part is ${MIN_PART_M2} m² and ${BODY_THICK_UNKNOWN_M} m thick (where every building of the file on it has homes or stories unknown) or ${BODY_THICK_M} m, whatever shape its building takes.`,
+    `Survey day ${shapes.tileSurveyDay}; dataset ${shapes.datasetVersion}. Stories from a height: ${GROUND_FTF_M} m, then ${FTF_M} m a floor. A survey shape needs its kept tile parts (none of no area, no sliver under ${MIN_PART_M2} m² standing ${round1(NEEDLE_RISE_M)} m over the body) to cover ${SURVEY_SHARE} of the generator's footprint with a largest part ${BODY_THICK_M} m thick, or, where homes or stories are unknown, a largest part of ${MIN_PART_M2} m² and ${BODY_THICK_UNKNOWN_M} m thick and parts over ${LOTS_SHARE} of its lots' area where the lots hold ${CAMPUS_LOTS_M2} m² or more (thickness: twice the area over the perimeter, the greatest over every part and joined piece of ${MIN_PART_M2} m² or more; parts that touch are joined). A lot has a tile roof where its largest kept part is ${MIN_PART_M2} m² and ${BODY_THICK_UNKNOWN_M} m thick (where every building of the file on it has homes or stories unknown) or ${BODY_THICK_M} m, whatever shape its building takes.`,
     '',
     ...table(
       ['Buildings', 'Count', 'Median stories, survey less permit'],

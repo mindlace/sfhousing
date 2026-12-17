@@ -10,7 +10,7 @@ import { COMPLETE_HOLD_DAYS } from '$lib/map/timelapse/constants';
 import { LOT_LOOK, SHARED_BUILDING_MARK, type HideEntry, type LotLookKind } from '$lib/map/types';
 import { OPEN_DAY } from '$lib/timelapse/time';
 import { dayOfText, earliestDay, knownFrom, type Day, type DayText } from './days';
-import type { HistoryFile, LotFacts, NewBuilding, Project, Thing } from './file';
+import type { Demolition, HistoryFile, LotFacts, NewBuilding, Project, Thing } from './file';
 import {
   MARK_HOLD_DAYS,
   QUIET_DAYS,
@@ -88,7 +88,13 @@ export interface LotStory {
   own: StoryBuilding[];
   /** Those of `own` that are not flat: only they hide the tile building or hand it over. */
   solid: StoryBuilding[];
+  /**
+   * The removals that clear the ground: all of them, but on a lot over LARGE_LOT_M2 only those
+   * before the end of a solid building of the lot (one rises after it or stands there; R70).
+   */
   removals: Removal[];
+  /** On a large lot, the demolitions whose tape shows by its mark only (R70). */
+  groundless: Set<string>;
   /** When the tile building stands, [from, to): -Infinity and OPEN_DAY for open ends. */
   tile: { from: number; to: Day } | null;
   /**
@@ -113,6 +119,11 @@ export interface LotContext {
   /** The lot's last clearing: the clearing before its last building, else its last removal. */
   clearedOn: Day | null;
   story: LotStory;
+  /**
+   * On a large lot where some removal or demolition does not clear the ground (R70): the story as
+   * it would have been with all of them, whose looks show by their marks only, on the same days.
+   */
+  everyRemoval?: LotContext;
 }
 
 export interface LotLook {
@@ -450,6 +461,28 @@ export function leavingsOf(own: StoryBuilding[], removals: Removal[]): [number, 
     });
 }
 
+/** A lot larger than this, m², is cleared only for a solid building (ruling R70). */
+export const LARGE_LOT_M2 = 10_000;
+
+/** A lot's area, m², from its encoded ring (decimetres from the anchor, then deltas). */
+export function lotAreaM2(ring: number[]): number {
+  const points: [number, number][] = [];
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i + 1 < ring.length; i += 2) {
+    x += ring[i] / 10;
+    y += ring[i + 1] / 10;
+    points.push([x, y]);
+  }
+  let twice = 0;
+  for (let i = 0; i < points.length; i++) {
+    const [ax, ay] = points[i];
+    const [bx, by] = points[(i + 1) % points.length];
+    twice += ax * by - bx * ay;
+  }
+  return Math.abs(twice) / 2;
+}
+
 /** How `planHistory` reads a file. */
 export interface PlanOptions {
   /**
@@ -601,12 +634,32 @@ export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string,
     if (!s.shared && !s.flat && s.arrival !== null && s.drawnUntil > s.arrival)
       s.drawn = [[s.arrival, s.drawnUntil]];
 
+  // A large lot's ground is cleared only for a solid building: a removal (or a demolition's tape)
+  // counts there where a solid building of the lot ends on or after its day, so one rises after
+  // it or stands there (ruling R70: a permit in Golden Gate Park says one building went).
+  const isLarge = (lot: string) => {
+    const shape = f.shapes.lots[lot];
+    return shape !== undefined && lotAreaM2(shape.ring) > LARGE_LOT_M2;
+  };
+  const clearsGround = (lot: string, day: Day) =>
+    !isLarge(lot) || solidOn(lot).some((s) => day <= (s.end ?? OPEN_DAY));
+
   const out = new Map<string, LotContext>();
   for (const [lot, things] of thingsOn) {
     const tileTopM = f.shapes.lots[lot]?.tileTopM ?? null;
     const own = ownOn(lot);
     const solid = solidOn(lot);
-    const lotRemovals = removals.get(lot)!;
+    const everyRemoval = removals.get(lot)!;
+    const lotRemovals = everyRemoval.filter((r) => clearsGround(lot, r.day));
+    const groundless = new Set(
+      things
+        .filter((t): t is Demolition => t.kind === 'demolition')
+        .filter((d) => {
+          const day = dayOf(d.completed) ?? dayOf(d.issued);
+          return day !== null && !clearsGround(lot, day);
+        })
+        .map((d) => d.id)
+    );
     const arrivals = onLot
       .get(lot)!
       .map((s) => s.arrival)
@@ -623,18 +676,34 @@ export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string,
       tileSurveyDay: surveyDay,
       things,
       facts: facts.get(lot),
-      shared: onLot.get(lot)!.some((s) => sharesLot(s, onLot.get(lot)!, lotRemovals)),
-      clearedOn: lastBuilding?.clearedOn ?? lotRemovals.at(-1)?.day ?? null,
+      shared: onLot.get(lot)!.some((s) => sharesLot(s, onLot.get(lot)!, everyRemoval)),
+      clearedOn: lastBuilding?.clearedOn ?? everyRemoval.at(-1)?.day ?? null,
       story: {
         buildings: onLot.get(lot)!,
         own,
         solid,
         removals: lotRemovals,
+        groundless,
         tile: window ? { from: window.from, to: window.to } : null,
         tileAlso: [],
         unknownNext: window?.unknownNext ?? null
       }
     });
+    if (lotRemovals.length < everyRemoval.length || groundless.size > 0) {
+      const whole =
+        tileTopM === null ? null : tileWindowOf(solid, everyRemoval, surveyDay, arrivals);
+      const ctx = out.get(lot)!;
+      ctx.everyRemoval = {
+        ...ctx,
+        story: {
+          ...ctx.story,
+          removals: everyRemoval,
+          groundless: new Set(),
+          tile: whole ? { from: whole.from, to: whole.to } : null,
+          unknownNext: whole?.unknownNext ?? null
+        }
+      };
+    }
     // Where an unfinished building left and nothing of the lot is drawn and no look but tape (which
     // lies over what is beneath) shows that day, the lot would be bare: the tile building stands
     // from then (ruling). Flat buildings are not drawn yet here: the tile is read without them.
@@ -739,7 +808,9 @@ const FLAT_LOOK: Record<FlatKind, LotLookKind> = {
  */
 export function flatLooksOf(ctx: LotContext): LotLook[] {
   const { story } = ctx;
-  const demolitions = ctx.things.filter((t) => t.kind === 'demolition');
+  const demolitions = ctx.things.filter(
+    (t): t is Demolition => t.kind === 'demolition' && !story.groundless.has(t.id)
+  );
   type Step = {
     day: number;
     rank: number;
@@ -907,16 +978,73 @@ function panelNoteOf(ctx: LotContext, looks: LotLook[]): LotPlan['panelNote'] {
   return stood ? 'stood-not-recorded' : 'not-recorded';
 }
 
+/**
+ * On a large lot, the marks of the looks a removal or a demolition that does not clear the ground
+ * would have drawn, on the days they would have had, where the lot's own looks hold no mark of
+ * that kind then (ruling R70).
+ */
+export function groundlessMarksOf(ctx: LotContext, flat: LotLook[]): LotLook[] {
+  if (!ctx.everyRemoval) return [];
+  const out: LotLook[] = [];
+  for (const mark of flatLooksOf(ctx.everyRemoval)) {
+    if (mark.kind !== LOT_LOOK.mark) continue;
+    const held = flat
+      .filter((l) => l.kind === LOT_LOOK.mark && l.markOf === mark.markOf)
+      .map((l): [number, number] => [l.from, l.to]);
+    for (const [from, to] of without([[mark.from, mark.to]], held)) out.push({ ...mark, from, to });
+  }
+  return out;
+}
+
+/** The kinds of look that cover the ground: a lot showing one is not bare. */
+const GROUND: number[] = [
+  LOT_LOOK.before,
+  LOT_LOOK.demolition,
+  LOT_LOOK.cleared,
+  LOT_LOOK.slab,
+  LOT_LOOK.stalledFloors
+];
+
+/**
+ * Last of every rule (ruling R72): on a lot with a roof, any day with no building of the lot drawn
+ * and no look on the ground shows its tile building. The hide entries less those days.
+ */
+export function bareShown(
+  hide: HideEntry[],
+  drawn: [number, number][],
+  looks: LotLook[]
+): HideEntry[] {
+  const covered = merged([
+    ...drawn,
+    ...looks.filter((l) => GROUND.includes(l.kind)).map((l): [number, number] => [l.from, l.to])
+  ]);
+  const out: HideEntry[] = [];
+  for (const h of hide) {
+    const span: [number, number] = [h.day, h.until ?? OPEN_DAY];
+    const bare = without([span], covered);
+    for (const [a, z] of without([span], bare))
+      out.push(
+        z >= OPEN_DAY
+          ? { parcelId: h.parcelId, day: a }
+          : { parcelId: h.parcelId, day: a, until: z }
+      );
+  }
+  return out;
+}
+
 /** A lot's hide entries, looks and panel note, from its story and its buildings' plans. */
 export function planLot(ctx: LotContext, plans: BuildingPlan[]): LotPlan {
   const onLot = plans.filter((p) => p.lots.includes(ctx.lot));
+  const flat = flatLooksOf(ctx);
   const looks = [
-    ...flatLooksOf(ctx),
+    ...flat,
+    ...groundlessMarksOf(ctx, flat),
     ...stalledLooksOf(onLot.filter((p) => !p.shared)),
     ...sharedMarksOf(ctx.lot, onLot),
     ...tagsOf(ctx)
   ].sort((x, y) => x.from - y.from || x.kind - y.kind);
-  const hide = hidesOf(ctx);
+  const drawn = merged(onLot.filter((p) => !p.shared).flatMap((p) => p.drawnSpans));
+  const hide = bareShown(hidesOf(ctx), drawn, looks);
   const panelNote = panelNoteOf(ctx, looks);
   return panelNote ? { hide, looks, panelNote } : { hide, looks };
 }

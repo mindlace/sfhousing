@@ -11,7 +11,14 @@ import {
   type Flat,
   type OracleStory
 } from './oracle';
-import { lotContexts, planHistory, type HistoryPlan } from '../lots';
+import {
+  LARGE_LOT_M2,
+  hidesOf,
+  lotAreaM2,
+  lotContexts,
+  planHistory,
+  type HistoryPlan
+} from '../lots';
 import { QUIET_DAYS, type BuildingPlan } from '../phases';
 import { LOT_LOOK, SHARED_BUILDING_MARK } from '$lib/map/types';
 import { COMPLETE_HOLD_DAYS } from '$lib/map/timelapse/constants';
@@ -186,7 +193,11 @@ export function makeCase(rnd: () => number) {
   const byLot: string[] = [];
   for (const b of things.filter((t) => t.kind === 'building'))
     if (extra() < 0.25) (extra() < 0.5 ? noShape : byLot).push(b.id);
-  return { things, lotSpecs, facts, noShape, byLot };
+  // Some lots are over LARGE_LOT_M2 (R70).
+  const specs: { id: string; tile: boolean; large?: boolean }[] = lotSpecs.map((l) =>
+    extra() < 0.25 ? { ...l, large: true } : l
+  );
+  return { things, lotSpecs: specs, facts, noShape, byLot };
 }
 
 /** The case's page file. */
@@ -262,7 +273,7 @@ export function checkCase(input: Case): string[] {
   // Tape's length: it ends at the next thing to happen on the lot, else QUIET_DAYS after the issue.
   for (const [lot, lp] of h.lots)
     for (const l of lp.looks.filter((x) => x.kind === LOT_LOOK.demolition)) {
-      const issues = (story.demolitions.get(lot) ?? [])
+      const issues = (story.groundDemolitions.get(lot) ?? [])
         .filter((d) => d.issued && dayOfText(d.issued) < l.to)
         .map((d) => dayOfText(d.issued!));
       if (issues.length === 0) {
@@ -271,7 +282,7 @@ export function checkCase(input: Case): string[] {
       }
       const issue = Math.max(...issues);
       const events = [
-        ...story.clearings.get(lot)!.map((c) => c.day),
+        ...story.ground.get(lot)!.map((c) => c.day),
         ...story.buildings
           .filter((b) => b.lots.includes(lot) && !b.shared && b.arrival !== null)
           .map((b) => b.arrival!),
@@ -315,11 +326,9 @@ export function checkCase(input: Case): string[] {
         if (!standing.some((p) => p.project === l.project))
           fail(`${lot} on ${t}: a stall of ${l.project} with its building not drawn`);
 
-      // A gap: the tile hidden, nothing drawn and no look.
-      if (hidden && standing.length === 0 && flat.length === 0 && stalled.length === 0) {
-        const bare = bareReason(story, lot, t, gapStartOf(h, lot, t));
-        if (bare === null) fail(`${lot} on ${t}: a gap (tile hidden, nothing drawn, no look)`);
-      }
+      // No gap, ever (R72): the tile hidden, nothing drawn and no look.
+      if (hidden && standing.length === 0 && flat.length === 0 && stalled.length === 0)
+        fail(`${lot} on ${t}: a gap (tile hidden, nothing drawn, no look)`);
 
       // The independent reading.
       const expected = oracleDrawn(story, lot, t)
@@ -357,8 +366,7 @@ export function checkCase(input: Case): string[] {
         .looks.some(
           (l) => t >= l.from && t < l.to && (FLAT.includes(l.kind) || STALLED.includes(l.kind))
         );
-      if (!other && !look && bareReason(story, lot, t, gapStartOf(h, lot, t)) === null)
-        fail(`${p.id} leaves ${lot} on ${t} with nothing there`);
+      if (!other && !look) fail(`${p.id} leaves ${lot} on ${t} with nothing there`);
     }
   }
 
@@ -409,77 +417,6 @@ function mayStallTogether(story: OracleStory, lot: string, t: number): boolean {
           (early.lastEvent !== null && early.lastEvent > late.arrival!)
       )
   );
-}
-
-/**
- * The day the gap on a lot at t began: the latest of the hide's start, the end of a building
- * drawn there and the end of a look there, all by t. Tape lies over what is beneath it, so its
- * end starts no gap.
- */
-export function gapStartOf(h: HistoryPlan, lot: string, t: number): number {
-  const hide = h.lots
-    .get(lot)!
-    .hide.find((e) => t >= e.day && (e.until === undefined || t < e.until));
-  const ends = [
-    // A hide from the ruler may have begun before it.
-    hide && hide.day > RULER ? hide.day : -Infinity,
-    ...h.buildings
-      .filter((p) => p.lots.includes(lot) && !p.shared && p.arrival !== null && p.drawnUntil <= t)
-      .map((p) => p.drawnUntil),
-    ...h.lots
-      .get(lot)!
-      .looks.filter(
-        (l) =>
-          (FLAT.includes(l.kind) || STALLED.includes(l.kind)) &&
-          l.kind !== LOT_LOOK.demolition &&
-          l.to <= t
-      )
-      .map((l) => l.to)
-  ];
-  return Math.max(...ends);
-}
-
-/**
- * Where the rules leave a tile lot bare (hidden, nothing drawn, no look), the case's name; null
- * where they do not:
- * - nothing recorded yet: no building, clearing or demolition on the lot by t;
- * - a gap that began (`gapStart`) on the day a building of the lot ended on another of its lots
- *   (a building ends on all its lots at once), where it was drawn until then or the tile window
- *   closed then, with nothing on the lot since.
- */
-export function bareReason(
-  story: OracleStory,
-  lot: string,
-  t: number,
-  gapStart: number
-): string | null {
-  const before = story.buildings.some(
-    (b) => b.lots.includes(lot) && b.arrival !== null && b.arrival <= t
-  );
-  const cleared = story.clearings.get(lot)!.some((c) => c.day <= t);
-  const issued = (story.demolitions.get(lot) ?? []).some(
-    (d) => d.issued && dayOfText(d.issued) <= t
-  );
-  if (!before && !cleared && !issued) return 'nothing recorded yet';
-  const here = [
-    ...story.clearings.get(lot)!.map((c) => c.day),
-    ...story.buildings
-      .filter((b) => b.lots.includes(lot) && !b.shared && b.arrival !== null)
-      .map((b) => b.arrival!)
-  ];
-  const window = story.tileLots.has(lot) ? tileMayStand(story, lot, t) : null;
-  const endedElsewhere = story.buildings.some(
-    (g) =>
-      g.lots.includes(lot) &&
-      g.lots.length > 1 &&
-      !g.shared &&
-      g.end !== null &&
-      g.end === gapStart &&
-      (g.drawnUntil === g.end || window?.to === g.end) &&
-      !here.some((d) => d >= g.end! && d <= t)
-  );
-  if (endedElsewhere) return 'its building ended on another lot';
-  return null;
 }
 
 /** The orders the reviewer's table names; each must occur. */
@@ -728,6 +665,23 @@ export function ordersOf(input: Case): string[] {
     (b) => b.flat && !b.shared && b.arrival !== null && b.lots.some((l) => story.tileLots.has(l))
   );
   has('a flat building on a tile lot', flatOnTile.length > 0);
+  const large = [...contexts.values()].filter(
+    (c) => lotAreaM2(file.shapes.lots[c.lot].ring) > LARGE_LOT_M2
+  );
+  has(
+    'a large lot whose removal clears no ground',
+    large.some((c) => c.everyRemoval !== undefined)
+  );
+  has(
+    'a large lot cleared for a solid building',
+    large.some((c) => c.story.removals.length > 0)
+  );
+  has(
+    'a bare lot showing its tile building',
+    [...contexts.values()].some(
+      (c) => JSON.stringify(hidesOf(c)) !== JSON.stringify(h.lots.get(c.lot)!.hide)
+    )
+  );
   has(
     'a flat building drawn where the tile is hidden',
     h.buildings.some(
@@ -800,5 +754,8 @@ export const ORDERS = [
   'a flat building on a tile lot',
   'a flat building drawn where the tile is hidden',
   'a flat building beside a solid one standing',
-  "a oneBuilding pair begun on the second permit's inspections"
+  "a oneBuilding pair begun on the second permit's inspections",
+  'a large lot whose removal clears no ground',
+  'a large lot cleared for a solid building',
+  'a bare lot showing its tile building'
 ];
