@@ -1,0 +1,125 @@
+import type { Pt, Ring } from './frame';
+import { STORY_M, type Massing } from './massing';
+import { boundsOf, pointInPolygon, pointInRing } from './rings';
+
+/** 1 m cells in the lot's frame, shared by real and simulated buildings. */
+export const CELL_M = 1;
+/** A cell is built when its top reaches this. */
+const BUILT_M = 2.4;
+
+/**
+ * The raster sampled from a massing, cell (i, j) at index j × nx + i, its centre at
+ * ((i + 0.5) × cellM, (j + 0.5) × cellM). Outside the lot every value is 0; inside, `top` and
+ * `stories` are the building over the centre and the distances run from the centre to the nearest
+ * street side, the nearest other side, and the rear (Infinity when the lot has no such side).
+ */
+export interface HeightGrid {
+  cellM: number;
+  nx: number;
+  ny: number;
+  inLot: Uint8Array;
+  top: Float32Array;
+  stories: Uint8Array;
+  toStreet: Float32Array;
+  toSide: Float32Array;
+  toRear: Float32Array;
+}
+
+/** 0 under 2.4 m, else max(1, round((top − 1.2) / 3.1)), as in the trial. */
+export function storiesOf(topM: number): number {
+  if (topM < BUILT_M) return 0;
+  return Math.max(1, Math.round((topM - 1.2) / STORY_M));
+}
+
+function segmentDistance(p: Pt, a: Pt, b: Pt): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const lengthSq = dx * dx + dy * dy;
+  const t =
+    lengthSq === 0
+      ? 0
+      : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lengthSq));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+
+const nearest = (p: Pt, edges: [Pt, Pt][]): number =>
+  edges.reduce((best, [a, b]) => Math.min(best, segmentDistance(p, a, b)), Infinity);
+
+/**
+ * Samples the massing by cell centre over the lot's frame from (0, 0). `streetSides[i]` marks the
+ * edge from lotOuter[i] to lotOuter[i + 1]. The rear is the edge whose midpoint lies farthest from
+ * the front (largest y), the longer at a tie.
+ */
+export function rasterize(m: Massing, lotOuter: Ring, streetSides: boolean[]): HeightGrid {
+  if (streetSides.length !== lotOuter.length)
+    throw new Error(
+      `rasterize: ${streetSides.length} street flags for ${lotOuter.length} lot edges`
+    );
+  const bounds = boundsOf([lotOuter]);
+  if (bounds.minX < -1e-6 || bounds.minY < -1e-6)
+    throw new Error('rasterize: the lot must lie in its frame, at x >= 0 and y >= 0');
+  const cellM = CELL_M;
+  const nx = Math.max(1, Math.ceil(bounds.maxX / cellM - 1e-9));
+  const ny = Math.max(1, Math.ceil(bounds.maxY / cellM - 1e-9));
+  const cells = nx * ny;
+  const grid: HeightGrid = {
+    cellM,
+    nx,
+    ny,
+    inLot: new Uint8Array(cells),
+    top: new Float32Array(cells),
+    stories: new Uint8Array(cells),
+    toStreet: new Float32Array(cells),
+    toSide: new Float32Array(cells),
+    toRear: new Float32Array(cells)
+  };
+
+  const edges = lotOuter.map((a, i): [Pt, Pt] => [a, lotOuter[(i + 1) % lotOuter.length]]);
+  const street = edges.filter((_, i) => streetSides[i]);
+  const side = edges.filter((_, i) => !streetSides[i]);
+  let rear = edges[0];
+  let rearMid = -Infinity;
+  let rearLength = 0;
+  for (const [a, b] of edges) {
+    const mid = (a[1] + b[1]) / 2;
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (length === 0) continue;
+    if (mid > rearMid + 1e-9 || (Math.abs(mid - rearMid) <= 1e-9 && length > rearLength)) {
+      rear = [a, b];
+      rearMid = mid;
+      rearLength = length;
+    }
+  }
+  const columns = m.columns.map((c) => ({ ...c, bounds: boundsOf(c.rings.slice(0, 1)) }));
+
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      const p: Pt = [(i + 0.5) * cellM, (j + 0.5) * cellM];
+      if (!pointInRing(p, lotOuter)) continue;
+      const k = j * nx + i;
+      grid.inLot[k] = 1;
+      let topM = 0;
+      for (const c of columns) {
+        const b = c.bounds;
+        if (p[0] < b.minX || p[0] > b.maxX || p[1] < b.minY || p[1] > b.maxY) continue;
+        if (pointInPolygon(p, c.rings)) {
+          topM = c.topM;
+          break;
+        }
+      }
+      grid.top[k] = topM;
+      grid.stories[k] = storiesOf(topM);
+      grid.toStreet[k] = nearest(p, street);
+      grid.toSide[k] = nearest(p, side);
+      grid.toRear[k] = segmentDistance(p, rear[0], rear[1]);
+    }
+  }
+  return grid;
+}
+
+/** The raster's floor: cell area times stories, summed. */
+export function gridFloorAreaM2(g: HeightGrid): number {
+  let stories = 0;
+  for (let k = 0; k < g.stories.length; k++) stories += g.stories[k];
+  return stories * g.cellM * g.cellM;
+}
