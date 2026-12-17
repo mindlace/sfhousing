@@ -7,3 +7,4 @@ Throwaway code from the design conversation, kept so its numbers can be traced. 
 - `5-control.mjs`: real buildings against real buildings.
 - `population.mjs`: how many lots each rule admits.
 - `massing-brush.html`, `massing-learned.html`: the sketches, with the strategies the trial judged. Open them in a browser.
+- `population-by-era.mjs`, `population-by-floor-area.mjs`, `population-filtered.mjs`: the same counts back to 1901; the last one gives the spec's table.

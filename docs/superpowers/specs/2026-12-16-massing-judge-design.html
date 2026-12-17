@@ -1,7 +1,7 @@
 <article>
   <header>
     <h1>A judge for simulated buildings</h1>
-    <p>Measure how much our simulated buildings look like the ones San Francisco has built since 1990, so that ways of shaping them can compete.</p>
+    <p>Measure how much our simulated buildings look like the ones San Francisco has built since 1901, so that ways of shaping them can compete.</p>
   </header>
 
   <section id="sec-intent">
@@ -16,7 +16,7 @@
         <li>A judge first, then several strategies, with no commitment to a mechanism yet.</li>
         <li>Pieces cut by what they offer a building, not by size.</li>
         <li>Imagery considered seriously as a source, if enough pixels can be tied to a lot.</li>
-        <li>San Francisco here means buildings from 1990 on. Prefer a large population; eccentric buildings are welcome.</li>
+        <li>San Francisco here means buildings from the Edwardian years on, above all to get more big residential ones. Prefer a large population; eccentric buildings are welcome.</li>
       </ul>
     </section>
   </section>
@@ -52,7 +52,7 @@
 
   <section id="sec-found">
     <h2>What a trial already showed</h2>
-    <p>A throwaway trial raster-mapped 623 real buildings onto their lots and gave each strategy the same lots and home counts. Strategies learned from one half of the buildings; the judge worked on the other. The judge was a random forest over 15 shape measures, plus lot area and home count. It scores how often it can tell a simulated building from a real one: 0.50 is a coin toss, 1.00 is always.</p>
+    <p>A throwaway trial raster-mapped 623 real buildings, nearly all built from 1990 to 2021, onto their lots and gave each strategy the same lots and home counts. Strategies learned from one half of the buildings; the judge worked on the other. The judge was a random forest over 15 shape measures, plus lot area and home count. It scores how often it can tell a simulated building from a real one: 0.50 is a coin toss, 1.00 is always.</p>
     <table id="tbl-trial">
       <caption>Trial scores, mean of three seeds and both halves</caption>
       <thead>
@@ -104,28 +104,35 @@
 
   <section id="sec-population">
     <h2>The real buildings</h2>
-    <p>The population is every lot under 20,000 m² with two or more homes, built from 1990 on, that the 2023 LiDAR flight saw finished. The assessor roll has 1,795 such lots built 1990 to 2022. The City's completion records add at most about 146 more: 111 where the roll shows fewer than two homes, and 35 where it shows an older building but the completed homes are nearly all the homes there. Some will have no usable shape (4% in the trial), so expect about 1,850.</p>
+    <p>The population is every lot under 20,000 m² with two or more homes, built from 1901 to 2022 and standing in the 2023 LiDAR. After the filters below, the assessor roll gives 30,386. Buildings are sized by floor area, measured from the LiDAR at 3.1 m a story, because a home has not always meant the same amount of floor.</p>
     <table id="tbl-population">
-      <caption>Lots with two or more homes built 1990 to 2022, from the roll, before three of the largest leave for being over 20,000 m²</caption>
+      <caption>Buildings by floor area and era, from the roll, after the filters</caption>
       <thead>
-        <tr><th scope="col">Size band (homes)</th><th scope="col">Lots</th><th scope="col">Of 13 stories or more</th></tr>
+        <tr><th scope="col">Size band (floor area)</th><th scope="col">About, in homes today</th><th scope="col">1901 to 1945</th><th scope="col">1946 to 1989</th><th scope="col">1990 to 2022</th><th scope="col">All</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row">2 to 4</th><td>1,199</td><td>1</td></tr>
-        <tr><th scope="row">5 to 29</th><td>374</td><td>2</td></tr>
-        <tr><th scope="row">30 to 99</th><td>104</td><td>1</td></tr>
-        <tr><th scope="row">100 or more</th><td>121</td><td>33</td></tr>
+        <tr><th scope="row">Under 500 m²</th><td>2 to 4</td><td>13,459</td><td>4,535</td><td>697</td><td>18,691</td></tr>
+        <tr><th scope="row">500 to 3,000 m²</th><td>5 to 29</td><td>7,454</td><td>2,769</td><td>639</td><td>10,862</td></tr>
+        <tr><th scope="row">3,000 to 10,000 m²</th><td>30 to 99</td><td>316</td><td>166</td><td>147</td><td>629</td></tr>
+        <tr><th scope="row">10,000 m² or more</th><td>100 or more</td><td>15</td><td>82</td><td>107</td><td>204</td></tr>
       </tbody>
+      <tfoot>
+        <tr><th scope="row">42 m or taller (about 13 stories)</th><td></td><td>14</td><td>42</td><td>35</td><td>91</td></tr>
+      </tfoot>
     </table>
+    <p>Going back to 1901 takes the two larger bands from 254 buildings to 833, and those of them on lots of 1,500 m² or more from 154 to 390.</p>
     <ul>
-      <li><strong>No old buildings by accident.</strong> Another 321 lots have completed homes but hold a building from before 1990 that gained a few. They stay out.</li>
-      <li><strong>Keep the odd ones.</strong> A building leaves only for a data fault: no LiDAR shape, under 20% of the lot built on, or floor area per home outside 40 to 320 m². Each removal is counted by reason in the report. Shape is never a reason.</li>
+      <li><strong>Old flats must not drown the rest.</strong> The two larger bands use every building. The two smaller ones draw up to 600 from each era, so each era counts alike there. That makes about 4,400 buildings in all.</li>
+      <li><strong>Shapes from every era, floor per home only from 1990 on.</strong> A strategy asked to match an older building gets the number of homes that floor area would hold today, not the number on the roll. Otherwise old buildings with very small homes would teach it to pack new ones.</li>
+      <li><strong>Homes, not hotels.</strong> Some of the roll's "homes" are hotel rooms, and some entries are offices with a few flats. A lot needs a residential roll entry or the roll's <code>RH</code> class, read here as residential hotel; the builder confirms that code's meaning.</li>
+      <li><strong>Years.</strong> 5,819 lots carry the year 1900 exactly, which looks like a stand-in for "old". Starting at 1901 leaves them out. A building keeps its roll year even if homes were added later.</li>
+      <li><strong>Keep the odd ones.</strong> A building leaves only for a data fault: no LiDAR shape, under 20% of the lot built on, or floor area per home outside 15 to 320 m². Each removal is counted by reason in the report. Shape is never a reason.</li>
       <li><strong>Shape.</strong> For now, the LiDAR building boxes (<code>building-boxes</code>: <code>base</code>, <code>step</code> and <code>part</code>; false fronts left out) inside the lot's outline. They are read through one adapter, so a better source can replace them (see Better building shapes later).</li>
       <li><strong>Frame.</strong> Each lot is turned so its longest street side is the front. A lot side is a street side when the ground just outside it belongs to no parcel.</li>
-      <li><strong>Homes and year.</strong> From the assessor roll summed over the lot's parcels, because it counts every home standing. The completion record is used only for the lots it adds. Where both cover a lot and differ by more than 20% (27 of 176), the lot is kept and the report counts it.</li>
+      <li><strong>Homes and year.</strong> From the assessor roll summed over the lot's parcels, because it counts every home standing. The City's completion record adds only lots from 1990 on where the roll shows fewer than two homes (at most 111).</li>
       <li><strong>Neighbours.</strong> Outlines and heights of the buildings on adjoining lots, for the in-place measures.</li>
     </ul>
-    <aside data-kind="warning"><strong>Thin at the top</strong> San Francisco has about 37 such buildings of 13 stories or more, and no filter makes more. Results for towers carry wide intervals and the report must show them.</aside>
+    <aside data-kind="warning"><strong>Still thin at the top</strong> Only 91 buildings reach 42 m. Results for towers carry wide intervals and the report must show them.</aside>
   </section>
 
   <section id="sec-strategy">
@@ -201,7 +208,8 @@
     <section id="sec-scores">
       <h3>Scores</h3>
       <ul>
-        <li><strong>Telling apart.</strong> How often the judge can tell simulated from real, 0.50 to 1.00, lower is better. Reported for each size band; the headline is the plain mean of the four bands, so 1,199 small lots do not drown 121 large ones.</li>
+        <li><strong>Telling apart.</strong> How often the judge can tell simulated from real, 0.50 to 1.00, lower is better. Reported for each size band; the headline is the plain mean of the four bands, so many small lots do not drown the large ones.</li>
+        <li><strong>Against each era.</strong> The same score against each era's buildings alone, so a strategy that only imitates 1915, or only 2015, shows.</li>
         <li><strong>Variety.</strong> The share of hidden real buildings that have a simulated one about as close as their nearest real one. A strategy that always draws the safe box scores low. Real against real gives the figure to aim for.</li>
         <li><strong>What gives it away.</strong> The measures that separate best, in plain words with both medians: "covers 80% of the lot; real ones cover 73%".</li>
         <li><strong>With and without size.</strong> The same score with floor area, height and density left out, so a wrong amount of floor per home is not confused with a wrong shape.</li>
@@ -218,7 +226,7 @@
       <p>Each is a count beside the score. A strategy is marked unfit, whatever its score, when it breaks the first on more than 2% of its lots, or the second more than twice as often as real buildings do.</p>
       <ul>
         <li>Solids outside the lot, overlapping or unsupported.</li>
-        <li>Floor area per home outside the 5th to 95th percentile of real buildings in its size band. Real ones fall outside 10% of the time, so the limit is 20%.</li>
+        <li>Floor area per home outside the 5th to 95th percentile of 1990 to 2022 buildings in its size band. Real ones fall outside 10% of the time, so the limit is 20%.</li>
         <li>Lots where it returned nothing.</li>
         <li>Near copies: buildings that match one library building almost exactly. Reported, not failed, since refitting copies by design.</li>
         <li>Median and slowest time per building.</li>
@@ -311,15 +319,17 @@
         <tr><th scope="row">Only the partner's eye</th><td>The real standard</td><td>Too slow to steer many attempts</td></tr>
       </tbody>
     </table>
-    <aside data-kind="decision"><strong>Decision</strong> The partner was shown the first approach with its guards, set the target at 1990 on with a larger population and room for eccentric buildings, and raised no objection to the rest. Approving this document confirms the choice.</aside>
+    <aside data-kind="decision"><strong>Decision</strong> The partner was shown the first approach with its guards, then widened the target to the Edwardian years on, with room for eccentric buildings, and raised no objection to the rest. Approving this document confirms the choice.</aside>
   </section>
 
   <section id="sec-calls">
     <h2>Calls made here, open to correction</h2>
     <ul>
-      <li>Two-home buildings count. They add about 700 lots, nearly all small, which is why the bands are averaged equally.</li>
+      <li>Midcentury buildings are in, slabs and all, since the target runs from the Edwardians to now.</li>
+      <li>Two-home buildings count, and hotels do not.</li>
+      <li>Up to 600 small buildings from each era, and every large one.</li>
       <li>The five groups split by city block, the four size bands, and every threshold above.</li>
-      <li>Forty blind pairs, none from the 2 to 4 home band, and 40 more only if the judge has to change.</li>
+      <li>Forty blind pairs, none from the smallest band, and 40 more only if the judge has to change.</li>
       <li>The judge's classifier is written in the repository, seeded, with no new dependency, as in the trial.</li>
       <li>Growth from 15 m pieces stays in the first comparison to show whether cutting by purpose is what helps.</li>
     </ul>
