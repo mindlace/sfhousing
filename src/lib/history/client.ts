@@ -51,6 +51,7 @@ export class HistoryClient {
   #worker: WorkerLike;
   #next = 1;
   #waiting = new Map<number, (view: PanelView | null) => void>();
+  #dead = false;
 
   constructor(worker: WorkerLike, events: HistoryEvents) {
     this.#worker = worker;
@@ -65,10 +66,16 @@ export class HistoryClient {
       }
     };
     worker.onerror = () => {
+      this.#dead = true;
       for (const done of this.#waiting.values()) done(null);
       this.#waiting.clear();
       events.onfailed();
     };
+  }
+
+  /** The worker failed: it answers nothing more, and the page starts another. */
+  get dead(): boolean {
+    return this.#dead;
   }
 
   open(key: string): void {
@@ -77,6 +84,7 @@ export class HistoryClient {
 
   /** The project's panel at `day`; null when the worker has no file or no such project. */
   panel(project: string, things: PanelThing[], day: Day): Promise<PanelView | null> {
+    if (this.#dead) return Promise.resolve(null);
     const id = this.#next++;
     return new Promise((resolve) => {
       this.#waiting.set(id, resolve);

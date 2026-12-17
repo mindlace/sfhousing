@@ -12,10 +12,13 @@ export const inProcess: {
   workers: InProcessWorker[];
   /** When set, the next worker fails as a worker script would. */
   crash: boolean;
+  /** When set, the next worker's headline table throws. */
+  headlineFails: boolean;
 } = {
   fetch: () => Promise.reject(new Error('no fetch set')),
   workers: [],
-  crash: false
+  crash: false,
+  headlineFails: false
 };
 
 export class InProcessWorker implements WorkerLike {
@@ -32,7 +35,14 @@ export class InProcessWorker implements WorkerLike {
       fetch,
       post: (msg) => {
         if (!this.terminated) this.onmessage?.({ data: msg });
-      }
+      },
+      ...(inProcess.headlineFails
+        ? {
+            headline: () => {
+              throw new Error('no table');
+            }
+          }
+        : {})
     });
     inProcess.workers.push(this);
   }
@@ -44,6 +54,12 @@ export class InProcessWorker implements WorkerLike {
       return;
     }
     void Promise.resolve().then(() => this.#host.handle(msg));
+  }
+
+  /** Fails now, as a worker whose script threw: every later message is lost too. */
+  crashNow(): void {
+    this.#crash = true;
+    this.onerror?.(new Error('worker crashed'));
   }
 
   terminate(): void {

@@ -79,7 +79,11 @@ export const HOMES_STAGE = {
   completed: 'Completed',
   removed: 'Removed'
 };
-export const homesLine = (stage: string, homes: number) => `${stage}: ${fmt(homes)} homes`;
+/** `homes` null: none counted, only not recorded; `more`: some counted, more not recorded. */
+export const homesLine = (stage: string, homes: number | null, more = false) =>
+  homes === null
+    ? `${stage}: not recorded`
+    : `${stage}: ${fmt(homes)} homes${more ? ', more not recorded' : ''}`;
 export const homesFrom = (permit: string) => `by permit ${permit}`;
 
 export const PANEL = {
@@ -90,7 +94,9 @@ export const PANEL = {
   failed: "The details couldn't load.",
   retry: 'Retry',
   undated: 'Undated',
-  noEvents: 'No events recorded'
+  noEvents: 'No events recorded',
+  /** The divider before what is dated after the playhead's day. */
+  after: (month: string) => `After ${month}`
 };
 
 /** A thing's row title by kind, with its number. */
@@ -101,12 +107,38 @@ export const THING_TITLE: Record<string, string> = {
   case: 'Planning case'
 };
 
-/** How well an event is supported. */
+/**
+ * How well an event is supported (ruling R79): `support` counts ways of measuring, not sources, so
+ * where one way spoke the sources stand with no label before them.
+ */
 export const SUPPORT: Record<string, string> = {
-  single: 'One source',
-  corroborated: 'Sources agree',
-  conflicting: 'Sources disagree'
+  single: '',
+  corroborated: 'Records agree',
+  conflicting: 'Records disagree'
 };
+
+/** The record's source names as the panel shows them; names that become one are one source. */
+export const SOURCE_NAME: Record<string, string> = {
+  'DataSF Building Permits (alterations of types 3 and 8 whose existing and proposed homes are both given and differ)':
+    'DataSF building permits',
+  'DataSF Building Permits (unit-adding alterations)': 'DataSF building permits',
+  'DataSF Building Permits (new construction)': 'DataSF building permits',
+  'DataSF Building Permits (every permit a claim is about or names)': 'DataSF building permits',
+  'DataSF Building Permits (every demolition, type 6)': 'DataSF building permits',
+  'DataSF Planning Projects': 'DataSF Planning projects',
+  'DataSF Planning Review Time Metrics': 'DataSF Planning review times',
+  'State housing department annual progress report, Table A2 (projects, permits and completions)':
+    'State housing report',
+  'State housing department annual progress report, Table A (applications)': 'State housing report',
+  'DataSF Dwelling Unit Completions': 'DataSF unit completions',
+  'DataSF Building Inspections (permit inspections)': 'DataSF building inspections',
+  'DataSF Housing Production': 'DataSF housing production',
+  'DataSF SF Development Pipeline': 'DataSF development pipeline',
+  'Published documents that state a pause or a start at a site, keyed by hand':
+    'Published documents'
+};
+/** A source's shown name: its short name, else its own. */
+export const sourceName = (name: string) => SOURCE_NAME[name] ?? name;
 
 /** Event names as the panel shows them; an unknown one is shown from its own words. */
 export const EVENT_LABEL: Record<string, string> = {

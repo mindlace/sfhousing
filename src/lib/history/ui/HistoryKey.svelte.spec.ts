@@ -1,8 +1,9 @@
 /// <reference types="@vitest/browser-playwright" />
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { cdp, page } from 'vitest/browser';
 import '../../../routes/layout.css';
+import { TOKENS } from '$lib/map/palette';
 import { KEY_COUNTING, KEY_ROWS, KEY_SWATCH } from '../copy';
 import { COUNTING_URL } from './HistoryKey.svelte';
 import KeyHost from './test/KeyHost.svelte';
@@ -50,4 +51,46 @@ describe('HistoryKey', () => {
     await expect.element(link).toHaveAttribute('target', '_blank');
     await expect.element(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
+
+  it('the key shows the far mark beside the near look for Demolition permitted, Cleared and Stalled', async () => {
+    await page.viewport(1280, 800);
+    await render(KeyHost);
+    await expect.element(page.getByTestId('map-key-panel')).toBeVisible();
+    const far = [...document.querySelectorAll<HTMLElement>('[data-far]')];
+    expect(
+      far.map((m) => [m.closest<HTMLElement>('[data-key-row]')!.dataset.keyRow, m.dataset.far])
+    ).toEqual([
+      ['stalled', 'square'],
+      ['demolition', 'diamond'],
+      ['cleared', 'disc']
+    ]);
+    for (const m of far) {
+      expect(m.closest('[aria-hidden="true"]')).not.toBeNull();
+      const style = getComputedStyle(m);
+      expect(style.backgroundColor === 'rgba(0, 0, 0, 0)' && style.backgroundImage === 'none').toBe(
+        false
+      );
+    }
+    expect(getComputedStyle(far[1]).rotate).toBe('45deg');
+    expect(getComputedStyle(far[2]).borderRadius).not.toBe('0px');
+  });
+
+  for (const scheme of ['light', 'dark'] as const)
+    it(`sets every look token the key draws (${scheme})`, async () => {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-color-scheme', value: scheme }]
+      });
+      await page.viewport(1280, 800);
+      await render(KeyHost);
+      await expect.element(page.getByTestId('map-key-panel')).toBeVisible();
+      const style = getComputedStyle(document.querySelector('.sfh-map-key')!);
+      const tokens = [...new Set(Object.values(KEY_SWATCH).flatMap((s) => s.tokens))];
+      const want = TOKENS[scheme === 'light' ? 'light' : 'dark'] as Record<string, string>;
+      for (const token of tokens) {
+        const v = style.getPropertyValue(`--map-${token}`).trim();
+        expect(v, token).not.toBe('');
+        if (want[token]) expect(v.toLowerCase(), token).toBe(want[token].toLowerCase());
+      }
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    });
 });

@@ -1,7 +1,8 @@
 <!--
   A project's panel on the history page: its name, homes at each stage, a note and how long it
-  has been quiet, then the Planning track and the permit track, each thing with every event, its
-  day or range, how well it is supported and its sources. A source's link opens in a new tab; the
+  has been quiet, then the Planning track and the permit track, each thing with its own notes and
+  its events, the day or range, how well it is supported and the sources; what is dated after the
+  playhead's day comes after a divider. A source's link opens in a new tab; the
   record's words are shown as text. While its bucket loads it says so; a failed bucket says so with
   Retry, and the map goes on. The page places it; it takes focus when it opens.
 -->
@@ -20,7 +21,7 @@
   import { BUTTON_DISMISS, BUTTON_QUIET, SURFACE_POP } from '$lib/shell/ui';
   import { NOTES, PANEL, homesFrom, homesLine } from '../copy';
   import { dayOfText } from '../days';
-  import type { PanelRow } from '../panel';
+  import type { PanelRow, PanelTrack } from '../panel';
 
   interface Props {
     content: PanelState;
@@ -40,49 +41,70 @@
   }
 </script>
 
-{#snippet track(title: string, rows: PanelRow[])}
-  {#if rows.length > 0}
+{#snippet rowsOf(rows: PanelRow[])}
+  {#each rows as row (row.id)}
+    <div class="mt-2" data-thing={row.id}>
+      <p class="font-semibold">{row.title}</p>
+      {#if row.note}
+        <p data-testid="history-row-note">{row.note}</p>
+      {/if}
+      {#if row.events.length === 0}
+        <p class="text-ink-muted dark:text-ink-dark-muted">{PANEL.noEvents}</p>
+      {:else}
+        <ul class="mt-1 space-y-1">
+          {#each row.events as event, i (i)}
+            <li data-event={event.label}>
+              <span>{event.label}</span>
+              <span class="text-ink-muted tabular-nums dark:text-ink-dark-muted"
+                >· {event.when}</span
+              >
+              <span class="block text-xs text-ink-muted dark:text-ink-dark-muted">
+                {#if event.support}{event.support}:{/if}
+                {#each event.sources as source, j (j)}
+                  {@const last = j === event.sources.length - 1}
+                  {#if source.links.length === 1}
+                    <!-- The ';' sits on the link with no space between them. -->
+                    <!-- prettier-ignore -->
+                    <span><a class="inline-flex min-h-6 items-center underline" href={source.links[0]} target="_blank" rel="noopener noreferrer">{source.title ?? source.name}</a>{last ? '' : ';'}</span>
+                  {:else}
+                    <!-- prettier-ignore -->
+                    <span><span>{source.title ?? source.name}</span>{#each source.links as link, k (link)}<a class="ml-1 inline-flex min-h-6 min-w-6 items-center justify-center underline" href={link} target="_blank" rel="noopener noreferrer" aria-label="{source.name} {k + 1}">{k + 1}</a>{/each}{last ? '' : ';'}</span>
+                  {/if}
+                  {#if source.quote}
+                    <q class="block italic">{source.quote}</q>
+                  {/if}
+                {/each}
+              </span>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+  {/each}
+{/snippet}
+
+{#snippet track(title: string, rows: PanelTrack, after: string)}
+  {#if rows.now.length + rows.later.length > 0}
     <h3
       class="mt-3 text-xs font-semibold tracking-wide text-ink-muted uppercase dark:text-ink-dark-muted"
     >
       {title}
     </h3>
-    {#each rows as row (row.id)}
-      <div class="mt-2" data-thing={row.id}>
-        <p class="font-semibold">{row.title}</p>
-        {#if row.events.length === 0}
-          <p class="text-ink-muted dark:text-ink-dark-muted">{PANEL.noEvents}</p>
-        {:else}
-          <ul class="mt-1 space-y-1">
-            {#each row.events as event, i (i)}
-              <li data-event={event.label}>
-                <span>{event.label}</span>
-                <span class="text-ink-muted tabular-nums dark:text-ink-dark-muted"
-                  >· {event.when}</span
-                >
-                <span class="block text-xs text-ink-muted dark:text-ink-dark-muted">
-                  {event.support}:
-                  {#each event.sources as source, j (j)}
-                    {@const last = j === event.sources.length - 1}
-                    {#if source.links.length === 1}
-                      <!-- The ';' sits on the link with no space between them. -->
-                      <!-- prettier-ignore -->
-                      <span><a class="inline-flex min-h-6 items-center underline" href={source.links[0]} target="_blank" rel="noopener noreferrer">{source.title ?? source.name}</a>{last ? '' : ';'}</span>
-                    {:else}
-                      <!-- prettier-ignore -->
-                      <span><span>{source.title ?? source.name}</span>{#each source.links as link, k (link)}<a class="ml-1 inline-flex min-h-6 min-w-6 items-center justify-center underline" href={link} target="_blank" rel="noopener noreferrer" aria-label="{source.name} {k + 1}">{k + 1}</a>{/each}{last ? '' : ';'}</span>
-                    {/if}
-                    {#if source.quote}
-                      <q class="block italic">{source.quote}</q>
-                    {/if}
-                  {/each}
-                </span>
-              </li>
-            {/each}
-          </ul>
-        {/if}
+    {@render rowsOf(rows.now)}
+    {#if rows.later.length > 0}
+      <!-- What is dated after the playhead's day, in quieter text (ruling R76). -->
+      <p
+        class="mt-3 flex items-center gap-2 text-xs font-semibold text-ink-muted dark:text-ink-dark-muted"
+        data-testid="history-panel-after"
+      >
+        <span class="h-px flex-1 bg-line dark:bg-line-dark" aria-hidden="true"></span>
+        {PANEL.after(after)}
+        <span class="h-px flex-1 bg-line dark:bg-line-dark" aria-hidden="true"></span>
+      </p>
+      <div class="text-ink-muted dark:text-ink-dark-muted" data-testid="history-panel-later">
+        {@render rowsOf(rows.later)}
       </div>
-    {/each}
+    {/if}
   {/if}
 {/snippet}
 
@@ -114,8 +136,12 @@
   </div>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="more-below min-h-0 overflow-y-auto pt-2" tabindex="0" {@attach moreBelow}>
+    <!-- The status region is there before its words, so a reader hears "Loading…". -->
+    <p role="status" class={content.kind === 'loading' ? '' : 'sr-only'}>
+      {content.kind === 'loading' ? PANEL.loading : ''}
+    </p>
     {#if content.kind === 'loading'}
-      <p role="status">{PANEL.loading}</p>
+      <!-- Said by the status line above. -->
     {:else if content.kind === 'failed'}
       <div role="alert" class="flex items-center gap-2">
         <span>{PANEL.failed}</span>
@@ -127,7 +153,7 @@
         <ul class="tabular-nums" data-testid="history-panel-homes">
           {#each view.homes as h (h.stage)}
             <li>
-              {homesLine(h.stage, h.homes)}{#if h.from}<span
+              {homesLine(h.stage, h.homes, h.more)}{#if h.from}<span
                   class="text-ink-muted dark:text-ink-dark-muted"
                 >
                   {homesFrom(h.from)}</span
@@ -146,8 +172,8 @@
             .join(' · ')}
         </p>
       {/if}
-      {@render track(PANEL.planning, view.tracks.planning)}
-      {@render track(PANEL.permits, view.tracks.permit)}
+      {@render track(PANEL.planning, view.tracks.planning, view.after)}
+      {@render track(PANEL.permits, view.tracks.permit, view.after)}
     {/if}
   </div>
 </section>

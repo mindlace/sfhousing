@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import hand from './fixtures/hand.json';
 import handPanel from './fixtures/hand-panel.json';
-import { dayOfText } from './days';
+import { dayOfText, type Recorded } from './days';
 import { parseHistoryFile, parsePanelBucket, type HistoryFile } from './file';
-import { HOMES_STAGE, NOTES } from './copy';
+import { HOMES_STAGE, NOTES, homesLine } from './copy';
 import { planHistory } from './lots';
-import { panelView, planOf, standTogether } from './panel';
-import { building, historyFile } from './fixtures/build-file';
+import { panelView, planOf, standTogether, type PanelRow } from './panel';
+import { building, demolition, historyFile, planningCase } from './fixtures/build-file';
 import { together } from '../../../scripts/history-page/shapes';
 
 // The panel's view of a project, from the hand-built file and its one panel bucket.
@@ -22,26 +22,43 @@ function project(id: string, f: HistoryFile = file) {
 }
 const viewOf = (id: string, day = RECORD_DAY) =>
   panelView(project(id), bucket[id] ?? [], file, day);
+/** A panel event with one source, one way of measuring. */
+const event = (name: string, when: Recorded) => ({
+  event: name,
+  when,
+  support: 'single',
+  sources: [{ name: 'Planning records' }] as {
+    name: string;
+    link?: string;
+    title?: string;
+    quote?: string;
+  }[]
+});
+
+/** Every row of a track, before the divider and after. */
+const rowsOf = (t: { now: PanelRow[]; later: PanelRow[] }) => [...t.now, ...t.later];
+const rowNote = (v: ReturnType<typeof viewOf>, id: string) =>
+  [...rowsOf(v.tracks.planning), ...rowsOf(v.tracks.permit)].find((r) => r.id === id)?.note ?? null;
+const at = (text: string) => dayOfText(text);
 
 describe('panelView', () => {
   it('splits a project into its Planning track and its permit track', () => {
     const v = viewOf('alteration-beside-building');
     expect(v.name).toBe('14 Beside St');
-    expect(v.tracks.planning.map((r) => r.id)).toEqual(['case:2012-000201PRJ']);
-    expect(v.tracks.permit.map((r) => r.id)).toEqual([
+    expect(v.tracks.planning.now.map((r) => r.id)).toEqual(['case:2012-000201PRJ']);
+    expect(v.tracks.permit.now.map((r) => r.id)).toEqual([
       'permit:201503020016',
       'permit:201802050017'
     ]);
-    expect(v.tracks.planning[0].title).toBe('Planning case 2012-000201PRJ');
-    expect(v.tracks.permit.map((r) => r.title)).toEqual([
+    expect(v.tracks.planning.now[0].title).toBe('Planning case 2012-000201PRJ');
+    expect(v.tracks.permit.now.map((r) => r.title)).toEqual([
       'New building 201503020016',
       'Alteration 201802050017'
     ]);
-    const filed = v.tracks.planning[0].events[0];
-    expect(filed).toEqual({
+    expect(v.tracks.planning.now[0].events[0]).toEqual({
       label: 'Application filed',
       when: 'May 7, 2012',
-      support: 'One source',
+      support: '',
       sources: [
         { name: 'Planning records', links: [], title: 'Hand-built case record', quote: null }
       ]
@@ -61,6 +78,99 @@ describe('panelView', () => {
     ]);
   });
 
+  it('the homes lines give the state on the day', () => {
+    const homes = (day: string) => viewOf('alteration-beside-building', at(day)).homes;
+    // Nothing yet: no homes line.
+    expect(homes('2012-01-01')).toEqual([]);
+    expect(homes('2012-06-01')).toEqual([{ stage: HOMES_STAGE.appliedFor, homes: 16 }]);
+    expect(homes('2015-04-01')).toEqual([
+      { stage: HOMES_STAGE.appliedFor, homes: 16 },
+      { stage: HOMES_STAGE.permitted, homes: 16 }
+    ]);
+    // Certificate 2017-05-15; the City's +7 on 2019-03-11.
+    expect(homes('2018-01-01')).toContainEqual({ stage: HOMES_STAGE.completed, homes: 16 });
+    expect(homes('2019-03-11')).toContainEqual({ stage: HOMES_STAGE.completed, homes: 23 });
+    // A demolition's homes are removed on its completed day.
+    expect(viewOf('demolition-city-loss', at('2012-09-30')).homes).toEqual([]);
+  });
+
+  it('Applied for takes the largest case on a lot, then adds across lots', () => {
+    const f = historyFile(
+      [
+        planningCase('case:a', ['1'], { project: 'p', filed: '2017-01-10', homesAppliedFor: 333 }),
+        planningCase('case:b', ['1'], { project: 'p', filed: '2024-09-12', homesAppliedFor: 333 }),
+        // Shares lot 1 through lot 2: one group with a and b.
+        planningCase('case:c', ['1', '2'], {
+          project: 'p',
+          filed: '2018-01-10',
+          homesAppliedFor: 50
+        }),
+        planningCase('case:d', ['3'], { project: 'p', filed: '2019-01-10', homesAppliedFor: 100 })
+      ],
+      [{ id: '1' }, { id: '2' }, { id: '3' }]
+    );
+    const v = (day: string) => panelView(f.record.projects[0], [], f, at(day)).homes;
+    expect(v('2026-12-04')).toEqual([{ stage: HOMES_STAGE.appliedFor, homes: 433 }]);
+    expect(v('2017-06-01')).toEqual([{ stage: HOMES_STAGE.appliedFor, homes: 333 }]);
+  });
+
+  it('a completed demolition with no count says Removed: not recorded', () => {
+    expect(viewOf('unknown-next-tile').homes).toEqual([
+      { stage: HOMES_STAGE.removed, homes: null }
+    ]);
+    expect(homesLine(HOMES_STAGE.removed, null)).toBe('Removed: not recorded');
+    // Not before it is completed.
+    expect(viewOf('unknown-next-tile', at('2009-06-14')).homes).toEqual([]);
+    const f = historyFile(
+      [
+        demolition('permit:1', ['1'], { project: 'p', completed: '2015-01-20', homesRemoved: 3 }),
+        demolition('permit:2', ['2'], { project: 'p', completed: '2015-02-20' })
+      ],
+      [{ id: '1' }, { id: '2' }]
+    );
+    expect(panelView(f.record.projects[0], [], f, RECORD_DAY).homes).toEqual([
+      { stage: HOMES_STAGE.removed, homes: 3, more: true }
+    ]);
+    expect(homesLine(HOMES_STAGE.removed, 3, true)).toBe('Removed: 3 homes, more not recorded');
+  });
+
+  it("rows dated after the day come after a divider; none at the record's date unless dated later", () => {
+    const things = [
+      {
+        id: 'case:2012-000201PRJ',
+        events: [
+          event('application-filed', { day: '2012-05-07' }),
+          event('entitlement-approved', { day: '2013-06-10' }),
+          event('reported', { year: 2016 })
+        ]
+      },
+      { id: 'permit:201503020016', events: [event('permit-issued', { day: '2015-03-02' })] }
+    ];
+    const p = project('alteration-beside-building');
+    const early = panelView(p, things, file, at('2014-01-15'));
+    expect(early.after).toBe('Jan 2014');
+    expect(early.tracks.planning.now.map((r) => r.events.map((e) => e.label))).toEqual([
+      ['Application filed', 'Approved']
+    ]);
+    expect(early.tracks.planning.later.map((r) => [r.id, r.events.map((e) => e.label)])).toEqual([
+      ['case:2012-000201PRJ', ['Reported']]
+    ]);
+    // A thing with nothing yet is only after the divider; one with no events at all stays before it.
+    expect(early.tracks.permit.later.map((r) => r.id)).toEqual(['permit:201503020016']);
+    expect(early.tracks.permit.now.map((r) => r.id)).toEqual(['permit:201802050017']);
+    const late = panelView(p, things, file, RECORD_DAY);
+    expect(late.tracks.planning.later).toEqual([]);
+    expect(late.tracks.permit.later).toEqual([]);
+    // Something dated after the record's date still goes after the divider.
+    const after = panelView(
+      p,
+      [{ id: 'permit:201503020016', events: [event('permit-issued', { day: '2027-01-02' })] }],
+      file,
+      RECORD_DAY
+    );
+    expect(after.tracks.permit.later.map((r) => r.id)).toEqual(['permit:201503020016']);
+  });
+
   it('names the permit whose homes count where a building has several', () => {
     const v = viewOf('one-building-paused-resumed');
     expect(v.homes.find((h) => h.stage === HOMES_STAGE.completed)).toEqual({
@@ -72,7 +182,7 @@ describe('panelView', () => {
 
   it('an image reading keeps its link and its range as written', () => {
     const v = viewOf('stalled-slab');
-    const stop = v.tracks.permit[0].events.find((e) => e.label === 'Work stopped')!;
+    const stop = rowsOf(v.tracks.permit)[0].events.find((e) => e.label === 'Work stopped')!;
     expect(stop.when).toBe('May 2017 – Feb 2018');
     expect(stop.sources[0].links).toEqual(['https://planetarycomputer.microsoft.com/dataset/naip']);
   });
@@ -80,10 +190,68 @@ describe('panelView', () => {
   it('a quiet project says since when, and only once two years have passed', () => {
     const v = viewOf('approved-never-begun');
     expect(v.quietSince).toBe('2016-05-20');
-    expect(v.note).toContain(NOTES.neverBegun);
-    expect(viewOf('approved-never-begun', dayOfText('2017-06-01')).quietSince).toBeNull();
+    expect(viewOf('approved-never-begun', at('2017-06-01')).quietSince).toBeNull();
     // A finished project is not quiet.
     expect(viewOf('alteration-beside-building').quietSince).toBeNull();
+  });
+
+  it('a first certificate in the panel ends Not heard from', () => {
+    const things = [
+      { id: 'permit:201302010002', events: [event('first-certificate', { day: '2016-06-01' })] }
+    ];
+    expect(
+      panelView(project('approved-never-begun'), things, file, RECORD_DAY).quietSince
+    ).toBeNull();
+    // Not before its day.
+    expect(
+      panelView(project('approved-never-begun'), things, file, at('2016-05-30')).quietSince
+    ).toBeNull();
+  });
+
+  it('Not heard from since is no earlier than any row shown by the day', () => {
+    const things = [{ id: 'permit:201302010002', events: [event('reported', { year: 2019 })] }];
+    const p = project('approved-never-begun');
+    // Reported in 2019: heard from then, so quiet only since the end of 2019.
+    expect(panelView(p, things, file, RECORD_DAY).quietSince).toBe('2019-12-31');
+    // A row shown in its own year counts as heard from by the day: not quiet.
+    expect(panelView(p, things, file, at('2019-06-01')).quietSince).toBeNull();
+  });
+
+  it("a permit's notes sit on its heading, judged on the day", () => {
+    const v = viewOf('approved-never-begun');
+    expect(rowNote(v, 'permit:201302010002')).toContain(NOTES.neverBegun);
+    expect(v.note ?? '').not.toContain(NOTES.neverBegun);
+    // Not before the approval, and not while it is neither quiet nor ended.
+    expect(
+      rowNote(viewOf('approved-never-begun', at('2014-01-01')), 'permit:201302010002')
+    ).toBeNull();
+    expect(
+      rowNote(viewOf('approved-never-begun', at('2016-06-01')), 'permit:201302010002')
+    ).toBeNull();
+    // Two permits: one expired, one built. The note is the expired one's, only once it expired.
+    const f = historyFile(
+      [
+        building('permit:1', ['1'], {
+          project: 'p',
+          issued: '2007-03-05',
+          ended: { how: 'expired', day: '2009-06-01' }
+        }),
+        building('permit:2', ['2'], {
+          project: 'p',
+          issued: '2015-01-12',
+          workBegan: '2015-03-02',
+          delivered: '2016-11-30',
+          certificates: [{ day: '2016-11-30', homes: 6 }]
+        })
+      ],
+      [{ id: '1' }, { id: '2' }]
+    );
+    const two = (day: string) => panelView(f.record.projects[0], [], f, at(day));
+    expect(rowNote(two('2026-12-04'), 'permit:1')).toContain(NOTES.neverBegun);
+    expect(rowNote(two('2026-12-04'), 'permit:2')).toBeNull();
+    expect(two('2026-12-04').note ?? '').not.toContain(NOTES.neverBegun);
+    expect(rowNote(two('2008-01-01'), 'permit:1')).toBeNull();
+    expect(rowNote(two('2006-01-01'), 'permit:1')).toBeNull();
   });
 
   it('a permit delivered, even before the ruler, is not "never begun"', () => {
@@ -92,16 +260,18 @@ describe('panelView', () => {
       ...p,
       things: p.things.map((t) => (t.kind === 'building' ? { ...t, delivered: '2002-06-19' } : t))
     };
-    expect(panelView(done, [], file, RECORD_DAY).note ?? '').not.toContain(NOTES.neverBegun);
+    expect(rowNote(panelView(done, [], file, RECORD_DAY), 'permit:201302010002')).toBeNull();
   });
 
-  it('a stalled building says since when, and that its floors are estimated', () => {
+  it('a stalled building says since when on its heading, and that its floors are estimated', () => {
     const plan = planHistory(file);
     const b = plan.buildings.find((x) => x.project === 'stalled-floors')!;
     const stall = b.stalled[0];
     const v = viewOf('stalled-floors', stall.from + 10);
-    expect(v.note).toContain(NOTES.stalledSince('Jan 2017'));
-    expect(v.note).toContain(NOTES.estimate);
+    expect(rowNote(v, b.id)).toContain(NOTES.stalledSince('Jan 2017'));
+    expect(rowNote(v, b.id)).toContain(NOTES.estimate);
+    expect(v.note ?? '').not.toContain('Stalled');
+    expect(rowNote(viewOf('stalled-floors', stall.from - 1), b.id) ?? '').not.toContain('Stalled');
   });
 
   it("notes a shared lot and a lot's unknown past or future", () => {
@@ -132,10 +302,8 @@ describe('panelView', () => {
         id: 'permit:201302010002',
         events: [
           {
-            event: 'work-stopped',
-            when: { month: '2024-04' },
+            ...event('work-stopped', { month: '2024-04' }),
             range: { after: { month: '2023-05' } },
-            support: 'single',
             sources: [
               { name: 'Google Earth', link: 'https://earth.google.com/a' },
               { name: 'Google Earth', link: 'https://earth.google.com/b' },
@@ -147,7 +315,7 @@ describe('panelView', () => {
       }
     ];
     const v = panelView(project('approved-never-begun'), things, file, RECORD_DAY);
-    expect(v.tracks.permit[0].events[0].sources).toEqual([
+    expect(v.tracks.permit.now[0].events[0].sources).toEqual([
       {
         name: 'Google Earth',
         links: ['https://earth.google.com/a', 'https://earth.google.com/b'],
@@ -158,15 +326,77 @@ describe('panelView', () => {
     ]);
   });
 
-  it('a thing the bucket does not hold has its row with no events', () => {
-    const v = panelView(project('approved-never-begun'), [], file, RECORD_DAY);
-    expect(v.tracks.permit).toEqual([
-      { id: 'permit:201302010002', title: 'New building 201302010002', events: [] }
+  it('support: one way of measuring shows no label; records agree and disagree', () => {
+    const things = [
+      {
+        id: 'permit:201302010002',
+        events: [
+          { ...event('permit-filed', { day: '2013-02-01' }), support: 'single' },
+          { ...event('permit-issued', { day: '2016-05-04' }), support: 'corroborated' },
+          { ...event('authorised', { day: '2016-05-20' }), support: 'conflicting' }
+        ]
+      }
+    ];
+    const v = panelView(project('approved-never-begun'), things, file, RECORD_DAY);
+    expect(v.tracks.permit.now[0].events.map((e) => e.support)).toEqual([
+      '',
+      'Records agree',
+      'Records disagree'
     ]);
   });
 
-  it('a building finished only in images says so; one with no shape says so', () => {
-    expect(viewOf('finished-on-images').note).toContain(NOTES.imagesOnly);
+  it('short source names, the same ones merged into one', () => {
+    const things = [
+      {
+        id: 'permit:201302010002',
+        events: [
+          {
+            ...event('permit-issued', { day: '2016-05-04' }),
+            sources: [
+              {
+                name: 'DataSF Building Permits (new construction)',
+                link: 'https://data.sfgov.org/a'
+              },
+              {
+                name: 'DataSF Building Permits (every permit a claim is about or names)',
+                link: 'https://data.sfgov.org/b'
+              },
+              {
+                name: 'State housing department annual progress report, Table A (applications)'
+              },
+              {
+                name: 'State housing department annual progress report, Table A2 (projects, permits and completions)'
+              }
+            ]
+          }
+        ]
+      }
+    ];
+    const v = panelView(project('approved-never-begun'), things, file, RECORD_DAY);
+    expect(v.tracks.permit.now[0].events[0].sources).toEqual([
+      {
+        name: 'DataSF building permits',
+        links: ['https://data.sfgov.org/a', 'https://data.sfgov.org/b'],
+        title: null,
+        quote: null
+      },
+      { name: 'State housing report', links: [], title: null, quote: null }
+    ]);
+  });
+
+  it('a thing the bucket does not hold has its row with no events', () => {
+    const v = panelView(project('approved-never-begun'), [], file, at('2015-01-01'));
+    expect(v.tracks.permit).toEqual({
+      now: [
+        { id: 'permit:201302010002', title: 'New building 201302010002', note: null, events: [] }
+      ],
+      later: []
+    });
+  });
+
+  it('a building finished only in images says so on its heading; one with no shape says so', () => {
+    const v = viewOf('finished-on-images');
+    expect(rowNote(v, 'permit:201409020020')).toContain(NOTES.imagesOnly);
     const flat = historyFile(
       [building('permit:1', ['3512001'], { homes: null, stories: null, issued: '2015-01-05' })],
       [{ id: '3512001' }],
@@ -174,8 +404,7 @@ describe('panelView', () => {
       [],
       ['permit:1']
     );
-    const v = panelView(flat.record.projects[0], [], flat, RECORD_DAY);
-    expect(v.note).toContain(NOTES.shape);
+    expect(panelView(flat.record.projects[0], [], flat, RECORD_DAY).note).toContain(NOTES.shape);
   });
 });
 

@@ -10,19 +10,26 @@ import { dayOfText, isDayText } from './days';
 import { historyFeed } from './feed';
 import type { HistoryFile, Project } from './file';
 import { loadHistory } from './load';
-import { panelView, planOf } from './panel';
-import type { FromWorker, ToWorker } from './protocol';
+import { panelView, planOf, type PanelView } from './panel';
+import type { HistoryPlan } from './lots';
+import { fmt } from './copy';
+import type { FromWorker, ProjectEntry, ToWorker } from './protocol';
 
 export interface HistoryHostDeps {
   fetch: typeof globalThis.fetch;
   post(msg: FromWorker, transfer: Transferable[]): void;
+  /** The headline's table; tests stand in a failing one. */
+  headline?: typeof headlineTable;
 }
 
 /** The headline's four figures for every day from the ruler's start to the record's date. */
-export function headlineTable(f: HistoryFile): { start: number; values: Int32Array } {
+export function headlineTable(
+  f: HistoryFile,
+  plan: HistoryPlan = planOf(f)
+): { start: number; values: Int32Array } {
   const start = dayOfText(f.record.rulerStart);
   const end = dayOfText(f.record.recordDate);
-  const headline = new Headline(f, planOf(f));
+  const headline = new Headline(f, plan);
   const values = new Int32Array(4 * (end - start + 1));
   for (let day = start; day <= end; day++) {
     const at = headline.at(day);
@@ -59,6 +66,54 @@ export function firstYear(p: Project): number | null {
   return first === null ? null : Number((first as string).slice(0, 4));
 }
 
+/** A project's largest homes figure: applied for, permitted or its own; null when none. */
+function homesOfProject(p: Project): number | null {
+  let most = 0;
+  for (const t of p.things) {
+    const figures =
+      t.kind === 'case'
+        ? [t.homesAppliedFor]
+        : t.kind === 'building'
+          ? [t.homesPermitted, t.homes]
+          : t.kind === 'alteration'
+            ? [t.after]
+            : [t.homesRemoved];
+    for (const n of figures) if (n !== null && n !== undefined && n > most) most = n;
+  }
+  return most > 0 ? most : null;
+}
+
+const HOMES_TEXT = (n: number) => `${fmt(n)} homes`;
+
+/** Find's entries; equal names and years told apart by homes, else by first thing's number. */
+export function projectEntries(f: HistoryFile): ProjectEntry[] {
+  const entries = f.record.projects.map((p) => ({
+    id: p.id,
+    name: p.name,
+    bucket: p.bucket,
+    at: anchorOf(f, p),
+    year: firstYear(p),
+    detail: null as string | null
+  }));
+  const groups = new Map<string, number[]>();
+  entries.forEach((e, i) => {
+    const k = `${e.name}\u0000${e.year}`;
+    groups.set(k, [...(groups.get(k) ?? []), i]);
+  });
+  for (const members of groups.values()) {
+    if (members.length < 2) continue;
+    const homes = members.map((i) => homesOfProject(f.record.projects[i]));
+    const apart = homes.every((h) => h !== null) && new Set(homes).size === homes.length;
+    members.forEach((i, k) => {
+      const first = f.record.projects[i].things[0];
+      entries[i].detail = apart
+        ? HOMES_TEXT(homes[k]!)
+        : (first?.id.slice(first.id.indexOf(':') + 1) ?? null);
+    });
+  }
+  return entries;
+}
+
 export function createHistoryHost(deps: HistoryHostDeps) {
   let file: HistoryFile | null = null;
 
@@ -67,7 +122,9 @@ export function createHistoryHost(deps: HistoryHostDeps) {
     let f: HistoryFile;
     try {
       f = await loadHistory(key, deps.fetch);
-      const feed = historyFeed(f);
+      // One plan for the map, the headline and the panels.
+      const plan = planOf(f);
+      const feed = historyFeed(f, plan);
       const buffers = new Set<ArrayBuffer>();
       for (const c of feed.update.cells) for (const b of packTimedTransferables(c)) buffers.add(b);
       for (const column of [
@@ -91,21 +148,17 @@ export function createHistoryHost(deps: HistoryHostDeps) {
           looks: feed.looks,
           hideLots: feed.hideLots,
           slotOf: feed.slotOf,
-          projects: f.record.projects.map((p) => ({
-            id: p.id,
-            name: p.name,
-            bucket: p.bucket,
-            at: anchorOf(f, p),
-            year: firstYear(p)
-          })),
+          projects: projectEntries(f),
           recordDate: f.record.recordDate,
-          rulerStart: f.record.rulerStart
+          rulerStart: f.record.rulerStart,
+          datasetVersion: f.shapes.datasetVersion
         },
         [...buffers]
       );
-      const table = headlineTable(f);
-      deps.post({ type: 'headline', ...table }, [table.values.buffer]);
+      // Panels can be answered from here, whatever the headline does.
       file = f;
+      const table = (deps.headline ?? headlineTable)(f, plan);
+      deps.post({ type: 'headline', ...table }, [table.values.buffer]);
     } catch (e) {
       deps.post({ type: 'failed', message: e instanceof Error ? e.message : String(e) }, []);
     }
@@ -113,7 +166,13 @@ export function createHistoryHost(deps: HistoryHostDeps) {
 
   function panel(msg: Extract<ToWorker, { type: 'panel' }>): void {
     const p = file?.record.projects.find((x) => x.id === msg.project);
-    const view = file && p ? panelView(p, msg.things, file, msg.day) : null;
+    let view: PanelView | null;
+    try {
+      view = file && p ? panelView(p, msg.things, file, msg.day) : null;
+    } catch {
+      // A view that cannot be made is answered with nothing: the panel says it couldn't load.
+      view = null;
+    }
     deps.post({ type: 'panel', id: msg.id, view }, []);
   }
 

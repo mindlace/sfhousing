@@ -42,9 +42,13 @@ describe('loadPanel', () => {
 });
 
 describe('the history worker host', () => {
-  function host(fetch: typeof globalThis.fetch) {
+  function host(fetch: typeof globalThis.fetch, headline?: () => never) {
     const out: { msg: FromWorker; transfer: Transferable[] }[] = [];
-    const h = createHistoryHost({ fetch, post: (msg, transfer) => out.push({ msg, transfer }) });
+    const h = createHistoryHost({
+      fetch,
+      post: (msg, transfer) => out.push({ msg, transfer }),
+      ...(headline ? { headline } : {})
+    });
     return { h, out };
   }
 
@@ -61,7 +65,8 @@ describe('the history worker host', () => {
       at: parseHistoryFile(hand).shapes.lots['3512008'].anchor,
       year: firstYear(
         parseHistoryFile(hand).record.projects.find((p) => p.id === 'stalled-floors')!
-      )
+      ),
+      detail: null
     });
     expect(feed.update.revision).toBe(0);
     expect(feed.hideLots.length).toBeGreaterThan(0);
@@ -118,5 +123,64 @@ describe('the history worker host', () => {
     expect(reply.id).toBe(7);
     expect(reply.view?.name).toBe('2 Approved Ave');
     expect(reply.view?.quietSince).toBe('2016-05-20');
+  });
+
+  it('a throw in panelView answers the panel with nothing', async () => {
+    const { h, out } = host(async () => json(hand));
+    await h.handle({ type: 'open', key: '0123456789abcdef' });
+    const bad = [
+      {
+        id: 'permit:201302010002',
+        events: [
+          { event: 'permit-issued', when: { day: 'not a day' }, support: 'single', sources: [] }
+        ]
+      }
+    ];
+    await h.handle({
+      type: 'panel',
+      id: 3,
+      project: 'approved-never-begun',
+      things: bad as never,
+      day: dayOfText('2026-12-04')
+    });
+    expect(out.at(-1)!.msg).toEqual({ type: 'panel', id: 3, view: null });
+  });
+
+  it('a throw in headlineTable says it failed, and panels still answer', async () => {
+    const { h, out } = host(
+      async () => json(hand),
+      () => {
+        throw new Error('no table');
+      }
+    );
+    await h.handle({ type: 'open', key: '0123456789abcdef' });
+    expect(out.map((o) => o.msg.type)).toEqual(['feed', 'failed']);
+    await h.handle({
+      type: 'panel',
+      id: 4,
+      project: 'approved-never-begun',
+      things: [],
+      day: dayOfText('2026-12-04')
+    });
+    const reply = out.at(-1)!.msg as Extract<FromWorker, { type: 'panel' }>;
+    expect(reply.view?.name).toBe('2 Approved Ave');
+  });
+
+  it("the feed names the file's dataset, and tells apart projects of one name and year", async () => {
+    const twin = structuredClone(hand) as typeof hand;
+    const a = twin.record.projects.find((p) => p.id === 'stalled-floors')!;
+    const b = twin.record.projects.find((p) => p.id === 'stalled-slab')!;
+    b.name = a.name;
+    // Same year (2014 vs 2016 otherwise): give b a's first day.
+    (b.things[0] as { issued?: string }).issued = '2014-12-01';
+    const { h, out } = host(async () => json(twin));
+    await h.handle({ type: 'open', key: '0123456789abcdef' });
+    const feed = out[0].msg as Extract<FromWorker, { type: 'feed' }>;
+    expect(feed.datasetVersion).toBe('fixture-0');
+    const pair = feed.projects.filter((p) => p.name === a.name);
+    expect(pair.map((p) => p.year)).toEqual([2014, 2014]);
+    // Their homes differ: 24 and 44.
+    expect(pair.map((p) => p.detail)).toEqual(['24 homes', '44 homes']);
+    expect(feed.projects.find((p) => p.id === 'alteration-beside-building')!.detail).toBeNull();
   });
 });

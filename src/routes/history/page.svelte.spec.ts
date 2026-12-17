@@ -43,35 +43,45 @@ const json = (body: unknown, status = 200) =>
 let keyNumber = 0;
 let key = '';
 /** What the page's own fetch (the manifest, the panel buckets) answers. */
-let panelAnswer: () => Response;
+let panelAnswer: () => Response | Promise<Response>;
+let manifestAnswer: () => Response;
+/** A dataset the layout may name that the file's shapes are not of. */
+const OTHER = '2026-01-01-0123abcd';
 
 beforeEach(async () => {
   stub.reset();
   inProcess.workers.length = 0;
   inProcess.crash = false;
+  inProcess.headlineFails = false;
   inProcess.fetch = async () => json(hand);
+  manifestAnswer = () => json(manifestJson);
   key = (++keyNumber).toString(16).padStart(16, '0');
   panelAnswer = () => json(handPanel);
   vi.stubGlobal('fetch', async (url: string) => {
-    if (url === manifestUrl('fixture-0')) return json(manifestJson);
+    if (url === manifestUrl('fixture-0')) return manifestAnswer();
+    if (url === manifestUrl(OTHER)) return json({ ...manifestJson, datasetVersion: OTHER });
     if (url === `/history-data/${key}/panel/0.json`) return panelAnswer();
     return json({}, 404);
   });
   await cdp().send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-color-scheme', value: 'light' }]
+    features: [
+      { name: 'prefers-color-scheme', value: 'light' },
+      { name: 'prefers-reduced-motion', value: 'no-preference' }
+    ]
   });
   await page.viewport(1280, 800);
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllGlobals();
+  await cdp().send('Emulation.setEmulatedMedia', { features: [] });
 });
 
-async function open() {
+async function open(datasetVersion = 'fixture-0') {
   const view = await render(PageHost, {
     data: {
       key,
-      datasetVersion: 'fixture-0',
+      datasetVersion,
       appRelease: 'dev',
       user: null,
       signInAvailable: false
@@ -96,9 +106,32 @@ const expectedAt = (day: number) => {
 };
 
 /** A map press on the first slot of `project`. */
-function press(project: string, kind: TimelinePick['kind'] = 'tap') {
+function press(project: string, kind: TimelinePick['kind'] = 'tap', x = 10, y = 10) {
   const slot = [...slotOf].find(([, p]) => p === project)![0];
-  stub.props.timelinePick!({ projectId: slot, parcelId: '3512019', x: 10, y: 10, kind });
+  stub.props.timelinePick!({ projectId: slot, parcelId: '3512019', x, y, kind });
+}
+
+/** The stub map has no camera: record each move the page asks of it, by how. */
+function recordCamera() {
+  const moves: { how: 'ease' | 'jump'; to: Record<string, unknown> }[] = [];
+  const camera = stub.map as unknown as Record<string, (o: Record<string, unknown>) => void>;
+  camera.easeTo = (to) => moves.push({ how: 'ease', to });
+  camera.jumpTo = (to) => moves.push({ how: 'jump', to });
+  return moves;
+}
+
+/** The panel requests the page sent its current worker, with their days. */
+const panelDays = () =>
+  inProcess.workers
+    .at(-1)!
+    .sent.filter((m) => m.type === 'panel')
+    .map((m) => (m as { day: number }).day);
+
+/** A panel bucket with one more event on the alteration beside the building. */
+function bucketWith(extra: Record<string, unknown>) {
+  const b = structuredClone(handPanel) as Record<string, { id: string; events: unknown[] }[]>;
+  b['alteration-beside-building'][0].events.push(extra);
+  return b;
 }
 
 const panelName = () => page.getByRole('heading', { level: 2 });
@@ -184,19 +217,18 @@ describe('/history', () => {
     press('approved-never-begun');
     const note = page.getByTestId('history-panel-note');
     await expect.element(note).toHaveTextContent(NOTES.quiet('May 2016'));
-    await expect.element(note).toHaveTextContent(NOTES.neverBegun);
+    // "Approved, never begun" is the permit's, on its heading.
+    await expect.element(page.getByTestId('history-row-note')).toHaveTextContent(NOTES.neverBegun);
+    await expect.element(note).not.toHaveTextContent(NOTES.neverBegun);
   });
 
   it('Find an address opens the same panel by keyboard', async () => {
     await open();
-    // The stub map has no camera: record where the page sends it.
-    const moves: unknown[] = [];
-    const camera = stub.map as unknown as Record<string, (o: unknown) => void>;
-    camera.easeTo = camera.jumpTo = (o) => moves.push(o);
+    const moves = recordCamera();
     const field = page.getByRole('combobox', { name: 'Find an address' });
     await field.click();
     await userEvent.keyboard('14 beside street');
-    await expect.element(page.getByRole('option', { name: /^14 Beside St\W+2012$/ })).toBeVisible();
+    await expect.element(page.getByRole('option', { name: '14 Beside St, 2012' })).toBeVisible();
     await expect.element(page.getByTestId('find-address-status')).toHaveTextContent('1 match');
     await userEvent.keyboard('{ArrowDown}');
     await expect.element(field).toHaveAttribute('aria-activedescendant');
@@ -205,7 +237,16 @@ describe('/history', () => {
     await expect.poll(() => document.activeElement?.tagName).toBe('H2');
     const lot = file.record.projects.find((p) => p.id === 'alteration-beside-building')!.things[0]
       .lots[0];
-    expect(moves).toEqual([{ center: file.shapes.lots[lot].anchor, zoom: 16 }]);
+    expect(moves).toEqual([
+      {
+        how: 'ease',
+        to: {
+          center: file.shapes.lots[lot].anchor,
+          zoom: 16,
+          padding: { top: 0, right: 0, bottom: 0, left: 0 }
+        }
+      }
+    ]);
     await expect.element(page.getByText('New building 201503020016')).toBeVisible();
     await userEvent.keyboard('{Escape}');
     await expect.element(page.getByTestId('history-panel')).not.toBeInTheDocument();
@@ -263,6 +304,250 @@ describe('/history', () => {
     panelAnswer = () => json(handPanel);
     await page.getByTestId('history-panel').getByRole('button', { name: PANEL.retry }).click();
     await expect.element(page.getByText('Application filed')).toBeVisible();
+  });
+
+  it('the panel at an earlier day gives the homes then, and what came later after a divider', async () => {
+    await open();
+    (slider().element() as HTMLElement).focus();
+    await userEvent.keyboard('{Home}');
+    press('alteration-beside-building');
+    await expect.element(panelName()).toHaveTextContent('14 Beside St');
+    await expect
+      .element(page.getByTestId('history-panel-after').first())
+      .toHaveTextContent('After Jan 2005');
+    // Nothing was so in January 2005: no homes line.
+    await expect.element(page.getByTestId('history-panel-homes')).not.toBeInTheDocument();
+    await expect
+      .element(page.getByTestId('history-panel-later').first())
+      .toHaveTextContent('Application filed');
+  });
+
+  it('the open panel follows the playhead only while paused', async () => {
+    await open();
+    press('alteration-beside-building');
+    await expect.element(page.getByText('Application filed')).toBeVisible();
+    expect(panelDays()).toEqual([RECORD_DAY]);
+    (slider().element() as HTMLElement).focus();
+    await userEvent.keyboard('{Home}');
+    await expect.poll(panelDays).toEqual([RECORD_DAY, START_DAY]);
+    await expect.element(page.getByTestId('history-panel-after').first()).toBeVisible();
+    // Playing: the day moves, the panel asks nothing.
+    await page.getByTestId('tl-play').click();
+    await expect
+      .poll(() => Number(slider().element().getAttribute('aria-valuenow')))
+      .toBeGreaterThan(START_DAY + 31);
+    expect(panelDays()).toEqual([RECORD_DAY, START_DAY]);
+    await page.getByTestId('tl-play').click();
+    await expect.element(page.getByTestId('tl-play-label')).toHaveTextContent('Play');
+    const rested = Number(slider().element().getAttribute('aria-valuenow'));
+    await expect.poll(panelDays).toEqual([RECORD_DAY, START_DAY, rested]);
+  });
+
+  it('a second press while the first panel loads wins', async () => {
+    await open();
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    panelAnswer = async () => {
+      await held;
+      return json(handPanel);
+    };
+    press('approved-never-begun');
+    await expect.element(panelName()).toHaveTextContent('2 Approved Ave');
+    press('alteration-beside-building');
+    await expect.element(panelName()).toHaveTextContent('14 Beside St');
+    release();
+    await expect.element(page.getByText('New building 201503020016')).toBeVisible();
+    await expect.element(panelName()).toHaveTextContent('14 Beside St');
+    await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('14 Beside St');
+  });
+
+  it('a manifest failure gives the retry line, and Retry loads the map', async () => {
+    manifestAnswer = () => json({}, 503);
+    render(PageHost, {
+      data: {
+        key,
+        datasetVersion: 'fixture-0',
+        appRelease: 'dev',
+        user: null,
+        signInAvailable: false
+      }
+    });
+    await expect.element(page.getByRole('alert')).toHaveTextContent(LOAD.failed);
+    expect(callsOf('applyTimeline')).toHaveLength(0);
+    manifestAnswer = () => json(manifestJson);
+    await page.getByRole('button', { name: LOAD.retry }).click();
+    await expect.poll(() => callsOf('applyTimeline').length).toBe(1);
+  });
+
+  it("reads the manifest for the file's own dataset", async () => {
+    const asked: string[] = [];
+    const base = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url);
+      return base(url);
+    });
+    // The layout names another dataset; the file's shapes are of fixture-0.
+    await open(OTHER);
+    expect(asked).toContain(manifestUrl('fixture-0'));
+    expect(stub.props.manifest!.datasetVersion).toBe('fixture-0');
+    expect(callsOf('applyTimeline')).toHaveLength(1);
+  });
+
+  it('a headline that fails gives the retry line, and Retry brings it', async () => {
+    inProcess.headlineFails = true;
+    await open();
+    await expect.element(page.getByRole('alert')).toHaveTextContent(LOAD.failed);
+    inProcess.headlineFails = false;
+    await page.getByRole('button', { name: LOAD.retry }).click();
+    await expect.poll(headlineText).toBe(expectedAt(RECORD_DAY));
+    // The map was fed once.
+    expect(callsOf('applyTimeline')).toHaveLength(1);
+  });
+
+  it('a worker that fails after the feed: the panel says so and Retry answers', async () => {
+    await open();
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    panelAnswer = async () => {
+      await held;
+      return json(handPanel);
+    };
+    press('alteration-beside-building');
+    await expect
+      .element(page.getByTestId('history-panel').getByRole('status'))
+      .toHaveTextContent(PANEL.loading);
+    inProcess.workers[0].crashNow();
+    release();
+    await expect.element(page.getByText(PANEL.failed)).toBeVisible();
+    // The page's load is fine: no retry line over the map.
+    expect(document.querySelector('[data-testid="history-status"]')).toBeNull();
+    await page.getByTestId('history-panel').getByRole('button', { name: PANEL.retry }).click();
+    await expect.element(page.getByText('Application filed')).toBeVisible();
+    expect(inProcess.workers).toHaveLength(2);
+    expect(callsOf('applyTimeline')).toHaveLength(1);
+  });
+
+  it('under reduced motion Find jumps', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+    });
+    await open();
+    const moves = recordCamera();
+    await page.getByRole('combobox', { name: 'Find an address' }).click();
+    await userEvent.keyboard('14 beside{Enter}');
+    await expect.element(panelName()).toHaveTextContent('14 Beside St');
+    expect(moves.map((m) => m.how)).toEqual(['jump']);
+  });
+
+  it('on a phone the found site is eased above the sheet, and the key is hidden', async () => {
+    await page.viewport(390, 844);
+    await open();
+    const moves = recordCamera();
+    await expect.element(page.getByTestId('map-key-toggle')).toBeVisible();
+    await page.getByRole('combobox', { name: 'Find an address' }).click();
+    await userEvent.keyboard('14 beside{Enter}');
+    await expect.element(page.getByText('Application filed')).toBeVisible();
+    const box = page.getByTestId('history-map-box').element().getBoundingClientRect();
+    const sheet = page.getByTestId('history-panel').element().getBoundingClientRect();
+    const padding = moves[0].to.padding as { bottom: number };
+    // The padding keeps the site above the sheet at its tallest.
+    expect(padding.bottom).toBeGreaterThanOrEqual(box.bottom - sheet.top);
+    expect(padding.bottom).toBeLessThan(box.height);
+    await expect.element(page.getByTestId('map-key-toggle')).not.toBeVisible();
+    // The sheet leaves the map's credit row clear.
+    expect(sheet.bottom).toBeLessThanOrEqual(box.bottom - 20);
+  });
+
+  it('on a phone a press under the sheet moves the site above it; one above does not', async () => {
+    await page.viewport(390, 844);
+    await open();
+    const moves = recordCamera();
+    press('alteration-beside-building', 'tap', 100, 40);
+    await expect.element(page.getByText('Application filed')).toBeVisible();
+    expect(moves).toEqual([]);
+    const box = page.getByTestId('history-map-box').element().getBoundingClientRect();
+    press('alteration-beside-building', 'tap', 100, box.height - 30);
+    await expect.poll(() => moves.length).toBe(1);
+    expect(moves[0].how).toBe('ease');
+    expect((moves[0].to.padding as { bottom: number }).bottom).toBeGreaterThan(0);
+    expect(moves[0].to.center).toEqual(stub.map.unproject([100, box.height - 30]));
+    // On a desktop nothing is covered: no move.
+  });
+
+  it('a source with several links: each opens a new tab with its rel, at 24 px', async () => {
+    panelAnswer = () =>
+      json(
+        bucketWith({
+          event: 'site-cleared',
+          when: { month: '2013-04' },
+          support: 'single',
+          sources: [
+            { name: 'Google Earth', link: 'https://earth.google.com/1' },
+            { name: 'Google Earth', link: 'https://earth.google.com/2' }
+          ]
+        })
+      );
+    await open();
+    press('alteration-beside-building');
+    for (const k of [1, 2]) {
+      const link = page.getByRole('link', { name: `Google Earth ${k}` });
+      await expect.element(link).toHaveAttribute('href', `https://earth.google.com/${k}`);
+      await expect.element(link).toHaveAttribute('target', '_blank');
+      await expect.element(link).toHaveAttribute('rel', 'noopener noreferrer');
+      const r = link.element().getBoundingClientRect();
+      expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(24);
+    }
+  });
+
+  it('record text holding markup is shown as text', async () => {
+    const markup = '<img src=x onerror="window.hit=1"><b>bold</b>';
+    panelAnswer = () =>
+      json(
+        bucketWith({
+          event: 'reported',
+          when: { year: 2013 },
+          support: 'single',
+          sources: [{ name: markup, title: markup, quote: markup }]
+        })
+      );
+    await open();
+    press('alteration-beside-building');
+    const panel = page.getByTestId('history-panel');
+    await expect.element(panel.getByText(markup).first()).toBeVisible();
+    expect(panel.element().querySelector('img, b')).toBeNull();
+  });
+
+  it('closing a panel opened from the map puts focus on the map, not the page', async () => {
+    await open();
+    press('alteration-beside-building');
+    await expect.element(page.getByText('Application filed')).toBeVisible();
+    await page.getByTestId('history-panel-close').click();
+    await expect.element(page.getByTestId('history-panel')).not.toBeInTheDocument();
+    expect(document.activeElement).not.toBe(document.body);
+    // The stub's canvas is not in the page, so focus goes to the search; the real map's canvas
+    // takes it.
+    expect(document.activeElement).toBe(
+      page.getByRole('combobox', { name: 'Find an address' }).element()
+    );
+  });
+
+  it("the panel's status region is there before its words", async () => {
+    await open();
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    panelAnswer = async () => {
+      await held;
+      return json(handPanel);
+    };
+    press('alteration-beside-building');
+    const status = page.getByTestId('history-panel').getByRole('status');
+    await expect.element(status).toHaveTextContent(PANEL.loading);
+    release();
+    await expect.element(page.getByText('Application filed')).toBeVisible();
+    // Still there, empty, for the next load.
+    expect(
+      page.getByTestId('history-panel').element().querySelector('[role="status"]')
+    ).not.toBeNull();
   });
 
   for (const scheme of ['light', 'dark'] as const)

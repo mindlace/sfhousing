@@ -8,7 +8,7 @@ const index = addressIndex(
     '230 07th St',
     '878 La Salle Av',
     '655 Brotherhood Wy'
-  ].map((name, i) => ({ id: `p${i}`, name, bucket: 0, at: null, year: null }))
+  ].map((name, i) => ({ id: `p${i}`, name, bucket: 0, at: null, year: null, detail: null }))
 );
 const names = (q: string) => findAddress(index, q).map((p) => p.name);
 

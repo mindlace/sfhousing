@@ -32,6 +32,8 @@
         : FIND.results(results.length)
   );
   const optionId = (i: number) => `${uid}-option-${i}`;
+  /** What tells a result apart: its first year, and where two read alike, homes or a number. */
+  const extraOf = (p: ProjectEntry) => [p.year, p.detail].filter((x) => x !== null).join(' · ');
 
   /** Gives focus back to the field (the page calls it when a panel opened from here closes). */
   export function focus(): void {
@@ -108,16 +110,15 @@
         id={optionId(i)}
         role="option"
         aria-selected={i === active}
+        aria-label={extraOf(p) ? `${p.name}, ${extraOf(p)}` : p.name}
         class="flex min-h-6 cursor-pointer items-center justify-between gap-2 rounded px-2 aria-selected:bg-surface-raised dark:aria-selected:bg-surface-dark-raised"
         onpointerdown={(e) => e.preventDefault()}
         onclick={() => pick(p)}
       >
-        <span>{p.name}</span>
-        {#if p.year !== null}
-          <span class="text-xs text-ink-muted tabular-nums dark:text-ink-dark-muted"
-            ><span class="sr-only">, </span>{p.year}</span
-          >
-        {/if}
+        <!-- Read as one name, "14 Beside St, 2012": a flex row would part it with a space. -->
+        <span>{p.name}</span><span
+          class="text-xs text-ink-muted tabular-nums dark:text-ink-dark-muted">{extraOf(p)}</span
+        >
       </li>
     {/each}
   </ul>

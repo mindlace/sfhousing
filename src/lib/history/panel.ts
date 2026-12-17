@@ -8,9 +8,9 @@ import { formatShortMonthYear } from '$lib/fzp/format';
 import { utcParts } from '$lib/fzp/time';
 import { COMPLETE_HOLD_DAYS } from '$lib/map/timelapse/constants';
 import { demolitionHomes, groupHomes, homesBeforeDelivery } from './count';
-import { HOMES_STAGE, NOTES, SUPPORT, THING_TITLE, eventLabel, whenText } from './copy';
+import { HOMES_STAGE, NOTES, SUPPORT, THING_TITLE, eventLabel, sourceName, whenText } from './copy';
 import { dayOfText, earliestDay, knownFrom, type Day, type DayText } from './days';
-import type { HistoryFile, NewBuilding, PanelThing, Project, Thing } from './file';
+import type { HistoryFile, NewBuilding, PanelThing, PlanningCase, Project, Thing } from './file';
 import { planHistory, type HistoryPlan, type LotPlan } from './lots';
 import { QUIET_DAYS, oneBuildingGroup, type BuildingPlan } from './phases';
 
@@ -31,26 +31,44 @@ export interface PanelEvent {
   sources: PanelSource[];
 }
 
-/** One thing of the project: its title and its events in order. */
+/** One thing of the project: its title, what is so of it on the day, and its events in order. */
 export interface PanelRow {
   id: string;
   title: string;
+  /** Notes about this permit alone (ruling R77), judged on what is dated by the day. */
+  note: string | null;
   events: PanelEvent[];
+}
+
+/**
+ * A track's rows: `now` the events dated by the playhead's day (and things with none at all),
+ * `later` the events dated after it, under the divider (ruling R76).
+ */
+export interface PanelTrack {
+  now: PanelRow[];
+  later: PanelRow[];
 }
 
 export interface PanelHomes {
   stage: string;
-  homes: number;
+  /** null: some were removed, none counted ("not recorded"). */
+  homes: number | null;
+  /** Some counted and more not recorded. */
+  more?: true;
   /** Where a building has several permits: the permit its homes come from. */
   from?: string;
 }
 
 export interface PanelView {
   name: string;
+  /** The state on the day: only what is dated on or before it. */
   homes: PanelHomes[];
-  tracks: { planning: PanelRow[]; permit: PanelRow[] };
+  /** The day's month, for the divider ("After Jun 2015"). */
+  after: string;
+  tracks: { planning: PanelTrack; permit: PanelTrack };
   /** The last day it was heard from, when that is more than two years before the day. */
   quietSince: DayText | null;
+  /** Notes true of the whole project. */
   note: string | null;
 }
 
@@ -86,8 +104,9 @@ function textOfDay(day: Day): DayText {
 function sourcesOf(sources: PanelThing['events'][number]['sources']): PanelSource[] {
   const out: PanelSource[] = [];
   for (const s of sources) {
-    let found = out.find((o) => o.name === s.name);
-    if (!found) out.push((found = { name: s.name, links: [], title: null, quote: null }));
+    const name = sourceName(s.name);
+    let found = out.find((o) => o.name === name);
+    if (!found) out.push((found = { name, links: [], title: null, quote: null }));
     const link = safeLink(s.link);
     if (link && !found.links.includes(link)) found.links.push(link);
     found.title ??= s.title ?? null;
@@ -96,61 +115,139 @@ function sourcesOf(sources: PanelThing['events'][number]['sources']): PanelSourc
   return out;
 }
 
-function rowOf(t: Thing, things: PanelThing[]): PanelRow {
-  const own = things.find((x) => x.id === t.id);
-  const order = (w: PanelThing['events'][number]) =>
-    w.when === null ? Number.POSITIVE_INFINITY : earliestDay(w.when);
-  const events = (own?.events ?? [])
-    .map((e, i) => ({ e, i }))
-    .sort((a, b) => order(a.e) - order(b.e) || a.i - b.i)
-    .map(({ e }) => ({
-      label: eventLabel(e.event),
-      when: whenText(e.when, e.range?.after),
-      support: SUPPORT[e.support] ?? e.support,
-      sources: sourcesOf(e.sources)
-    }));
-  return { id: t.id, title: `${THING_TITLE[t.kind]} ${numberOf(t.id)}`, events };
+type BucketEvent = PanelThing['events'][number];
+
+/** The first day an event may fall on; an undated one is kept with what is so on the day. */
+const eventDay = (e: BucketEvent): Day | null => (e.when === null ? null : earliestDay(e.when));
+
+function eventOf(e: BucketEvent): PanelEvent {
+  return {
+    label: eventLabel(e.event),
+    when: whenText(e.when, e.range?.after),
+    support: SUPPORT[e.support] ?? e.support,
+    sources: sourcesOf(e.sources)
+  };
+}
+
+/** A track's things split at the day: what is dated by it, and after the divider what is not. */
+function trackOf(
+  ts: Thing[],
+  things: PanelThing[],
+  day: Day,
+  notes: Map<string, string[]>
+): PanelTrack {
+  const now: PanelRow[] = [];
+  const later: PanelRow[] = [];
+  for (const t of ts) {
+    const own = things.find((x) => x.id === t.id);
+    const order = (e: BucketEvent) => eventDay(e) ?? Number.POSITIVE_INFINITY;
+    const events = (own?.events ?? [])
+      .map((e, i) => ({ e, i }))
+      .sort((a, b) => order(a.e) - order(b.e) || a.i - b.i)
+      .map(({ e }) => e);
+    const before = events.filter((e) => {
+      const d = eventDay(e);
+      return d === null || d <= day;
+    });
+    const after = events.filter((e) => !before.includes(e));
+    const title = `${THING_TITLE[t.kind]} ${numberOf(t.id)}`;
+    const note = notes.get(t.id);
+    if (before.length > 0 || after.length === 0)
+      now.push({
+        id: t.id,
+        title,
+        note: note && note.length > 0 ? note.join(' · ') : null,
+        events: before.map(eventOf)
+      });
+    if (after.length > 0) later.push({ id: t.id, title, note: null, events: after.map(eventOf) });
+  }
+  return { now, later };
 }
 
 const positive = (n: number | null | undefined): n is number =>
   n !== null && n !== undefined && n > 0;
 
-/** Homes at each stage, as the headline counts them; stages with none are left out. */
-function homesOf(p: Project): PanelHomes[] {
-  let appliedFor = 0;
+const by = (text: DayText | null | undefined, day: Day) =>
+  text !== null && text !== undefined && dayOfText(text) <= day;
+
+/** A case's day: filed, else its first event. */
+const caseDay = (t: PlanningCase): DayText | undefined => t.filed ?? [...t.events].sort()[0];
+
+/**
+ * Applied for (ruling R78): among cases that share a lot (directly or through another case), the
+ * largest; then added across those groups. A case counts from its filing.
+ */
+function appliedFor(cases: PlanningCase[]): number {
+  const groups: { lots: Set<string>; homes: number }[] = [];
+  for (const c of cases) {
+    const joined = groups.filter((g) => c.lots.some((lot) => g.lots.has(lot)));
+    const merged = { lots: new Set(c.lots), homes: c.homesAppliedFor };
+    for (const g of joined) {
+      g.lots.forEach((lot) => merged.lots.add(lot));
+      merged.homes = Math.max(merged.homes, g.homes);
+      groups.splice(groups.indexOf(g), 1);
+    }
+    groups.push(merged);
+  }
+  return groups.reduce((sum, g) => sum + g.homes, 0);
+}
+
+/** Homes at each stage on `day`, as the headline counts them: only what is dated by then. */
+function homesOf(p: Project, day: Day): PanelHomes[] {
   let permitted = 0;
   let completed = 0;
   let removed = 0;
+  let removedUnknown = 0;
   const froms = new Set<string>();
   const seen = new Set<string>();
   const inGroup = new Set<string>();
   for (const t of p.things)
     if (t.kind === 'building') t.oneBuilding?.forEach((id) => inGroup.add(id));
+  const cases = p.things.filter(
+    (t): t is PlanningCase =>
+      t.kind === 'case' && positive(t.homesAppliedFor) && by(caseDay(t), day)
+  );
   for (const t of p.things) {
-    if (t.kind === 'case' && positive(t.homesAppliedFor)) appliedFor += t.homesAppliedFor;
     if (t.kind === 'building' && !seen.has(t.id)) {
       const group = oneBuildingGroup(t, p.things);
       for (const b of group) seen.add(b.id);
-      const before = Math.max(0, ...group.map((b) => homesBeforeDelivery(b) ?? 0));
-      permitted += before;
-      const changes = groupHomes(group);
+      const issued = group.filter((b) => by(b.issued ?? b.authorised, day));
+      permitted += Math.max(0, ...issued.map((b) => homesBeforeDelivery(b) ?? 0));
+      const changes = groupHomes(group).filter((c) => c.day <= day);
       completed += changes.reduce((sum, c) => sum + c.homes, 0);
       if (group.length > 1 && changes.length > 0) froms.add(numberOf(changes[0].thing));
     }
-    if (t.kind === 'alteration' && t.city && t.city.netHomes !== 0 && !inGroup.has(t.id)) {
+    if (
+      t.kind === 'alteration' &&
+      t.city &&
+      t.city.netHomes !== 0 &&
+      !inGroup.has(t.id) &&
+      by(t.city.day, day)
+    ) {
       if (t.city.netHomes > 0) completed += t.city.netHomes;
       else removed -= t.city.netHomes;
     }
-    if (t.kind === 'demolition' && t.completed) removed += demolitionHomes(t) ?? 0;
+    if (t.kind === 'demolition' && by(t.completed, day)) {
+      const homes = demolitionHomes(t);
+      if (homes === null) removedUnknown++;
+      else removed += homes;
+    }
   }
   const out: PanelHomes[] = [];
-  if (appliedFor > 0) out.push({ stage: HOMES_STAGE.appliedFor, homes: appliedFor });
+  const applied = appliedFor(cases);
+  if (applied > 0) out.push({ stage: HOMES_STAGE.appliedFor, homes: applied });
   if (permitted > 0) out.push({ stage: HOMES_STAGE.permitted, homes: permitted });
   if (completed > 0) {
     const from = froms.size === 1 ? [...froms][0] : undefined;
     out.push({ stage: HOMES_STAGE.completed, homes: completed, ...(from ? { from } : {}) });
   }
-  if (removed > 0) out.push({ stage: HOMES_STAGE.removed, homes: removed });
+  if (removed > 0)
+    out.push({
+      stage: HOMES_STAGE.removed,
+      homes: removed,
+      ...(removedUnknown > 0 ? { more: true as const } : {})
+    });
+  else if (removedUnknown > 0) out.push({ stage: HOMES_STAGE.removed, homes: null });
   return out;
 }
 
@@ -176,14 +273,40 @@ function doneBy(t: Thing, day: Day): boolean {
   return finished !== undefined && dayOfText(finished) <= day;
 }
 
+/** Panel events that say a thing was finished. */
+const FINISHED = new Set([
+  'first-certificate',
+  'certificate',
+  'final-certificate',
+  'permit-completed',
+  'finished-seen'
+]);
+
+/** A panel event of the thing says it was finished by `day` (a first certificate the file lacks). */
+function finishedInPanel(id: string, things: PanelThing[], day: Day): boolean {
+  const own = things.find((x) => x.id === id);
+  return (own?.events ?? []).some((e) => {
+    if (!FINISHED.has(e.event) || e.when === null) return false;
+    return knownFrom(e.when) <= day;
+  });
+}
+
 /** The last day heard from, when it is more than two years before `day` and nothing finished. */
-function quietOf(p: Project, day: Day, own: BuildingPlan[]): Day | null {
+function quietOf(p: Project, things: PanelThing[], day: Day, own: BuildingPlan[]): Day | null {
   if (own.some((b) => b.completed !== null && b.completed <= day)) return null;
   let last: Day | null = null;
   for (const t of p.things) {
-    if (doneBy(t, day)) return null;
+    if (doneBy(t, day) || finishedInPanel(t.id, things, day)) return null;
     for (const d of recordDaysOf(t)) if (d <= day && (last === null || d > last)) last = d;
   }
+  // Every row the panel shows by the day was heard from: a month or a year as of its end, or the
+  // day itself when that end is still to come.
+  for (const t of things)
+    for (const e of t.events) {
+      if (e.when === null || earliestDay(e.when) > day) continue;
+      const d = Math.min(knownFrom(e.when), day);
+      if (last === null || d > last) last = d;
+    }
   return last !== null && day - last > QUIET_DAYS ? last : null;
 }
 
@@ -248,34 +371,57 @@ const LOT_NOTE: Record<NonNullable<LotPlan['panelNote']>, string> = {
   shared: NOTES.shared
 };
 
-function notesOf(
-  p: Project,
-  f: HistoryFile,
-  plan: HistoryPlan,
-  own: BuildingPlan[],
-  day: Day,
-  quiet: boolean
-): string[] {
-  const notes: string[] = [];
+/** The last day the record gives any of `ts` by `day`; null when none. */
+function lastBy(ts: Thing[], day: Day): Day | null {
+  let last: Day | null = null;
+  for (const t of ts)
+    for (const d of recordDaysOf(t)) if (d <= day && (last === null || d > last)) last = d;
+  return last;
+}
+
+/**
+ * Each permit's own notes (ruling R77), by thing id, judged only on what is dated by `day`:
+ * stalled since, floors estimated, approved and never begun, finished in images only.
+ */
+function permitNotesOf(p: Project, own: BuildingPlan[], day: Day): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const add = (id: string, note: string) => out.set(id, [...(out.get(id) ?? []), note]);
   const buildings = p.things.filter((t): t is NewBuilding => t.kind === 'building');
   for (const b of own) {
     const stall = b.stalled.find((s) => s.from <= day && day < s.to);
     if (stall) {
-      notes.push(NOTES.stalledSince(formatShortMonthYear(stall.from)));
-      if (stall.floors > 0) notes.push(NOTES.estimate);
+      add(b.id, NOTES.stalledSince(formatShortMonthYear(stall.from)));
+      if (stall.floors > 0) add(b.id, NOTES.estimate);
     }
     const thing = buildings.find((t) => t.id === b.id);
     const group = thing ? oneBuildingGroup(thing, p.things) : [];
-    if (
-      b.start === null &&
-      b.completed === null &&
-      group.some((t) => t.approved || t.issued) &&
-      !group.some((t) => t.workBegan || t.delivered || t.certificates.length > 0) &&
-      (quiet || group.some((t) => t.ended))
-    )
-      notes.push(NOTES.neverBegun);
-    if (b.completed !== null && b.completed <= day && !group.some((t) => t.delivered))
-      notes.push(NOTES.imagesOnly);
+    const approved = group.some((t) => by(t.approved, day) || by(t.issued, day));
+    const begun =
+      (b.start !== null && b.start.day <= day) ||
+      (b.completed !== null && b.completed <= day) ||
+      group.some(
+        (t) =>
+          by(t.workBegan, day) || by(t.delivered, day) || t.certificates.some((c) => by(c.day, day))
+      );
+    const ended = group.some((t) => t.ended && by(t.ended.day, day));
+    const last = lastBy(group, day);
+    const quiet = last !== null && day - last > QUIET_DAYS;
+    if (approved && !begun && (ended || quiet)) add(b.id, NOTES.neverBegun);
+    if (b.completed !== null && b.completed <= day && !group.some((t) => by(t.delivered, day)))
+      add(b.id, NOTES.imagesOnly);
+  }
+  return out;
+}
+
+/** Notes true of the whole project: the shared lot, the estimated place, the shape, its lots. */
+function projectNotesOf(
+  p: Project,
+  f: HistoryFile,
+  plan: HistoryPlan,
+  own: BuildingPlan[]
+): string[] {
+  const notes: string[] = [];
+  for (const b of own) {
     if (b.shared) notes.push(NOTES.shared);
     if (placeEstimated(b, plan)) notes.push(NOTES.placeEstimated);
     const shape = f.shapes.buildings[b.id];
@@ -306,14 +452,26 @@ export function panelView(
   plan: HistoryPlan = planOf(f)
 ): PanelView {
   const own = plan.buildings.filter((b) => b.project === p.id);
-  const quiet = quietOf(p, day, own);
-  const notes = notesOf(p, f, plan, own, day, quiet !== null);
+  const quiet = quietOf(p, things, day, own);
+  const notes = projectNotesOf(p, f, plan, own);
+  const permitNotes = permitNotesOf(p, own, day);
   return {
     name: p.name,
-    homes: homesOf(p),
+    homes: homesOf(p, day),
+    after: formatShortMonthYear(day),
     tracks: {
-      planning: p.things.filter((t) => t.kind === 'case').map((t) => rowOf(t, things)),
-      permit: p.things.filter((t) => t.kind !== 'case').map((t) => rowOf(t, things))
+      planning: trackOf(
+        p.things.filter((t) => t.kind === 'case'),
+        things,
+        day,
+        permitNotes
+      ),
+      permit: trackOf(
+        p.things.filter((t) => t.kind !== 'case'),
+        things,
+        day,
+        permitNotes
+      )
     },
     quietSince: quiet === null ? null : textOfDay(quiet),
     note: notes.length > 0 ? notes.join(' · ') : null

@@ -20,6 +20,7 @@
   import { dayOfText, type Day } from '$lib/history/days';
   import { addressIndex, type AddressIndex } from '$lib/history/find';
   import { loadPanel } from '$lib/history/load';
+  import { PUBLISHED } from '$lib/history/published';
   import type { ProjectEntry } from '$lib/history/protocol';
   import FindAddress from '$lib/history/ui/FindAddress.svelte';
   import HistoryHeadline from '$lib/history/ui/HistoryHeadline.svelte';
@@ -42,6 +43,19 @@
   const narrow = new MediaQuery('(max-width: 767.98px)');
   /** Find an address zooms in at least this far: the site's lots and their looks show. */
   const FIND_ZOOM = 16;
+  /** Below md the panel is a sheet at most this share of the map's box tall. */
+  const SHEET_SHARE = 0.6;
+  /** Below md the sheet stands this far above the box's foot: the map's credit stays seen. */
+  const SHEET_FOOT_PX = 28;
+
+  /**
+   * The dataset the map is read for (ruling R80): the file's own, `shapes.datasetVersion`. Until
+   * the file says, the published file's, else the layout's; a file of another dataset remounts the
+   * map on its own.
+   */
+  let want = $state(
+    untrack(() => (data.key === PUBLISHED.key ? PUBLISHED.datasetVersion : data.datasetVersion))
+  );
 
   let manifest = $state.raw<Manifest | null>(null);
   let feed = $state.raw<FeedMessage | null>(null);
@@ -73,35 +87,54 @@
   let panelBusy = false;
   let panelEl = $state<ReturnType<typeof HistoryPanel>>();
   let findEl = $state<ReturnType<typeof FindAddress>>();
+  let mapBox = $state<HTMLElement>();
+  /** A panel asked for while the worker restarts: shown once its feed is back. */
+  let panelAfterFeed = false;
 
   function openClient(): void {
     client?.dispose();
     const c = new HistoryClient(spawnHistoryWorker(), {
       onfeed(f) {
         if (dead || client !== c) return;
-        feed = f;
-        day = dayOfText(f.recordDate);
-        projects = new Map(f.projects.map((p) => [p.id, p]));
-        index = addressIndex(f.projects);
+        // A restarted worker's feed: the map has it already; only the panel waits on it.
+        if (!feed) {
+          feed = f;
+          day = dayOfText(f.recordDate);
+          projects = new Map(f.projects.map((p) => [p.id, p]));
+          index = addressIndex(f.projects);
+        }
+        if (f.datasetVersion !== want) {
+          want = f.datasetVersion;
+          manifest = null;
+          handle = null;
+          drawn = false;
+          void openManifest(want);
+        }
         apply();
+        if (panelAfterFeed && panelFor !== null) {
+          panelAfterFeed = false;
+          void showPanel(panelFor);
+        }
       },
       onheadline(t) {
         if (!dead && client === c) table = t;
       },
       onfailed() {
-        if (!dead && client === c && !feed) failed = true;
+        // Before the feed or the headline it is the page's load that failed; after both, only
+        // panels, which say so themselves.
+        if (!dead && client === c && (!feed || !table)) failed = true;
       }
     });
     client = c;
     c.open(data.key);
   }
 
-  async function openManifest(): Promise<void> {
+  async function openManifest(version: string): Promise<void> {
     try {
-      const m = await loadManifest(data.datasetVersion, data.datasetVersion);
-      if (!dead) manifest = m.manifest;
+      const m = await loadManifest(version, version);
+      if (!dead && version === want) manifest = m.manifest;
     } catch {
-      if (!dead) failed = true;
+      if (!dead && version === want) failed = true;
     }
   }
 
@@ -129,8 +162,29 @@
 
   function retry(): void {
     failed = false;
-    if (!feed) openClient();
-    if (!manifest) void openManifest();
+    if (!feed || !table) openClient();
+    if (!manifest) void openManifest(want);
+  }
+
+  /** Below md, the bottom padding that keeps a site above the sheet at its tallest; else 0. */
+  function sheetPadding(): number {
+    if (!narrow.current || !mapBox) return 0;
+    return Math.round(mapBox.clientHeight * SHEET_SHARE) + SHEET_FOOT_PX;
+  }
+
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /** Below md, a press the sheet would cover moves its site above the sheet. */
+  function keepAboveSheet(x: number, y: number): void {
+    const map = handle?.getMap();
+    const pad = sheetPadding();
+    if (!map || !mapBox || pad === 0 || y < mapBox.clientHeight - pad) return;
+    const to = {
+      center: map.unproject([x, y]),
+      padding: { top: 0, right: 0, bottom: pad, left: 0 }
+    };
+    if (reduced()) map.jumpTo(to);
+    else map.easeTo(to);
   }
 
   function onpick(p: TimelinePick): void {
@@ -141,13 +195,21 @@
     }
     // A look with no project ('') opens nothing.
     const project = p.projectId === '' ? undefined : feed?.slotOf.get(p.projectId);
-    if (project) void openPanel(project, 'map');
+    if (!project) return;
+    keepAboveSheet(p.x, p.y);
+    void openPanel(project, 'map');
   }
 
   async function showPanel(id: string): Promise<void> {
     const entry = projects.get(id);
     const c = client;
     if (!entry || !c) return;
+    // The worker failed: start another; the panel is asked for when its feed is back.
+    if (c.dead) {
+      panelAfterFeed = true;
+      openClient();
+      return;
+    }
     const at = day;
     panelBusy = true;
     try {
@@ -179,8 +241,13 @@
   function onfind(p: ProjectEntry): void {
     const map = handle?.getMap();
     if (map && p.at) {
-      const to = { center: p.at, zoom: Math.max(map.getZoom(), FIND_ZOOM) };
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) map.jumpTo(to);
+      const pad = sheetPadding();
+      const to = {
+        center: p.at,
+        zoom: Math.max(map.getZoom(), FIND_ZOOM),
+        padding: { top: 0, right: 0, bottom: pad, left: 0 }
+      };
+      if (reduced()) map.jumpTo(to);
       else map.easeTo(to);
     }
     void openPanel(p.id, 'find');
@@ -190,7 +257,12 @@
     if (panelFor === null) return;
     panelFor = null;
     panelState = null;
-    if (panelFrom === 'find') findEl?.focus();
+    // Back where the panel was opened from: the search, or the map's canvas (else the search).
+    const canvas = handle?.getMap()?.getCanvas();
+    if (panelFrom === 'map' && canvas?.isConnected) {
+      if (canvas.tabIndex < 0) canvas.tabIndex = 0;
+      canvas.focus();
+    } else findEl?.focus();
   }
 
   function retryPanel(): void {
@@ -221,7 +293,7 @@
 
   onMount(() => {
     openClient();
-    void openManifest();
+    void openManifest(want);
     return () => {
       dead = true;
       client?.dispose();
@@ -259,7 +331,7 @@
       {/if}
     </NoticePills>
 
-    <div class="relative min-h-0 flex-1" data-testid="history-map-box">
+    <div class="relative min-h-0 flex-1" data-testid="history-map-box" bind:this={mapBox}>
       {#if manifest}
         <SimMap {manifest} {onready} timelinePick={onpick} historyLots={hideLots} />
       {/if}
@@ -271,7 +343,7 @@
       {#if panelState}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-          class="absolute z-30 flex min-h-0 max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[60%] md:top-12 md:left-2 md:max-h-[calc(100%-4rem)] md:w-80"
+          class="absolute z-30 flex min-h-0 max-md:inset-x-0 max-md:bottom-7 max-md:max-h-[60%] md:top-12 md:left-2 md:max-h-[calc(100%-4rem)] md:w-80"
           onkeydown={onpanelkey}
         >
           <HistoryPanel

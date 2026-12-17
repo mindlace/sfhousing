@@ -18,6 +18,11 @@ export interface ProjectEntry {
   at: [number, number] | null;
   /** The year of its first recorded day, which tells apart projects of one address; null: none. */
   year: number | null;
+  /**
+   * Set only where another project has the same name and year: its homes ("24 homes"), else its
+   * first permit or case number, so the two read apart.
+   */
+  detail: string | null;
 }
 
 export type ToWorker =
@@ -35,6 +40,8 @@ export type FromWorker =
       projects: ProjectEntry[];
       recordDate: DayText;
       rulerStart: DayText;
+      /** The dataset the file's shapes come from: the map's manifest is read for it (R80). */
+      datasetVersion: string;
     }
   | {
       type: 'headline';
