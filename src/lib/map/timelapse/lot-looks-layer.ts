@@ -1,10 +1,11 @@
 // LotLooksLayer (docs/dev/map-interfaces.md "Lot looks"): the lots' looks between two days, as
 // one composite over the geometry `lookGeometry` builds once per `setLotLooks`. Paths (the
-// before outline, the tape's base and dashes, the slab's edge), flat polygons (sand with its dots
-// in the fragment shader, slab, at LOOK_FLAT_Z) and the marks (one instanced layer, a shape per
-// look), every one with the WindowExtension: the
-// GPU hides a look outside its days and zooms, so `setTime` sets no prop and nothing here runs
-// per frame. A theme change makes a new layer over the same geometry: only colours change.
+// before outline, the tape's base and dashes, the slab's edge, the floor lines, the unbuilt
+// outline), flat polygons (sand with its dots in the fragment shader, slab, at LOOK_FLAT_Z), the
+// stalled floors (extruded solids), the marks and the tags' stems (one instanced layer, a shape
+// per look) and the tags (text on a pill), every one with the WindowExtension: the GPU hides a
+// look outside its days and zooms, so `setTime` sets no prop and nothing here runs per frame. A
+// theme change makes a new layer over the same geometry: only colours change.
 import {
   CompositeLayer,
   type CompositeLayerProps,
@@ -14,20 +15,34 @@ import {
   type PickingInfo,
   type UpdateParameters
 } from '@deck.gl/core';
-import { PathLayer, SolidPolygonLayer } from '@deck.gl/layers';
+import { PathLayer, SolidPolygonLayer, TextLayer } from '@deck.gl/layers';
 import { LookMarkLayer } from './look-mark-layer';
 import type { LookGeometry, LookPaths, LookPoints } from './lot-looks';
 import type { TimelineClock } from './types';
 import { SandDotsExtension } from './sand-dots-extension';
 import { WindowExtension } from './window-extension';
+import { TAG_PAD_X_PX, TAG_PAD_Y_PX, TAG_PILL_H_PX, TAG_STEM_PX, TAG_TEXT_PX } from './constants';
+import { LABEL_FONT_FAMILY, LABEL_FONT_WEIGHT } from '../height/labels';
 import { TOKENS, hexToRgba, type RGBA, type TokenName } from '../palette';
 import type { Theme } from '../types';
+
+export { TAG_PILL_H_PX, TAG_STEM_PX };
 
 /** Line widths in px (the owner's chosen mockups). */
 const BEFORE_PX = 2.5;
 const TAPE_BASE_PX = 5;
 const TAPE_DASH_PX = 3.5;
 const SLAB_EDGE_PX = 2;
+const FLOOR_LINE_PX = 1.5;
+const WIRE_PX = 1.5;
+/** Every character a tag can hold: '+1,200', '−52'. */
+const TAG_CHARS = '+\u22120123456789,';
+/**
+ * Pushes the stalled floors' faces back in depth, so the floor lines and the outline drawn on
+ * them win without z-fighting. luma's WebGL device passes `depthBias` and `depthBiasSlopeScale`
+ * to polygonOffset's factor and units in that order; equal values make the order moot.
+ */
+const FLOOR_DEPTH_BIAS = 2;
 
 type Accessor<T> = (o: unknown, info: { index: number }) => T;
 
@@ -90,11 +105,23 @@ function readsFor(g: LookGeometry, record: Uint32Array): Reads {
   };
 }
 
-type Sublayer = 'outlines' | 'tapeBase' | 'tapeDashes' | 'sand' | 'slabs' | 'slabEdges' | 'marks';
+type Sublayer =
+  | 'outlines'
+  | 'tapeBase'
+  | 'tapeDashes'
+  | 'sand'
+  | 'slabs'
+  | 'slabEdges'
+  | 'floors'
+  | 'floorLines'
+  | 'wire'
+  | 'marks'
+  | 'tagStems'
+  | 'tags';
 /** Each sublayer and the geometry it draws (a slab's edge is its slab's rings). */
 const SOURCE: Record<
   Sublayer,
-  Exclude<keyof LookGeometry, 'records' | 'window' | 'gate' | 'point'>
+  Exclude<keyof LookGeometry, 'records' | 'window' | 'gate' | 'point' | 'floorHeight'>
 > = {
   outlines: 'outlines',
   tapeBase: 'tapeBase',
@@ -102,7 +129,12 @@ const SOURCE: Record<
   sand: 'sand',
   slabs: 'slabs',
   slabEdges: 'slabs',
-  marks: 'marks'
+  floors: 'floors',
+  floorLines: 'floorLines',
+  wire: 'wire',
+  marks: 'marks',
+  tagStems: 'tagStems',
+  tags: 'tags'
 };
 
 /** Fixed: one lot looks layer per map, pickable. */
@@ -119,6 +151,8 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
     subs: Record<Sublayer, { data: object | null; reads: Reads }>;
     /** Sublayer id → the record of each of its objects (picking). */
     records: Map<string, Uint32Array>;
+    /** The stalled floors' heights, per polygon. */
+    getFloorHeight: Accessor<number>;
   };
 
   constructor(...propObjects: Partial<LotLooksLayerProps>[]) {
@@ -143,7 +177,12 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
       };
       records.set(`${this.props.id}-${s}`, part.record);
     }
-    this.setState({ subs, records });
+    const height = g.floorHeight;
+    this.setState({
+      subs,
+      records,
+      getFloorHeight: (_: unknown, { index }: { index: number }) => height[index]
+    });
   }
 
   getPickingInfo({ info, sourceLayer }: GetPickingInfoParams): PickingInfo {
@@ -171,13 +210,14 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
             getLookGate: subs[s].reads.getLookGate,
             ...(beforeId ? { beforeId } : {})
           });
-    const path = (s: Sublayer, color: RGBA, width: number) => {
+    /** A path on the ground (no depth write) or, `solid`, in the air (writing depth). */
+    const path = (s: Sublayer, color: RGBA, width: number, solid = false) => {
       const p = props(s);
       return (
         p &&
         new PathLayer({
           ...p,
-          ...flat,
+          ...(solid ? {} : flat),
           _pathType: 'open',
           getColor: color,
           getWidth: width,
@@ -202,7 +242,12 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
       );
     };
     const sand = props('sand');
+    const floors = props('floors');
     const marks = props('marks');
+    const stems = props('tagStems');
+    const tags = props('tags');
+    // Drawn over buildings from afar: no depth test.
+    const over = { parameters: { depthWriteEnabled: false, depthCompare: 'always' as const } };
     const layers = [
       sand &&
         new SolidPolygonLayer({
@@ -221,20 +266,63 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
       path('outlines', rgba(theme, 'look-before'), BEFORE_PX),
       path('tapeBase', rgba(theme, 'look-tape-dark'), TAPE_BASE_PX),
       path('tapeDashes', rgba(theme, 'look-tape'), TAPE_DASH_PX),
-      marks &&
-        new LookMarkLayer({
-          ...marks,
-          theme,
-          // Marks stand above whatever hides the lot from afar: no depth test.
-          parameters: { depthWriteEnabled: false, depthCompare: 'always' }
+      // Real solids: depth-tested and writing depth, as buildings and timeline parts do.
+      floors &&
+        new SolidPolygonLayer({
+          ...floors,
+          _normalize: false,
+          _windingOrder: 'CW',
+          extruded: true,
+          getElevation: this.state.getFloorHeight,
+          getFillColor: rgba(theme, 'look-stalled'),
+          parameters: { depthBias: FLOOR_DEPTH_BIAS, depthBiasSlopeScale: FLOOR_DEPTH_BIAS }
+        }),
+      path('floorLines', rgba(theme, 'look-stalled-edge'), FLOOR_LINE_PX, true),
+      path('wire', rgba(theme, 'look-unbuilt'), WIRE_PX, true),
+      marks && new LookMarkLayer({ ...marks, theme, ...over }),
+      stems && new LookMarkLayer({ ...stems, theme, ...over }),
+      tags &&
+        new TextLayer<Tag>({
+          ...tags,
+          ...over,
+          getPosition: (d: Tag) => d.position,
+          getText: (d: Tag) => d.text,
+          getSize: TAG_TEXT_PX,
+          sizeUnits: 'pixels',
+          fontFamily: LABEL_FONT_FAMILY,
+          fontWeight: LABEL_FONT_WEIGHT,
+          characterSet: TAG_CHARS,
+          getColor: rgba(theme, 'look-tag-text'),
+          getTextAnchor: 'middle',
+          getAlignmentBaseline: 'center',
+          background: true,
+          getBackgroundColor: rgba(theme, 'look-tag'),
+          backgroundPadding: [TAG_PAD_X_PX, TAG_PAD_Y_PX],
+          backgroundBorderRadius: TAG_PILL_H_PX / 2,
+          // The pill sits on its stem.
+          getPixelOffset: [0, -(TAG_STEM_PX + TAG_PILL_H_PX / 2)],
+          billboard: true
         })
     ];
     return layers.filter((l) => !!l) as unknown as Layer[];
   }
 }
 
-/** A sublayer's binary data: paths and polygons by start index, points as positions. */
+/** A tag as the TextLayer reads it. */
+interface Tag {
+  position: [number, number, number];
+  text: string;
+}
+
+/**
+ * A sublayer's data: paths and polygons by start index, points as positions; tags as objects (the
+ * TextLayer lays out each text's characters).
+ */
 function binary(s: Sublayer, part: LookPaths | LookPoints): object {
+  if ('text' in part) {
+    const { positions: p, text } = part as LookGeometry['tags'];
+    return text.map((t, i): Tag => ({ position: [p[3 * i], p[3 * i + 1], p[3 * i + 2]], text: t }));
+  }
   if (!('startIndices' in part)) {
     const markOf = (part as LookPoints & { markOf: Float32Array }).markOf;
     return {
@@ -245,7 +333,7 @@ function binary(s: Sublayer, part: LookPaths | LookPoints): object {
       }
     };
   }
-  const key = s === 'sand' || s === 'slabs' ? 'getPolygon' : 'getPath';
+  const key = s === 'sand' || s === 'slabs' || s === 'floors' ? 'getPolygon' : 'getPath';
   return {
     length: part.length,
     startIndices: part.startIndices,

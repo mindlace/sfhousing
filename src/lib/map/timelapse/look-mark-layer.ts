@@ -1,9 +1,11 @@
 // LookMarkLayer (docs/dev/map-interfaces.md "Lot looks"): one instanced screen-space quad per lot
 // look mark, the shape chosen per look in the fragment shader, as HaloLayer draws its diamond.
-// Each mark keeps its look's shape: a hollow square for before (and the unbuilt outline), a yellow
-// and black striped diamond for the tape, a sand disc with darker dots for a cleared lot, a filled
-// grey square with its edge for a slab or stalled floors. Shape alone tells them apart, in either
-// theme. Days and the zoom gate come from the WindowExtension the composite gives it.
+// Each mark keeps its look's shape: a hollow square for before (picked whole), a yellow and black
+// striped diamond for the tape, a sand disc with darker dots for a cleared lot, a filled grey
+// square with its edge for a slab or stalled floors (the unbuilt outline has no mark: the stalled
+// mark stands for the site). Shape alone tells them apart, in either theme. The same layer draws a
+// homes tag's stem (TAG_STEM): a short line up from the tag's point to its pill. Days and the zoom
+// gate come from the WindowExtension the composite gives it.
 import {
   Layer,
   picking,
@@ -14,7 +16,8 @@ import {
 } from '@deck.gl/core';
 import { Geometry, Model } from '@luma.gl/engine';
 import type { ShaderModule } from '@luma.gl/shadertools';
-import { LOOK_MARK_PX } from './constants';
+import { LOOK_MARK_PX, TAG_STEM_PX } from './constants';
+import { TAG_STEM } from './lot-looks';
 import { TOKENS, hexToRgba, type TokenName } from '../palette';
 import type { Theme } from '../types';
 
@@ -24,7 +27,6 @@ type Rgb = [number, number, number];
 export type LookMarkModuleProps = {
   land: Rgb;
   before: Rgb;
-  unbuilt: Rgb;
   tape: Rgb;
   tapeDark: Rgb;
   /** The tape diamond's edge: the dark tape on light land, the yellow on dark land. */
@@ -33,6 +35,8 @@ export type LookMarkModuleProps = {
   sandDot: Rgb;
   stalled: Rgb;
   stalledEdge: Rgb;
+  /** A homes tag's stem: the pill's colour. */
+  tag: Rgb;
 };
 
 const glslFloat = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -40,14 +44,14 @@ const glslFloat = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v)
 const NAMES = [
   'land',
   'before',
-  'unbuilt',
   'tape',
   'tapeDark',
   'tapeEdge',
   'sand',
   'sandDot',
   'stalled',
-  'stalledEdge'
+  'stalledEdge',
+  'tag'
 ] as const;
 
 // std140; field order matches `uniformTypes`.
@@ -102,7 +106,8 @@ void main(void) {
 }
 `;
 
-// Shapes in px about the anchor (y up). A mark for kinds 0 to 5; anything else draws nothing.
+// Shapes in px about the anchor (y up). A mark for kinds 0 to 4 and a tag's stem; anything else
+// draws nothing.
 // `markShape` below is the CPU reference: keep the two in step.
 const fs = /* glsl */ `\
 #version 300 es
@@ -116,15 +121,26 @@ flat in float vKind;
 out vec4 fragColor;
 
 const float LM_R = ${glslFloat(LOOK_MARK_PX / 2)};
+const float LM_STEM_PX = ${glslFloat(TAG_STEM_PX)};
+const float LM_TAG_STEM = ${glslFloat(TAG_STEM)};
 
 vec3 lm_shape(vec2 p, float kind, out bool drawn) {
   drawn = true;
   float sq = max(abs(p.x), abs(p.y));
-  if (kind < 0.5 || (kind > 4.5 && kind < 5.5)) {
-    // Before (and the unbuilt outline): a hollow square, 2.5 px of ink, a 1 px land halo out.
-    if (sq > LM_R + 1.0 || sq < LM_R - 2.5) { drawn = false; return vec3(0.0); }
+  if (kind < 0.5) {
+    // Before: a hollow square, 2.5 px of ink, a 1 px land halo out; picked on the whole square.
+    if (sq > LM_R + 1.0) { drawn = false; return vec3(0.0); }
+    if (sq < LM_R - 2.5) {
+      drawn = bool(picking.isActive);
+      return lookMark.land;
+    }
     if (sq > LM_R) return lookMark.land;
-    return kind < 0.5 ? lookMark.before : lookMark.unbuilt;
+    return lookMark.before;
+  }
+  if (abs(kind - LM_TAG_STEM) < 0.5) {
+    // A homes tag's stem: 1.5 px wide, from the tag's point up to its pill.
+    if (abs(p.x) > 0.75 || p.y < 0.0 || p.y > LM_STEM_PX) { drawn = false; return vec3(0.0); }
+    return lookMark.tag;
   }
   if (kind < 1.5) {
     // Demolition: a diamond striped yellow and dark across, with an edge that reads on land.
@@ -169,15 +185,21 @@ export type MarkColour = keyof LookMarkModuleProps;
 
 /**
  * CPU reference of the fragment shader's shapes: the colour slot at offset (`x`, `y`) px from the
- * mark's anchor (y up) for a mark standing for `kind`, or null where nothing is drawn.
+ * mark's anchor (y up) for a mark standing for `kind` (or a tag's stem, TAG_STEM), or null where
+ * nothing is drawn.
  */
 export function markShape(kind: number, x: number, y: number): MarkColour | null {
   const r = LOOK_MARK_PX / 2;
   const sq = Math.max(Math.abs(x), Math.abs(y));
-  if (kind === 0 || kind === 5) {
+  if (kind === 0) {
+    // The hollow middle is drawn in the picking pass only.
     if (sq > r + 1 || sq < r - 2.5) return null;
     if (sq > r) return 'land';
-    return kind === 0 ? 'before' : 'unbuilt';
+    return 'before';
+  }
+  if (kind === TAG_STEM) {
+    if (Math.abs(x) > 0.75 || y < 0 || y > TAG_STEM_PX) return null;
+    return 'tag';
   }
   if (kind === 1) {
     const d = Math.abs(x) + Math.abs(y);
@@ -216,14 +238,14 @@ function colours(theme: Theme): LookMarkModuleProps {
   return {
     land: rgb01(theme, 'land'),
     before: rgb01(theme, 'look-before'),
-    unbuilt: rgb01(theme, 'look-unbuilt'),
     tape: rgb01(theme, 'look-tape'),
     tapeDark: rgb01(theme, 'look-tape-dark'),
     tapeEdge: rgb01(theme, theme === 'light' ? 'look-tape-dark' : 'look-tape'),
     sand: rgb01(theme, 'look-sand'),
     sandDot: rgb01(theme, 'look-sand-dot'),
     stalled: rgb01(theme, 'look-stalled'),
-    stalledEdge: rgb01(theme, 'look-stalled-edge')
+    stalledEdge: rgb01(theme, 'look-stalled-edge'),
+    tag: rgb01(theme, 'look-tag')
   };
 }
 

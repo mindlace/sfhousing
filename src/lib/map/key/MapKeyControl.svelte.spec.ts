@@ -498,4 +498,33 @@ describe('MapKeyControl', () => {
       expect(slab.borderTopColor, s).toBe(rgb(t['look-stalled-edge']));
     }
   });
+
+  it('KeySwatch draws stalled and tag swatches', async () => {
+    await render(KeyHost, { props: { withLooks: true } });
+    await keyToggle().click();
+    await expect.element(keyPanel()).toBeVisible();
+    const rgb = (hex: string) => {
+      const [r, g, b] = hexToRgba(hex);
+      return `rgb(${r}, ${g}, ${b})`;
+    };
+    const root = (kind: string) =>
+      keyPanel().element().querySelector<HTMLElement>(`[data-swatch="${kind}"]`)!;
+    for (const s of ['light', 'dark'] as const) {
+      await scheme(s);
+      const t = TOKENS[s];
+      // Stalled: concrete floors with their lines under a dashed outline of the rest.
+      const floors = getComputedStyle(root('stalled').querySelector('[data-part="floors"]')!);
+      expect(floors.backgroundColor, s).toBe(rgb(t['look-stalled']));
+      expect(floors.backgroundImage, s).toContain(rgb(t['look-stalled-edge']));
+      const rest = getComputedStyle(root('stalled').querySelector('[data-part="unbuilt"]')!);
+      expect(rest.borderTopStyle, s).toBe('dashed');
+      expect(rest.borderTopColor, s).toBe(rgb(t['look-unbuilt']));
+      // Tag: a pill in its colour with "+4" in the text's.
+      const pill = root('tag').querySelector<HTMLElement>('[data-part="pill"]')!;
+      const p = getComputedStyle(pill);
+      expect(p.backgroundColor, s).toBe(rgb(t['look-tag']));
+      expect(p.color, s).toBe(rgb(t['look-tag-text']));
+      expect(pill.textContent?.trim(), s).toBe('+4');
+    }
+  });
 });

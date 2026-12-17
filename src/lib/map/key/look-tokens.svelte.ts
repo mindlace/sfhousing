@@ -7,7 +7,14 @@ import type { Swatch } from './rows';
 const KEY = Symbol('sfh-key-look-tokens');
 
 /** The swatch kinds drawn in the lot looks' tokens. */
-export const LOOK_SWATCHES: readonly Swatch['kind'][] = ['outline', 'tape', 'sand', 'slab'];
+export const LOOK_SWATCHES: readonly Swatch['kind'][] = [
+  'outline',
+  'tape',
+  'sand',
+  'slab',
+  'stalled',
+  'tag'
+];
 
 export interface LookTokenUse {
   /** How many mounted swatches use the look tokens. */

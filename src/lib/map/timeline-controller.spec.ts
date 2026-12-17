@@ -1750,6 +1750,16 @@ describe('TimelineController lot looks', () => {
     expect(c.lookup('timeline-lots', 0)).toBeNull();
     // Record 2 is a mark (drawn over buildings), the others flat looks.
     expect([0, 1, 2].map((i) => c.lotIsMark(i))).toEqual([false, false, true]);
+    // A mark and a tag are drawn over buildings; flat looks and stalled floors are not.
+    expect([0, 1, 2].map((i) => c.lotDrawnOver(i))).toEqual([false, false, true]);
+    const ring = squareLot([-122.42, 37.77], 10);
+    c.setLotLooks(
+      lotLooksOf([
+        { kind: LOT_LOOK.tag, ring, topM: 10, homes: 4 },
+        { kind: LOT_LOOK.stalledFloors, ring, topM: 10, floors: 3 }
+      ])
+    );
+    expect([0, 1].map((i) => c.lotDrawnOver(i))).toEqual([true, false]);
   });
 
   it('rejects malformed looks with a RangeError and keeps what it had', () => {

@@ -3,11 +3,14 @@
 // colours only on its days, and a mark stands in for a flat look below MARK_ZOOM.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Deck, MapView, type Layer, type MapViewState } from '@deck.gl/core';
+import { SolidPolygonLayer } from '@deck.gl/layers';
 import { LotLooksLayer } from './lot-looks-layer';
 import { LOOK_MARK_COLOURS, markShape } from './look-mark-layer';
 import { SAND_DOT_STEP_M } from './sand-dots-extension';
-import { lookGeometry } from './lot-looks';
-import { MARK_ZOOM, flatShown, lookShown, markShown } from './look-state';
+import { UNBUILT_DASH_M, UNBUILT_GAP_M, lookGeometry } from './lot-looks';
+import { TAG_PILL_H_PX, TAG_STEM_PX } from './lot-looks-layer';
+import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
+import { MARK_ZOOM, TAG_MIN_ZOOM, flatShown, lookShown, markShown } from './look-state';
 import type { TimelineClock } from './types';
 import { TOKENS, hexToRgba, type TokenName } from '../palette';
 import { LOT_LOOK, type LotLooks, type Theme } from '../types';
@@ -62,8 +65,8 @@ describe('LotLooksLayer on the GPU', () => {
   }
 
   /** Sets the layer, then waits a frame at a time until deck has initialised and linked it. */
-  async function show(layer: Layer) {
-    deck.setProps({ layers: [layer] });
+  async function show(layer: Layer, under: Layer[] = [], over: Layer[] = []) {
+    deck.setProps({ layers: [...under, layer, ...over] });
     const live = () =>
       (deck as unknown as { layerManager: { getLayers(): Layer[] } }).layerManager.getLayers();
     const ready = () =>
@@ -79,8 +82,8 @@ describe('LotLooksLayer on the GPU', () => {
     await nextFrame();
   }
 
-  async function zoomTo(zoom: number) {
-    deck.setProps({ viewState: { ...VIEW_STATE, zoom } });
+  async function zoomTo(zoom: number, pitch = 0) {
+    deck.setProps({ viewState: { ...VIEW_STATE, zoom, pitch } });
     deck.redraw('zoom');
     await nextFrame();
   }
@@ -135,7 +138,7 @@ describe('LotLooksLayer on the GPU', () => {
   });
 
   /** A lng/lat point in canvas px (top-left origin). */
-  const px = (p: [number, number]) => deck.getViewports()[0].project([...p, 0]);
+  const px = (p: [number, number], z = 0) => deck.getViewports()[0].project([...p, z]);
 
   /** The pixel holding canvas point (x, y) (top-left origin). */
   function readAt(x: number, y: number): Rgb {
@@ -487,6 +490,242 @@ describe('LotLooksLayer on the GPU', () => {
     expect(looks.projectId[later!.index]).toBe('p-later');
     render(150);
     expect(deck.pickObject({ x, y, radius: 0 })).toBeNull();
+    expect(errors).toEqual([]);
+  });
+  /** A box standing in for a building or a timeline part: `colour`, from the ground to `topM`. */
+  const box = (id: string, ring: Ring, topM: number, colour: Rgb) =>
+    new SolidPolygonLayer({
+      id,
+      data: [{ polygon: ring }],
+      getPolygon: (d: { polygon: Ring }) => d.polygon,
+      getElevation: topM,
+      getFillColor: [...colour, 255],
+      extruded: true
+    }) as unknown as Layer;
+
+  /** Floor `n`'s top, metres (the generator's storey heights). */
+  const floorTop = (n: number) => GROUND_FTF_M + (n - 1) * FTF_M;
+
+  it.each(['light', 'dark'] as const)(
+    'draws five concrete floors with lines under a dashed outline of the rest (%s)',
+    async (theme) => {
+      // Looking north at 60 degrees from the south: the south wall faces the camera.
+      await zoomTo(17, 60);
+      const ring = squareLot(CENTRE, 12, -6, -40);
+      const top5 = floorTop(5);
+      const top13 = floorTop(8);
+      const looks = lotLooksOf([
+        { kind: LOT_LOOK.stalledFloors, ring, from: 0, to: 100, baseM: 0, topM: top5, floors: 5 },
+        { kind: LOT_LOOK.unbuilt, ring, from: 0, to: 100, baseM: top5, topM: top13 }
+      ]);
+      const blue: Rgb = [0, 0, 255];
+      const green: Rgb = [0, 255, 0];
+      // The boxes are lit: their faces are shades of their colour.
+      const blueish = ([r, g, b]: Rgb) => b > 120 && r < 40 && g < 40;
+      const greenish = ([r, g, b]: Rgb) => g > 120 && r < 40 && b < 40;
+      // A building behind the lot (drawn after it) and a low part in front (drawn before it).
+      const behind = box('behind', squareLot(CENTRE, 30, -15, -10), 60, blue);
+      const front = box('front', squareLot(CENTRE, 3, -1.5, -46), 8, green);
+      await show(lots(looks, theme), [front], [behind]);
+      render(50, theme);
+      const stalled = tok(theme, 'look-stalled');
+      const edge = tok(theme, 'look-stalled-edge');
+      const wire = tok(theme, 'look-unbuilt');
+      const south = ring[0][1];
+      const westX = ring[0][0];
+      const midX = (ring[0][0] + ring[3][0]) / 2;
+      // Up the south wall, a third of the way along: an edge line at each floor's top, concrete
+      // between (lit: nearer the concrete than the line), and nothing of the floors above the fifth.
+      const col: [number, number] = [westX + (ring[3][0] - westX) / 3, south];
+      const isEdge = (c: Rgb) => dist(c, edge) < dist(c, stalled) && dist(c, edge) < dist(c, BG);
+      const isConcrete = (c: Rgb) =>
+        dist(c, stalled) < dist(c, edge) && dist(c, stalled) < dist(c, BG) && !blueish(c);
+      const lineAt = (z: number) => {
+        const [x, y] = px(col, z);
+        return [-1, 0, 1].some((d) => isEdge(readAt(x, y + d)));
+      };
+      const got: string[] = [];
+      const want: string[] = [];
+      for (let n = 1; n <= 5; n++) {
+        got.push(`floor ${n} top ${lineAt(floorTop(n)) ? 'line' : 'none'}`);
+        want.push(`floor ${n} top line`);
+        const mid = n === 1 ? floorTop(1) / 2 : (floorTop(n - 1) + floorTop(n)) / 2;
+        const [x, y] = px(col, mid);
+        got.push(`floor ${n} middle ${isConcrete(readAt(x, y)) ? 'concrete' : readAt(x, y)}`);
+        want.push(`floor ${n} middle concrete`);
+      }
+      // Above the floors, between the roof's far edge and the top ring, the wire is open: the
+      // building behind shows through.
+      const north = ring[1][1];
+      const [ox, roofY] = px([col[0], north], top5);
+      const [, topY] = px(col, top13);
+      expect(roofY - topY).toBeGreaterThan(6);
+      const oy = (roofY + topY) / 2;
+      got.push(`above ${blueish(readAt(ox, oy)) ? 'open' : readAt(ox, oy)}`);
+      want.push('above open');
+      expect(got).toEqual(want);
+
+      // The south-west corner above the floors: dashes of 2.5 m with 2 m gaps up to the top.
+      const corner: [number, number] = [westX, south];
+      const isWire = (x: number, y: number) =>
+        [-1, 0, 1].some((d) => dist(readAt(x + d, y), wire) < 0.5 * dist(wire, blue));
+      const dashes: string[] = [];
+      const wantDashes: string[] = [];
+      for (let z = top5; z + UNBUILT_DASH_M < top13; z += UNBUILT_DASH_M + UNBUILT_GAP_M) {
+        const [dx, dy] = px(corner, z + UNBUILT_DASH_M / 2);
+        const [gx, gy] = px(corner, z + UNBUILT_DASH_M + UNBUILT_GAP_M / 2);
+        dashes.push(`${z.toFixed(1)} ${isWire(dx, dy) ? 'dash' : 'gap'}`);
+        dashes.push(`${(z + UNBUILT_DASH_M).toFixed(1)} ${isWire(gx, gy) ? 'dash' : 'gap'}`);
+        wantDashes.push(`${z.toFixed(1)} dash`, `${(z + UNBUILT_DASH_M).toFixed(1)} gap`);
+      }
+      expect(dashes).toEqual(wantDashes);
+      // The top ring: dashes along the south edge at the 13th floor's top.
+      let onTop = 0;
+      for (let k = 1; k < 12; k++) {
+        const [x, y] = px([westX + ((ring[3][0] - westX) * k) / 12, south], top13);
+        if (isWire(x, y)) onTop++;
+      }
+      expect(onTop).toBeGreaterThan(3);
+      expect(onTop).toBeLessThan(11);
+
+      // Real solids: the low part in front (drawn before) hides the floors' foot; the floors hide
+      // the building behind (drawn after).
+      const [fx, fy] = px([midX, south - 4.5 / M_PER_DEG_LAT], 7.5);
+      const [, wy] = px([midX, south], 0);
+      expect(fy).toBeLessThan(wy);
+      expect(greenish(readAt(fx, fy)), `front part ${readAt(fx, fy)}`).toBe(true);
+      const [bx, by] = px([midX, south], floorTop(3) - 1.5);
+      expect(isConcrete(readAt(bx, by)), `floors over the building ${readAt(bx, by)}`).toBe(true);
+
+      render(100, theme);
+      const [cx, cy] = px(col, floorTop(3) - 1.5);
+      const gone = readAt(cx, cy);
+      expect(near(gone, BG) || blueish(gone), `out of its days the floors go: ${gone}`).toBe(true);
+      expect(errors).toEqual([]);
+    }
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'draws a slab under the dashed outline when nothing stands (%s)',
+    async (theme) => {
+      await zoomTo(18, 50);
+      const ring = lotAt(16, 0);
+      const looks = lotLooksOf([
+        { kind: LOT_LOOK.slab, ring, from: 0, to: 100 },
+        { kind: LOT_LOOK.unbuilt, ring, from: 0, to: 100, baseM: 0, topM: 18 }
+      ]);
+      await show(lots(looks, theme));
+      render(50, theme);
+      const stalled = tok(theme, 'look-stalled');
+      const edge = tok(theme, 'look-stalled-edge');
+      const wire = tok(theme, 'look-unbuilt');
+      // The slab: concrete in the lot's middle.
+      expect(check('slab', at(ringMean(ring)), stalled)).toBe('slab: ok');
+      // Along the slab's south edge: the wire's dashes over the slab's edge, both seen.
+      const south = ring[0][1];
+      let dash = 0;
+      let line = 0;
+      const seen: string[] = [];
+      for (let k = 1; k < 32; k++) {
+        const [x, y] = px([ring[0][0] + ((ring[3][0] - ring[0][0]) * k) / 32, south]);
+        const c = readAt(x, y);
+        if (dist(c, wire) < 0.5 * dist(wire, edge)) dash++;
+        else if (dist(c, edge) < 0.5 * dist(wire, edge)) line++;
+        seen.push(c.join(','));
+      }
+      expect(dash, `wire dashes in ${seen.join(' ')}`).toBeGreaterThan(5);
+      expect(line, 'slab edge').toBeGreaterThan(5);
+      // The south-west corner: a dash at its foot, a gap above it, the top ring at 18 m.
+      const sw: [number, number] = [ring[0][0], south];
+      const isWire = (p: [number, number], z: number) => {
+        const [x, y] = px(p, z);
+        return [-1, 0, 1].some((d) => dist(readAt(x + d, y), wire) < 0.5 * dist(wire, BG));
+      };
+      expect(isWire(sw, 1.25), 'first dash').toBe(true);
+      expect(isWire(sw, 3.5), 'first gap').toBe(false);
+      expect(isWire(sw, 5.75), 'second dash').toBe(true);
+      render(100, theme);
+      expect(drawnBox()).toBeNull();
+      expect(errors).toEqual([]);
+    }
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'draws a tag from zoom 15 only and on its days only (%s)',
+    async (theme) => {
+      const ring = lotAt(20, 0);
+      const anchor = ringMean(ring);
+      const looks = lotLooksOf([
+        { kind: LOT_LOOK.tag, ring, from: 100, to: 200, topM: 15, homes: 4, projectId: 'p-alt' }
+      ]);
+      // A taller building on the lot: the tag is readable over it.
+      const grey: Rgb = [128, 128, 128];
+      await zoomTo(16);
+      await show(lots(looks, theme), [box('building', ring, 40, grey)]);
+      const pill = tok(theme, 'look-tag');
+      const text = tok(theme, 'look-tag-text');
+      /** The pixels the tag draws: its pill and text, away from the building's grey. */
+      const tagPixels = () => pixels().filter(([, , c]) => near(c, pill, 30) || near(c, text, 30));
+      const shownAt = async (zoom: number, day: number) => {
+        await zoomTo(zoom);
+        render(day, theme);
+        return tagPixels().length > 20;
+      };
+      const got: string[] = [];
+      const want: string[] = [];
+      for (const [zoom, day] of [
+        [16, 99],
+        [16, 100],
+        [16, 199],
+        [16, 200],
+        [TAG_MIN_ZOOM - 0.01, 150],
+        [TAG_MIN_ZOOM, 150]
+      ]) {
+        const on = lookShown(100, 200, day) && flatShown(LOT_LOOK.tag, zoom);
+        got.push(`z${zoom} day ${day} ${(await shownAt(zoom, day)) ? 'tag' : 'none'}`);
+        want.push(`z${zoom} day ${day} ${on ? 'tag' : 'none'}`);
+      }
+      expect(got).toEqual(want);
+
+      // At z16: a pill with its text, above the anchor at 15 m by the stem, small.
+      await zoomTo(16);
+      render(150, theme);
+      const [ax, ay] = px(anchor, 15);
+      const cy = ay - TAG_STEM_PX - TAG_PILL_H_PX / 2;
+      const inPill = tagPixels().filter(([, y]) => Math.abs(y - cy) <= TAG_PILL_H_PX / 2 + 1);
+      expect(inPill.filter(([, , c]) => near(c, pill, 3)).length).toBeGreaterThan(40);
+      expect(inPill.filter(([, , c]) => near(c, text, 60)).length).toBeGreaterThan(5);
+      const xs = inPill.map(([x]) => x);
+      expect(Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - ax)).toBeLessThanOrEqual(2);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(40);
+      // The stem: pill colour straight above the anchor, below the pill.
+      expect(check('stem', readAt(ax, ay - TAG_STEM_PX / 2), pill, 3)).toBe('stem: ok');
+      // Picked as its project, over the building.
+      const hit = deck.pickObject({ x: ax, y: cy, radius: 0 });
+      expect(hit?.layer?.id).toBe('timeline-lots');
+      expect(looks.projectId[hit!.index]).toBe('p-alt');
+      expect(errors).toEqual([]);
+    }
+  );
+
+  it('picks the before mark on its whole square, its hollow middle too', async () => {
+    await zoomTo(15);
+    const ring = lotAt(20, 0);
+    const looks = lotLooksOf([
+      { kind: LOT_LOOK.mark, ring, from: 0, to: 100, markOf: LOT_LOOK.before, projectId: 'p-b' }
+    ]);
+    await show(lots(looks));
+    render(50);
+    const [x, y] = px(ringMean(ring));
+    // Drawn hollow ...
+    expect(near(readAt(x, y), BG)).toBe(true);
+    expect(markShape(LOT_LOOK.before, 0, 0)).toBeNull();
+    // (The unbuilt outline has no mark of its own.)
+    expect(markShape(LOT_LOOK.unbuilt, 0, 5)).toBeNull();
+    // ... picked whole.
+    const hit = deck.pickObject({ x, y, radius: 0 });
+    expect(hit?.layer?.id).toBe('timeline-lots');
+    expect(looks.projectId[hit!.index]).toBe('p-b');
     expect(errors).toEqual([]);
   });
 });

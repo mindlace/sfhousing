@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { LOOK_FLAT_Z, lookGeometry, tapeDashes } from './lot-looks';
+import {
+  LOOK_FLAT_Z,
+  UNBUILT_DASH_M,
+  UNBUILT_GAP_M,
+  corners,
+  floorRings,
+  lookGeometry,
+  tagText,
+  tapeDashes,
+  unbuiltWire
+} from './lot-looks';
+import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 import { MARK_ZOOM } from './look-state';
 import { LOT_LOOK, validateLotLooks, type LotLookKind } from '../types';
 import { lotLooksOf, ringMean, squareLot } from '../test/lot-looks';
@@ -136,7 +147,9 @@ describe('lookGeometry', () => {
     expect(() => validateLotLooks(nanTo)).toThrow(/to/);
     const mark = (markOf: number) =>
       lotLooksOf([{ kind: LOT_LOOK.mark, ring, from: 1, to: 2, markOf: markOf as LotLookKind }]);
-    for (const k of [0, 1, 2, 3, 4, 5]) expect(() => validateLotLooks(mark(k))).not.toThrow();
+    for (const k of [0, 1, 2, 3, 4]) expect(() => validateLotLooks(mark(k))).not.toThrow();
+    // The unbuilt outline has no mark: the stalled mark stands for the site.
+    expect(() => validateLotLooks(mark(5))).toThrow(/markOf/);
     expect(() => validateLotLooks(mark(6))).toThrow(/markOf/);
     // markOf is read only on mark records.
     const flat = lotLooksOf([
@@ -145,3 +158,287 @@ describe('lookGeometry', () => {
     expect(() => validateLotLooks(flat)).not.toThrow();
   });
 });
+
+/** A closed ring through `pts` given in metres east and north of O. */
+const ringM = (pts: [number, number][]): [number, number][] => {
+  const r = pts.map(([x, y]): [number, number] => [
+    O[0] + x / M_PER_DEG_LNG,
+    O[1] + y / M_PER_DEG_LAT
+  ]);
+  r.push([r[0][0], r[0][1]]);
+  return r;
+};
+const toM = (p: readonly number[]): [number, number] => [
+  (p[0] - O[0]) * M_PER_DEG_LNG,
+  (p[1] - O[1]) * M_PER_DEG_LAT
+];
+const pathLengthM = (path: readonly (readonly number[])[]) => {
+  let len = 0;
+  for (let i = 1; i < path.length; i++) len += metres(path[i - 1], path[i]);
+  return len;
+};
+
+/** A 12 m by 30 m rectangle, clockwise, drawn with 10 vertices along each side (40 in all). */
+function rectangle40(): [number, number][] {
+  const pts: [number, number][] = [];
+  const side = (a: [number, number], b: [number, number]) => {
+    for (let k = 0; k < 10; k++)
+      pts.push([a[0] + ((b[0] - a[0]) * k) / 10, a[1] + ((b[1] - a[1]) * k) / 10]);
+  };
+  side([0, 0], [0, 30]);
+  side([0, 30], [12, 30]);
+  side([12, 30], [12, 0]);
+  side([12, 0], [0, 0]);
+  return ringM(pts);
+}
+
+/**
+ * A 10 m wide lot, 30 m long, whose north end is a half circle of 30 short segments (as a curved
+ * La Salle lot is drawn): square corners at the south end only.
+ */
+function roundedEnd(): [number, number][] {
+  const pts: [number, number][] = [
+    [0, 0],
+    [0, 30]
+  ];
+  for (let k = 1; k < 30; k++) {
+    const a = Math.PI - (Math.PI * k) / 30;
+    pts.push([5 + 5 * Math.cos(a), 30 + 5 * Math.sin(a)]);
+  }
+  pts.push([10, 30], [10, 0]);
+  return ringM(pts);
+}
+
+describe('stalled floors, the unbuilt outline and tags', () => {
+  it('corners finds the four corners of a rectangle drawn with 40 vertices', () => {
+    const ring = rectangle40();
+    expect(ring).toHaveLength(41);
+    const got = corners(ring).map(toM);
+    expect(got).toHaveLength(4);
+    const want: [number, number][] = [
+      [0, 0],
+      [0, 30],
+      [12, 30],
+      [12, 0]
+    ];
+    for (const w of want)
+      expect(
+        got.some((g) => Math.hypot(g[0] - w[0], g[1] - w[1]) < 1e-6),
+        `corner ${w}`
+      ).toBe(true);
+  });
+
+  it('corners puts no corner on a rounded end of 30 short segments', () => {
+    const got = corners(roundedEnd()).map(toM);
+    // The two square corners of the south end; nothing on the half circle.
+    expect(got).toHaveLength(2);
+    for (const g of got) expect(g[1]).toBeLessThan(1e-6);
+  });
+
+  it('corners keeps at most 8, the sharpest', () => {
+    // A 12-pointed star: every vertex turns well over 50 degrees.
+    const pts: [number, number][] = [];
+    for (let k = 0; k < 24; k++) {
+      const r = k % 2 === 0 ? 20 : 8;
+      const a = -(Math.PI * 2 * k) / 24;
+      pts.push([r * Math.cos(a), r * Math.sin(a)]);
+    }
+    expect(corners(ringM(pts)).length).toBe(8);
+  });
+
+  it('unbuiltWire dashes 2.5 m on, 2 m off from base to top', () => {
+    expect([UNBUILT_DASH_M, UNBUILT_GAP_M]).toEqual([2.5, 2]);
+    const ring = ringM([
+      [0, 0],
+      [0, 18],
+      [18, 18],
+      [18, 0]
+    ]);
+    const base = 4.5;
+    const top = 20;
+    const wire = unbuiltWire(ring, base, top);
+    const flat = wire.filter((d) => d.every((v) => v[2] === d[0][2]));
+    const vertical = wire.filter(
+      (d) => d.length === 2 && d[0][0] === d[1][0] && d[0][1] === d[1][1]
+    );
+    expect(flat.length + vertical.length).toBe(wire.length);
+    // Rings at base and top: 72 m each, 16 dashes of 2.5 m (the last cut at 72 m: 72 = 16 · 4.5).
+    for (const z of [base, top]) {
+      const ring = flat.filter((d) => d[0][2] === z);
+      expect(ring, `ring at ${z}`).toHaveLength(16);
+      for (const d of ring) expect(pathLengthM(d)).toBeCloseTo(2.5, 6);
+      for (let i = 1; i < ring.length; i++)
+        expect(metres(ring[i - 1].at(-1)!, ring[i][0])).toBeCloseTo(2, 6);
+    }
+    // At each of the four corners, dashes from base to top: 2.5 on, 2 off, the last cut at top.
+    const at = new Map<string, number[][]>();
+    for (const d of vertical) {
+      const key = `${d[0][0]},${d[0][1]}`;
+      at.set(key, [...(at.get(key) ?? []), [d[0][2], d[1][2]]]);
+    }
+    expect(at.size).toBe(4);
+    const want: number[][] = [];
+    for (let z = base; z < top; z += 4.5) want.push([z, Math.min(z + 2.5, top)]);
+    for (const [key, spans] of at) {
+      expect(spans.length, key).toBe(want.length);
+      spans.forEach(([a, b], i) => {
+        expect(a, key).toBeCloseTo(want[i][0], 6);
+        expect(b, key).toBeCloseTo(want[i][1], 6);
+      });
+    }
+  });
+
+  it('unbuiltWire follows a curved ring by distance, with no verticals on its rounded end', () => {
+    const ring = roundedEnd();
+    const wire = unbuiltWire(ring, 0, 9);
+    const rings = wire.filter((d) => d.every((v) => v[2] === d[0][2]) && d.length >= 2);
+    const verticals = wire.filter(
+      (d) => d.length === 2 && d[0][0] === d[1][0] && d[0][1] === d[1][1]
+    );
+    // Every dash but each ring's last is 2.5 m along the ring, however many vertices it crosses.
+    const perimeter = pathLengthM(ring);
+    const full = Math.floor(perimeter / 4.5);
+    for (const z of [0, 9]) {
+      const r = rings.filter((d) => d[0][2] === Math.max(z, LOOK_FLAT_Z));
+      expect(r.length).toBe(Math.ceil(perimeter / 4.5));
+      for (const d of r.slice(0, full)) expect(pathLengthM(d)).toBeCloseTo(2.5, 6);
+    }
+    // Verticals stand only at the two square corners.
+    const feet = new Set(
+      verticals.map((d) =>
+        toM(d[0])
+          .map((v) => v.toFixed(3))
+          .join(',')
+      )
+    );
+    expect([...feet].sort()).toEqual(['0.000,0.000', '10.000,0.000']);
+  });
+
+  it('unbuiltWire lifts a base on the ground to the flat looks, over a slab', () => {
+    const wire = unbuiltWire(
+      ringM([
+        [0, 0],
+        [0, 10],
+        [10, 10],
+        [10, 0]
+      ]),
+      0,
+      12
+    );
+    const lows = wire.flatMap((d) => d.map((v) => v[2]));
+    expect(Math.min(...lows)).toBe(LOOK_FLAT_Z);
+  });
+
+  it("floorRings puts a ring at each of five floors' tops", () => {
+    expect([GROUND_FTF_M, FTF_M]).toEqual([4.5, 3.1]);
+    const ring = ringM([
+      [0, 0],
+      [0, 10],
+      [10, 10],
+      [10, 0]
+    ]);
+    const rings = floorRings(ring, 0, 5);
+    expect(rings).toHaveLength(5);
+    const want = [0, 1, 2, 3, 4].map((k) => GROUND_FTF_M + k * FTF_M);
+    rings.forEach((r, k) => {
+      expect(r).toHaveLength(ring.length);
+      for (let v = 0; v < r.length; v++) {
+        expect(r[v][0]).toBe(ring[v][0]);
+        expect(r[v][1]).toBe(ring[v][1]);
+        expect(r[v][2]).toBeCloseTo(want[k], 6);
+      }
+    });
+    // From a base above the ground, the floors stand on it.
+    expect(floorRings(ring, 2, 1)[0][0][2]).toBeCloseTo(2 + GROUND_FTF_M, 6);
+    expect(floorRings(ring, 0, 0)).toEqual([]);
+  });
+
+  it('tagText writes +4 and −1 with a true minus', () => {
+    expect(tagText(4)).toBe('+4');
+    expect(tagText(-1)).toBe('−1');
+    expect(tagText(-1)).not.toContain('-');
+    expect(tagText(1200)).toBe('+1,200');
+    expect(tagText(-52)).toBe('−52');
+  });
+
+  it('lookGeometry draws stalled floors, their lines, the wire, tags and their stems', () => {
+    const ring = ringM([
+      [0, 0],
+      [0, 10],
+      [10, 10],
+      [10, 0]
+    ]);
+    const top5 = GROUND_FTF_M + 4 * FTF_M;
+    const looks = lotLooksOf([
+      { kind: LOT_LOOK.stalledFloors, ring, from: 0, to: 50, baseM: 0, topM: top5, floors: 5 },
+      { kind: LOT_LOOK.unbuilt, ring, from: 0, to: 50, baseM: top5, topM: 40 },
+      { kind: LOT_LOOK.tag, ring, from: 10, to: 20, topM: 12, homes: -1 },
+      { kind: LOT_LOOK.tag, ring, from: 10, to: 20, topM: 30, homes: 4 }
+    ]);
+    const g = lookGeometry(looks);
+    // The floors: one solid from the base to the top.
+    expect([...g.floors.record]).toEqual([0]);
+    expect(g.floors.positions[2]).toBe(0);
+    expect([...g.floorHeight]).toEqual([Math.fround(top5)]);
+    // Their lines: five rings and a solid edge at each corner, base to top.
+    const lines = paths(g.floorLines);
+    expect(lines.filter((p) => p.length === ring.length)).toHaveLength(5);
+    const edges = lines.filter((p) => p.length === 2);
+    expect(edges).toHaveLength(4);
+    for (const e of edges) expect([e[0][2], e[1][2]]).toEqual([0, Math.fround(top5)]);
+    expect(new Set(g.floorLines.record)).toEqual(new Set([0]));
+    // The wire is unbuiltWire's.
+    const want = unbuiltWire(ring, Math.fround(top5), 40);
+    const wire = paths(g.wire);
+    expect(wire.length).toBe(want.length);
+    wire.forEach((p, i) =>
+      p.forEach((v, k) => {
+        expect(v[0]).toBeCloseTo(want[i][k][0], 10);
+        expect(v[1]).toBeCloseTo(want[i][k][1], 10);
+        expect(v[2]).toBeCloseTo(want[i][k][2], 5);
+      })
+    );
+    expect(new Set(g.wire.record)).toEqual(new Set([1]));
+    // Tags: text and a point at the anchor at their height; each with a stem there.
+    const a = ringMean(ring);
+    expect(g.tags.text).toEqual(['−1', '+4']);
+    expect([...g.tags.record]).toEqual([2, 3]);
+    expect(g.tags.positions[0]).toBeCloseTo(a[0], 5);
+    expect(g.tags.positions[1]).toBeCloseTo(a[1], 5);
+    expect([g.tags.positions[2], g.tags.positions[5]]).toEqual([12, 30]);
+    expect([...g.tagStems.record]).toEqual([2, 3]);
+    expect([...g.tagStems.positions]).toEqual([...g.tags.positions]);
+    // Neither draws in the flat looks' sublayers.
+    for (const part of [g.outlines, g.tapeBase, g.sand, g.slabs, g.marks])
+      expect(part.length).toBe(0);
+  });
+
+  it('validateLotLooks rejects a tag of 0 homes', () => {
+    const ring = squareLot(O, 10);
+    const tag = (homes: number) =>
+      lotLooksOf([{ kind: LOT_LOOK.tag, ring, from: 1, to: 2, topM: 10, homes }]);
+    expect(() => validateLotLooks(tag(4))).not.toThrow();
+    expect(() => validateLotLooks(tag(-1))).not.toThrow();
+    expect(() => validateLotLooks(tag(0))).toThrow(/homes/);
+    // homes is read on tags only.
+    expect(() =>
+      validateLotLooks(lotLooksOf([{ kind: LOT_LOOK.before, ring, from: 1, to: 2 }]))
+    ).not.toThrow();
+  });
+});
+
+/** A sublayer's paths as xyz arrays. */
+function paths(p: {
+  length: number;
+  startIndices: Uint32Array;
+  positions: Float64Array;
+}): number[][][] {
+  const out: number[][][] = [];
+  for (let d = 0; d < p.length; d++) {
+    const path: number[][] = [];
+    for (let v = p.startIndices[d]; v < p.startIndices[d + 1]; v++)
+      path.push([p.positions[3 * v], p.positions[3 * v + 1], p.positions[3 * v + 2]]);
+    out.push(path);
+  }
+  return out;
+}

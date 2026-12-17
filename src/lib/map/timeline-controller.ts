@@ -465,6 +465,12 @@ export class TimelineController {
     return this.looks?.records.kind[index] === LOT_LOOK.mark;
   }
 
+  /** Whether lot look record `index` is drawn over buildings: a mark or a homes tag. */
+  lotDrawnOver(index: number): boolean {
+    const kind = this.looks?.records.kind[index];
+    return kind === LOT_LOOK.mark || kind === LOT_LOOK.tag;
+  }
+
   /** Re-applies the applied set after a buildings tile reload (`retryBuildings`). */
   reapplyDemolished(): void {
     if (this.destroyed) return;

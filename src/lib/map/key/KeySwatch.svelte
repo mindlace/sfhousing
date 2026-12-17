@@ -4,7 +4,9 @@
   meaning, so it is aria-hidden. Ghost: a tinted outline per token; solid: filled squares; bar: a
   stage bar (a gradient for several tokens); mark: a diamond in its token. The lot looks: outline,
   a plain outline; tape, a border striped in its two tokens; sand, its first token dotted with its
-  second; slab, its first token edged in its second.
+  second; slab, its first token edged in its second; stalled, floors in its first token lined in
+  its second under a dashed outline in its third; tag, "+4" in its second token on a pill in its
+  first.
 -->
 <script lang="ts">
   import type { Swatch } from './rows';
@@ -91,6 +93,30 @@
       style:background-color={color(swatch.tokens[0])}
       style:border-color={color(swatch.tokens[1])}
     ></span>
+  {:else if swatch.kind === 'stalled'}
+    <span class="flex h-4 w-5 flex-col" data-token={swatch.tokens.join(' ')}>
+      <span
+        class="block h-2 border border-b-0 border-dashed"
+        data-part="unbuilt"
+        style:border-color={color(swatch.tokens[2])}
+      ></span>
+      <span
+        class="block h-2"
+        data-part="floors"
+        style:background-color={color(swatch.tokens[0])}
+        style:background-image="repeating-linear-gradient(to bottom, transparent 0 2px, {color(
+          swatch.tokens[1]
+        )} 2px 3px)"
+      ></span>
+    </span>
+  {:else if swatch.kind === 'tag'}
+    <span
+      class="inline-block rounded-full px-1 text-[9px] leading-3 font-semibold"
+      data-part="pill"
+      data-token={swatch.tokens.join(' ')}
+      style:background-color={color(swatch.tokens[0])}
+      style:color={color(swatch.tokens[1])}>+4</span
+    >
   {:else}
     <!-- A diamond in its token. -->
     {#each swatch.tokens as token (token)}

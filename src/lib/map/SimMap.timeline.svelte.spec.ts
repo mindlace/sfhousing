@@ -18,6 +18,7 @@ import type { TimelineClock } from './timelapse/types';
 import { BUILDINGS_LAYER } from './style';
 import { TIMELINE_PART_LAYER } from './timeline-controller';
 import { lotLooksOf, squareLot } from './test/lot-looks';
+import { TAG_PILL_H_PX, TAG_STEM_PX } from './timelapse/lot-looks-layer';
 import {
   LOT_LOOK,
   SLOT_FLAG,
@@ -606,6 +607,41 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     await expect.poll(() => timelinePick.mock.calls.length).toBe(2);
     expect(timelinePick).toHaveBeenLastCalledWith(
       expect.objectContaining({ projectId: 'lot-p', parcelId: P, kind: 'tap' })
+    );
+    expect(errors).toEqual([]);
+  });
+
+  it('a homes tag over a standing building wins the press, as a mark does', async () => {
+    const timelinePick = vi.fn<(p: TimelinePick) => void>();
+    const { h, map, at, fire } = await readyOverPart({ timelinePick });
+    const ring = squareLot(AT, 40, -20, -20);
+    // On the ground at AT, so its pill stands the stem and half a pill above the building's foot.
+    h.setLotLooks(
+      lotLooksOf([
+        {
+          kind: LOT_LOOK.tag,
+          ring,
+          from: FP_DAY - 10,
+          to: FP_DAY + 10,
+          anchor: AT,
+          topM: 0,
+          homes: 4,
+          projectId: 'alt-p',
+          parcelId: P
+        }
+      ])
+    );
+    await frames(3);
+    const foot = at(AT);
+    const pill = { x: foot.x, y: foot.y - TAG_STEM_PX - TAG_PILL_H_PX / 2 };
+    expect(
+      map.queryRenderedFeatures([pill.x, pill.y], { layers: [BUILDINGS_LAYER] }).length
+    ).toBeGreaterThan(0);
+    fire('pointerdown', 'mouse', pill);
+    fire('pointerup', 'mouse', pill);
+    await expect.poll(() => timelinePick.mock.calls.length).toBe(1);
+    expect(timelinePick).toHaveBeenLastCalledWith(
+      expect.objectContaining({ projectId: 'alt-p', parcelId: P, kind: 'tap' })
     );
     expect(errors).toEqual([]);
   });

@@ -1426,12 +1426,12 @@
       return hit ? { hit, cell } : null;
     };
     // A lot look (the history page): its record's project and lot. The overlay's pick has no
-    // MapLibre depth, so a flat look on the ground loses to a standing surveyed building drawn at
-    // the pixel; a mark is drawn over buildings and wins.
+    // MapLibre depth, so a look on the ground loses to a standing surveyed building drawn at the
+    // pixel; a mark or a homes tag is drawn over buildings and wins.
     if (info?.layer && l.timeline) {
       const lot = l.timeline.lotLookup(info.layer.id, info.index);
       if (lot) {
-        if (l.timeline.lotIsMark(info.index)) return { lot };
+        if (l.timeline.lotDrawnOver(info.index)) return { lot };
         return existing() ?? { lot };
       }
     }

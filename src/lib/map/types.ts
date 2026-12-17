@@ -118,7 +118,7 @@ export interface LotLooks {
   topM: Float32Array; // their top; a tag's height
   floors: Uint8Array; // floor lines (stalledFloors)
   anchor: Float32Array; // lng, lat (marks, tags)
-  homes: Int16Array; // a tag's gain or loss
+  homes: Int16Array; // a tag's gain or loss, never 0
   markOf: Uint8Array; // the look a mark stands for
   projectId: string[]; // picked as TimelinePick.projectId
   parcelId: ParcelId[];
@@ -127,8 +127,9 @@ export interface LotLooks {
 /**
  * Throws a `RangeError` on a column of the wrong length, start indices that do not run from 0
  * up to the vertex count, a record with a NaN `from` or `to` or `from` after `to`, a kind above
- * `LOT_LOOK.mark`, or a mark whose `markOf` is above `LOT_LOOK.unbuilt` (a mark stands for one of
- * kinds 0 to 5; `markOf` is read on mark records only).
+ * `LOT_LOOK.mark`, a mark whose `markOf` is above `LOT_LOOK.stalledFloors` (a mark stands for one
+ * of kinds 0 to 4: the unbuilt outline has none, the stalled mark stands for the site; `markOf` is
+ * read on mark records only), or a tag of 0 homes (`homes` is read on tags only).
  */
 export function validateLotLooks(l: LotLooks): void {
   const n = l.kind.length;
@@ -160,10 +161,12 @@ export function validateLotLooks(l: LotLooks): void {
       throw new RangeError(`lot looks: record ${i} has from ${l.from[i]} after to ${l.to[i]}`);
     if (l.kind[i] > LOT_LOOK.mark)
       throw new RangeError(`lot looks: record ${i} has kind ${l.kind[i]}, above ${LOT_LOOK.mark}`);
-    if (l.kind[i] === LOT_LOOK.mark && l.markOf[i] > LOT_LOOK.unbuilt)
+    if (l.kind[i] === LOT_LOOK.mark && l.markOf[i] > LOT_LOOK.stalledFloors)
       throw new RangeError(
-        `lot looks: mark record ${i} has markOf ${l.markOf[i]}, above ${LOT_LOOK.unbuilt}`
+        `lot looks: mark record ${i} has markOf ${l.markOf[i]}, above ${LOT_LOOK.stalledFloors}`
       );
+    if (l.kind[i] === LOT_LOOK.tag && l.homes[i] === 0)
+      throw new RangeError(`lot looks: tag record ${i} has homes 0`);
   }
 }
 
