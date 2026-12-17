@@ -46,8 +46,6 @@ async function mount(props: Partial<SimMapProps> = {}) {
     target,
     props: { manifest, onready: (h: SimMapHandle) => resolveReady(h), ...props }
   });
-  const root = target.querySelector<HTMLElement>('[data-testid="map-root"]')!;
-  await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
   const h = await ready;
   return { screen, h, map: h.getMap()! };
 }
@@ -71,7 +69,7 @@ function drawnAt(map: MapLibreMap, layer: string): { id: string; replaced: boole
 const layerIds = (map: MapLibreMap) => map.getStyle().layers.map((l) => l.id);
 const sourceIds = (map: MapLibreMap) => Object.keys(map.getStyle().sources).sort();
 
-describe('SimMap historyLots', { timeout: 30_000 }, () => {
+describe('SimMap historyLots', () => {
   it('without the input: no history layer, no filter, the same sources and layers', async () => {
     const { map } = await mount();
     await atParcel(map);

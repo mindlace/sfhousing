@@ -78,11 +78,9 @@ describe('the feed on SimMap', () => {
       target,
       props: { manifest, historyLots: feed.hideLots, onready: (h) => resolveReady(h) }
     });
-    const root = target.querySelector<HTMLElement>('[data-testid="map-root"]')!;
-    await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
     const h = await ready;
     const map = h.getMap()!;
-    await expect.poll(() => deckOf(map).isInitialized, { timeout: 10_000 }).toBe(true);
+    expect(deckOf(map).isInitialized).toBe(true);
     const anchor = file.shapes.lots[SLAB_LOT].anchor;
     map.jumpTo({ center: anchor, zoom: 18, pitch: 0, bearing: 0 });
 
@@ -90,10 +88,10 @@ describe('the feed on SimMap', () => {
     h.setTime(STALL - 1);
     h.applyTimeline(feed.update);
     h.setLotLooks(feed.looks);
-    await expect
-      .poll(() => dbg().timelineSnapshot()?.cells, { timeout: 20_000 })
-      .toBe(feed.update.cells.length);
-    await expect.poll(() => dbg().timelineSnapshot()?.pending, { timeout: 20_000 }).toBe(0);
+    // The controller installs a slice of cells a frame: follow its frames until none is left.
+    while (dbg().timelineSnapshot()?.pending !== 0)
+      await new Promise((frame) => requestAnimationFrame(frame));
+    expect(dbg().timelineSnapshot()!.cells).toBe(feed.update.cells.length);
     expect(dbg().timelineSnapshot()!.looks).toBe(l.kind.length);
 
     const shownOn = async (day: number) => {
