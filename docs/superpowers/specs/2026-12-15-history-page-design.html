@@ -212,26 +212,44 @@
         <tbody>
           <tr><th scope="row">Planning review, Approved, Permit issued</th><td>Today's three ghosts</td><td>The Planning or permit day, whichever reached further. A case with homes applied for and no building permit is a flat outline, since no height is recorded. It leaves the map when its project is delivered or ended, and after two years with no event; it returns if it is heard of again</td></tr>
           <tr><th scope="row">Building</th><td>Floors fill, as today</td><td>Work began by the inspections; else work seen in images; else, <strong>only if the building was later delivered</strong>, authorised</td></tr>
-          <tr><th scope="row">Stalled (new)</th><td>Floors stop and lose the building colour. With no structure, the bare lot takes the stalled colour</td><td>A document's pause, or work stopped in images. Ends when work resumes or the building is finished</td></tr>
+          <tr><th scope="row">Stalled (new)</th><td>Floors stop and turn concrete grey with a line at each floor, under a dashed outline of the part never built. With no structure, a grey slab on the lot under the same outline</td><td>A document's pause, or work stopped in images, and only where building work had begun. Ends when work resumes or the building is finished</td></tr>
           <tr><th scope="row">Completed</th><td>Today's solid, then the surveyed building</td><td>First certificate, or the permit's completed day</td></tr>
           <tr><th scope="row">Stopped</th><td>Today's fading ghost</td><td>The stated ending. The panel gives which: withdrawn, expired, cancelled</td></tr>
-          <tr><th scope="row">Before (new)</th><td>A flat outline of the lot. The panel says "a building stood here, shape not recorded" where a demolition or an image says so, and "what stood here is not recorded" otherwise</td><td>The start of the ruler, until the lot is cleared or the new building starts. 1,070 of the 2,323 buildings delivered since 2005 have no demolition on their lots</td></tr>
-          <tr><th scope="row">Demolition permitted (new)</th><td>The same outline in a demolition colour</td><td>The demolition permit's issue</td></tr>
-          <tr><th scope="row">Cleared (new)</th><td>Bare lot</td><td>The demolition's completed day, or the old building or growth gone in images, until the next building starts</td></tr>
-          <tr><th scope="row">Alteration (new)</th><td>A brief mark on the lot with the homes gained or lost</td><td>Its completed day or first certificate. The building does not change</td></tr>
+          <tr><th scope="row">Before (new)</th><td>A plain flat outline of the lot. The panel says "a building stood here, shape not recorded" where a demolition or an image says so, and "what stood here is not recorded" otherwise</td><td>The start of the ruler, until the lot is cleared or the new building starts. 1,070 of the 2,323 buildings delivered since 2005 have no demolition on their lots</td></tr>
+          <tr><th scope="row">Demolition permitted (new)</th><td>Yellow and black tape round the lot</td><td>The demolition permit's issue</td></tr>
+          <tr><th scope="row">Cleared (new)</th><td>The lot in dotted sand</td><td>The demolition's completed day, or the old building or growth gone in images, until the next building starts. A lot cleared with no building work ever seen stays cleared, never stalled, even where the record marks work stopped (<code>noWorkSeenBefore</code>)</td></tr>
+          <tr><th scope="row">Alteration (new)</th><td>A brief small tag above the building with the homes gained or lost, such as +4 or −1</td><td>Its completed day or first certificate. The building does not change</td></tr>
         </tbody>
       </table>
       <ul>
         <li><strong>Authorised is not a start.</strong> An unfinished building with no sign of work stays "Permit issued" however long ago it was authorised. 289 open buildings have no inspection at all; drawing them rising would be wrong.</li>
-        <li><strong>Floors are an estimate.</strong> No source records floors built. A delivered building fills evenly from start to delivery; an undelivered one fills at the median time of finished buildings of its height and never reaches its top. Those medians come from the history, not from a calibration: from start to delivery, 570 days at 1 to 3 stories, 662 at 4 to 7, 763 at 8 to 12 and 963 above, over 2,295 buildings delivered since 2005. The panel says so for a stalled building.</li>
+        <li><strong>Floors are an estimate.</strong> No source records floors built. A delivered building fills evenly from start to delivery; an undelivered one fills at the median time of finished buildings of its height and never reaches its top. Those medians come from the history, not from a calibration: from start to delivery, 570 days at 1 to 3 stories, 662 at 4 to 7, 763 at 8 to 12 and 963 above, over 2,295 buildings delivered since 2005. The panel says so for a stalled building. <strong>Images and documents override the estimate:</strong> where they say no structure stood, no floors are drawn. (Added 16 December 2026: the estimate alone would draw about 49 of 55 floors at 526 Mission, where the photos show a deck.)</li>
+        <li><strong>Flat looks need a marker from afar.</strong> Zoomed out or tilted, neighbouring buildings hide the before, demolition and cleared looks, so each also has a small marker at that distance. (Added 16 December 2026 from the mockups.)</li>
         <li><strong>A surveyed building is hidden until it is delivered.</strong> The map can hide one after a day; it must also hide one until a day, or today's building would stand years early. The tiles were surveyed in 2023, so a building delivered after the survey keeps its drawn shape, and a building demolished after it is shown as surveyed until its demolition and then hidden. On the 153 lots with two or more deliveries, the surveyed buildings appear with the last.</li>
         <li><strong>Shared lots.</strong> The map hides by lot, not by building. Where the record says another building stood on the lot throughout (at least 120 lots), hiding the new one would hide its neighbours too. There nothing is hidden: the surveyed buildings stand all along, the new building's start and completion are marks, and the panel says why. The report counts these lots.</li>
-        <li><strong>One look at a time.</strong> A new building's start ends the outline, the demolition colour and the cleared look, whatever day the demolition is given. A demolition issued and never completed ends the same way. The panel keeps every day as recorded.</li>
+        <li><strong>One look at a time.</strong> A new building's start ends the outline, the demolition tape and the cleared look, whatever day the demolition is given. A demolition issued and never completed ends the same way. The panel keeps every day as recorded.</li>
         <li><strong>What came next may be unknown.</strong> 379 demolished lots have no later building in the record, and some were reused for something other than homes. If the survey found a building there after the demolition, the map shows the demolition as a mark and then the surveyed building, and the panel says what came next is not recorded. If none does, the lot stays cleared.</li>
         <li><strong>Alteration permits beside a new building's own permit</strong>, in one project, are part of that building. They get no mark and add no homes.</li>
         <li>Each state differs in more than colour, and the key names each one. The page meets WCAG 2.2 AA like the others.</li>
       </ul>
-      <p>The new colours and the stalled, demolition, cleared and alteration looks are shown to the owner as mockups on the real map before the page's plan is written.</p>
+      <p>The owner chose these looks on 16 December 2026 from mockups on the real map.</p>
+      <figure id="fig-looks">
+        <img src="assets/2026-12-15-history-page-design/looks-chosen.jpg" alt="Six map views: grey slabs under dashed outlines at La Salle; five grey floors under a dashed outline; yellow and black tape round a lot; a lot in dotted sand; a plain lot outline; a small +4 tag above a building.">
+        <figcaption>The chosen looks: stalled with nothing above ground, stalled partly built (a made-up example; no stalled site in the record has floors), demolition permitted, cleared, before, alteration. Buildings fill their lots here; the page uses the map's own shapes.</figcaption>
+      </figure>
+      <table id="tbl-look-colours">
+        <caption>Colours of the chosen looks</caption>
+        <thead><tr><th scope="col">Part</th><th scope="col">Light</th><th scope="col">Dark</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Stalled floors and slab</th><td>#A7ACB1</td><td>#80868D</td></tr>
+          <tr><th scope="row">Stalled floor lines and edge</th><td>#5D6369</td><td>#C9CED3</td></tr>
+          <tr><th scope="row">Dashed outline of the unbuilt part</th><td>#2B2A28</td><td>#E8E4DC</td></tr>
+          <tr><th scope="row">Demolition tape</th><td>#F2C200 and #2B2A28</td><td>#F2C200 and #111214</td></tr>
+          <tr><th scope="row">Cleared ground and dots</th><td>#E0CDA4 and #9C8251</td><td>#5B4F38 and #A8936A</td></tr>
+          <tr><th scope="row">Before outline</th><td>#5E5A52</td><td>#B4AFA5</td></tr>
+          <tr><th scope="row">Homes tag and its text</th><td>#2B2A28 and #FFFFFF</td><td>#F3EFE6 and #1C1D1F</td></tr>
+        </tbody>
+      </table>
     </section>
 
     <section id="sec-counting">
@@ -267,7 +285,7 @@
       <li>File layouts, names, and the exact fields of a reading and of the page's file.</li>
       <li>How the images are fetched and shown to a reader, and how greenness is measured.</li>
       <li>How the map holds a pause in filling floors and the new lot looks.</li>
-      <li>Wording, within the app's short style. Colours are the owner's, from the mockups.</li>
+      <li>Wording, within the app's short style. The colours are the owner's choice, in the table above.</li>
       <li>Credits on the About page for NAIP and Copernicus Sentinel data.</li>
       <li>Documentation: <code>docs/dev/reference-record.md</code>, a page for <code>/history</code> linked from <code>CLAUDE.md</code>, and <code>docs/model.md</code> in the same commit as any number that moves.</li>
     </ul>
