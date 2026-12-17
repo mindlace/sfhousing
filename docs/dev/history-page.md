@@ -75,6 +75,16 @@ A project's events, support and sources are too large for the one file, so they 
 
 The files are published under a folder named by a key over every served file: the first 16 hex characters of the sha256 of the listing `<sha256 of the file>  <path>`, one line per file sorted by path, of `history.json` and `panel/*.json` (`folderKey`; `report.md` is the builder's and does not count). The build writes deterministically: the same inputs give the same key, and a published key is never overwritten. (Corrected 17 December 2026: the key covered `history.json` alone, so a panel change kept it.) The aim is `history.json` under 3 MB compressed.
 
+The published file (`PUBLISHED`, measured 17 December 2026): key `d0deff297741a8bb`, built from the committed history on dataset `2026-12-04-fd00b53d`, record date 4 December 2026.
+
+| File                    | Raw      | gzip -9 | Brotli 11 |
+| ----------------------- | -------- | ------- | --------- |
+| `history.json`          | 12.10 MB | 1.93 MB | 1.41 MB   |
+| 64 panel buckets        | 26.44 MB |         |           |
+| The largest, `panel/58` | 0.50 MB  | 21 kB   | 15 kB     |
+
+The record part is 8.65 MB raw (1.14 MB gzip), the shapes 3.45 MB (0.79 MB gzip). The map gets 18,235 slots (buildings and Planning outlines) in 25 cells and 10,510 lot looks; none is unplaced. The build takes 11 s and 2.2 GB.
+
 ### Building the file
 
 ```bash
@@ -300,7 +310,39 @@ A building, outline or lot with no ring in `shapes.lots` cannot be placed: it is
 
 `count.spec.ts` holds each rule on hand.json. `count.property.spec.ts` gives 3,000 seeded random lots (`fixtures/random-lots.ts`) homes, certificates, the City's rows, demolitions' homes and alterations, and checks the index: `Headline.at` against a sum over every thing with no running sums or search, on every change day and the days beside it (the sum repeats the rules, so the rules are held by `count.spec.ts`). It also checks that every home of a delivered building is in exactly one figure from its start to its last count, that no building is under way and stalled at once, and that no figure is negative.
 
-## The page
+### Beside the City's list
+
+`report.md` sets our homes by year beside the City's Housing Production list. Altered homes match in every year. Completed and removed homes differ for five reasons, each checked against the record with `npx tsx reference/cli.ts history show` (17 December 2026, key `d0deff297741a8bb`):
+
+1. **Certificates count on their own days; the list counts a building once.** The list puts all of a building's homes on its first completion day. We count each certificate on its day, and the rest of the list's homes on the last certificate's. So a building's homes can move a year or more later than the list's.
+2. **Buildings the list leaves out.** We count completed new-building permits the list does not name: 425 Battery St (330 homes, 2005), 30 Dore St (42, 2007) and 1868 Van Ness Av (35, 2017, by its group; see below). Smaller ones: 1452 Bush St (22, 2019), 1215 Greenwich St (15, 2020), 4230 18th St (12, 2022), 1900 Mission St (12, 2023).
+3. **More certified than the list gives.** 950 Market St (201602089004): the list gives 242 homes in 2021, the three certificates of 2021 add to the same 242, and a final certificate of 21 August 2024 adds 183 more. The permit is for 470. We count 425.
+4. **No lot today.** Things whose lot no longer exists cannot be drawn, so they are not in the file: 301 King St (174 homes, 2006), 1725 Washington St (16, 2006), 540 Delancey St (16, 2006, an alteration on the list), 3151 Sacramento St (4, 2005), 483 Harkness Av (1, 2006), and 13 demolitions at 1500 to 1633 Sunnydale Av and 170 Hahn St (86 homes, 2022). 297 homes in all.
+5. **The list lags.** Its last completion is 19 November 2026; the record runs to 4 December. 750 Golden Gate Av's certificate for 75 homes (28 August 2026) is not on it yet, nor are 17 demolitions at West Point Rd, Middle Point Rd, Wills St and Hare St completed on 1 December 2026 (102 homes).
+
+Two more come from demolitions the list does not name: 230 Turk St (permit 200602174914, 2007), a five-storey hotel the permit records as 51 homes; and two at 950 Market St (24 and 8 homes, 2019).
+
+Years off by more than 50 homes:
+
+| Year | Figure    |  Ours |  List | Why                                                                                                                                                        |
+| ---- | --------- | ----: | ----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2005 | Completed | 1,340 | 1,014 | 425 Battery St +330 (2); 3151 Sacramento St −4 (4)                                                                                                         |
+| 2006 | Completed | 1,316 | 1,523 | 301 King St −174, 1725 Washington St −16, 540 Delancey St −16, 483 Harkness Av −1 (4)                                                                      |
+| 2007 | Removed   |    89 |    37 | 230 Turk St +51; 565 Arguello Blvd +1 (the list's day is in 2006)                                                                                          |
+| 2016 | Completed | 2,428 | 2,712 | 800 Indiana St −284: the list's 326 on 6 February 2016, our 42 that day and the rest by certificate to 2022 (1)                                            |
+| 2018 | Completed | 3,517 | 3,937 | 41 Tehama St −335 (68 certified in 2018, the list's 403); 150 Van Ness Av −180; 800 Indiana St +95 (1)                                                     |
+| 2019 | Completed | 4,822 | 4,451 | 41 Tehama St +335 (the rest on its last certificate, February 2019); 150 Van Ness Av +180; 500 Folsom St −185; 800 Indiana St +31; 1452 Bush St +22 (1, 2) |
+| 2020 | Completed | 5,146 | 5,082 | 500 Folsom St +166; 333 12th St −96; 950 Gough St −20; 1215 Greenwich St +15 (1, 2)                                                                        |
+| 2021 | Completed | 4,131 | 3,995 | 333 12th St +96; 500 Folsom St +19; 875 California St +12 (1)                                                                                              |
+| 2022 | Completed | 2,284 | 2,107 | 800 Indiana St +158; 950 Gough St +20; 4230 18th St +12 (1, 2)                                                                                             |
+| 2022 | Removed   |    12 |    98 | the Sunnydale demolitions −86 (4)                                                                                                                          |
+| 2024 | Completed | 1,641 | 1,463 | 950 Market St +183 (3)                                                                                                                                     |
+| 2026 | Completed |   441 |   362 | 750 Golden Gate Av +75 (5)                                                                                                                                 |
+| 2026 | Removed   |   232 |   128 | the West Point Rd demolitions +102 (5)                                                                                                                     |
+
+Permits off by more than 30 homes over the whole ruler: 425 Battery St +330, 950 Market St +183, 301 King St −174, 750 Golden Gate Av +75, 230 Turk St −51 (removed), 30 Dore St +42, 1868 Van Ness Av +35. The rest are within 30; most are within 2.
+
+1868 Van Ness Av (project 1860 Van Ness Av, lot 0619161) by hand: the new-building permit 200602215057 (35 homes, 8 storeys) was issued in 2008 and expired in December 2017 with no completion. Its group's delivery, 10 October 2017, is the completion of 201412234432, a permit for a fire service and sprinklers that records the building's 35 homes and 8 storeys. The 2023 survey shows an 8-storey building on the lot (24.9 m). So the building stands, and its day rests on a sprinkler permit. The list does not name any of its permits.
 
 `src/routes/history/+page.svelte`, behind the gate (`+page.server.ts`: a 404 while `historyOn` is false, else the key from `historyKey`). A full-height route (`isFullHeightRoute`): the map, the playhead under it and the headline pinned in the header. The words are `src/lib/history/copy.ts`.
 
