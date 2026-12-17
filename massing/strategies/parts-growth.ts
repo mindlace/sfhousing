@@ -357,9 +357,10 @@ function storiesIn(lay: Laying, kind: PartKind, stories: number): number {
 }
 
 /**
- * A real part laid at its place: held to the band's stories, and to the band's longest along its
- * axis from the end nearer its side of the lot; the rest is open ground the repeat step may fill
- * at the source's spacing.
+ * A real part laid at its place, held to the band's stories. One whose place along its axis passes
+ * the band's longest and its own length in the source is laid as like copies at its gap in the
+ * source (`sourceGap`) filling that place: the fewest within the longest, all of one length, one
+ * fewer when they would fall under the shortest. A part no longer than in its source stays whole.
  */
 function layPart(
   lay: Laying,
@@ -383,16 +384,33 @@ function layPart(
   };
   const range = lengthRangeOf(draft, lay.ranges);
   const axis = part.axis;
+  let pieces: Placement[] = [at];
   if (range && axis) {
     const length = axis === 'x' ? at.w : at.d;
-    if (length > range[1] + 1e-9) {
-      draft.at = at;
-      setLength(draft, range[1], growsHigh(lay, at, axis));
+    const real = axis === 'x' ? part.box.x1 - part.box.x0 : part.box.y1 - part.box.y0;
+    if (length > range[1] + 1e-9 && length > real + 1e-9) {
+      const gap = sourceGap(lay, part, axis);
+      let count = Math.ceil((length + gap) / (range[1] + gap) - 1e-9);
+      const pieceOf = (n: number): number => (length - (n - 1) * gap) / n;
+      while (count > 1 && pieceOf(count) < range[0] - 1e-9) count--;
+      const piece = pieceOf(count);
+      pieces = Array.from({ length: count }, (_, k) =>
+        axis === 'x'
+          ? { ...at, x0: at.x0 + k * (piece + gap), w: piece }
+          : { ...at, y0: at.y0 + k * (piece + gap), d: piece }
+      );
     }
   }
-  const laid: Laid = { ...draft, parent: parentOf(draft.at) };
-  lay.laid.push(laid);
-  return [laid];
+  return pieces.map((piece) => {
+    const laid: Laid = {
+      ...draft,
+      at: piece,
+      repeated: pieces.length > 1,
+      parent: parentOf(piece)
+    };
+    lay.laid.push(laid);
+    return laid;
+  });
 }
 
 /** The one of `candidates` whose box shares most with `at`; null when none does. */
@@ -1027,7 +1045,15 @@ const SHRINK_STEPS: Record<(typeof SHRINK)[number], (lay: Laying) => boolean> = 
  * steps in order while the floor wanted has no place, or the shrink steps while there is too
  * much room.
  */
-export function planFrom(input: StrategyInput, source: RealBuilding, mirror: boolean): PartsPlan {
+/** The parts as laid on the lot from one source, before growth or cutting back. */
+export const layOut = (input: StrategyInput, source: RealBuilding, mirror: boolean): Laid[] =>
+  laidFrom(input, source, mirror).lay.laid;
+
+function laidFrom(
+  input: StrategyInput,
+  source: RealBuilding,
+  mirror: boolean
+): { lay: Laying; a: Arrangement } {
   const { lot, library } = input;
   const wanted = floorWanted(input);
   const band = bandOf(wanted);
@@ -1054,6 +1080,12 @@ export function planFrom(input: StrategyInput, source: RealBuilding, mirror: boo
   if (behind > 0) lay.yardFront = Math.max(lay.to.minY, lay.to.minY + lay.to.depth - behind);
   const lacking = facingsOf(lot).filter((f) => !a.facings.includes(f));
   for (const facing of lacking) laySideStreet(lay, facing, source);
+  return { lay, a };
+}
+
+export function planFrom(input: StrategyInput, source: RealBuilding, mirror: boolean): PartsPlan {
+  const { lay, a } = laidFrom(input, source, mirror);
+  const { wanted, band } = lay;
 
   if (heldOf(lay) < wanted) {
     // each part's stories before growth raised it; a part growth laid, as it was laid

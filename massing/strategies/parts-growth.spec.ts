@@ -20,6 +20,7 @@ import {
 import {
   floorOf,
   GROWTH,
+  layOut,
   lengthRangeOf,
   partRangesFor,
   partsGrowth,
@@ -34,6 +35,7 @@ import {
   type Laid,
   type PartsPlan
 } from './parts-growth';
+import { arrangementOf } from './part-shapes';
 import { STRATEGIES } from './registry';
 import { floorWanted } from './shared';
 import { bandOf } from '../population/types';
@@ -297,7 +299,15 @@ describe('parts', () => {
           const range = lengthRangeOf(p, ranges);
           if (range) {
             const length = p.part.axis === 'x' ? p.at.w : p.at.d;
-            expect(length, `${p.kind} on ${input.lot.id}`).toBeLessThanOrEqual(range[1] + 1e-6);
+            const real =
+              p.part.axis === 'x' ? p.part.box.x1 - p.part.box.x0 : p.part.box.y1 - p.part.box.y0;
+            // past the longest only when no longer than in its source, or where one more copy
+            // would fall under the shortest (with no gap, the longest copies can be)
+            if (length > range[1] + 1e-6) {
+              const copies = plan.laid.filter((q) => q.part === p.part).length;
+              const fewest = (length * copies) / (copies + 1) < range[0];
+              expect(length <= real + 1e-6 || fewest, `${p.kind} on ${input.lot.id}`).toBe(true);
+            }
           }
           if (plan.passed.includes(p.kind)) continue;
           const [low, high] = storyLimits(ranges[p.kind].stories);
@@ -494,33 +504,71 @@ describe('parts', () => {
     expect(pieces.reduce((s, rings) => s + area(rings), 0)).toBeCloseTo(96, 6);
   });
 
-  it('repeats a lone detached building at its own spacing on a longer lot', () => {
-    // twelve houses 14 m wide, 8 m from each side line of lots 30 m wide, 10 to 13 m deep and
-    // 2 stories: the smallest band's only buildings, so its bars are 14 m long and 2 stories
-    const houses = Array.from({ length: 12 }, (_, k) => {
-      const l = plainLot(`H${k}`, 30, 30);
-      return buildingOn({ ...l, block: `H${k}` }, columnsOf([rect(8, 3, 22, 13 + (k % 4)), 2]), 2);
-    });
-    const lib = makeLibrary([...houses, ...varied, ...towers]);
-    // the source: such a house, 10 m deep, on a lot 30 m wide; the lot is 90 m wide
-    const source = buildingOn(plainLot('S', 30, 30), columnsOf([rect(8, 3, 22, 13), 2]), 2);
-    const lot = plainLot('long', 90, 30);
+  it('lays an attached bar too long for its range as bars end to end over its share', () => {
+    // a bar over 21 of 30 m from the left side line, on a lot 100 m wide: 70 m, past the band's
+    // longest, so the fewest bars of one length within it, end to end from x = 0
+    const source = buildingOn(plainLot('A', 30, 40), columnsOf([rect(0, 0, 21, 12), 3]), 20);
+    const lot = plainLot('attached', 100, 40);
     let checked = 0;
-    for (let homes = 1; homes <= 40; homes++) {
-      const input = { lot, homes, seed: 1, library: lib };
-      const wanted = floorWanted(input);
-      // more than one house of 280 m², in the smallest band
-      if (wanted <= 281 || bandOf(wanted) !== 0) continue;
-      const plan = planFrom(input, source, false);
-      expect(plan.steps).toContain('repeat');
-      const bars = plan.laid
+    for (const homes of [10, 20, 40]) {
+      const input = { lot, homes, seed: 1, library };
+      const longest = partRangesFor(library, bandOf(floorWanted(input)))['street-bar'].widthM[1];
+      expect(longest).toBeLessThan(70);
+      const bars = layOut(input, source, false)
         .filter((p) => p.kind === 'street-bar')
         .sort((a, b) => a.at.x0 - b.at.x0);
-      expect(bars).toHaveLength(2);
-      for (const bar of bars) expect(bar.at.w).toBeCloseTo(14, 1);
-      // the house laid where its share puts it, 24 m in, and the copy past twice its gap of 8 m
-      expect(bars[0].at.x0).toBeCloseTo(24, 1);
-      expect(bars[1].at.x0 - (bars[0].at.x0 + bars[0].at.w)).toBeCloseTo(16, 1);
+      expect(bars).toHaveLength(Math.ceil(70 / longest - 1e-9));
+      expect(bars[0].at.x0).toBeCloseTo(0, 6);
+      for (const [i, bar] of bars.entries()) {
+        expect(bar.repeated).toBe(true);
+        expect(bar.at.w).toBeCloseTo(70 / bars.length, 6);
+        expect(bar.at.w).toBeLessThanOrEqual(longest + 1e-9);
+        if (i) expect(bar.at.x0).toBeCloseTo(bars[i - 1].at.x0 + bars[i - 1].at.w, 6);
+      }
+      checked++;
+    }
+    expect(checked).toBe(3);
+  });
+
+  it('lays a detached house too long for its range as a row at its own gap', () => {
+    // twelve houses 12 to 16 m wide, 8 m from each side line of lots 30 m deep, 2 stories: the
+    // smallest band's bars are 12 to 16 m long
+    const houses = Array.from({ length: 12 }, (_, k) => {
+      const width = 12 + (k % 5);
+      const l = plainLot(`H${k}`, width + 16, 30);
+      return buildingOn({ ...l, block: `H${k}` }, columnsOf([rect(8, 3, 8 + width, 13), 2]), 2);
+    });
+    const lib = makeLibrary([...houses, ...varied, ...towers]);
+    const [shortest, longest] = partRangesFor(lib, 0)['street-bar'].widthM;
+    expect(longest).toBeLessThan(42);
+    // a house 14 m wide 8 m from each side line of a lot 30 m wide, on a lot 90 m wide: its share
+    // is x 24 to 66, 42 m; at its gap of 16 m two houses of (42 - 16) / 2 = 13 m fill it
+    expect(shortest).toBeLessThanOrEqual(13);
+    const source = buildingOn(plainLot('S', 30, 30), columnsOf([rect(8, 3, 22, 13), 2]), 2);
+    const lot = plainLot('long', 90, 30);
+    const bars = layOut({ lot, homes: 2, seed: 1, library: lib }, source, false)
+      .filter((p) => p.kind === 'street-bar')
+      .sort((a, b) => a.at.x0 - b.at.x0);
+    expect(bars).toHaveLength(2);
+    expect(bars[0].at.x0).toBeCloseTo(24, 6);
+    expect(bars[1].at.x0 + bars[1].at.w).toBeCloseTo(66, 6);
+    for (const bar of bars) expect(bar.at.w).toBeCloseTo(13, 6);
+    expect(bars[1].at.x0 - (bars[0].at.x0 + bars[0].at.w)).toBeCloseTo(16, 6);
+  });
+
+  it('keeps whole a part longer than its range that is no longer than in its source', () => {
+    // the widest of the L buildings on its own lot: its bar passes the band's longest
+    let checked = 0;
+    for (const b of varied) {
+      const homes = 20;
+      const input = { lot: b.lot, homes, seed: 1, library };
+      const longest = partRangesFor(library, bandOf(floorWanted(input)))['street-bar'].widthM[1];
+      const bar = layOut(input, b, false).filter((p) => p.kind === 'street-bar');
+      const own = arrangementOf(b).parts.find((p) => p.kind === 'street-bar')!;
+      if (own.box.x1 - own.box.x0 <= longest) continue;
+      expect(bar).toHaveLength(1);
+      expect(bar[0].repeated).toBe(false);
+      expect(bar[0].at.w).toBeCloseTo(own.box.x1 - own.box.x0, 6);
       checked++;
     }
     expect(checked).toBeGreaterThan(0);
