@@ -76,10 +76,6 @@ export interface Piece {
   toStreetM: number;
   /** From the square's middle to the nearest other side. */
   toSideM: number;
-  /** The share of the square in its lot. */
-  insideShare: number;
-  /** Whole stories over the square's ground in its lot, open ground as none. */
-  stories: number;
   /** Its building's tallest, in whole stories. */
   topStories: number;
 }
@@ -226,8 +222,7 @@ const sourceOf = new WeakMap<Piece, PieceSource>();
  * its lot's low corner up to two steps short of the far side (the trial's every cell to
  * `nx − 2`), the squares running past the lot. Each holds the building's columns clipped to it
  * (`intersect`) in the square's own metres and its numbers: from its middle to the nearest
- * street side and other side of the lot's outer ring, the share in the lot, its mean whole
- * stories over that share, and the building's tallest. The lot frame's `stepM` cells (ground in
+ * street side and other side of the lot's outer ring, and the building's tallest. The lot frame's `stepM` cells (ground in
  * the lot, whole-story floor over it, by `areaInBox`) are worked out once per building and each
  * piece reads its own; its columns are cut when first read, since only the pieces laid are. The
  * building is not changed.
@@ -276,19 +271,11 @@ export function piecesOf(b: RealBuilding, sizeM: number, stepM: number): Piece[]
       for (let i = i0; i <= i1; i++)
         table.floorM2[j * across + i] += areaOfIn(c, box(i, j)) * c.stories;
   }
-  const sizeArea = sizeM * sizeM;
   const out: Piece[] = [];
   ys.forEach((dy, row) =>
     xs.forEach((dx, column) => {
       const x = e.minX + dx;
       const y = e.minY + dy;
-      let ground = 0;
-      let floor = 0;
-      for (let j = row; j < row + per; j++)
-        for (let i = column; i < column + per; i++) {
-          ground += table.inLotM2[j * across + i];
-          floor += table.floorM2[j * across + i];
-        }
       const square: Bounds = { minX: x, minY: y, maxX: x + sizeM, maxY: y + sizeM };
       const touching = columns.filter((c) => boundsNear(c.bounds, square, 0));
       let cut: Column[] | null = null;
@@ -302,8 +289,6 @@ export function piecesOf(b: RealBuilding, sizeM: number, stepM: number): Piece[]
         },
         toStreetM: nearestOf(middle, edges.street),
         toSideM: nearestOf(middle, edges.side),
-        insideShare: ground / sizeArea,
-        stories: ground > 0 ? floor / ground : 0,
         topStories
       });
       sourceOf.set(piece, { table, per, column, row, edges });
@@ -547,12 +532,12 @@ function readSpot(
  * seeded draws (`scorePiece`), its built columns over the ground of the square not yet laid.
  * Its open ground is laid too, as the trial laid it: the whole square's ground in the lot is
  * laid, so no later piece fills a court or yard an earlier one left open. Returns the built
- * ground, its stories and the buildings laid; null when the library gives no piece.
+ * ground and its stories, the ground laid (built and open) and the buildings laid; null when the library gives no piece.
  */
 export function layPieces(
   input: StrategyInput,
   floor: number
-): { built: Laid[]; sources: string[] } | null {
+): { built: Laid[]; laid: Ring[]; sources: string[] } | null {
   const { lot, homes, seed, library } = input;
   const all = nearestLibrary(library, lot, homes, NEAREST).flatMap((b) =>
     piecesOf(b, PIECE_M, PIECE_STEP_M)
@@ -593,7 +578,7 @@ export function layPieces(
     if (!sources.includes(best.buildingId)) sources.push(best.buildingId);
     laid = union(laid, read.inLot);
   }
-  return { built, sources };
+  return { built, laid, sources };
 }
 
 interface Patch {

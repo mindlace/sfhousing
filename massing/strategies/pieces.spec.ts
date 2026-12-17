@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkSolids, staircaseRuns } from '../geom/clean';
 import { floorAreaM2, solidsToMassing, STORY_M, type Massing, type Solid } from '../geom/massing';
-import { area, boundsOf, intersect, region, union } from '../geom/rings';
+import { area, boundsOf, difference, intersect, region, union } from '../geom/rings';
 import { fitFloorPerHome } from '../judge/fitted';
 import { freezeBuildings, type Library } from '../judge/library';
 import { foldsFor } from '../judge/run';
@@ -21,6 +21,8 @@ import {
   cellsOf,
   mergeRoofs,
   distancesIn,
+  joinSmall,
+  layPieces,
   pieces,
   piecesOf,
   scorePiece,
@@ -97,9 +99,10 @@ describe('pieces', () => {
       // the square's middle (7.5, 7.5): 7.5 m from the front and from the left side
       expect(corner.toStreetM).toBeCloseTo(7.5, 9);
       expect(corner.toSideM).toBeCloseTo(7.5, 9);
-      expect(corner.insideShare).toBeCloseTo(1, 9);
-      // 150 m² of three stories over the 225 m² square: two stories on average
-      expect(corner.stories).toBeCloseTo(2, 9);
+      // all 225 m² of the square in the lot, 150 m² of it three stories
+      const cornerCells = cellsOf(corner);
+      expect(cornerCells.inLotM2.reduce(sum, 0)).toBeCloseTo(225, 9);
+      expect(cornerCells.floorM2.reduce(sum, 0)).toBeCloseTo(450, 9);
       expect(corner.topStories).toBe(3);
 
       const inner = at(12, 3);
@@ -116,8 +119,7 @@ describe('pieces', () => {
       const far = at(24, 24);
       // x and y 24 to 39 on a 30 m lot: 6 x 6 of the square in the lot, nothing built
       expect(far.columns).toEqual([]);
-      expect(far.insideShare).toBeCloseTo(36 / 225, 9);
-      expect(far.stories).toBe(0);
+      expect(cellsOf(far).inLotM2.reduce(sum, 0)).toBeCloseTo(36, 9);
       // middle (31.5, 31.5), outside: 1.5 and 31.5 from the front's end at (30, 0), and 1.5
       // each way from the back right corner
       expect(far.toStreetM).toBeCloseTo(Math.hypot(1.5, 31.5), 9);
@@ -357,6 +359,100 @@ describe('pieces', () => {
           unsupported: 0
         });
       }
+  });
+
+  describe('joins patches under 45 m² to the neighbour sharing the most edge', () => {
+    const lot20 = lotOf({
+      id: 'join',
+      outer: rect(0, 0, 20, 10),
+      rings: [rect(0, 0, 20, 10)],
+      areaM2: 200,
+      streetSides: [true, false, false, false]
+    });
+    const laid = (rings: Ring[], stories: number) => ({ rings, stories, bounds: boundsOf(rings) });
+    const summary = (patches: { rings: Ring[]; stories: number }[]) =>
+      patches
+        .map((p) => [p.stories, Number(area(p.rings).toFixed(3))])
+        .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+
+    it('leaves a small built patch open when open ground holds more of its edge', () => {
+      // a 10 x 10 block of three stories and a 4 x 8 block of five beside it (32 m²): the block
+      // shares 8 m with the three stories and 12 m with the open ground (its right 8 m and its
+      // top 4 m), so it goes to the open ground: 100 m² built, 100 m² open
+      const patches = joinSmall(
+        [laid([rect(0, 0, 10, 10)], 3), laid([rect(10, 0, 14, 8)], 5)],
+        lot20
+      );
+      expect(summary(patches)).toEqual([
+        [0, 100],
+        [3, 100]
+      ]);
+    });
+
+    it('builds over a small court, at the height of the side it shares most with', () => {
+      // a 3 x 4 court (x 9 to 12, y 3 to 7, 12 m²) between three stories on the left (96 m²)
+      // and five on the right (92 m²): 6 m of its edge is on the left, 8 m on the right, so it
+      // takes five stories: 96 and 104 m², nothing open
+      const left: Ring = [
+        [0, 0],
+        [10, 0],
+        [10, 3],
+        [9, 3],
+        [9, 7],
+        [10, 7],
+        [10, 10],
+        [0, 10]
+      ];
+      const right: Ring = [
+        [10, 0],
+        [20, 0],
+        [20, 10],
+        [10, 10],
+        [10, 7],
+        [12, 7],
+        [12, 3],
+        [10, 3]
+      ];
+      const patches = joinSmall([laid([left], 3), laid([right], 5)], lot20);
+      expect(summary(patches)).toEqual([
+        [3, 96],
+        [5, 104]
+      ]);
+    });
+  });
+
+  it('lays a square’s open ground with its built ground, so no later piece fills it', () => {
+    // one library building on a 24 x 15 m lot, built at three stories but for an open court
+    // x 9 to 15, y 3 to 12 (54 m²): 9 homes, 102 m² a home. 2 homes want 204 m², which the
+    // first square's 171 m² at three stories (513 m²) holds, so one square is laid: its whole
+    // 15 x 15 m of ground, the court as open ground, whichever of the two exact pieces (from
+    // the left or from the right) is taken
+    const courtLot = (id: string) =>
+      lotOf({
+        id,
+        outer: rect(0, 0, 24, 15),
+        rings: [rect(0, 0, 24, 15)],
+        areaM2: 360,
+        streetSides: [true, false, false, false]
+      });
+    const source = buildingOn(
+      courtLot('court-source'),
+      {
+        columns: [
+          { rings: [rect(0, 0, 24, 15), [...rect(9, 3, 15, 12)].reverse()], topM: 3 * STORY_M }
+        ]
+      },
+      9
+    );
+    const lib = tiny([source]);
+    const grown = layPieces(
+      { lot: courtLot('court-target'), homes: 2, seed: 1, library: lib },
+      204
+    )!;
+    const built = union(...grown.built.map((b) => b.rings));
+    expect(area(built)).toBeCloseTo(171, 3);
+    expect(area(grown.laid)).toBeCloseTo(225, 3);
+    expect(area(difference(grown.laid, built))).toBeCloseTo(54, 3);
   });
 
   describe('merges roofs within a story', () => {
