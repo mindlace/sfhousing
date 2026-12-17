@@ -73,23 +73,24 @@ export const PART_RULES = {
 } as const;
 
 /**
- * How a part may change when it is not one of a run. Set on group 0's library: a kind whose
- * size along its run (a street bar's or deep block's frontage, a wing's length back, a rear bar's
- * length, else the long side) spreads from p5 to p95 over twice as much as its size across is
- * stretched. None does now: street bars spread 7.8 times along against 4.3 across, since their
- * depth is their own and uncapped (narrow deep houses are bars). Every kind is kept.
+ * How a part may change when it is not one of a run, frozen from group 0's library: a kind is
+ * stretched when real parts of it come in many lengths, the p95 of its long-axis size 3 times its
+ * p5 or more; else kept. The long axis is the one the part runs along: frontage for street bars,
+ * deep blocks and bases, the run back for side wings, the width across the lot for rear bars, the
+ * longer side for the rest. Only towers are kept (20.5 to 56.0 m, 2.7 times); the figures are in
+ * docs/dev/massing-judge.md ("Parts").
  */
 export const CHANGE_BY_KIND: Record<PartKind, Change> = {
-  'street-bar': 'kept',
-  'deep-block': 'kept',
-  'side-wing': 'kept',
-  'rear-bar': 'kept',
-  base: 'kept',
+  'street-bar': 'stretched',
+  'deep-block': 'stretched',
+  'side-wing': 'stretched',
+  'rear-bar': 'stretched',
+  base: 'stretched',
   tower: 'kept',
-  'stepped-top': 'kept',
-  court: 'kept',
-  'rear-yard': 'kept',
-  other: 'kept'
+  'stepped-top': 'stretched',
+  court: 'stretched',
+  'rear-yard': 'stretched',
+  other: 'stretched'
 };
 
 export const OPEN_KINDS: readonly PartKind[] = ['court', 'rear-yard'];

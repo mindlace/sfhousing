@@ -114,7 +114,22 @@ Why these values, on group 0's library: 25 m is the smallest band's street bars 
 
 Each part has its cells, first and last story (0 for open ground), floor area, plate, frontage (cells within 1 m of a street, in metres), lit sides (`all` for towers and stepped tops; else `street`, `yard`, `court`, `rear` by what it touches), the parts it joins (voxels touching across a face; open ground the first story beside it) and `homesHeld`, homes by share of floor (no measure reads it). Width and depth are the box's along x and y, except: a street bar's or deep block's depth is its own, the span of its own front distance (no setback; a street bar's ragged edge left out), its width its own plate over that depth; wing length back and width plate over length; rear bar depth from the rear and width plate over depth; court width twice the most steps from a court cell to the nearest cell outside it.
 
-**Change**: a part is `repeated` when another of its kind on the same stories has a plate within 15% of its own; else by kind (`CHANGE_BY_KIND`): a kind whose size along its run (a street bar's or deep block's frontage, a wing's length, a rear bar's length, else the long side) spreads from p5 to p95 over twice as much as its size across is `stretched`. On group 0's library none does now: street bars spread 7.8 times along against 4.3 across (their depth is their own and uncapped), deep blocks 6.0 against 5.2, wings 7.5 against 4.1, rear bars 9.7 against 6.9; every kind is `kept`.
+**Change**: a part is `repeated` when another of its kind on the same stories has a plate within 15% of its own; else by kind (`CHANGE_BY_KIND`), frozen from group 0's library: a kind is `stretched` when real parts of it come in many lengths, the p95 of its long-axis size 3 times its p5 or more, else `kept`. The long axis is the one the part runs along: frontage for street bars, deep blocks and bases, the run back for side wings, the width across the lot for rear bars, the longer side for towers, stepped tops and the rest. p5 and p95 by linear interpolation, as `fitPartRanges`:
+
+| Kind        | Parts | Long axis   | p5 (m) | p95 (m) |    Ratio | Change      |
+| ----------- | ----: | ----------- | -----: | ------: | -------: | ----------- |
+| Street bar  | 4,501 | frontage    |      0 |    30.0 | infinite | `stretched` |
+| Deep block  |   232 | frontage    |      0 |   106.7 | infinite | `stretched` |
+| Base        |    62 | frontage    |      0 |    77.9 | infinite | `stretched` |
+| Side wing   |   375 | run back    |    4.5 |    34.1 |      7.5 | `stretched` |
+| Rear bar    |   458 | across      |    3.0 |    29.1 |      9.8 | `stretched` |
+| Tower       |    71 | longer side |   20.5 |    56.0 |      2.7 | `kept`      |
+| Stepped top |   298 | longer side |    6.0 |    47.1 |      7.9 | `stretched` |
+| Other       |   259 | longer side |    6.0 |    59.1 |      9.9 | `stretched` |
+| Court       | 1,802 | longer side |    2.0 |    38.9 |     19.5 | `stretched` |
+| Rear yard   | 3,515 | longer side |    3.0 |    36.0 |     12.0 | `stretched` |
+
+A frontage p5 of 0 is the parts that stand back from the street (more than 1 m) or on a lot with no street side.
 
 **Recipe** (`recipeOf`): the parts by level, lowest first, like parts counted, open ground last, in the manner of Proc-GS (arXiv 2412.07660): `L1-2: base | L3-15: tower`, `L1-5: street-bar×2, side-wing, rear-bar | ground: court`.
 

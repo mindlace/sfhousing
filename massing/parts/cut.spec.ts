@@ -379,6 +379,15 @@ describe('cutParts', () => {
     expect(() => st.add('other', [])).toThrow(RangeError);
   });
 
+  it('says a lone street bar stretches and a lone tower is kept, by the frozen table', () => {
+    const [row] = odd().filter((c) => c.name === 'no street side');
+    const bar = cutParts(gridOf(row), row.lot).parts.filter((p) => p.kind === 'street-bar');
+    expect(bar.map((p) => p.change)).toEqual(['stretched']);
+    const [point] = odd().filter((c) => c.name === 'point tower alone');
+    const tower = cutParts(gridOf(point), point.lot).parts.filter((p) => p.kind === 'tower');
+    expect(tower.map((p) => p.change)).toEqual(['kept']);
+  });
+
   it('marks a run of like parts repeated', () => {
     // three 10 m bars of four stories, 6 m apart, on a 50 m deep lot with the street on its left
     const lot = plainLot('rows', 60, 50, [false, false, false, true]);
