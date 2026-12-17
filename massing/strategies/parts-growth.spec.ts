@@ -23,6 +23,7 @@ import {
   partRangesFor,
   partsGrowth,
   planFrom,
+  groundPolygons,
   planParts,
   solidsOf,
   storyLimits,
@@ -267,6 +268,18 @@ describe('parts', () => {
           const problems = checkSolids(out.solids, lot.rings);
           expect(problems.outsideLot + problems.overlapping + problems.unsupported).toBe(0);
         }
+  });
+
+  it('drops a stray hole clipper leaves outside every outline', () => {
+    // a 10 x 10 m square and, beside it, a hole (clockwise) no outline holds
+    const square = rect(0, 0, 10, 10);
+    const stray: Ring = [...rect(20, 0, 22, 2.5)].reverse();
+    const pieces = groundPolygons([square, stray]);
+    expect(pieces).toHaveLength(1);
+    expect(area(pieces[0])).toBeCloseTo(100, 6);
+    // a hole inside its outline stays
+    const hole: Ring = [...rect(2, 2, 4, 4)].reverse();
+    expect(area(groundPolygons([square, hole])[0])).toBeCloseTo(96, 6);
   });
 
   it('gives the same building for the same inputs', () => {

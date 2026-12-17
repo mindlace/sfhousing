@@ -2,7 +2,17 @@ import { cleanSolids, columnsToSolids } from '../geom/clean';
 import type { Ring } from '../geom/frame';
 import { CELL_M } from '../geom/grid';
 import { STORY_M, type Column, type Solid } from '../geom/massing';
-import { area, boundsOf, difference, intersect, polygons, region, union } from '../geom/rings';
+import {
+  area,
+  boundsOf,
+  difference,
+  intersect,
+  pointInRing,
+  polygons,
+  region,
+  ringArea,
+  union
+} from '../geom/rings';
 import { LIKE_BUILDINGS } from '../judge/fitted';
 import type { Library } from '../judge/library';
 import { rngFor } from '../lib/rng';
@@ -287,11 +297,30 @@ function freshField(lay: Laying): Field {
     }
     if (top === highest) topPlate += a;
     claimed = union(claimed, shape);
-    for (const rings of polygons(shape))
+    for (const rings of groundPolygons(shape))
       if (area(rings) >= CRUMB_M2)
         columns.push({ rings, topM: Number((top * STORY_M).toFixed(3)) });
   }
   return { columns, held, topPlate, ground };
+}
+
+/**
+ * A region's polygons. Clipper can leave a hole beside a part laid over others' ground that no
+ * outline holds whole, which `polygons` cannot place: such a hole is dropped, and with it every
+ * hole when that is still not enough (the part keeps its outline, losing a light well).
+ */
+export function groundPolygons(shape: Ring[]): Ring[][] {
+  const outers = shape.filter((r) => ringArea(r) > 0);
+  const held = (hole: Ring): boolean =>
+    outers.some((outer) => hole.every((p) => pointInRing(p, outer)));
+  for (const kept of [shape.filter((r) => ringArea(r) > 0 || held(r)), outers]) {
+    try {
+      return polygons(kept);
+    } catch {
+      continue;
+    }
+  }
+  return [];
 }
 
 const heldOf = (lay: Laying): number => fieldOf(lay).held;
