@@ -326,7 +326,7 @@ export function checkCase(input: Case): string[] {
         p.lots.some((l) => l !== lot && contexts.get(l)!.tileTopM !== null && hiddenOn(h, l, t));
       const withTile = standing.filter((p) => !hiddenElsewhere(p));
       const stalledWithTile = stalled.filter(
-        (l) => !standing.some((p) => p.project === l.project && hiddenElsewhere(p))
+        (l) => !standing.some((p) => p.id === l.building && hiddenElsewhere(p))
       );
 
       if (flat.length > 1) fail(`${lot} on ${t}: ${flat.length} flat looks`);
@@ -341,9 +341,10 @@ export function checkCase(input: Case): string[] {
         fail(`${lot} on ${t}: ${withTile[0].id} drawn with the tile building`);
       if (tile && stalledWithTile.length > 0 && !hidden)
         fail(`${lot} on ${t}: a stall under the tile building`);
+      // A stall names its building (R92), and that building is drawn.
       for (const l of stalled)
-        if (!standing.some((p) => p.project === l.project))
-          fail(`${lot} on ${t}: a stall of ${l.project} with its building not drawn`);
+        if (!standing.some((p) => p.id === l.building && p.project === l.project))
+          fail(`${lot} on ${t}: a stall of ${l.building ?? l.project} with its building not drawn`);
 
       // No gap, ever (R72): the tile hidden, nothing drawn and no look.
       if (hidden && standing.length === 0 && flat.length === 0 && stalled.length === 0)

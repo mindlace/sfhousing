@@ -267,20 +267,6 @@ const isStalled = (l: LotLook) =>
   STALLED_KINDS.has(l.kind) ||
   (l.kind === LOT_LOOK.mark && (l.markOf === LOT_LOOK.slab || l.markOf === LOT_LOOK.stalledFloors));
 
-/**
- * The building whose stall a stalled look on `lot` draws: the look holds the stall's days, or a
- * flat building's part of them, those it is drawn (ruling R65).
- */
-function stalledBuilding(plan: HistoryPlan, lot: string, l: LotLook): BuildingPlan | undefined {
-  return plan.buildings.find(
-    (b) =>
-      !b.shared &&
-      b.project === l.project &&
-      b.lots.includes(lot) &&
-      b.stalled.some((s) => s.from <= l.from && l.to <= s.to)
-  );
-}
-
 /** The most whole floors, up to `floors`, whose top is at or under `topM`. */
 function floorsUnder(floors: number, topM: number): number {
   let k = floors;
@@ -367,6 +353,9 @@ function lookRows(
   lots: string[]
 ): LookRow[] {
   const rows: LookRow[] = [];
+  // A stalled look names its building (ruling R92): buildings of one project can share a first
+  // lot and a stall's days, and each is drawn.
+  const byId = new Map(plan.buildings.map((b) => [b.id, b]));
   for (const lot of lots) {
     const shape = f.shapes.lots[lot];
     const anchor = shape.anchor;
@@ -375,8 +364,8 @@ function lookRows(
       if (!(l.to > l.from)) continue;
       if (isStalled(l)) {
         // Drawn once, from the building's first lot; never without its building.
-        const b = stalledBuilding(plan, lot, l);
-        if (b && b.lots[0] === lot) rows.push(...stalledRows(f, b, l, anchor));
+        const b = l.building === undefined ? undefined : byId.get(l.building);
+        if (b && !b.shared && b.lots[0] === lot) rows.push(...stalledRows(f, b, l, anchor));
         continue;
       }
       rows.push({

@@ -35,7 +35,10 @@ import { cacheRoot } from '../../pipeline/lib/cache-root';
 import { treeDatasetVersion } from '../../pipeline/lib/version';
 import type { ParcelRecord } from '../../src/lib/data/parcel';
 import type { DayText } from '../../src/lib/history/days';
+import { historyFeed } from '../../src/lib/history/feed';
+import { stalledDrawnOnce } from '../../src/lib/history/feed-check';
 import { parseHistoryFile, type HistoryFile } from '../../src/lib/history/file';
+import { planHistory } from '../../src/lib/history/lots';
 import { datasetFiles, versionOfDir, type DatasetFiles } from './dataset';
 import { panelBuckets } from './panel';
 import { buildRecord, committedRecordDate, historyInputOf, type HistoryInput } from './record';
@@ -162,6 +165,11 @@ export async function buildHistory(o: {
   });
   const file: HistoryFile = { record, shapes };
   parseHistoryFile(file);
+  // The map's input itself: every stalled building drawn once (ruling R92).
+  const plan = planHistory(file);
+  const faults = stalledDrawnOnce(file, plan, historyFeed(file, plan));
+  if (faults.length > 0)
+    throw new Error(`history feed: ${faults.length} faults, ${faults.slice(0, 3).join('; ')}`);
   const overlaps = overlapsOf(file);
   const text = (t: string) => new TextEncoder().encode(t);
   const contents = [{ path: 'history.json', bytes: text(JSON.stringify(file)) }];

@@ -138,6 +138,8 @@ export interface LotLook {
   markOf?: LotLookKind | typeof SHARED_BUILDING_MARK;
   /** The project a press on it opens. */
   project: string;
+  /** A stalled site's looks and mark: the building whose stall it is (ruling R92). */
+  building?: string;
   /** Stalled floors and the unbuilt outline: the floors built. */
   floors?: number;
   /** A tag: the homes gained or lost, never 0. */
@@ -944,7 +946,7 @@ export function stalledLooksOf(plans: BuildingPlan[]): LotLook[] {
             .filter(([a, z]) => z > a)
         : [[s.from, s.to]];
       return days.flatMap(([from, to]) => {
-        const site = { from, to, project: p.project, floors: s.floors };
+        const site = { from, to, project: p.project, building: p.id, floors: s.floors };
         return [...withMark({ kind, ...site }), { kind: LOT_LOOK.unbuilt, ...site }];
       });
     })

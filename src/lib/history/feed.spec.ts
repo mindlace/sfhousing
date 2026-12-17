@@ -3,6 +3,7 @@ import hand from './fixtures/hand.json';
 import { dayOfText, type Day } from './days';
 import { parseHistoryFile, ringOf, type HistoryFile } from './file';
 import { CELL_M, historyFeed, type HistoryFeed } from './feed';
+import { stalledDrawnOnce } from './feed-check';
 import { planHistory, type HistoryPlan } from './lots';
 import { building, demolition, historyFile } from './fixtures/build-file';
 import { generator, makeCase } from './fixtures/random-lots';
@@ -382,6 +383,35 @@ describe('the feed: stalled sites', () => {
     expect(mine.filter((i) => l.kind[i] === LOT_LOOK.mark)).toHaveLength(1);
     expectValid(fed);
   });
+
+  it('draws each of two buildings of one project that share a first lot and a stall (R92)', () => {
+    // 878 La Salle Av: eight buildings of one project, paused on one day, two to a first lot.
+    const twin = (id: string, lots: string[]) =>
+      building(id, lots, {
+        project: 'p',
+        issued: '2015-01-01',
+        workBegan: '2015-03-01',
+        stories: 4,
+        documents: [{ stated: 'paused', by: { day: '2016-06-01' } }]
+      });
+    const f = historyFile([twin('s1', ['A']), twin('s2', ['A', 'B'])], [{ id: 'A' }, { id: 'B' }]);
+    f.shapes.buildings.s1.parts = [{ ring: [0, 0, 40, 0, 0, 40], topM: 13.8 }];
+    f.shapes.buildings.s2.parts = [{ ring: [50, 50, 90, 50, 50, 90], topM: 13.8 }];
+    const plan = planHistory(f);
+    expect(plan.buildings.map((b) => b.stalled.length)).toEqual([1, 1]);
+    const fed = historyFeed(f, plan);
+    expect(stalledDrawnOnce(f, plan, fed)).toEqual([]);
+    const anchor = f.shapes.lots.A.anchor;
+    const sites = [...fed.looks.kind.keys()].filter(
+      (i) => fed.looks.kind[i] === LOT_LOOK.slab || fed.looks.kind[i] === LOT_LOOK.stalledFloors
+    );
+    expect(sites.map((i) => ringOfRecord(fed, i)[0]).sort()).toEqual(
+      [
+        normaliseRing(ringOf(f.shapes.buildings.s1.parts[0].ring, anchor))[0],
+        normaliseRing(ringOf(f.shapes.buildings.s2.parts[0].ring, anchor))[0]
+      ].sort()
+    );
+  });
 });
 
 describe('the feed: hides and looks', () => {
@@ -470,28 +500,44 @@ describe('the feed: hides and looks', () => {
 });
 
 describe('the feed on random lots', () => {
-  it('passes the map validators on 400 seeded random files, every range after its start', () => {
+  it('passes the map validators on 400 seeded random files, every range after its start, every stall drawn once', () => {
     const rnd = generator(20261218);
+    // Files where two buildings of one project share a first lot and a stall.
+    let sharedStalls = 0;
     for (let i = 0; i < 400; i++) {
       const input = makeCase(rnd);
       // Every fourth file's buildings have no known shape.
       const noShape = i % 4 === 0 ? input.things.map((t) => t.id) : [];
+      // Every other file, a twin of its first building: the same project, lots and days (R92).
+      const first = input.things.find((t) => t.kind === 'building');
+      if (i % 2 === 1 && first) input.things.push({ ...first, id: `${first.id}t` });
       const f = historyFile(input.things, input.lotSpecs, input.facts, noShape);
       // Each lot its own anchor, 200 m apart.
       input.lotSpecs.forEach(({ id }, k) => {
         f.shapes.lots[id].anchor = [-122.4 + (200 * k) / M_PER_DEG_LNG, 37.77];
       });
-      const fed = historyFeed(f);
+      // Each shape its own ring, none a lot's, so the records tell the buildings apart.
+      Object.values(f.shapes.buildings).forEach((shape, k) => {
+        shape.parts = [{ ring: [0, 0, 110 + 10 * k, 0, 0, 100], topM: shape.parts[0].topM }];
+      });
+      const plan = planHistory(f);
+      const fed = historyFeed(f, plan);
       const why = `case ${i}: ${JSON.stringify(input)}`;
       expectValid(fed, why);
       expectMapped(f, fed, why);
-      expectCarried(planHistory(f), fed, why);
+      expectCarried(plan, fed, why);
+      expect(stalledDrawnOnce(f, plan, fed), why).toEqual([]);
+      const stalls = plan.buildings
+        .filter((b) => !b.shared)
+        .flatMap((b) => b.stalled.map((s) => `${b.project} ${b.lots[0]} ${s.from} ${s.to}`));
+      if (new Set(stalls).size < stalls.length) sharedStalls++;
       // Every record of a lot carries that lot's anchor.
       fed.looks.parcelId.forEach((lot, r) => {
         const anchor = f.shapes.lots[lot].anchor.map(Math.fround);
         expect([fed.looks.anchor[2 * r], fed.looks.anchor[2 * r + 1]], why).toEqual(anchor);
       });
     }
+    expect(sharedStalls).toBeGreaterThan(5);
   });
 });
 
