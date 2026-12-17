@@ -424,6 +424,23 @@ describe('/history', () => {
     await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('14 Beside St');
   });
 
+  it('a map that cannot start ends the loading line; its own alert speaks', async () => {
+    stub.autoReady = false;
+    await render(PageHost, {
+      data: {
+        key,
+        datasetVersion: 'fixture-0',
+        appRelease: 'dev',
+        user: null,
+        signInAvailable: false
+      }
+    });
+    await expect.element(page.getByTestId('history-status')).toHaveTextContent(LOAD.loading);
+    await expect.poll(() => typeof stub.props.onfailed).toBe('function');
+    stub.props.onfailed!();
+    await expect.element(page.getByTestId('history-status')).not.toBeInTheDocument();
+  });
+
   it('a manifest failure gives the retry line, and Retry loads the map', async () => {
     manifestAnswer = () => json({}, 503);
     render(PageHost, {

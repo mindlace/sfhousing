@@ -125,6 +125,7 @@
     requestParcelSummary = undefined,
     onRetryChunks = undefined,
     onready = undefined,
+    onfailed = undefined,
     view = undefined,
     fetchTransit = undefined,
     carZones = undefined,
@@ -163,6 +164,11 @@
   let root = $state<HTMLElement>();
   let container = $state<HTMLDivElement>();
   let mapState = $state<MapState>('loading');
+  // A page with its own loading line ends it here (onfailed).
+  $effect(() => {
+    if (mapState === 'unsupported' || mapState === 'error' || mapState === 'context-lost')
+      untrack(() => onfailed?.());
+  });
   const systemTheme = useSystemTheme();
   const theme = $derived<Theme>(themeProp ?? systemTheme.current);
   let bottomInset = $state(0);

@@ -37,7 +37,11 @@ describe('SimMap without WebGL 2 (C1)', () => {
     const events: Event[] = [];
     host.addEventListener('mapunsupported', (e) => events.push(e));
 
-    render(SimMap, { target: host, props: { manifest: manifestJson as unknown as Manifest } });
+    const onfailed = vi.fn();
+    render(SimMap, {
+      target: host,
+      props: { manifest: manifestJson as unknown as Manifest, onfailed }
+    });
 
     const alert = page.getByRole('alert');
     await expect.element(alert).toBeVisible();
@@ -49,6 +53,7 @@ describe('SimMap without WebGL 2 (C1)', () => {
     expect(root.getAttribute('data-state')).toBe('unsupported');
     expect(events).toHaveLength(1);
     expect(events[0].bubbles).toBe(true);
+    expect(onfailed).toHaveBeenCalledTimes(1);
     expect(flags.imported).toBe(false);
     host.remove();
   });

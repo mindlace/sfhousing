@@ -67,6 +67,8 @@
   let manifestFailed = $state(false);
   /** The map has its update: the loading line goes. */
   let drawn = $state(false);
+  /** The map could not start or stopped: its own alert speaks, and the loading line ends. */
+  let mapFailed = $state(false);
   let hideLots = $state.raw<string[] | undefined>(undefined);
 
   let day = $state<Day>(0);
@@ -313,7 +315,7 @@
           textRole="alert"
           textTestid="history-status"
         />
-      {:else if !drawn}
+      {:else if !drawn && !mapFailed}
         <div role="status" class="contents">
           <Message text={LOAD.loading} testid="history-status" />
         </div>
@@ -327,7 +329,13 @@
       bind:this={mapBox}
     >
       {#if manifest}
-        <SimMap {manifest} {onready} timelinePick={onpick} historyLots={hideLots} />
+        <SimMap
+          {manifest}
+          {onready}
+          onfailed={() => (mapFailed = true)}
+          timelinePick={onpick}
+          historyLots={hideLots}
+        />
       {/if}
 
       <div class="absolute top-2 left-2 z-20 max-md:right-2">

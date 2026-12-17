@@ -312,6 +312,11 @@ export interface SimMapProps {
   requestParcelSummary?: (parcelId: ParcelId) => Promise<ParcelSummaryLike | null>;
   onRetryChunks?: () => void;
   onready?: (h: SimMapHandle) => void;
+  /**
+   * The map could not start, or stopped: no WebGL 2, a start-up error or a lost context. Its own
+   * alert says so; called once each time it enters such a state.
+   */
+  onfailed?: () => void;
   /** Transit layer visibility (transit spec §6.3); default both on. */
   view?: ViewPrefs;
   /** Loads `manifest.transit`; tests inject. Default: fetch + decode. */
