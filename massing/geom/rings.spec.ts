@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rect } from '../test/fixtures';
-import type { Ring } from './frame';
+import type { Pt, Ring } from './frame';
 import {
   area,
   difference,
@@ -9,6 +9,7 @@ import {
   pointInPolygon,
   pointInRing,
   polygons,
+  polygonsOfTree,
   region,
   ringArea,
   simplify,
@@ -121,5 +122,62 @@ describe('ring operations', () => {
     expect(polys[0]).toHaveLength(2);
     expect(area(polys[0])).toBeCloseTo(ringArea(outer) - Math.abs(ringArea(hole)), 6);
     expect(area(polys[0])).toBeCloseTo(295.656, 3);
+  });
+
+  it('places a C-shaped stray hole by a point inside it, not by its centre', () => {
+    // a big box with a hole holding an island; a C-shaped hole, handed back at the top level,
+    // wraps round the hole and its centre falls on the island
+    const box = rect(0, 0, 40, 40);
+    const hole = [...rect(17, 17, 23, 23)].reverse();
+    const island = rect(18, 18, 22, 22);
+    const c: Ring = (
+      [
+        [12, 12],
+        [28, 12],
+        [28, 14],
+        [14, 14],
+        [14, 26],
+        [28, 26],
+        [28, 28],
+        [12, 28]
+      ] as Pt[]
+    ).reverse();
+    const polys = polygonsOfTree([
+      { ring: box, children: [{ ring: hole, children: [{ ring: island, children: [] }] }] },
+      { ring: c, children: [] }
+    ]);
+    // an island comes before the polygon round its hole, as clipper's tree is walked
+    expect(polys).toEqual([[island], [box, hole, c]]);
+  });
+
+  it('keeps an island inside a stray hole and throws when no polygon holds the hole', () => {
+    const box = rect(0, 0, 20, 20);
+    const stray = [...rect(5, 5, 15, 15)].reverse();
+    const island = rect(8, 8, 12, 12);
+    expect(
+      polygonsOfTree([
+        { ring: box, children: [] },
+        { ring: stray, children: [{ ring: island, children: [] }] }
+      ])
+    ).toEqual([[box, stray], [island]]);
+    expect(() => polygonsOfTree([{ ring: stray, children: [] }])).toThrow(/hole/);
+    // a sliver under 0.01 m² that clipper's millimetres leave on an edge is no hole: dropped
+    // (one of three such in the whole population build, 0.0004 m²)
+    const sliver: Ring = [
+      [7.624, 9.712],
+      [7.624, 12.33],
+      [7.625, 12.329],
+      [7.625, 10.004],
+      [7.581, 9.978],
+      [7.625, 9.903],
+      [7.625, 9.713]
+    ];
+    expect(ringArea(sliver)).toBeCloseTo(-0.000395, 6);
+    expect(
+      polygonsOfTree([
+        { ring: box, children: [] },
+        { ring: sliver.map(([x, y]): Pt => [x + 30, y]), children: [] }
+      ])
+    ).toEqual([[box]]);
   });
 });

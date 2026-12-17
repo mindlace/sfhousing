@@ -45,6 +45,7 @@ function fakeScore(strategy: string, lift: number, key: string): StrategyScore {
     strategy,
     source: 'building-boxes',
     detail: 'flat-3.1m-20m2',
+    populationKey: 'report-spec',
     tellingApart: { headline: point(0.6), byBand: bands },
     withoutSize: { headline: point(0.55), byBand: bands },
     byEra: { '1901-1945': point(0.6), '1946-1989': point(0.6), '1990-2022': point(0.6) },
@@ -109,5 +110,17 @@ describe('compare and the report', () => {
       fakeScore('real against real', 0, 'd')
     );
     expect(report).toContain('| real against real | all bands |');
+  });
+
+  it('refuses scores of another population, source or detail', () => {
+    const first = fakeScore('first', 0.2, 'a');
+    expect(() => compare(first, { ...first, populationKey: 'another' })).toThrow(/population/);
+    expect(() => reportMarkdown([{ ...first, populationKey: 'another' }], pop)).toThrow(
+      /population/
+    );
+    expect(() => reportMarkdown([{ ...first, detail: 'flat-6.2m-40m2' }], pop)).toThrow(/detail/);
+    expect(() =>
+      reportMarkdown([first], pop, { ...first, source: 'meshes' as unknown as typeof first.source })
+    ).toThrow(/source/);
   });
 });

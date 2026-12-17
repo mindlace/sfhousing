@@ -2,17 +2,22 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { splitHoles } from '../geom/clean';
 import { storiesOf } from '../geom/grid';
 import { STORY_M, type Massing, type Solid } from '../geom/massing';
+import type { Ring } from '../geom/frame';
 import { area } from '../geom/rings';
 import { rngFor } from '../lib/rng';
-import type { ShapeSource } from '../population/types';
+import { measureVector } from '../measures';
+import { ERAS, type Population, type ShapeSource } from '../population/types';
 import type { Strategy } from '../strategies/types';
-import { rect, syntheticPopulation } from '../test/fixtures';
+import { rect, SKEW_SHIFT_M, syntheticPopulation } from '../test/fixtures';
 import { auc } from './auc';
-import { runStrategy, type StrategyRun } from './run';
+import { DISTANCE_MEASURES, distanceBetween, measureReal } from './fitted';
+import type { JudgeRow } from './forest';
+import { foldsFor, runStrategy, type StrategyRun } from './run';
 import {
   compare,
   emptyGuards,
   neighbourCopy,
+  scoreRows,
   scoreRun,
   unfitOf,
   type StrategyScore
@@ -58,6 +63,19 @@ const column = (x0: number, depth: number, stories: number) => ({
   rings: [rect(x0, 0, x0 + 8, depth)],
   topM: stories * STORY_M
 });
+
+/** Each hidden building's real row, with every measure, in its fold's order. */
+const realRows = (population = pop): JudgeRow[] =>
+  foldsFor(population).flatMap((fold) =>
+    fold.hidden.map((b) => ({
+      id: b.id,
+      block: b.lot.block,
+      band: b.band,
+      era: b.era,
+      label: 0 as const,
+      x: measureVector(measureReal(b, fold.library.floorPerHome))
+    }))
+  );
 
 const median = (values: number[]): number => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -202,17 +220,45 @@ describe('scoreRun', () => {
     const moved = (stories: number): Massing => ({ columns: [column(0, 20, stories)] });
     expect(neighbourCopy(moved(6), beside)).toBe(true);
     expect(neighbourCopy(moved(7), beside)).toBe(false);
-    // 95% of the built cells: 8 x 21 holds 8 cells the neighbour lacks, 4.8%; 8 x 22, 9.1%
+    // 95% of the built ground: 8 x 21 holds 8 m² the neighbour lacks, 4.8%; 8 x 22, 9.1%
     const longer = (depth: number): Massing => ({ columns: [column(0, depth, 5)] });
     expect(neighbourCopy(longer(21), beside)).toBe(true);
     expect(neighbourCopy(longer(22), beside)).toBe(false);
   });
 
+  it('counts a copy of a narrow house wherever it falls, also on a skewed street', () => {
+    // a 25 ft house moved across by its own width, at every tenth of a metre of phase; on the
+    // skewed street its sides lean as the lot's do
+    const width = 7.62;
+    for (const lean of [0, SKEW_SHIFT_M / 35])
+      for (let tenth = 0; tenth < 10; tenth++) {
+        const house = (x0: number, y0 = 0): Ring => [
+          [x0, y0],
+          [x0 + width, y0],
+          [x0 + width + 20 * lean, y0 + 20],
+          [x0 + 20 * lean, y0 + 20]
+        ];
+        const phase = tenth / 10;
+        const beside = {
+          neighbours: { columns: [{ rings: [house(phase - width)], topM: 3 * STORY_M }] },
+          neighbourLots: ['A']
+        };
+        const copy = (x0: number, y0 = 0, stories = 3): Massing => ({
+          columns: [{ rings: [house(x0, y0)], topM: stories * STORY_M }]
+        });
+        expect(neighbourCopy(copy(phase), beside)).toBe(true);
+        // set back from the street, still the same building
+        expect(neighbourCopy(copy(phase, 1.3), beside)).toBe(true);
+        // tops two stories apart are not a copy
+        expect(neighbourCopy(copy(phase, 0, 5), beside)).toBe(false);
+      }
+  });
+
   it('does not count a small house that fits inside a larger one next door', () => {
-    // 8 x 10 m inside the 8 x 20 m house beside it: all of its cells match, half of the other's
+    // 8 x 10 m inside the 8 x 20 m house beside it: all of its ground matches, half of the other's
     const beside = { neighbours: { columns: [column(-8, 20, 5)] }, neighbourLots: ['A'] };
     expect(neighbourCopy({ columns: [column(0, 10, 5)] }, beside)).toBe(false);
-    // 8 x 19 m covers 19 of the other's 20 rows of cells, 95%: not over it
+    // 8 x 19 m covers 95% of the other's ground: not over it
     expect(neighbourCopy({ columns: [column(0, 19, 5)] }, beside)).toBe(false);
   });
 
@@ -263,5 +309,97 @@ describe('scoreRun', () => {
     const withoutTimes = (run: StrategyRun) => run.lots.map(({ ms: _ms, ...rest }) => rest);
     expect(withoutTimes(again)).toEqual(withoutTimes(slabRun));
     expect(scoreRun(pop, slabRun)).toEqual(slabScore);
+  });
+
+  it('counts sameness over pairs of one side, of one fold, within 200 m', () => {
+    // every simulated building is one of two far apart: a pair is a near copy when both are
+    // the same one; each lot a little larger than the one before, so no two real buildings are
+    // alike and the near-copy distance is above zero
+    const distinct: Population = {
+      ...pop,
+      key: 'synthetic-distinct',
+      buildings: pop.buildings.map((b, k) => ({
+        ...b,
+        lot: { ...b.lot, areaM2: b.lot.areaM2 * (1 + k / 1000) }
+      }))
+    };
+    const kind = new Map<string, boolean>();
+    const rows: JudgeRow[] = [];
+    for (const fold of foldsFor(distinct)) {
+      const { scaler, nearCopy } = fold.library;
+      const bySize = [...fold.hidden].sort((a, b) => a.floorAreaM2 - b.floorAreaM2);
+      const [first, second] = [bySize[0], bySize[bySize.length - 1]].map((b) =>
+        measureVector(measureReal(b, fold.library.floorPerHome))
+      );
+      const [firstNear, secondNear] = [bySize[0], bySize[bySize.length - 1]].map((b) =>
+        measureVector(measureReal(b, fold.library.floorPerHome), DISTANCE_MEASURES)
+      );
+      expect(nearCopy.distance).toBeGreaterThan(0);
+      expect(distanceBetween(firstNear, secondNear, scaler)).toBeGreaterThanOrEqual(
+        nearCopy.distance
+      );
+      const hidden = new Set(fold.hidden.map((b) => b.id));
+      for (const row of realRows(distinct).filter((r) => hidden.has(r.id))) {
+        // by side of the city and by fold, so other folds' pairs and farther ones differ
+        const b = distinct.buildings.find((building) => building.id === row.id)!;
+        const isFirst = b.lot.centre7131[0] < 600 !== (b.group % 2 === 0);
+        kind.set(row.id, isFirst);
+        rows.push(row, { ...row, label: 1, x: isFirst ? first : second });
+      }
+    }
+    const score = scoreRows(distinct, rows, { strategy: 'two kinds' });
+    const share = (radius: number, sameFold: boolean): number => {
+      let pairs = 0;
+      let near = 0;
+      for (let a = 0; a < distinct.buildings.length; a++)
+        for (let b = a + 1; b < distinct.buildings.length; b++) {
+          const [p, q] = [distinct.buildings[a], distinct.buildings[b]];
+          if (sameFold && p.group !== q.group) continue;
+          const [px, py] = p.lot.centre7131;
+          const [qx, qy] = q.lot.centre7131;
+          if (Math.hypot(px - qx, py - qy) > radius) continue;
+          pairs++;
+          if (kind.get(p.id) === kind.get(q.id)) near++;
+        }
+      return near / pairs;
+    };
+    expect(score.sameness.simulated).toBeCloseTo(share(200, true), 12);
+    // the rules matter on this population: other folds' pairs or a wider radius would differ
+    expect(Math.abs(share(200, false) - share(200, true))).toBeGreaterThan(0.01);
+    expect(Math.abs(share(400, true) - share(200, true))).toBeGreaterThan(0.01);
+  });
+
+  it('tells apart by era', () => {
+    // 1990 to 2022 gets one building copied everywhere; the older eras their own real one
+    const rows: JudgeRow[] = [];
+    const real = realRows();
+    const stamp = real[0].x;
+    for (const row of real)
+      rows.push(row, { ...row, label: 1, x: row.era === '1990-2022' ? stamp : row.x });
+    const score = scoreRows(pop, rows, { strategy: 'by era' });
+    expect(score.byEra['1990-2022'].estimate).toBeGreaterThan(0.9);
+    for (const era of ERAS.filter((e) => e !== '1990-2022'))
+      expect(score.byEra[era].estimate).toBe(0.5);
+  });
+
+  it('reads about 0.5 for variety and telling apart, real against real', () => {
+    // half the blocks, by hash, stand in for simulated: both sides are real buildings
+    const rows = realRows().map((row) => ({
+      ...row,
+      label: (rngFor('variety-spec', row.block)() < 0.5 ? 1 : 0) as 0 | 1
+    }));
+    expect(rows.filter((row) => row.label === 1).length).toBeGreaterThan(100);
+    expect(rows.filter((row) => row.label === 0).length).toBeGreaterThan(100);
+    const score = scoreRows(pop, rows, { strategy: 'real against real' });
+    expect(Math.abs(score.variety.estimate - 0.5)).toBeLessThan(0.1);
+    expect(Math.abs(score.tellingApart.headline.estimate - 0.5)).toBeLessThan(0.1);
+  });
+
+  it('compares runs of different seeds but not of different populations', () => {
+    const other = scoreRun(pop, runStrategy(pop, slab, 2));
+    expect(compare(other, slabScore).verdict).toBe('too close to call');
+    expect(() => compare(slabScore, { ...oracleScore, populationKey: 'another' })).toThrow(
+      /population/
+    );
   });
 });

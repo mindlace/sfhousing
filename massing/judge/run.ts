@@ -13,6 +13,11 @@ export interface LotRun {
   output: StrategyOutput | null;
   /** The message when it threw. */
   error: string | null;
+  /**
+   * The message when the judge could not make the output's solids a height field: the lot is
+   * invalid, not nothing, and kept out of the rows.
+   */
+  invalidReason: string | null;
   ms: number;
   /** The output's solids as a height field at DETAIL, as real buildings are kept. */
   massing: Massing | null;
@@ -27,6 +32,9 @@ export interface StrategyRun {
   /** Fold by fold, each fold's hidden lots in its order. */
   lots: LotRun[];
 }
+
+const messageOf = (thrown: unknown): string =>
+  thrown instanceof Error ? thrown.message : String(thrown);
 
 const foldsByPopulation = new WeakMap<Population, Fold[]>();
 
@@ -44,7 +52,8 @@ export function foldsFor(pop: Population): Fold[] {
  * Runs the strategy on every hidden lot of every fold, with the fold's library and the homes it
  * wants for the lot's real building, seeded `fnv1a32(lotId) ^ seed`. A lot that throws is caught,
  * kept as nothing with its message, and the run goes on; an output with no solids is nothing too.
- * `ms` times the strategy alone.
+ * Solids the judge cannot make a height field of make the lot invalid, with the message. `ms`
+ * times the strategy alone.
  */
 export function runStrategy(pop: Population, s: Strategy, seed: number): StrategyRun {
   const lots: LotRun[] = [];
@@ -55,21 +64,25 @@ export function runStrategy(pop: Population, s: Strategy, seed: number): Strateg
       let output: StrategyOutput | null;
       let massing: Massing | null = null;
       let error: string | null = null;
+      let invalidReason: string | null = null;
       const start = performance.now();
-      let ms = 0;
+      let ms: number;
       try {
         output = s.run({ lot: b.lot, homes, seed: lotSeed, library: fold.library });
         ms = performance.now() - start;
-        if (output && output.solids.length)
-          massing = simplifyToDetail(solidsToMassing(output.solids));
-        else output = null;
+        if (!output || !output.solids.length) output = null;
       } catch (thrown) {
-        ms = ms || performance.now() - start;
+        ms = performance.now() - start;
         output = null;
-        massing = null;
-        error = thrown instanceof Error ? thrown.message : String(thrown);
+        error = messageOf(thrown);
       }
-      lots.push({ lotId: b.id, homes, output, error, ms, massing });
+      if (output)
+        try {
+          massing = simplifyToDetail(solidsToMassing(output.solids));
+        } catch (thrown) {
+          invalidReason = messageOf(thrown);
+        }
+      lots.push({ lotId: b.id, homes, output, error, invalidReason, ms, massing });
     }
   return {
     strategy: s.id,

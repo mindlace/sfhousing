@@ -72,6 +72,14 @@ export function reportMarkdown(
   control?: StrategyScore
 ): string {
   const all = control ? [...scores, control] : scores;
+  for (const score of all) {
+    if (score.populationKey !== pop.key)
+      throw new Error(`${score.strategy} was scored on population ${score.populationKey}`);
+    if (score.source !== pop.source)
+      throw new Error(`${score.strategy} was scored on source ${score.source}`);
+    if (score.detail !== pop.detail)
+      throw new Error(`${score.strategy} was scored at detail ${score.detail}`);
+  }
   const lines: string[] = [
     '# Massing judge report',
     '',
@@ -143,8 +151,8 @@ export function reportMarkdown(
   lines.push(
     '## Guards',
     '',
-    'Real counts are the hidden real buildings under the same test. Lots that gave nothing are ' +
-      'dropped whole, real and simulated.',
+    'Real counts are the hidden real buildings of the lots that gave a building, under the same ' +
+      'test. Lots that gave nothing, or whose solids the judge could not read, are dropped whole.',
     '',
     row([
       'Strategy',
@@ -152,6 +160,7 @@ export function reportMarkdown(
       'Gave nothing',
       'Errors',
       'Invalid',
+      'Unreadable',
       'Foreign sources',
       'Floor per home outside',
       'Real',
@@ -166,7 +175,7 @@ export function reportMarkdown(
       'Median ms',
       'Slowest ms'
     ]),
-    row(['---', ...Array.from({ length: 17 }, () => '---:')])
+    row(['---', ...Array.from({ length: 18 }, () => '---:')])
   );
   for (const score of scores) {
     const g = score.guards;
@@ -177,6 +186,7 @@ export function reportMarkdown(
         count(g.nothing),
         count(g.errors),
         count(g.invalid),
+        count(g.judgeFailures),
         count(g.foreignSources),
         count(g.floorPerHomeOutside),
         `${count(g.realFloorPerHomeOutside)} of ${count(g.realModern)}`,

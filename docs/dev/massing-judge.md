@@ -52,7 +52,7 @@ The spec's table counts the roll only. Without the 92 completion-record lots (44
 - **The forest** (`forest.ts`, `FOREST`): 100 trees of depth 8, leaves of 5 rows or more, the square root of the measures tried at each split, 16 thresholds drawn from the node's own values; seeded, no dependency. Each tree draws half its rows from each class, so a fold that leans to one class does not push its held rows' scores the other way. A row is one building's measures (every measure, `logHomes` included), real (0) or simulated (1).
 - **Folds and libraries** (`folds.ts`, `library.ts`): the five groups by block. For each group in turn the other four are the library, the only buildings a strategy sees, and every table fitted to real buildings (floor per home, its band percentiles, the scaler, the near-copy distance) is fitted on them alone and carries `fittedOn`. Library buildings are frozen: a strategy copies before it changes one. A lot's neighbours are context, never a shape source.
 - **The leak rule**: the judge trains and tests only inside the hidden group, again split five ways by block (`outOfFoldScores`), so a building a strategy could have copied is never one the judge knows as real. The five groups' out-of-fold scores are pooled.
-- **A run** (`run.ts`): the strategy on every hidden lot, with the homes its fold's library wants for the real building (`homesWanted`; the real building gets the same homes) and the seed `fnv1a32(lotId) ^ seed`. A lot that throws is caught and counted; one that returns nothing or no solids gives no building, and its real building is dropped too, so both sides hold as many.
+- **A run** (`run.ts`): the strategy on every hidden lot, with the homes its fold's library wants for the real building (`homesWanted`; the real building gets the same homes) and the seed `fnv1a32(lotId) ^ seed`. A lot that throws is caught and counted; one that returns nothing or no solids gives no building, and its real building is dropped too, so both sides hold as many. Solids the judge cannot make a height field of are the judge's failure: the lot is invalid, with the message, and dropped the same way.
 - **Distances** between buildings (variety, sameness, odd, near copies) are `distanceBetween` on the fold library's scaler over every measure but `logHomes`, each difference counted at most 3 spreads.
 
 ### Scores
@@ -66,16 +66,16 @@ Every interval is 95%, from 1,000 draws of city blocks with replacement; the rep
 - **What gives it away**: each measure's own AUC folded about 0.5, the top five, lot area, homes and having neighbours left out, in words with both medians.
 - **Sameness nearby**: of pairs within 200 m (`centre7131`) hidden in the same fold, the share that are near copies (under the library's near-copy distance), simulated against real.
 - **Odd**: a simulated building farther from every hidden real building of its fold (its own lot's included) than the 99th percentile of real buildings' distance to their nearest other real one of the fold.
-- **Compare**: the first strategy's headline less the second's over the same block draws; "too close to call" while the interval holds zero. Scores from different sources or detail levels are never compared.
+- **Compare**: the first strategy's headline less the second's over the same block draws; "too close to call" while the interval holds zero. Scores from different populations, sources or detail levels are never compared (the report refuses them too); runs of different seeds are.
 
 ### Guards
 
-Counts beside the score, most with the hidden real buildings under the same test:
+Counts beside the score, most with the same test on the hidden real buildings of the lots that gave a building:
 
-- **Invalid**: a solid outside the lot, overlapping or unsupported (`checkSolids`), or a source outside the library.
+- **Invalid**: a solid outside the lot, overlapping or unsupported (`checkSolids`), a source outside the library, or solids the judge cannot read (**unreadable**).
 - **Nothing** and **errors**: lots that gave no building, and those that threw.
 - **Floor per home outside**: floor area over homes outside the library's 5th to 95th percentile for the building's own band; the real rate is over the hidden 1990 to 2022 buildings and their roll homes.
-- **Near copies**: under the near-copy distance from one library building. **Neighbour copies**: against one adjoining lot at a time, at the best whole-metre shift, the cells that agree within one story are over 95% of the building's built cells and over 95% of that neighbour's; a house that only fits inside a larger one next door does not count. Real buildings beside their like still do: 383 of 4,450, nearly all under 3,000 m².
+- **Near copies**: under the near-copy distance from one library building. **Neighbour copies**: against one adjoining lot at a time, the building moved so the two bounding boxes in the lot's frame line up (each corner and the centre), the ground both build with tops within one story is over 95% of each one's built ground; a house that only fits inside a larger one next door does not count. Turned or mirrored copies are not counted. Real buildings beside their like still do: 466 of 4,450, nearly all under 3,000 m².
 - **Over 8 solids**, **over 128 corners**, **staircase runs** (the simulated solids; the real buildings' column outlines), and the median and slowest milliseconds a lot.
 
 A strategy is unfit, whatever its score, above 2% invalid lots or when its floor per home falls outside more than twice as often as real buildings'.

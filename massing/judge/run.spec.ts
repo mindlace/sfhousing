@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fnv1a32 } from '../../src/lib/generator/seed';
 import { STORY_M } from '../geom/massing';
 import type { Strategy } from '../strategies/types';
-import { syntheticPopulation } from '../test/fixtures';
+import { rect, syntheticPopulation } from '../test/fixtures';
 import { homesWanted } from './fitted';
 import { foldsOf } from './folds';
 import { runStrategy } from './run';
@@ -72,5 +72,63 @@ describe('runStrategy', () => {
   it('refuses a run of another population', () => {
     const run = runStrategy(pop, { id: 'none', name: 'none', run: () => null }, 1);
     expect(() => scoreRun({ ...pop, key: 'another' }, run)).toThrow(/population/);
+  });
+
+  it("counts the judge's failure on odd solids as invalid, with its message", () => {
+    // every tenth lot's solid cannot be read when the judge makes it a height field
+    const odd: Strategy = {
+      id: 'odd',
+      name: 'odd',
+      run: ({ lot }) => {
+        const k = Number(lot.id.slice(1));
+        const solid = { ring: lot.outer, bottomM: 0, topM: 3 * STORY_M, stories: 3 };
+        if (k % 10 !== 0) return { solids: [solid], sources: [] };
+        return {
+          solids: [
+            {
+              ...solid,
+              get ring(): typeof solid.ring {
+                throw new Error(`odd solid on ${lot.id}`);
+              }
+            }
+          ],
+          sources: []
+        };
+      }
+    };
+    const run = runStrategy(pop, odd, 1);
+    const failed = run.lots.find((lot) => lot.lotId === 'L0010')!;
+    expect(failed).toMatchObject({
+      massing: null,
+      error: null,
+      invalidReason: 'odd solid on L0010'
+    });
+    expect(failed.output).not.toBeNull();
+    const score = scoreRun(pop, run);
+    expect(score.guards).toMatchObject({ lots: 300, nothing: 0, errors: 0, invalid: 30 });
+    expect(score.rows).toHaveLength(2 * 270);
+    expect(new Set(score.rows.map((row) => row.id)).has('L0010')).toBe(false);
+  });
+
+  it('counts the real side of the guards over the lots the simulated side counts', () => {
+    // a 3 m box on even lots, nothing on odd ones
+    const half: Strategy = {
+      id: 'half',
+      name: 'half',
+      run: ({ lot }) =>
+        Number(lot.id.slice(1)) % 2
+          ? null
+          : {
+              solids: [{ ring: rect(0, 0, 3, 3), bottomM: 0, topM: STORY_M, stories: 1 }],
+              sources: []
+            }
+    };
+    const score = scoreRun(pop, runStrategy(pop, half, 1));
+    const built = pop.buildings.filter((b) => Number(b.id.slice(1)) % 2 === 0);
+    expect(score.guards.nothing).toBe(150);
+    expect(score.guards.realModern).toBe(built.filter((b) => b.era === '1990-2022').length);
+    expect(score.guards.realModern).toBeLessThan(
+      pop.buildings.filter((b) => b.era === '1990-2022').length
+    );
   });
 });
