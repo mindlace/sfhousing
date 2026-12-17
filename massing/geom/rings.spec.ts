@@ -95,4 +95,31 @@ describe('ring operations', () => {
     expect(pointInPolygon([5, 5], [outer, hole])).toBe(false);
     expect(pointInPolygon([2, 5], [outer, hole])).toBe(true);
   });
+
+  it('keeps a hole that touches its outer at a point with the polygon around it', () => {
+    // A box with a notch cut from it and a crumb's hole whose corner lies on the notch's edge:
+    // clipper hands the hole back at the top level, and a column made of the outer alone covered
+    // the crumb's ground (from a random column set of massing.spec.ts).
+    const outer: Ring = [
+      [-27.679, -2.42],
+      [-45.483, 11.23],
+      [-55.293, -1.565],
+      [-48.478, -6.79],
+      [-44.39, -1.458],
+      [-36.602, -7.429],
+      [-40.69, -12.761],
+      [-37.49, -15.216]
+    ];
+    const hole: Ring = [
+      [-42.898, -2.602],
+      [-42.776, -2.443],
+      [-42.3, -2.808],
+      [-42.422, -2.967]
+    ];
+    const polys = polygons([outer, hole]);
+    expect(polys).toHaveLength(1);
+    expect(polys[0]).toHaveLength(2);
+    expect(area(polys[0])).toBeCloseTo(ringArea(outer) - Math.abs(ringArea(hole)), 6);
+    expect(area(polys[0])).toBeCloseTo(295.656, 3);
+  });
 });

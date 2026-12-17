@@ -122,16 +122,31 @@ function sharedEdgeM(a: Part, b: Part): number {
  * a time until none is left: first the smallest column with a neighbour less than a step away
  * whose area is larger goes into the largest such neighbour, taking its top; then the smallest
  * column under the roof-part area goes into the neighbour sharing the longest edge. A merged
- * column is the union of the two after a 0.05 m inflate, taken back in.
+ * column is the union of the two and the seam between them closed by a 0.05 m inflate taken back
+ * in, less any ground of another column: columns stay disjoint and no built ground is lost.
  */
 export function simplifyToDetail(m: Massing, detail: DetailLevel = DETAIL): Massing {
   const parts = m.columns.map((c) => partOf(c.rings, c.topM));
   const shared: number[][] = parts.map((a) => parts.map((b) => (a === b ? 0 : sharedEdgeM(a, b))));
 
   const merge = (from: number, into: number): void => {
+    const source = parts[from];
     const target = parts[into];
-    const joined = inflate(union(parts[from].grown, target.grown), -TOUCH_M);
-    parts[into] = partOf(joined, target.topM);
+    // Only the seam between the two is closed, and it gives back any ground another column holds.
+    // Closing the whole joined outline at every merge moved it, each round trip rounded to the
+    // millimetre: over many merges into one column it crept into its neighbours and lost ground.
+    let seam = intersect(
+      inflate(union(source.grown, target.grown), -TOUCH_M),
+      intersect(source.grown, target.grown)
+    );
+    if (seam.length) {
+      const seamBounds = boundsOf(seam);
+      const others = parts.filter(
+        (part, k) => k !== from && k !== into && boundsNear(part.bounds, seamBounds, 0)
+      );
+      if (others.length) seam = difference(seam, union(...others.map((part) => part.rings)));
+    }
+    parts[into] = partOf(union(source.rings, target.rings, seam), target.topM);
     parts.splice(from, 1);
     shared.splice(from, 1);
     for (const row of shared) row.splice(from, 1);

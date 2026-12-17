@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { rngFor } from '../lib/rng';
+import type { RealBuilding } from '../population/types';
+import sample from '../test/sample.json';
 import { podiumTower, rect } from '../test/fixtures';
-import type { Ring } from './frame';
+import type { Pt, Ring } from './frame';
 import {
   boxesToMassing,
   DETAIL,
@@ -9,7 +12,7 @@ import {
   solidsToMassing,
   type Massing
 } from './massing';
-import { area, ringArea } from './rings';
+import { area, region, ringArea, union } from './rings';
 
 const areaOf = (m: Massing): number => m.columns.reduce((s, c) => s + area(c.rings), 0);
 const tops = (m: Massing): number[] => m.columns.map((c) => c.topM).sort((a, b) => a - b);
@@ -205,4 +208,101 @@ describe('the detail level', () => {
     const m = boxesToMassing([fp], [{ ring: rect(2, 2, 5, 5), baseM: 0, topM: 6 }], [lot]);
     expect(simplifyToDetail(m).columns).toHaveLength(1);
   });
+
+  it('keeps a merged column out of the ground of a column beside it', () => {
+    // Two columns meet along a 10 m LiDAR stair of 0.25 m steps, turned 30° off the frame; 16
+    // crumbs of 0.5 x 0.2 m at the lower one's top merge into it one by one. Closing the whole
+    // column at every merge, rounded to the millimetre, crept into the stair's teeth: 0.19 m²
+    // of the other column taken and 0.15 m² of ground lost.
+    const turn = (p: Pt): Pt => {
+      const angle = Math.PI / 6;
+      return [
+        p[0] * Math.cos(angle) - p[1] * Math.sin(angle),
+        p[0] * Math.sin(angle) + p[1] * Math.cos(angle)
+      ];
+    };
+    const stair: Pt[] = [];
+    for (let k = 0; k < 40; k++) stair.push([k * 0.25, k * 0.25], [(k + 1) * 0.25, k * 0.25]);
+    stair.push([10, 10]);
+    const crumbs = Array.from({ length: 16 }, (_, k) => ({
+      rings: [rect(2 + k * 0.5, -0.2, 2.5 + k * 0.5, 0).map(turn)],
+      topM: 12.4
+    }));
+    const m: Massing = {
+      columns: [
+        { rings: region([[...stair, [10, 0]].map(turn)]), topM: 12.4 },
+        { rings: region([[...stair, [0, 10]].map(turn)]), topM: 24.8 },
+        ...crumbs
+      ]
+    };
+    const out = simplifyToDetail(m);
+    expect(tops(out)).toEqual([12.4, 24.8]);
+    expectDisjointKeepingGround(m, out);
+    // the taller column is left as it was
+    expect(area(out.columns.find((c) => c.topM === 24.8)!.rings)).toBeCloseTo(
+      area(m.columns[1].rings),
+      3
+    );
+  });
+
+  it('keeps columns disjoint and loses no built ground, over the sample and random columns', () => {
+    const buildings = (sample as unknown as { buildings: RealBuilding[] }).buildings;
+    for (const b of buildings) {
+      expect(sumOverUnion(b.massing), b.id).toBeLessThanOrEqual(0.05);
+      expectDisjointKeepingGround(b.massing, simplifyToDetail(b.massing));
+    }
+    for (let seed = 0; seed < 25; seed++) {
+      const m = randomColumns(seed);
+      expectDisjointKeepingGround(m, simplifyToDetail(m));
+    }
+  });
 });
+
+/** The columns' areas summed less the area of their union: 0 when they are disjoint. */
+const sumOverUnion = (m: Massing): number =>
+  areaOf(m) - area(union(...m.columns.map((c) => c.rings)));
+
+const groundOf = (m: Massing): number => area(union(...m.columns.map((c) => c.rings)));
+
+function expectDisjointKeepingGround(before: Massing, after: Massing): void {
+  expect(sumOverUnion(after)).toBeLessThanOrEqual(0.05);
+  expect(groundOf(after)).toBeGreaterThanOrEqual(groundOf(before) - 0.05);
+}
+
+/**
+ * Up to 8 boxes turned by one random angle, of random sizes and tops a few metres apart, and 30
+ * crumbs along their edges near their tops: steps and roof parts to merge, off the frame's axes.
+ */
+function randomColumns(seed: number): Massing {
+  const rng = rngFor('random-columns', seed);
+  const angle = rng() * Math.PI;
+  const turn = ([x, y]: Pt): Pt => [
+    x * Math.cos(angle) - y * Math.sin(angle),
+    x * Math.sin(angle) + y * Math.cos(angle)
+  ];
+  const solids = [];
+  const boxes = 3 + Math.floor(rng() * 6);
+  const placed: { x: number; y: number; w: number; d: number; top: number }[] = [];
+  for (let k = 0; k < boxes; k++) {
+    const box = {
+      x: rng() * 30,
+      y: rng() * 30,
+      w: 3 + rng() * 20,
+      d: 3 + rng() * 20,
+      top: 6.2 + Math.floor(rng() * 8) * 1.8
+    };
+    placed.push(box);
+    solids.push({ ring: rect(box.x, box.y, box.x + box.w, box.y + box.d).map(turn), top: box.top });
+  }
+  for (let k = 0; k < 30; k++) {
+    const box = placed[Math.floor(rng() * placed.length)];
+    const along = box.x + rng() * (box.w - 0.6);
+    solids.push({
+      ring: rect(along, box.y - 0.2, along + 0.6, box.y).map(turn),
+      top: box.top + (rng() - 0.5) * 2
+    });
+  }
+  return solidsToMassing(
+    solids.map((s) => ({ ring: s.ring, bottomM: 0, topM: s.top, stories: 1 }))
+  );
+}
