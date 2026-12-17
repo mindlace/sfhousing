@@ -61,14 +61,14 @@ function cellOf([lng, lat]: [number, number]): string {
   return `h${col}_${row}`;
 }
 
-/** A building's shape: its own, else that of another permit of its oneBuilding group. */
-function shapeOf(f: HistoryFile, b: NewBuilding | undefined, id: string): Shape | undefined {
-  const own = f.shapes.buildings[id];
-  if (own || !b) return own;
-  for (const other of b.oneBuilding ?? [])
-    if (f.shapes.buildings[other]) return f.shapes.buildings[other];
-  return undefined;
-}
+/**
+ * A building's shape. A oneBuilding group is drawn under its first shaped permit's id (lots.ts),
+ * so the drawn id's own shape is the group's.
+ */
+const shapeOf = (f: HistoryFile, id: string): Shape | undefined => f.shapes.buildings[id];
+
+/** A shape that knows no height: none, or the lot's ring (`by: 'lot'`). */
+const flatShape = (shape: Shape | undefined) => !shape || shape.by === 'lot';
 
 /**
  * The rings a building draws on, around its first lot's anchor, each with its top: its shape's
@@ -100,7 +100,7 @@ function massingOf(
   lots: string[],
   units: number
 ): GeneratedBuilding {
-  const flat = !shape || shape.by === 'lot';
+  const flat = flatShape(shape);
   return {
     parcelId: lots[0],
     source: 'pipeline',
@@ -113,7 +113,7 @@ function massingOf(
       baseM: 0,
       topM: flat ? FOOTPRINT_M : topM
     })),
-    stories: flat ? 0 : shape.stories,
+    stories: flat || !shape ? 0 : shape.stories,
     units,
     floorAreaM2: 0,
     replacesExisting: false
@@ -167,7 +167,7 @@ function scheduleOf(
 /** A building's slots, one per stretch of work, each with its window and build days. */
 function buildingSlots(f: HistoryFile, b: BuildingPlan, things: Map<string, Thing>): SlotItem[] {
   const thing = things.get(b.id) as NewBuilding | undefined;
-  const shape = shapeOf(f, thing, b.id);
+  const shape = shapeOf(f, b.id);
   const units = Math.max(0, thing?.homesPermitted ?? thing?.homes ?? 0);
   const massing = massingOf(f, shape, b.lots, units);
   const cell = cellOf(f.shapes.lots[b.lots[0]].anchor);
@@ -278,46 +278,62 @@ function stalledBuilding(plan: HistoryPlan, lot: string, l: LotLook): BuildingPl
   );
 }
 
+/** The most whole floors, up to `floors`, whose top is at or under `topM`. */
+function floorsUnder(floors: number, topM: number): number {
+  let k = floors;
+  while (k > 0 && floorsTopM(k) > topM + 1e-6) k--;
+  return k;
+}
+
 /**
- * A stalled look's records, drawn once, on its building's first lot, over the building's own
- * footprint (its shape's rings, else its lots'): the slab or floors and the unbuilt outline per
- * ring, one mark. The outline runs from the floors drawn to the building's full height: the
- * part's top, else the floors' top of its stories.
+ * A stalled look's records, drawn once, on its building's first lot, one mark. A building of
+ * known shape: per part of its shape, the floors up to that part's own top by whole floors (a
+ * part under one floor, or a stall with none, the slab) and the unbuilt outline from there to the
+ * part's top where something is left to build. A building with no known shape (none, or the
+ * lot's ring): the slab on its lots' rings, no outline, whatever its floors; the panel gives them.
  */
 function stalledRows(
   f: HistoryFile,
   b: BuildingPlan,
-  thing: NewBuilding | undefined,
   l: LotLook,
   anchor: [number, number]
 ): LookRow[] {
-  const shape = shapeOf(f, thing, b.id);
+  const shape = shapeOf(f, b.id);
   const parts = partsOf(f, shape, b.lots);
+  const flat = flatShape(shape);
   const floors = Math.min(255, l.floors ?? 0);
-  const base =
-    l.kind === LOT_LOOK.stalledFloors || l.kind === LOT_LOOK.unbuilt ? floorsTopM(floors) : 0;
-  const stories = shape && shape.by !== 'lot' ? shape.stories : (thing?.stories ?? 0);
-  const row = (ring: Ring, baseM: number, topM: number): LookRow => ({
-    kind: l.kind,
+  const row = (kind: number, ring: Ring, baseM: number, topM: number, n = 0): LookRow => ({
+    kind,
     from: l.from,
     to: l.to,
     ring: normaliseRing(ring),
     anchor,
     baseM,
     topM,
-    floors,
+    floors: n,
     homes: 0,
-    markOf: l.markOf ?? 0,
+    markOf: kind === LOT_LOOK.mark ? (l.markOf ?? 0) : 0,
     project: l.project,
     lot: b.lots[0]
   });
-  if (l.kind === LOT_LOOK.mark) return [row(parts[0].ring, 0, 0)];
-  if (l.kind === LOT_LOOK.slab) return parts.map((p) => row(p.ring, 0, 0));
-  if (l.kind === LOT_LOOK.stalledFloors) return parts.map((p) => row(p.ring, 0, base));
-  // The unbuilt outline: only where some height is left above the floors.
-  return parts.flatMap((p) => {
-    const top = p.topM > 0 ? p.topM : floorsTopM(stories);
-    return top > base ? [row(p.ring, base, top)] : [];
+  // The floors each part shows: none where the shape is unknown.
+  const shown = parts.map((p) => (flat ? 0 : floorsUnder(floors, p.topM)));
+  if (l.kind === LOT_LOOK.mark) {
+    const mark = row(LOT_LOOK.mark, parts[0].ring, 0, 0);
+    if (shown.every((n) => n === 0)) mark.markOf = LOT_LOOK.slab;
+    return [mark];
+  }
+  if (l.kind === LOT_LOOK.slab || l.kind === LOT_LOOK.stalledFloors)
+    return parts.map((p, k) =>
+      shown[k] > 0
+        ? row(LOT_LOOK.stalledFloors, p.ring, 0, floorsTopM(shown[k]), shown[k])
+        : row(LOT_LOOK.slab, p.ring, 0, 0)
+    );
+  // The unbuilt outline: per part, only where something is left above what is drawn.
+  if (flat) return [];
+  return parts.flatMap((p, k) => {
+    const base = floorsTopM(shown[k]);
+    return p.topM > base ? [row(LOT_LOOK.unbuilt, p.ring, base, p.topM, shown[k])] : [];
   });
 }
 
@@ -336,12 +352,7 @@ function standingTopM(
   for (const b of plan.buildings) {
     if (b.shared || !b.lots.includes(lot)) continue;
     if (!b.slots.some((s) => s.window[0] <= day && day < s.window[1])) continue;
-    for (const p of partsOf(
-      f,
-      shapeOf(f, things.get(b.id) as NewBuilding | undefined, b.id),
-      b.lots
-    ))
-      top = Math.max(top, p.topM);
+    for (const p of partsOf(f, shapeOf(f, b.id), b.lots)) top = Math.max(top, p.topM);
   }
   return top > 0 ? top : TAG_TOP_M;
 }
@@ -362,10 +373,7 @@ function lookRows(
       if (isStalled(l)) {
         // Drawn once, from the building's first lot; never without its building.
         const b = stalledBuilding(plan, lot, l);
-        if (b && b.lots[0] === lot) {
-          const thing = things.get(b.id) as NewBuilding | undefined;
-          rows.push(...stalledRows(f, b, thing, l, anchor));
-        }
+        if (b && b.lots[0] === lot) rows.push(...stalledRows(f, b, l, anchor));
         continue;
       }
       rows.push({
@@ -468,8 +476,14 @@ export function historyFeed(f: HistoryFile): HistoryFeed {
     return false;
   });
   const rows = lookRows(f, plan, things, drawnLots);
-  // A look's projectId is its project's id; a slot id of the same name keeps its own entry.
-  for (const r of rows) if (!slotOf.has(r.project)) slotOf.set(r.project, r.project);
+  // A look's projectId is its project's id. Slot ids are thing ids (`permit:`, `case:` ...) and
+  // never a project's id; a file where one is would send a press to the wrong project.
+  for (const r of rows) {
+    const named = slotOf.get(r.project);
+    if (named !== undefined && named !== r.project)
+      throw new Error(`history feed: ${r.project} is both a project and a slot of ${named}`);
+    slotOf.set(r.project, r.project);
+  }
 
   return {
     update: { revision: 0, cells: packSlots(items), removedCells: [], demolish, complete: true },

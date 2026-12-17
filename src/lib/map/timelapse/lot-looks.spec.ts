@@ -461,8 +461,9 @@ describe('stalled floors, the unbuilt outline and tags', () => {
       { kind: LOT_LOOK.mark, ring, from: 1, to: 9, markOf: LOT_LOOK.before }
     ]);
     expect(() => validateLotLooks(looks)).not.toThrow();
-    // Beside it, still no mark for the unbuilt outline, a tag or the stem's slot.
-    for (const k of [5, 6, 8])
+    // Beside it, still no mark for the unbuilt outline, a tag, a mark or the stem's slot, nor any
+    // value past the shared mark's.
+    for (const k of [5, 6, 7, 8, 10, 255])
       expect(() =>
         validateLotLooks(
           lotLooksOf([{ kind: LOT_LOOK.mark, ring, from: 1, to: 2, markOf: k as LotLookKind }])

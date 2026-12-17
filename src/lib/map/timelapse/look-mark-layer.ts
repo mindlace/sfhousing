@@ -4,9 +4,9 @@
 // striped diamond for the tape, a sand disc with darker dots for a cleared lot, a filled grey
 // square with its edge for a slab or stalled floors (the unbuilt outline has no mark: the stalled
 // mark stands for the site), and an upward triangle with a land halo for a building rising on a
-// shared lot (SHARED_BUILDING_MARK). Shape alone tells them apart, in either theme. The same layer draws a
-// homes tag's stem (TAG_STEM): a short line up from the tag's point to its pill. Days and the zoom
-// gate come from the WindowExtension the composite gives it.
+// shared lot (SHARED_BUILDING_MARK). Shape alone tells them apart, in either theme. The same
+// layer draws a homes tag's stem (TAG_STEM): a short line up from the tag's point to its pill.
+// Days and the zoom gate come from the WindowExtension the composite gives it.
 import {
   Layer,
   picking,

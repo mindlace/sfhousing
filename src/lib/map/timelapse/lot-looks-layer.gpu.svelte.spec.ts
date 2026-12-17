@@ -825,7 +825,8 @@ describe('LotLooksLayer on the GPU', () => {
       render(50, theme);
       expect(near(at(anchors[shared]), rgb('shared'))).toBe(true);
       expect(near(at(anchors[shared], 0, -5), rgb('shared'))).toBe(true);
-      expect(markShown(17)).toBe(false);
+      expect(near(at(anchors[shared], -5, -4), BG)).toBe(true);
+      expect([markShown(17, SHARED_BUILDING_MARK), markShown(17)]).toEqual([true, false]);
       await zoomTo(16);
       expect(errors).toEqual([]);
     }
