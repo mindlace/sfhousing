@@ -1,15 +1,15 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { readLock } from '../pipeline/lib/lock';
 import { reportMarkdown } from './judge/report';
-import { runStrategy } from './judge/run';
+import { runStrategy, type StrategyRun } from './judge/run';
 import { scoreRun } from './judge/score';
 import { rasterize } from './geom/grid';
 import { simplifyToDetail } from './geom/massing';
 import { CannotRun } from './lib/cannot-run';
-import { writeJsonGz } from './lib/gz';
+import { readJsonGz, writeJsonGz } from './lib/gz';
 import { massingCacheDir } from './lib/paths';
 import { proofCommand } from './proof/checks';
 import { realControl } from './proof/control';
@@ -25,14 +25,16 @@ import { CHANGE_BY_KIND, cutParts, PART_RULES } from './parts/cut';
 import { fnv1a32 } from '../src/lib/generator/seed';
 import { BANDS, type RealBuilding } from './population/types';
 import { STRATEGIES } from './strategies/registry';
+import { newPicksPath, openPicks, readPicks, servePairs } from './pairs/server';
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--write-report] | pairs | proof [--checks 1,2,3,4] | imagery';
+  'score [<strategy>...] [--seed <n>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | proof [--checks 1,2,3,4] | imagery';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
 export const REPORT_PATH = resolve(repoRoot, 'massing/data/report.md');
+export const PICKS_DIR = resolve(repoRoot, 'massing/data/picks');
 const LOCK_PATH = resolve(repoRoot, 'pipeline/sources.lock.json');
 
 /**
@@ -177,12 +179,112 @@ async function proof(flags: string[]): Promise<number> {
   return proofCommand({ cacheDir: massingCacheDir(), checks, out: (line) => console.log(line) });
 }
 
+/** The blind pairs page's port, beside the preview server's 4173. */
+export const PAIRS_PORT = 4180;
+const PREVIEW_PORT = 4173;
+/** The seed the pairs' runs were scored with. */
+const PAIRS_RUN_SEED = 0;
+
+/** The sets of picks in a folder, oldest first: `<made>[-<n>]-building-boxes.json`. */
+export function picksSets(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  const order = (name: string): [string, number] => {
+    const m = name.match(/^(\d{4}-\d{2}-\d{2})(?:-(\d+))?-building-boxes\.json$/)!;
+    return [m[1], Number(m[2] ?? 1)];
+  };
+  return readdirSync(dir)
+    .filter((name) => /^\d{4}-\d{2}-\d{2}(-\d+)?-building-boxes\.json$/.test(name))
+    .sort((a, b) => {
+      const [madeA, nA] = order(a);
+      const [madeB, nB] = order(b);
+      return madeA < madeB ? -1 : madeA > madeB ? 1 : nA - nB;
+    })
+    .map((name) => join(dir, name));
+}
+
+async function pairs(flags: string[]): Promise<number> {
+  let port = PAIRS_PORT;
+  let fresh = false;
+  let file: string | undefined;
+  for (let k = 0; k < flags.length; k++) {
+    const flag = flags[k];
+    if (flag === '--new') fresh = true;
+    else if (flag === '--port') {
+      port = Number(flags[++k]);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        console.error(`--port takes a port number\n${USAGE}`);
+        return 2;
+      }
+      if (port === PREVIEW_PORT) {
+        console.error(`port ${PREVIEW_PORT} belongs to the preview server: choose another`);
+        return 2;
+      }
+    } else if (flag === '--file') {
+      file = flags[++k];
+      if (file === undefined || file.startsWith('--')) {
+        console.error(`--file needs a path\n${USAGE}`);
+        return 2;
+      }
+      file = resolve(file);
+    } else {
+      console.error(`unknown flag: ${flag}\n${USAGE}`);
+      return 2;
+    }
+  }
+  const pop = loadPopulation(
+    massingCacheDir(),
+    populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION)
+  );
+  const run = `${pop.key}-${measuresKey()}-${PAIRS_RUN_SEED}`;
+  const runsDir = join(massingCacheDir(), 'runs', run);
+  const runs = STRATEGIES.map((strategy) => {
+    const path = join(runsDir, `${strategy.id}.json.gz`);
+    if (!existsSync(path))
+      throw new CannotRun(
+        `no ${strategy.id} run for these measures: run npx tsx massing/cli.ts score`
+      );
+    return readJsonGz<{ run: StrategyRun }>(path).run;
+  });
+  const sets = picksSets(PICKS_DIR);
+  const made = new Date().toISOString().slice(0, 10);
+  if (!file) file = !fresh && sets.length ? sets[sets.length - 1] : newPicksPath(PICKS_DIR, made);
+  const earlier = sets.filter((set) => set !== file);
+  const picks = openPicks({
+    file,
+    pop,
+    runs,
+    run,
+    made,
+    seed: earlier.length,
+    exclude: new Set(earlier.flatMap((set) => readPicks(set).pairs.map((p) => p.lotId)))
+  });
+  try {
+    await servePairs({ port, file, pop, runs });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE') {
+      console.error(`port ${port} is taken: start with --port <n>`);
+      return 1;
+    }
+    throw e;
+  }
+  const done = picks.picks.length;
+  const total = picks.pairs.length;
+  console.log(
+    done >= total
+      ? `all ${total} pairs picked; the answers are at http://127.0.0.1:${port}/ and the picks in ${file}`
+      : `blind pairs at http://127.0.0.1:${port}/ (pair ${done + 1} of ${total}); stop with Ctrl-C`
+  );
+  // the server keeps the process running until it is stopped
+  return new Promise<number>(() => {});
+}
+
 /** Runs one command and returns the exit code: 0 ran, 1 a check or fetch failed, 2 could not run. */
 export async function main(argv: string[]): Promise<number> {
   const [command, ...flags] = argv;
   try {
     if (command === 'build') return await build(flags);
     if (command === 'score') return await score(flags);
+    if (command === 'pairs') return await pairs(flags);
     if (command === 'proof') return await proof(flags);
     console.error(command ? `unknown command: ${command}\n${USAGE}` : USAGE);
     return 2;

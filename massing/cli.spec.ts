@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CannotRun } from './lib/cannot-run';
 
@@ -10,7 +13,7 @@ vi.mock('./population/build', () => ({
   writeSample: vi.fn()
 }));
 
-const { main } = await import('./cli');
+const { main, picksSets } = await import('./cli');
 
 describe('the massing judge command line', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -44,6 +47,36 @@ describe('the massing judge command line', () => {
     const text = err.mock.calls.map((c) => String(c[0])).join('\n');
     expect(text).toContain('unknown strategy: nope');
     expect(text).toContain('no check 5');
+  });
+
+  it('exits 2 on a pairs flag it does not know, a bad port or the preview port', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['pairs', '--fast'])).toBe(2);
+    expect(await main(['pairs', '--port', 'x'])).toBe(2);
+    expect(await main(['pairs', '--port', '4173'])).toBe(2);
+    expect(await main(['pairs', '--file'])).toBe(2);
+    const text = err.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(text).toContain('unknown flag: --fast');
+    expect(text).toContain('--port takes a port number');
+    expect(text).toContain('4173 belongs to the preview server');
+    expect(text).toContain('--file needs a path');
+  });
+
+  it('orders the sets of picks by the day made, then by number', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'picks-'));
+    for (const name of [
+      '2026-12-18-building-boxes.json',
+      '2026-12-17-2-building-boxes.json',
+      '2026-12-17-building-boxes.json',
+      'notes.txt'
+    ])
+      writeFileSync(join(dir, name), '{}');
+    expect(picksSets(dir).map((f) => basename(f))).toEqual([
+      '2026-12-17-building-boxes.json',
+      '2026-12-17-2-building-boxes.json',
+      '2026-12-18-building-boxes.json'
+    ]);
+    expect(picksSets(join(dir, 'none'))).toEqual([]);
   });
 
   it('exits 2 when --checks has no value', async () => {
