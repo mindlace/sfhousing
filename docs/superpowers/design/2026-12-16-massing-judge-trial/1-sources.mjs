@@ -1,0 +1,17 @@
+import {DuckDBInstance} from '@duckdb/node-api';
+import fs from 'fs';
+const D=process.cwd()+'/', raw=process.env.HOME+'/.cache/sfhousing/raw/';
+const lock=JSON.parse(fs.readFileSync('pipeline/sources.lock.json'));
+fs.mkdirSync(D+'src',{recursive:true});
+const files=id=>lock.sources.find(s=>s.id==id).files.map((f,i)=>{const p=`${D}src/${id}-${f.name.replace(/[^\w.]/g,'_')}`;try{fs.symlinkSync(raw+f.sha256,p)}catch{};return p});
+const db=await (await DuckDBInstance.create(D+'l.duckdb')).connect();
+const q=async s=>(await db.runAndReadAll(s)).getRowObjectsJS();
+const show=async s=>console.log(JSON.stringify(await q(s),(k,v)=>typeof v=="bigint"?Number(v):v));
+await db.run('LOAD spatial');
+const bx=files('building-boxes'), ob=files('overture-buildings'), pf=files('datasf-parcels');
+console.log(bx,ob,pf.length);
+await show(`describe select * from read_parquet('${bx.find(f=>/boxes\.parquet/.test(f))}')`);
+await show(`describe select * from ${/parquet/.test(ob[0])?`read_parquet('${ob[0]}')`:`ST_Read('${ob[0]}')`}`);
+await show(`select src,count(*) n from read_parquet('${bx.find(f=>/boxes\.parquet/.test(f))}') group by 1`);
+await db.run(`create or replace table lots as select * from read_csv('../homes-fit/lots.csv',header=true, types={'mapblklot':'VARCHAR'})`);
+await show(`select count(*) n, count(*) filter(units>=3) m3, count(*) filter(units>=3 and built_min>=1990) m90, count(*) filter(units>=10 and built_min>=1990) m90_10, count(*) filter(units>=10 and built_min>=1990 and built_max<=2021 and ncom=0 and noth=0) clean, count(*) filter(units>=10) any10 from lots`);
