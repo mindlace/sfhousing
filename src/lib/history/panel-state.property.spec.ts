@@ -225,6 +225,13 @@ function check(w: World, before: PanelStep<View>, e: PanelEvent<View>, r: PanelS
     holds(r.show !== 'loading', 'a day moved never loads');
   if (e.type === 'answer' && before.show === 'ready' && before.view!.day === want?.day)
     holds(sameView(r.view, before.view), 'an answer never replaces the wanted day');
+  // A worker that cannot make a day the playhead has passed leaves a ready panel as it was: the
+  // wanted day's own answer is still to come.
+  if (e.type === 'answer' && e.view === null && e.day !== want?.day && before.show === 'ready')
+    holds(
+      r.show === 'ready' && sameView(r.view, before.view),
+      'a null answer for a passed day never fails a ready panel'
+    );
 }
 
 /** From here the workers behave and the reader presses what shows, until all is quiet. */
