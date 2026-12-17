@@ -10,7 +10,15 @@ import {
   type Thing
 } from '../../src/lib/history/file';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
-import { buildShapes, encodeRing, lotsWithoutRing, TILE_SURVEY_DAY } from './shapes';
+import { fnv1a32, generateForUnits } from '../../src/lib/generator';
+import {
+  buildShapes,
+  encodeRing,
+  lotsWithoutRing,
+  overlapsOf,
+  shapesOf,
+  TILE_SURVEY_DAY
+} from './shapes';
 import type { TileParts } from './tiles';
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0/parcels';
@@ -39,11 +47,11 @@ function square(lot: string, sideM: number, topM: number) {
 }
 
 const tiles: TileParts = new Map([
-  ['3512001', [square('3512001', 10, 12)]],
-  ['3512002', [square('3512002', 10, 15), square('3512002', 4, 30)]],
-  ['3512006', [square('3512006', 10, 9)]],
-  ['3512010', [square('3512010', 10, 18)]],
-  ['3512011', [square('3512011', 10, 18)]]
+  ['3512001', [square('3512001', 15, 12)]],
+  ['3512002', [square('3512002', 15, 15), square('3512002', 6, 30)]],
+  ['3512006', [square('3512006', 15, 9)]],
+  ['3512010', [square('3512010', 15, 18)]],
+  ['3512011', [square('3512011', 15, 18)]]
 ]);
 
 function building(id: string, lotIds: string[], o: Partial<NewBuilding> = {}): NewBuilding {
@@ -219,4 +227,180 @@ describe('shapes', () => {
     // A building whose other lot has no record keeps the rings of the lots that have one.
     expect(shapes.buildings['permit:11'].parts).toHaveLength(1);
   });
+
+  it('drops parts with no area and needles over the body from the tile parts', () => {
+    const [lng, lat] = lots.get('3512002')!.labelPoint;
+    const flat: [number, number][] = [
+      [lng, lat],
+      [lng + 0.0001, lat],
+      [lng + 0.0002, lat]
+    ];
+    const withNeedles: TileParts = new Map([
+      [
+        '3512002',
+        [
+          square('3512002', 15, 15),
+          // 16 m² standing 15 m over the body: a needle.
+          square('3512002', 4, 30),
+          // 16 m² only 6 m over it: kept.
+          square('3512002', 4, 21),
+          { ring: flat, topM: 50 }
+        ]
+      ]
+    ]);
+    const r = recordOf([building('permit:16', ['3512002'], { delivered: '2015-06-01' })]);
+    const shapes = buildShapes(r, lots, withNeedles, 'v1');
+    expect(shapes.buildings['permit:16'].by).toBe('survey');
+    expect(shapes.buildings['permit:16'].parts.map((p) => p.topM)).toEqual([15, 21]);
+    expect(shapes.lots['3512002'].tileTopM).toBe(21);
+  });
+
+  it("takes the generator's shape, and no tile roof, where the survey is a sliver", () => {
+    const slivers: TileParts = new Map([
+      // 4 m² on a 300 m² lot: under a quarter of any massing, and under 20 m².
+      ['3512001', [square('3512001', 2, 12)]],
+      ['3512008', [square('3512008', 2, 12)]],
+      // 25 m² on an 800 m² lot: under a quarter of the massing of 30 homes in 3 stories.
+      ['3512019', [square('3512019', 5, 10)]]
+    ]);
+    const r = recordOf([
+      building('permit:17', ['3512001'], { delivered: '2015-06-01', homes: 12, stories: 4 }),
+      building('permit:18', ['3512008'], {
+        delivered: '2015-06-01',
+        homes: null,
+        homesPermitted: null
+      }),
+      building('permit:26', ['3512019'], { delivered: '2015-06-01', homes: 30, stories: 3 })
+    ]);
+    const { shapes, notes } = shapesOf(r, lots, slivers, 'v1');
+    expect(shapes.buildings['permit:17'].by).toBe('generator');
+    expect(shapes.buildings['permit:18'].by).toBe('lot');
+    expect(shapes.buildings['permit:26'].by).toBe('generator');
+    for (const lot of ['3512001', '3512008', '3512019'])
+      expect(shapes.lots[lot].tileTopM).toBeNull();
+    expect(notes.sliverLots).toEqual(['3512001', '3512008', '3512019']);
+    const refused = notes.surveyShares.find((s) => s.id === 'permit:26')!;
+    expect(refused.taken).toBe(false);
+    expect(refused.surveyM2).toBeCloseTo(25, 0);
+    expect(refused.generatorM2!).toBeGreaterThan(100);
+  });
+
+  it("seeds the generator with the thing's id and masses the counted homes, else the permitted", () => {
+    const r = recordOf([
+      // Delivered: the certificates' 30 homes, not the permit's 20.
+      building('permit:19', ['3512019'], {
+        delivered: '2024-06-01',
+        certificates: [{ day: '2024-06-01', homes: 30 }],
+        homes: 30,
+        homesPermitted: 20,
+        stories: 5
+      }),
+      // Not delivered: the permit's 12, not the 40 of its homes figure.
+      building('permit:20', ['3512017'], { homes: 40, homesPermitted: 12, stories: 4 })
+    ]);
+    const shapes = buildShapes(r, lots, tiles, 'v1');
+    const expected = (id: string, lot: string, homes: number, stories: number) => {
+      const built = generateForUnits([lots.get(lot)!], homes, stories, fnv1a32(id), stories)!;
+      return built.parts.map((p) => ({
+        ring: encodeRing(p.footprint, lots.get(lot)!.labelPoint),
+        topM: p.topM
+      }));
+    };
+    expect(shapes.buildings['permit:19'].parts).toEqual(expected('permit:19', '3512019', 30, 5));
+    expect(shapes.buildings['permit:20'].parts).toEqual(expected('permit:20', '3512017', 12, 4));
+  });
+
+  it('gives a footprint and a note when the generator throws', () => {
+    const r = recordOf([building('permit:21', ['3512019'], { delivered: '2024-06-01' })]);
+    const { shapes, notes } = shapesOf(r, lots, tiles, 'v1', {
+      generate: () => {
+        throw new Error('no massing');
+      }
+    });
+    expect(shapes.buildings['permit:21'].by).toBe('lot');
+    expect(notes.generatorErrors).toEqual([{ id: 'permit:21', message: 'no massing' }]);
+  });
+
+  it('cuts a lot among the buildings that rise on it together, and none overlap', () => {
+    const r = recordOf([
+      building('permit:22', ['3512017'], {
+        workBegan: '2015-01-01',
+        delivered: '2016-06-01',
+        homes: 10,
+        homesPermitted: 10,
+        stories: 3
+      }),
+      building('permit:23', ['3512017'], {
+        workBegan: '2015-03-01',
+        delivered: '2016-09-01',
+        homes: 30,
+        homesPermitted: 30,
+        stories: 3
+      }),
+      // After both have ended: the whole lot again.
+      building('permit:24', ['3512017'], {
+        workBegan: '2024-01-01',
+        delivered: '2025-06-01',
+        homes: 30,
+        homesPermitted: 30,
+        stories: 3
+      })
+    ]);
+    const { shapes, notes } = shapesOf(r, lots, new Map(), 'v1');
+    expect(notes.sharedLots).toEqual([{ lot: '3512017', buildings: ['permit:22', 'permit:23'] }]);
+    expect(shapes.buildings['permit:22'].by).toBe('generator');
+    expect(shapes.buildings['permit:23'].by).toBe('generator');
+    const overlaps = overlapsOf({ record: r, shapes });
+    expect(overlaps.map((o) => [o.a, o.b])).toEqual([['permit:22', 'permit:23']]);
+    expect(overlaps.every((o) => o.areaM2 <= 1)).toBe(true);
+    // The pieces follow the homes: the smaller building's massing is the smaller.
+    const area = (id: string) =>
+      Math.max(...shapes.buildings[id].parts.map((p) => polygonArea(p.ring)));
+    expect(area('permit:22')).toBeLessThan(area('permit:23'));
+    const alone = buildShapes(
+      recordOf([r.projects.flatMap((p) => p.things).find((t) => t.id === 'permit:24')!]),
+      lots,
+      new Map(),
+      'v1'
+    );
+    expect(shapes.buildings['permit:24']).toEqual(alone.buildings['permit:24']);
+  });
+
+  it('names a lot whose ring collapses as a lot without a ring', () => {
+    const tiny: ParcelRecord = {
+      ...lots.get('3512012')!,
+      id: '9999002',
+      polygon: [
+        [
+          [0, 0],
+          [0.01, 0],
+          [0.01, 0.01],
+          [0, 0.01]
+        ]
+      ]
+    };
+    const r = recordOf([building('permit:25', ['9999002'], { homes: null })]);
+    const { shapes, notes } = shapesOf(r, new Map([...lots, ['9999002', tiny]]), tiles, 'v1');
+    expect(shapes.lots['9999002']).toBeUndefined();
+    expect(notes.lotsWithoutRing).toEqual(['9999002']);
+  });
 });
+
+/** The area of an encoded ring, m². */
+function polygonArea(encoded: number[]): number {
+  const points: [number, number][] = [];
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < encoded.length; i += 2) {
+    x += encoded[i] / 10;
+    y += encoded[i + 1] / 10;
+    points.push([x, y]);
+  }
+  let sum = 0;
+  for (let i = 0; i < points.length; i++) {
+    const [ax, ay] = points[i];
+    const [bx, by] = points[(i + 1) % points.length];
+    sum += ax * by - bx * ay;
+  }
+  return Math.abs(sum) / 2;
+}

@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parseHistoryFile, parsePanelBucket } from '../../src/lib/history/file';
-import { buildHistory, folderKey } from './cli';
+import { buildHistory, folderKey, parseBuildArgs } from './cli';
 import { datasetFiles } from './dataset';
 import { eventItem, figureItem, testInput, thingItem } from './test-input';
 
@@ -42,13 +42,67 @@ const handInput = () =>
   });
 
 describe('the build command', () => {
-  it('folderKey is the same for the same bytes', () => {
-    const bytes = new TextEncoder().encode('{"record":1}');
-    const key = folderKey(bytes);
+  it('folderKey is the same for the same served files, and leaves the report out', () => {
+    const text = (t: string) => new TextEncoder().encode(t);
+    const files = [
+      { path: 'panel/0.json', bytes: text('{"p":0}') },
+      { path: 'history.json', bytes: text('{"record":1}') }
+    ];
+    const key = folderKey(files);
     expect(key).toMatch(/^[0-9a-f]{16}$/);
-    expect(folderKey(new TextEncoder().encode('{"record":1}'))).toBe(key);
-    expect(key).toBe(createHash('sha256').update(bytes).digest('hex').slice(0, 16));
-    expect(folderKey(new TextEncoder().encode('{"record":2}'))).not.toBe(key);
+    const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+    const listing = `${sha(files[1].bytes)}  history.json\n${sha(files[0].bytes)}  panel/0.json\n`;
+    expect(key).toBe(sha(text(listing)).slice(0, 16));
+    // The order given does not matter; the report is not served and does not count.
+    expect(folderKey([files[1], files[0], { path: 'report.md', bytes: text('x') }])).toBe(key);
+    // A panel alone changes the key.
+    expect(folderKey([files[1], { path: 'panel/0.json', bytes: text('{"p":1}') }])).not.toBe(key);
+  });
+
+  it('parseBuildArgs reads the flags and refuses the rest', () => {
+    expect(parseBuildArgs(['--dataset', 'a', '--out', 'b', '--version', 'v'])).toEqual({
+      dataset: resolve('a'),
+      out: resolve('b'),
+      version: 'v'
+    });
+    expect(parseBuildArgs(['--from', 'https://x.test'])).toMatchObject({ from: 'https://x.test' });
+    expect(parseBuildArgs(['--from', 'o', '--dataset', 'd'])).toEqual({
+      error: '--from and --dataset cannot both be given'
+    });
+    expect(parseBuildArgs(['--out'])).toEqual({ error: '--out needs a value' });
+    expect(parseBuildArgs(['--out', '--from'])).toEqual({ error: '--out needs a value' });
+    expect(parseBuildArgs(['--really-upload'])).toEqual({
+      error: 'unknown argument --really-upload'
+    });
+  });
+
+  it('writes a whole folder by renaming, takes the same folder again, refuses another', async () => {
+    const dataset = await datasetFiles('fixture-0', {
+      dir: 'e2e/fixtures/data/fixture-0',
+      cache: tempDir()
+    });
+    const out = tempDir();
+    const built = await buildHistory({
+      input: handInput(),
+      recordDate: '2026-12-04',
+      dataset,
+      out
+    });
+    // Only the key's folder: no temporary folder is left beside it.
+    expect(readdirSync(out)).toEqual([built.key]);
+    const again = await buildHistory({
+      input: handInput(),
+      recordDate: '2026-12-04',
+      dataset,
+      out
+    });
+    expect(again.key).toBe(built.key);
+    expect(readdirSync(out)).toEqual([built.key]);
+    writeFileSync(join(out, built.key, 'report.md'), 'changed');
+    await expect(
+      buildHistory({ input: handInput(), recordDate: '2026-12-04', dataset, out })
+    ).rejects.toThrow(/differs/);
+    expect(readdirSync(out)).toEqual([built.key]);
   });
 
   it('build writes history.json, the panel buckets and the report, deterministically', async () => {
@@ -80,7 +134,13 @@ describe('the build command', () => {
       expect(readFileSync(join(folder(second), f))).toEqual(readFileSync(join(folder(first), f)));
 
     const bytes = readFileSync(join(folder(first), 'history.json'));
-    expect(folderKey(bytes)).toBe(first.built.key);
+    expect(
+      folderKey(
+        files(first)
+          .filter((f) => f !== 'report.md')
+          .map((f) => ({ path: f, bytes: readFileSync(join(folder(first), f)) }))
+      )
+    ).toBe(first.built.key);
     const file = parseHistoryFile(JSON.parse(bytes.toString('utf8')));
     expect(file.shapes.datasetVersion).toBe('fixture-0');
     expect(file.shapes.buildings['permit:201401010001'].by).toBe('survey');

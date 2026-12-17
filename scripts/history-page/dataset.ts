@@ -2,17 +2,24 @@
  * The dataset files the shapes read: the manifest, the parcel chunks and `buildings.pmtiles`.
  * From a directory (`pipeline/out/<v>`, a fixture), or from a published version over the network
  * by plain GETs of its public files, as `scripts/data-local.ts` does, into a cache outside the
- * repository; a file already in the cache is not fetched again (a version is immutable).
+ * repository; a file already in the cache is not fetched again (a version is immutable). The tile
+ * file is checked against its header's length and each chunk against the manifest's count, so a
+ * cut-short copy is refused rather than read as fewer buildings or lots.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { ManifestSchema, type Manifest } from '../../src/lib/data/manifest';
+import type { ParcelRecord } from '../../src/lib/data/parcel';
+import { decodeParcelChunk } from '../../src/lib/data/parcel-chunk';
 import { collectDataPaths } from '../data-local';
+import { checkWholeTiles } from './tiles';
 
 export interface DatasetFiles {
   manifest: Manifest;
   /** A parcel chunk's JSON, by cell id. */
   chunk(cellId: string): unknown;
+  /** A chunk's lot records; throws when they are not as many as the manifest says. */
+  records(cellId: string): ParcelRecord[];
   /** The path of `buildings.pmtiles`. */
   tiles: string;
 }
@@ -69,14 +76,26 @@ export async function datasetFiles(
   if (manifest.datasetVersion !== version)
     throw new Error(`the dataset at ${root} is ${manifest.datasetVersion}, not ${version}`);
   const chunkPath = new Map(manifest.chunks.map((c) => [c.cellId, relOf(c.url, version)]));
+  const counts = new Map(manifest.chunks.map((c) => [c.cellId, c.parcelCount]));
+  const tiles = join(root, relOf(manifest.buildingsTiles, version));
+  await checkWholeTiles(tiles);
+  const chunk = (cellId: string): unknown => {
+    const rel = chunkPath.get(cellId);
+    if (rel === undefined) throw new Error(`the manifest names no chunk ${cellId}`);
+    return JSON.parse(readFileSync(join(root, rel), 'utf8'));
+  };
   return {
     manifest,
-    chunk(cellId) {
-      const rel = chunkPath.get(cellId);
-      if (rel === undefined) throw new Error(`the manifest names no chunk ${cellId}`);
-      return JSON.parse(readFileSync(join(root, rel), 'utf8'));
+    chunk,
+    records(cellId) {
+      const records = decodeParcelChunk(chunk(cellId));
+      if (records.length !== counts.get(cellId))
+        throw new Error(
+          `chunk ${cellId} holds ${records.length} lots, the manifest says ${counts.get(cellId)}`
+        );
+      return records;
     },
-    tiles: join(root, relOf(manifest.buildingsTiles, version))
+    tiles
   };
 }
 

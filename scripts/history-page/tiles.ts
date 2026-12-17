@@ -4,6 +4,7 @@
  * `heightM`). A lot's pieces of one height are unioned, so a building that tiles cut at an edge
  * is one ring again. Holes (a courtyard) are dropped: a shape part is one outer ring.
  */
+import { statSync } from 'node:fs';
 import { VectorTile } from '@mapbox/vector-tile';
 import { areaD, FillRule, unionD, type PathD } from 'clipper2-ts';
 import Pbf from 'pbf';
@@ -106,8 +107,23 @@ const tileY = (lat: number, n: number) => {
   return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n);
 };
 
+/** Throws when the file is shorter than its header's sections say: a cut-short copy. */
+export async function checkWholeTiles(pmtilesPath: string): Promise<void> {
+  const header = await new PMTiles(new NodeFileSource(pmtilesPath)).getHeader();
+  const end = Math.max(
+    header.rootDirectoryOffset + header.rootDirectoryLength,
+    header.jsonMetadataOffset + header.jsonMetadataLength,
+    header.leafDirectoryOffset + (header.leafDirectoryLength ?? 0),
+    header.tileDataOffset + (header.tileDataLength ?? 0)
+  );
+  const size = statSync(pmtilesPath).size;
+  if (size < end)
+    throw new Error(`${pmtilesPath} is cut short: ${size} bytes, its header says ${end}`);
+}
+
 /** The tile buildings of `lots`, from every tile of the archive's highest zoom. */
 export async function tileBuildings(pmtilesPath: string, lots: Set<string>): Promise<TileParts> {
+  await checkWholeTiles(pmtilesPath);
   const archive = new PMTiles(new NodeFileSource(pmtilesPath));
   const header = await archive.getHeader();
   const z = header.maxZoom;

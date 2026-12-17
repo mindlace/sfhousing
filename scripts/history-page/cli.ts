@@ -9,21 +9,29 @@
  *   load-local <dir>, upload <dir> [--really-upload]: not there yet (Task 12).
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { cacheRoot } from '../../pipeline/lib/cache-root';
 import { treeDatasetVersion } from '../../pipeline/lib/version';
 import type { ParcelRecord } from '../../src/lib/data/parcel';
-import { decodeParcelChunk } from '../../src/lib/data/parcel-chunk';
 import type { DayText } from '../../src/lib/history/days';
 import { parseHistoryFile, type HistoryFile } from '../../src/lib/history/file';
 import { datasetFiles, versionOfDir, type DatasetFiles } from './dataset';
 import { panelBuckets } from './panel';
 import { buildRecord, committedRecordDate, historyInputOf, type HistoryInput } from './record';
 import { historyReport } from './report';
-import { buildShapes, lotsOfRecord, shapesReport } from './shapes';
+import { lotsOfRecord, overlapsOf, shapesOf, shapesReport, type ShapeNotes } from './shapes';
 import { tileBuildings } from './tiles';
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -31,9 +39,23 @@ const DEFAULT_ORIGIN = 'https://sfhousing.mindlace.net';
 /** Git-ignored, and no input to the dataset version. */
 const DEFAULT_OUT = join(REPO_ROOT, 'scratch', 'history-page');
 
-/** The folder a page file is published under: the first 16 hex of its bytes' sha256. */
-export function folderKey(historyJson: Uint8Array): string {
-  return createHash('sha256').update(historyJson).digest('hex').slice(0, 16);
+/** The files a key covers: those the page reads. The report is the builder's own. */
+const SERVED = (path: string) => path === 'history.json' || /^panel\/\d+\.json$/.test(path);
+
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+
+/**
+ * The folder the files are published under: the first 16 hex of the sha256 of the listing of the
+ * served files (history.json and panel/*.json), one line per file sorted by path,
+ * `<sha256 of the file>  <path>`, as `sha256sum` prints it. The report does not count.
+ */
+export function folderKey(files: { path: string; bytes: Uint8Array }[]): string {
+  const listing = files
+    .filter((f) => SERVED(f.path))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+    .map((f) => `${sha256(f.bytes)}  ${f.path}\n`)
+    .join('');
+  return sha256(new TextEncoder().encode(listing)).slice(0, 16);
 }
 
 export interface BuiltFile {
@@ -47,47 +69,96 @@ export interface BuiltFile {
 function lotRecords(dataset: DatasetFiles, wanted: Set<string>): Map<string, ParcelRecord> {
   const out = new Map<string, ParcelRecord>();
   for (const c of dataset.manifest.chunks)
-    for (const rec of decodeParcelChunk(dataset.chunk(c.cellId)))
-      if (wanted.has(rec.id)) out.set(rec.id, rec);
+    for (const rec of dataset.records(c.cellId)) if (wanted.has(rec.id)) out.set(rec.id, rec);
   return out;
+}
+
+/** Every file under `dir`, relative, sorted. */
+function filesUnder(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((d) => d.isFile())
+    .map((d) => relative(dir, join(d.parentPath, d.name)))
+    .sort();
+}
+
+/**
+ * Writes the files into a temporary folder beside `<out>/<key>` and renames it at the end, so a
+ * key's folder is whole or absent. A folder already there must hold the same files, byte for byte:
+ * that is success; anything else is an error and nothing is changed.
+ */
+function writeWhole(out: string, key: string, contents: { path: string; bytes: Uint8Array }[]) {
+  const dir = join(out, key);
+  if (existsSync(dir)) {
+    const have = filesUnder(dir);
+    const want = contents.map((c) => c.path).sort();
+    const same =
+      have.length === want.length &&
+      have.every((p, i) => p === want[i]) &&
+      contents.every((c) => Buffer.from(c.bytes).equals(readFileSync(join(dir, c.path))));
+    if (!same) throw new Error(`${dir} exists and differs from this build; nothing was written`);
+    return dir;
+  }
+  mkdirSync(out, { recursive: true });
+  const temporary = mkdtempSync(join(out, `.${key}-`));
+  try {
+    for (const c of contents) {
+      mkdirSync(dirname(join(temporary, c.path)), { recursive: true });
+      writeFileSync(join(temporary, c.path), c.bytes);
+    }
+    renameSync(temporary, dir);
+  } catch (err) {
+    rmSync(temporary, { recursive: true, force: true });
+    throw err;
+  }
+  return dir;
 }
 
 /**
  * Builds the page file, its panel buckets and the report from `input` and `dataset`, checks the
- * file against the contract, and writes them under `<out>/<key>/`. The same inputs give the same
- * bytes, so the same key.
+ * file against the contract, and writes them whole under `<out>/<key>/`. The same inputs give the
+ * same bytes, so the same key.
  */
 export async function buildHistory(o: {
   input: HistoryInput;
   recordDate: DayText;
   dataset: DatasetFiles;
   out: string;
-}): Promise<{ key: string; dir: string; files: BuiltFile[]; lotsWithoutRing: number }> {
+}): Promise<{
+  key: string;
+  dir: string;
+  files: BuiltFile[];
+  notes: ShapeNotes;
+  file: HistoryFile;
+  largestOverlapM2: number;
+}> {
   const record = buildRecord(o.input, o.recordDate);
   const lots = new Set(lotsOfRecord(record));
   const parcels = lotRecords(o.dataset, lots);
   const tiles = await tileBuildings(o.dataset.tiles, lots);
-  const shapes = buildShapes(record, parcels, tiles, o.dataset.manifest.datasetVersion);
+  const { shapes, notes } = shapesOf(record, parcels, tiles, o.dataset.manifest.datasetVersion);
   const file: HistoryFile = { record, shapes };
   parseHistoryFile(file);
-  const historyJson = new TextEncoder().encode(JSON.stringify(file));
-  const key = folderKey(historyJson);
-  const contents: [string, Uint8Array | string][] = [['history.json', historyJson]];
+  const overlaps = overlapsOf(file);
+  const text = (t: string) => new TextEncoder().encode(t);
+  const contents = [{ path: 'history.json', bytes: text(JSON.stringify(file)) }];
   for (const [bucket, projects] of panelBuckets(o.input, record))
-    contents.push([`panel/${bucket}.json`, JSON.stringify(projects)]);
-  contents.push([
-    'report.md',
-    historyReport(file, o.input.cityCounts()) + '\n' + shapesReport(record, shapes, parcels)
-  ]);
-  const dir = join(o.out, key);
-  const files: BuiltFile[] = [];
-  for (const [path, body] of contents) {
-    const bytes = typeof body === 'string' ? new TextEncoder().encode(body) : body;
-    mkdirSync(dirname(join(dir, path)), { recursive: true });
-    writeFileSync(join(dir, path), bytes);
-    files.push({ path, bytes: bytes.length, gzipBytes: gzipSync(bytes, { level: 9 }).length });
-  }
-  return { key, dir, files, lotsWithoutRing: lots.size - parcels.size };
+    contents.push({ path: `panel/${bucket}.json`, bytes: text(JSON.stringify(projects)) });
+  contents.push({
+    path: 'report.md',
+    bytes: text(
+      historyReport(file, o.input.cityCounts()) +
+        '\n' +
+        shapesReport(record, shapes, notes, overlaps)
+    )
+  });
+  const key = folderKey(contents);
+  const dir = writeWhole(o.out, key, contents);
+  const files = contents.map((c) => ({
+    path: c.path,
+    bytes: c.bytes.length,
+    gzipBytes: gzipSync(c.bytes, { level: 9 }).length
+  }));
+  return { key, dir, files, notes, file, largestOverlapM2: overlaps[0]?.areaM2 ?? 0 };
 }
 
 export type BuildArgs = { from?: string; dataset?: string; version?: string; out: string };
@@ -166,7 +237,17 @@ async function main(argv: string[]): Promise<number> {
       `${panels.length} panel buckets, ${megabytes(panels.reduce((s, f) => s + f.bytes, 0))}, ` +
       `the largest ${largest?.path} gzip ${megabytes(largest?.gzipBytes ?? 0)}`
   );
-  console.log(`lots without a ring: ${built.lotsWithoutRing} (named in report.md)`);
+  const shapeCounts = Object.values(built.file.shapes.buildings).reduce<Record<string, number>>(
+    (n, s) => ({ ...n, [s.by]: (n[s.by] ?? 0) + 1 }),
+    {}
+  );
+  console.log(`shapes ${JSON.stringify(shapeCounts)}`);
+  console.log(
+    `lots without a ring ${built.notes.lotsWithoutRing.length}; tile slivers left on ` +
+      `${built.notes.sliverLots.length} lots; ${built.notes.sharedLots.length} lots shared; ` +
+      `generator errors ${built.notes.generatorErrors.length}; largest overlap left ` +
+      `${built.largestOverlapM2.toFixed(2)} m² (named in report.md)`
+  );
   console.log(
     `time ${seconds.toFixed(1)} s; peak memory ${megabytes(process.resourceUsage().maxRSS * 1024)}`
   );

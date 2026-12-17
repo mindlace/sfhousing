@@ -1,3 +1,6 @@
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { tileBuildings, unionByHeight } from './tiles';
 
@@ -61,5 +64,18 @@ describe('tile buildings', () => {
     const lngs = parts[0].ring.map(([lng]) => lng);
     expect(Math.min(...lngs)).toBeCloseTo(-122.41, 7);
     expect(Math.max(...lngs)).toBeCloseTo(-122.4098, 7);
+  });
+
+  it('refuses a tile file cut short', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'history-tiles-'));
+    try {
+      const cut = join(dir, 'buildings.pmtiles');
+      copyFileSync(FIXTURE_TILES, cut);
+      const bytes = readFileSync(cut);
+      writeFileSync(cut, bytes.subarray(0, bytes.length - 100));
+      await expect(tileBuildings(cut, new Set(['3512001']))).rejects.toThrow(/cut short/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

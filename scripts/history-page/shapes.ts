@@ -9,18 +9,23 @@
  * - by the lot: with homes or stories unknown, no lot record or no massing, its lots' rings as a
  *   footprint (top 0, stories 0), never a box with height.
  */
+import { areaD, FillRule, intersectD, unionD, type PathD, type PathsD } from 'clipper2-ts';
 import type { ParcelRecord } from '../../src/lib/data/parcel';
 import { fnv1a32, generateForUnits, type TypologyId } from '../../src/lib/generator';
 import { FTF_M, GROUND_FTF_M } from '../../src/lib/generator/constants';
 import { localFrame } from '../../src/lib/generator/geo';
 import { groupHomes, homesBeforeDelivery } from '../../src/lib/history/count';
 import { dayOfText, type DayText } from '../../src/lib/history/days';
-import type {
-  EncodedRing,
-  HistoryRecord,
-  HistoryShapes,
-  NewBuilding
+import {
+  ringOf,
+  type EncodedRing,
+  type HistoryFile,
+  type HistoryRecord,
+  type HistoryShapes,
+  type NewBuilding
 } from '../../src/lib/history/file';
+import { planHistory, type HistoryPlan } from '../../src/lib/history/lots';
+import { COMPLETE_HOLD_DAYS } from '../../src/lib/map/timelapse/constants';
 import {
   completionOf,
   mainPermitOf,
@@ -96,7 +101,7 @@ export function lotsOfRecord(r: HistoryRecord): string[] {
   return [...lots].sort(cmp);
 }
 
-/** The lots the file names that the dataset has no record of: they get no ring. */
+/** The lots the file names that the dataset has no record of: they get no ring (and see notes). */
 export function lotsWithoutRing(r: HistoryRecord, lots: Map<string, ParcelRecord>): string[] {
   return lotsOfRecord(r).filter((lot) => !lots.has(lot));
 }
@@ -129,6 +134,54 @@ export function homesOf(group: NewBuilding[]): number | null {
   return homesBeforeDelivery(mainPermitOf(group));
 }
 
+/** A part under this area is a sliver; the survey needs this much where no massing compares. */
+export const MIN_PART_M2 = 20;
+/** A sliver this far over the body is a needle (3 stories of `FTF_M`). */
+export const NEEDLE_RISE_M = 3 * FTF_M;
+/**
+ * A survey shape covers at least this share of the generator's footprint for its building. Half,
+ * not a quarter: measured on the real file (17 December 2026), every survey from a quarter to a
+ * half was strips along the lot's edges (neighbours' walls), and from just over a half the
+ * buildings' bodies begin (docs/dev/history-page.md, "Building the file").
+ */
+export const SURVEY_SHARE = 0.5;
+/** Under this, a part has no area. */
+const NO_AREA_M2 = 0.01;
+
+/** Metres east and north of `origin` by the plan's factors. */
+const metresOf = (ring: [number, number][], origin: [number, number]): PathD =>
+  ring.map(([lng, lat]) => ({
+    x: (lng - origin[0]) * M_PER_DEG_LNG,
+    y: (lat - origin[1]) * M_PER_DEG_LAT
+  }));
+
+/** The ground area rings cover together, m² (overlaps once). */
+export function coveredM2(rings: PathD[]): number {
+  if (rings.length === 0) return 0;
+  return unionD(rings, [], FillRule.NonZero, 3).reduce((sum, path) => sum + areaD(path), 0);
+}
+
+const ringM2 = (ring: [number, number][]): number => {
+  const path = metresOf(ring, ring[0]);
+  return Math.abs(areaD(path));
+};
+
+/**
+ * A lot's tile parts without those of no area, and without needles: parts under MIN_PART_M2
+ * standing NEEDLE_RISE_M or more above the tallest part of MIN_PART_M2 or more.
+ */
+export function keptTileParts(parts: { ring: [number, number][]; topM: number }[]) {
+  const sized = parts.map((p) => ({ ...p, areaM2: ringM2(p.ring) }));
+  const withArea = sized.filter((p) => p.areaM2 >= NO_AREA_M2);
+  const body = withArea.filter((p) => p.areaM2 >= MIN_PART_M2).map((p) => p.topM);
+  const bodyTop = body.length > 0 ? Math.max(...body) : null;
+  return withArea
+    .filter(
+      (p) => !(bodyTop !== null && p.areaM2 < MIN_PART_M2 && p.topM >= bodyTop + NEEDLE_RISE_M)
+    )
+    .map(({ ring, topM }) => ({ ring, topM }));
+}
+
 /** The buildings alone among the file's buildings on all their lots. */
 function loneBuildings(buildings: ShapedBuilding[]): Set<string> {
   const onLot = new Map<string, Set<string>>();
@@ -145,50 +198,317 @@ function loneBuildings(buildings: ShapedBuilding[]): Set<string> {
   );
 }
 
-function footprintShape(
-  b: NewBuilding,
-  lots: Map<string, ParcelRecord>,
-  anchor: [number, number]
-): Shape | null {
-  const parts = b.lots
-    .filter((lot) => lots.has(lot))
-    .map((lot) => ({ ring: encodeRing(lotRing(lots.get(lot)!), anchor), topM: 0 }))
-    .filter((p) => p.ring.length >= 6);
-  return parts.length > 0 ? { by: 'lot', typology: 'walkup', stories: 0, parts } : null;
+/** A lot record's rings as clipper paths, in its own frame (metres around its label point). */
+const pathsOf = (rec: ParcelRecord): PathsD =>
+  rec.polygon.map((ring) => ring.map(([x, y]) => ({ x, y })));
+
+const pathsM2 = (paths: PathsD): number => paths.reduce((sum, p) => sum + areaD(p), 0);
+
+/** The direction of a ring's long side: the long side of its least-area bounding rectangle. */
+function longAxis(ring: [number, number][]): { x: number; y: number } {
+  let best = { area: Infinity, x: 1, y: 0 };
+  for (let i = 0; i < ring.length; i++) {
+    const [ax, ay] = ring[i];
+    const [bx, by] = ring[(i + 1) % ring.length];
+    const length = Math.hypot(bx - ax, by - ay);
+    if (length === 0) continue;
+    const u = { x: (bx - ax) / length, y: (by - ay) / length };
+    const along = ring.map(([x, y]) => x * u.x + y * u.y);
+    const across = ring.map(([x, y]) => -x * u.y + y * u.x);
+    const long = Math.max(...along) - Math.min(...along);
+    const wide = Math.max(...across) - Math.min(...across);
+    const area = long * wide;
+    if (area < best.area - 1e-9) best = long >= wide ? { area, ...u } : { area, x: -u.y, y: u.x };
+  }
+  return { x: best.x, y: best.y };
 }
 
-function shapeOf(
-  { building: b, group }: ShapedBuilding,
-  lone: boolean,
+/**
+ * A lot cut across its long side into pieces in proportion to `weights`, in order along the
+ * side; each piece a lot record of the same id and frame. Ours, not the record's.
+ */
+export function cutLot(rec: ParcelRecord, weights: number[]): ParcelRecord[] {
+  const region = unionD(pathsOf(rec), [], FillRule.EvenOdd, 3);
+  const total = pathsM2(region);
+  const u = longAxis(rec.polygon[0]);
+  const points = rec.polygon.flat();
+  const along = points.map(([x, y]) => x * u.x + y * u.y);
+  const across = points.map(([x, y]) => -x * u.y + y * u.x);
+  const [low, high] = [Math.min(...along) - 1, Math.max(...along) + 1];
+  const [side0, side1] = [Math.min(...across) - 1, Math.max(...across) + 1];
+  const strip = (from: number, to: number): PathsD => [
+    [from, to, to, from].map((t, i) => {
+      const s = i < 2 ? side0 : side1;
+      return { x: t * u.x - s * u.y, y: t * u.y + s * u.x };
+    })
+  ];
+  const areaBelow = (t: number) => pathsM2(intersectD(region, strip(low, t), FillRule.NonZero, 3));
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const cuts = [low];
+  let share = 0;
+  for (let k = 0; k < weights.length - 1; k++) {
+    share += weights[k] / sum;
+    let [a, z] = [cuts.at(-1)!, high];
+    for (let i = 0; i < 50; i++) {
+      const mid = (a + z) / 2;
+      if (areaBelow(mid) < share * total) a = mid;
+      else z = mid;
+    }
+    cuts.push((a + z) / 2);
+  }
+  cuts.push(high);
+  return weights.map((_, k) => {
+    const piece = intersectD(region, strip(cuts[k], cuts[k + 1]), FillRule.NonZero, 3);
+    return {
+      ...rec,
+      polygon: piece.map((path) => path.map(({ x, y }): [number, number] => [x, y])),
+      areaM2: pathsM2(piece)
+    };
+  });
+}
+
+/** The days a building is drawn on its lots: its slots' windows, null when it has none. */
+type Span = { from: number; to: number; completed: number | null };
+
+function spansOf(plan: HistoryPlan): Map<string, Span> {
+  const out = new Map<string, Span>();
+  for (const b of plan.buildings) {
+    if (b.shared || b.slots.length === 0) continue;
+    out.set(b.id, {
+      from: Math.min(...b.slots.map((s) => s.window[0])),
+      to: Math.max(...b.slots.map((s) => s.window[1])),
+      completed: b.completed
+    });
+  }
+  return out;
+}
+
+/**
+ * Two buildings stand or rise on a lot at the same time: their spans meet, and not only in the
+ * COMPLETE_HOLD_DAYS after the earlier-ending one's completion (a hand-over: they follow).
+ */
+export function together(a: Span, b: Span): boolean {
+  const from = Math.max(a.from, b.from);
+  const to = Math.min(a.to, b.to);
+  if (!(to > from)) return false;
+  const first = a.to <= b.to ? a : b;
+  return !(
+    first.completed !== null &&
+    from >= first.completed &&
+    to <= first.completed + COMPLETE_HOLD_DAYS
+  );
+}
+
+/** Per lot, the groups of buildings on it that stand together, each sorted by id. */
+function sharingOf(buildings: ShapedBuilding[], spans: Map<string, Span>): Map<string, string[][]> {
+  const onLot = new Map<string, string[]>();
+  for (const { building } of buildings) {
+    if (!spans.has(building.id)) continue;
+    for (const lot of building.lots) onLot.set(lot, [...(onLot.get(lot) ?? []), building.id]);
+  }
+  const out = new Map<string, string[][]>();
+  for (const [lot, ids] of onLot) {
+    const sorted = [...new Set(ids)].sort(cmp);
+    const groupOf = new Map(sorted.map((id) => [id, id]));
+    const root = (id: string): string => (groupOf.get(id) === id ? id : root(groupOf.get(id)!));
+    for (let i = 0; i < sorted.length; i++)
+      for (let j = i + 1; j < sorted.length; j++)
+        if (together(spans.get(sorted[i])!, spans.get(sorted[j])!))
+          groupOf.set(root(sorted[j]), root(sorted[i]));
+    const groups = new Map<string, string[]>();
+    for (const id of sorted) groups.set(root(id), [...(groups.get(root(id)) ?? []), id]);
+    const shared = [...groups.values()].filter((g) => g.length > 1);
+    if (shared.length > 0) out.set(lot, shared);
+  }
+  return new Map([...out].sort(([a], [b]) => cmp(a, b)));
+}
+
+export interface ShapeNotes {
+  /** Lots the file names with no ring: no record in the dataset, or a ring that collapses. */
+  lotsWithoutRing: string[];
+  generatorErrors: { id: string; message: string }[];
+  /** Every lone building completed by the survey day with tile parts: the survey's cover. */
+  surveyShares: { id: string; surveyM2: number; generatorM2: number | null; taken: boolean }[];
+  /** Lots whose tile parts were left: none usable, or a building's survey refused. */
+  sliverLots: string[];
+  sharedLots: { lot: string; buildings: string[] }[];
+}
+
+type Generate = typeof generateForUnits;
+
+/** The generator's massing as a shape around `anchor`, or a note and null. */
+function massed(
+  id: string,
+  records: ParcelRecord[],
+  homes: number,
+  stories: number,
+  anchor: [number, number],
+  generate: Generate,
+  notes: ShapeNotes
+): Shape | null {
+  let built: ReturnType<Generate>;
+  try {
+    built = generate(records, homes, stories, fnv1a32(id), stories);
+  } catch (err) {
+    notes.generatorErrors.push({ id, message: (err as Error).message });
+    return null;
+  }
+  if (built === null) return null;
+  const parts = built.parts
+    .map((p) => ({ ring: encodeRing(p.footprint, anchor), topM: p.topM }))
+    .filter((p) => p.ring.length >= 6);
+  return parts.length > 0
+    ? { by: 'generator', typology: built.typology, stories: built.stories, parts }
+    : null;
+}
+
+/** A site's rings as a footprint: a whole lot's outer ring, a piece's every ring. */
+function footprintOf(site: ParcelRecord[], whole: Set<ParcelRecord>, anchor: [number, number]) {
+  const parts = site
+    .flatMap((rec) => {
+      const frame = localFrame(rec.labelPoint);
+      const rings = whole.has(rec) ? [rec.polygon[0]] : rec.polygon;
+      return rings.map((ring) => ring.map(([x, y]) => frame.to(x, y)));
+    })
+    .map((ring) => ({ ring: encodeRing(ring, anchor), topM: 0 }))
+    .filter((p) => p.ring.length >= 6);
+  return parts.length > 0
+    ? ({ by: 'lot', typology: 'walkup', stories: 0, parts } satisfies Shape)
+    : null;
+}
+
+/**
+ * The shapes part of the page file for record `r` on the dataset `version`, with notes for the
+ * report. The lots' part comes first (the tile roofs decide the days `planHistory` gives), then
+ * the buildings: the survey's, else the generator's on their site (a lot shared with buildings
+ * standing at the same time is cut among them), else a footprint.
+ */
+export function shapesOf(
+  r: HistoryRecord,
   lots: Map<string, ParcelRecord>,
   tiles: TileParts,
-  surveyDay: number
-): Shape | null {
-  const anchor = lots.get(b.lots[0])!.labelPoint;
-  const completed = completionOf(b);
-  const tileParts = b.lots.flatMap((lot) => tiles.get(lot) ?? []);
-  if (lone && completed !== null && completed <= surveyDay && tileParts.length > 0) {
-    const parts = tileParts
-      .map((p) => ({ ring: encodeRing(p.ring, anchor), topM: p.topM }))
-      .filter((p) => p.ring.length >= 6);
-    if (parts.length > 0) {
-      const stories = b.stories ?? storiesOfHeight(Math.max(...parts.map((p) => p.topM)));
-      return { by: 'survey', typology: typologyOf(stories), stories, parts };
+  version: string,
+  opts: { surveyDay?: DayText; generate?: Generate } = {}
+): { shapes: HistoryShapes; notes: ShapeNotes } {
+  const surveyDay = opts.surveyDay ?? TILE_SURVEY_DAY;
+  const generate = opts.generate ?? generateForUnits;
+  const notes: ShapeNotes = {
+    lotsWithoutRing: [],
+    generatorErrors: [],
+    surveyShares: [],
+    sliverLots: [],
+    sharedLots: []
+  };
+  const shapes: HistoryShapes = {
+    datasetVersion: version,
+    tileSurveyDay: surveyDay,
+    lots: {},
+    buildings: {}
+  };
+  const kept = new Map<string, { ring: [number, number][]; topM: number }[]>();
+  for (const lot of lotsOfRecord(r)) {
+    const rec = lots.get(lot);
+    const ring = rec ? encodeRing(lotRing(rec), rec.labelPoint) : [];
+    if (!rec || ring.length < 6) {
+      notes.lotsWithoutRing.push(lot);
+      continue;
     }
+    const parts = keptTileParts(tiles.get(lot) ?? []);
+    const usable = coveredM2(parts.map((p) => metresOf(p.ring, rec.labelPoint))) >= MIN_PART_M2;
+    if (usable) kept.set(lot, parts);
+    else if ((tiles.get(lot) ?? []).length > 0) notes.sliverLots.push(lot);
+    const tops = usable ? parts.map((p) => p.topM) : [];
+    shapes.lots[lot] = {
+      ring,
+      anchor: rec.labelPoint,
+      tileTopM: tops.length > 0 ? Math.max(...tops) : null
+    };
   }
-  const homes = homesOf(group);
-  const records = b.lots.filter((lot) => lots.has(lot)).map((lot) => lots.get(lot)!);
-  if (homes !== null && homes > 0 && b.stories !== null && b.stories > 0) {
-    const massed = generateForUnits(records, homes, b.stories, fnv1a32(b.id), b.stories);
-    if (massed !== null) {
-      const parts = massed.parts
-        .map((p) => ({ ring: encodeRing(p.footprint, anchor), topM: p.topM }))
+
+  // The survey: a lone building completed by the survey day whose lots' kept parts cover enough.
+  const buildings = buildingsOfRecord(r).filter(({ building }) => shapes.lots[building.lots[0]]);
+  const lone = loneBuildings(buildingsOfRecord(r));
+  const day = dayOfText(surveyDay);
+  const recordsOf = (b: NewBuilding) =>
+    b.lots.filter((lot) => lots.has(lot)).map((lot) => lots.get(lot)!);
+  const known = (n: number | null): n is number => n !== null && n > 0;
+  const byId = new Map<string, Shape>();
+  const surveyed = new Set<string>();
+  for (const { building: b, group } of buildings) {
+    const completed = completionOf(b);
+    const parts = b.lots.flatMap((lot) => kept.get(lot) ?? []);
+    if (!lone.has(b.id) || completed === null || completed > day || parts.length === 0) continue;
+    const anchor = lots.get(b.lots[0])!.labelPoint;
+    const surveyM2 = coveredM2(parts.map((p) => metresOf(p.ring, anchor)));
+    const homes = homesOf(group);
+    const generated =
+      known(homes) && known(b.stories)
+        ? massed(b.id, recordsOf(b), homes, b.stories, anchor, generate, notes)
+        : null;
+    const generatorM2 = generated
+      ? coveredM2(generated.parts.map((p) => metresOf(ringOf(p.ring, anchor), anchor)))
+      : null;
+    const taken =
+      generatorM2 !== null ? surveyM2 >= SURVEY_SHARE * generatorM2 : surveyM2 >= MIN_PART_M2;
+    notes.surveyShares.push({ id: b.id, surveyM2, generatorM2, taken });
+    surveyed.add(b.id);
+    if (taken) {
+      const encoded = parts
+        .map((p) => ({ ring: encodeRing(p.ring, anchor), topM: p.topM }))
         .filter((p) => p.ring.length >= 6);
-      if (parts.length > 0)
-        return { by: 'generator', typology: massed.typology, stories: massed.stories, parts };
+      const stories = b.stories ?? storiesOfHeight(Math.max(...encoded.map((p) => p.topM)));
+      byId.set(b.id, { by: 'survey', typology: typologyOf(stories), stories, parts: encoded });
+      continue;
     }
+    // The survey shows slivers: no tile roof, so the building stands on and is not handed over.
+    for (const lot of b.lots)
+      if (shapes.lots[lot]?.tileTopM !== null && shapes.lots[lot]) {
+        shapes.lots[lot].tileTopM = null;
+        notes.sliverLots.push(lot);
+      }
+    const whole = new Set(recordsOf(b));
+    const shape = generated ?? footprintOf(recordsOf(b), whole, anchor);
+    if (shape) byId.set(b.id, shape);
   }
-  return footprintShape(b, lots, anchor);
+
+  // Sharing, by the days planHistory gives on the lots' part.
+  const plan = planHistory({ record: r, shapes: { ...shapes, buildings: {} } });
+  const sharing = sharingOf(buildings, spansOf(plan));
+  const pieceOf = new Map<string, ParcelRecord>();
+  for (const [lot, groups] of sharing)
+    for (const ids of groups) {
+      notes.sharedLots.push({ lot, buildings: ids });
+      const homes = ids.map((id) => {
+        const found = buildings.find((s) => s.building.id === id)!;
+        return homesOf(found.group);
+      });
+      const weights = homes.every(known) ? homes : ids.map(() => 1);
+      cutLot(lots.get(lot)!, weights).forEach((piece, k) => pieceOf.set(`${ids[k]}|${lot}`, piece));
+    }
+
+  for (const { building: b, group } of buildings) {
+    if (surveyed.has(b.id)) continue;
+    const anchor = lots.get(b.lots[0])!.labelPoint;
+    const whole = new Set<ParcelRecord>();
+    const site = b.lots
+      .filter((lot) => lots.has(lot))
+      .map((lot) => {
+        const piece = pieceOf.get(`${b.id}|${lot}`);
+        if (piece) return piece;
+        whole.add(lots.get(lot)!);
+        return lots.get(lot)!;
+      });
+    const homes = homesOf(group);
+    const generated =
+      known(homes) && known(b.stories)
+        ? massed(b.id, site, homes, b.stories, anchor, generate, notes)
+        : null;
+    const shape = generated ?? footprintOf(site, whole, anchor);
+    if (shape) byId.set(b.id, shape);
+  }
+  for (const [id, shape] of [...byId].sort(([a], [b]) => cmp(a, b))) shapes.buildings[id] = shape;
+  notes.sliverLots = [...new Set(notes.sliverLots)].sort(cmp);
+  return { shapes, notes };
 }
 
 /** The shapes part of the page file for record `r` on the dataset `version`. */
@@ -199,35 +519,45 @@ export function buildShapes(
   version: string,
   surveyDay: DayText = TILE_SURVEY_DAY
 ): HistoryShapes {
-  const shapes: HistoryShapes = {
-    datasetVersion: version,
-    tileSurveyDay: surveyDay,
-    lots: {},
-    buildings: {}
-  };
-  for (const lot of lotsOfRecord(r)) {
-    const rec = lots.get(lot);
-    if (!rec) continue;
-    const ring = encodeRing(lotRing(rec), rec.labelPoint);
-    if (ring.length < 6) continue;
-    const tops = (tiles.get(lot) ?? []).map((p) => p.topM);
-    shapes.lots[lot] = {
-      ring,
-      anchor: rec.labelPoint,
-      tileTopM: tops.length > 0 ? Math.max(...tops) : null
+  return shapesOf(r, lots, tiles, version, { surveyDay }).shapes;
+}
+
+/**
+ * Pairs of buildings that stand on a lot at the same time (by `planHistory`), with the ground
+ * area their shapes share, m², largest first.
+ */
+export function overlapsOf(
+  f: HistoryFile,
+  plan: HistoryPlan = planHistory(f)
+): { lot: string; a: string; b: string; areaM2: number }[] {
+  const spans = spansOf(plan);
+  const onLot = new Map<string, string[]>();
+  for (const b of plan.buildings)
+    if (spans.has(b.id) && f.shapes.buildings[b.id])
+      for (const lot of b.lots) onLot.set(lot, [...(onLot.get(lot) ?? []), b.id]);
+  const lotOf = new Map(plan.buildings.map((b) => [b.id, b.lots[0]]));
+  const out: { lot: string; a: string; b: string; areaM2: number }[] = [];
+  for (const [lot, ids] of onLot) {
+    const origin = f.shapes.lots[lot]?.anchor;
+    if (!origin) continue;
+    const ground = (id: string) => {
+      const anchor = f.shapes.lots[lotOf.get(id)!].anchor;
+      const rings = f.shapes.buildings[id].parts.map((p) =>
+        metresOf(ringOf(p.ring, anchor), origin)
+      );
+      return unionD(rings, [], FillRule.NonZero, 3);
     };
+    const sorted = [...new Set(ids)].sort(cmp);
+    for (let i = 0; i < sorted.length; i++)
+      for (let j = i + 1; j < sorted.length; j++) {
+        if (!together(spans.get(sorted[i])!, spans.get(sorted[j])!)) continue;
+        const areaM2 = pathsM2(
+          intersectD(ground(sorted[i]), ground(sorted[j]), FillRule.NonZero, 3)
+        );
+        out.push({ lot, a: sorted[i], b: sorted[j], areaM2 });
+      }
   }
-  const buildings = buildingsOfRecord(r);
-  const lone = loneBuildings(buildings);
-  const day = dayOfText(surveyDay);
-  const byId: [string, Shape][] = [];
-  for (const shaped of buildings) {
-    if (!shapes.lots[shaped.building.lots[0]]) continue;
-    const shape = shapeOf(shaped, lone.has(shaped.building.id), lots, tiles, day);
-    if (shape) byId.push([shaped.building.id, shape]);
-  }
-  for (const [id, shape] of byId.sort(([a], [b]) => cmp(a, b))) shapes.buildings[id] = shape;
-  return shapes;
+  return out.sort((x, y) => y.areaM2 - x.areaM2 || cmp(x.lot, y.lot));
 }
 
 /** A survey height this many stories from the permit's is listed as far apart. */
@@ -283,24 +613,29 @@ const median = (values: number[]): number => {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
 
-/** The shapes' own report: the survey's heights beside the permits', and the lots with no ring. */
+/** The shapes' own report: the survey beside the permits and the massing, shared lots, faults. */
 export function shapesReport(
   r: HistoryRecord,
   shapes: HistoryShapes,
-  lots: Map<string, ParcelRecord>
+  notes: ShapeNotes,
+  overlaps: { lot: string; a: string; b: string; areaM2: number }[]
 ): string {
   const { survey, afterSurvey } = heightsBeside(r, shapes);
   const gap = (h: HeightBeside) => h.tileStories - h.stories;
   const far = survey
     .filter((h) => Math.abs(gap(h)) >= FAR_APART_STORIES)
     .sort((a, b) => Math.abs(gap(b)) - Math.abs(gap(a)) || cmp(a.id, b.id));
-  const missing = lotsWithoutRing(r, lots);
   const rows = (list: HeightBeside[]) =>
     list.map((h) => [h.id, h.stories, h.tileTopM, h.tileStories, gap(h)]);
+  const refused = notes.surveyShares.filter((s) => !s.taken);
+  const round1 = (n: number) => Math.round(n * 10) / 10;
+  const bySize = new Map<number, number>();
+  for (const s of notes.sharedLots)
+    bySize.set(s.buildings.length, (bySize.get(s.buildings.length) ?? 0) + 1);
   return [
     '## Shapes beside the survey',
     '',
-    `Survey day ${shapes.tileSurveyDay}; dataset ${shapes.datasetVersion}. Stories from a height: ${GROUND_FTF_M} m, then ${FTF_M} m a floor.`,
+    `Survey day ${shapes.tileSurveyDay}; dataset ${shapes.datasetVersion}. Stories from a height: ${GROUND_FTF_M} m, then ${FTF_M} m a floor. A survey shape needs its kept tile parts (none of no area, no sliver under ${MIN_PART_M2} m² standing ${round1(NEEDLE_RISE_M)} m over the body) to cover ${SURVEY_SHARE} of the generator's footprint, or ${MIN_PART_M2} m² where homes or stories are unknown.`,
     '',
     ...table(
       ['Buildings', 'Count', 'Median stories, survey less permit'],
@@ -311,7 +646,9 @@ export function shapesReport(
           'Completed after the survey, a tile building on their lots',
           afterSurvey.length,
           median(afterSurvey.map(gap))
-        ]
+        ],
+        ['Survey refused: too little of the building', refused.length, ''],
+        ['Lots whose tile parts are left (no tile roof)', notes.sliverLots.length, '']
       ]
     ),
     '',
@@ -319,9 +656,43 @@ export function shapesReport(
     '',
     ...table(['Building', 'Permit stories', 'Tile top m', 'Tile stories', 'Apart'], rows(far)),
     '',
-    `### Lots the file names with no ring in the dataset: ${missing.length}`,
+    '### Survey refused',
     '',
-    missing.length > 0 ? missing.join(', ') : 'None.',
+    ...table(
+      ['Building', 'Survey m²', 'Generator m²', 'Share'],
+      refused.map((s) => [
+        s.id,
+        round1(s.surveyM2),
+        s.generatorM2 === null ? '' : round1(s.generatorM2),
+        s.generatorM2 ? round1((100 * s.surveyM2) / s.generatorM2) / 100 : ''
+      ])
+    ),
+    '',
+    `### Shared lots: ${notes.sharedLots.length}`,
+    '',
+    'Lots cut among buildings that stand or rise on them at the same time; the places within a lot are ours, not the record’s.',
+    '',
+    ...table(
+      ['Buildings on the lot', 'Lots'],
+      [...bySize].sort(([a], [b]) => a - b).map(([n, lots]) => [String(n), lots])
+    ),
+    '',
+    '### Largest overlaps left between buildings standing together',
+    '',
+    ...table(
+      ['Lot', 'Building', 'Building', 'm²'],
+      overlaps.slice(0, 10).map((o) => [o.lot, o.a, o.b, round1(o.areaM2)])
+    ),
+    '',
+    `### Generator errors: ${notes.generatorErrors.length}`,
+    '',
+    notes.generatorErrors.length > 0
+      ? notes.generatorErrors.map((e) => `- ${e.id}: ${e.message}`).join('\n')
+      : 'None.',
+    '',
+    `### Lots the file names with no ring: ${notes.lotsWithoutRing.length}`,
+    '',
+    notes.lotsWithoutRing.length > 0 ? notes.lotsWithoutRing.join(', ') : 'None.',
     ''
   ].join('\n');
 }
