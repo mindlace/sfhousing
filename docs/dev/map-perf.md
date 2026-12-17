@@ -192,6 +192,18 @@ npm run bench:map -- --grep "history scale"                                     
 
 **The gate (real dataset), 2026-12-17: passed.** p95 was 8.5 and 8.8 ms at zoom 15.5 (playback, drag) and 8.8 and 9.3 ms at the desktop default, against the 16.7 ms bar; the 12,000-hide stress case took 9.8 ms. The rows are in Results. The perf spec passed in the same sitting: the one frame that builds the looks took 125 ms (150 ms allowed), and the longest install gap after it was 25.7 ms.
 
+## History page cases
+
+The page itself, not the hook: `/history` ([history-page.md](history-page.md)) with its worker, its playhead and its headline. Two cases in `e2e/bench/map-timeline.bench.ts`, `/history playback, zoom 15.5` (over the Mission, as the history scale cases) and `/history playback, desktop default`.
+
+**The file.** `syntheticHistoryFile(1, hand)` writes Task 4's synthetic history as a page file (tier 4: made-up test values, never data), so the page's own rules (`planHistory`, `historyFeed`) make the slots, hides and looks: real generated buildings of 1 to 50 storeys, two fifths of the lots in the dense quarter and the rest across the city, 2,500 Planning outlines that left before their building, 3,750 lots demolished and cleared for their building, 2,000 stalled buildings (half with floors, half a slab, half of each resumed), 1,500 tags, and a tile roof on three in ten of the lots with a building. The hand-built file's projects and lots (fixture-0's surveyed lots) ride along, so some hides act on buildings the tiles draw. `page.route` serves it in place of the committed fixture's `history.json` (the worker's fetch is routed too). It weighs 13.3 MB raw and gives 19,909 slots in 24 cells, 53,065 parts, 4,481 hide entries and 56,363 look records. The looks are about twice Task 4's 30,000: the page's rules give every building that arrives on a lot a before outline and its mark. The real file gives 18,235 slots in 25 cells and 10,507 looks ("Folder key and size"), so the synthetic one is the heavier.
+
+**The run.** The page loads on fixture-0 (`SFH_BENCH_DATASET` names the file's dataset when set); the case waits for the loading line to go and the map to hold the file, asserts the scale (at least 18,000 slots, 30,000 looks and 4,000 hide entries, so the small fixture cannot pass in its place), moves the camera, presses Home (2005-01-01) and sets 3x. On the first frame it presses the page's Play, which runs at 3 years a second to the record's date (about 7.3 s), and counts every frame until the playhead stops there, during the same back-and-forth pan as the other cases. The line prints p50, p95, frames, the seconds played, the load averages, slots, cells, parts, hides, looks, the file's size and the pump's largest frame; it asserts the play reached the record's date, nothing replaced the file, no bars, and p95 at most 16.7 ms.
+
+```sh
+npm run bench:map -- --grep "/history playback"
+```
+
 ## Run slider switch (removed)
 
 `e2e/bench/run-slider.bench.ts` is deleted with the run slider (timeline-ui): the simulation has no run to switch, and `window.__sfhFzp.selectRank` and `switchTrace` are gone. The swap reroll it measured (`SWAP_CELLS_PER_SLICE`) is not driven by the simulation any more. Its deferred result rows are dropped with it.

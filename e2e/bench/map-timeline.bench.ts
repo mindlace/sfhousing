@@ -3,9 +3,23 @@
 // with a 30,000-project synthetic whole-city timeline loaded, while `setTime` moves every frame.
 // Reports rAF frame-time p50/p95 and the demolish pump's largest per-frame operation count;
 // passes at p95 ≤ 16.7 ms.
+import { readdirSync, readFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { expect, test, type Page } from '@playwright/test';
 import type { SfhBrushDebug } from '../../src/lib/brush/debug';
+import type { GeneratedBuilding } from '../../src/lib/generator';
+import { toLngLat } from '../../src/lib/generator/geo';
+import type {
+  EncodedRing,
+  HistoryFile,
+  HistoryShapes,
+  NewBuilding,
+  Project,
+  Thing
+} from '../../src/lib/history/file';
+import { compositionDistrict } from '../../src/lib/map/fixtures/composition-district';
+import { mulberry32 } from '../../src/lib/map/test/synthetic-city';
+import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
 import type { HideFeed } from '../../src/lib/map/test/synthetic-history';
 import type { BarMode } from '../../src/lib/map/types';
@@ -541,3 +555,437 @@ function loadAverage(): string {
     .map((x) => x.toFixed(2))
     .join('/');
 }
+
+// The page in the bench (docs/dev/map-perf.md "History page cases"): /history itself, its worker,
+// its playhead and its headline, on fixture-0, reading Task 4's synthetic history written as a
+// page file (`syntheticHistoryFile`) and served by page.route in place of the committed fixture.
+// The page's own Play at 3x (3 years a second) runs from 2005 to the record's date, about 7.3 s,
+// during the same pan, at zoom 15.5 over the Mission and at the desktop default.
+
+/** Lots with one building (or a Planning case, or a permit never begun) and its slots. */
+const FILE_SLOT_LOTS = 14_500;
+/** Of them, those whose building had a Planning case that left two years before it began. */
+const FILE_OUTLINE_PAIRS = 2_500;
+/** Of the begun buildings, those whose lot was demolished and cleared for them. */
+const FILE_CLEARED = 3_750;
+/** Lots whose building stalled: half with floors, half a slab; half of each resumed. */
+const FILE_STALLED = 2_000;
+/** Lots with one alteration the City's list names: a tag. */
+const FILE_TAGS = 1_500;
+/** The share of the begun and stalled buildings' lots that carry a tile building (hides). */
+const FILE_TILE_SHARE = 0.3;
+/** The dense quarter's centre (the Mission and SoMa) and the city's land, as Task 4's. */
+const FILE_DENSE = { lng: -122.41, lat: 37.769, share: 0.4, pitchM: 70 };
+const FILE_CITY = { w: -122.51, s: 37.708, e: -122.37, n: 37.81 };
+const FILE_STOREYS: [stories: number, weight: number][] = [
+  [1, 10],
+  [2, 15],
+  [3, 15],
+  [5, 15],
+  [6, 10],
+  [8, 10],
+  [12, 8],
+  [20, 7],
+  [40, 6],
+  [50, 4]
+];
+
+const dayText = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10);
+
+/** A ring of [lng, lat] as the file writes it: decimetres from `anchor`, delta-coded, open. */
+function encodeRing(ring: [number, number][], anchor: [number, number]): EncodedRing {
+  const open =
+    ring.length > 1 && ring[0][0] === ring.at(-1)![0] && ring[0][1] === ring.at(-1)![1]
+      ? ring.slice(0, -1)
+      : ring;
+  const out: number[] = [];
+  let [px, py] = [0, 0];
+  for (const [lng, lat] of open) {
+    const x = Math.round((lng - anchor[0]) * M_PER_DEG_LNG * 10);
+    const y = Math.round((lat - anchor[1]) * M_PER_DEG_LAT * 10);
+    out.push(x - px, y - py);
+    [px, py] = [x, y];
+  }
+  return out;
+}
+
+interface FileExemplar {
+  lot: EncodedRing;
+  parts: { ring: EncodedRing; topM: number }[];
+  building: GeneratedBuilding;
+}
+
+/** Real generated buildings on their lots, encoded around each lot's label point. */
+function fileExemplars(): Map<number, FileExemplar[]> {
+  const out = new Map<number, FileExemplar[]>();
+  for (const [stories] of FILE_STOREYS) {
+    const { parcels, buildings } = compositionDistrict(42, stories);
+    const byId = new Map(parcels.map((p) => [p.id, p]));
+    out.set(
+      stories,
+      buildings
+        .filter((b) => b.stories === stories)
+        .map((building) => {
+          const p = byId.get(building.parcelId)!;
+          return {
+            building,
+            lot: encodeRing(toLngLat(p.polygon[0], p.labelPoint), p.labelPoint),
+            parts: building.parts.map((part) => ({
+              ring: encodeRing(part.footprint, p.labelPoint),
+              topM: part.topM
+            }))
+          };
+        })
+    );
+  }
+  return out;
+}
+
+/**
+ * Task 4's synthetic history (src/lib/map/test/synthetic-history.ts) written as a page file, so
+ * the page's own rules (planHistory, historyFeed) make its slots, hides and looks: the same
+ * ruler, real generated buildings of 1 to 50 storeys, two fifths of the lots in the dense quarter,
+ * outlines that left before a later building, cleared lots, stalled sites and tags, in about the
+ * same numbers. The hand-built file's projects and lots (fixture-0's surveyed lots) ride along, so
+ * hides act on buildings the tiles draw. Tier 4: made-up test values, never data.
+ */
+function syntheticHistoryFile(seed: number, hand: HistoryFile): HistoryFile {
+  const rnd = mulberry32(seed);
+  const between = (lo: number, hi: number) => lo + Math.floor(rnd() * (hi - lo + 1));
+  const ex = fileExemplars();
+  const weights = FILE_STOREYS.reduce((a, [, w]) => a + w, 0);
+  const pickExemplar = () => {
+    let r = rnd() * weights;
+    let stories = FILE_STOREYS[0][0];
+    for (const [s, w] of FILE_STOREYS)
+      if ((r -= w) < 0) {
+        stories = s;
+        break;
+      }
+    const list = ex.get(stories)!;
+    return list[Math.floor(rnd() * list.length)];
+  };
+  const nLots = FILE_SLOT_LOTS + FILE_STALLED + FILE_TAGS;
+  const nDense = Math.round(nLots * FILE_DENSE.share);
+  const denseSide = Math.ceil(Math.sqrt(nDense));
+  const cityCols = Math.ceil(Math.sqrt(nLots - nDense));
+  const anchorOf = (i: number): [number, number] => {
+    if (i < nDense) {
+      const [c, r] = [i % denseSide, Math.floor(i / denseSide)];
+      const off = (k: number) => (k - denseSide / 2) * FILE_DENSE.pitchM;
+      return [FILE_DENSE.lng + off(c) / M_PER_DEG_LNG, FILE_DENSE.lat + off(r) / M_PER_DEG_LAT];
+    }
+    const k = i - nDense;
+    const [c, r] = [k % cityCols, Math.floor(k / cityCols)];
+    const rows = Math.ceil((nLots - nDense) / cityCols);
+    return [
+      FILE_CITY.w + ((c + 0.5) * (FILE_CITY.e - FILE_CITY.w)) / cityCols,
+      FILE_CITY.s + ((r + 0.5) * (FILE_CITY.n - FILE_CITY.s)) / rows
+    ];
+  };
+  // Roles by a seeded shuffle, so slots, stalled sites and tags mix across the city.
+  const role = new Uint8Array(nLots); // 0 slot, 1 stalled, 2 tag
+  const order = Array.from({ length: nLots }, (_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  order.forEach(
+    (lot, k) => (role[lot] = k < FILE_SLOT_LOTS ? 0 : k < FILE_SLOT_LOTS + FILE_STALLED ? 1 : 2)
+  );
+
+  const projects: Project[] = [...hand.record.projects];
+  const lots: HistoryShapes['lots'] = { ...hand.shapes.lots };
+  const buildings: HistoryShapes['buildings'] = { ...hand.shapes.buildings };
+  let pairs = 0;
+  let cleared = 0;
+  let stalled = 0;
+  for (let i = 0; i < nLots; i++) {
+    const id = `syn${seed}-${String(i).padStart(5, '0')}`;
+    const anchor = anchorOf(i);
+    const e = pickExemplar();
+    const things: Thing[] = [];
+    const lotIds = [id];
+    let solid = false;
+    const building = (fields: Partial<NewBuilding>) => {
+      const b: NewBuilding = {
+        id: `${id}:b`,
+        project: id,
+        lots: lotIds,
+        kind: 'building',
+        filedAs: 'building',
+        homes: e.building.units,
+        stories: e.building.stories,
+        certificates: [],
+        images: [],
+        documents: [],
+        imageRead: false,
+        homesPermitted: e.building.units,
+        ...fields
+      };
+      things.push(b);
+      buildings[b.id] = {
+        by: 'generator',
+        typology: e.building.typology,
+        stories: e.building.stories,
+        parts: e.parts
+      };
+      solid = true;
+      return b;
+    };
+    const buildDays = Math.round(
+      (e.building.stories <= 3
+        ? 570
+        : e.building.stories <= 7
+          ? 662
+          : e.building.stories <= 12
+            ? 763
+            : 963) *
+        (0.6 + 0.8 * rnd())
+    );
+    if (role[i] === 0) {
+      const r = rnd();
+      if (r < 0.08) {
+        const filed = between(HISTORY_FROM, HISTORY_TO - 30);
+        things.push({
+          id: `${id}:c`,
+          project: id,
+          lots: lotIds,
+          kind: 'case',
+          filed: dayText(filed),
+          homesAppliedFor: e.building.units,
+          events: [dayText(filed)]
+        });
+      } else if (r < 0.13) {
+        const issued = between(HISTORY_TO - 1500, HISTORY_TO - 10);
+        building({ filed: dayText(issued - between(60, 500)), issued: dayText(issued) });
+      } else {
+        const start = between(HISTORY_FROM + 400, HISTORY_TO - 30);
+        const issued = start - between(30, 400);
+        const filed = issued - between(60, 500);
+        const done = start + buildDays;
+        building({
+          filed: dayText(filed),
+          issued: dayText(issued),
+          workBegan: dayText(start),
+          ...(done <= HISTORY_TO ? { delivered: dayText(done) } : {})
+        });
+        if (pairs < FILE_OUTLINE_PAIRS) {
+          pairs++;
+          const caseFiled = filed - 730 - between(30, 1500);
+          things.push({
+            id: `${id}:c`,
+            project: id,
+            lots: lotIds,
+            kind: 'case',
+            filed: dayText(Math.max(HISTORY_FROM, caseFiled)),
+            homesAppliedFor: e.building.units,
+            events: [dayText(Math.max(HISTORY_FROM, caseFiled))]
+          });
+        } else if (cleared < FILE_CLEARED) {
+          cleared++;
+          const completed = start - between(30, 300);
+          const demolished = completed - between(60, 250);
+          things.push({
+            id: `${id}:d`,
+            project: id,
+            lots: lotIds,
+            kind: 'demolition',
+            issued: dayText(Math.max(HISTORY_FROM + 1, demolished)),
+            completed: dayText(completed),
+            homesRemoved: between(1, 4)
+          });
+        }
+      }
+    } else if (role[i] === 1) {
+      const start = between(HISTORY_FROM + 300, HISTORY_TO - 400);
+      // Floors: paused well into the work; a slab: paused days after it began.
+      const paused = Math.min(
+        HISTORY_TO - 1,
+        start + (stalled % 2 === 0 ? between(200, 600) : between(2, 10))
+      );
+      const resumed = paused + between(200, 1500);
+      const documents: NewBuilding['documents'] = [
+        { stated: 'paused', by: { day: dayText(paused) } }
+      ];
+      if (stalled % 4 >= 2 && resumed <= HISTORY_TO)
+        documents.push({ stated: 'resumed', by: { day: dayText(resumed) } });
+      stalled++;
+      building({
+        issued: dayText(start - between(30, 400)),
+        workBegan: dayText(start),
+        documents
+      });
+    } else {
+      const completed = between(HISTORY_FROM, HISTORY_TO - 1);
+      const net = between(1, 6) * (rnd() < 0.2 ? -1 : 1);
+      const before = between(2, 12);
+      things.push({
+        id: `${id}:a`,
+        project: id,
+        lots: lotIds,
+        kind: 'alteration',
+        before,
+        after: Math.max(0, before + net),
+        completed: dayText(completed),
+        city: { netHomes: net, day: dayText(Math.min(HISTORY_TO, completed + between(0, 60))) }
+      });
+    }
+    lots[id] = {
+      ring: e.lot,
+      anchor,
+      tileTopM: solid && rnd() < FILE_TILE_SHARE ? Math.max(...e.parts.map((p) => p.topM)) : null
+    };
+    projects.push({ id, name: `${i + 1} Synthetic St`, bucket: 0, things });
+  }
+  return {
+    record: { ...hand.record, projects },
+    shapes: { ...hand.shapes, datasetVersion: HISTORY_DATASET ?? 'fixture-0', lots, buildings }
+  };
+}
+
+/** The hand-built file the e2e server serves (e2e/fixtures/history/<key>/history.json). */
+function handFile(): HistoryFile {
+  const dir = new URL('../fixtures/history/', import.meta.url);
+  const key = readdirSync(dir).find((name) => /^[0-9a-f]{16}$/.test(name))!;
+  return JSON.parse(readFileSync(new URL(`${key}/history.json`, dir), 'utf8')) as HistoryFile;
+}
+let pageFileBody: string | null = null;
+/** The synthetic page file as served, made once per run. */
+function pageFile(): string {
+  pageFileBody ??= JSON.stringify(syntheticHistoryFile(1, handFile()));
+  return pageFileBody;
+}
+/** The fewest the page must draw from the file: Task 4's scale, less a margin. */
+const PAGE_FILE_FLOOR = { slots: 18_000, looks: 30_000, hides: 4_000 };
+/** A play that has not reached the record's date by then has stalled. */
+const PLAY_LIMIT_MS = 60_000;
+
+for (const { name, camera } of [
+  { name: 'zoom 15.5', camera: MISSION },
+  { name: 'desktop default', camera: CITY }
+])
+  test(`bench:map: /history playback, ${name}`, async ({ page }) => {
+    const body = pageFile();
+    // The page's worker fetches the file; Chromium routes a dedicated worker's requests too.
+    await page.route('**/history-data/*/history.json', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body })
+    );
+    const res = await page.goto('/history');
+    expect(res?.status()).toBe(200);
+    await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready', {
+      timeout: 30_000
+    });
+    await expect(page.getByTestId('history-status')).toHaveCount(0, { timeout: 120_000 });
+    await page.waitForFunction(
+      () => {
+        const s = (window as Win).__sfhMap?.timelineSnapshot();
+        return !!s && s.looks > 0 && s.pending === 0;
+      },
+      null,
+      { timeout: 120_000 }
+    );
+    const renderer = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+      const r = gl && ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      return r;
+    });
+    const dpr = await page.evaluate(() => devicePixelRatio);
+    const loaded = (await page.evaluate(() => (window as Win).__sfhMap!.timelineSnapshot()))!;
+    // The file at scale reached the map, not the hand-built fixture.
+    expect(loaded.projects).toBeGreaterThanOrEqual(PAGE_FILE_FLOOR.slots);
+    expect(loaded.looks).toBeGreaterThanOrEqual(PAGE_FILE_FLOOR.looks);
+    expect(loaded.demolish.total).toBeGreaterThanOrEqual(PAGE_FILE_FLOOR.hides);
+    expect(loaded.barMode).toBe('off');
+
+    await page.evaluate(
+      (f) =>
+        new Promise<void>((resolve) => {
+          const map = (window as Win).__sfhMap!.map!;
+          map.once('idle', () => resolve());
+          map.jumpTo(f);
+        }),
+      camera
+    );
+    // Home takes the playhead to 2005; 3x is the faster speed.
+    const ruler = page.getByRole('slider', { name: 'Date in the record' });
+    await ruler.focus();
+    await ruler.press('Home');
+    await expect(ruler).toHaveAttribute('aria-valuenow', String(HISTORY_FROM));
+    await page.waitForFunction(
+      (d) => {
+        const s = (window as Win).__sfhMap!.timelineSnapshot();
+        return !!s && s.day === d && s.pending === 0;
+      },
+      HISTORY_FROM,
+      { timeout: 60_000 }
+    );
+    // The page opens at 1x; one press gives 3x.
+    const speedButton = page.getByTestId('tl-speed');
+    await expect(speedButton).toHaveText('1×');
+    await speedButton.click();
+    await expect(speedButton).toHaveText('3×');
+    const catchUpOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);
+
+    // Play is pressed on the first frame; frames are counted until the playhead stops at the
+    // record's date. The pan runs back and forth as in the other cases.
+    const played = await page.evaluate(
+      ({ speed, limit }) =>
+        new Promise<{ deltas: number[]; day: number; end: number; ms: number }>((resolve) => {
+          const map = (window as Win).__sfhMap!.map!;
+          const play = document.querySelector<HTMLButtonElement>('[data-testid="tl-play"]')!;
+          const ruler = document.querySelector('[data-testid="tl-ruler"]')!;
+          const end = Number(ruler.getAttribute('aria-valuemax'));
+          const out: number[] = [];
+          let start = -1;
+          let last = -1;
+          const step = (t: number) => {
+            if (start < 0) {
+              start = last = t;
+              play.click();
+            }
+            const dt = t - last;
+            if (dt > 0) out.push(dt);
+            last = t;
+            const el = t - start;
+            const day = Number(ruler.getAttribute('aria-valuenow'));
+            if ((el > 0 && day >= end) || el >= limit)
+              return resolve({ deltas: out, day, end, ms: el });
+            const dir = Math.floor(el / 2500) % 2 === 0 ? 1 : -1;
+            map.panBy([(dir * speed * dt) / 1000, 0], { animate: false });
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }),
+      { speed: PAN_PX_PER_S, limit: PLAY_LIMIT_MS }
+    );
+    expect(played.day).toBe(played.end);
+    expect(played.end).toBe(HISTORY_TO);
+
+    const after = (await page.evaluate(() => {
+      const m = (window as Win).__sfhMap!;
+      return { snap: m.timelineSnapshot(), pumpMaxOps: m.demolishMaxFrameOps };
+    }))!;
+    // Nothing replaced the file during the play; no bars in mode 'off'; the pump ran.
+    expect(after.snap?.cells).toBe(loaded.cells);
+    expect(after.snap?.looks).toBe(loaded.looks);
+    expect(after.snap?.bars).toBe(0);
+    expect(after.pumpMaxOps).toBeGreaterThan(0);
+
+    const sorted = [...played.deltas].sort((a, b) => a - b);
+    const p50 = pct(sorted, 50);
+    const p95 = pct(sorted, 95);
+    const line =
+      `bench:map history-page=${name} frames=${played.deltas.length} ` +
+      `p50=${p50.toFixed(1)}ms p95=${p95.toFixed(1)}ms played=${(played.ms / 1000).toFixed(1)}s ` +
+      `load=${loadAverage()} slots=${loaded.projects} cells=${loaded.cells} ` +
+      `parts=${loaded.parts} hides=${loaded.demolish.total} looks=${loaded.looks} ` +
+      `fileMB=${(body.length / 1e6).toFixed(1)} ` +
+      `pumpMaxOps=${after.pumpMaxOps} (catch-up ${catchUpOps}) bar=${BAR_MS}ms ` +
+      `${verdict(p95)} dpr=${dpr} renderer="${renderer}"`;
+    console.log(line);
+    test.info().annotations.push({ type: 'bench:map', description: line });
+    expect(p95, line).toBeLessThanOrEqual(BAR_MS);
+  });

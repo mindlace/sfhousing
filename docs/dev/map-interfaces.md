@@ -193,7 +193,7 @@ The simulation calls it once as a win arrives (pending to win, the moment `GoalH
 
 ## The history's hide lots
 
-`SimMapProps.historyLots?: readonly ParcelId[]` names the lots whose surveyed buildings the timeline's hide entries (`demolish`) show and hide: the history page sends its feed's hide lots, once. The simulation and Paint never send it; undefined or empty adds no layer and no filter, so their layers and pixels are as before.
+`SimMapProps.historyLots?: readonly ParcelId[]` names the lots whose surveyed buildings the timeline's hide entries (`demolish`) show and hide: the history page ([history-page.md](history-page.md), "The map's input") sends its feed's hide lots, once. The simulation and Paint never send it; undefined or empty adds no layer and no filter, so their layers and pixels are as before.
 
 **Why.** Every `setFeatureState` on a lot makes MapLibre rebuild and re-upload the paint arrays of the bucket that draws it, the whole tile's buildings at zoom 13. Hundreds of hide edges a second of playback made the desktop default miss frames (docs/dev/map-perf.md "History scale cases"). With the lots in their own bucket, a change re-uploads only theirs.
 
