@@ -770,9 +770,10 @@ describe('days before the permit was filed', () => {
 });
 
 describe('storeys keyed as homes', () => {
-  it("takes the storeys from the permit's homes where the list's net is the permit's storeys", () => {
+  it("takes the storeys from the permit's homes where the list's net is the permit's storeys, 10 or more above its homes", () => {
     const swapped = 'permit:201501010001';
     const tall = 'permit:201501010002';
+    const near = 'permit:201501010003';
     const thing = (key: string, homes: number, stories: number) => [
       thingItem(key, 'building', { lots: '0001001' }),
       eventItem(key, 'permit-issued', '2015-08-01'),
@@ -780,10 +781,11 @@ describe('storeys keyed as homes', () => {
       figureItem(key, 'permit-issued', 'stories', stories)
     ];
     const input = testInput({
-      items: [...thing(swapped, 7, 44), ...thing(tall, 7, 44)],
+      items: [...thing(swapped, 7, 44), ...thing(tall, 7, 44), ...thing(near, 3, 4)],
       city: new Map([
         [swapped, { netHomes: 44, day: '2019-04-02' }],
-        [tall, { netHomes: 9, day: '2019-04-02' }]
+        [tall, { netHomes: 9, day: '2019-04-02' }],
+        [near, { netHomes: 4, day: '2019-04-02' }]
       ])
     });
     expect(toThing(input, subjectOf(swapped))).toMatchObject({
@@ -796,5 +798,84 @@ describe('storeys keyed as homes', () => {
       homesPermitted: 7,
       stories: 44
     });
+    // 363 21st Av: "4-story, 3-unit"; the list's 4 is not a swap.
+    expect(toThing(input, subjectOf(near))).toMatchObject({
+      homes: 3,
+      homesPermitted: 3,
+      stories: 4
+    });
+  });
+});
+
+describe('which alterations are buildings', () => {
+  // The City's list's last completion day is 2024-06-30 (the listed permit below).
+  const listed = 'permit:201001010001';
+  const altered = 'permit:201501010002';
+  const items = (delivered: string | null) => [
+    thingItem(listed, 'building', { lots: '0009001' }),
+    eventItem(listed, 'first-certificate', '2024-06-30'),
+    thingItem(altered, 'alteration', { lots: '0001001', newStructure: 'yes' }),
+    eventItem(altered, 'permit-filed', '2015-01-01'),
+    eventItem(altered, 'permit-issued', '2015-03-01'),
+    ...(delivered ? [eventItem(altered, 'permit-completed', delivered)] : []),
+    figureItem(altered, 'permit-issued', 'homesBefore', 0),
+    figureItem(altered, 'permit-issued', 'homesAfter', 40)
+  ];
+  const city = (extra: [string, { netHomes: number; day: string }][] = []) =>
+    new Map([[listed, { netHomes: 10, day: '2024-06-30' }], ...extra]);
+  const thingOf = (record: ReturnType<typeof buildRecord>) =>
+    record.projects.flatMap((p) => p.things).find((t) => t.id === altered)!;
+
+  it("files one delivered by the list's last day, with no permit of its group on the list and none new construction, as an ordinary alteration", () => {
+    const record = buildRecord(
+      testInput({ items: items('2016-05-01'), city: city() }),
+      RECORD_DATE
+    );
+    expect(thingOf(record)).toEqual({
+      id: altered,
+      project: altered,
+      lots: ['0001001'],
+      kind: 'alteration',
+      before: 0,
+      after: 40,
+      completed: '2016-05-01',
+      issued: '2015-03-01'
+    });
+  });
+
+  it('draws one not delivered as a building', () => {
+    const record = buildRecord(testInput({ items: items(null), city: city() }), RECORD_DATE);
+    expect(thingOf(record)).toMatchObject({ kind: 'building', filedAs: 'alteration', homes: 40 });
+  });
+
+  it("draws one delivered after the list's last day as a building", () => {
+    const record = buildRecord(
+      testInput({ items: items('2025-02-01'), city: city() }),
+      RECORD_DATE
+    );
+    expect(thingOf(record)).toMatchObject({ kind: 'building', delivered: '2025-02-01' });
+  });
+
+  it('draws one the list names as a building', () => {
+    const named = city([[altered, { netHomes: 40, day: '2016-05-01' }]]);
+    const record = buildRecord(testInput({ items: items('2016-05-01'), city: named }), RECORD_DATE);
+    expect(thingOf(record)).toMatchObject({ kind: 'building', city: { netHomes: 40 } });
+  });
+
+  it('draws one in a group with a new-construction permit as a building', () => {
+    const main = 'permit:201401010003';
+    const record = buildRecord(
+      testInput({
+        items: [
+          ...items('2016-05-01'),
+          thingItem(main, 'building', { lots: '0001001' }),
+          eventItem(main, 'permit-filed', '2014-01-01'),
+          figureItem(main, 'permit-issued', 'homesPermitted', 40)
+        ],
+        city: city()
+      }),
+      RECORD_DATE
+    );
+    expect(thingOf(record)).toMatchObject({ kind: 'building', oneBuilding: [main] });
   });
 });

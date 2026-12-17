@@ -203,9 +203,8 @@ describe('homes of an alteration', () => {
       { day: day('2019-03-11'), homes: 7 }
     ]);
     expect(tagsOn('3512019').map((t) => [t.from, t.homes])).toEqual([[day('2019-03-11'), 7]]);
-    // A building known only from an alteration the City's list does not name: drawn, not counted
-    // (ruling of 17 December 2026).
-    expect(completedOf('alteration-is-building')).toEqual([]);
+    // The crane beside its own building: only the building counts.
+    expect(completedOf('alteration-is-building')).toEqual([{ day: day('2025-10-06'), homes: 40 }]);
   });
 
   it('counts an alteration that is itself the new building as a building', () => {
@@ -213,9 +212,8 @@ describe('homes of an alteration', () => {
     expect(b.filedAs).toBe('alteration');
     expect(buildingHomes(b)).toEqual([{ day: day('2025-10-06'), homes: 40 }]);
     expect(alterationChanges(file).some((c) => c.thing === b.id)).toBe(false);
-    // Known only from this alteration, which the City's list does not name: not counted.
-    expect(counted.completed.filter((c) => c.thing === b.id)).toHaveLength(0);
-    // Listed on the City's list, it counts once, as a building.
+    expect(counted.completed.filter((c) => c.thing === b.id)).toHaveLength(1);
+    // Listed on the City's list, it still counts once, as a building.
     const listed = { ...b, city: { netHomes: 40, day: '2025-10-06' } };
     const small = historyFile([listed], [{ id: '3512001' }]);
     expect(alterationChanges(small)).toEqual([]);
@@ -589,23 +587,6 @@ describe('one building in several permits', () => {
   it("counts the main permit's homes, on its days", () => {
     const counted = homesCounted(historyFile([main, shoring, revision], [{ id: 'A' }]));
     expect(onDays(counted.completed)).toEqual([{ day: day('2018-07-19'), homes: 37 }]);
-  });
-
-  it("counts a building known only from alterations only where the City's list names one of its permits", () => {
-    const alterationsOnly = (city?: NewBuilding['city']) =>
-      homesCounted(
-        historyFile(
-          [
-            { ...shoring, workBegan: '2016-12-05', oneBuilding: ['revision'] },
-            { ...revision, oneBuilding: ['shoring'], ...(city ? { city } : {}) }
-          ],
-          [{ id: 'A' }]
-        )
-      );
-    const unlisted = alterationsOnly();
-    expect([unlisted.completed, unlisted.underWay, unlisted.stalled]).toEqual([[], [], []]);
-    const listed = alterationsOnly({ netHomes: 40, day: '2018-01-02' });
-    expect(onDays(listed.completed)).toEqual([{ day: day('2018-01-02'), homes: 40 }]);
   });
 
   it("counts the City's net homes before the permit's where no certificate carries homes", () => {

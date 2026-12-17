@@ -329,6 +329,9 @@ const IMAGE_EVENTS = new Set<string>([
 const homesFigure = (value: number | null): number | null =>
   value === null ? null : Math.max(0, Math.round(value));
 
+/** How far the storeys must exceed the homes for the two to be read as keyed the wrong way round. */
+const SWAP_GAP = 10;
+
 function base(r: Read, project: string): Pick<Thing, 'id' | 'project' | 'lots' | 'ended'> {
   const out: Pick<Thing, 'id' | 'project' | 'lots' | 'ended'> = {
     id: r.key,
@@ -357,13 +360,13 @@ function newBuilding(input: HistoryInput, ctx: Context, r: Read, project: string
         : after - (before ?? 0);
   let stories = homesFigure(figureOf(r, 'permit-issued', 'stories'));
   // Homes and storeys keyed the wrong way round: the list's net is the permit's storeys, and the
-  // permit's homes are fewer (ruling of 17 December 2026).
+  // permit's homes are fewer by SWAP_GAP or more (rulings of 17 December 2026).
   if (
     city !== undefined &&
     homes !== null &&
     stories !== null &&
     city.netHomes === stories &&
-    homes < stories
+    stories - homes >= SWAP_GAP
   ) {
     [homes, stories] = [stories, homes];
     if (filedAs === 'building') homesPermitted = homes;
@@ -440,6 +443,23 @@ function newBuilding(input: HistoryInput, ctx: Context, r: Read, project: string
   return out;
 }
 
+/** An alteration as an alteration: its homes before and after, completed and issued days. */
+function ordinaryAlteration(r: Read, project: string, city: CityCount | undefined): Alteration {
+  const out: Alteration = {
+    ...base(r, project),
+    kind: 'alteration',
+    before: homesFigure(figureOf(r, 'permit-issued', 'homesBefore')),
+    after: homesFigure(figureOf(r, 'permit-issued', 'homesAfter'))
+  };
+  const completed =
+    eventDay(r.events.get('permit-completed')) ?? eventDay(r.events.get('first-certificate'));
+  if (completed) out.completed = completed;
+  const issued = eventDay(r.events.get('permit-issued'));
+  if (issued) out.issued = issued;
+  if (city) out.city = city;
+  return out;
+}
+
 /** One thing of the record; null for a thing the page does not draw or with no lot today. */
 export function toThing(input: HistoryInput, s: Subject): Thing | null {
   const ctx = contextOf(input);
@@ -448,20 +468,7 @@ export function toThing(input: HistoryInput, s: Subject): Thing | null {
   const project = input.projectOfThing(s) ?? r.key;
   const city = input.cityCounts().get(r.key);
   if (isNewBuilding(r) || ctx.groupOf(r).length > 0) return newBuilding(input, ctx, r, project);
-  if (r.kind === 'alteration') {
-    const out: Alteration = {
-      ...base(r, project),
-      kind: 'alteration',
-      before: homesFigure(figureOf(r, 'permit-issued', 'homesBefore')),
-      after: homesFigure(figureOf(r, 'permit-issued', 'homesAfter'))
-    };
-    const completed = completionOf(r);
-    if (completed) out.completed = completed;
-    const issued = eventDay(r.events.get('permit-issued'));
-    if (issued) out.issued = issued;
-    if (city) out.city = city;
-    return out;
-  }
+  if (r.kind === 'alteration') return ordinaryAlteration(r, project, city);
   if (r.kind === 'demolition') {
     const out: Demolition = {
       ...base(r, project),
@@ -624,6 +631,38 @@ function joinTwins(byProject: Map<string, Thing[]>): void {
 }
 
 /**
+ * Which alterations drawn new are buildings (ruling of 17 December 2026, round 2): a group of them
+ * with no new-construction permit, delivered on or before the City's list's last completion day,
+ * and none of whose permits the list names, is ordinary alterations: filed as alterations, not
+ * drawn, not counted (835 Market St's addition, 255 Fremont St's signs). One not delivered, or
+ * delivered after that day, is a building: a list of completions cannot name it yet.
+ */
+function ordinaryAlterations(input: HistoryInput, ctx: Context, byProject: Map<string, Thing[]>) {
+  const listDays = [...input.cityCounts().values()].map((c) => c.day).sort(cmp);
+  const lastListDay = listDays.at(-1);
+  if (lastListDay === undefined) return;
+  for (const [project, things] of byProject) {
+    const done = new Set<string>();
+    for (const t of things) {
+      if (t.kind !== 'building' || done.has(t.id)) continue;
+      const ids = new Set([t.id, ...(t.oneBuilding ?? [])]);
+      const group = things.filter((b): b is NewBuilding => b.kind === 'building' && ids.has(b.id));
+      for (const b of group) done.add(b.id);
+      if (group.some((b) => b.filedAs === 'building' || b.city)) continue;
+      const delivered =
+        mainPermitOf(group).delivered ??
+        group
+          .map((b) => b.delivered)
+          .filter((d) => d !== undefined)
+          .sort(cmp)[0];
+      if (delivered === undefined || delivered > lastListDay) continue;
+      for (const b of group)
+        things[things.indexOf(b)] = ordinaryAlteration(ctx.read(b.id)!, project, undefined);
+    }
+  }
+}
+
+/**
  * Refuses a record where a project's id is the id of a thing in another project (a press on the
  * page would reach the wrong project), or where a thing is in two projects; names both ids.
  */
@@ -665,6 +704,7 @@ export function buildRecord(input: HistoryInput, recordDate: DayText): HistoryRe
       }
   }
   joinTwins(byProject);
+  ordinaryAlterations(input, ctx, byProject);
   const projects: Project[] = [...byProject]
     .sort(([a], [b]) => cmp(a, b))
     .map(([id, things]) => ({

@@ -115,8 +115,6 @@ function plainAt(f: HistoryFile, h: HistoryPlan, t: Day): HeadlineAt {
     const projectThings = f.record.projects.find((p) => p.id === plan.project)!.things;
     const kept = projectThings.find((x): x is NewBuilding => x.id === plan.id)!;
     const group = oneBuildingGroup(kept, projectThings);
-    // Known only from alterations and named by no row of the City's list: not counted.
-    if (group.every((b) => b.filedAs === 'alteration') && !group.some((b) => b.city)) continue;
     // Completed: each permit's homes in full; the own permit's, else the permit that counts the most.
     const own = [...group].sort(
       (x, y) =>

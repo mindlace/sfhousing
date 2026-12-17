@@ -186,9 +186,6 @@ export function homesCounted(f: HistoryFile, plan: HistoryPlan = planHistory(f))
     const projectThings = things.get(p.project)!;
     const kept = projectThings.find((t): t is NewBuilding => t.id === p.id)!;
     const group = oneBuildingGroup(kept, projectThings);
-    // Known only from alterations: counted only where the City's list names one of its permits;
-    // else drawn and not counted (ruling of 17 December 2026).
-    if (group.every((b) => b.filedAs === 'alteration') && !group.some((b) => b.city)) continue;
     const homes = groupHomes(group);
     counted.completed.push(...homes);
     const before = Math.max(0, ...group.map((b) => homesBeforeDelivery(b) ?? 0));
