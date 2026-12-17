@@ -43,7 +43,11 @@ function populationOf(buildings: RealBuilding[]): Population {
 const copies = Array.from({ length: 240 }, (_, k) => copyOn(`Z${k}`, k));
 const pop = populationOf([...real, ...copies]);
 
-/** Every string and every object reachable from a value, typed arrays read as numbers only. */
+/**
+ * Every string and every object reachable from a value, typed arrays read as numbers only. It
+ * cannot see into closures (the floor-per-home draws keep their buildings in one): "refits floor
+ * per home when the library changes" covers those, by planting extreme hidden buildings.
+ */
 function reachable(root: unknown): { strings: Set<string>; objects: Set<object> } {
   const strings = new Set<string>();
   const objects = new Set<object>();
@@ -105,6 +109,53 @@ describe('the folds and the leak rule', () => {
         expect([...fit.fittedOn].sort()).toEqual([...f.library.ids].sort());
       expect(f.library.parts).toEqual([]);
       expect(f.library.partRanges).toBeNull();
+    }
+  });
+
+  it('freezes every building, and ids and fittedOn cannot change', () => {
+    for (const f of folds) {
+      for (const b of [f.library.buildings[0], f.hidden[0]]) {
+        expect(() => {
+          b.lot.outer[0][0] = 99;
+        }).toThrow(TypeError);
+        expect(() => {
+          b.lot.rings[0].push([0, 0]);
+        }).toThrow(TypeError);
+        expect(() => {
+          b.massing.columns.push({ rings: [], topM: 3 });
+        }).toThrow(TypeError);
+        expect(() => {
+          b.massing.columns[0].topM = 1;
+        }).toThrow(TypeError);
+        expect(() => {
+          b.lot.neighbours.columns.length = 0;
+        }).toThrow(TypeError);
+        expect(() => {
+          b.homesRoll = 1;
+        }).toThrow(TypeError);
+      }
+      const sets = [
+        f.library.ids,
+        f.library.floorPerHome.fittedOn,
+        f.library.floorPerHomeBands.fittedOn,
+        f.library.scaler.fittedOn,
+        f.library.nearCopy.fittedOn
+      ];
+      for (const set of sets) {
+        const size = set.size;
+        try {
+          (set as Set<string>).add('planted');
+        } catch {
+          // refusing by throwing is as good as ignoring
+        }
+        try {
+          Set.prototype.add.call(set, 'planted');
+        } catch {
+          // a wrapper is not a Set
+        }
+        expect(set.has('planted')).toBe(false);
+        expect(set.size).toBe(size);
+      }
     }
   });
 

@@ -5,6 +5,8 @@ import { bandOf, eraOf, type RealBuilding } from '../population/types';
 import sample from '../test/sample.json';
 import {
   DISTANCE_MEASURES,
+  DISTANCE_CAP,
+  distanceBetween,
   fitFloorPerHome,
   fitFloorPerHomeBands,
   fitNearCopy,
@@ -124,6 +126,20 @@ describe('fitFloorPerHome', () => {
     expect(
       new Set(draws(50, (s) => curve.forFloorArea(at, rngFor('seed', s)))).size
     ).toBeGreaterThan(10);
+  });
+
+  it('draws among every building tied at the 40th place', () => {
+    // 100 buildings of 2 homes, each its own floor per home, and 50 of 10 homes: asked for 2
+    // homes, all 100 are equally near, so every one of them is drawn.
+    const tied = Array.from({ length: 100 }, (_, k) =>
+      building(`t${pad(k)}`, 2000, 2 * (100 + k), 2)
+    );
+    const curve = fitFloorPerHome([...tied, ...alike('w', 50, 10, 90)]);
+    const seen = new Set(draws(5000, (s) => curve.forHomes(2, rngFor('tied', s))));
+    expect([...seen].sort((x, y) => x - y)).toEqual(range(100, 199));
+    const reordered = fitFloorPerHome([...alike('w', 50, 10, 90), ...[...tied].reverse()]);
+    for (let s = 0; s < 200; s++)
+      expect(reordered.forHomes(2, rngFor('tied', s))).toBe(curve.forHomes(2, rngFor('tied', s)));
   });
 
   it('does not depend on the order of the library', () => {
@@ -258,6 +274,32 @@ describe('the distance measures', () => {
     );
     // Old and recent are each other's nearest; 1843035 is farther: distances 0, 0 and more.
     expect(fitNearCopy([old, recent, other], scaler).distance).toBe(0);
+  });
+});
+
+describe('distanceBetween', () => {
+  it('is Euclidean over scaled differences, each counted at most 3', () => {
+    const scaler = scalerOf(10);
+    expect(DISTANCE_CAP).toBe(3);
+    // 10 apart on a spread of 10 is 1; 2 apart on a spread of 1 is 2: sqrt(1 + 4).
+    expect(distanceBetween(wide(10, 2), wide(0, 0), scaler)).toBeCloseTo(Math.sqrt(5), 12);
+    // A rare flag 50 spreads apart counts 3, no more.
+    expect(distanceBetween(wide(0, 50), wide(0, 0), scaler)).toBe(3);
+    // Either sign: −50 counts 3, and 2 on a spread of 1 counts 2: sqrt(9 + 4).
+    expect(distanceBetween(wide(0, -50, 2), wide(0, 0, 0), scaler)).toBeCloseTo(Math.sqrt(13), 12);
+    expect(distanceBetween(wide(1, 2, 3), wide(1, 2, 3), scaler)).toBe(0);
+  });
+
+  it('is what the near-copy distance reads', () => {
+    // Two pairs: one 1 apart on the first measure, one 40 apart on a flag (capped at 3) and 2
+    // apart on the first; nearest 1, 1, then sqrt(4 + 9) for the second pair. Of 4, the 1st
+    // percentile sits at 0.03 of the way from the first to the second: 1.
+    const rows = [wide(0, 0), wide(1, 0), wide(100, 0), wide(102, 40)];
+    const buildings = rows.map((_, k) => building(`d${k}`, 2000, 300, 2));
+    expect(fitNearCopy(buildings, scalerOf(1), rows).distance).toBeCloseTo(1, 12);
+    const apart = [wide(100, 0), wide(102, 40)];
+    const two = apart.map((_, k) => building(`e${k}`, 2000, 300, 2));
+    expect(fitNearCopy(two, scalerOf(1), apart).distance).toBeCloseTo(Math.sqrt(13), 12);
   });
 });
 

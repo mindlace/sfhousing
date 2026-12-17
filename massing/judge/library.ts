@@ -8,6 +8,7 @@ import {
   fitNearCopy,
   fitScaler,
   measureReal,
+  sealedIds,
   type FloorPerHome,
   type FloorPerHomeBands,
   type NearCopy,
@@ -27,10 +28,33 @@ export interface Library {
   partRanges: PartRanges | null;
 }
 
+const frozenBuildings = new WeakSet<RealBuilding>();
+
+function deepFreeze(value: unknown): void {
+  if (typeof value !== 'object' || value === null || Object.isFrozen(value)) return;
+  if (ArrayBuffer.isView(value)) return; // typed arrays cannot be frozen
+  Object.freeze(value);
+  for (const inner of Object.values(value)) deepFreeze(inner);
+}
+
+/**
+ * Freezes each building whole (lot, rings, neighbours, massing, columns), once. A library hands
+ * strategies the same objects other folds hide, so a write in place would change the real side
+ * of another fold's scores; frozen, it throws.
+ */
+export function freezeBuildings(buildings: readonly RealBuilding[]): void {
+  for (const b of buildings) {
+    if (frozenBuildings.has(b)) continue;
+    deepFreeze(b);
+    frozenBuildings.add(b);
+  }
+}
+
 /** The only constructor of a `Library`: everything is fitted from `buildings` and nothing else. */
 export function makeLibrary(buildings: readonly RealBuilding[]): Library {
+  freezeBuildings(buildings);
   const own = Object.freeze([...buildings]);
-  const ids = new Set(own.map((b) => b.id));
+  const ids = sealedIds(own.map((b) => b.id));
   if (ids.size !== own.length) throw new Error('a library holds each building once');
   const floorPerHome = fitFloorPerHome(own);
   const rows = own.map((b) => measureVector(measureReal(b, floorPerHome), DISTANCE_MEASURES));

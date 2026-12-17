@@ -38,6 +38,9 @@ export const DISTANCE_MEASURES: readonly MeasureId[] = MEASURES.map((m) => m.id)
   (id) => id !== 'logHomes'
 );
 
+/** The most one measure adds to a distance, in spreads: a rare flag cannot outweigh the rest. */
+export const DISTANCE_CAP = 3;
+
 /** Median and interquartile range of each distance measure, in DISTANCE_MEASURES order. */
 export interface Scaler extends Fitted {
   centre: Float64Array;
@@ -63,8 +66,62 @@ function quantile(sorted: readonly number[], share: number): number {
 }
 
 const ascending = (values: number[]): number[] => values.sort((a, b) => a - b);
-const idsOf = (buildings: readonly RealBuilding[]): Set<string> =>
-  new Set(buildings.map((b) => b.id));
+/** A set nothing outside can change: the values sit in a private field, with no add. */
+class SealedSet implements ReadonlySet<string> {
+  readonly #values: Set<string>;
+  constructor(values: Iterable<string>) {
+    this.#values = new Set(values);
+    Object.freeze(this);
+  }
+  get size(): number {
+    return this.#values.size;
+  }
+  has(value: string): boolean {
+    return this.#values.has(value);
+  }
+  forEach(each: (value: string, key: string, set: ReadonlySet<string>) => void): void {
+    for (const value of this.#values) each(value, value, this);
+  }
+  entries(): SetIterator<[string, string]> {
+    return this.#values.entries();
+  }
+  keys(): SetIterator<string> {
+    return this.#values.keys();
+  }
+  values(): SetIterator<string> {
+    return this.#values.values();
+  }
+  [Symbol.iterator](): SetIterator<string> {
+    return this.#values.values();
+  }
+  /* The set operations return new sets; this one is never changed. */
+  union<U>(other: ReadonlySetLike<U>): Set<string | U> {
+    return this.#values.union(other);
+  }
+  intersection<U>(other: ReadonlySetLike<U>): Set<string & U> {
+    return this.#values.intersection(other);
+  }
+  difference<U>(other: ReadonlySetLike<U>): Set<string> {
+    return this.#values.difference(other);
+  }
+  symmetricDifference<U>(other: ReadonlySetLike<U>): Set<string | U> {
+    return this.#values.symmetricDifference(other);
+  }
+  isSubsetOf(other: ReadonlySetLike<unknown>): boolean {
+    return this.#values.isSubsetOf(other);
+  }
+  isSupersetOf(other: ReadonlySetLike<unknown>): boolean {
+    return this.#values.isSupersetOf(other);
+  }
+  isDisjointFrom(other: ReadonlySetLike<unknown>): boolean {
+    return this.#values.isDisjointFrom(other);
+  }
+}
+
+/** A read-only set of ids: `ids` and every `fittedOn`. */
+export const sealedIds = (ids: Iterable<string>): ReadonlySet<string> => new SealedSet(ids);
+const idsOf = (buildings: readonly RealBuilding[]): ReadonlySet<string> =>
+  sealedIds(buildings.map((b) => b.id));
 const perHome = (b: RealBuilding): number => b.floorAreaM2 / b.homesRoll;
 const modern = (buildings: readonly RealBuilding[]): RealBuilding[] =>
   buildings.filter((b) => b.era === MODERN && b.homesRoll > 0 && b.floorAreaM2 > 0);
@@ -97,14 +154,15 @@ function drawer(buildings: readonly RealBuilding[], keyOf: (b: RealBuilding) => 
       else if (gap(low - 1) <= gap(high)) low--;
       else high++;
     }
-    // Those as far as the farthest taken, on either side, are tied: the lowest ids win.
+    // Those as far as the farthest taken, on either side, are tied: every one of them is drawn
+    // from, so whole numbers of homes do not hand a draw to the lowest ids.
     const farthest = Math.max(gap(low), gap(high - 1));
     while (low > 0 && gap(low - 1) <= farthest) low--;
     while (high < sorted.length && gap(high) <= farthest) high++;
     const run = sorted.slice(low, high);
     const nearer = run.filter((like) => Math.abs(like.key - key) < farthest);
-    const tied = run.filter((like) => Math.abs(like.key - key) === farthest).sort(byId);
-    const chosen = [...nearer, ...tied.slice(0, count - nearer.length)].sort(byId);
+    const tied = run.filter((like) => Math.abs(like.key - key) === farthest);
+    const chosen = [...nearer, ...tied].sort(byId);
     return chosen[Math.min(chosen.length - 1, Math.floor(rng() * chosen.length))].perHome;
   };
 }
@@ -143,8 +201,23 @@ function checkWidth(rows: readonly Float64Array[]): void {
 }
 
 /**
+ * The distance between two buildings' DISTANCE_MEASURES vectors: Euclidean over differences in
+ * the scaler's spreads, each counted at most DISTANCE_CAP. Every distance between buildings
+ * (near copy here; variety, odd and sameness in Task 7) is this one.
+ */
+export function distanceBetween(a: Float64Array, b: Float64Array, scaler: Scaler): number {
+  let squared = 0;
+  for (let col = 0; col < DISTANCE_MEASURES.length; col++) {
+    const gap = Math.min(DISTANCE_CAP, Math.abs(a[col] - b[col]) / scaler.spread[col]);
+    squared += gap * gap;
+  }
+  return Math.sqrt(squared);
+}
+
+/**
  * Median and interquartile range per column. A column with no interquartile range is spread by
- * its standard deviation, and a constant one by 1, so no measure divides by zero.
+ * its standard deviation, and a constant one by 1, so no measure divides by zero. `ids` must be
+ * the rows' own buildings, in order: they become `fittedOn`, which is not checked here.
  */
 export function fitScaler(rows: readonly Float64Array[], ids: readonly string[]): Scaler {
   if (!rows.length || rows.length !== ids.length)
@@ -163,7 +236,7 @@ export function fitScaler(rows: readonly Float64Array[], ids: readonly string[])
     );
     spread[col] = iqr > 0 ? iqr : deviation > 0 ? deviation : 1;
   }
-  return { fittedOn: new Set(ids), centre, spread };
+  return { fittedOn: sealedIds(ids), centre, spread };
 }
 
 /**
@@ -186,24 +259,14 @@ export function fitNearCopy(
     throw new Error(`${vectors.length} rows for ${buildings.length} buildings`);
   checkWidth(vectors);
   const count = vectors.length;
-  const width = scaler.centre.length;
-  const scaled = new Float64Array(count * width);
-  vectors.forEach((row, i) => {
-    for (let col = 0; col < width; col++)
-      scaled[i * width + col] = (row[col] - scaler.centre[col]) / scaler.spread[col];
-  });
   const nearest = new Float64Array(count).fill(Infinity);
   for (let i = 0; i < count; i++)
     for (let j = i + 1; j < count; j++) {
-      let squared = 0;
-      for (let col = 0; col < width; col++) {
-        const gap = scaled[i * width + col] - scaled[j * width + col];
-        squared += gap * gap;
-      }
-      if (squared < nearest[i]) nearest[i] = squared;
-      if (squared < nearest[j]) nearest[j] = squared;
+      const distance = distanceBetween(vectors[i], vectors[j], scaler);
+      if (distance < nearest[i]) nearest[i] = distance;
+      if (distance < nearest[j]) nearest[j] = distance;
     }
-  const distances = ascending(Array.from(nearest, Math.sqrt));
+  const distances = ascending(Array.from(nearest));
   return { fittedOn: idsOf(buildings), distance: quantile(distances, NEAR_COPY_SHARE) };
 }
 

@@ -6,7 +6,9 @@ export type StrategyId = 'today' | 'refit' | 'pieces' | 'parts';
 
 /**
  * What a strategy is given. `lot.neighbours` is context for fitting in place, never a shape
- * source; shapes come from `library` alone.
+ * source: neighbours may be hidden real buildings, and so may the neighbours on a library
+ * building's own lot, so neither is ever a source of shapes. Shapes come from `library` alone.
+ * Library buildings are frozen: copy before changing.
  */
 export interface StrategyInput {
   lot: Lot;
