@@ -15,20 +15,23 @@ import { FRAME, jumpAndIdle, type LngLat } from './helpers/sharing';
 
 type Win = Window & { __sfhMap?: SfhMapDebug; __sfhFzp?: SfhFzpDebug };
 
-const hand = JSON.parse(
-  readFileSync(join(HISTORY_FIXTURE_DIR, historyFixtureKey(), 'history.json'), 'utf8')
-) as {
+type HandFile = {
   record: { recordDate: string; rulerStart: string };
   shapes: { lots: Record<string, { anchor: LngLat }> };
 };
+/**
+ * The fixture's file, read in `beforeAll`: without the fixture only these tests fail, naming the
+ * command that writes it.
+ */
+let hand: HandFile;
 
 /** The page's day number of a calendar day: whole days since 1970-01-01, UTC. */
 const dayOf = (text: string): number => {
   const [y, m, d] = text.split('-').map(Number);
   return Date.UTC(y, m - 1, d) / 86_400_000;
 };
-const RECORD_DAY = dayOf(hand.record.recordDate);
-const START_DAY = dayOf(hand.record.rulerStart);
+let RECORD_DAY = 0;
+let START_DAY = 0;
 /** The stalled project's lot: work began 2015, paused 2017, never resumed. */
 const STALLED = { project: 'stalled-floors', name: '6 Floors St', lot: '3512008' };
 
@@ -155,6 +158,25 @@ async function pixelAt(page: Page, x: number, y: number): Promise<number[]> {
   }, png.toString('base64'));
 }
 
+/**
+ * The colour of a look's near swatch in the map key, `[r, g, b]`: the theme's own token. Opens the
+ * key to read it when closed, and leaves it as it was.
+ */
+async function keyColour(page: Page, look: string): Promise<number[]> {
+  const toggle = page.getByTestId('map-key-toggle');
+  const panel = page.getByTestId('map-key-panel');
+  const wasOpen = (await toggle.getAttribute('aria-expanded')) === 'true';
+  if (!wasOpen) await toggle.click();
+  const floors = panel.locator(`[data-key-row="${look}"] [data-part="floors"]`);
+  await expect(floors).toBeVisible();
+  const css = await floors.evaluate((el) => getComputedStyle(el).backgroundColor);
+  if (!wasOpen) {
+    await toggle.click();
+    await expect(panel).toBeHidden();
+  }
+  return css.match(/\d+/g)!.slice(0, 3).map(Number);
+}
+
 /** The project of the lot look a press at the page point would pick now, else null. */
 const lotAtPoint = (page: Page, at: { x: number; y: number }): Promise<string | null> =>
   page.evaluate((p) => {
@@ -172,6 +194,13 @@ async function press(page: Page, isMobile: boolean, x: number, y: number): Promi
 test.use({ reducedMotion: 'reduce' });
 
 test.describe('/history', () => {
+  test.beforeAll(() => {
+    const file = join(HISTORY_FIXTURE_DIR, historyFixtureKey(), 'history.json');
+    hand = JSON.parse(readFileSync(file, 'utf8')) as HandFile;
+    RECORD_DAY = dayOf(hand.record.recordDate);
+    START_DAY = dayOf(hand.record.rulerStart);
+  });
+
   test("opens paused at the record's date", async ({ page }) => {
     const scenarios = scenarioRequests(page);
     await openHistory(page);
@@ -235,10 +264,14 @@ test.describe('/history', () => {
     const at = await pointOf(page, anchor);
     expect(at.canvas).toBe(true);
     expect(await lotAtPoint(page, at)).toBe(STALLED.project);
+    // The floors' colour as the key draws it (the theme's look-stalled); the map lights the roof,
+    // which scales every channel by one factor.
+    const token = await keyColour(page, 'stalled');
     const stalled = await pixelAt(page, at.x, at.y);
-    // The stalled floors' grey (look-stalled, #A7ACB1 in light, shaded): blue over green over red.
-    expect(stalled[2] - stalled[0]).toBeGreaterThan(0);
-    expect(stalled[2] - stalled[0]).toBeLessThan(16);
+    const shade = stalled.map((c, i) => c / token[i]);
+    expect(Math.max(...shade) - Math.min(...shade)).toBeLessThan(0.03);
+    expect(shade[0]).toBeGreaterThan(0.3);
+    expect(shade[0]).toBeLessThanOrEqual(1);
     await scrub(page, target, dayOf('2016-06-15'));
     await settled(page);
     const rising = await pixelAt(page, at.x, at.y);
@@ -289,20 +322,20 @@ test.describe('/history', () => {
     await expect(page.getByTestId('history-panel-homes')).toBeVisible();
     await expectNoA11yViolations(page);
   });
+});
 
-  test('the simulation draws no lot looks', async ({ page }) => {
-    // The open game: `/` is the simulation tool with its forecast filled.
-    await page.goto('/');
-    await page.waitForFunction(() => (window as Win).__sfhFzp?.phase === 'ready');
-    await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');
-    await waitFilled(page);
-    await page.waitForFunction(() => {
-      const s = (window as Win).__sfhMap?.timelineSnapshot();
-      return !!s && s.cells > 0 && s.pending === 0;
-    });
-    const s = (await snap(page))!;
-    expect(s.looks).toBe(0);
-    expect(s.looksShown).toBe(0);
-    expect(s.barMode).toBe('far');
+test('the simulation draws no lot looks', async ({ page }) => {
+  // The open game: `/` is the simulation tool with its forecast filled.
+  await page.goto('/');
+  await page.waitForFunction(() => (window as Win).__sfhFzp?.phase === 'ready');
+  await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');
+  await waitFilled(page);
+  await page.waitForFunction(() => {
+    const s = (window as Win).__sfhMap?.timelineSnapshot();
+    return !!s && s.cells > 0 && s.pending === 0;
   });
+  const s = (await snap(page))!;
+  expect(s.looks).toBe(0);
+  expect(s.looksShown).toBe(0);
+  expect(s.barMode).toBe('far');
 });

@@ -88,14 +88,15 @@
   let panelEl = $state<ReturnType<typeof HistoryPanel>>();
   let findEl = $state<ReturnType<typeof FindAddress>>();
   let mapBox = $state<HTMLElement>();
-  /** A panel asked for while the worker restarts: shown once its feed is back. */
-  let panelAfterFeed = false;
-  /** The worker failed after the page's load: the next panel starts another. */
-  let clientFailed = false;
+  /**
+   * The current worker: loading until its feed, then ready, or failed. A panel asked for while it
+   * loads is asked for at its feed; one asked for after it failed starts another.
+   */
+  let worker: 'loading' | 'ready' | 'failed' = 'loading';
 
   function openClient(): void {
     client?.dispose();
-    clientFailed = false;
+    worker = 'loading';
     const c = new HistoryClient(spawnHistoryWorker(), {
       onfeed(f) {
         if (dead || client !== c) return;
@@ -114,28 +115,26 @@
           void openManifest(want);
         }
         apply();
-        if (panelAfterFeed && panelFor !== null) {
-          panelAfterFeed = false;
+        worker = 'ready';
+        // A panel loading, or one whose day moved while the worker restarted, is asked for now.
+        if (panelFor !== null && (panelState?.kind === 'loading' || panelDay !== day))
           void showPanel(panelFor);
-        }
       },
       onheadline(t) {
         if (!dead && client === c) table = t;
       },
       onfailed() {
         if (dead || client !== c) return;
+        worker = 'failed';
         // Before the feed or the headline it is the page's load that failed; after both, only
-        // panels: one waiting on this worker's feed says so, and its Retry starts another.
+        // panels: one loading says so, and its Retry starts another worker.
         if (!feed || !table) {
           failed = true;
           return;
         }
-        clientFailed = true;
-        if (panelAfterFeed) {
-          panelAfterFeed = false;
-          const entry = panelFor === null ? undefined : projects.get(panelFor);
-          if (entry) panelState = { kind: 'failed', name: entry.name };
-        }
+        const entry = panelFor === null ? undefined : projects.get(panelFor);
+        if (entry && panelState?.kind === 'loading')
+          panelState = { kind: 'failed', name: entry.name };
       }
     });
     client = c;
@@ -217,14 +216,10 @@
     const entry = projects.get(id);
     const c = client;
     if (!entry || !c) return;
-    // A restarted worker has no file until its feed: the panel open then is asked for after it.
-    if (panelAfterFeed) return;
-    // The worker failed: start another; the panel is asked for when its feed is back.
-    if (c.dead || clientFailed) {
-      panelAfterFeed = true;
-      openClient();
-      return;
-    }
+    // The worker failed: start another. Until its feed the worker has no file, and the panel is
+    // asked for at the feed.
+    if (worker === 'failed' || c.dead) openClient();
+    if (worker === 'loading') return;
     const at = day;
     panelBusy = true;
     try {

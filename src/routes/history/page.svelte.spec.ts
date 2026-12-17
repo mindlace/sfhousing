@@ -455,6 +455,112 @@ describe('/history', () => {
     expect(inProcess.workers).toHaveLength(3);
   });
 
+  describe('a panel while the worker restarts ends ready or failed, never loading', () => {
+    const status = () => page.getByTestId('history-panel').getByRole('status');
+    const closeByMap = () => stub.props.timelinePick!({ projectId: null, kind: 'tap' });
+
+    /** Kills the first worker and holds the next one's file until `release`. */
+    async function crashAndHold() {
+      await open();
+      inProcess.workers[0].crashNow();
+      let release!: () => void;
+      const held = new Promise<void>((r) => (release = r));
+      const answer = { ok: true };
+      inProcess.fetch = async () => {
+        await held;
+        return answer.ok ? json(hand) : json({}, 503);
+      };
+      return { release, answer };
+    }
+
+    /** What a worker posts to the page, by type, from now on. */
+    function postsOf(w: (typeof inProcess.workers)[number]): string[] {
+      const types: string[] = [];
+      const deliver = w.onmessage!;
+      w.onmessage = (e) => {
+        types.push(e.data.type);
+        deliver(e);
+      };
+      return types;
+    }
+
+    it('crash, open, close, feed, open', async () => {
+      const { release } = await crashAndHold();
+      press('alteration-beside-building');
+      await expect.element(status()).toHaveTextContent(PANEL.loading);
+      const posts = postsOf(inProcess.workers[1]);
+      closeByMap();
+      await expect.element(page.getByTestId('history-panel')).not.toBeInTheDocument();
+      release();
+      await expect.poll(() => posts).toContain('headline');
+      press('stalled-floors');
+      await expect.element(page.getByText('Stalled: 24 homes, since Jan 2017')).toBeVisible();
+      expect(inProcess.workers).toHaveLength(2);
+    });
+
+    it('crash, open, close, the new worker fails, open', async () => {
+      const { release, answer } = await crashAndHold();
+      answer.ok = false;
+      press('alteration-beside-building');
+      await expect.poll(() => inProcess.workers.length).toBe(2);
+      const posts = postsOf(inProcess.workers[1]);
+      closeByMap();
+      release();
+      await expect.poll(() => posts).toContain('failed');
+      inProcess.fetch = async () => json(hand);
+      press('stalled-floors');
+      await expect.element(page.getByText('Stalled: 24 homes, since Jan 2017')).toBeVisible();
+      expect(inProcess.workers).toHaveLength(3);
+    });
+
+    it('crash, open A, open B, feed: B is shown', async () => {
+      const { release } = await crashAndHold();
+      press('alteration-beside-building');
+      press('stalled-floors');
+      await expect.element(panelName()).toHaveTextContent('6 Floors St');
+      await expect.element(status()).toHaveTextContent(PANEL.loading);
+      release();
+      await expect.element(page.getByText('Stalled: 24 homes, since Jan 2017')).toBeVisible();
+      expect(inProcess.workers[1].sent.filter((m) => m.type === 'panel')).toEqual([
+        expect.objectContaining({ project: 'stalled-floors' })
+      ]);
+    });
+
+    it('crash, open A, close, open B, feed', async () => {
+      const { release } = await crashAndHold();
+      press('alteration-beside-building');
+      closeByMap();
+      press('stalled-floors');
+      release();
+      await expect.element(page.getByText('Stalled: 24 homes, since Jan 2017')).toBeVisible();
+    });
+
+    it('an open panel whose day moves after a crash is asked for at the new worker’s feed', async () => {
+      await open();
+      press('alteration-beside-building');
+      await expect.element(page.getByText('Application filed')).toBeVisible();
+      inProcess.workers[0].crashNow();
+      (slider().element() as HTMLElement).focus();
+      await userEvent.keyboard('{Home}');
+      await expect.poll(() => inProcess.workers.length).toBe(2);
+      await expect.poll(panelDays).toEqual([START_DAY]);
+      await expect.element(page.getByTestId('history-panel-after').first()).toBeVisible();
+    });
+
+    it('the playhead moved while the worker restarts: the panel is of the new day', async () => {
+      const { release } = await crashAndHold();
+      press('alteration-beside-building');
+      await expect.element(status()).toHaveTextContent(PANEL.loading);
+      await expect.poll(() => inProcess.workers.length).toBe(2);
+      (slider().element() as HTMLElement).focus();
+      await userEvent.keyboard('{Home}');
+      await expect.element(slider()).toHaveAttribute('aria-valuenow', String(START_DAY));
+      release();
+      await expect.element(page.getByTestId('history-panel-after').first()).toBeVisible();
+      expect(panelDays()).toEqual([START_DAY]);
+    });
+  });
+
   it('another project opened while a restarted worker loads shows Loading, never the failure', async () => {
     await open();
     inProcess.workers[0].crashNow();
