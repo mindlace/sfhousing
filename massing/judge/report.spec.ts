@@ -103,6 +103,26 @@ describe('compare and the report', () => {
     expect(report).toContain('covers 80% of the lot; real ones: covers 73% of the lot');
   });
 
+  it('compares over the three larger bands beside all bands', () => {
+    const shaped = (strategy: string, flipSmallest: boolean): StrategyScore => ({
+      ...fakeScore(strategy, 0, strategy),
+      scores: Float64Array.from(rows, (row) =>
+        flipSmallest && row.band === 0 ? 1 - row.label : row.label
+      )
+    });
+    const perfect = shaped('perfect', false);
+    const flawed = shaped('flawed', true);
+    const report = reportMarkdown([perfect, flawed], pop);
+    const [allBands, larger] = report.split('## Comparisons over the bands from 500 m²');
+    // all four bands: 1.00 less the mean of 1, 1, 1 and 0
+    expect(allBands).toContain('| perfect | flawed | 0.25 | 0.25 to 0.25 | second ahead |');
+    // the smallest band left out, they are the same
+    expect(larger).toContain('| perfect | flawed | 0.00 | 0.00 to 0.00 | too close to call |');
+    expect(larger).toContain('| perfect | 1.00 | 1.00 to 1.00 |');
+    expect(larger).toContain('| flawed | 1.00 | 1.00 to 1.00 |');
+    expect(larger).toContain('partner');
+  });
+
   it('shows the control beside the strategies', () => {
     const report = reportMarkdown(
       [fakeScore('first', 0.2, 'a')],

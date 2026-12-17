@@ -1,7 +1,7 @@
 import { ERAS, type Population } from '../population/types';
-import type { Interval } from './bootstrap';
+import { blockInterval, type Interval } from './bootstrap';
 import type { JudgeRow } from './forest';
-import { compare, type StrategyScore } from './score';
+import { compare, LARGER_BANDS, meanOfBands, type StrategyScore } from './score';
 
 /** A band resting on fewer pairs than this is marked wide. */
 const FEW_PAIRS = 100;
@@ -239,6 +239,36 @@ export function reportMarkdown(
     );
     for (const [first, second] of pairs) {
       const { difference, verdict } = compare(first, second);
+      lines.push(
+        row([first.strategy, second.strategy, two(difference.estimate), range(difference), verdict])
+      );
+    }
+    lines.push(
+      '',
+      '## Comparisons over the bands from 500 m² up',
+      '',
+      'The same comparisons over the three larger bands (500 to 3,000, 3,000 to 10,000 and ' +
+        "10,000 m² or more); the partner's blind pairs come from these bands. Each mean is " +
+        'the plain mean of the three bands.',
+      '',
+      row(['Strategy', 'Mean of the three bands', '95% interval']),
+      row(['---', '---:', '---'])
+    );
+    for (const score of all) {
+      const stat = meanOfBands(score.rows, score.scores, LARGER_BANDS);
+      const mean =
+        stat(score.rows.map((_, i) => i)) === null ? null : blockInterval(score.rows, stat);
+      lines.push(
+        row([score.strategy, mean ? two(mean.estimate) : '–', mean ? range(mean) : 'no pairs'])
+      );
+    }
+    lines.push(
+      '',
+      row(['First', 'Second', 'Difference', '95% interval', 'Verdict']),
+      row(['---', '---', '---:', '---', '---'])
+    );
+    for (const [first, second] of pairs) {
+      const { difference, verdict } = compare(first, second, LARGER_BANDS);
       lines.push(
         row([first.strategy, second.strategy, two(difference.estimate), range(difference), verdict])
       );

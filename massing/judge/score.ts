@@ -113,6 +113,8 @@ const MEASURE_IDS = MEASURES.map((m) => m.id);
 const DISTANCE_INDEX = DISTANCE_MEASURES.map((id) => MEASURE_IDS.indexOf(id));
 const WITHOUT_SIZE_INDEX = MEASURES.flatMap((m, i) => (m.size ? [] : [i]));
 const BAND_INDICES: readonly BandIndex[] = [0, 1, 2, 3];
+/** The bands from 500 m² up, where the partner's blind pairs come from. */
+export const LARGER_BANDS: BandIndex[] = [1, 2, 3];
 const NO_VALUE: Interval = { estimate: NaN, low: NaN, high: NaN, skipped: 0 };
 
 const pick = (x: Float64Array, idx: readonly number[]): Float64Array =>
@@ -464,7 +466,7 @@ export function subsetInterval(
 }
 
 /** The plain mean of the bands' AUCs over some rows; no value when any band has none. */
-function meanOfBands(
+export function meanOfBands(
   rows: readonly JudgeRow[],
   scores: ArrayLike<number>,
   bands: readonly BandIndex[]
