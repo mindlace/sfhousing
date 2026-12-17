@@ -167,6 +167,7 @@
       </thead>
       <tbody>
         <tr><th scope="row">Street bar</th><td>The length of building along a street side</td><td>Homes with street light; needs frontage</td></tr>
+        <tr><th scope="row">Deep block</th><td>A solid mass on a street, too deep to be a bar: no open ground behind it within a bar's depth</td><td>Homes round its edge, few in its middle; needs a wide lot</td></tr>
         <tr><th scope="row">Side wing</th><td>A length running back from a street bar</td><td>Homes lit from a yard or court; joins a bar</td></tr>
         <tr><th scope="row">Rear bar</th><td>A length along the back that meets no street</td><td>Homes lit from a court and the rear</td></tr>
         <tr><th scope="row">Base</th><td>A low, deep floor plate under taller parts</td><td>Carries a tower or bars; few homes in its middle</td></tr>
@@ -179,7 +180,7 @@
     <ul>
       <li>The cut comes from the LiDAR levels, the street sides and the width of each wing, by written rules. No hand labelling.</li>
       <li>Every square metre built belongs to exactly one part, so the parts rebuild the building.</li>
-      <li>A building that fits no rule is kept as one part named <code>other</code> and counted. The rules are good enough when <code>other</code> holds under 10% of built floor area in every size band.</li>
+      <li>A building that fits no rule is kept as one part named <code>other</code> and counted. The rules are good enough when <code>other</code> holds under 10% of built floor area in every size band. A deep block is named by a rule of its own and reported beside <code>other</code>; it is not a name for what is left over.</li>
       <li>Each part also says how it may change: kept at its size, stretched, or repeated, with the range of sizes seen in real buildings. A building is then a short recipe of parts by level. The notation follows Proc-GS (<a href="https://arxiv.org/abs/2412.07660">arXiv 2412.07660</a>), which writes facades this way; here it is used for whole building volumes.</li>
       <li>The judge uses the parts too, as measures: street bar depth, wing width, base height, tower plate, court width.</li>
     </ul>
