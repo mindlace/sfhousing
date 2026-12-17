@@ -23,7 +23,10 @@ export const SLICE_IDS = 2000;
 /**
  * A slice closes once it holds this many cells (cells + removedCells). deck tessellates a
  * repacked cell on its next render at ~4.5 ms per 1500-parcel cell (measured, C5), so 4 cells
- * keep the per-frame tessellation around ≤ 20 ms and the frame gap within §4.12's 50 ms.
+ * keep the per-frame tessellation around ≤ 20 ms and the frame gap within §4.12's 50 ms. The
+ * timeline controller's install and re-encode slices also close at MAX_PARTS_PER_SLICE parts
+ * (`capSlices`), whichever comes first; the generated controller's (`planSlices`) close at this
+ * many cells or SLICE_IDS hide ids.
  */
 export const MAX_CELLS_PER_SLICE = 4;
 /**

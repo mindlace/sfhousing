@@ -62,6 +62,34 @@ function manyCells(n: number): TimedPackedCell[] {
   }));
 }
 
+/** A copy of the small fixture's first cell whose first part is repeated to make `parts` parts. */
+function cellWithParts(cellId: string, parts: number): TimedPackedCell {
+  const base = timelineSmall.cells[0];
+  const [v0, v1] = [base.startIndices[0], base.startIndices[1]];
+  const ring = base.positions.subarray(2 * v0, 2 * v1);
+  const n = v1 - v0;
+  const startIndices = Uint32Array.from({ length: parts + 1 }, (_, k) => k * n);
+  const positions = new Float64Array(2 * n * parts);
+  for (let k = 0; k < parts; k++) positions.set(ring, 2 * n * k);
+  const each = <T extends Float32Array | Uint8Array | Uint32Array>(a: T, w = 1): T => {
+    const out = new (a.constructor as new (len: number) => T)(w * parts);
+    for (let k = 0; k < parts; k++) out.set(a.subarray(0, w), w * k);
+    return out;
+  };
+  return {
+    ...base,
+    cellId,
+    partCount: parts,
+    startIndices,
+    positions,
+    partTopM: each(base.partTopM),
+    partSlot: each(base.partSlot),
+    partAppearance: each(base.partAppearance),
+    partTypology: each(base.partTypology),
+    partWindow: each(base.partWindow, 2)
+  };
+}
+
 let deps: FakeTimelineDeps;
 let warn: ReturnType<typeof vi.spyOn>;
 let error: ReturnType<typeof vi.spyOn>;
@@ -135,22 +163,29 @@ describe('TimelineController ordering', () => {
     expect(c.debugSnapshot().cells).toBe(9);
   });
 
-  it('closes an install slice at MAX_PARTS_PER_SLICE parts: heavy cells install one a frame', () => {
-    const heavy = makeSyntheticTimeline(1, 30_000).cells.slice(0, 3);
-    for (const x of heavy) expect(x.partCount).toBeGreaterThan(MAX_PARTS_PER_SLICE);
+  it('closes an install slice at MAX_PARTS_PER_SLICE parts, a cell over it alone', () => {
+    expect(MAX_PARTS_PER_SLICE).toBe(6000);
+    const cells = [
+      cellWithParts('p0', 2500),
+      cellWithParts('p1', 2500),
+      cellWithParts('p2', 2500), // would make 7,500: closes the first slice
+      cellWithParts('p3', 7000), // over the cap: alone
+      cellWithParts('p4', 10),
+      cellWithParts('p5', 10)
+    ];
     const c = controller();
-    c.apply(update(0, { cells: [...heavy, ...manyCells(2)] }));
+    c.apply(update(0, { cells }));
     const counts = [c.debugSnapshot().cells];
     while (c.debugSnapshot().pending > 0) {
       deps.flushFrame();
       counts.push(c.debugSnapshot().cells);
     }
-    // One heavy cell a frame, each alone over the cap; then the two small ones together.
-    expect(counts).toEqual([1, 2, 3, 5]);
+    expect(counts).toEqual([2, 3, 4, 6]);
+    expect(c.debugSnapshot().parts).toBe(14_520);
   });
 
   it('re-encodes heavy installed cells one a frame', () => {
-    const heavy = makeSyntheticTimeline(1, 30_000).cells.slice(0, 3);
+    const heavy = ['h0', 'h1', 'h2'].map((id) => cellWithParts(id, 6001));
     const c = controller();
     c.apply(update(0, { cells: heavy }));
     while (c.debugSnapshot().pending > 0) deps.flushFrame();

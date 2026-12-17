@@ -181,6 +181,10 @@ In the vertex shader, at `vs:#main-end` (after deck's own projection), a rising 
 
 The simulation calls it once as a win arrives (pending to win, the moment `GoalHeadline` sets `data-arrival`; a win already there at mount is not an arrival) with the map's centre and `PULSE_MS` (1000), and never under reduced motion. Playback is not paused. A call before the timeline controller exists does nothing and is not kept (unlike `setTime`); a second call restarts it. `window.__sfhMap.pulseBuilt` (VITE_E2E builds) calls the handle; `bench:map`'s "playback + pulse" case uses it ([map-perf.md](map-perf.md)).
 
+## Timeline install slices
+
+`TimelineController` installs an update's cells (then its removed cells) in slices, one a frame, in update order: a slice closes at `MAX_CELLS_PER_SLICE` (4) cells or before a cell whose parts would take it over `MAX_PARTS_PER_SLICE` (6,000) parts, whichever comes first (`capSlices`, `hide.ts`). A cell over the part cap installs alone; a removed cell counts against the cell cap only. The re-encode after `setLookups` (installed cells by id) and a swap's leftover re-encodes slice by the same rule. A run swap's install keeps its own budget, `SWAP_CELLS_PER_SLICE` (16) cells with no part cap. The live simulation's cells hold at most a few hundred parts, so the part cap never closes their slices; the history's 3 km cells (130 to 4,700 parts) go about two a frame, and the synthetic city's cells (about 6,400 parts each) one a frame. `pending` in the debug snapshot counts the queued slices. Measurements: [map-perf.md](map-perf.md) "History scale cases".
+
 ## Timeline demolitions after revision 0
 
 `TimelineUpdate.demolish` after revision 0 adds entries, applied as revision 0's are. `restore?: ParcelId[]` takes back every entry of each listed lot and is applied before `demolish`; revision 0 ignores it. An update with no `restore` and an empty `demolish` changes nothing. In `TimelineController.apply` this is `DemolishPump.amend(add, restore)`: the applied set stays the new list's prefix at the target, and feature-state follows by the same diff as `swap`. Producer: [map-stream.md](map-stream.md).
