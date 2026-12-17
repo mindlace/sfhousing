@@ -94,8 +94,8 @@
         <tr><th scope="row">7 judge scores</th><td>4, 5, 6</td><td>none</td></tr>
         <tr><th scope="row">8 today's generator, control, damage, proof command</th><td>7</td><td>none</td></tr>
         <tr><th scope="row">9 parts</th><td>4, 6</td><td>11, 12 (after 8)</td></tr>
-        <tr><th scope="row">10 proof run, checks 1 to 3 (stop on failure)</th><td>8, 9</td><td>11, 12, 17</td></tr>
-        <tr><th scope="row">11 refit strategy, 12 pieces strategy</th><td>8</td><td>each other, 9, 10</td></tr>
+        <tr><th scope="row">10 proof run, checks 1 to 3 (stop on failure)</th><td>8, 9, 11</td><td>12, 17</td></tr>
+        <tr><th scope="row">11 refit strategy, 12 pieces strategy</th><td>8</td><td>each other, 9</td></tr>
         <tr><th scope="row">13 parts strategy</th><td>9</td><td>11, 12</td></tr>
         <tr><th scope="row">14 score run and report</th><td>10 passed, 11, 12, 13</td><td>17</td></tr>
         <tr><th scope="row">15 pairs page (stop: partner)</th><td>14</td><td>17</td></tr>
@@ -312,7 +312,7 @@ export function writeSample(pop: Population, path: string): void;</code></pre>
         <li>Street sides: a side is a street side when, at 20%, 50% and 80% along it, points 2.5 m and 5 m outward both fall in no active parcel, at two of the three (<code>3-raster.mjs</code>). Front: the street direction with the most street length; with no street side, the longest side, <code>frameFallback</code> true and counted (builder's call: the spec's removals are data faults only, and a missing street is a fact about parcels, not a fault in the building).</li>
         <li>Removals, in this order, each counted: no LiDAR shape; built cells under 20% of lot cells; floor per home (<code>floorAreaM2 / homesRoll</code>) outside 15 to 320 m².</li>
         <li>Sample: in bands 0 and 1, the first 600 of each era by <code>fnv1a32('massing-sample:' + id)</code>; bands 2 and 3 whole. About 4,400.</li>
-        <li>Cache: <code>&lt;massingCacheDir()&gt;/population/&lt;key&gt;/population.json.gz</code> and <code>report.md</code>; the key is the sha256 of the sha256s of the six sources' lock files plus <code>POPULATION_RULES_VERSION</code> (starts at 1), so new sources or rules give a new key. The raw files are checked with <code>verifyRaw</code> for those six sources first. DuckDB works in a file under the cache directory and stages raw files under their lock names by symlink where a reader needs an extension.</li>
+        <li>Cache: <code>&lt;massingCacheDir()&gt;/population/&lt;key&gt;/population.json.gz</code> <code>report.md</code>, and <code>lots.json.gz</code> (id, band, era and EPSG:7131 outline of every lot in the whole filtered population, for Task 17: <code>loadAllLots(cacheDir: string, key: string): { id: string; band: BandIndex; era: Era; outer7131: Ring }[]</code> in <code>build.ts</code>); the key is the sha256 of the sha256s of the six sources' lock files plus <code>POPULATION_RULES_VERSION</code> (starts at 1), so new sources or rules give a new key. The raw files are checked with <code>verifyRaw</code> for those six sources first. DuckDB works in a file under the cache directory and stages raw files under their lock names by symlink where a reader needs an extension.</li>
       </ul>
     </aside>
     <ol>
@@ -546,6 +546,7 @@ export interface Giveaway { measure: MeasureId; separation: number; realMedian: 
   simulatedMedian: number; words: string }   // "covers 80% of the lot; real ones cover 73%"
 export interface Guards { lots: number; invalid: number; foreignSources: number; nothing: number;
   errors: number; floorPerHomeOutside: number; realFloorPerHomeOutside: number; nearCopies: number;
+  neighbourCopies: number;
   overSolids: number; overCorners: number; staircases: number; medianMs: number; slowestMs: number }
 export interface StrategyScore { strategy: string; source: ShapeSource; detail: string;
   tellingApart: { headline: Interval; byBand: Interval[] };
@@ -570,7 +571,7 @@ export function reportMarkdown(scores: StrategyScore[], pop: Population, control
         <li>What gives it away: each measure's own AUC folded about 0.5, top five, context measures left out, words from <code>MEASURES</code> with both medians.</li>
         <li>Sameness nearby: among pairs of buildings within 200 m (<code>centre7131</code>), the share that are near copies (distance under the library's <code>nearCopy.distance</code>), simulated against real.</li>
         <li>Odd: a simulated building farther from every hidden real one than the 99th percentile of real buildings' nearest-real distances.</li>
-        <li>Guards: <code>invalid</code> = lots with any <code>checkSolids</code> problem or a source outside the library; <code>floorPerHomeOutside</code> = simulated floor per home (<code>floorAreaM2 / homes</code>) outside the library's band p5 to p95, beside the same rate for the hidden real buildings (1990 to 2022 only, against their roll homes); near copies: under <code>nearCopy.distance</code> from one library building; over 8 solids, over 128 corners, staircase runs; median and slowest ms. Unfit: <code>invalid / lots &gt; 0.02</code> or <code>floorPerHomeOutside rate &gt; 2 × real rate</code>.</li>
+        <li>Guards: <code>invalid</code> = lots with any <code>checkSolids</code> problem or a source outside the library; <code>floorPerHomeOutside</code> = simulated floor per home (<code>floorAreaM2 / homes</code>) outside the library's band p5 to p95, beside the same rate for the hidden real buildings (1990 to 2022 only, against their roll homes); near copies: under <code>nearCopy.distance</code> from one library building; neighbour copies: simulated buildings whose column set, shifted by the best whole-metre offset, matches the massing on an adjoining lot over 95% of their built cells and within one story (a neighbour is context, never a shape source; reported, not failed); over 8 solids, over 128 corners, staircase runs; median and slowest ms. Unfit: <code>invalid / lots &gt; 0.02</code> or <code>floorPerHomeOutside rate &gt; 2 × real rate</code>.</li>
         <li>Report: names source and detail first; a row per strategy per band with intervals; "too close to call" whenever a difference interval holds zero; bands with fewer than 100 pairs are marked as wide.</li>
       </ul>
     </aside>
@@ -583,6 +584,7 @@ it('leaves floor area, height and density out of the score without size', ...);
 it('names coverage among the giveaways of the slab with both medians in words', ...);
 it('marks unfit above 2% invalid lots and above twice the real floor-per-home rate', ...);
 it('counts a source outside the library as invalid', ...);
+it('counts a copy of the building next door', ...);
 it('flags only a building beyond the 99th percentile as odd', ...);
 it('says too close to call when the difference interval holds zero', ...);
 it('refuses to compare scores from different sources or detail levels', ...);
@@ -627,7 +629,7 @@ export async function proofCommand(opts: { cacheDir: string; checks: number[]; o
       </li>
     </ul>
     <aside data-kind="decision"><strong>Today's generator, the real one</strong> <code>candidatesOf</code> on the lot as a <code>ParcelRecord</code> (<code>eligible: true</code>, no existing homes, label point from <code>parcels</code>), generator seed <code>fnv1a32(lot.id)</code> as its callers pass. Options nearest the homes wanted: those within 10% (in log homes) of the closest option's distance; the strategy's seed picks one with <code>rngFor('today', seed)</code>, so every form shows up; then <code>generateForm</code> at that option's form and stories, parts with <code>role: 'roof'</code> dropped, footprints back to the frame through <code>fromLngLat</code> plus <code>label7131</code>. Measured here: <code>candidatesOf</code> takes 3 to 14 ms a lot from 7.6 × 30.5 m to 140 × 140 m (17 to 241 options), so about a minute for 4,400 lots. Its solids pass through <code>cleanSolids</code> like every strategy's.</aside>
-    <aside data-kind="decision"><strong>Damage and check 3</strong> Shares 0.25, 0.5 and 1. A building is in a kind's set only when <code>damage</code> changes it; at share <em>s</em> the "simulated" twin of each such building is its damaged form for the first <em>s</em> of them by hash, else the building itself. Fill courts: open cells not reachable from the lot edge raised to the lowest neighbouring roof. Level roofs: every column at the floor-area-weighted mean top, rounded to a story. Push front: every column moved 3 m back from the street (clipped to the lot). Other lot: a library building of another size band refitted onto this lot through Task 11's warp (until Task 11 lands, a plain scale of its columns in the frame). Passes when, for each kind, telling apart rises and variety falls across the three shares (point estimates, strictly), and for fill courts, level roofs and push front a measure tagged <code>court</code>, <code>roof</code>, <code>street</code> is among the top three giveaways at share 1.</aside>
+    <aside data-kind="decision"><strong>Damage and check 3</strong> Shares 0.25, 0.5 and 1. A building is in a kind's set only when <code>damage</code> changes it; at share <em>s</em> the "simulated" twin of each such building is its damaged form for the first <em>s</em> of them by hash, else the building itself. Fill courts: open cells not reachable from the lot edge raised to the lowest neighbouring roof. Level roofs: every column at the floor-area-weighted mean top, rounded to a story. Push front: every column moved 3 m back from the street (clipped to the lot). Other lot: a library building of another size band refitted onto this lot through Task 11's warp (Task 8 ships a plain scale of its columns in the frame; Task 11 swaps in the warp, and Task 10 runs after Task 11 so the recorded check uses it). Passes when, for each kind, telling apart rises and variety falls across the three shares (point estimates, strictly), and for fill courts, level roofs and push front a measure tagged <code>court</code>, <code>roof</code>, <code>street</code> is among the top three giveaways at share 1.</aside>
     <ol>
       <li id="t8-s1"><input type="checkbox"> Write the specs:
         <pre><code data-lang="ts">it('masses a sample lot with the real generator and drops roof accents', ...);
@@ -894,11 +896,11 @@ export function checkPartner(picks: PicksFile, scores: StrategyScore[]): CheckRe
     </ul>
     <p><strong>Interfaces</strong></p>
     <ul>
-      <li>Produces: <code>export function coverage(lots: Lot[], tiles: { name: string; bytes: number | null; ring7131: Ring }[]): { covered: number; of: number; share: number; tiles: { name: string; bytes: number | null; lots: number }[] }</code> (a lot is covered when a tile holds its whole outline).</li>
+      <li>Produces: <code>export function coverage(lots: { id: string; outer7131: Ring }[], tiles: { name: string; bytes: number | null; ring7131: Ring }[]): { covered: number; of: number; share: number; tiles: { name: string; bytes: number | null; lots: number }[] }</code> (a lot is covered when a tile holds its whole outline).</li>
     </ul>
     <ol>
       <li id="t17-s1"><input type="checkbox"> Write the spec (<code>counts a lot covered only when one tile holds all of it</code>, <code>lists only tiles that cover a population lot, with their sizes</code>); see it fail; implement; see it pass.</li>
-      <li id="t17-s2"><input type="checkbox"> Find the tile index of each NOAA NGS mosaic over San Francisco (August 2022 and February 2025) on NOAA's Digital Coast. Fetch only the index (a vector file of tile outlines, with each tile's file name and, where given, size), into <code>&lt;massingCacheDir()&gt;/imagery/index/</code>. No image tile is fetched in this task.</li>
+      <li id="t17-s2"><input type="checkbox"> Find the tile index of each NOAA NGS mosaic over San Francisco (August 2022 and February 2025) on NOAA's Digital Coast. Find its URL, file name and size from the page, without downloading it, and <strong>stop</strong>: the conductor asks the partner for permission to download the index files by name and size. With permission, fetch only the index (a vector file of tile outlines, with each tile's file name and, where given, size), into <code>&lt;massingCacheDir()&gt;/imagery/index/</code>. No image tile is fetched in this task.</li>
       <li id="t17-s3"><input type="checkbox"> Run <code>npx tsx massing/cli.ts imagery look &lt;each index&gt;</code> on the whole filtered population's lots. Record per mosaic: the share of lots covered, the index's URL, and the tiles needed with names and total size.</li>
       <li id="t17-s4"><input type="checkbox"> If neither mosaic covers half the lots: write the finding ("stopped at the look: NOAA covers N% of the lots") in the doc; the imagery test ends there and Task 18 is not run.</li>
       <li id="t17-s5"><input type="checkbox"> Commit: <code>git add massing/imagery massing/cli.ts docs/dev/massing-judge.md</code>, <code>git commit -m "feat(massing): measure NOAA mosaic coverage of the population"</code></li>
@@ -928,8 +930,8 @@ export function checkPartner(picks: PicksFile, scores: StrategyScore[]): CheckRe
 
   <section id="sec-open-questions">
     <h2>Open questions</h2>
-    <aside data-kind="question"><strong>Neighbours and the leak rule</strong> The spec gives every strategy the neighbours' outlines and heights, and splits by block; an adjoining lot is usually in the same block, so a hidden lot's neighbour is often itself a hidden real building. A strategy could copy it. Recommendation: keep neighbours as the spec says, forbid them as a shape source (a strategy's <code>sources</code> must lie in the library, Task 6), and count near copies of a neighbour in the near-copy guard. The alternative, hiding neighbours that are hidden real buildings, would strip the in-place context the spec asks for.</aside>
-    <aside data-kind="question"><strong>Is a tile index imagery?</strong> Task 17 fetches NOAA's tile index (tile outlines and names, no pixels) without asking, and stops before any image tile. Recommendation: allow it, since the permission is needed to know what to ask for. If the partner wants even the index asked about, Task 17 stops at step 2.</aside>
+    <aside data-kind="decision"><strong>Neighbours and the leak rule (settled)</strong> Neighbours stay as context, as the spec says. They are never a shape source: a strategy's <code>sources</code> must lie in the library (Task 6), and copies of an adjoining building are counted in the guards (Task 7).</aside>
+    <aside data-kind="decision"><strong>NOAA's tile index (settled)</strong> Any NOAA file needs the partner's permission, the index included. Task 17 stops to ask with its name and size.</aside>
   </section>
 
   <section id="sec-self-review">
