@@ -25,6 +25,78 @@
         ]
       },
       {
+        "id": "planning-withdrawn",
+        "name": "29 Withdrawn Case Ct",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "case:2016-000301PRJ",
+            "project": "planning-withdrawn",
+            "lots": ["3512005"],
+            "kind": "case",
+            "ended": {
+              "how": "withdrawn",
+              "day": "2017-08-14"
+            },
+            "filed": "2016-03-07",
+            "homesAppliedFor": 6,
+            "events": ["2016-03-07", "2017-01-09"]
+          }
+        ]
+      },
+      {
+        "id": "stopped-expired",
+        "name": "30 Expired Ave",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:200603060035",
+            "project": "stopped-expired",
+            "lots": ["3512007"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "ended": {
+              "how": "expired",
+              "day": "2009-06-01"
+            },
+            "homes": 4,
+            "stories": 3,
+            "filed": "2006-03-06",
+            "issued": "2007-03-05",
+            "authorised": "2007-03-19",
+            "homesPermitted": 4
+          }
+        ]
+      },
+      {
+        "id": "rising-at-band-edge",
+        "name": "31 Rising St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:202411040036",
+            "project": "rising-at-band-edge",
+            "lots": ["3512024"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 40,
+            "stories": 8,
+            "issued": "2024-11-04",
+            "authorised": "2024-11-18",
+            "workBegan": "2025-04-07",
+            "homesPermitted": 40
+          }
+        ]
+      },
+      {
         "id": "approved-never-begun",
         "name": "2 Approved Ave",
         "bucket": 0,
@@ -66,9 +138,28 @@
                 "homes": 6
               }
             ],
-            "images": [],
+            "images": [
+              {
+                "event": "work-seen",
+                "after": {
+                  "day": "2014-06-15"
+                },
+                "by": {
+                  "day": "2015-01-25"
+                }
+              },
+              {
+                "event": "structure-seen",
+                "after": {
+                  "day": "2015-01-25"
+                },
+                "by": {
+                  "day": "2016-06-20"
+                }
+              }
+            ],
             "documents": [],
-            "imageRead": false,
+            "imageRead": true,
             "homes": 6,
             "stories": 4,
             "issued": "2015-01-12",
@@ -151,7 +242,7 @@
             "certificates": [
               {
                 "day": "2011-01-14",
-                "homes": 3
+                "homes": 0
               }
             ],
             "images": [],
@@ -183,7 +274,7 @@
               {
                 "stated": "paused",
                 "by": {
-                  "day": "2016-09-01"
+                  "day": "2017-01-30"
                 }
               }
             ],
@@ -226,6 +317,15 @@
                 },
                 "by": {
                   "month": "2016-11"
+                }
+              },
+              {
+                "event": "structure-seen",
+                "after": {
+                  "month": "2016-11"
+                },
+                "by": {
+                  "month": "2017-05"
                 }
               },
               {
@@ -465,6 +565,16 @@
         "bucket": 0,
         "things": [
           {
+            "id": "case:2012-000201PRJ",
+            "project": "alteration-beside-building",
+            "lots": ["3512019"],
+            "kind": "case",
+            "filed": "2012-05-07",
+            "approved": "2013-06-10",
+            "homesAppliedFor": 16,
+            "events": ["2012-05-07", "2013-06-10", "2014-11-03", "2016-02-01"]
+          },
+          {
             "id": "permit:201503020016",
             "project": "alteration-beside-building",
             "lots": ["3512019"],
@@ -498,7 +608,7 @@
             "completed": "2019-01-14",
             "city": {
               "netHomes": 7,
-              "day": "2019-01-14"
+              "day": "2019-03-11"
             }
           }
         ]
@@ -516,8 +626,8 @@
             "filedAs": "alteration",
             "certificates": [
               {
-                "day": "2024-02-15",
-                "homes": 40
+                "day": "2025-10-06",
+                "homes": 0
               }
             ],
             "images": [],
@@ -525,16 +635,11 @@
             "imageRead": false,
             "homes": 40,
             "stories": 5,
-            "issued": "2020-11-02",
-            "authorised": "2020-11-16",
-            "workBegan": "2021-03-01",
-            "delivered": "2024-02-15",
+            "issued": "2023-05-15",
+            "authorised": "2023-06-01",
+            "workBegan": "2023-09-05",
+            "delivered": "2025-10-06",
             "homesPermitted": null,
-            "finalCertificate": "2024-02-15",
-            "city": {
-              "netHomes": 40,
-              "day": "2024-02-15"
-            },
             "before": 0,
             "after": 40
           },
@@ -545,8 +650,8 @@
             "kind": "alteration",
             "before": 0,
             "after": 40,
-            "issued": "2021-06-07",
-            "completed": "2024-04-01"
+            "issued": "2023-11-06",
+            "completed": "2025-12-01"
           }
         ]
       },
@@ -708,7 +813,7 @@
             "completed": "2008-05-20",
             "city": {
               "netHomes": 4,
-              "day": "2008-05-20"
+              "day": "2008-07-01"
             }
           },
           {
@@ -728,6 +833,26 @@
         ]
       },
       {
+        "id": "demolished-after-survey",
+        "name": "32 Cleared Late St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:202306050037",
+            "project": "demolished-after-survey",
+            "lots": ["3512011"],
+            "kind": "demolition",
+            "issued": "2023-06-05",
+            "completed": "2023-11-20",
+            "homesRemoved": 3,
+            "city": {
+              "netHomes": -2,
+              "day": "2024-01-08"
+            }
+          }
+        ]
+      },
+      {
         "id": "short-certificates-city-at-permit",
         "name": "21 Short Permit St",
         "bucket": 0,
@@ -740,11 +865,11 @@
             "filedAs": "building",
             "certificates": [
               {
-                "day": "2024-03-04",
+                "day": "2025-09-02",
                 "homes": 10
               },
               {
-                "day": "2024-08-12",
+                "day": "2026-01-12",
                 "homes": 5
               }
             ],
@@ -753,15 +878,15 @@
             "imageRead": false,
             "homes": 20,
             "stories": 4,
-            "issued": "2021-09-07",
-            "authorised": "2021-09-20",
-            "workBegan": "2022-02-07",
-            "delivered": "2024-03-04",
+            "issued": "2023-12-04",
+            "authorised": "2023-12-18",
+            "workBegan": "2024-02-05",
+            "delivered": "2025-09-02",
             "homesPermitted": 20,
-            "finalCertificate": "2024-08-12",
+            "finalCertificate": "2026-06-15",
             "city": {
               "netHomes": 20,
-              "day": "2024-03-04"
+              "day": "2025-09-02"
             }
           }
         ]
@@ -810,7 +935,7 @@
             "filedAs": "building",
             "certificates": [
               {
-                "day": "2024-05-06",
+                "day": "2025-05-05",
                 "homes": 15
               }
             ],
@@ -819,14 +944,14 @@
             "imageRead": false,
             "homes": 18,
             "stories": 4,
-            "issued": "2021-10-04",
-            "authorised": "2021-10-18",
-            "workBegan": "2022-04-04",
-            "delivered": "2024-05-06",
+            "issued": "2023-06-05",
+            "authorised": "2023-06-20",
+            "workBegan": "2023-08-07",
+            "delivered": "2025-05-05",
             "homesPermitted": 18,
             "city": {
               "netHomes": 15,
-              "day": "2024-05-06"
+              "day": "2025-05-05"
             }
           }
         ]
@@ -860,7 +985,7 @@
           {
             "id": "permit:202108020030",
             "project": "short-certificates-silent",
-            "lots": ["3512015"],
+            "lots": ["3512017"],
             "kind": "building",
             "filedAs": "building",
             "certificates": [
@@ -923,7 +1048,7 @@
           {
             "id": "permit:201504060032",
             "project": "two-lot-shared",
-            "lots": ["3512016", "3512017"],
+            "lots": ["3512016", "3512015"],
             "kind": "building",
             "filedAs": "building",
             "certificates": [
@@ -953,7 +1078,7 @@
           {
             "id": "permit:201508030033",
             "project": "one-building-paused-resumed",
-            "lots": ["3512023", "3512024"],
+            "lots": ["3512023"],
             "kind": "building",
             "filedAs": "building",
             "certificates": [
@@ -1001,7 +1126,7 @@
           {
             "id": "permit:201507010034",
             "project": "one-building-paused-resumed",
-            "lots": ["3512023", "3512024"],
+            "lots": ["3512023"],
             "kind": "building",
             "filedAs": "alteration",
             "certificates": [],
@@ -1011,8 +1136,14 @@
             "homes": 100,
             "stories": 12,
             "issued": "2015-07-01",
+            "authorised": "2015-07-15",
+            "delivered": "2021-05-03",
             "oneBuilding": ["permit:201508030033"],
             "homesPermitted": null,
+            "city": {
+              "netHomes": 100,
+              "day": "2021-05-03"
+            },
             "before": 0,
             "after": 100
           }
@@ -1189,7 +1320,7 @@
         "parts": [
           {
             "ring": [-45, -135, 90, 0, 0, 270, -90, 0],
-            "topM": 15
+            "topM": 16.5
           }
         ]
       },
@@ -1364,7 +1495,7 @@
         "stories": 5,
         "parts": [
           {
-            "ring": [-120, 120, 0, -240, 240, 0, 0, 240],
+            "ring": [-120, -120, 240, 0, 0, 240, -240, 0],
             "topM": 16.9
           }
         ]
@@ -1390,7 +1521,7 @@
             "topM": 16.9
           },
           {
-            "ring": [-569, 281, 241, 0, 0, 240, -241, 0],
+            "ring": [-569, 120, 0, -240, 240, 0, 0, 240],
             "topM": 16.9
           }
         ]
@@ -1403,10 +1534,28 @@
           {
             "ring": [-48, -80, 96, 0, 0, 160, -96, 0],
             "topM": 38.6
-          },
+          }
+        ]
+      },
+      "permit:200603060035": {
+        "by": "generator",
+        "typology": "plex",
+        "stories": 3,
+        "parts": [
           {
-            "ring": [-32, 156, 144, 0, 0, 128, -144, 0],
-            "topM": 38.6
+            "ring": [-40, -120, 80, 0, 0, 240, -80, 0],
+            "topM": 10.7
+          }
+        ]
+      },
+      "permit:202411040036": {
+        "by": "generator",
+        "typology": "midrise",
+        "stories": 8,
+        "parts": [
+          {
+            "ring": [-72, -64, 144, 0, 0, 128, -144, 0],
+            "topM": 26.2
           }
         ]
       }

@@ -19,6 +19,68 @@
       ]
     }
   ],
+  "planning-withdrawn": [
+    {
+      "id": "case:2016-000301PRJ",
+      "events": [
+        {
+          "event": "application-filed",
+          "when": {
+            "day": "2016-03-07"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Planning records",
+              "title": "Hand-built case record"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "stopped-expired": [
+    {
+      "id": "permit:200603060035",
+      "events": [
+        {
+          "event": "permit-issued",
+          "when": {
+            "day": "2007-03-05"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-issued 2007-03-05"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rising-at-band-edge": [
+    {
+      "id": "permit:202411040036",
+      "events": [
+        {
+          "event": "permit-issued",
+          "when": {
+            "day": "2024-11-04"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-issued 2024-11-04"
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "approved-never-begun": [
     {
       "id": "permit:201302010002",
@@ -45,16 +107,21 @@
       "id": "permit:201501120003",
       "events": [
         {
-          "event": "first-certificate",
+          "event": "structure-seen",
           "when": {
-            "day": "2016-11-30"
+            "day": "2016-06-20"
+          },
+          "range": {
+            "after": {
+              "day": "2015-01-25"
+            }
           },
           "support": "single",
           "sources": [
             {
-              "name": "Building permits",
-              "title": "Hand-built permit record",
-              "quote": "first-certificate 2016-11-30"
+              "name": "NAIP aerial photo",
+              "link": "https://planetarycomputer.microsoft.com/dataset/naip",
+              "title": "Hand-built image reading"
             }
           ]
         }
@@ -331,6 +398,24 @@
   ],
   "alteration-beside-building": [
     {
+      "id": "case:2012-000201PRJ",
+      "events": [
+        {
+          "event": "application-filed",
+          "when": {
+            "day": "2012-05-07"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Planning records",
+              "title": "Hand-built case record"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "permit:201503020016",
       "events": [
         {
@@ -376,14 +461,14 @@
         {
           "event": "first-certificate",
           "when": {
-            "day": "2024-02-15"
+            "day": "2025-10-06"
           },
           "support": "single",
           "sources": [
             {
               "name": "Building permits",
               "title": "Hand-built permit record",
-              "quote": "first-certificate 2024-02-15"
+              "quote": "first-certificate 2025-10-06"
             }
           ]
         }
@@ -395,14 +480,14 @@
         {
           "event": "permit-completed",
           "when": {
-            "day": "2024-04-01"
+            "day": "2025-12-01"
           },
           "support": "single",
           "sources": [
             {
               "name": "Building permits",
               "title": "Hand-built permit record",
-              "quote": "permit-completed 2024-04-01"
+              "quote": "permit-completed 2025-12-01"
             }
           ]
         }
@@ -522,6 +607,27 @@
       ]
     }
   ],
+  "demolished-after-survey": [
+    {
+      "id": "permit:202306050037",
+      "events": [
+        {
+          "event": "permit-completed",
+          "when": {
+            "day": "2023-11-20"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-completed 2023-11-20"
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "short-certificates-city-at-permit": [
     {
       "id": "permit:202109070025",
@@ -529,14 +635,14 @@
         {
           "event": "first-certificate",
           "when": {
-            "day": "2024-03-04"
+            "day": "2025-09-02"
           },
           "support": "single",
           "sources": [
             {
               "name": "Building permits",
               "title": "Hand-built permit record",
-              "quote": "first-certificate 2024-03-04"
+              "quote": "first-certificate 2025-09-02"
             }
           ]
         }
@@ -590,14 +696,14 @@
         {
           "event": "first-certificate",
           "when": {
-            "day": "2024-05-06"
+            "day": "2025-05-05"
           },
           "support": "single",
           "sources": [
             {
               "name": "Building permits",
               "title": "Hand-built permit record",
-              "quote": "first-certificate 2024-05-06"
+              "quote": "first-certificate 2025-05-05"
             }
           ]
         }
@@ -712,16 +818,16 @@
       "id": "permit:201507010034",
       "events": [
         {
-          "event": "permit-issued",
+          "event": "first-certificate",
           "when": {
-            "day": "2015-07-01"
+            "day": "2021-05-03"
           },
           "support": "single",
           "sources": [
             {
               "name": "Building permits",
               "title": "Hand-built permit record",
-              "quote": "permit-issued 2015-07-01"
+              "quote": "first-certificate 2021-05-03"
             }
           ]
         }
