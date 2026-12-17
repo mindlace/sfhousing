@@ -4,7 +4,7 @@
 
 ## The page file
 
-One JSON file, `history.json`, of two parts, plus panel buckets read on demand. The contract is `src/lib/history/file.ts`; `parseHistoryFile` checks a file against it with zod and throws `HistoryFormatError` naming the first field that breaks it (`record.projects[6].things[0].kind: unknown kind`). Every object refuses keys it does not know, and every day is checked against the calendar (no `2019-02-30`), so a hand edit or a generator fault cannot pass unseen. The file also holds: project and thing ids appear once, each thing's `project` is the project it sits in, `oneBuilding` names other buildings of the same project, and each shape names a building thing.
+One JSON file, `history.json`, of two parts, plus panel buckets read on demand. The contract is `src/lib/history/file.ts`; `parseHistoryFile` checks a file against it with zod and throws `HistoryFormatError` naming the first field that breaks it (`record.projects[6].things[0].kind: unknown kind`). Every object refuses keys it does not know, and every day is checked against the calendar (no `2019-02-30`), so a hand edit or a generator fault cannot pass unseen. The file also holds: project and thing ids appear once, each thing's `project` is the project it sits in, `oneBuilding` names other buildings of the same project, a building's `delivered` is never later than its first certificate with a day, and each shape names a building thing.
 
 ### Days
 
@@ -32,7 +32,7 @@ Every thing has `id`, `project`, `lots` (today's lot ids, one or more) and, wher
 | `demolition` | `issued`, `completed`; `homesRemoved`; `city`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `case`       | `filed`, `approved`; `homesAppliedFor`; `events` (every member event day, for the two-year rule)                                                                                                                                                                                                                                                                                                                                                                                 |
 
-`city` is the City's Housing Production list for the permit, its `completed` row: `{ netHomes, day }`. Absent means the list does not name the permit. Homes are whole numbers, null where the source has none.
+`city` is the City's Housing Production list for the permit, its `completed` row: `{ netHomes, day }`; a permit the list gives in two rows (a building completed in stages: 201412234418, 201406259481) takes their homes added and the first day. Absent means the list does not name the permit. Homes are whole numbers, null where the source has none, never 0 for a figure not recorded; a certificate with no homes figure is left out of `certificates`.
 
 An image event is `{ event, after, by, noWorkSeenBefore? }`: `event` one of `old-building-gone`, `site-cleared`, `work-seen`, `structure-seen`, `work-stopped`, `work-resumed`, `finished-seen`; `by` the later image (the event's day), `after` the earlier one or null. `noWorkSeenBefore: true` marks a stop no image showed work before. A document event is `{ stated, by }`, `stated` one of `ground-broken`, `paused`, `resumed`. The meaning of each is in docs/dev/reference-record.md ("Site events").
 
@@ -52,6 +52,20 @@ A ring is whole decimetres east and north of an anchor, delta-coded (`x0, y0, x1
 ### Panel buckets
 
 A project's events, support and sources are too large for the one file, so they sit in bucket files, `panel/<n>.json`, one per `bucket` number. A bucket maps project id to its things (`PanelThing`): each event's name, `when` (`Recorded`, or null), `range.after` for an image range, `support` and `sources[]` (`name`, and `link`, `title`, `quote` where there are some). `parsePanelBucket` reads one, with the same checks.
+
+### From the committed history
+
+`scripts/history-page/record.ts` builds the record part from `reference/data`, and `panel.ts` the panel buckets. They read the history's items as `reference/history/read.ts` does (`historyInputOf` reads each bucket the manifests name once, since `read.ts` scans a bucket per item), the City's list from the `datasf-housing-production` evidence, and the panel's links from the hand-keyed sources. `reference/` does not know of them. Tests serve hand-made items through the same `HistoryInput` (`test-input.ts`).
+
+- The record's date is the `datasf-permits-newcon` retrieval day in the evidence manifest.
+- It takes buildings, demolitions and alterations with today's lots and an event dated from 1 January 2005, and every case with homes applied for and such an event, with or without a building permit (ruling of 17 December 2026). A reported year is not a dated event.
+- Also, so the rules and the headline have what they need: things completed in 2004 (a delivery, a demolition or an alteration completed), so the first 12 months are whole; the other permits of a `oneBuilding` group; and, on each lot of a selected building or demolition, a building delivered before 2005 that no demolition of the lot removed before 2005 (the site item's order), so the rules can tell what stood there.
+- An alteration with `newStructure` yes, or a permit of a `oneBuilding` group, is a building filed as an alteration; its `homes` are after less before.
+- `delivered` is the earliest of the first certificate and the certificates, else the completed day. Image events keep their days as read (day, month or year) and the image before as `after`; a building that stands elsewhere takes none, and none of its site's lot events. A lot's facts are the first old-building-gone and site-cleared of its imagery site's whole-site events, on the site's lots the record holds.
+- A project's name is its things' first address in the evidence (a Planning address, else a permit's street address); its bucket is FNV-1a of its id modulo `PANEL_BUCKETS` (64).
+- A panel source is the claim's source label (an image reading's image source), with the claim's link, title and quote as recorded. Readers, checkers and notes stay out.
+
+`report.ts` prints what the file holds, the looks the rules give and homes by year beside the City's list, all counted by `count.ts` and `lots.ts`. The list's rows of a permit the file does not hold go in new (a gain) or removed (a loss), and in a column of their own.
 
 ### Folder key and size
 

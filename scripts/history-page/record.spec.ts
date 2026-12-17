@@ -1,0 +1,568 @@
+import { describe, expect, it } from 'vitest';
+import type { EvidenceManifest } from '../../reference/lib/evidence';
+import { parseHistoryFile, type NewBuilding, type Thing } from '../../src/lib/history/file';
+import { PANEL_BUCKETS, panelBucketOf } from './panel';
+import {
+  buildRecord,
+  cityCountsOf,
+  recordDateOf,
+  RULER_START,
+  selectThings,
+  toThing
+} from './record';
+import {
+  claimOf,
+  eventItem,
+  figureItem,
+  imageEvent,
+  imagerySite,
+  projectItem,
+  siteItem,
+  subjectOf,
+  testInput,
+  thingItem
+} from './test-input';
+
+const RECORD_DATE = '2026-12-04';
+const keysOf = (subjects: { type: string; id: string }[]) =>
+  subjects.map((s) => `${s.type}:${s.id}`);
+
+function building(o: Thing | null): NewBuilding {
+  if (o === null || o.kind !== 'building') throw new Error(`not a building: ${o?.kind}`);
+  return o;
+}
+
+describe('selecting things', () => {
+  it("selects buildings, demolitions and alterations with today's lots and an event from 2005, and cases with homes applied for, building permit or not", () => {
+    const input = testInput({
+      items: [
+        thingItem('permit:201501010001', 'building', { lots: '0001001' }),
+        eventItem('permit:201501010001', 'permit-filed', '2015-01-01'),
+        // No lot today: left out.
+        thingItem('permit:201501010002', 'building'),
+        eventItem('permit:201501010002', 'permit-filed', '2015-01-02'),
+        thingItem('permit:201001010003', 'alteration', { lots: '0001002' }),
+        eventItem('permit:201001010003', 'permit-completed', '2010-01-03'),
+        thingItem('permit:201201010004', 'demolition', { lots: '0001003,0001004' }),
+        eventItem('permit:201201010004', 'permit-issued', '2012-01-04'),
+        // Every event before 2004: left out.
+        thingItem('permit:200001010005', 'demolition', { lots: '0001005' }),
+        eventItem('permit:200001010005', 'permit-completed', '2002-01-05'),
+        // A reported year is not a day: left out.
+        thingItem('permit:200001010006', 'building', { lots: '0001006' }),
+        eventItem('permit:200001010006', 'permit-issued', '2000-01-06'),
+        eventItem('permit:200001010006', 'reported', '2019', {
+          id: 'event#permit:200001010006:reported:2019'
+        }),
+        // A case in the building's project, with homes applied for: kept, building permit or not.
+        thingItem('case:2012-000007PRJ', 'planning-case', { lots: '0001001' }),
+        eventItem('case:2012-000007PRJ', 'application-filed', '2012-02-07'),
+        figureItem('case:2012-000007PRJ', 'application-filed', 'homesAppliedFor', 12),
+        thingItem('case:2013-000008PRJ', 'planning-case', { lots: '0001007' }),
+        eventItem('case:2013-000008PRJ', 'application-filed', '2013-02-08'),
+        figureItem('case:2013-000008PRJ', 'application-filed', 'homesAppliedFor', 3),
+        // A case with 0 homes applied for, and one with none recorded: left out.
+        thingItem('case:2014-000009PRJ', 'planning-case', { lots: '0001008' }),
+        eventItem('case:2014-000009PRJ', 'application-filed', '2014-02-09'),
+        figureItem('case:2014-000009PRJ', 'application-filed', 'homesAppliedFor', 0),
+        thingItem('case:2014-000010PRJ', 'planning-case', { lots: '0001009' }),
+        eventItem('case:2014-000010PRJ', 'application-filed', '2014-02-10'),
+        // Not a thing the page draws.
+        thingItem('permit:201501010011', 'unresolved', { lots: '0001010' }),
+        eventItem('permit:201501010011', 'permit-filed', '2015-01-11')
+      ],
+      members: { 'case:2012-000007PRJ': 'permit:201501010001' }
+    });
+    expect(keysOf(selectThings(input, RULER_START, RECORD_DATE))).toEqual([
+      'case:2012-000007PRJ',
+      'case:2013-000008PRJ',
+      'permit:201001010003',
+      'permit:201201010004',
+      'permit:201501010001'
+    ]);
+  });
+
+  it('keeps things delivered, demolished or altered in 2004, so the first 12 months are whole', () => {
+    const input = testInput({
+      items: [
+        thingItem('permit:200301010001', 'building', { lots: '0001001', state: 'delivered' }),
+        eventItem('permit:200301010001', 'first-certificate', '2004-03-01'),
+        thingItem('permit:200301010002', 'demolition', { lots: '0001002' }),
+        eventItem('permit:200301010002', 'permit-completed', '2004-12-31'),
+        thingItem('permit:200301010003', 'alteration', { lots: '0001003' }),
+        eventItem('permit:200301010003', 'permit-completed', '2004-01-01'),
+        // Issued in 2004 and nothing since: not a completion, left out.
+        thingItem('permit:200301010004', 'building', { lots: '0001004' }),
+        eventItem('permit:200301010004', 'permit-issued', '2004-06-01'),
+        // Completed in 2003: left out.
+        thingItem('permit:200301010005', 'demolition', { lots: '0001005' }),
+        eventItem('permit:200301010005', 'permit-completed', '2003-12-31')
+      ]
+    });
+    expect(keysOf(selectThings(input, RULER_START, RECORD_DATE))).toEqual([
+      'permit:200301010001',
+      'permit:200301010002',
+      'permit:200301010003'
+    ]);
+  });
+
+  it('keeps a building finished before 2005 that a later building or demolition on its lot ends or follows', () => {
+    const old = (key: string, day: string) => [
+      thingItem(key, 'building', { lots: key.endsWith('1') ? '0001001' : '0001002' }),
+      eventItem(key, 'first-certificate', day)
+    ];
+    const input = testInput({
+      items: [
+        // On 0001001: an old building, then a new one in 2015.
+        ...old('permit:199001010001', '1992-05-01'),
+        thingItem('permit:201501010003', 'building', { lots: '0001001' }),
+        eventItem('permit:201501010003', 'permit-filed', '2015-01-03'),
+        // On 0001002: an old building demolished in 2001, and one after it demolished in 2010.
+        ...old('permit:199001010002', '1991-05-01'),
+        thingItem('permit:200101010004', 'demolition', { lots: '0001002' }),
+        eventItem('permit:200101010004', 'permit-completed', '2001-06-01'),
+        ...old('permit:200201010002', '2002-05-01'),
+        thingItem('permit:201001010005', 'demolition', { lots: '0001002' }),
+        eventItem('permit:201001010005', 'permit-completed', '2010-06-01'),
+        // On 0001009: an old building and nothing after it.
+        thingItem('permit:199001010009', 'building', { lots: '0001009' }),
+        eventItem('permit:199001010009', 'first-certificate', '1993-05-01'),
+        siteItem('0001001', [
+          {
+            key: 'permit:199001010001',
+            kind: 'building',
+            events: { 'first-certificate': '1992-05-01' }
+          },
+          { key: 'permit:201501010003', kind: 'building', events: {} }
+        ]),
+        siteItem('0001002', [
+          {
+            key: 'permit:199001010002',
+            kind: 'building',
+            events: { 'first-certificate': '1991-05-01' }
+          },
+          {
+            key: 'permit:200101010004',
+            kind: 'demolition',
+            events: { 'permit-completed': '2001-06-01' }
+          },
+          {
+            key: 'permit:200201010002',
+            kind: 'building',
+            events: { 'first-certificate': '2002-05-01' }
+          },
+          {
+            key: 'permit:201001010005',
+            kind: 'demolition',
+            events: { 'permit-completed': '2010-06-01' }
+          }
+        ]),
+        siteItem('0001009', [
+          {
+            key: 'permit:199001010009',
+            kind: 'building',
+            events: { 'first-certificate': '1993-05-01' }
+          }
+        ])
+      ]
+    });
+    expect(keysOf(selectThings(input, RULER_START, RECORD_DATE))).toEqual([
+      'permit:199001010001',
+      'permit:200201010002',
+      'permit:201001010005',
+      'permit:201501010003'
+    ]);
+  });
+});
+
+describe('a thing of the record', () => {
+  it('takes delivered from the first certificate, else the completed day', () => {
+    const certified = 'permit:201501010001';
+    const completed = 'permit:201501010002';
+    const certificate = (day: string, type: string) =>
+      `event#${certified}:certificate:${day}:${type}`;
+    const input = testInput({
+      items: [
+        thingItem(certified, 'building', { lots: '0001001', state: 'delivered' }),
+        eventItem(certified, 'first-certificate', '2017-03-01'),
+        eventItem(certified, 'permit-completed', '2017-09-01'),
+        eventItem(certified, 'certificate', '2017-03-01', { id: certificate('2017-03-01', 'TCO') }),
+        eventItem(certified, 'certificate', '2017-06-01', { id: certificate('2017-06-01', 'CFC') }),
+        figureItem(certified, 'certificate', 'homes', 20, certificate('2017-03-01', 'TCO')),
+        thingItem(completed, 'building', { lots: '0001002', state: 'delivered' }),
+        eventItem(completed, 'permit-completed', '2018-02-01')
+      ]
+    });
+    const first = building(toThing(input, subjectOf(certified)));
+    expect(first.delivered).toBe('2017-03-01');
+    // A certificate with no homes figure is left out, never written as 0.
+    expect(first.certificates).toEqual([{ day: '2017-03-01', homes: 20 }]);
+    expect(building(toThing(input, subjectOf(completed))).delivered).toBe('2018-02-01');
+  });
+
+  it('takes homesPermitted and the final certificate day', () => {
+    const key = 'permit:201501010001';
+    const input = testInput({
+      items: [
+        thingItem(key, 'building', { lots: '0001001', state: 'delivered' }),
+        eventItem(key, 'permit-filed', '2015-01-01'),
+        eventItem(key, 'permit-issued', '2015-08-01'),
+        eventItem(key, 'authorised', '2015-08-20'),
+        eventItem(key, 'work-began', '2015-10-01'),
+        eventItem(key, 'first-certificate', '2018-01-10'),
+        eventItem(key, 'final-certificate', '2018-07-02'),
+        figureItem(key, 'permit-issued', 'homesPermitted', 24),
+        figureItem(key, 'permit-issued', 'stories', 6)
+      ]
+    });
+    const b = building(toThing(input, subjectOf(key)));
+    expect(b).toMatchObject({
+      filedAs: 'building',
+      homes: 24,
+      homesPermitted: 24,
+      stories: 6,
+      filed: '2015-01-01',
+      issued: '2015-08-01',
+      authorised: '2015-08-20',
+      workBegan: '2015-10-01',
+      delivered: '2018-01-10',
+      finalCertificate: '2018-07-02'
+    });
+    expect(b.before).toBeUndefined();
+  });
+
+  it('maps image events to the building, month-only kept as month', () => {
+    const key = 'permit:201601010001';
+    const input = testInput({
+      items: [
+        thingItem(key, 'building', { lots: '0001001' }),
+        eventItem(key, 'permit-issued', '2016-03-01'),
+        imageEvent(key, 'site-cleared', '2016-06-20', { after: '2014-06-15' }),
+        imageEvent(key, 'work-seen', '2016-11', { after: '2016-06-20' }),
+        imageEvent(key, 'work-stopped', '2018', { after: '2017-05', noWorkSeenBefore: true }),
+        imageEvent(key, 'pause-stated', '2017-01', { from: ['hand-site-documents#S1:document'] }),
+        imageEvent(key, 'ground-broken-stated', '2016-09-02'),
+        imageEvent(key, 'resumed-stated', '2019'),
+        imagerySite({ site: 'S1', lots: ['0001001'], buildings: [key] })
+      ]
+    });
+    const b = building(toThing(input, subjectOf(key)));
+    expect(b.images).toEqual([
+      { event: 'site-cleared', after: { day: '2014-06-15' }, by: { day: '2016-06-20' } },
+      { event: 'work-seen', after: { day: '2016-06-20' }, by: { month: '2016-11' } },
+      {
+        event: 'work-stopped',
+        after: { month: '2017-05' },
+        by: { year: 2018 },
+        noWorkSeenBefore: true
+      }
+    ]);
+    expect(b.documents).toEqual([
+      { stated: 'paused', by: { month: '2017-01' } },
+      { stated: 'ground-broken', by: { day: '2016-09-02' } },
+      { stated: 'resumed', by: { year: 2019 } }
+    ]);
+    expect(b.imageRead).toBe(true);
+  });
+
+  it('gives an elsewhere building no image events', () => {
+    const away = 'permit:202201010001';
+    const input = testInput({
+      items: [
+        thingItem(away, 'building', { lots: '0001001' }),
+        eventItem(away, 'permit-issued', '2022-03-01'),
+        imageEvent(away, 'work-seen', '2023-04', { after: '2022-06' }),
+        imagerySite({
+          site: 'S1',
+          lots: ['0001001'],
+          buildings: [away],
+          elsewhere: [away],
+          readings: [{ claim: 'hand-imagery#S1~1:reading', when: '2022-05-18' }],
+          events: [
+            {
+              event: 'old-building-gone',
+              by: 'hand-imagery#S1~1:reading',
+              after: null,
+              buildings: null
+            }
+          ]
+        })
+      ]
+    });
+    const b = building(toThing(input, subjectOf(away)));
+    expect(b.images).toEqual([]);
+    expect(b.documents).toEqual([]);
+    expect(b.imageRead).toBe(false);
+    // Nor any of its site's lot events.
+    expect(buildRecord(input, RECORD_DATE).lots).toEqual([]);
+  });
+
+  it('makes an alteration with newStructure yes a building filed as an alteration', () => {
+    const key = 'permit:201901010001';
+    const input = testInput({
+      items: [
+        thingItem(key, 'alteration', { lots: '0001001', newStructure: 'yes' }),
+        eventItem(key, 'permit-issued', '2021-08-25'),
+        figureItem(key, 'permit-issued', 'homesBefore', 0),
+        figureItem(key, 'permit-issued', 'homesAfter', 40),
+        figureItem(key, 'permit-issued', 'stories', 12),
+        thingItem('permit:201901010002', 'alteration', { lots: '0001002', newStructure: 'no' }),
+        eventItem('permit:201901010002', 'permit-completed', '2020-01-02'),
+        figureItem('permit:201901010002', 'permit-issued', 'homesBefore', 0),
+        figureItem('permit:201901010002', 'permit-issued', 'homesAfter', 30)
+      ]
+    });
+    expect(toThing(input, subjectOf(key))).toMatchObject({
+      kind: 'building',
+      filedAs: 'alteration',
+      homes: 40,
+      homesPermitted: null,
+      stories: 12,
+      before: 0,
+      after: 40,
+      issued: '2021-08-25'
+    });
+    expect(toThing(input, subjectOf('permit:201901010002'))).toMatchObject({
+      kind: 'alteration',
+      before: 0,
+      after: 30,
+      completed: '2020-01-02'
+    });
+  });
+
+  it('joins a oneBuilding group', () => {
+    const project = 'case:2017-000001PRJ';
+    const first = 'permit:201912130001';
+    const second = 'permit:202303070002';
+    const input = testInput({
+      items: [
+        thingItem(first, 'alteration', { lots: '0001001', newStructure: 'yes' }),
+        eventItem(first, 'permit-issued', '2021-08-25'),
+        figureItem(first, 'permit-issued', 'homesAfter', 348),
+        // The second permit's only event is before 2005: it comes with its group.
+        thingItem(second, 'alteration', { lots: '0001001', newStructure: 'yes' }),
+        eventItem(second, 'permit-filed', '2003-03-07'),
+        figureItem(second, 'permit-issued', 'homesAfter', 348),
+        projectItem(project, {
+          oneBuilding: [{ lot: '0001001', homes: 348, permits: ['201912130001', '202303070002'] }]
+        })
+      ],
+      members: { [first]: project, [second]: project }
+    });
+    expect(keysOf(selectThings(input, RULER_START, RECORD_DATE))).toEqual([first, second]);
+    const record = buildRecord(input, RECORD_DATE);
+    const things = record.projects[0].things.map((t) => building(t));
+    expect(things.map((t) => [t.id, t.oneBuilding])).toEqual([
+      [first, [second]],
+      [second, [first]]
+    ]);
+  });
+
+  it('keeps a figure left out as not homes out', () => {
+    const key = 'permit:201501010001';
+    const demolition = 'permit:201501010002';
+    const input = testInput({
+      items: [
+        // The history left the permit's homes out as not homes: no figure item.
+        thingItem(key, 'building', {
+          lots: '0001001',
+          'unused.not-homes': '["datasf-permits-newcon#201501010001:status"]'
+        }),
+        eventItem(key, 'permit-issued', '2015-08-01'),
+        figureItem(key, 'permit-issued', 'stories', 8),
+        // A recorded 0 stays 0.
+        thingItem(demolition, 'demolition', { lots: '0001002' }),
+        eventItem(demolition, 'permit-completed', '2016-01-02'),
+        figureItem(demolition, 'permit-completed', 'homesRemoved', 0)
+      ],
+      claims: [
+        claimOf('datasf-permits-newcon', '201501010001:status', {
+          event: 'status',
+          figures: { proposedHomes: 210 }
+        })
+      ]
+    });
+    const b = building(toThing(input, subjectOf(key)));
+    expect(b.homes).toBeNull();
+    expect(b.homesPermitted).toBeNull();
+    expect(toThing(input, subjectOf(demolition))).toMatchObject({ homesRemoved: 0 });
+  });
+
+  it("reads the City's netHomes and day from the datasf-housing-production evidence's completed claims (an injected claim source), not the history figure", () => {
+    const key = 'permit:201501010001';
+    const hp = (id: string, day: string, netHomes: number) =>
+      claimOf('datasf-housing-production', `${id}:completed`, {
+        about: { type: 'permit', id: id.replace('_100%', '') },
+        when: { day },
+        figures: { netHomes, affordableHomes: 0 }
+      });
+    const city = cityCountsOf([
+      hp('201501010001', '2018-02-01', 7),
+      // A permit the list gives in two rows: its homes added, its first day.
+      hp('201406259481', '2020-05-05', 316),
+      hp('201406259481_100%', '2020-04-01', 76),
+      claimOf('datasf-housing-production', '201501010009:link:lot', { event: 'link' }),
+      claimOf('datasf-permits-newcon', '201501010008:completed', {
+        when: { day: '2018-01-01' },
+        figures: { netHomes: 5 }
+      })
+    ]);
+    expect([...city]).toEqual([
+      ['permit:201501010001', { netHomes: 7, day: '2018-02-01' }],
+      ['permit:201406259481', { netHomes: 392, day: '2020-04-01' }]
+    ]);
+    const input = testInput({
+      items: [
+        thingItem(key, 'building', { lots: '0001001', state: 'delivered' }),
+        eventItem(key, 'first-certificate', '2018-01-10'),
+        figureItem(key, 'first-certificate', 'netHomesHousingProduction', 5)
+      ],
+      city
+    });
+    expect(building(toThing(input, subjectOf(key))).city).toEqual({
+      netHomes: 7,
+      day: '2018-02-01'
+    });
+  });
+
+  it('leaves city absent for a permit the list does not name', () => {
+    const key = 'permit:201501010001';
+    const input = testInput({
+      items: [
+        thingItem(key, 'demolition', { lots: '0001001' }),
+        eventItem(key, 'permit-completed', '2016-01-02'),
+        figureItem(key, 'permit-completed', 'homesRemoved', 2)
+      ],
+      city: new Map([['permit:201501010009', { netHomes: -2, day: '2016-01-02' }]])
+    });
+    const t = toThing(input, subjectOf(key));
+    expect(t).toMatchObject({ kind: 'demolition', homesRemoved: 2, completed: '2016-01-02' });
+    expect(t && 'city' in t).toBe(false);
+  });
+
+  it('takes a stated ending with its day, and none when undated', () => {
+    const input = testInput({
+      items: [
+        thingItem('permit:201501010001', 'building', { lots: '0001001', endedHow: 'expired' }),
+        eventItem('permit:201501010001', 'ended', '2018-01-05'),
+        thingItem('case:2015-000002PRJ', 'planning-case', {
+          lots: '0001002',
+          endedHow: 'withdrawn'
+        }),
+        eventItem('case:2015-000002PRJ', 'application-filed', '2015-03-02'),
+        figureItem('case:2015-000002PRJ', 'application-filed', 'homesAppliedFor', 9)
+      ]
+    });
+    expect(toThing(input, subjectOf('permit:201501010001'))?.ended).toEqual({
+      how: 'expired',
+      day: '2018-01-05'
+    });
+    expect(toThing(input, subjectOf('case:2015-000002PRJ'))).toMatchObject({
+      kind: 'case',
+      filed: '2015-03-02',
+      homesAppliedFor: 9,
+      events: ['2015-03-02'],
+      ended: { how: 'withdrawn', day: null }
+    });
+  });
+});
+
+describe('the record', () => {
+  it("takes the record's date from the evidence manifest's datasf-permits-newcon retrieval", () => {
+    const manifest = {
+      form: 2,
+      key: 'k',
+      sources: [],
+      inputs: {
+        step: 'evidence',
+        form: 2,
+        files: [],
+        sources: [
+          { id: 'datasf-housing-production', files: [], retrievedDay: '2026-12-01' },
+          { id: 'datasf-permits-newcon', files: [], retrievedDay: '2026-12-04' },
+          { id: 'hand-imagery', files: [], retrievedDay: null }
+        ]
+      }
+    } as unknown as EvidenceManifest;
+    expect(recordDateOf(manifest)).toBe('2026-12-04');
+    manifest.inputs.sources = manifest.inputs.sources.filter(
+      (s) => s.id !== 'datasf-permits-newcon'
+    );
+    expect(() => recordDateOf(manifest)).toThrow(/datasf-permits-newcon/);
+  });
+
+  it("builds projects by id with an address for a name, each in its panel bucket, and the lots' clearing from the images", () => {
+    const project = 'case:2015-000001PRJ';
+    const built = 'permit:201601010001';
+    const input = testInput({
+      items: [
+        thingItem('case:2015-000001PRJ', 'planning-case', { lots: '0001001' }),
+        eventItem('case:2015-000001PRJ', 'application-filed', '2015-02-01'),
+        figureItem('case:2015-000001PRJ', 'application-filed', 'homesAppliedFor', 10),
+        thingItem(built, 'building', { lots: '0001001,0001002' }),
+        eventItem(built, 'permit-issued', '2016-03-01'),
+        imageEvent(built, 'old-building-gone', '2016-06-20', { after: '2014-06' }),
+        thingItem('permit:201001010009', 'demolition', { lots: '0001003' }),
+        eventItem('permit:201001010009', 'permit-completed', '2010-05-01'),
+        imagerySite({
+          site: 'S1',
+          lots: ['0001001', '0001002', '0001099'],
+          buildings: [built],
+          readings: [
+            { claim: 'hand-imagery#S1:reading', when: '2014-06' },
+            { claim: 'hand-imagery#S1~1:reading', when: '2016-06-20' },
+            { claim: 'hand-imagery#S1~2:reading', when: '2018-06-15' }
+          ],
+          events: [
+            {
+              event: 'old-building-gone',
+              by: 'hand-imagery#S1~1:reading',
+              after: 'hand-imagery#S1:reading',
+              buildings: null
+            },
+            {
+              event: 'site-cleared',
+              by: 'hand-imagery#S1~2:reading',
+              after: 'hand-imagery#S1~1:reading',
+              buildings: null
+            },
+            {
+              event: 'structure-seen',
+              by: 'hand-imagery#S1~2:reading',
+              after: null,
+              buildings: [built]
+            }
+          ]
+        })
+      ],
+      members: { [built]: project },
+      addresses: { [built]: '12 Test St', 'case:2015-000001PRJ': '12-14 Test Street' }
+    });
+    const record = buildRecord(input, RECORD_DATE);
+    expect(record).toMatchObject({
+      form: 1,
+      recordDate: RECORD_DATE,
+      rulerStart: '2005-01-01',
+      source: { thingsKey: 'things-key', projectsKey: 'projects-key' }
+    });
+    expect(record.projects.map((p) => [p.id, p.name, p.things.map((t) => t.id)])).toEqual([
+      [project, '12 Test St', ['case:2015-000001PRJ', built]],
+      // No claim gives an address: the project's id.
+      ['permit:201001010009', 'permit:201001010009', ['permit:201001010009']]
+    ]);
+    for (const p of record.projects) {
+      expect(p.bucket).toBe(panelBucketOf(p.id));
+      expect(p.bucket).toBeLessThan(PANEL_BUCKETS);
+    }
+    // The site's clearing on each of its lots the record holds; a lot no thing stands on is out.
+    expect(record.lots).toEqual([
+      { lot: '0001001', oldBuildingGone: { day: '2016-06-20' }, cleared: { day: '2018-06-15' } },
+      { lot: '0001002', oldBuildingGone: { day: '2016-06-20' }, cleared: { day: '2018-06-15' } }
+    ]);
+    const file = parseHistoryFile({
+      record,
+      shapes: { datasetVersion: 'none', tileSurveyDay: '2023-04-30', lots: {}, buildings: {} }
+    });
+    expect(file.record.projects).toHaveLength(2);
+  });
+});
