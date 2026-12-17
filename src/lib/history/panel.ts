@@ -119,7 +119,10 @@ function sourcesOf(sources: PanelThing['events'][number]['sources']): PanelSourc
 
 type BucketEvent = PanelThing['events'][number];
 
-/** The first day an event may fall on; an undated one is kept with what is so on the day. */
+/**
+ * The first day of an event's date; a range's is its later end, the day it is known by. An undated
+ * one is kept with what is so on the day.
+ */
 const eventDay = (e: BucketEvent): Day | null => (e.when === null ? null : earliestDay(e.when));
 
 function eventOf(e: BucketEvent): PanelEvent {

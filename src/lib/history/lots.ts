@@ -79,6 +79,8 @@ export interface StoryBuilding {
   firstSign: Day | null;
   /** The last day the record gives it anything (`lastEventOf`). */
   lastEvent: Day | null;
+  /** The demolitions that do not end it, by the file's `outlives` (ruling R85). */
+  outlives: string[];
 }
 
 export interface LotStory {
@@ -214,11 +216,15 @@ const ownImage = (r: Removal, members: string[]) =>
  * Whether a removal ends a delivered building (ruling of 17 December 2026): a demolition issued on
  * or after its delivery (else completed then) and completed after it; another building's clearing
  * image whose earlier image is itself later than the delivery. Its own images and the lot's facts
- * never end it.
+ * never end it, nor a neighbour's demolition the file says it outlives (ruling R85).
  */
-export function removalEnds(r: Removal, b: { completed: Day | null; members: string[] }): boolean {
+export function removalEnds(
+  r: Removal,
+  b: { completed: Day | null; members: string[]; outlives?: string[] }
+): boolean {
   if (b.completed === null || r.day <= b.completed || ownImage(r, b.members)) return false;
-  if (r.source === 'demolition') return r.key >= b.completed;
+  if (r.source === 'demolition')
+    return r.key >= b.completed && !(b.outlives ?? []).includes(r.thing!);
   if (r.source === 'image')
     return r.after !== null && r.after !== undefined && r.after > b.completed;
   return false;
@@ -522,6 +528,7 @@ export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string,
         s: {
           id: b.id,
           members: oneBuildingGroup(b, p.things).map((m) => m.id),
+          outlives: oneBuildingGroup(b, p.things).flatMap((m) => f.shapes.outlives?.[m.id] ?? []),
           project: p.id,
           lots: b.lots,
           clearedOn: null,

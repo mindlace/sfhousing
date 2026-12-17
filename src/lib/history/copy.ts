@@ -9,13 +9,15 @@ import { dayOfText, type Recorded } from './days';
 const number = new Intl.NumberFormat('en-US');
 /** A whole number with thousands commas: 1,204. */
 export const fmt = (n: number): string => number.format(n);
+/** A count of homes: "1 home", "1,204 homes". */
+export const homes = (n: number): string => `${fmt(n)} ${n === 1 ? 'home' : 'homes'}`;
 
 export const PAGE_TITLE = 'History';
 /** The page's h1, for screen readers (the map is the page). */
 export const PAGE_HEADING = 'Housing in San Francisco since 2005';
 
 export const HEADLINE = {
-  completed: (n: number) => `${fmt(n)} homes completed in the last 12 months`,
+  completed: (n: number) => `${homes(n)} completed in the last 12 months`,
   rest: (r: number, u: number, s: number) =>
     `${fmt(r)} removed · ${fmt(u)} under way · ${fmt(s)} stalled`
 };
@@ -85,14 +87,14 @@ export const HOMES_STAGE = {
  * `homes` null: none counted, only not recorded; `more`: some counted, more not recorded; `since`:
  * the month a stall began ("Stalled: 348 homes, since Aug 2023", with no count "Stalled since …").
  */
-export const homesLine = (stage: string, homes: number | null, more = false, since?: string) =>
+export const homesLine = (stage: string, count: number | null, more = false, since?: string) =>
   since !== undefined
-    ? homes === null
+    ? count === null
       ? `${stage} since ${since}`
-      : `${stage}: ${fmt(homes)} homes, since ${since}`
-    : homes === null
+      : `${stage}: ${homes(count)}, since ${since}`
+    : count === null
       ? `${stage}: not recorded`
-      : `${stage}: ${fmt(homes)} homes${more ? ', more not recorded' : ''}`;
+      : `${stage}: ${homes(count)}${more ? ', more not recorded' : ''}`;
 export const homesFrom = (permit: string) => `by permit ${permit}`;
 
 export const PANEL = {

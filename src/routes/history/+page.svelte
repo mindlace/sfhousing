@@ -90,9 +90,12 @@
   let mapBox = $state<HTMLElement>();
   /** A panel asked for while the worker restarts: shown once its feed is back. */
   let panelAfterFeed = false;
+  /** The worker failed after the page's load: the next panel starts another. */
+  let clientFailed = false;
 
   function openClient(): void {
     client?.dispose();
+    clientFailed = false;
     const c = new HistoryClient(spawnHistoryWorker(), {
       onfeed(f) {
         if (dead || client !== c) return;
@@ -120,9 +123,19 @@
         if (!dead && client === c) table = t;
       },
       onfailed() {
+        if (dead || client !== c) return;
         // Before the feed or the headline it is the page's load that failed; after both, only
-        // panels, which say so themselves.
-        if (!dead && client === c && (!feed || !table)) failed = true;
+        // panels: one waiting on this worker's feed says so, and its Retry starts another.
+        if (!feed || !table) {
+          failed = true;
+          return;
+        }
+        clientFailed = true;
+        if (panelAfterFeed) {
+          panelAfterFeed = false;
+          const entry = panelFor === null ? undefined : projects.get(panelFor);
+          if (entry) panelState = { kind: 'failed', name: entry.name };
+        }
       }
     });
     client = c;
@@ -205,7 +218,7 @@
     const c = client;
     if (!entry || !c) return;
     // The worker failed: start another; the panel is asked for when its feed is back.
-    if (c.dead) {
+    if (c.dead || clientFailed) {
       panelAfterFeed = true;
       openClient();
       return;

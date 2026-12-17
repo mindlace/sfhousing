@@ -12,7 +12,7 @@ import type { HistoryFile, Project } from './file';
 import { loadHistory } from './load';
 import { panelView, planOf, type PanelView } from './panel';
 import type { HistoryPlan } from './lots';
-import { fmt } from './copy';
+import { homes as homesText } from './copy';
 import type { FromWorker, ProjectEntry, ToWorker } from './protocol';
 
 export interface HistoryHostDeps {
@@ -83,8 +83,6 @@ function homesOfProject(p: Project): number | null {
   return most > 0 ? most : null;
 }
 
-const HOMES_TEXT = (n: number) => `${fmt(n)} homes`;
-
 /** Find's entries; equal names and years told apart by homes, else by first thing's number. */
 export function projectEntries(f: HistoryFile): ProjectEntry[] {
   const entries = f.record.projects.map((p) => ({
@@ -107,7 +105,7 @@ export function projectEntries(f: HistoryFile): ProjectEntry[] {
     members.forEach((i, k) => {
       const first = f.record.projects[i].things[0];
       entries[i].detail = apart
-        ? HOMES_TEXT(homes[k]!)
+        ? homesText(homes[k]!)
         : (first?.id.slice(first.id.indexOf(':') + 1) ?? null);
     });
   }

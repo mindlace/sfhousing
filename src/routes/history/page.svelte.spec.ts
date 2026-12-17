@@ -427,6 +427,34 @@ describe('/history', () => {
     expect(callsOf('applyTimeline')).toHaveLength(1);
   });
 
+  it('a restarted worker that fails: the panel says so, and Retry starts another', async () => {
+    await open();
+    inProcess.workers[0].crashNow();
+    // The restarted worker cannot read the file.
+    inProcess.fetch = async () => json({}, 503);
+    press('alteration-beside-building');
+    await expect.element(page.getByText(PANEL.failed)).toBeVisible();
+    expect(inProcess.workers).toHaveLength(2);
+    expect(document.querySelector('[data-testid="history-status"]')).toBeNull();
+    inProcess.fetch = async () => json(hand);
+    await page.getByTestId('history-panel').getByRole('button', { name: PANEL.retry }).click();
+    await expect.element(page.getByText('Application filed')).toBeVisible();
+    expect(inProcess.workers).toHaveLength(3);
+    expect(callsOf('applyTimeline')).toHaveLength(1);
+  });
+
+  it('a restarted worker that dies before its feed: the panel says so, and Retry answers', async () => {
+    await open();
+    inProcess.workers[0].crashNow();
+    inProcess.crash = true;
+    press('alteration-beside-building');
+    await expect.element(page.getByText(PANEL.failed)).toBeVisible();
+    inProcess.crash = false;
+    await page.getByTestId('history-panel').getByRole('button', { name: PANEL.retry }).click();
+    await expect.element(page.getByText('Application filed')).toBeVisible();
+    expect(inProcess.workers).toHaveLength(3);
+  });
+
   it('under reduced motion Find jumps', async () => {
     await cdp().send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
