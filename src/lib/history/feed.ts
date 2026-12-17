@@ -477,13 +477,9 @@ export function historyFeed(f: HistoryFile): HistoryFeed {
   });
   const rows = lookRows(f, plan, things, drawnLots);
   // A look's projectId is its project's id. Slot ids are thing ids (`permit:`, `case:` ...) and
-  // never a project's id; a file where one is would send a press to the wrong project.
-  for (const r of rows) {
-    const named = slotOf.get(r.project);
-    if (named !== undefined && named !== r.project)
-      throw new Error(`history feed: ${r.project} is both a project and a slot of ${named}`);
-    slotOf.set(r.project, r.project);
-  }
+  // never a project's id: the build refuses a file where one is (`checkProjectIds`). Should one
+  // come anyway, the look's own project wins, so the page still draws.
+  for (const r of rows) slotOf.set(r.project, r.project);
 
   return {
     update: { revision: 0, cells: packSlots(items), removedCells: [], demolish, complete: true },

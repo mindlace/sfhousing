@@ -236,9 +236,9 @@ describe('the feed: slots', () => {
     expect(full.update.cells[1].slotProjectIds).toEqual(['b1500']);
   });
 
-  it("refuses a file where a slot's id is another project's id", () => {
-    // Project p1's building has the id p2, and project p2 has looks: a press could not tell them
-    // apart.
+  it("draws a file where a slot's id is another project's id, the look's own project winning", () => {
+    // Project p1's building has the id p2, and project p2 has looks. The build refuses such a file
+    // (scripts/history-page/record.ts, checkProjectIds); should one come, the page still draws.
     const f = historyFile(
       [
         building('p2', ['A'], { project: 'p1', issued: '2016-01-04' }),
@@ -246,7 +246,10 @@ describe('the feed: slots', () => {
       ],
       [{ id: 'A' }, { id: 'B', tile: true }]
     );
-    expect(() => historyFeed(f)).toThrow(/p2/);
+    const fed = historyFeed(f);
+    expect(fed.update.cells.length).toBeGreaterThan(0);
+    expect([...fed.looks.projectId]).toContain('p2');
+    expect(fed.slotOf.get('p2')).toBe('p2');
   });
 });
 

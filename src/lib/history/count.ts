@@ -9,7 +9,13 @@ import { OPEN_DAY } from '$lib/timelapse/time';
 import { dayOfText, type Day } from './days';
 import type { Demolition, HistoryFile, NewBuilding } from './file';
 import { planHistory, type HistoryPlan } from './lots';
-import { endOf, mergeOneBuilding, oneBuildingGroup, type BuildingPlan } from './phases';
+import {
+  endOf,
+  mainPermitOf,
+  mergeOneBuilding,
+  oneBuildingGroup,
+  type BuildingPlan
+} from './phases';
 
 export interface HeadlineAt {
   completed: number;
@@ -67,10 +73,10 @@ const figure = (homes: number | null | undefined): number | null =>
 /**
  * A delivered building's homes by day. Its certificates on their own days (an undated one on the
  * delivery day). Where they carry fewer than the City's net homes, the rest on the final
- * certificate's day, else the last certificate's (of any kind). Where none carries homes: its
- * permitted homes, else the City's net homes, else, filed as an alteration, its homes after less
- * before, on the delivery day; a figure of 0 or less passes to the next. Undelivered (finished on
- * images only included): none.
+ * certificate's day, else the last certificate's (of any kind). Where none carries homes: the
+ * City's net homes, else its permitted homes (ruling of 17 December 2026: the list before the
+ * permit), else, filed as an alteration, its homes after less before, on the delivery day; a figure
+ * of 0 or less passes to the next. Undelivered (finished on images only included): none.
  */
 export function buildingHomes(b: NewBuilding): { day: Day; homes: number }[] {
   if (!b.delivered) return [];
@@ -92,15 +98,19 @@ export function buildingHomes(b: NewBuilding): { day: Day; homes: number }[] {
     b.filedAs === 'alteration' && b.after !== undefined && b.after !== null
       ? b.after - (b.before ?? 0)
       : null;
-  const fallback = figure(b.homesPermitted) ?? figure(b.city?.netHomes) ?? figure(afterLessBefore);
+  const fallback = figure(b.city?.netHomes) ?? figure(b.homesPermitted) ?? figure(afterLessBefore);
   return fallback !== null ? [{ day: delivered, homes: fallback }] : [];
 }
 
 /**
- * A oneBuilding group's homes, counted once: each permit counts the whole building, so the permit
- * whose homes add to the most counts, the earliest first on a tie.
+ * A oneBuilding group's homes, counted once: each permit counts the whole building, so the main
+ * permit's homes count (`mainPermitOf`, ruling of 17 December 2026); where it gives none, the
+ * permit whose homes add to the most, the earliest first on a tie.
  */
 export function groupHomes(group: NewBuilding[]): Change[] {
+  const main = mainPermitOf(group);
+  const own = buildingHomes(main).map((h) => ({ thing: main.id, ...h }));
+  if (own.length > 0) return own;
   let best: Change[] = [];
   for (const b of group) {
     const homes = buildingHomes(b).map((h) => ({ thing: b.id, ...h }));
@@ -176,6 +186,9 @@ export function homesCounted(f: HistoryFile, plan: HistoryPlan = planHistory(f))
     const projectThings = things.get(p.project)!;
     const kept = projectThings.find((t): t is NewBuilding => t.id === p.id)!;
     const group = oneBuildingGroup(kept, projectThings);
+    // Known only from alterations: counted only where the City's list names one of its permits;
+    // else drawn and not counted (ruling of 17 December 2026).
+    if (group.every((b) => b.filedAs === 'alteration') && !group.some((b) => b.city)) continue;
     const homes = groupHomes(group);
     counted.completed.push(...homes);
     const before = Math.max(0, ...group.map((b) => homesBeforeDelivery(b) ?? 0));

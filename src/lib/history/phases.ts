@@ -259,13 +259,30 @@ const lastText = (texts: (DayText | undefined)[]): DayText | undefined =>
     .at(-1);
 
 /**
- * A oneBuilding group as one building: the group's days together (the first start, the first
- * delivery), its images and documents, the tallest height; `id` names the permit kept.
+ * A oneBuilding group's main permit, the building's own: a new-construction permit first, then the
+ * earliest filed (an unfiled one last), then by id (ruling of 17 December 2026).
+ */
+export function mainPermitOf(group: NewBuilding[]): NewBuilding {
+  const rank = (b: NewBuilding) => [b.filedAs === 'building' ? 0 : 1, b.filed ?? '9999', b.id];
+  return [...group].sort((x, y) => {
+    const [a, b] = [rank(x), rank(y)];
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+    return 0;
+  })[0];
+}
+
+/**
+ * A oneBuilding group as one building: the group's first filing, approval and issue; the main
+ * permit's (`mainPermitOf`) authorisation, start and delivery, else the group's first, so a later
+ * sign or revision permit never moves a start or a delivery the main permit gives (ruling of 17
+ * December 2026); its images and documents, the tallest height; `id` names the permit kept.
  */
 export function mergeOneBuilding(group: NewBuilding[], id: string): NewBuilding {
   if (group.length === 1) return group[0];
   const kept = group.find((b) => b.id === id) ?? group[0];
+  const main = mainPermitOf(group);
   const pick = (key: 'filed' | 'approved' | 'issued' | 'authorised' | 'workBegan' | 'delivered') =>
+    (key === 'authorised' || key === 'workBegan' || key === 'delivered' ? main[key] : undefined) ??
     firstText(group.map((b) => b[key]));
   const seenDocuments = new Set<string>();
   const allEnded = group.every((b) => b.ended !== undefined);

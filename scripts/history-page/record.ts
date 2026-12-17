@@ -36,6 +36,7 @@ import {
   type Project,
   type Thing
 } from '../../src/lib/history/file';
+import { mainPermitOf } from '../../src/lib/history/phases';
 import { panelBucketOf, recordedOf } from './panel';
 
 /** When the City's Housing Production rows begin: the ruler's first day. */
@@ -143,21 +144,38 @@ const isNewBuilding = (r: Read): boolean =>
   r.kind === 'building' ||
   (r.kind === 'alteration' && r.summary.thing.values.newStructure === 'yes');
 
-/** The day it was delivered: the first certificate, else the completed day (never later than a certificate). */
-function deliveredOf(r: Read): DayText | undefined {
+/**
+ * A certificate's day, unless it is before the permit was filed, which cannot be right: then the
+ * City's list's day where the list names the permit, else the permit's completed day, else none
+ * (ruling of 17 December 2026). A replacement before the filing is no day either.
+ */
+function certificateDayOf(r: Read, city: CityCount | undefined): (day: DayText) => DayText | null {
+  const filed = eventDay(r.events.get('permit-filed'));
+  if (!filed) return (day) => day;
+  const completed = eventDay(r.events.get('permit-completed'));
+  const instead = [city?.day, completed].find((d) => d !== undefined && d >= filed) ?? null;
+  return (day) => (day >= filed ? day : instead);
+}
+
+/**
+ * The day it was delivered: the first certificate, else the completed day; never later than a
+ * certificate, and never a certificate day before the permit was filed (`certificateDayOf`).
+ */
+function deliveredOf(r: Read, city: CityCount | undefined): DayText | undefined {
+  const fixed = certificateDayOf(r, city);
   const certificates = r.summary.events
     .filter((e) => e.values.event === 'certificate')
-    .map(eventDay)
-    .filter((d): d is DayText => d !== undefined);
+    .map(eventDay);
   const first = [eventDay(r.events.get('first-certificate')), ...certificates]
-    .filter((d): d is DayText => d !== undefined)
+    .map((d) => (d === undefined ? null : fixed(d)))
+    .filter((d): d is DayText => d !== null)
     .sort(cmp)[0];
   return first ?? eventDay(r.events.get('permit-completed'));
 }
 
 /** Its completion, for keeping things completed in the year before the ruler. */
-function completionOf(r: Read): DayText | undefined {
-  if (isNewBuilding(r)) return deliveredOf(r);
+function completionOf(r: Read, city?: CityCount): DayText | undefined {
+  if (isNewBuilding(r)) return deliveredOf(r, city);
   if (r.kind === 'alteration')
     return (
       eventDay(r.events.get('permit-completed')) ?? eventDay(r.events.get('first-certificate'))
@@ -242,7 +260,7 @@ export function selectThings(input: HistoryInput, from: DayText, recordDate: Day
     const r = ctx.read(keyOf(thing.about));
     if (r === null) continue;
     const recent = daysOf(r).some((d) => d >= from && d <= recordDate);
-    const completion = completionOf(r);
+    const completion = completionOf(r, input.cityCounts().get(r.key));
     const completedLate =
       completion !== undefined && completion >= completedFrom && completion < from;
     if (!recent && !completedLate) continue;
@@ -324,18 +342,33 @@ function base(r: Read, project: string): Pick<Thing, 'id' | 'project' | 'lots' |
 
 function newBuilding(input: HistoryInput, ctx: Context, r: Read, project: string): NewBuilding {
   const filedAs = r.kind === 'building' ? 'building' : 'alteration';
+  const city = input.cityCounts().get(r.key);
   const before =
     filedAs === 'alteration' ? homesFigure(figureOf(r, 'permit-issued', 'homesBefore')) : null;
   const after =
     filedAs === 'alteration' ? homesFigure(figureOf(r, 'permit-issued', 'homesAfter')) : null;
-  const homesPermitted =
+  let homesPermitted =
     filedAs === 'building' ? homesFigure(figureOf(r, 'permit-issued', 'homesPermitted')) : null;
-  const homes =
+  let homes =
     filedAs === 'building'
       ? homesPermitted
       : after === null || after - (before ?? 0) < 0
         ? null
         : after - (before ?? 0);
+  let stories = homesFigure(figureOf(r, 'permit-issued', 'stories'));
+  // Homes and storeys keyed the wrong way round: the list's net is the permit's storeys, and the
+  // permit's homes are fewer (ruling of 17 December 2026).
+  if (
+    city !== undefined &&
+    homes !== null &&
+    stories !== null &&
+    city.netHomes === stories &&
+    homes < stories
+  ) {
+    [homes, stories] = [stories, homes];
+    if (filedAs === 'building') homesPermitted = homes;
+  }
+  const certificateDay = certificateDayOf(r, city);
   // A certificate the history gives no homes figure is left out, never written as 0 (none today).
   const certificates = r.summary.events
     .filter((e) => e.values.event === 'certificate')
@@ -344,7 +377,10 @@ function newBuilding(input: HistoryInput, ctx: Context, r: Read, project: string
         (f) => f.values.eventId === e.id && f.values.figure === 'homes'
       );
       const homes = figure ? homesFigure(figure.figures.value) : null;
-      return homes === null ? [] : [{ day: eventDay(e) ?? null, homes }];
+      const recorded = eventDay(e);
+      const day = recorded === undefined ? null : certificateDay(recorded);
+      if (homes === null || (recorded !== undefined && day === null)) return [];
+      return [{ day, homes }];
     })
     .sort((x, y) => cmp(x.day ?? '', y.day ?? ''));
   const away = ctx.elsewhere.has(r.key);
@@ -374,7 +410,7 @@ function newBuilding(input: HistoryInput, ctx: Context, r: Read, project: string
     kind: 'building',
     filedAs,
     homes,
-    stories: homesFigure(figureOf(r, 'permit-issued', 'stories')),
+    stories,
     certificates,
     images,
     documents,
@@ -392,11 +428,10 @@ function newBuilding(input: HistoryInput, ctx: Context, r: Read, project: string
     const day = eventDay(r.events.get(event));
     if (day) (out as unknown as Record<string, unknown>)[field] = day;
   }
-  const delivered = deliveredOf(r);
+  const delivered = deliveredOf(r, city);
   if (delivered) out.delivered = delivered;
   const group = ctx.groupOf(r).filter((k) => k !== r.key);
   if (group.length > 0) out.oneBuilding = group;
-  const city = input.cityCounts().get(r.key);
   if (city) out.city = city;
   if (filedAs === 'alteration') {
     out.before = before;
@@ -519,6 +554,95 @@ function lotFactsOf(input: HistoryInput, ctx: Context, recordLots: Set<string>):
   return [...facts.values()].sort((a, b) => cmp(a.lot, b.lot));
 }
 
+/**
+ * One building across projects (ruling of 17 December 2026): an alteration drawn new that shares a
+ * lot with, and gives the same homes as, a building drawn new in another project is that building.
+ * Joins carry through each other and through each project's own groups. Every permit of a joined
+ * building goes to its main permit's project (`mainPermitOf`: the new-construction permit, else the
+ * earliest filed) and names the others as its group; a project left with nothing is dropped. A
+ * project named after a permit that left it, still holding other things, keeps no id of a thing
+ * elsewhere: its things go with the permit where they share its lots, else it takes the id of its
+ * first remaining thing.
+ */
+function joinTwins(byProject: Map<string, Thing[]>): void {
+  const buildings = [...byProject.values()]
+    .flat()
+    .filter((t): t is NewBuilding => t.kind === 'building');
+  const parent = new Map(buildings.map((b) => [b.id, b.id]));
+  const root = (id: string): string => {
+    let r = id;
+    while (parent.get(r) !== r) r = parent.get(r)!;
+    parent.set(id, r);
+    return r;
+  };
+  const join = (a: string, b: string) => {
+    const [x, y] = [root(a), root(b)];
+    if (x !== y) parent.set(x < y ? y : x, x < y ? x : y);
+  };
+  for (const b of buildings) for (const other of b.oneBuilding ?? []) join(b.id, other);
+  const onLot = new Map<string, NewBuilding[]>();
+  for (const b of buildings)
+    for (const lot of b.lots) onLot.set(lot, [...(onLot.get(lot) ?? []), b]);
+  for (const a of buildings) {
+    if (a.filedAs !== 'alteration' || a.homes === null) continue;
+    for (const lot of a.lots)
+      for (const b of onLot.get(lot)!)
+        if (b.project !== a.project && b.homes === a.homes) join(a.id, b.id);
+  }
+  const groups = new Map<string, NewBuilding[]>();
+  for (const b of buildings) groups.set(root(b.id), [...(groups.get(root(b.id)) ?? []), b]);
+  for (const group of groups.values()) {
+    if (new Set(group.map((b) => b.project)).size < 2) continue;
+    const target = mainPermitOf(group).project;
+    for (const b of group) {
+      if (b.project !== target) {
+        const source = b.project;
+        const from = byProject.get(source)!;
+        from.splice(from.indexOf(b), 1);
+        byProject.get(target)!.push(b);
+        b.project = target;
+        if (from.length === 0) byProject.delete(source);
+        else if (source === b.id) {
+          byProject.delete(source);
+          const lots = new Set(b.lots);
+          if (from.every((t) => t.lots.some((lot) => lots.has(lot)))) {
+            for (const t of from) t.project = target;
+            byProject.get(target)!.push(...from);
+          } else {
+            const renamed = [...from].sort((x, y) => cmp(x.id, y.id))[0].id;
+            for (const t of from) t.project = renamed;
+            byProject.set(renamed, from);
+          }
+        }
+      }
+      b.oneBuilding = group
+        .map((g) => g.id)
+        .filter((id) => id !== b.id)
+        .sort(cmp);
+    }
+  }
+}
+
+/**
+ * Refuses a record where a project's id is the id of a thing in another project (a press on the
+ * page would reach the wrong project), or where a thing is in two projects; names both ids.
+ */
+export function checkProjectIds(projects: Project[]): void {
+  const projectOf = new Map<string, string>();
+  for (const p of projects)
+    for (const t of p.things) {
+      const had = projectOf.get(t.id);
+      if (had !== undefined)
+        throw new Error(`history record: ${t.id} is in two projects, ${had} and ${p.id}`);
+      projectOf.set(t.id, p.id);
+    }
+  for (const p of projects) {
+    const holder = projectOf.get(p.id);
+    if (holder !== undefined && holder !== p.id)
+      throw new Error(`history record: project ${p.id} is the id of a thing in project ${holder}`);
+  }
+}
+
 /** The record part: every selected thing in its project, projects by id, and the lots' facts. */
 export function buildRecord(input: HistoryInput, recordDate: DayText): HistoryRecord {
   const ctx = contextOf(input);
@@ -540,6 +664,7 @@ export function buildRecord(input: HistoryInput, recordDate: DayText): HistoryRe
         else delete t.oneBuilding;
       }
   }
+  joinTwins(byProject);
   const projects: Project[] = [...byProject]
     .sort(([a], [b]) => cmp(a, b))
     .map(([id, things]) => ({
@@ -548,6 +673,7 @@ export function buildRecord(input: HistoryInput, recordDate: DayText): HistoryRe
       bucket: panelBucketOf(id),
       things: things.sort((a, b) => cmp(a.id, b.id))
     }));
+  checkProjectIds(projects);
   const recordLots = new Set(projects.flatMap((p) => p.things.flatMap((t) => t.lots)));
   return {
     form: HISTORY_FORM,

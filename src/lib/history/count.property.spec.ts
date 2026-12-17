@@ -115,10 +115,18 @@ function plainAt(f: HistoryFile, h: HistoryPlan, t: Day): HeadlineAt {
     const projectThings = f.record.projects.find((p) => p.id === plan.project)!.things;
     const kept = projectThings.find((x): x is NewBuilding => x.id === plan.id)!;
     const group = oneBuildingGroup(kept, projectThings);
-    // Completed: each permit's homes in full, and the permit that counts the most.
-    let best = { total: 0, inYear: 0, first: Infinity, later: 0 };
-    for (const b of group) {
-      if (!b.delivered) continue;
+    // Known only from alterations and named by no row of the City's list: not counted.
+    if (group.every((b) => b.filedAs === 'alteration') && !group.some((b) => b.city)) continue;
+    // Completed: each permit's homes in full; the own permit's, else the permit that counts the most.
+    const own = [...group].sort(
+      (x, y) =>
+        Number(x.filedAs !== 'building') - Number(y.filedAs !== 'building') ||
+        (x.filed ?? '9999').localeCompare(y.filed ?? '9999') ||
+        x.id.localeCompare(y.id)
+    )[0];
+    let best = { own: false, total: 0, inYear: 0, first: Infinity, later: 0 };
+    for (const b of [own, ...group.filter((g) => g !== own)]) {
+      if (!b.delivered || (best.total > 0 && best.own)) continue;
       const delivered = dayOfText(b.delivered);
       const days: [Day, number][] = b.certificates
         .filter((c) => c.homes > 0)
@@ -134,7 +142,7 @@ function plainAt(f: HistoryFile, h: HistoryPlan, t: Day): HeadlineAt {
         ]);
       }
       if (days.length === 0) {
-        let homes = figure(b.homesPermitted) ?? figure(b.city?.netHomes);
+        let homes = figure(b.city?.netHomes) ?? figure(b.homesPermitted);
         if (
           homes === null &&
           b.filedAs === 'alteration' &&
@@ -148,6 +156,7 @@ function plainAt(f: HistoryFile, h: HistoryPlan, t: Day): HeadlineAt {
       const first = days.length > 0 ? Math.min(...days.map(([d]) => d)) : Infinity;
       if (sum > best.total || (sum === best.total && sum > 0 && first < best.first))
         best = {
+          own: b === own,
           total: sum,
           inYear: days.filter(([d]) => inYear(d)).reduce((s, [, n]) => s + n, 0),
           first,

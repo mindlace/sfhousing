@@ -92,10 +92,22 @@ function groups(things: Thing[]): NewBuilding[][] {
 
 const images = (b: OracleBuilding) => b.permits.flatMap((p) => p.images);
 const documents = (b: OracleBuilding) => b.permits.flatMap((p) => p.documents);
+/** The building's own permit: a new-construction one first, then the earliest filed, then by id. */
+const ownPermit = (b: OracleBuilding): NewBuilding =>
+  [...b.permits].sort(
+    (x, y) =>
+      Number(x.filedAs !== 'building') - Number(y.filedAs !== 'building') ||
+      (x.filed ?? '9999').localeCompare(y.filed ?? '9999') ||
+      x.id.localeCompare(y.id)
+  )[0];
+/** The first of a day over the permits; authorised, work began and delivered the own permit's first. */
 const firstOf = (
   b: OracleBuilding,
   key: 'workBegan' | 'authorised' | 'delivered' | 'filed' | 'approved' | 'issued'
-) => least(b.permits.map((p) => day(p[key])));
+) =>
+  (key === 'workBegan' || key === 'authorised' || key === 'delivered'
+    ? day(ownPermit(b)[key])
+    : null) ?? least(b.permits.map((p) => day(p[key])));
 
 /** Read the record into buildings and clearings, with each building's story. */
 export function oracleStory(file: HistoryFile): OracleStory {

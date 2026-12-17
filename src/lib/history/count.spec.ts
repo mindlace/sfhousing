@@ -12,7 +12,7 @@ import {
   type Counted
 } from './count';
 import { planHistory } from './lots';
-import { oneBuildingGroup } from './phases';
+import { mainPermitOf, mergeOneBuilding, oneBuildingGroup } from './phases';
 import { OPEN_DAY } from '$lib/timelapse/time';
 
 // Each test reads the hand-built file's project for its rule (docs/dev/history-page.md, "How homes
@@ -203,8 +203,9 @@ describe('homes of an alteration', () => {
       { day: day('2019-03-11'), homes: 7 }
     ]);
     expect(tagsOn('3512019').map((t) => [t.from, t.homes])).toEqual([[day('2019-03-11'), 7]]);
-    // The crane beside its own building: only the building counts.
-    expect(completedOf('alteration-is-building')).toEqual([{ day: day('2025-10-06'), homes: 40 }]);
+    // A building known only from an alteration the City's list does not name: drawn, not counted
+    // (ruling of 17 December 2026).
+    expect(completedOf('alteration-is-building')).toEqual([]);
   });
 
   it('counts an alteration that is itself the new building as a building', () => {
@@ -212,8 +213,9 @@ describe('homes of an alteration', () => {
     expect(b.filedAs).toBe('alteration');
     expect(buildingHomes(b)).toEqual([{ day: day('2025-10-06'), homes: 40 }]);
     expect(alterationChanges(file).some((c) => c.thing === b.id)).toBe(false);
-    expect(counted.completed.filter((c) => c.thing === b.id)).toHaveLength(1);
-    // Listed on the City's list, it still counts once, as a building.
+    // Known only from this alteration, which the City's list does not name: not counted.
+    expect(counted.completed.filter((c) => c.thing === b.id)).toHaveLength(0);
+    // Listed on the City's list, it counts once, as a building.
     const listed = { ...b, city: { netHomes: 40, day: '2025-10-06' } };
     const small = historyFile([listed], [{ id: '3512001' }]);
     expect(alterationChanges(small)).toEqual([]);
@@ -342,6 +344,7 @@ describe('every home in one figure', () => {
       [
         building('a', ['A'], {
           project: 'p',
+          filed: '2007-06-01',
           workBegan: '2008-01-01',
           delivered: aFirst ? '2010-01-01' : '2011-01-01',
           certificates: [{ day: aFirst ? '2010-01-01' : '2011-01-01', homes: 5 }],
@@ -350,6 +353,7 @@ describe('every home in one figure', () => {
         }),
         building('b', ['A'], {
           project: 'p',
+          filed: '2007-01-01',
           workBegan: '2008-01-01',
           delivered: aFirst ? '2011-01-01' : '2010-01-01',
           certificates: [{ day: aFirst ? '2011-01-01' : '2010-01-01', homes: 100 }],
@@ -366,7 +370,7 @@ describe('every home in one figure', () => {
     expect(at('2009-06-01')).toMatchObject({ completed: 0, underWay: 100 });
     expect(at('2010-06-01')).toMatchObject({ completed: 0, underWay: 100 });
     expect(at('2011-01-01')).toMatchObject({ completed: 100, underWay: 0 });
-    // The larger permit delivered first: counted on the delivery.
+    // The own permit (filed first) delivered first: counted on the delivery.
     const first = new Headline(twoDeliveries(false));
     expect(first.at(day('2010-01-01'))).toMatchObject({ completed: 100, underWay: 0 });
   });
@@ -532,5 +536,85 @@ describe('the headline', () => {
       const at = h.at(d);
       expect(Math.min(at.completed, at.removed, at.underWay, at.stalled)).toBeGreaterThanOrEqual(0);
     }
+  });
+});
+
+describe('one building in several permits', () => {
+  // A new-construction permit and two later permits that name it: shoring done early, a revision.
+  const main = building('main', ['A'], {
+    project: 'P',
+    filed: '2015-07-16',
+    workBegan: '2016-12-05',
+    delivered: '2018-07-19',
+    certificates: [{ day: '2018-07-19', homes: 37 }],
+    oneBuilding: ['shoring', 'revision']
+  });
+  const shoring = building('shoring', ['A'], {
+    project: 'P',
+    filedAs: 'alteration',
+    homesPermitted: null,
+    homes: 37,
+    filed: '2016-12-01',
+    workBegan: '2016-11-01',
+    delivered: '2017-01-18',
+    before: 0,
+    after: 37,
+    oneBuilding: ['main', 'revision']
+  });
+  const revision = building('revision', ['A'], {
+    project: 'P',
+    filedAs: 'alteration',
+    homesPermitted: null,
+    homes: 40,
+    filed: '2016-06-01',
+    delivered: '2018-01-02',
+    before: 0,
+    after: 40,
+    oneBuilding: ['main', 'shoring']
+  });
+
+  it('takes the new-construction permit as the main one, else the earliest filed', () => {
+    expect(mainPermitOf([shoring, revision, main]).id).toBe('main');
+    expect(mainPermitOf([shoring, revision]).id).toBe('revision');
+  });
+
+  it("keeps the main permit's start and delivery; a later permit gives only what it lacks", () => {
+    const merged = mergeOneBuilding([shoring, revision, main], 'shoring');
+    expect(merged).toMatchObject({ workBegan: '2016-12-05', delivered: '2018-07-19' });
+    // The main permit gives no delivery: the others' first.
+    const undelivered = { ...main, delivered: undefined, certificates: [] };
+    expect(mergeOneBuilding([undelivered, shoring], 'main').delivered).toBe('2017-01-18');
+  });
+
+  it("counts the main permit's homes, on its days", () => {
+    const counted = homesCounted(historyFile([main, shoring, revision], [{ id: 'A' }]));
+    expect(onDays(counted.completed)).toEqual([{ day: day('2018-07-19'), homes: 37 }]);
+  });
+
+  it("counts a building known only from alterations only where the City's list names one of its permits", () => {
+    const alterationsOnly = (city?: NewBuilding['city']) =>
+      homesCounted(
+        historyFile(
+          [
+            { ...shoring, workBegan: '2016-12-05', oneBuilding: ['revision'] },
+            { ...revision, oneBuilding: ['shoring'], ...(city ? { city } : {}) }
+          ],
+          [{ id: 'A' }]
+        )
+      );
+    const unlisted = alterationsOnly();
+    expect([unlisted.completed, unlisted.underWay, unlisted.stalled]).toEqual([[], [], []]);
+    const listed = alterationsOnly({ netHomes: 40, day: '2018-01-02' });
+    expect(onDays(listed.completed)).toEqual([{ day: day('2018-01-02'), homes: 40 }]);
+  });
+
+  it("counts the City's net homes before the permit's where no certificate carries homes", () => {
+    const delivered = building('b', ['A'], {
+      delivered: '2020-03-01',
+      homesPermitted: 7,
+      stories: 44,
+      city: { netHomes: 44, day: '2020-03-01' }
+    });
+    expect(buildingHomes(delivered)).toEqual([{ day: day('2020-03-01'), homes: 44 }]);
   });
 });

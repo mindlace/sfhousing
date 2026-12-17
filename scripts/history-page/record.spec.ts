@@ -4,6 +4,7 @@ import { parseHistoryFile, type NewBuilding, type Thing } from '../../src/lib/hi
 import { PANEL_BUCKETS, panelBucketOf } from './panel';
 import {
   buildRecord,
+  checkProjectIds,
   cityCountsOf,
   recordDateOf,
   RULER_START,
@@ -564,5 +565,236 @@ describe('the record', () => {
       shapes: { datasetVersion: 'none', tileSurveyDay: '2023-04-30', lots: {}, buildings: {} }
     });
     expect(file.record.projects).toHaveLength(2);
+  });
+});
+
+describe('one building across projects', () => {
+  // A new building and the permits that name it, each in its own project as the grouping left them.
+  const building = 'permit:201501010001';
+  const shoring = 'permit:201601010002';
+  const sprinklers = 'permit:201701010003';
+  const elsewhere = 'permit:201801010004';
+  const other = 'permit:201901010005';
+  const items = (newConstruction: boolean) => [
+    thingItem(building, newConstruction ? 'building' : 'alteration', {
+      lots: '0001001',
+      newStructure: 'yes'
+    }),
+    eventItem(building, 'permit-filed', '2015-01-01'),
+    eventItem(building, 'work-began', '2016-03-01'),
+    eventItem(building, 'first-certificate', '2018-07-19'),
+    figureItem(building, 'permit-issued', newConstruction ? 'homesPermitted' : 'homesAfter', 37),
+    thingItem(shoring, 'alteration', { lots: '0001001,0001003', newStructure: 'yes' }),
+    eventItem(shoring, 'permit-filed', '2016-01-01'),
+    eventItem(shoring, 'permit-completed', '2017-01-18'),
+    figureItem(shoring, 'permit-issued', 'homesAfter', 37),
+    // Joins carry: the sprinklers share a lot with the shoring only.
+    thingItem(sprinklers, 'alteration', { lots: '0001003', newStructure: 'yes' }),
+    eventItem(sprinklers, 'permit-filed', '2017-01-01'),
+    figureItem(sprinklers, 'permit-issued', 'homesAfter', 37),
+    thingItem(elsewhere, 'alteration', { lots: '0001002', newStructure: 'yes' }),
+    eventItem(elsewhere, 'permit-filed', '2018-01-01'),
+    figureItem(elsewhere, 'permit-issued', 'homesAfter', 37),
+    // Same lot, other homes: another building.
+    thingItem(other, 'alteration', { lots: '0001001', newStructure: 'yes' }),
+    eventItem(other, 'permit-filed', '2019-01-01'),
+    figureItem(other, 'permit-issued', 'homesAfter', 12),
+    thingItem('case:2014-000001PRJ', 'planning-case', { lots: '0001001' }),
+    eventItem('case:2014-000001PRJ', 'application-filed', '2014-02-01'),
+    figureItem('case:2014-000001PRJ', 'application-filed', 'homesAppliedFor', 37)
+  ];
+  const members = {
+    [building]: 'case:2014-000001PRJ',
+    'case:2014-000001PRJ': 'case:2014-000001PRJ'
+  };
+  const projectsOf = (record: ReturnType<typeof buildRecord>) =>
+    record.projects.map((p) => [
+      p.id,
+      p.things.map((t) => [t.id, t.kind === 'building' ? (t.oneBuilding ?? []) : null])
+    ]);
+
+  it("files an alteration drawn new that twins a building in another project under the building's project, as one group", () => {
+    const input = testInput({ items: items(true), members });
+    const record = buildRecord(input, RECORD_DATE);
+    // The elsewhere permit shares no lot and the other permit gives other homes: each stays.
+    expect(projectsOf(record)).toEqual([
+      [
+        'case:2014-000001PRJ',
+        [
+          ['case:2014-000001PRJ', null],
+          [building, [shoring, sprinklers]],
+          [shoring, [building, sprinklers]],
+          [sprinklers, [building, shoring]]
+        ]
+      ],
+      ['permit:201801010004', [[elsewhere, []]]],
+      ['permit:201901010005', [[other, []]]]
+    ]);
+    for (const t of record.projects[0].things) expect(t.project).toBe('case:2014-000001PRJ');
+  });
+
+  it('files twins with no new-construction permit under the earliest filed', () => {
+    const input = testInput({
+      items: items(false),
+      members: { [shoring]: 'case:2015-000002PRJ' }
+    });
+    const record = buildRecord(input, RECORD_DATE);
+    // The shoring's and the sprinklers' projects hold nothing else, so they are not written.
+    expect(projectsOf(record)).toEqual([
+      ['case:2014-000001PRJ', [['case:2014-000001PRJ', null]]],
+      [
+        building,
+        [
+          [building, [shoring, sprinklers]],
+          [shoring, [building, sprinklers]],
+          [sprinklers, [building, shoring]]
+        ]
+      ],
+      ['permit:201801010004', [[elsewhere, []]]],
+      ['permit:201901010005', [[other, []]]]
+    ]);
+  });
+});
+
+describe('project ids', () => {
+  const twin = 'permit:201601010002';
+  const main = 'permit:201501010001';
+  const demolished = 'permit:201401010009';
+  const items = (demolitionLot: string) => [
+    thingItem(main, 'building', { lots: '0001001' }),
+    eventItem(main, 'permit-filed', '2015-01-01'),
+    figureItem(main, 'permit-issued', 'homesPermitted', 37),
+    thingItem(twin, 'alteration', { lots: '0001001', newStructure: 'yes' }),
+    eventItem(twin, 'permit-filed', '2016-01-01'),
+    figureItem(twin, 'permit-issued', 'homesAfter', 37),
+    thingItem(demolished, 'demolition', { lots: demolitionLot }),
+    eventItem(demolished, 'permit-completed', '2014-06-01')
+  ];
+  // The twin's project is named after it and also holds a demolition.
+  const members = { [demolished]: twin };
+  const projectsOf = (record: ReturnType<typeof buildRecord>) =>
+    record.projects.map((p) => [p.id, p.things.map((t) => [t.id, t.project])]);
+
+  it('moves a project named after a twin with it where its things share the lots', () => {
+    const record = buildRecord(testInput({ items: items('0001001'), members }), RECORD_DATE);
+    expect(projectsOf(record)).toEqual([
+      [
+        main,
+        [
+          [demolished, main],
+          [main, main],
+          [twin, main]
+        ]
+      ]
+    ]);
+  });
+
+  it('renames it after its first remaining thing where they do not', () => {
+    const record = buildRecord(testInput({ items: items('0001005'), members }), RECORD_DATE);
+    expect(projectsOf(record)).toEqual([
+      [demolished, [[demolished, demolished]]],
+      [
+        main,
+        [
+          [main, main],
+          [twin, main]
+        ]
+      ]
+    ]);
+  });
+
+  it("refuses a record where a project's id is a thing's id in another project, naming both", () => {
+    const input = testInput({
+      items: [
+        thingItem(main, 'building', { lots: '0001001' }),
+        eventItem(main, 'permit-filed', '2015-01-01'),
+        thingItem(demolished, 'demolition', { lots: '0001002' }),
+        eventItem(demolished, 'permit-completed', '2014-06-01')
+      ],
+      members: { [demolished]: main, [main]: 'case:2014-000001PRJ' }
+    });
+    expect(() => buildRecord(input, RECORD_DATE)).toThrow(
+      `project ${main} is the id of a thing in project case:2014-000001PRJ`
+    );
+  });
+
+  it('refuses a record where a thing is in two projects, naming both', () => {
+    const thing = building(toThing(testInput({ items: items('0001001') }), subjectOf(main)));
+    expect(() =>
+      checkProjectIds([
+        { id: 'a', name: 'a', bucket: 0, things: [thing] },
+        { id: 'b', name: 'b', bucket: 0, things: [thing] }
+      ])
+    ).toThrow(`${main} is in two projects, a and b`);
+  });
+});
+
+describe('days before the permit was filed', () => {
+  const key = 'permit:201501010001';
+  const certificate = (day: string) => `event#${key}:certificate:${day}:CFC`;
+  const items = (completed: string | null) => [
+    thingItem(key, 'building', { lots: '0001001', state: 'delivered' }),
+    eventItem(key, 'permit-filed', '2015-01-01'),
+    eventItem(key, 'first-certificate', '2002-03-01'),
+    eventItem(key, 'certificate', '2002-03-01', { id: certificate('2002-03-01') }),
+    figureItem(key, 'certificate', 'homes', 30, certificate('2002-03-01')),
+    eventItem(key, 'certificate', '2019-05-01', { id: certificate('2019-05-01') }),
+    figureItem(key, 'certificate', 'homes', 10, certificate('2019-05-01')),
+    ...(completed ? [eventItem(key, 'permit-completed', completed)] : [])
+  ];
+
+  it("takes the City's list's day for a certificate dated before its permit was filed", () => {
+    const input = testInput({
+      items: items('2019-09-01'),
+      city: new Map([[key, { netHomes: 40, day: '2019-04-02' }]])
+    });
+    const b = building(toThing(input, subjectOf(key)));
+    expect(b.certificates).toEqual([
+      { day: '2019-04-02', homes: 30 },
+      { day: '2019-05-01', homes: 10 }
+    ]);
+    expect(b.delivered).toBe('2019-04-02');
+  });
+
+  it("takes the permit's completed day where the list does not name it, else leaves it out", () => {
+    const completed = building(toThing(testInput({ items: items('2019-09-01') }), subjectOf(key)));
+    expect(completed.certificates).toEqual([
+      { day: '2019-05-01', homes: 10 },
+      { day: '2019-09-01', homes: 30 }
+    ]);
+    expect(completed.delivered).toBe('2019-05-01');
+    const none = building(toThing(testInput({ items: items(null) }), subjectOf(key)));
+    expect(none.certificates).toEqual([{ day: '2019-05-01', homes: 10 }]);
+    expect(none.delivered).toBe('2019-05-01');
+  });
+});
+
+describe('storeys keyed as homes', () => {
+  it("takes the storeys from the permit's homes where the list's net is the permit's storeys", () => {
+    const swapped = 'permit:201501010001';
+    const tall = 'permit:201501010002';
+    const thing = (key: string, homes: number, stories: number) => [
+      thingItem(key, 'building', { lots: '0001001' }),
+      eventItem(key, 'permit-issued', '2015-08-01'),
+      figureItem(key, 'permit-issued', 'homesPermitted', homes),
+      figureItem(key, 'permit-issued', 'stories', stories)
+    ];
+    const input = testInput({
+      items: [...thing(swapped, 7, 44), ...thing(tall, 7, 44)],
+      city: new Map([
+        [swapped, { netHomes: 44, day: '2019-04-02' }],
+        [tall, { netHomes: 9, day: '2019-04-02' }]
+      ])
+    });
+    expect(toThing(input, subjectOf(swapped))).toMatchObject({
+      homes: 44,
+      homesPermitted: 44,
+      stories: 7
+    });
+    expect(toThing(input, subjectOf(tall))).toMatchObject({
+      homes: 7,
+      homesPermitted: 7,
+      stories: 44
+    });
   });
 });
