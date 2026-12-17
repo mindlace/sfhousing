@@ -185,6 +185,19 @@ describe('the feed: slots', () => {
     ]);
   });
 
+  it('lays out a plan already made the same as its own, and uses it rather than planning again', () => {
+    const f = parseHistoryFile(hand);
+    const plan = planHistory(f);
+    const given = historyFeed(f, plan);
+    expect(given.update.cells.map((c) => [c.cellId, c.slotProjectIds])).toEqual(
+      feed.update.cells.map((c) => [c.cellId, c.slotProjectIds])
+    );
+    expect(given.looks.kind).toEqual(feed.looks.kind);
+    // A plan with no buildings lays out no slots: the plan given is the one used.
+    const empty = historyFeed(f, { ...plan, buildings: [], outlines: [] });
+    expect(empty.update.cells.flatMap((c) => c.slotProjectIds)).toEqual([]);
+  });
+
   it('puts slots in 3 km cells by the anchor of their first lot, the same on every run', () => {
     expect(CELL_M).toBe(HISTORY_CELL_M);
     for (const cell of feed.update.cells) expect(cell.cellId).toMatch(/^h-?\d+_-?\d+(-\d+)?$/);

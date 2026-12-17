@@ -93,7 +93,9 @@ export interface LotStory {
    * before the end of a solid building of the lot (one rises after it or stands there; R70).
    */
   removals: Removal[];
-  /** On a large lot, the demolitions whose tape shows by its mark only (R70). */
+  /** On a large lot, the removals that clear no ground: each shows by its own mark (R70, R73). */
+  uncounted: Removal[];
+  /** On a large lot, the demolitions whose tape shows by its own mark only (R70, R73). */
   groundless: Set<string>;
   /** When the tile building stands, [from, to): -Infinity and OPEN_DAY for open ends. */
   tile: { from: number; to: Day } | null;
@@ -119,11 +121,6 @@ export interface LotContext {
   /** The lot's last clearing: the clearing before its last building, else its last removal. */
   clearedOn: Day | null;
   story: LotStory;
-  /**
-   * On a large lot where some removal or demolition does not clear the ground (R70): the story as
-   * it would have been with all of them, whose looks show by their marks only, on the same days.
-   */
-  everyRemoval?: LotContext;
 }
 
 export interface LotLook {
@@ -343,7 +340,8 @@ export function lastEventOf(b: NewBuilding): Day | null {
  * A building's end on one lot. A delivered one: the first removal that ends it (`removalEnds`), or
  * the next standing building's arrival. One never completed: the first arrival of a building of
  * another project after its own (else its first stage), shared or not (`all`), unless it has an
- * event of its own after that day. Null when nothing ends it.
+ * event of its own after that day. A flat building's arrival ends no delivered solid building
+ * (R65); an unfinished one it does end, as another project's start. Null when nothing ends it.
  */
 export function endOn(
   b: StoryBuilding,
@@ -364,7 +362,9 @@ export function endOn(
   const done = b.completed;
   const days = [
     ...removals.filter((r) => removalEnds(r, b)).map((r) => r.day),
-    ...own.filter((o) => o !== b && o.arrival !== null && o.arrival > done).map((o) => o.arrival!)
+    ...own
+      .filter((o) => o !== b && (b.flat || !o.flat) && o.arrival !== null && o.arrival > done)
+      .map((o) => o.arrival!)
   ];
   return days.length > 0 ? Math.min(...days) : null;
 }
@@ -567,9 +567,13 @@ export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string,
     s.arrival = arrivalOf(s.start, s.completed);
     s.firstDay = ownFirstDay(b, s.start);
   }
-  // Sharing: on any of its lots.
+  // Sharing: on any of its lots; every building on a lot the build counts shared (ruling R81: one
+  // new building does not hide a campus).
+  const campus = (lot: string) => f.shapes.lots[lot]?.shared === true;
   for (const { s } of all)
-    s.shared = s.lots.some((lot) => sharesLot(s, onLot.get(lot)!, removals.get(lot)!));
+    s.shared = s.lots.some(
+      (lot) => campus(lot) || sharesLot(s, onLot.get(lot)!, removals.get(lot)!)
+    );
   const ownOn = (lot: string) => onLot.get(lot)!.filter((o) => !o.shared && o.arrival !== null);
   const solidOn = (lot: string) => ownOn(lot).filter((o) => !o.flat);
   // The end: the first, over its lots.
@@ -676,34 +680,21 @@ export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string,
       tileSurveyDay: surveyDay,
       things,
       facts: facts.get(lot),
-      shared: onLot.get(lot)!.some((s) => sharesLot(s, onLot.get(lot)!, everyRemoval)),
+      shared:
+        campus(lot) || onLot.get(lot)!.some((s) => sharesLot(s, onLot.get(lot)!, everyRemoval)),
       clearedOn: lastBuilding?.clearedOn ?? everyRemoval.at(-1)?.day ?? null,
       story: {
         buildings: onLot.get(lot)!,
         own,
         solid,
         removals: lotRemovals,
+        uncounted: everyRemoval.filter((r) => !lotRemovals.includes(r)),
         groundless,
         tile: window ? { from: window.from, to: window.to } : null,
         tileAlso: [],
         unknownNext: window?.unknownNext ?? null
       }
     });
-    if (lotRemovals.length < everyRemoval.length || groundless.size > 0) {
-      const whole =
-        tileTopM === null ? null : tileWindowOf(solid, everyRemoval, surveyDay, arrivals);
-      const ctx = out.get(lot)!;
-      ctx.everyRemoval = {
-        ...ctx,
-        story: {
-          ...ctx.story,
-          removals: everyRemoval,
-          groundless: new Set(),
-          tile: whole ? { from: whole.from, to: whole.to } : null,
-          unknownNext: whole?.unknownNext ?? null
-        }
-      };
-    }
     // Where an unfinished building left and nothing of the lot is drawn and no look but tape (which
     // lies over what is beneath) shows that day, the lot would be bare: the tile building stands
     // from then (ruling). Flat buildings are not drawn yet here: the tile is read without them.
@@ -979,22 +970,38 @@ function panelNoteOf(ctx: LotContext, looks: LotLook[]): LotPlan['panelNote'] {
 }
 
 /**
- * On a large lot, the marks of the looks a removal or a demolition that does not clear the ground
- * would have drawn, on the days they would have had, where the lot's own looks hold no mark of
- * that kind then (ruling R70).
+ * On a large lot, each removal that clears no ground and each demolition whose tape lies on none
+ * shows only its own mark, MARK_HOLD_DAYS from its day: a demolition's from its issue (else its
+ * completion), a clearing's from its removal day (ruling R73). Where marks of one kind meet, or one
+ * of the lot's own marks of that kind already shows, they are drawn once.
  */
 export function groundlessMarksOf(ctx: LotContext, flat: LotLook[]): LotLook[] {
-  if (!ctx.everyRemoval) return [];
+  const { story } = ctx;
+  const wanted: LotLook[] = [];
+  for (const t of ctx.things) {
+    if (t.kind !== 'demolition' || !story.groundless.has(t.id)) continue;
+    const from = dayOf(t.issued) ?? dayOf(t.completed)!;
+    wanted.push(markLook(LOT_LOOK.demolition, from, t.project));
+  }
+  for (const r of story.uncounted)
+    if (r.source !== 'demolition') wanted.push(markLook(LOT_LOOK.cleared, r.day, r.project));
   const out: LotLook[] = [];
-  for (const mark of flatLooksOf(ctx.everyRemoval)) {
-    if (mark.kind !== LOT_LOOK.mark) continue;
-    const held = flat
+  for (const mark of wanted.sort((x, y) => x.from - y.from)) {
+    const held = [...flat, ...out]
       .filter((l) => l.kind === LOT_LOOK.mark && l.markOf === mark.markOf)
       .map((l): [number, number] => [l.from, l.to]);
     for (const [from, to] of without([[mark.from, mark.to]], held)) out.push({ ...mark, from, to });
   }
   return out;
 }
+
+const markLook = (markOf: LotLookKind, from: Day, project: string): LotLook => ({
+  kind: LOT_LOOK.mark,
+  from,
+  to: from + MARK_HOLD_DAYS,
+  markOf,
+  project
+});
 
 /** The kinds of look that cover the ground: a lot showing one is not bare. */
 const GROUND: number[] = [

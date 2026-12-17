@@ -344,8 +344,18 @@ function tell(s: OracleStory) {
       b.completed
     ]);
   }
-  // Shared: another building delivered on one of its lots before it came, nothing cleared between.
+  // Shared: on a lot the build counts shared (a campus, ruling R81), always; else another building
+  // delivered on one of its lots before it came, nothing cleared between.
+  const campuses = new Set(
+    Object.entries(s.file.shapes.lots)
+      .filter(([, l]) => l.shared === true)
+      .map(([id]) => id)
+  );
   for (const b of s.buildings) {
+    if (b.lots.some((lot) => campuses.has(lot))) {
+      b.shared = true;
+      continue;
+    }
     const came = b.arrival ?? b.firstDay;
     if (came === null) continue;
     b.shared = b.lots.some((lot) =>
@@ -366,7 +376,9 @@ function tell(s: OracleStory) {
     );
   }
   const standing = (lot: string) => on(s, lot).filter((o) => !o.shared && o.arrival !== null);
-  // The end.
+  // The end. A building with no shape of its own never ends a finished one that has a shape by
+  // arriving; an unfinished one ends at any other project's arrival.
+  const mayEnd = (o: OracleBuilding, b: OracleBuilding) => !o.flat || b.flat;
   for (const b of s.buildings) {
     if (b.shared) continue;
     const ends: Day[] = [];
@@ -374,7 +386,7 @@ function tell(s: OracleStory) {
       if (b.completed !== null) {
         for (const c of s.clearings.get(lot)!) if (clearingEnds(c, b)) ends.push(c.day);
         for (const o of standing(lot))
-          if (o !== b && o.arrival! > b.completed) ends.push(o.arrival!);
+          if (o !== b && o.arrival! > b.completed && mayEnd(o, b)) ends.push(o.arrival!);
       } else {
         const since = b.arrival ?? b.firstDay;
         if (since === null) continue;
@@ -614,3 +626,32 @@ export function unknownNextOn(s: OracleStory, lot: string): Day | null {
   if (all.some((b) => b.arrival !== null && b.arrival > last)) return null;
   return last;
 }
+
+/**
+ * Ruling R73: on a large lot, each clearing and demolition that clears no ground (R70) shows its
+ * own mark, and only that, for MARK_HOLD_DAYS: a demolition from the day it was issued (else
+ * completed), a clearing seen or stated from its own day. A demolition's own completion is its
+ * demolition's, not a clearing of its own.
+ */
+export function ownMarksOn(
+  s: OracleStory,
+  lot: string,
+  holdDays: number
+): { of: 'tape' | 'cleared'; from: Day; to: Day }[] {
+  const out: { of: 'tape' | 'cleared'; from: Day; to: Day }[] = [];
+  const kept = s.groundDemolitions.get(lot)!;
+  for (const d of s.demolitions.get(lot)!) {
+    if (kept.includes(d)) continue;
+    const from = day(d.issued) ?? day(d.completed);
+    if (from !== null) out.push({ of: 'tape', from, to: from + holdDays });
+  }
+  const ground = s.ground.get(lot)!;
+  for (const c of s.clearings.get(lot)!)
+    if (c.from !== 'demolition' && !ground.includes(c))
+      out.push({ of: 'cleared', from: c.day, to: c.day + holdDays });
+  return out;
+}
+
+/** The lots the build counts shared (ruling R81). */
+export const campusLots = (s: OracleStory): string[] =>
+  Object.keys(s.file.shapes.lots).filter((lot) => s.file.shapes.lots[lot].shared === true);

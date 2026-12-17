@@ -21,6 +21,7 @@ import {
   shapesOf,
   TILE_SURVEY_DAY
 } from './shapes';
+import { CAMPUS_LOTS } from './campus-lots';
 import type { TileParts } from './tiles';
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0/parcels';
@@ -620,6 +621,27 @@ describe('what the real record showed (17 December 2026)', () => {
     const b = shapesOf(known, lots, new Map([['3512008', apart]]), 'v1');
     expect(b.shapes.lots['3512008'].tileTopM).toBe(5.6);
     expect(b.notes.surveyShares.find((x) => x.id === 'permit:43')!.thickM).toBeCloseTo(2.65, 1);
+  });
+
+  it("R81: counts the hand list's lots shared, and refuses one not in the file", () => {
+    const r = recordOf([building('permit:dorm', ['3512001'], { workBegan: '2024-01-01' })]);
+    const listed = { lot: '3512001', address: '1 Test St', reason: 'A test campus.' };
+    const a = shapesOf(r, lots, tiles, 'v1', { campus: [listed] });
+    expect(a.shapes.lots['3512001'].shared).toBe(true);
+    expect(a.notes.campusLots).toEqual([listed]);
+    // Unlisted, no lot is shared, however small its new building.
+    expect(shapesOf(r, lots, tiles, 'v1').shapes.lots['3512001'].shared).toBeUndefined();
+    expect(() =>
+      shapesOf(r, lots, tiles, 'v1', { campus: [{ ...listed, lot: '9999999' }] })
+    ).toThrow(/campus lot 9999999 \(1 Test St\) is not in the file/);
+  });
+
+  it('R81: the hand list names 2500 Turk, 2701 15th Av and 901 Rankin, each with a reason', () => {
+    expect(CAMPUS_LOTS.map((c) => c.lot)).toEqual(['1107008', '1107009', '2540102', '5281020']);
+    for (const c of CAMPUS_LOTS) {
+      expect(c.address).not.toBe('');
+      expect(c.reason).not.toBe('');
+    }
   });
 
   it('R65: shares a tile lot between buildings that rise on it together, by the record’s days, before any is shaped', () => {

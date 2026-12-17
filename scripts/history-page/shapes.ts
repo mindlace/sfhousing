@@ -43,6 +43,7 @@ import {
   oneBuildingGroup
 } from '../../src/lib/history/phases';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
+import type { CampusLot } from './campus-lots';
 import type { TileParts } from './tiles';
 
 /**
@@ -450,6 +451,8 @@ export interface ShapeNotes {
   /** Lots whose tile parts were left: none usable, or a building's survey refused. */
   sliverLots: string[];
   sharedLots: { lot: string; buildings: string[] }[];
+  /** The hand list's lots counted shared (ruling R81). */
+  campusLots: CampusLot[];
 }
 
 type Generate = typeof generateForUnits;
@@ -506,7 +509,7 @@ export function shapesOf(
   lots: Map<string, ParcelRecord>,
   tiles: TileParts,
   version: string,
-  opts: { surveyDay?: DayText; generate?: Generate } = {}
+  opts: { surveyDay?: DayText; generate?: Generate; campus?: CampusLot[] } = {}
 ): { shapes: HistoryShapes; notes: ShapeNotes } {
   const surveyDay = opts.surveyDay ?? TILE_SURVEY_DAY;
   const generate = opts.generate ?? generateForUnits;
@@ -515,7 +518,8 @@ export function shapesOf(
     generatorErrors: [],
     surveyShares: [],
     sliverLots: [],
-    sharedLots: []
+    sharedLots: [],
+    campusLots: []
   };
   const shapes: HistoryShapes = {
     datasetVersion: version,
@@ -651,6 +655,15 @@ export function shapesOf(
   }
   for (const [id, shape] of [...byId].sort(([a], [b]) => cmp(a, b))) shapes.buildings[id] = shape;
   notes.sliverLots = [...new Set(notes.sliverLots)].sort(cmp);
+  // Ruling R81: the hand list's lots count as shared; an entry whose lot is not in the file is
+  // refused, so the list cannot go stale unseen.
+  for (const c of opts.campus ?? []) {
+    const entry = shapes.lots[c.lot];
+    if (!entry)
+      throw new Error(`history shapes: campus lot ${c.lot} (${c.address}) is not in the file`);
+    entry.shared = true;
+    notes.campusLots.push(c);
+  }
   return { shapes, notes };
 }
 
@@ -778,7 +791,7 @@ export function shapesReport(
   return [
     '## Shapes beside the survey',
     '',
-    `Survey day ${shapes.tileSurveyDay}; dataset ${shapes.datasetVersion}. Stories from a height: ${GROUND_FTF_M} m, then ${FTF_M} m a floor. A survey shape needs its kept tile parts (none of no area, no sliver under ${MIN_PART_M2} m² standing ${round1(NEEDLE_RISE_M)} m over the body) to cover ${SURVEY_SHARE} of the generator's footprint with a largest part ${BODY_THICK_M} m thick, or, where homes or stories are unknown, a largest part of ${MIN_PART_M2} m² and ${BODY_THICK_UNKNOWN_M} m thick and parts over ${LOTS_SHARE} of its lots' area where the lots hold ${CAMPUS_LOTS_M2} m² or more (thickness: twice the area over the perimeter, the greatest over every part and joined piece of ${MIN_PART_M2} m² or more; parts that touch are joined). A lot has a tile roof where its largest kept part is ${MIN_PART_M2} m² and ${BODY_THICK_UNKNOWN_M} m thick (where every building of the file on it has homes or stories unknown) or ${BODY_THICK_M} m, whatever shape its building takes.`,
+    `Survey day ${shapes.tileSurveyDay}; dataset ${shapes.datasetVersion}. Stories from a height: ${GROUND_FTF_M} m, then ${FTF_M} m a floor. A survey shape needs its kept tile parts (none of no area, no sliver under ${MIN_PART_M2} m² standing ${round1(NEEDLE_RISE_M)} m over the body) to cover ${SURVEY_SHARE} of the generator's footprint with a thickness of ${BODY_THICK_M} m, or, where homes or stories are unknown, a largest joined piece of ${MIN_PART_M2} m² with a thickness of ${BODY_THICK_UNKNOWN_M} m and parts over ${LOTS_SHARE} of its lots' area where the lots hold ${CAMPUS_LOTS_M2} m² or more (thickness: twice the area over the perimeter, the greatest over every part and joined piece of ${MIN_PART_M2} m² or more; parts that touch are joined). A lot has a tile roof where its largest joined piece is ${MIN_PART_M2} m² and its thickness ${BODY_THICK_UNKNOWN_M} m (where every building of the file on it has homes or stories unknown) or ${BODY_THICK_M} m, whatever shape its building takes. The lots of a hand list, where a new building is a small part of what stands there, count as shared (ruling R81).`,
     '',
     ...table(
       ['Buildings', 'Count', 'Median stories, survey less permit'],
@@ -812,6 +825,13 @@ export function shapesReport(
         round1(s.largestM2),
         round1(s.thickM)
       ])
+    ),
+    '',
+    `### Campuses counted shared (ruling R81): ${notes.campusLots.length}`,
+    '',
+    ...table(
+      ['Lot', 'Address', 'Reason'],
+      notes.campusLots.map((c) => [c.lot, c.address, c.reason])
     ),
     '',
     `### Shared lots: ${notes.sharedLots.length}`,

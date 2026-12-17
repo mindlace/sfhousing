@@ -960,6 +960,47 @@ describe('project names', () => {
   });
 });
 
+describe('names by ruling R75', () => {
+  it('keeps Avenue of the ... whole, gives Mc names their capitals, and takes no placeholder street', () => {
+    expect(
+      [
+        '1 AVENUE OF THE PALMS, SAN FRANCISCO, CA 94130',
+        '388 Avenue Of The Palms',
+        '2025 MCALLISTER ST 94115',
+        '2025 Mcallister St',
+        '100 MCLAREN AVE',
+        '461 2ND ST 0651T',
+        '2454 SITUS TO BE ASSIGNED ST',
+        '331 - 341 Situs To Be Assigned Av'
+      ].map(projectNameOf)
+    ).toEqual([
+      '1 Avenue of the Palms',
+      '388 Avenue of the Palms',
+      '2025 McAllister St',
+      '2025 McAllister St',
+      '100 McLaren Av',
+      '461 2nd St 0651T',
+      null,
+      null
+    ]);
+  });
+
+  it("keeps the address an id carries before its lot's", () => {
+    const id = 'building:590Minnesota';
+    const neighbour = 'permit:200601010003';
+    const input = testInput({
+      items: [
+        thingItem(id, 'building', { lots: '0001005' }),
+        eventItem(id, 'permit-completed', '2015-05-01'),
+        thingItem(neighbour, 'alteration', { lots: '0001005' })
+      ],
+      addresses: { [neighbour]: '700 OTHER ST' }
+    });
+    const record = buildRecord(input, RECORD_DATE);
+    expect(record.projects.map((p) => [p.id, p.name])).toEqual([[id, '590 Minnesota']]);
+  });
+});
+
 describe('guards and branches no test held', () => {
   it("refuses to rename a project to an id that is already a project's, naming both", () => {
     const main = 'permit:201501010001';

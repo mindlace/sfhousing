@@ -93,6 +93,7 @@ describe('the rules on random lots', () => {
     };
     expect(checkCase(input)).toEqual([]);
     const lot = planHistory(historyFile(input.things, input.lotSpecs, [], ['b2'])).lots.get('A')!;
-    expect(lot.hide[0].until).toBe(dayOfText('2020-03-29'));
+    // b2's arrival no longer ends b0, which has a shape (R65, fix round 1): b0 stands until d3.
+    expect(lot.hide[0].until).toBe(dayOfText('2021-04-18'));
   });
 });

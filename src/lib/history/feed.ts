@@ -441,9 +441,11 @@ function lotLooksOf(rows: LookRow[]): LotLooks {
   return l;
 }
 
-/** The map's input for a page file: revision 0, complete, no city feed. */
-export function historyFeed(f: HistoryFile): HistoryFeed {
-  const plan = planHistory(f);
+/**
+ * The map's input for a page file: revision 0, complete, no city feed. `plan`, where the caller
+ * has made it already (`planHistory(f)`), is used rather than planned again.
+ */
+export function historyFeed(f: HistoryFile, plan: HistoryPlan = planHistory(f)): HistoryFeed {
   const things = new Map<string, Thing>();
   for (const p of f.record.projects) for (const t of p.things) things.set(t.id, t);
   const placed = (lots: string[]) => lots.length > 0 && f.shapes.lots[lots[0]] !== undefined;

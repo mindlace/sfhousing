@@ -11,6 +11,7 @@
  *   upload <key folder> [--really-upload]
  *     Prints what would go to the remote bucket and sends nothing; only --really-upload sends.
  */
+import { CAMPUS_LOTS, type CampusLot } from './campus-lots';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -134,6 +135,8 @@ export async function buildHistory(o: {
   recordDate: DayText;
   dataset: DatasetFiles;
   out: string;
+  /** The lots counted shared by hand (ruling R81); each must be in the file. */
+  campus?: CampusLot[];
 }): Promise<{
   key: string;
   dir: string;
@@ -146,7 +149,9 @@ export async function buildHistory(o: {
   const lots = new Set(lotsOfRecord(record));
   const parcels = lotRecords(o.dataset, lots);
   const tiles = await tileBuildings(o.dataset.tiles, lots);
-  const { shapes, notes } = shapesOf(record, parcels, tiles, o.dataset.manifest.datasetVersion);
+  const { shapes, notes } = shapesOf(record, parcels, tiles, o.dataset.manifest.datasetVersion, {
+    campus: o.campus ?? CAMPUS_LOTS
+  });
   const file: HistoryFile = { record, shapes };
   parseHistoryFile(file);
   const overlaps = overlapsOf(file);

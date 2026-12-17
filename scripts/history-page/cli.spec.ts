@@ -85,6 +85,7 @@ describe('the build command', () => {
     const built = await buildHistory({
       input: handInput(),
       recordDate: '2026-12-04',
+      campus: [],
       dataset,
       out
     });
@@ -93,6 +94,7 @@ describe('the build command', () => {
     const again = await buildHistory({
       input: handInput(),
       recordDate: '2026-12-04',
+      campus: [],
       dataset,
       out
     });
@@ -101,13 +103,13 @@ describe('the build command', () => {
     // Another report beside the same served files: a success, and the report is replaced.
     const report = readFileSync(join(out, built.key, 'report.md'), 'utf8');
     writeFileSync(join(out, built.key, 'report.md'), 'an older report');
-    await buildHistory({ input: handInput(), recordDate: '2026-12-04', dataset, out });
+    await buildHistory({ input: handInput(), recordDate: '2026-12-04', campus: [], dataset, out });
     expect(readFileSync(join(out, built.key, 'report.md'), 'utf8')).toBe(report);
     expect(readdirSync(out)).toEqual([built.key]);
     // A served file that differs under the same key: an error, and nothing is changed.
     writeFileSync(join(out, built.key, 'history.json'), 'changed');
     await expect(
-      buildHistory({ input: handInput(), recordDate: '2026-12-04', dataset, out })
+      buildHistory({ input: handInput(), recordDate: '2026-12-04', campus: [], dataset, out })
     ).rejects.toThrow(/differs/);
     expect(readFileSync(join(out, built.key, 'history.json'), 'utf8')).toBe('changed');
     expect(readdirSync(out)).toEqual([built.key]);
@@ -123,7 +125,13 @@ describe('the build command', () => {
       const out = tempDir();
       runs.push({
         out,
-        built: await buildHistory({ input: handInput(), recordDate: '2026-12-04', dataset, out })
+        built: await buildHistory({
+          input: handInput(),
+          recordDate: '2026-12-04',
+          campus: [],
+          dataset,
+          out
+        })
       });
     }
     const [first, second] = runs;

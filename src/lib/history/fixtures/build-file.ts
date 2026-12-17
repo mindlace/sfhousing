@@ -73,12 +73,12 @@ export function planningCase(
 
 /**
  * A page file holding `things`, one project per project id, on `lots` (`tile`: a tile building
- * 10 m tall; `large`: a lot of 20,000 m², else 50 m²). Every building has a generator shape unless `noShape` names it (none) or `byLot`
+ * 10 m tall; `large`: a lot of 20,000 m², else 50 m²; `shared`: one the build counts shared, R81). Every building has a generator shape unless `noShape` names it (none) or `byLot`
  * does (its lot's ring, flat).
  */
 export function historyFile(
   things: Thing[],
-  lots: { id: string; tile?: boolean; large?: boolean }[],
+  lots: { id: string; tile?: boolean; large?: boolean; shared?: boolean }[],
   facts: LotFacts[] = [],
   noShape: string[] = [],
   byLot: string[] = []
@@ -114,7 +114,8 @@ export function historyFile(
           {
             ring: l.large ? LARGE_RING : ring,
             anchor: [-122.4, 37.77] as [number, number],
-            tileTopM: l.tile ? 10 : null
+            tileTopM: l.tile ? 10 : null,
+            ...(l.shared ? { shared: true as const } : {})
           }
         ])
       ),

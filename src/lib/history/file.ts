@@ -131,7 +131,14 @@ export type EncodedRing = number[];
 export interface HistoryShapes {
   datasetVersion: string;
   tileSurveyDay: DayText;
-  lots: Record<string, { ring: EncodedRing; anchor: [number, number]; tileTopM: number | null }>;
+  /**
+   * `shared`: a lot of the build's hand list, where a new building is a small part of what stands
+   * there (ruling R81): every building on it is shared, so nothing on it hides the tile buildings.
+   */
+  lots: Record<
+    string,
+    { ring: EncodedRing; anchor: [number, number]; tileTopM: number | null; shared?: true }
+  >;
   /** By building thing id; rings around the anchor of the building's first lot. */
   buildings: Record<
     string,
@@ -347,7 +354,8 @@ const ShapesSchema = z.strictObject({
     z.strictObject({
       ring: RingSchema,
       anchor: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
-      tileTopM: z.number().nonnegative().nullable()
+      tileTopM: z.number().nonnegative().nullable(),
+      shared: z.literal(true).optional()
     })
   ),
   buildings: z.record(

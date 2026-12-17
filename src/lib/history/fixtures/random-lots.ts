@@ -5,6 +5,8 @@ import {
   drawnOn as oracleDrawn,
   flatOn,
   oracleStory,
+  ownMarksOn,
+  campusLots,
   tileMayStand,
   tileStands,
   unknownNextOn,
@@ -19,7 +21,7 @@ import {
   planHistory,
   type HistoryPlan
 } from '../lots';
-import { QUIET_DAYS, type BuildingPlan } from '../phases';
+import { MARK_HOLD_DAYS, QUIET_DAYS, type BuildingPlan } from '../phases';
 import { LOT_LOOK, SHARED_BUILDING_MARK } from '$lib/map/types';
 import { COMPLETE_HOLD_DAYS } from '$lib/map/timelapse/constants';
 import { OPEN_DAY } from '$lib/timelapse/time';
@@ -193,10 +195,11 @@ export function makeCase(rnd: () => number) {
   const byLot: string[] = [];
   for (const b of things.filter((t) => t.kind === 'building'))
     if (extra() < 0.25) (extra() < 0.5 ? noShape : byLot).push(b.id);
-  // Some lots are over LARGE_LOT_M2 (R70).
-  const specs: { id: string; tile: boolean; large?: boolean }[] = lotSpecs.map((l) =>
-    extra() < 0.25 ? { ...l, large: true } : l
+  // Some lots are over LARGE_LOT_M2 (R70), and of those some the build counts shared (R81).
+  const specs: { id: string; tile: boolean; large?: boolean; shared?: boolean }[] = lotSpecs.map(
+    (l) => (extra() < 0.25 ? { ...l, large: true } : l)
   );
+  for (const l of specs) if (l.large && extra() < 0.3) l.shared = true;
   return { things, lotSpecs: specs, facts, noShape, byLot };
 }
 
@@ -384,6 +387,41 @@ export function checkCase(input: Case): string[] {
           l.to === until
       );
     if (!marked) fail(`${b.id}: flat, no mark from ${b.arrival} to ${until}`);
+  }
+
+  // R73: each removal that clears no ground shows its own mark for its days, by the rules' list.
+  const MARK_OF = { tape: LOT_LOOK.demolition, cleared: LOT_LOOK.cleared } as const;
+  for (const [lot, lp] of h.lots)
+    for (const m of ownMarksOn(story, lot, MARK_HOLD_DAYS)) {
+      const spans = lp.looks
+        .filter((l) => l.kind === LOT_LOOK.mark && l.markOf === MARK_OF[m.of])
+        .sort((x, y) => x.from - y.from);
+      let reach = m.from;
+      for (const l of spans) if (l.from <= reach && l.to > reach) reach = l.to;
+      if (reach < m.to) fail(`${lot}: ${m.of} mark from ${m.from} held to ${reach}, not ${m.to}`);
+    }
+  // No mark of what stood before where the tile building stands.
+  for (const t of changeDays(h, story))
+    for (const [lot, lp] of h.lots)
+      if (
+        story.tileLots.has(lot) &&
+        tileStands(story, lot, t) &&
+        lp.looks.some(
+          (l) => l.markOf === LOT_LOOK.before && l.kind === LOT_LOOK.mark && t >= l.from && t < l.to
+        )
+      )
+        fail(`${lot} on ${t}: a before mark on a standing tile building`);
+  // R81: a campus hides nothing, lays nothing on its ground, and marks each building that comes.
+  for (const lot of campusLots(story)) {
+    const lp = h.lots.get(lot);
+    if (!lp) continue;
+    if (lp.hide.length > 0) fail(`${lot}: a campus hides its tile buildings`);
+    if (lp.looks.some((l) => FLAT.includes(l.kind) || STALLED.includes(l.kind)))
+      fail(`${lot}: a look on a campus's ground`);
+    for (const b of story.buildings)
+      if (b.lots[0] === lot && b.arrival !== null && b.arrival >= RULER)
+        if (!lp.looks.some((l) => l.markOf === SHARED_BUILDING_MARK && l.from === b.arrival))
+          fail(`${b.id}: on a campus, no shared mark from ${b.arrival}`);
   }
 
   // Unknown next: the plan's mark and the rules' agree.
@@ -670,11 +708,21 @@ export function ordersOf(input: Case): string[] {
   );
   has(
     'a large lot whose removal clears no ground',
-    large.some((c) => c.everyRemoval !== undefined)
+    large.some((c) => c.story.uncounted.length > 0 || c.story.groundless.size > 0)
   );
   has(
     'a large lot cleared for a solid building',
     large.some((c) => c.story.removals.length > 0)
+  );
+  has(
+    'a campus with a building on it',
+    [...contexts.values()].some(
+      (c) => file.shapes.lots[c.lot].shared === true && c.story.buildings.length > 0
+    )
+  );
+  has(
+    'a removal on a large lot shown by its own mark',
+    [...contexts.values()].some((c) => c.story.uncounted.some((r) => r.source !== 'demolition'))
   );
   has(
     'a bare lot showing its tile building',
@@ -757,5 +805,7 @@ export const ORDERS = [
   "a oneBuilding pair begun on the second permit's inspections",
   'a large lot whose removal clears no ground',
   'a large lot cleared for a solid building',
-  'a bare lot showing its tile building'
+  'a bare lot showing its tile building',
+  'a campus with a building on it',
+  'a removal on a large lot shown by its own mark'
 ];

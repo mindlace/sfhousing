@@ -382,8 +382,8 @@ describe('a large lot: one permit does not clear a park (R70)', () => {
     expect(plan.hide).toEqual([]);
     for (const at of ['2006-01-01', '2012-02-01', '2012-04-24', '2013-01-01', '2026-01-01'])
       expect(lookKinds(plan, day(at))).toEqual([]);
-    // The marks keep the days the looks would have had: what stood before, then the tape.
-    expect(markKinds(plan, day('2006-01-01'))).toEqual([before]);
+    // R73: only the demolition's own mark, from its issue for MARK_HOLD_DAYS; no before mark.
+    expect(markKinds(plan, day('2006-01-01'))).toEqual([]);
     expect(markKinds(plan, day('2012-02-01'))).toEqual([demolition]);
     // The same demolition on a small lot still clears it.
     const small = planHistory(
@@ -424,6 +424,108 @@ describe('a large lot: one permit does not clear a park (R70)', () => {
     ).lots.get('P')!;
     expect(plan.hide).toEqual([{ parcelId: 'P', day: RULER_START, until: day('2016-01-01') }]);
     expect(lookKinds(plan, day('2015-07-01'))).toEqual([demolition]);
+  });
+});
+
+describe('a removal that clears no ground shows only its own mark (R73)', () => {
+  const markSpans = (plan: LotPlan) =>
+    plan.looks.filter((l) => l.kind === LOT_LOOK.mark).map((l) => [l.markOf, l.from, l.to]);
+
+  it('holds a demolition mark MARK_HOLD_DAYS from its issue and a clearing mark from its day', () => {
+    const park = permit('permit:hall', ['P'], { workBegan: '2009-03-01', delivered: '2010-06-01' });
+    const d = demolish('demolition:d', ['P'], { issued: '2012-01-10', completed: '2014-04-24' });
+    const facts = [{ lot: 'P', cleared: { day: '2018-03-01' } }];
+    const plan = planHistory(
+      historyFile([park, d], [{ id: 'P', tile: true, large: true }], facts, [], ['permit:hall'])
+    ).lots.get('P')!;
+    expect(plan.hide).toEqual([]);
+    const issued = day('2012-01-10');
+    const clearedDay = day('2018-03-01');
+    expect(markSpans(plan).filter(([k]) => k !== SHARED_BUILDING_MARK)).toEqual([
+      [demolition, issued, issued + MARK_HOLD_DAYS],
+      [cleared, clearedDay, clearedDay + MARK_HOLD_DAYS]
+    ]);
+  });
+});
+
+describe('a campus: one new building does not hide it (R81)', () => {
+  const dorm = permit('permit:dorm', ['C', 'S'], {
+    workBegan: '2019-04-01',
+    delivered: '2021-08-01'
+  });
+  const shop = demolish('demolition:shop', ['C'], {
+    issued: '2016-02-01',
+    completed: '2016-06-01'
+  });
+  const plan = planHistory(
+    historyFile(
+      [dorm, shop],
+      [
+        { id: 'C', tile: true, large: true, shared: true },
+        { id: 'S', tile: true }
+      ]
+    )
+  );
+
+  it("hides nothing on a lot the build counts shared, nor on the building's other lots", () => {
+    expect(plan.lots.get('C')!.hide).toEqual([]);
+    expect(plan.lots.get('S')!.hide).toEqual([]);
+  });
+
+  it('draws no outline, sand or tape there, and shows the building by the shared mark', () => {
+    const c = plan.lots.get('C')!;
+    expect(c.looks.filter((l) => l.kind !== LOT_LOOK.mark)).toEqual([]);
+    const marks = c.looks.filter((l) => l.kind === LOT_LOOK.mark);
+    expect(marks.map((l) => l.markOf)).toEqual([demolition, SHARED_BUILDING_MARK]);
+    expect(marks[0].from).toBe(day('2016-02-01'));
+    expect(marks[0].to).toBe(day('2016-02-01') + MARK_HOLD_DAYS);
+    expect(c.panelNote).toBe('shared');
+    const b = plan.buildings.find((x) => x.id === 'permit:dorm')!;
+    expect(b.shared).toBe(true);
+    expect(b.drawnSpans).toEqual([]);
+  });
+});
+
+describe("a flat building's arrival ends no solid building (R65, Minor 5)", () => {
+  it('keeps the solid building standing when a flat one arrives after it', () => {
+    // All after the survey, so no hand-over ends the hall. The demolition, issued before the shed
+    // came and completed after (2500 Turk), keeps the shed from sharing the lot.
+    const hall = permit('permit:hall', ['L'], { workBegan: '2023-06-01', delivered: '2024-01-01' });
+    const shed = permit('permit:shed', ['L'], { workBegan: '2025-01-01', delivered: '2025-06-01' });
+    const d = demolish('demolition:d', ['L'], { issued: '2024-03-01', completed: '2026-06-01' });
+    const plan = planHistory(
+      historyFile([hall, shed, d], [{ id: 'L', tile: true }], [], [], ['permit:shed'])
+    );
+    expect(plan.buildings.find((b) => b.id === 'permit:shed')!.shared).toBe(false);
+    const solid = plan.buildings.find((b) => b.id === 'permit:hall')!;
+    expect(solid.drawnSpans).toEqual([[day('2023-06-01'), day('2026-06-01')]]);
+  });
+});
+
+describe('a whole two-lot building demolished under a permit on one lot (R72, Minor 6)', () => {
+  it("clears the permit's lot and shows the tile building on the other, where the record says nothing", () => {
+    // g stood on A and B at the survey; the demolition is filed on A alone.
+    const g = permit('g', ['A', 'B'], { workBegan: '2008-01-01', delivered: '2010-01-01' });
+    const d = demolish('d', ['A'], { issued: '2024-03-01', completed: '2024-06-01' });
+    const plan = planHistory(
+      historyFile(
+        [g, d],
+        [
+          { id: 'A', tile: true },
+          { id: 'B', tile: true }
+        ]
+      )
+    );
+    const hiddenOn = (lot: string, at: Day) =>
+      plan.lots.get(lot)!.hide.some((h) => at >= h.day && (h.until === undefined || at < h.until));
+    const at = day('2025-01-01');
+    // A: cleared, its tile hidden.
+    expect(hiddenOn('A', at)).toBe(true);
+    expect(looksAt('A', at, plan.lots.get('A')!)).toEqual([cleared]);
+    // B: g ended on both lots, nothing is drawn or laid there, so B's tile building (g's other
+    // half) stands again: the cost R72 accepts.
+    expect(hiddenOn('B', at)).toBe(false);
+    expect(looksAt('B', at, plan.lots.get('B')!)).toEqual([]);
   });
 });
 

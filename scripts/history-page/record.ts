@@ -551,9 +551,13 @@ export const NO_ADDRESS = 'Address not recorded';
  * no zero-padded ordinals ("7th", never "07th"); plain case as the City's permits write it, with
  * their street types ("St", "Av", "Blvd"); a range kept, one of a single number written once. The
  * city goes only after a comma or at the end ("San Francisco Golf Club Rd" is a street). Null for
- * an address with no street: no word of two letters ("0 V", "1210").
+ * an address with no street: no word of two letters ("0 V", "1210"), or the placeholder "Situs To
+ * Be Assigned". A street type followed by "of" names the street ("Avenue of the Palms"); a Mc name
+ * takes its capitals whatever the source's case ("McAllister St"); words with a digit, as units
+ * are, stay as written (ruling R75).
  */
 export function projectNameOf(address: string): string | null {
+  if (/\bSITUS\s+TO\s+BE\s+ASSIGNED\b/i.test(address)) return null;
   let text = address
     .trim()
     .replace(/\s+941\d{2}(-?\d{4})?$/, '')
@@ -566,11 +570,17 @@ export function projectNameOf(address: string): string | null {
   const shouting = !/[a-z]/.test(text);
   const words = text.split(/\s+/);
   const typeAt = words.findLastIndex(
-    (w, i) => i > 0 && STREET_TYPES[w.toUpperCase()] !== undefined
+    (w, i) =>
+      i > 0 && STREET_TYPES[w.toUpperCase()] !== undefined && words[i + 1]?.toUpperCase() !== 'OF'
   );
+  const ofAt = words.findIndex((w, i) => i > 1 && w.toUpperCase() === 'OF');
   text = words
     .map((w, i) => {
       if (i === typeAt) return STREET_TYPES[w.toUpperCase()];
+      if (ofAt > 0 && (i === ofAt || (i === ofAt + 1 && w.toUpperCase() === 'THE')))
+        return w.toLowerCase();
+      if (/^mc[a-z]{2,}$/i.test(w))
+        return 'Mc' + w.charAt(2).toUpperCase() + w.slice(3).toLowerCase();
       if (!shouting) return w;
       if (/^\d+(st|nd|rd|th)$/i.test(w)) return w.toLowerCase();
       if (/^\d/.test(w)) return w;
@@ -617,6 +627,11 @@ function nameOf(
   }
   const own = named(input.addressOf(id));
   if (own) return own;
+  // An id that carries an address ("building:590Minnesota") keeps it before the lot's (R75).
+  for (const t of ordered) {
+    const carried = /^[a-z]+:(\d+)([A-Z][A-Za-z]+)$/.exec(t.id);
+    if (carried) return named(`${carried[1]} ${carried[2].replace(/(?<=[a-z])(?=[A-Z])/g, ' ')}`)!;
+  }
   for (const t of ordered)
     for (const lot of t.lots) {
       const name = named(lotAddresses().get(lot));
