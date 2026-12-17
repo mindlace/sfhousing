@@ -75,6 +75,27 @@ A project's events, support and sources are too large for the one file, so they 
 
 The files are published under a folder named by the first 16 hex characters of the sha256 of `history.json`'s bytes, which the build writes deterministically: the same inputs give the same key, and a published key is never overwritten. The aim is `history.json` under 3 MB compressed.
 
+### Building the file
+
+```bash
+npx tsx scripts/history-page/cli.ts build [--from <origin> | --dataset <dir>] [--version <v>] [--out <dir>]
+```
+
+It reads the committed history (`reference/data`) and one dataset, and writes `<out>/<key>/history.json`, `panel/<n>.json` and `report.md`. `--dataset` reads a built dataset folder (`pipeline/out/<v>`); otherwise the version (default: the tree's) is read from `<origin>` (default production) by plain GETs of its public files, as `scripts/data-local.ts` does, into `<cache root>/history-page/datasets/<v>/` (`SFH_CACHE_DIR`, else `~/.cache/sfhousing`), only the manifest, the parcel chunks and `buildings.pmtiles`; a file already there is not fetched again. `--out` defaults to `scratch/history-page/`, which git ignores; neither is an input to the dataset version. The file is checked against the contract before it is written. The command prints the key, each file's raw and gzipped size, the time and the peak memory. It uploads nothing; `load-local` and `upload` come with serving (not there yet).
+
+The shapes (`scripts/history-page/shapes.ts`):
+
+- Every lot the file names (its things' lots and the lots with facts) gets its ring (the lot record's outer ring), its anchor (the label point) and its tile roof (the highest top of its tile building, null with none). A lot the dataset has no record of gets none; `report.md` names each, with a count.
+- The tile buildings are read from `buildings.pmtiles` at its highest zoom (the render boxes, each with its lot's `parcelId` and its top `heightM`); a lot's pieces of one height are unioned, so a building cut at a tile edge is one ring again (`tiles.ts`). Courtyards are filled: a part is one outer ring.
+- A building (a `oneBuilding` group once, under its first permit, as `planHistory` draws it) takes the survey's shape when it is the only building of the file on all its lots, is drawn completed (`completionOf`) on or before `tileSurveyDay`, and its lots hold a tile building: the tile's rings on its lots.
+- Otherwise, with homes (those counted, else those permitted) and stories, the generator's, as the simulation masses a pipeline project: `generateForUnits` on its lots' records at its stories, seed `fnv1a32(thing id)`.
+- With homes or stories unknown, or no massing, its lots' rings as a footprint (`by: 'lot'`, top 0, stories 0), never a box with height.
+- Rings are encoded with `$lib/plan/geometry`'s factors, the ones `ringOf` decodes with.
+
+`report.md` adds the survey's heights beside the permits' stories (a height as stories: 4.5 m, then 3.1 m a floor): the survey shapes 3 or more stories apart, listed, and the buildings completed after the survey day whose lots hold a tile building.
+
+`tileSurveyDay` is `2023-12-31` (`TILE_SURVEY_DAY`): the tiles' LiDAR is USGS 3DEP `CA_SanFrancisco_1_B23`, flown in 2023 ([project report](https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/metadata/CA_SanFrancisco_B23/CA_SanFrancisco_1_B23/reports/CA_SanFrancisco_LiDAR_ProjectReport.pdf)). The report could not be read (over the fetch limit, 17 December 2026), and neither this repository's docs nor `pipeline/lidar.lock.json` give a day, so the day is the year's last, as the file reads a time known only to the year. A building completed in 2023 after the flight is taken as surveyed; where its lot shows no tile building, it takes the generator's shape.
+
 ### The hand-built file
 
 `src/lib/history/fixtures/hand.json` is a small file on fixture-0's 25 lots, one project for each look and rule. `hand-panel.json` beside it is its one panel bucket (bucket 0): one event and one source per thing, and image readings with a link. The tests of the rules, the count and the feed read it, and so do the page's browser tests. Thing ids are made up. `tileSurveyDay` is `2023-04-30`, chosen for the file. These lots have a tile building: `3512001`, `3512002`, `3512006`, `3512010`, `3512011`, `3512013`, `3512014`, `3512015`, `3512022`, `0026T001A` and `8711023C`.

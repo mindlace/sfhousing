@@ -1,0 +1,97 @@
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { parseHistoryFile, parsePanelBucket } from '../../src/lib/history/file';
+import { buildHistory, folderKey } from './cli';
+import { datasetFiles } from './dataset';
+import { eventItem, figureItem, testInput, thingItem } from './test-input';
+
+const dirs: string[] = [];
+const tempDir = () => {
+  const dir = mkdtempSync(join(tmpdir(), 'history-cli-'));
+  dirs.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
+});
+
+const handInput = () =>
+  testInput({
+    items: [
+      // Delivered before the survey, alone on a tile lot: the survey's shape.
+      thingItem('permit:201401010001', 'building', { lots: '3512002', state: 'delivered' }),
+      eventItem('permit:201401010001', 'permit-issued', '2014-01-01'),
+      figureItem('permit:201401010001', 'permit-issued', 'homesPermitted', 8),
+      figureItem('permit:201401010001', 'permit-issued', 'stories', 4),
+      eventItem('permit:201401010001', 'first-certificate', '2016-03-01'),
+      // Delivered after it: the generator's.
+      thingItem('permit:202101010002', 'building', { lots: '3512015', state: 'delivered' }),
+      eventItem('permit:202101010002', 'permit-issued', '2021-01-01'),
+      figureItem('permit:202101010002', 'permit-issued', 'homesPermitted', 24),
+      figureItem('permit:202101010002', 'permit-issued', 'stories', 6),
+      eventItem('permit:202101010002', 'first-certificate', '2024-05-01'),
+      // A demolition on a lot with no building.
+      thingItem('permit:201001010003', 'demolition', { lots: '3512013' }),
+      eventItem('permit:201001010003', 'permit-completed', '2010-06-01'),
+      figureItem('permit:201001010003', 'permit-completed', 'homesRemoved', 2)
+    ],
+    addresses: { 'permit:201401010001': '1 Test St', 'permit:202101010002': '2 Test St' }
+  });
+
+describe('the build command', () => {
+  it('folderKey is the same for the same bytes', () => {
+    const bytes = new TextEncoder().encode('{"record":1}');
+    const key = folderKey(bytes);
+    expect(key).toMatch(/^[0-9a-f]{16}$/);
+    expect(folderKey(new TextEncoder().encode('{"record":1}'))).toBe(key);
+    expect(key).toBe(createHash('sha256').update(bytes).digest('hex').slice(0, 16));
+    expect(folderKey(new TextEncoder().encode('{"record":2}'))).not.toBe(key);
+  });
+
+  it('build writes history.json, the panel buckets and the report, deterministically', async () => {
+    const dataset = await datasetFiles('fixture-0', {
+      dir: 'e2e/fixtures/data/fixture-0',
+      cache: tempDir()
+    });
+    const runs: { out: string; built: Awaited<ReturnType<typeof buildHistory>> }[] = [];
+    for (let i = 0; i < 2; i++) {
+      const out = tempDir();
+      runs.push({
+        out,
+        built: await buildHistory({ input: handInput(), recordDate: '2026-12-04', dataset, out })
+      });
+    }
+    const [first, second] = runs;
+    expect(second.built.key).toBe(first.built.key);
+    const folder = (run: (typeof runs)[number]) => join(run.out, run.built.key);
+    const files = (run: (typeof runs)[number]) =>
+      readdirSync(folder(run), { recursive: true, withFileTypes: true })
+        .filter((d) => d.isFile())
+        .map((d) => join(d.parentPath, d.name).slice(folder(run).length + 1))
+        .sort();
+    expect(files(first)).toEqual(files(second));
+    expect(files(first)).toContain('history.json');
+    expect(files(first)).toContain('report.md');
+    expect(files(first).filter((f) => f.startsWith('panel/')).length).toBeGreaterThan(0);
+    for (const f of files(first))
+      expect(readFileSync(join(folder(second), f))).toEqual(readFileSync(join(folder(first), f)));
+
+    const bytes = readFileSync(join(folder(first), 'history.json'));
+    expect(folderKey(bytes)).toBe(first.built.key);
+    const file = parseHistoryFile(JSON.parse(bytes.toString('utf8')));
+    expect(file.shapes.datasetVersion).toBe('fixture-0');
+    expect(file.shapes.buildings['permit:201401010001'].by).toBe('survey');
+    expect(file.shapes.buildings['permit:202101010002'].by).toBe('generator');
+    expect(Object.keys(file.shapes.lots).sort()).toEqual(['3512002', '3512013', '3512015']);
+    for (const f of files(first).filter((name) => name.startsWith('panel/')))
+      parsePanelBucket(JSON.parse(readFileSync(join(folder(first), f), 'utf8')));
+    const report = readFileSync(join(folder(first), 'report.md'), 'utf8');
+    expect(report).toContain('## Shapes');
+    expect(report).toContain('## Shapes beside the survey');
+    expect(first.built.files.map((f) => f.path)).toContain('history.json');
+    expect(first.built.files.every((f) => f.gzipBytes > 0 && f.bytes > 0)).toBe(true);
+  });
+});
