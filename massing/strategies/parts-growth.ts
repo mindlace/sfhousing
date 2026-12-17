@@ -635,6 +635,23 @@ function layWing(lay: Laying, side: 'left' | 'right', record: PartRecord | null)
 /** The parts that take a story more, short of the floor wanted. */
 const RAISED: readonly PartKind[] = ['street-bar', 'deep-block', 'side-wing', 'rear-bar', 'tower'];
 
+/** A region's middle by area, or null when it has none. */
+function centroidOf(rings: Ring[]): Pt | null {
+  let twice = 0;
+  let x = 0;
+  let y = 0;
+  for (const ring of rings)
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, ay] = ring[i];
+      const [bx, by] = ring[(i + 1) % ring.length];
+      const cross = ax * by - bx * ay;
+      twice += cross;
+      x += (ax + bx) * cross;
+      y += (ay + by) * cross;
+    }
+  return Math.abs(twice) < CRUMB_M2 ? null : [x / (3 * twice), y / (3 * twice)];
+}
+
 /** The room a base and a tower stand in: the lot's box from the front to the rear yard. */
 const buildRoom = (lay: Laying): [number, number] => [
   lay.box.minY,
@@ -682,13 +699,30 @@ function layTower(lay: Laying, solve: boolean): boolean {
   const width = clampTo(record.widthM, range.widthM);
   const depth = clampTo(record.depthM, range.depthM);
   const own = lay.recipe.find((p) => p.record.kind === 'tower');
-  const centre: Pt = own
-    ? [lay.box.minX + own.place[0] * lay.box.width, lay.box.minY + own.place[1] * lay.box.depth]
-    : [lay.box.minX + lay.box.width / 2, (front + back) / 2];
+  const placeAt = (middle: Pt): Pt => [
+    within(middle[0], width, lay.box.minX, lay.box.minX + lay.box.width),
+    within(middle[1], depth, front, back)
+  ];
   const within = (middle: number, size: number, low: number, high: number): number =>
     high - low >= size
       ? Math.min(Math.max(middle - size / 2, low), high - size)
       : (low + high) / 2 - size / 2;
+  // the recipe's tower's place (or the box's middle), unless the middle of the room in the lot
+  // gives the tower more ground: a box's middle can fall outside an L or a curve
+  const room = intersect(
+    region(lay.lot.rings),
+    region([box(lay.box.minX, front, lay.box.width, back - front)])
+  );
+  const groundAt = (at: Pt): number =>
+    area(intersect(region([box(at[0], at[1], width, depth)]), room));
+  const first = placeAt(
+    own
+      ? [lay.box.minX + own.place[0] * lay.box.width, lay.box.minY + own.place[1] * lay.box.depth]
+      : [lay.box.minX + lay.box.width / 2, (front + back) / 2]
+  );
+  const middle = centroidOf(room);
+  const second = middle ? placeAt(middle) : first;
+  const at = groundAt(second) > groundAt(first) + CRUMB_M2 ? second : first;
   const [low, high] = storyLimits(range.stories);
   const tower: LaidPart = {
     kind: 'tower',
@@ -696,10 +730,7 @@ function layTower(lay: Laying, solve: boolean): boolean {
     depthM: depth,
     stories: storiesIn(lay, 'tower', record.stories),
     onStories: base ? base.stories : 0,
-    at: [
-      within(centre[0], width, lay.box.minX, lay.box.minX + lay.box.width),
-      within(centre[1], depth, front, back)
-    ],
+    at,
     turned: false,
     street: null,
     reachM: 0,
@@ -720,9 +751,8 @@ function layTower(lay: Laying, solve: boolean): boolean {
     return false;
   }
   if (!solve) tower.stories = storiesIn(lay, 'tower', record.stories);
-  else if (atHigh.held < lay.wanted)
-    // past the p95, each story adds its ground
-    tower.stories += Math.ceil((lay.wanted - atHigh.held) / atHigh.ground - 1e-9);
+  // short at its p95, it stays there: the last resort raises it with the rest
+  else if (atHigh.held < lay.wanted) tower.stories = high;
   else {
     // the fewest stories that hold the floor wanted (more stories never hold less)
     let fewest = tower.stories;
@@ -941,13 +971,19 @@ export function planParts(input: StrategyInput): PartsPlan | null {
       layBase(lay);
       layTower(lay, true);
     }
-    // the last resort: past the range
-    for (let round = 0; round < MAX_ROUNDS && held(lay) < wanted; round++) {
-      const tower = lay.laid.find((p) => p.kind === 'tower');
-      const raise = tower ? [tower] : lay.laid.filter((p) => RAISED.includes(p.kind));
-      if (!raise.length) break;
-      for (const p of raise) {
-        p.stories++;
+    // the last resort: every bar, wing, block and tower a story more at a time, past its range
+    for (let round = 0; round < MAX_ROUNDS; round++) {
+      const field = fieldOf(lot, lay.laid);
+      if (field.held >= wanted) break;
+      const raise = lay.laid
+        .map((p, i) => ({ p, ground: area(field.grounds[i]) }))
+        .filter((r) => RAISED.includes(r.p.kind));
+      const gain = raise.reduce((sum, r) => sum + r.ground, 0);
+      if (gain < CRUMB_M2) break;
+      // each story more on all of them adds their ground, while none passes another
+      const stories = Math.max(1, Math.ceil((wanted - field.held) / gain - 1e-9));
+      for (const { p } of raise) {
+        p.stories += stories;
         if (p.stories > storyLimits(lay.ranges[p.kind].stories)[1]) lay.passed.add(p.kind);
       }
     }

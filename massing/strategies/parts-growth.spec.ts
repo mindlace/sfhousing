@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkSolids, staircaseRuns } from '../geom/clean';
 import type { Ring } from '../geom/frame';
 import { boxesToMassing, STORY_M, type Solid } from '../geom/massing';
-import { area, boundsOf, pointInPolygon, region } from '../geom/rings';
+import { area, boundsOf, intersect, pointInPolygon, region } from '../geom/rings';
 import { makeLibrary } from '../judge/library';
 import { foldsFor } from '../judge/run';
 import { bandOf, type RealBuilding } from '../population/types';
@@ -176,6 +176,36 @@ describe('parts', () => {
     expect(largePlan.laid.some((p) => p.kind === 'tower')).toBe(false);
     expect(largePlan.floorHeldM2).toBeGreaterThanOrEqual(largePlan.floorWantedM2);
     expect(smallPlan.floorHeldM2).toBeGreaterThanOrEqual(smallPlan.floorWantedM2);
+  });
+
+  it('stands a tower on ground the lot has, not the middle of its box', () => {
+    // an L: the front arm 60 x 15 m, the left arm 15 m wide running back to 60 m; the middle of
+    // its box (30, 30) is outside it
+    const outer: Ring = [
+      [0, 0],
+      [60, 0],
+      [60, 15],
+      [15, 15],
+      [15, 60],
+      [0, 60]
+    ];
+    const lot = lotOf({
+      id: 'ell',
+      outer,
+      rings: [outer],
+      areaM2: 60 * 15 + 15 * 45,
+      streetSides: [true, false, false, false, false, false]
+    });
+    const plan = planParts({ lot, homes: 200, seed: 4, library: towerLibrary })!;
+    const tower = plan.laid.find((p) => p.kind === 'tower');
+    expect(tower).toBeDefined();
+    const plate = tower!.widthM * tower!.depthM;
+    const onLot = area(intersect(region([rectOf(tower!)]), region([outer])));
+    expect(onLot).toBeGreaterThan(plate / 2);
+    // short of the floor at every part's p95, all of them rise together: the tower alone never
+    // holds more than the floor wanted and a story of its plate
+    const top = tower!.onStories + tower!.stories;
+    expect(top * onLot).toBeLessThanOrEqual(plan.floorWantedM2 + plate);
   });
 
   it('keeps every part inside its library range', () => {
