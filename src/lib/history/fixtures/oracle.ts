@@ -45,6 +45,8 @@ export interface OracleBuilding {
   drawnUntil: Day;
   /** The neighbours' demolitions the file says it outlives (ruling R85): none ends it. */
   spares: Set<string>;
+  /** The file marks one of its permits' shapes to stay drawn (ruling R87): it never hands over. */
+  keeps: boolean;
 }
 
 interface Clearing {
@@ -154,7 +156,8 @@ export function oracleStory(file: HistoryFile): OracleStory {
           Object.entries(file.shapes.outlives ?? {})
             .filter(([id]) => group.some((g) => g.id === id))
             .flatMap(([, demolitions]) => demolitions)
-        )
+        ),
+        keeps: group.some((g) => file.shapes.buildings[g.id]?.staysDrawn === true)
       };
       // Completed: the first delivery, else the first finished-seen image.
       b.completed =
@@ -421,6 +424,8 @@ function tell(s: OracleStory) {
   for (const lot of s.tileLots) {
     const up = solid(lot).filter(upAtSurvey);
     if (up.length === 0 || up.some((b) => b.completed === null || b.completed > s.survey)) continue;
+    // One that stays drawn (R87) keeps the lot from the tile building.
+    if (up.some((b) => b.keeps)) continue;
     const last = Math.max(...up.map((b) => b.completed!));
     const gone = solid(lot).filter((o) => !up.includes(o) && o.arrival! <= s.survey);
     takeOver.set(lot, Math.max(last + COMPLETE_HOLD_DAYS, ...gone.map((o) => o.end ?? OPEN_DAY)));
@@ -621,7 +626,10 @@ export function flatOn(s: OracleStory, lot: string, t: Day, withLeavings = true)
   const drawn = withLeavings ? drawnOn(s, lot, t) : solidOn(s, lot, t);
   if (look === 'tape') {
     const removal = clears.find((c) => c.from === 'demolition' && c.thing === tapeOf);
-    const blocking = drawn.filter((b) => !(removal && clearingEnds(removal, b)));
+    // Round a building it ends, or one that outlives it (R85).
+    const blocking = drawn.filter(
+      (b) => !(removal && (clearingEnds(removal, b) || b.spares.has(removal.thing!)))
+    );
     return blocking.length === 0 ? 'tape' : null;
   }
   if (look === null || drawn.length > 0) return null;

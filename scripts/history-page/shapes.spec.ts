@@ -685,12 +685,14 @@ describe('what the real record showed (17 December 2026)', () => {
       building: 'permit:new',
       address: '1 New St',
       demolitions: '1 Old St',
+      count: 1,
       reason: 'A test.'
     };
 
     it("writes the building's demolitions by the project's address or a demolition's id", () => {
       const r = named([n, d1, d2]);
-      expect(shapesOf(r, lots, tiles, 'v1', { outlives: [entry] }).shapes.outlives).toEqual({
+      const both = { ...entry, count: 2 };
+      expect(shapesOf(r, lots, tiles, 'v1', { outlives: [both] }).shapes.outlives).toEqual({
         'permit:new': ['permit:d1', 'permit:d2']
       });
       const one = { ...entry, demolitions: 'permit:d2' };
@@ -718,17 +720,66 @@ describe('what the real record showed (17 December 2026)', () => {
       );
     });
 
-    it('names 2800 Arelious Walker Dr, 1500 Sunnydale Av and 3251 26th St, each with a reason', () => {
-      expect(OUTLIVES.map((o) => o.building)).toEqual([
-        'permit:201608296272',
-        'permit:202107124132',
-        'permit:8401156'
-      ]);
+    it('refuses an entry that names another number of demolitions than it states', () => {
+      // A third project of the same name on the lot would be taken silently without the count.
+      const other = demolition('permit:d3', 'project:other', '2020-03-01');
+      const r = named([n, d1, other]);
+      r.projects.find((p) => p.id === 'project:other')!.name = '1 Old St';
+      expect(() => shapesOf(r, lots, tiles, 'v1', { outlives: [entry] })).toThrow(
+        /1 Old St names 2 demolitions on the lots of permit:new \(1 New St\), not 1/
+      );
+    });
+
+    it('names 2800 Arelious Walker Dr and 3251 26th St, each with a reason (R88)', () => {
+      expect(OUTLIVES.map((o) => o.building)).toEqual(['permit:201608296272', 'permit:8401156']);
       for (const o of OUTLIVES) {
         expect(o.address).not.toBe('');
         expect(o.demolitions).not.toBe('');
         expect(o.reason).not.toBe('');
       }
+      // R87: Arelious Walker stays drawn; its lot's tile parts are not it.
+      expect(OUTLIVES.filter((o) => o.staysDrawn).map((o) => o.building)).toEqual([
+        'permit:201608296272'
+      ]);
+    });
+
+    it('R87: keeps an entry marked to stay drawn in its own shape, never handed over', () => {
+      const r = named([n, d1]);
+      const kept = { ...entry, staysDrawn: true as const };
+      const { shapes } = shapesOf(r, lots, tiles, 'v1', { outlives: [kept] });
+      expect(shapes.buildings['permit:new'].by).not.toBe('lot');
+      expect(shapes.buildings['permit:new'].staysDrawn).toBe(true);
+      expect(
+        shapesOf(r, lots, tiles, 'v1', { outlives: [entry] }).shapes.buildings['permit:new']
+          .staysDrawn
+      ).toBeUndefined();
+    });
+
+    it('R87: refuses to keep drawn a building with no shape of its own, or one that would not hand over', () => {
+      // No homes or stories on a lot with no tile: a footprint.
+      const flat = building('permit:new', ['3512019'], {
+        workBegan: '2016-01-01',
+        delivered: '2017-06-01',
+        homes: null,
+        homesPermitted: null,
+        stories: null
+      });
+      const flatDemolition = { ...d1, lots: ['3512019'] } as Thing;
+      const kept = { ...entry, staysDrawn: true as const };
+      const flatFile = named([flat, flatDemolition]);
+      expect(shapesOf(flatFile, lots, tiles, 'v1').shapes.buildings['permit:new'].by).toBe('lot');
+      expect(() => shapesOf(flatFile, lots, tiles, 'v1', { outlives: [kept] })).toThrow(
+        /permit:new \(1 New St\) has no shape of its own to keep drawn/
+      );
+      // Delivered after the survey: it never hands over, so the mark changes nothing.
+      const late = building('permit:new', ['3512001'], {
+        workBegan: '2023-06-01',
+        delivered: '2024-01-01'
+      });
+      const lateDemolition = { ...d1, issued: '2024-06-01', completed: '2024-08-01' } as Thing;
+      expect(() =>
+        shapesOf(named([late, lateDemolition]), lots, tiles, 'v1', { outlives: [kept] })
+      ).toThrow(/permit:new \(1 New St\) would not hand over: keeping it drawn changes nothing/);
     });
   });
 

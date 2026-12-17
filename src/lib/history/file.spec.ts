@@ -83,6 +83,20 @@ describe('the page file', () => {
     expect(() => parseHistoryFile(file)).toThrow(/images\[0\]\.by/);
   });
 
+  it('refuses an outlives entry naming no building, or no demolition (R85)', () => {
+    const good = handCopy();
+    good.shapes.outlives = { 'permit:200603060035': ['permit:201403100010'] };
+    expect(parseHistoryFile(good).shapes.outlives).toEqual(good.shapes.outlives);
+    const noBuilding = handCopy();
+    noBuilding.shapes.outlives = { 'permit:201403100010': ['permit:201403100010'] };
+    expect(() => parseHistoryFile(noBuilding)).toThrow(/shapes\.outlives.*names no building thing/);
+    const noDemolition = handCopy();
+    noDemolition.shapes.outlives = { 'permit:200603060035': ['permit:200603060035'] };
+    expect(() => parseHistoryFile(noDemolition)).toThrow(
+      /shapes\.outlives.*permit:200603060035 is no demolition/
+    );
+  });
+
   it('refuses a thing filed under another project, and a repeated thing id', () => {
     const wrong = handCopy();
     thingOf(wrong, 'stalled-slab').project = 'stalled-floors';

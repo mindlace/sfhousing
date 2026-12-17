@@ -74,7 +74,7 @@ export function planningCase(
 /**
  * A page file holding `things`, one project per project id, on `lots` (`tile`: a tile building
  * 10 m tall; `large`: a lot of 20,000 m², else 50 m²; `shared`: one the build counts shared, R81). Every building has a generator shape unless `noShape` names it (none) or `byLot`
- * does (its lot's ring, flat). `outlives`: by building id, the demolitions that do not end it (R85).
+ * does (its lot's ring, flat). `more.outlives`: by building id, the demolitions that do not end it (R85); `more.staysDrawn`: the buildings that stay drawn in their own shape (R87).
  */
 export function historyFile(
   things: Thing[],
@@ -82,8 +82,9 @@ export function historyFile(
   facts: LotFacts[] = [],
   noShape: string[] = [],
   byLot: string[] = [],
-  outlives: Record<string, string[]> = {}
+  more: { outlives?: Record<string, string[]>; staysDrawn?: string[] } = {}
 ): HistoryFile {
+  const outlives = more.outlives ?? {};
   const projects = new Map<string, Project>();
   for (const t of things) {
     if (!projects.has(t.project))
@@ -96,7 +97,13 @@ export function historyFile(
     if (t.kind === 'building' && !noShape.includes(t.id))
       buildings[t.id] = byLot.includes(t.id)
         ? { by: 'lot', typology: 'walkup', stories: 0, parts: [{ ring, topM: 0 }] }
-        : { by: 'generator', typology: 'walkup', stories: 4, parts: [{ ring, topM: 13.8 }] };
+        : {
+            by: 'generator',
+            typology: 'walkup',
+            stories: 4,
+            parts: [{ ring, topM: 13.8 }],
+            ...(more.staysDrawn?.includes(t.id) ? { staysDrawn: true as const } : {})
+          };
   return {
     record: {
       form: 1,

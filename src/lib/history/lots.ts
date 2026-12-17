@@ -81,6 +81,8 @@ export interface StoryBuilding {
   lastEvent: Day | null;
   /** The demolitions that do not end it, by the file's `outlives` (ruling R85). */
   outlives: string[];
+  /** Its shape stays drawn and never hands over to the tile building (ruling R87). */
+  staysDrawn: boolean;
 }
 
 export interface LotStory {
@@ -538,6 +540,9 @@ export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string,
           firstDay: null,
           shared: false,
           flat: !opts.allSolid && isFlatShape(f.shapes.buildings[b.id]),
+          staysDrawn: oneBuildingGroup(b, p.things).some(
+            (m) => f.shapes.buildings[m.id]?.staysDrawn === true
+          ),
           drawn: [],
           end: null,
           drawnUntil: OPEN_DAY,
@@ -594,7 +599,8 @@ export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string,
   // The hand-over: on each tile lot whose standing buildings were all completed by the survey, the
   // tile building takes over COMPLETE_HOLD_DAYS after the last completion, once no other building
   // of the lot is drawn. A building leaves for it only when every one of its tile lots hands over.
-  // Flat buildings take no part: they never hid the tile building (ruling R65).
+  // Flat buildings take no part: they never hid the tile building (ruling R65). A lot where one
+  // that stays drawn stands (ruling R87) never hands over: the tile's parts there are not it.
   const isTile = (lot: string) => (f.shapes.lots[lot]?.tileTopM ?? null) !== null;
   const standingAt = (lot: string) =>
     solidOn(lot).filter((s) => s.arrival! <= surveyDay && (s.end ?? OPEN_DAY) > surveyDay);
@@ -606,6 +612,7 @@ export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string,
     const day = handOverOn(own, surveyDay);
     if (day === null) continue;
     const standing = standingAt(lot);
+    if (standing.some((s) => s.staysDrawn)) continue;
     const others = own.filter((s) => !standing.includes(s) && s.arrival! <= surveyDay);
     takeOverOn.set(
       lot,
@@ -802,9 +809,9 @@ const FLAT_LOOK: Record<FlatKind, LotLookKind> = {
  * a removal clears it, and a building's arrival or the tile building standing ends both. What stood
  * before shows from the ruler where something says a building stood or was replaced; a removal a
  * building outlives (R85) ends the looks as an arrival does, where that building or the tile
- * building is seen on the lot. A tape with
- * nothing after it leaves after QUIET_DAYS. Flat looks show only while none of the lot's buildings
- * is drawn; before and cleared never while the tile building stands.
+ * building is seen on the lot. A tape with nothing after it leaves after QUIET_DAYS. Flat looks
+ * show only while none of the lot's buildings is drawn; before and cleared never while the tile
+ * building stands.
  */
 export function flatLooksOf(ctx: LotContext): LotLook[] {
   const { story } = ctx;
@@ -890,11 +897,16 @@ export function flatLooksOf(ctx: LotContext): LotLook[] {
     });
 
   const drawn = drawnSpans(story);
-  // A demolition's tape shows round a building it ends while that building stands (ruling).
+  // A demolition's tape shows round a building it ends while that building stands (ruling), and
+  // round one that outlives it (R85).
   const drawnBesides = (id: string | undefined) => {
     const removal = story.removals.find((r) => r.source === 'demolition' && r.thing === id);
     if (!removal) return drawn;
-    return merged(story.own.filter((b) => !removalEnds(removal, b)).flatMap((b) => b.drawn));
+    return merged(
+      story.own
+        .filter((b) => !removalEnds(removal, b) && !b.outlives.includes(id!))
+        .flatMap((b) => b.drawn)
+    );
   };
   const tile = tileSpans(story);
   const looks: LotLook[] = [];

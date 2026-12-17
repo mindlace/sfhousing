@@ -12,7 +12,14 @@ export interface Outlives {
   building: string;
   address: string;
   demolitions: string;
+  /** How many demolitions `demolitions` names: a name another project shares is refused. */
+  count: number;
   reason: string;
+  /**
+   * It stays drawn in its own shape and never hands over to the tile building (ruling R87): the
+   * survey's parts on its lot are not it. The build writes `staysDrawn` on its shape.
+   */
+  staysDrawn?: true;
 }
 
 export const OUTLIVES: Outlives[] = [
@@ -20,18 +27,18 @@ export const OUTLIVES: Outlives[] = [
     building: 'permit:201608296272',
     address: '2800 Arelious Walker Dr',
     demolitions: '200 Cameron Wy',
-    reason: 'The 34 demolitions of 2020 took down old buildings on its lot; it rose in 2019.'
+    count: 34,
+    reason:
+      'The 34 demolitions of 2020 took down old buildings on its lot; it was delivered in 2019.',
+    staysDrawn: true
   },
-  {
-    building: 'permit:202107124132',
-    address: '1500 Sunnydale Av',
-    demolitions: 'permit:202501218676',
-    reason: 'The demolition of 2025 took down an old building on its lot; it rose in 2024.'
-  },
+
   {
     building: 'permit:8401156',
     address: '3251 26th St',
     demolitions: 'permit:202407237064',
-    reason: 'The demolition of 2024 took down the building beside it on 6571053; it rose in 1986.'
+    count: 1,
+    reason:
+      'The demolition of 2024 took down the building beside it on 6571053; it was delivered in 1986.'
   }
 ];

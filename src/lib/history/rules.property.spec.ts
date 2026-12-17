@@ -90,7 +90,8 @@ describe('the rules on random lots', () => {
       facts: [],
       noShape: ['b2'],
       byLot: [],
-      outlives: {}
+      outlives: {},
+      staysDrawn: []
     };
     expect(checkCase(input)).toEqual([]);
     const lot = planHistory(historyFile(input.things, input.lotSpecs, [], ['b2'])).lots.get('A')!;

@@ -42,6 +42,7 @@ import {
   type HistoryPlan
 } from '../../src/lib/history/lots';
 import { COMPLETE_HOLD_DAYS } from '../../src/lib/map/timelapse/constants';
+import { OPEN_DAY } from '../../src/lib/timelapse/time';
 import {
   completionOf,
   mainPermitOf,
@@ -727,7 +728,9 @@ export function shapesOf(
     for (const o of outlives) {
       const s = [...contexts.values()]
         .flatMap((c) => c.story.buildings)
-        .find((x) => x.members.includes(o.building))!;
+        .find((x) => x.members.includes(o.building));
+      if (!s)
+        throw new Error(`history shapes: ${o.building} (${o.address}) has no story on its lots`);
       const ends = s.lots
         .flatMap((lot) => contexts.get(lot)!.story.removals)
         .some((x) => x.day === s.end && o.ids.includes(x.thing!));
@@ -735,6 +738,24 @@ export function shapesOf(
         throw new Error(
           `history shapes: ${o.building} (${o.address}): ${o.demolitions} ends nothing`
         );
+    }
+    // Ruling R87: an entry that stays drawn keeps its own, solid shape, and would hand over
+    // without the mark.
+    for (const o of outlives.filter((x) => x.staysDrawn)) {
+      const s = [...lotContexts({ record: r, shapes }).values()]
+        .flatMap((c) => c.story.buildings)
+        .find((x) => x.members.includes(o.building))!;
+      const shape = shapes.buildings[s.id];
+      if (!shape || shape.by === 'lot')
+        throw new Error(
+          `history shapes: ${o.building} (${o.address}) has no shape of its own to keep drawn`
+        );
+      if (s.drawnUntil >= (s.end ?? OPEN_DAY))
+        throw new Error(
+          `history shapes: ${o.building} (${o.address}) would not hand over: keeping it drawn ` +
+            'changes nothing'
+        );
+      shape.staysDrawn = true;
     }
   }
   return { shapes, notes };
@@ -765,6 +786,11 @@ function outlivesOf(r: HistoryRecord, list: Outlives[]): (Outlives & { ids: stri
     if (ids.length === 0)
       throw new Error(
         `history shapes: no demolition ${o.demolitions} on the lots of ${o.building} (${o.address})`
+      );
+    if (ids.length !== o.count)
+      throw new Error(
+        `history shapes: ${o.demolitions} names ${ids.length} demolitions on the lots of ` +
+          `${o.building} (${o.address}), not ${o.count}`
       );
     return { ...o, ids };
   });

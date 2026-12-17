@@ -147,6 +147,11 @@ export interface HistoryShapes {
       typology: TypologyId;
       stories: number;
       parts: { ring: EncodedRing; topM: number }[];
+      /**
+       * Of the build's hand list (ruling R87): it stays drawn in this shape and never hands over
+       * to the tile building, whose parts on its lots are not it.
+       */
+      staysDrawn?: true;
     }
   >;
   /**
@@ -369,7 +374,8 @@ const ShapesSchema = z.strictObject({
       by: z.enum(['survey', 'generator', 'lot']),
       typology: z.enum(TYPOLOGIES),
       stories: Count,
-      parts: z.array(z.strictObject({ ring: RingSchema, topM: z.number().nonnegative() })).min(1)
+      parts: z.array(z.strictObject({ ring: RingSchema, topM: z.number().nonnegative() })).min(1),
+      staysDrawn: z.literal(true).optional()
     })
   ),
   outlives: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)).optional()
@@ -430,6 +436,14 @@ const HistoryFileSchema: z.ZodType<HistoryFile> = z
     for (const id of Object.keys(shapes.buildings))
       if (thingKinds.get(id)?.kind !== 'building')
         issue(['shapes', 'buildings', id], 'names no building thing');
+    for (const [id, demolitions] of Object.entries(shapes.outlives ?? {})) {
+      if (thingKinds.get(id)?.kind !== 'building')
+        issue(['shapes', 'outlives', id], 'names no building thing');
+      demolitions.forEach((d, k) => {
+        if (thingKinds.get(d)?.kind !== 'demolition')
+          issue(['shapes', 'outlives', id, k], `${d} is no demolition`);
+      });
+    }
   });
 
 const PanelBucketSchema: z.ZodType<Record<string, PanelThing[]>> = z.record(

@@ -208,19 +208,20 @@ export function makeCase(rnd: () => number) {
     const b = beside[Math.floor(extra() * beside.length)];
     (outlives[b.id] ??= []).push(d.id);
   }
-  return { things, lotSpecs: specs, facts, noShape, byLot, outlives };
+  // Some solid buildings stay drawn in their own shape and never hand over (R87).
+  const staysDrawn = buildings
+    .filter((b) => !noShape.includes(b.id) && !byLot.includes(b.id))
+    .filter(() => extra() < 0.1)
+    .map((b) => b.id);
+  return { things, lotSpecs: specs, facts, noShape, byLot, outlives, staysDrawn };
 }
 
 /** The case's page file. */
 export const fileOf = (input: Case) =>
-  historyFile(
-    input.things,
-    input.lotSpecs,
-    input.facts,
-    input.noShape,
-    input.byLot,
-    input.outlives
-  );
+  historyFile(input.things, input.lotSpecs, input.facts, input.noShape, input.byLot, {
+    outlives: input.outlives,
+    staysDrawn: input.staysDrawn
+  });
 
 export type Case = ReturnType<typeof makeCase>;
 
@@ -438,6 +439,11 @@ export function checkCase(input: Case): string[] {
         if (!lp.looks.some((l) => l.markOf === SHARED_BUILDING_MARK && l.from === b.arrival))
           fail(`${b.id}: on a campus, no shared mark from ${b.arrival}`);
   }
+  // R87: a building that stays drawn is drawn to its end, never handed over.
+  for (const c of contexts.values())
+    for (const b of c.story.own)
+      if (b.staysDrawn && !b.flat && b.drawnUntil !== (b.end ?? OPEN_DAY))
+        fail(`${b.id}: stays drawn, yet drawn until ${b.drawnUntil}, not ${b.end ?? 'open'}`);
   // R85: a demolition a building outlives never ends it; only something else on that day may.
   for (const [id, spared] of Object.entries(input.outlives)) {
     const b = [...contexts.values()]
@@ -764,6 +770,21 @@ export function ordersOf(input: Case): string[] {
     )
   );
   has(
+    'a building staying drawn where it would hand over',
+    [...contexts.values()].some(
+      (c) =>
+        c.tileTopM !== null &&
+        c.story.solid.some(
+          (b) =>
+            b.staysDrawn &&
+            b.completed !== null &&
+            b.completed <= dayOfText(file.shapes.tileSurveyDay) &&
+            b.arrival! <= dayOfText(file.shapes.tileSurveyDay) &&
+            (b.end ?? OPEN_DAY) > dayOfText(file.shapes.tileSurveyDay)
+        )
+    )
+  );
+  has(
     'a removal on a large lot shown by its own mark',
     [...contexts.values()].some((c) => c.story.uncounted.some((r) => r.source !== 'demolition'))
   );
@@ -851,5 +872,6 @@ export const ORDERS = [
   'a bare lot showing its tile building',
   'a campus with a building on it',
   'a removal on a large lot shown by its own mark',
-  'a building outliving a demolition that would end it'
+  'a building outliving a demolition that would end it',
+  'a building staying drawn where it would hand over'
 ];

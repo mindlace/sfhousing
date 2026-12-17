@@ -4,6 +4,6 @@
  * page is switched on.
  */
 export const PUBLISHED = {
-  key: '1fe245d1b7ad866c',
+  key: 'cf3c9107fb33c95f',
   datasetVersion: '2026-12-04-fd00b53d'
 } as const;
