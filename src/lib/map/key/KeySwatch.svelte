@@ -8,11 +8,15 @@
 -->
 <script lang="ts">
   import type { Swatch } from './rows';
+  import { useLookTokens } from './look-tokens.svelte';
 
   interface Props {
     swatch: Swatch;
   }
   let { swatch }: Props = $props();
+  // A swatch's kind is fixed for its life (each row keys its own).
+  // svelte-ignore state_referenced_locally
+  useLookTokens(swatch.kind);
 
   /** palette.ts's own rule for a token's custom property. */
   const prop = (name: string) => `--map-${name.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}`;

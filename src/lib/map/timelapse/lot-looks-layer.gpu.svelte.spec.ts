@@ -4,6 +4,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Deck, MapView, type Layer, type MapViewState } from '@deck.gl/core';
 import { LotLooksLayer } from './lot-looks-layer';
+import { LOOK_MARK_COLOURS, markShape } from './look-mark-layer';
+import { SAND_DOT_STEP_M } from './sand-dots-extension';
 import { lookGeometry } from './lot-looks';
 import { MARK_ZOOM, flatShown, lookShown, markShown } from './look-state';
 import type { TimelineClock } from './types';
@@ -11,6 +13,7 @@ import { TOKENS, hexToRgba, type TokenName } from '../palette';
 import { LOT_LOOK, type LotLooks, type Theme } from '../types';
 import { lotLooksOf, ringMean, squareLot, type Ring } from '../test/lot-looks';
 import type { Day } from '$lib/timelapse/time';
+import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
 
 const CW = 128;
 const CH = 128;
@@ -203,13 +206,13 @@ describe('LotLooksLayer on the GPU', () => {
       }
       expect(got).toEqual(want);
 
-      // Zoomed out: the mark, a small disc at the anchor, in place of the outline.
+      // Zoomed out: the mark, a small hollow square at the anchor, in place of the outline.
       await zoomTo(15);
       render(150, theme);
       expect(markShown(15)).toBe(true);
       expect(flatShown(LOT_LOOK.before, 15)).toBe(false);
-      expect(check('z15 mark middle', at(centre), tok(theme, 'land'))).toBe('z15 mark middle: ok');
-      expect(check('z15 mark rim', at(centre, 6), before, 40)).toBe('z15 mark rim: ok');
+      expect(check('z15 mark middle', at(centre), BG)).toBe('z15 mark middle: ok');
+      expect(check('z15 mark corner', at(centre, 4.5, 4.5), before)).toBe('z15 mark corner: ok');
       const box = drawnBox()!;
       const [cx, cy] = px(centre);
       expect(box[2] - box[0]).toBeLessThanOrEqual(16);
@@ -265,25 +268,18 @@ describe('LotLooksLayer on the GPU', () => {
       expect(blend).toBeLessThan(yellow + dark);
       expect(check('tape middle', at(ringMean(tape)), BG)).toBe('tape middle: ok');
 
-      // Sand: the lot is sand, with darker dots on it.
+      // Sand: at z16 the dots are 2.3 px apart, faded into the sand so they cannot shimmer.
       const sandC = tok(theme, 'look-sand');
       const dotC = tok(theme, 'look-sand-dot');
       const [sx0, sy0] = px(sand[1]); // north-west
       const [sx1, sy1] = px(sand[3]); // south-east
-      // At z16 a dot is under a px across, so its antialiased edge tints the sand around it:
-      // every pixel inside is sand, a dot, or a mix of the two, never the clear colour.
-      let ground = 0;
-      let dots = 0;
       let inside = 0;
       for (const [x, y, c] of pixels()) {
         if (x < sx0 + 2 || x > sx1 - 2 || y < sy0 + 2 || y > sy1 - 2) continue;
         inside++;
-        if (near(c, sandC)) ground++;
-        else if (dist(c, dotC) < dist(c, sandC)) dots++;
-        expect(dist(c, BG)).toBeGreaterThan(dist(c, sandC) + dist(c, dotC) - dist(sandC, dotC));
+        expect(dist(c, sandC), `sand at ${x},${y}`).toBeLessThan(0.25 * dist(sandC, dotC));
       }
-      expect(ground / inside).toBeGreaterThan(0.3);
-      expect(dots).toBeGreaterThan(5);
+      expect(inside).toBeGreaterThan(300);
 
       // Slab: a flat grey lot with its edge line.
       const [ex] = px(slab[0]);
@@ -295,6 +291,133 @@ describe('LotLooksLayer on the GPU', () => {
 
       render(100, theme);
       expect(drawnBox()).toBeNull();
+      expect(errors).toEqual([]);
+    }
+  );
+
+  it.each(['light', 'dark'] as const)(
+    "lays the sand's dots from the record's anchor, 2.2 m apart and staggered (%s)",
+    async (theme) => {
+      // z17.5: 0.33 m a px, so the dots are 6.6 px apart and a dot is about 2 px across.
+      await zoomTo(17.5);
+      const ring = lotAt(30, 0);
+      // An anchor off the lot's middle: the grid follows the anchor, not the ring.
+      // As LotLooks keeps it: Float32.
+      const anchor: [number, number] = [
+        Math.fround(CENTRE[0] + 0.37 / M_PER_DEG_LNG),
+        Math.fround(CENTRE[1] - 0.61 / M_PER_DEG_LAT)
+      ];
+      const looks = lotLooksOf([{ kind: LOT_LOOK.cleared, ring, from: 0, to: 100, anchor }]);
+      await show(lots(looks, theme));
+      render(50, theme);
+      const sandC = tok(theme, 'look-sand');
+      const dotC = tok(theme, 'look-sand-dot');
+      const step = SAND_DOT_STEP_M;
+      const east = (p: [number, number], m: number, n: number): [number, number] => [
+        p[0] + m / M_PER_DEG_LNG,
+        p[1] + n / M_PER_DEG_LAT
+      ];
+      const isDot = (c: Rgb) => dist(c, dotC) < dist(c, sandC);
+      const got: string[] = [];
+      const want: string[] = [];
+      for (const [m, n, dot] of [
+        [0, 0, true],
+        [step, 0, true],
+        [-2 * step, 0, true],
+        // Rows a step apart, offset by half a step.
+        [step / 2, step, true],
+        [-step / 2, -step, true],
+        [0, 2 * step, true],
+        // Between dots: sand.
+        [step / 2, 0, false],
+        [0, step, false],
+        [step / 4, step / 2, false]
+      ] as [number, number, boolean][]) {
+        const c = at(east(anchor, m, n));
+        got.push(`${m.toFixed(2)},${n.toFixed(2)} ${isDot(c) ? 'dot' : 'sand'}`);
+        want.push(`${m.toFixed(2)},${n.toFixed(2)} ${dot ? 'dot' : 'sand'}`);
+        if (!dot) expect(near(c, sandC), `sand at ${m},${n}`).toBe(true);
+      }
+      expect(got).toEqual(want);
+      expect(errors).toEqual([]);
+    }
+  );
+
+  it.each(['light', 'dark'] as const)(
+    "draws each mark's shape, the look's own, so shape alone tells them apart (%s)",
+    async (theme) => {
+      await zoomTo(15);
+      const kinds = [LOT_LOOK.before, LOT_LOOK.demolition, LOT_LOOK.cleared, LOT_LOOK.slab];
+      // 40 m apart: about 21 px at z15.
+      const anchors = kinds.map((_, i): [number, number] => [
+        CENTRE[0] + (40 * i - 60) / M_PER_DEG_LNG,
+        CENTRE[1]
+      ]);
+      const looks = lotLooksOf(
+        kinds.map((markOf, i) => ({
+          kind: LOT_LOOK.mark,
+          ring: lotAt(20, 40 * i - 60),
+          from: 0,
+          to: 100,
+          markOf,
+          anchor: anchors[i]
+        }))
+      );
+      await show(lots(looks, theme));
+      render(50, theme);
+      const colours = LOOK_MARK_COLOURS[theme];
+      const rgb = (slot: keyof typeof colours): Rgb =>
+        colours[slot].map((v) => Math.round(v * 255)) as Rgb;
+      const silhouettes: string[] = [];
+      for (let i = 0; i < kinds.length; i++) {
+        const [cx, cy] = px(anchors[i]);
+        const mask: string[] = [];
+        let checked = 0;
+        for (let y = Math.floor(cy) - 10; y <= Math.floor(cy) + 10; y++)
+          for (let x = Math.floor(cx) - 10; x <= Math.floor(cx) + 10; x++) {
+            // The pixel's centre about the anchor, y up; skip pixels a boundary crosses.
+            const ox = x + 0.5 - cx;
+            const oy = cy - (y + 0.5);
+            const ref = markShape(kinds[i], ox, oy);
+            const firm = [
+              [0.3, 0],
+              [-0.3, 0],
+              [0, 0.3],
+              [0, -0.3]
+            ].every(([dx, dy]) => markShape(kinds[i], ox + dx, oy + dy) === ref);
+            const c = readAt(x, y);
+            if (firm) {
+              checked++;
+              const wantC = ref ? rgb(ref) : BG;
+              expect(near(c, wantC, 3), `kind ${kinds[i]} at ${ox},${oy}: ${c} want ${wantC}`).toBe(
+                true
+              );
+            }
+            if (!near(c, BG, 40)) mask.push(`${x - Math.floor(cx)},${y - Math.floor(cy)}`);
+          }
+        expect(checked).toBeGreaterThan(250);
+        silhouettes.push(mask.join(' '));
+      }
+      // The four silhouettes differ pairwise, colour aside.
+      for (let a = 0; a < 4; a++)
+        for (let b = a + 1; b < 4; b++) {
+          const A = new Set(silhouettes[a].split(' '));
+          const B = new Set(silhouettes[b].split(' '));
+          const differ =
+            [...A].filter((p) => !B.has(p)).length + [...B].filter((p) => !A.has(p)).length;
+          expect(differ, `marks ${kinds[a]} and ${kinds[b]}`).toBeGreaterThan(15);
+        }
+      // Named features: before is hollow, tape a diamond (empty corners), cleared a disc, slab full.
+      const centreOf = (i: number) => at(anchors[i]);
+      const corner = (i: number) => at(anchors[i], 4.5, 4.5);
+      expect(near(centreOf(0), BG)).toBe(true);
+      expect(near(corner(0), rgb('before'))).toBe(true);
+      expect(near(corner(1), BG)).toBe(true);
+      expect(near(at(anchors[1], 0, -7.5), rgb('tapeEdge'), 3)).toBe(true);
+      expect(near(at(anchors[2], 4.5, 4.5), BG)).toBe(true);
+      expect(near(centreOf(2), rgb('sand'))).toBe(true);
+      expect(near(centreOf(3), rgb('stalled'))).toBe(true);
+      expect(near(corner(3), rgb('stalledEdge'))).toBe(true);
       expect(errors).toEqual([]);
     }
   );

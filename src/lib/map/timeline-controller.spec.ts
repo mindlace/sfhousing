@@ -1748,6 +1748,8 @@ describe('TimelineController lot looks', () => {
     expect(c.lotLookup('timeline-lots', -1)).toBeNull();
     expect(c.lotLookup(solid(A), 0)).toBeNull();
     expect(c.lookup('timeline-lots', 0)).toBeNull();
+    // Record 2 is a mark (drawn over buildings), the others flat looks.
+    expect([0, 1, 2].map((i) => c.lotIsMark(i))).toEqual([false, false, true]);
   });
 
   it('rejects malformed looks with a RangeError and keeps what it had', () => {

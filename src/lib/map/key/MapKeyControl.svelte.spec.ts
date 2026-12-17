@@ -457,6 +457,20 @@ describe('MapKeyControl', () => {
     }
   });
 
+  it('carries the look tokens only while a key row draws a look swatch', async () => {
+    const lookStyles = () =>
+      [...document.head.querySelectorAll('style')].filter((e) =>
+        e.textContent?.includes('--map-look-')
+      ).length;
+    const plain = await render(KeyHost);
+    await expect.element(keyToggle()).toBeVisible();
+    expect(lookStyles()).toBe(0);
+    await plain.unmount();
+    await render(KeyHost, { props: { withLooks: true } });
+    await expect.element(keyToggle()).toBeVisible();
+    expect(lookStyles()).toBe(1);
+  });
+
   it('KeySwatch draws outline, tape, sand and slab swatches', async () => {
     await render(KeyHost, { props: { withLooks: true } });
     await keyToggle().click();

@@ -477,7 +477,7 @@
   export function setLotLooks(l: LotLooks | null): void {
     if (l) validateLotLooks(l);
     pendingLotLooks = l;
-    live?.timeline?.setLotLooks(l);
+    live?.timeline?.setLotLooks(l, true);
   }
 
   /** The win's pulse on the timeline controller; nothing before it exists, and nothing kept. */
@@ -568,6 +568,7 @@
         setHalos,
         setBarMode,
         pulseBuilt,
+        setLotLooks,
         setOverlayLayers
       },
       (x, y) => {
@@ -1033,7 +1034,7 @@
     if (pendingDay !== null) timeline.setTime(pendingDay);
     timeline.setHalos(pendingHalos);
     timeline.setBarMode(pendingBarMode);
-    if (pendingLotLooks) timeline.setLotLooks(pendingLotLooks);
+    if (pendingLotLooks) timeline.setLotLooks(pendingLotLooks, true);
     if (pendingLookups) {
       try {
         timeline.setLookups(pendingLookups);
@@ -1412,21 +1413,29 @@
       const part = l.timeline.lookup(info.layer.id, info.index);
       if (part) return { timeline: part };
     }
-    // A lot look (the history page): its record's project and lot.
+    const existing = () => {
+      if (!map.getLayer(BUILDINGS_LAYER)) return null;
+      const features = map.queryRenderedFeatures([x, y], { layers: [BUILDINGS_LAYER] });
+      if (features.length === 0) return null;
+      const ll = map.unproject([x, y]);
+      const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
+      const status = cell === null ? 'unknown' : (chunkStatuses.get(cell) ?? 'unknown');
+      // In timeline mode the pump's applied set hides existing buildings (§4.5 "Picking").
+      const hidden = l.timeline?.demolished ?? l.controller?.hidden ?? new Set<ParcelId>();
+      const hit = resolveExistingHit(features, hidden, () => status);
+      return hit ? { hit, cell } : null;
+    };
+    // A lot look (the history page): its record's project and lot. The overlay's pick has no
+    // MapLibre depth, so a flat look on the ground loses to a standing surveyed building drawn at
+    // the pixel; a mark is drawn over buildings and wins.
     if (info?.layer && l.timeline) {
       const lot = l.timeline.lotLookup(info.layer.id, info.index);
-      if (lot) return { lot };
+      if (lot) {
+        if (l.timeline.lotIsMark(info.index)) return { lot };
+        return existing() ?? { lot };
+      }
     }
-    if (!map.getLayer(BUILDINGS_LAYER)) return null;
-    const features = map.queryRenderedFeatures([x, y], { layers: [BUILDINGS_LAYER] });
-    if (features.length === 0) return null;
-    const ll = map.unproject([x, y]);
-    const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
-    const status = cell === null ? 'unknown' : (chunkStatuses.get(cell) ?? 'unknown');
-    // In timeline mode the pump's applied set hides existing buildings (§4.5 "Picking").
-    const hidden = l.timeline?.demolished ?? l.controller?.hidden ?? new Set<ParcelId>();
-    const hit = resolveExistingHit(features, hidden, () => status);
-    return hit ? { hit, cell } : null;
+    return existing();
   }
 
   /**

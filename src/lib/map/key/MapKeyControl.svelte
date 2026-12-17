@@ -18,6 +18,7 @@
   import { moreBelow } from '$lib/shell/more-below';
   import { BUTTON, ON_MAP, SURFACE_POP } from '$lib/shell/ui';
   import { LOOK_TOKENS, timelineTokenCss, tokenCss } from '../palette';
+  import { provideLookTokens } from './look-tokens.svelte';
   import { KEY_COPY } from './copy';
 
   interface Props {
@@ -55,6 +56,8 @@
     el = $bindable(),
     onopenchange = undefined
   }: Props = $props();
+
+  const lookTokens = provideLookTokens();
 
   type Panel = 'key' | 'layers';
   const md = new MediaQuery('(min-width: 768px)');
@@ -131,9 +134,11 @@
   <!-- The key's swatches sit outside SimMap, so they cannot inherit its --map-* variables. -->
   <!-- eslint-disable-next-line svelte/no-at-html-tags -- constant CSS built from palette TOKENS -->
   {@html '<style>' + timelineTokenCss('.sfh-map-key') + '</style>'}
-  <!-- The lot looks' tokens, for the history page's key rows. -->
-  <!-- eslint-disable-next-line svelte/no-at-html-tags -- constant CSS built from palette TOKENS -->
-  {@html '<style>' + tokenCss('.sfh-map-key', LOOK_TOKENS) + '</style>'}
+  <!-- The lot looks' tokens, only while a key row draws a look's swatch (the history page). -->
+  {#if lookTokens.users > 0}
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -- constant CSS built from palette TOKENS -->
+    {@html '<style>' + tokenCss('.sfh-map-key', LOOK_TOKENS) + '</style>'}
+  {/if}
 </svelte:head>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->

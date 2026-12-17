@@ -370,8 +370,9 @@ export class TimelineController {
    * the default: no layer). Validates first (`RangeError`: nothing changes), then builds the
    * geometry once; `setTime` never touches it. Before the first `apply` it is only kept.
    */
-  setLotLooks(l: LotLooks | null): void {
-    if (l) validateLotLooks(l);
+  /** `checked`: the caller has run `validateLotLooks` on `l` already (SimMap does), so skip it. */
+  setLotLooks(l: LotLooks | null, checked = false): void {
+    if (l && !checked) validateLotLooks(l);
     if (this.destroyed) return;
     this.looks = l ? { records: l, geometry: lookGeometry(l) } : null;
     this.lotsLayer = this.looks
@@ -457,6 +458,11 @@ export class TimelineController {
     if (layerId !== TIMELINE_LOTS_LAYER || !l) return null;
     if (!Number.isInteger(index) || index < 0 || index >= l.kind.length) return null;
     return { projectId: l.projectId[index], parcelId: l.parcelId[index] };
+  }
+
+  /** Whether lot look record `index` is a mark (drawn over buildings), not a flat look. */
+  lotIsMark(index: number): boolean {
+    return this.looks?.records.kind[index] === LOT_LOOK.mark;
   }
 
   /** Re-applies the applied set after a buildings tile reload (`retryBuildings`). */

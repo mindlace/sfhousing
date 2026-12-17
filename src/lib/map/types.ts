@@ -126,7 +126,9 @@ export interface LotLooks {
 
 /**
  * Throws a `RangeError` on a column of the wrong length, start indices that do not run from 0
- * up to the vertex count, a record with `from` after `to`, or a kind above `LOT_LOOK.mark`.
+ * up to the vertex count, a record with a NaN `from` or `to` or `from` after `to`, a kind above
+ * `LOT_LOOK.mark`, or a mark whose `markOf` is above `LOT_LOOK.unbuilt` (a mark stands for one of
+ * kinds 0 to 5; `markOf` is read on mark records only).
  */
 export function validateLotLooks(l: LotLooks): void {
   const n = l.kind.length;
@@ -152,10 +154,16 @@ export function validateLotLooks(l: LotLooks): void {
     );
   for (let i = 0; i < n; i++) {
     if (s[i + 1] < s[i]) throw new RangeError(`lot looks: startIndices fall at record ${i}`);
+    if (Number.isNaN(l.from[i])) throw new RangeError(`lot looks: record ${i} has from NaN`);
+    if (Number.isNaN(l.to[i])) throw new RangeError(`lot looks: record ${i} has to NaN`);
     if (l.from[i] > l.to[i])
       throw new RangeError(`lot looks: record ${i} has from ${l.from[i]} after to ${l.to[i]}`);
     if (l.kind[i] > LOT_LOOK.mark)
       throw new RangeError(`lot looks: record ${i} has kind ${l.kind[i]}, above ${LOT_LOOK.mark}`);
+    if (l.kind[i] === LOT_LOOK.mark && l.markOf[i] > LOT_LOOK.unbuilt)
+      throw new RangeError(
+        `lot looks: mark record ${i} has markOf ${l.markOf[i]}, above ${LOT_LOOK.unbuilt}`
+      );
   }
 }
 

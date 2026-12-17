@@ -15,6 +15,7 @@ import { timelineLookups } from './fixtures/timeline-lookups';
 import { packTimedCell } from './pack-timed';
 import { encodeParts } from './timelapse/encode';
 import type { TimelineClock } from './timelapse/types';
+import { BUILDINGS_LAYER } from './style';
 import { TIMELINE_PART_LAYER } from './timeline-controller';
 import { lotLooksOf, squareLot } from './test/lot-looks';
 import {
@@ -552,6 +553,60 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     fire('pointerup', 'mouse', p);
     await expect.poll(() => timelinePick.mock.calls.length).toBe(2);
     expect(timelinePick).toHaveBeenLastCalledWith(TAP_MISS);
+    expect(errors).toEqual([]);
+  });
+
+  it('a flat lot look under a standing building yields to it; a mark wins over it', async () => {
+    const timelinePick = vi.fn<(p: TimelinePick) => void>();
+    const { h, map, at, fire } = await readyOverPart({ timelinePick });
+    // A cleared lot around the surveyed building at AT, and its mark at AT for far zooms.
+    const ring = squareLot(AT, 40, -20, -20);
+    const record = { ring, from: FP_DAY - 10, to: FP_DAY + 10, anchor: AT };
+    h.setLotLooks(
+      lotLooksOf([
+        { ...record, kind: LOT_LOOK.cleared, projectId: 'lot-p', parcelId: P },
+        {
+          ...record,
+          kind: LOT_LOOK.mark,
+          markOf: LOT_LOOK.cleared,
+          projectId: 'lot-p',
+          parcelId: P
+        }
+      ])
+    );
+    await frames(3);
+    const building = at(AT);
+    const standing = () =>
+      map.queryRenderedFeatures([building.x, building.y], { layers: [BUILDINGS_LAYER] }).length;
+    expect(standing()).toBeGreaterThan(0);
+    // At z18 the building stands in front of the flat look: its own tooltip, nothing reported.
+    fire('pointermove', 'mouse', building);
+    await expect.poll(() => tooltip()?.textContent ?? '').toContain(`Parcel ${P}`);
+    expect(timelinePick).not.toHaveBeenCalled();
+    // Off the building, the flat look still picks.
+    const ground = at([ring[0][0] + 2 / 87_000, ring[0][1] + 2 / 111_000]);
+    expect(
+      map.queryRenderedFeatures([ground.x, ground.y], { layers: [BUILDINGS_LAYER] })
+    ).toHaveLength(0);
+    fire('pointerdown', 'mouse', ground);
+    fire('pointerup', 'mouse', ground);
+    await expect.poll(() => timelinePick.mock.calls.length).toBe(1);
+    expect(timelinePick).toHaveBeenLastCalledWith(
+      expect.objectContaining({ projectId: 'lot-p', parcelId: P, kind: 'tap' })
+    );
+    // Zoomed out the mark stands in, drawn over the building, and wins.
+    await jumpIdle(map, AT, 15);
+    await converged(map);
+    const far = at(AT);
+    expect(
+      map.queryRenderedFeatures([far.x, far.y], { layers: [BUILDINGS_LAYER] }).length
+    ).toBeGreaterThan(0);
+    fire('pointerdown', 'mouse', far);
+    fire('pointerup', 'mouse', far);
+    await expect.poll(() => timelinePick.mock.calls.length).toBe(2);
+    expect(timelinePick).toHaveBeenLastCalledWith(
+      expect.objectContaining({ projectId: 'lot-p', parcelId: P, kind: 'tap' })
+    );
     expect(errors).toEqual([]);
   });
 

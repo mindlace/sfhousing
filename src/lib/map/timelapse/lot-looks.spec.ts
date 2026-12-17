@@ -1,23 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { LOOK_FLAT_Z, lookGeometry, stipple, tapeDashes } from './lot-looks';
+import { LOOK_FLAT_Z, lookGeometry, tapeDashes } from './lot-looks';
 import { MARK_ZOOM } from './look-state';
-import { LOT_LOOK, validateLotLooks } from '../types';
+import { LOT_LOOK, validateLotLooks, type LotLookKind } from '../types';
 import { lotLooksOf, ringMean, squareLot } from '../test/lot-looks';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
 
 const O: [number, number] = [-122.42, 37.77];
 const metres = (a: readonly number[], b: readonly number[]) =>
   Math.hypot((b[0] - a[0]) * M_PER_DEG_LNG, (b[1] - a[1]) * M_PER_DEG_LAT);
-
-function inside(ring: [number, number][], x: number, y: number): boolean {
-  let c = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
-  }
-  return c;
-}
 
 describe('tapeDashes', () => {
   it('tapeDashes alternates 2 m on and off along a 40 m ring', () => {
@@ -37,46 +27,42 @@ describe('tapeDashes', () => {
   });
 });
 
-describe('stipple', () => {
-  it('stipple keeps every dot inside the ring, 2.2 m apart', () => {
-    const ring = squareLot(O, 20);
-    const dots = stipple(ring, 2.2);
-    // About one dot per 2.2 by 2.2 m: 400 / 4.84 ≈ 83.
-    expect(dots.length).toBeGreaterThan(70);
-    expect(dots.length).toBeLessThan(95);
-    for (const [x, y] of dots) expect(inside(ring, x, y)).toBe(true);
-    let nearest = Infinity;
-    for (let i = 0; i < dots.length; i++) {
-      let own = Infinity;
-      for (let j = 0; j < dots.length; j++)
-        if (i !== j) own = Math.min(own, metres(dots[i], dots[j]));
-      nearest = Math.min(nearest, own);
-      // Every dot has a neighbour within a diagonal step.
-      expect(own).toBeLessThan(2.5);
-    }
-    expect(nearest).toBeCloseTo(2.2, 6);
-  });
-
-  it('keeps an L-shaped lot’s dots off its notch', () => {
-    const dx = 20 / M_PER_DEG_LNG;
-    const dy = 20 / M_PER_DEG_LAT;
+describe('lookGeometry', () => {
+  it('writes the tape dashes tapeDashes gives, on an open and a closed ring', () => {
+    const dx = 23 / M_PER_DEG_LNG;
+    const dy = 17 / M_PER_DEG_LAT;
     const [x0, y0] = O;
-    const ring: [number, number][] = [
+    const closed: [number, number][] = [
       [x0, y0],
       [x0, y0 + dy],
       [x0 + dx / 2, y0 + dy],
-      [x0 + dx / 2, y0 + dy / 2],
-      [x0 + dx, y0 + dy / 2],
+      [x0 + dx / 2, y0 + dy / 3],
+      [x0 + dx, y0 + dy / 3],
       [x0 + dx, y0],
       [x0, y0]
     ];
-    const dots = stipple(ring, 2.2);
-    expect(dots.length).toBeGreaterThan(50);
-    for (const [x, y] of dots) expect(x > x0 + dx / 2 && y > y0 + dy / 2).toBe(false);
+    for (const ring of [closed, closed.slice(0, -1)]) {
+      const g = lookGeometry(lotLooksOf([{ kind: LOT_LOOK.demolition, ring, from: 0, to: 1 }]));
+      const want = tapeDashes(ring);
+      expect(g.tapeDashes.length).toBe(want.length);
+      const got: number[][][] = [];
+      for (let d = 0; d < g.tapeDashes.length; d++) {
+        const path: number[][] = [];
+        for (let v = g.tapeDashes.startIndices[d]; v < g.tapeDashes.startIndices[d + 1]; v++) {
+          path.push([g.tapeDashes.positions[3 * v], g.tapeDashes.positions[3 * v + 1]]);
+          expect(g.tapeDashes.positions[3 * v + 2]).toBe(LOOK_FLAT_Z);
+        }
+        got.push(path);
+      }
+      expect(got.map((p) => p.length)).toEqual(want.map((p) => p.length));
+      for (let d = 0; d < want.length; d++)
+        for (let v = 0; v < want[d].length; v++) {
+          expect(got[d][v][0]).toBeCloseTo(want[d][v][0], 10);
+          expect(got[d][v][1]).toBeCloseTo(want[d][v][1], 10);
+        }
+    }
   });
-});
 
-describe('lookGeometry', () => {
   it('lookGeometry gives each flat record its sublayer and its mark', () => {
     const rings = [0, 1, 2, 3, 4, 5].map((i) => squareLot(O, 10, 30 * i));
     const looks = lotLooksOf([
@@ -102,8 +88,6 @@ describe('lookGeometry', () => {
     expect(g.tapeDashes.length).toBe(tapeDashes(rings[1]).length);
     expect(new Set(g.tapeDashes.record)).toEqual(new Set([1]));
     expect([...g.sand.record]).toEqual([2]);
-    expect(g.sandDots.length).toBe(stipple(rings[2], 2.2).length);
-    expect(new Set(g.sandDots.record)).toEqual(new Set([2]));
     expect([...g.slabs.record]).toEqual([3]);
     expect([...g.marks.record]).toEqual([4]);
     expect([...g.marks.markOf]).toEqual([LOT_LOOK.demolition]);
@@ -142,5 +126,22 @@ describe('lookGeometry', () => {
     expect(() => validateLotLooks(vertices)).toThrow(RangeError);
     const ids = { ...ok(), projectId: [] };
     expect(() => validateLotLooks(ids)).toThrow(RangeError);
+  });
+
+  it('validateLotLooks rejects NaN days and a mark standing for no flat look', () => {
+    const ring = squareLot(O, 10);
+    const nanFrom = lotLooksOf([{ kind: LOT_LOOK.before, ring, from: NaN, to: 2 }]);
+    expect(() => validateLotLooks(nanFrom)).toThrow(/from/);
+    const nanTo = lotLooksOf([{ kind: LOT_LOOK.before, ring, from: 1, to: NaN }]);
+    expect(() => validateLotLooks(nanTo)).toThrow(/to/);
+    const mark = (markOf: number) =>
+      lotLooksOf([{ kind: LOT_LOOK.mark, ring, from: 1, to: 2, markOf: markOf as LotLookKind }]);
+    for (const k of [0, 1, 2, 3, 4, 5]) expect(() => validateLotLooks(mark(k))).not.toThrow();
+    expect(() => validateLotLooks(mark(6))).toThrow(/markOf/);
+    // markOf is read only on mark records.
+    const flat = lotLooksOf([
+      { kind: LOT_LOOK.before, ring, from: 1, to: 2, markOf: 7 as LotLookKind }
+    ]);
+    expect(() => validateLotLooks(flat)).not.toThrow();
   });
 });

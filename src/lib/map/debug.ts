@@ -4,7 +4,14 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { ControllerSnapshot, GeneratedController } from './generated-controller';
 import type { TimelineController, TimelinePartLookup } from './timeline-controller';
 import type { TimelineLookups, TimelineSnapshot } from './timelapse/types';
-import type { BarMode, GeneratedUpdate, SimMapHandle, Theme, TimelineUpdate } from './types';
+import type {
+  BarMode,
+  GeneratedUpdate,
+  LotLooks,
+  SimMapHandle,
+  Theme,
+  TimelineUpdate
+} from './types';
 import type { Day } from '$lib/timelapse/time';
 import { packCell } from './pack';
 
@@ -17,6 +24,7 @@ export type TimelineHandleFns = Pick<
   | 'setHalos'
   | 'setBarMode'
   | 'pulseBuilt'
+  | 'setLotLooks'
   | 'setOverlayLayers'
 >;
 
@@ -73,6 +81,8 @@ export interface SfhMapDebug {
   setBarMode(mode: BarMode): void;
   /** SimMap's `pulseBuilt` (bench:map's "playback + pulse" case; screenshots of the pulse). */
   pulseBuilt(o: { centre: [number, number]; durationMs: number }): void;
+  /** SimMap's `setLotLooks` (bench:map's lot looks case; the history page's e2e). */
+  setLotLooks(l: LotLooks | null): void;
   /** The TimelineController's snapshot; null outside timeline mode or while its module loads. */
   timelineSnapshot(): TimelineSnapshot | null;
   /**
@@ -116,6 +126,7 @@ export function installDebug(
     setHalos: (o) => timeline.setHalos(o),
     setBarMode: (mode) => timeline.setBarMode(mode),
     pulseBuilt: (o) => timeline.pulseBuilt(o),
+    setLotLooks: (l) => timeline.setLotLooks(l),
     timelineSnapshot: () => get().timeline?.debugSnapshot() ?? null,
     timelinePartAt: (x, y) => partAt(x, y),
     get demolishMaxFrameOps() {
