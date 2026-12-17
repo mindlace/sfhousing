@@ -3,19 +3,21 @@
 // `cli.ts fixture` writes, e2e/fixtures/history/<key>/). Reads the map's debug hook
 // (window.__sfhMap, VITE_E2E build) and the page's own state; every wait is a state, never a time.
 import { expect, test, type Page } from '@playwright/test';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { SfhFzpDebug } from '../src/lib/fzp/debug';
 import type { SfhMapDebug } from '../src/lib/map/debug';
 import type { TimelineSnapshot } from '../src/lib/map/timelapse/types';
 import { expectNoA11yViolations } from './helpers/a11y';
+import { HISTORY_FIXTURE_DIR, historyFixtureKey } from './helpers/history-fixture';
 import { waitFilled } from './helpers/run';
 import { FRAME, jumpAndIdle, type LngLat } from './helpers/sharing';
 
 type Win = Window & { __sfhMap?: SfhMapDebug; __sfhFzp?: SfhFzpDebug };
 
-const FIXTURE = new URL('./fixtures/history/', import.meta.url);
-const KEY = readdirSync(FIXTURE).find((name) => /^[0-9a-f]{16}$/.test(name))!;
-const hand = JSON.parse(readFileSync(new URL(`${KEY}/history.json`, FIXTURE), 'utf8')) as {
+const hand = JSON.parse(
+  readFileSync(join(HISTORY_FIXTURE_DIR, historyFixtureKey(), 'history.json'), 'utf8')
+) as {
   record: { recordDate: string; rulerStart: string };
   shapes: { lots: Record<string, { anchor: LngLat }> };
 };
@@ -55,11 +57,12 @@ async function openHistory(page: Page): Promise<void> {
   const res = await page.goto('/history');
   expect(res?.status()).toBe(200);
   await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');
-  await expect(page.getByTestId('history-status')).toHaveCount(0);
   await page.waitForFunction(() => {
     const s = (window as Win).__sfhMap?.timelineSnapshot();
     return !!s && s.looks > 0 && s.pending === 0;
   });
+  // The map has the file, so the loading line has gone, and no failure shows.
+  await expect(page.getByTestId('history-status')).toHaveCount(0);
 }
 
 /**
@@ -121,6 +124,44 @@ async function lookPoint(page: Page, project: string, lot: LngLat): Promise<[num
   );
   return (await handle.jsonValue())!;
 }
+
+/** The page point of a lot's anchor on the map. */
+const pointOf = (page: Page, ll: LngLat): Promise<{ x: number; y: number; canvas: boolean }> =>
+  page.evaluate((at) => {
+    const map = (window as Win).__sfhMap!.map!;
+    const canvas = map.getCanvas();
+    const r = canvas.getBoundingClientRect();
+    const p = map.project(at);
+    const x = r.left + p.x;
+    const y = r.top + p.y;
+    return { x, y, canvas: document.elementFromPoint(x, y) === canvas };
+  }, ll);
+
+/**
+ * The colour the screen shows at a page point, `[r, g, b]`: a one-pixel screenshot, decoded by the
+ * page itself.
+ */
+async function pixelAt(page: Page, x: number, y: number): Promise<number[]> {
+  const png = await page.screenshot({
+    clip: { x: Math.round(x), y: Math.round(y), width: 1, height: 1 },
+    scale: 'css'
+  });
+  return page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const context = new OffscreenCanvas(1, 1).getContext('2d')!;
+    context.drawImage(bitmap, 0, 0);
+    return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  }, png.toString('base64'));
+}
+
+/** The project of the lot look a press at the page point would pick now, else null. */
+const lotAtPoint = (page: Page, at: { x: number; y: number }): Promise<string | null> =>
+  page.evaluate((p) => {
+    const debug = (window as Win).__sfhMap!;
+    const r = debug.map!.getCanvas().getBoundingClientRect();
+    return debug.lotAt(p.x - r.left, p.y - r.top)?.projectId ?? null;
+  }, at);
 
 /** A tap on the phone, a click on the desktop. */
 async function press(page: Page, isMobile: boolean, x: number, y: number): Promise<void> {
@@ -188,6 +229,22 @@ test.describe('/history', () => {
     expect(fromBefore.looksShown).toBeGreaterThan(0);
     expect(pictureFromAfter.equals(pictureFromBefore)).toBe(true);
 
+    // The look follows the day on the GPU: 6 Floors St's stalled floors (from 30 Jan 2017) are
+    // drawn and picked in 2019, and neither in June 2016, while the building rises.
+    const anchor = hand.shapes.lots[STALLED.lot].anchor;
+    const at = await pointOf(page, anchor);
+    expect(at.canvas).toBe(true);
+    expect(await lotAtPoint(page, at)).toBe(STALLED.project);
+    const stalled = await pixelAt(page, at.x, at.y);
+    // The stalled floors' grey (look-stalled, #A7ACB1 in light, shaded): blue over green over red.
+    expect(stalled[2] - stalled[0]).toBeGreaterThan(0);
+    expect(stalled[2] - stalled[0]).toBeLessThan(16);
+    await scrub(page, target, dayOf('2016-06-15'));
+    await settled(page);
+    const rising = await pixelAt(page, at.x, at.y);
+    expect(Math.max(...rising.map((c, i) => Math.abs(c - stalled[i])))).toBeGreaterThan(24);
+    expect(await lotAtPoint(page, at)).toBeNull();
+
     // The pixels see the day: the record's date draws another picture.
     await slider(page).focus();
     await page.keyboard.press('End');
@@ -227,6 +284,7 @@ test.describe('/history', () => {
     const field = page.getByRole('combobox', { name: 'Find an address' });
     await field.focus();
     await page.keyboard.type('6 floors');
+    await expect(page.getByRole('option', { name: /^6 Floors St/ })).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('history-panel-homes')).toBeVisible();
     await expectNoA11yViolations(page);

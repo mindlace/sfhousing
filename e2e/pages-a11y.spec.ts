@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoA11yViolations } from './helpers/a11y';
+import type { SfhMapDebug } from '../src/lib/map/debug';
 import { expectAboutReachable, expectNoFooter } from './helpers/chrome';
+import { historyFixtureKey } from './helpers/history-fixture';
 
 /** No axe violations and no horizontal overflow. */
 async function expectCleanPage(page: Page, path: string): Promise<void> {
@@ -16,12 +18,28 @@ async function expectCleanPage(page: Page, path: string): Promise<void> {
 // states are in game-a11y.spec.ts; /history's panel and search are in history.spec.ts.
 const MAP = new Set(['/', '/history']);
 
+/**
+ * /history is scanned once its map holds the file (the look layer in, nothing pending, the loading
+ * line gone), never while it loads.
+ */
+async function ready(page: Page, path: string): Promise<void> {
+  if (path !== '/history') return;
+  historyFixtureKey();
+  await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');
+  await page.waitForFunction(() => {
+    const s = (window as Window & { __sfhMap?: SfhMapDebug }).__sfhMap?.timelineSnapshot();
+    return !!s && s.looks > 0 && s.pending === 0;
+  });
+  await expect(page.getByTestId('history-status')).toHaveCount(0);
+}
+
 for (const path of MAP) {
   test(`${path} has no a11y violations, no horizontal overflow, no footer and the About entry`, async ({
     page
   }) => {
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
+    await ready(page, path);
     await expectCleanPage(page, path);
     await expectNoFooter(page);
     await expectAboutReachable(page);

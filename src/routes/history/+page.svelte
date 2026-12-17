@@ -217,6 +217,8 @@
     const entry = projects.get(id);
     const c = client;
     if (!entry || !c) return;
+    // A restarted worker has no file until its feed: the panel open then is asked for after it.
+    if (panelAfterFeed) return;
     // The worker failed: start another; the panel is asked for when its feed is back.
     if (c.dead || clientFailed) {
       panelAfterFeed = true;

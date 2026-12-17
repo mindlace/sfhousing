@@ -1,17 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
-import { readdirSync } from 'node:fs';
+import { HISTORY_FIXTURE_DIR, historyFixture } from './e2e/helpers/history-fixture';
 
 const port = process.env.SFH_E2E_PORT ?? '4173';
 
-/**
- * The history page's file for the browser tests: the one key's folder `cli.ts fixture` writes from
- * the hand-built file (scripts/history-page/cli.spec.ts holds it to that file).
- */
-const HISTORY_FIXTURE = 'e2e/fixtures/history';
-const historyKeys = readdirSync(HISTORY_FIXTURE).filter((name) => /^[0-9a-f]{16}$/.test(name));
-if (historyKeys.length !== 1)
-  throw new Error(`${HISTORY_FIXTURE} must hold one key's folder; it holds ${historyKeys.length}`);
-const historyKey = historyKeys[0];
+// The history page's fixture, loaded into local R2 and named by HISTORY_KEY. Without it the server
+// starts without them, and only the specs that open /history fail, saying how to write it.
+const history = historyFixture();
+const historySteps =
+  'key' in history ? `npm run data:history -- ${JSON.stringify(HISTORY_FIXTURE_DIR)} && ` : '';
+const historyVar = 'key' in history ? ` --var HISTORY_KEY:${history.key}` : '';
 
 const perf = '**/*.perf.spec.ts';
 // Wall-clock budgets measure the machine as much as the code, so `npm run test:e2e` (and signoff)
@@ -61,7 +58,7 @@ export default defineConfig({
     // The mail keys are pinned empty, so mail stays in log mode (the e2e sink keeps the links)
     // and a run never sends real mail, whatever provider keys .dev.vars holds. HISTORY_KEY names the
     // history page's fixture file, loaded into local R2 beside fixture-0.
-    command: `npm run data:fixture && npm run data:history -- ${HISTORY_FIXTURE} && npm run db:migrate && VITE_E2E=1 npm run build && wrangler dev --port ${port} --var ENVIRONMENT:development --var PUBLIC_DATASET_VERSION:fixture-0 --var HISTORY_KEY:${historyKey} --var AUTH_METHODS:magic-link --var EMAIL_PROVIDER:ses --var SES_ACCESS_KEY_ID: --var SES_SECRET_ACCESS_KEY: --var RESEND_API_KEY: --var BETTER_AUTH_SECRET:e2e-local-secret-000000000000000000000000 --var BETTER_AUTH_URL:http://localhost:${port}`,
+    command: `npm run data:fixture && ${historySteps}npm run db:migrate && VITE_E2E=1 npm run build && wrangler dev --port ${port} --var ENVIRONMENT:development --var PUBLIC_DATASET_VERSION:fixture-0${historyVar} --var AUTH_METHODS:magic-link --var EMAIL_PROVIDER:ses --var SES_ACCESS_KEY_ID: --var SES_SECRET_ACCESS_KEY: --var RESEND_API_KEY: --var BETTER_AUTH_SECRET:e2e-local-secret-000000000000000000000000 --var BETTER_AUTH_URL:http://localhost:${port}`,
     url: `http://localhost:${port}/about`,
     // A reused :4173 server may be a stale build from another worktree, which silently tests the wrong code; Playwright now fails loudly if the port is busy.
     reuseExistingServer: false,

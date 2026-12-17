@@ -455,6 +455,39 @@ describe('/history', () => {
     expect(inProcess.workers).toHaveLength(3);
   });
 
+  it('another project opened while a restarted worker loads shows Loading, never the failure', async () => {
+    await open();
+    inProcess.workers[0].crashNow();
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    inProcess.fetch = async () => {
+      await held;
+      return json(hand);
+    };
+    let failureShown = false;
+    const watch = new MutationObserver(() => {
+      if (document.body.textContent?.includes(PANEL.failed)) failureShown = true;
+    });
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+    try {
+      press('alteration-beside-building');
+      await expect.element(panelName()).toHaveTextContent('14 Beside St');
+      press('stalled-floors');
+      await expect.element(panelName()).toHaveTextContent('6 Floors St');
+      // The second press found the bucket and asked the worker, or waits on the feed: either way
+      // the bucket is read before the feed comes.
+      await expect.poll(() => inProcess.workers.length).toBe(2);
+      await expect
+        .element(page.getByTestId('history-panel').getByRole('status'))
+        .toHaveTextContent(PANEL.loading);
+      release();
+      await expect.element(page.getByText('Stalled: 24 homes, since Jan 2017')).toBeVisible();
+      expect(failureShown).toBe(false);
+    } finally {
+      watch.disconnect();
+    }
+  });
+
   it('under reduced motion Find jumps', async () => {
     await cdp().send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
