@@ -124,6 +124,8 @@ The bench turns both transit layers on itself (`transitLayersOn` in `e2e/bench/b
 | `/history` playback, zoom 15.5, real file            | 879    | 8.3 ms | 10.0 ms |
 | `/history` playback, desktop default, real file      | 879    | 8.3 ms | 10.0 ms |
 
+The file changed after that sitting (`da65ab52f01c794d`, built at `2d6d3c3ac`). The same two cases on it, load 1.73 before and 3.54 after, 2 passed: p50 8.3 ms, p95 9.3 ms each, 879 frames.
+
 Add a row when you run the bench on new hardware or after a change to the rendering path.
 
 The two 2026-11-14 rows compare the existing buildings before and after the building boxes (`SFH_BENCH_DATASET=<v> npm run bench:map`, both versions copied from staging with `data:local`). The after dataset's `buildings.pmtiles` is 65% larger (16.4 to 27.1 MB) and its z14 tiles reach 680 KB; the bench camera (downtown, zoom 15) loads those box tiles. The machine was not quiet (1-minute load 5 to 6.4 on 15 cores, from other sessions' lint and type checks), so the numbers are ballpark; they match the earlier quiet rows. The rest of the sweep also passed on both versions: timeline playback / drag / playback + limits p95 10.1 / 9.9 / 10.0 ms before and 9.6 / 9.8 / 10.0 ms after, and every run-slider case.
