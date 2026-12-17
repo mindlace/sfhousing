@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Ring } from '../geom/frame';
 import type { Massing } from '../geom/massing';
 import { rect } from '../test/fixtures';
+import sample from '../test/sample.json';
 import { cornerCount } from './outline';
 
 const column = (ring: Ring, topM = 9.3): Massing['columns'][number] => ({ rings: [ring], topM });
@@ -65,5 +66,33 @@ describe('corners of the outline', () => {
     expect(
       cornerCount({ columns: [column(rect(0, 0, 10, 20), 9.3), column(rect(10, 0, 20, 20), 12.4)] })
     ).toBeCloseTo(4, 6);
+  });
+});
+
+describe('corners of real outlines turned', () => {
+  it('keeps every sample building within 5% of its count at 0, turned 0 to 85 degrees', () => {
+    const turned = (m: Massing, degrees: number): Massing => {
+      const c = Math.cos((degrees * Math.PI) / 180);
+      const s = Math.sin((degrees * Math.PI) / 180);
+      return {
+        columns: m.columns.map((col) => ({
+          topM: col.topM,
+          rings: col.rings.map((r) =>
+            r.map(([x, y]): [number, number] => [x * c - y * s, x * s + y * c])
+          )
+        }))
+      };
+    };
+    const buildings = sample.buildings as unknown as { id: string; massing: Massing }[];
+    expect(buildings.length).toBeGreaterThan(5);
+    for (const b of buildings) {
+      const upright = cornerCount(b.massing);
+      expect(upright).toBeGreaterThan(0);
+      for (let degrees = 5; degrees <= 85; degrees += 5)
+        expect(
+          Math.abs(cornerCount(turned(b.massing, degrees)) - upright),
+          `${b.id} at ${degrees}: ${upright} turned ${cornerCount(turned(b.massing, degrees))}`
+        ).toBeLessThanOrEqual(0.05 * upright);
+    }
   });
 });
