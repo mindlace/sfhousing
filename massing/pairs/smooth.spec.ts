@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Pt, Ring } from '../geom/frame';
 import { floorAreaM2, type Massing } from '../geom/massing';
 import { area, difference, intersect, region, ringArea, union } from '../geom/rings';
-import { rect } from '../test/fixtures';
-import { smoothForDrawing, withCores } from './smooth';
+import { lotOf, rect, rowLot } from '../test/fixtures';
+import { fillSmallHoles, smoothForDrawing, withCores } from './smooth';
 
 const NEAR_M = 0.002;
 
@@ -159,6 +159,30 @@ describe('smoothing a building for drawing', () => {
       106,
       6
     );
+  });
+
+  it('fills a hole under a square metre and leaves a court of 4 m2 open', () => {
+    // a 15 x 15 roof with a hole 0.4 x 0.5 = 0.2 m2 and a court 2 x 2 = 4 m2
+    const pin: Ring = [...rect(3, 3, 3.4, 3.5)].reverse();
+    const court: Ring = [...rect(8, 8, 10, 10)].reverse();
+    const filled = fillSmallHoles([rect(0, 0, 15, 15), pin, court]);
+    expect(area(filled)).toBeCloseTo(225 - 4, 6);
+    expect(filled).toHaveLength(2);
+  });
+
+  it('draws nothing outside the lot, and no neighbour on it', () => {
+    // the row lot is 7.6 x 30.5; a building 4 cm past each side and a neighbour 0.5 m onto it
+    const lot = lotOf(rowLot());
+    const building: Massing = { columns: [{ rings: [rect(-0.04, 0, 7.64, 12)], topM: 9.3 }] };
+    const neighbour: Massing = { columns: [{ rings: [rect(-8, 1, 0.5, 20)], topM: 15.5 }] };
+    const drawn = smoothForDrawing(building, { inside: lot.rings });
+    const outside = drawn.columns.flatMap((c) => difference(c.rings, lot.rings));
+    expect(area(outside)).toBeLessThan(1e-4);
+    expect(drawn.columns.reduce((s, c) => s + area(c.rings), 0)).toBeCloseTo(7.6 * 12, 3);
+    const beside = smoothForDrawing(neighbour, { outside: lot.rings });
+    const onLot = beside.columns.flatMap((c) => intersect(c.rings, lot.rings));
+    expect(area(onLot)).toBeLessThan(1e-4);
+    expect(beside.columns.reduce((s, c) => s + area(c.rings), 0)).toBeCloseTo(8 * 19, 3);
   });
 
   it('gives nothing for nothing and the same form for the same massing', () => {

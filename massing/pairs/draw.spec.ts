@@ -188,6 +188,117 @@ describe('the silhouettes', () => {
     );
   });
 
+  it('lays the roof under each cut of a flat roof, in its own colour, under no line', () => {
+    // a U on the row lot, 7.6 m wide and 20 deep, its notch 2.4 m wide and 10 deep open at the
+    // back: no convex piece holds it, so its roof is cut along the view's depth
+    const u: Ring = [
+      [0, 0],
+      [7.6, 0],
+      [7.6, 20],
+      [5, 20],
+      [5, 10],
+      [2.6, 10],
+      [2.6, 20],
+      [0, 20]
+    ];
+    const m: Massing = { columns: [{ rings: [u], topM: 9.3 }] };
+    const view = pairView(lot, [m]);
+    const lines = buildingLines(silhouetteSvg(m, lot, view));
+    const d = (line: string): string => line.match(/ d="([^"]+)"/)?.[1] ?? '';
+    const rings = (line: string): Ring[] =>
+      d(line)
+        .split('Z')
+        .filter((part) => part.trim())
+        .map((part) =>
+          part
+            .replace(/[ML]/g, ' ')
+            .trim()
+            .split(/\s+/)
+            .map((p) => p.split(',').map(Number) as Pt)
+        );
+    const inside = (p: Pt, ring: Ring[]): boolean => {
+      // even-odd, as the cover is filled
+      let crossings = 0;
+      for (const r of ring)
+        for (let k = 0; k < r.length; k++) {
+          const [a, b] = [r[k], r[(k + 1) % r.length]];
+          if (
+            a[1] > p[1] !== b[1] > p[1] &&
+            p[0] < a[0] + ((p[1] - a[1]) * (b[0] - a[0])) / (b[1] - a[1])
+          )
+            crossings++;
+        }
+      return crossings % 2 === 1;
+    };
+    const tops = lines.flatMap((line, i) =>
+      line.includes('class="building top"') ? [{ i, points: pointsOf(line) }] : []
+    );
+    const covers = lines.flatMap((line, i) =>
+      line.includes('class="building cut"') ? [{ i, line, rings: rings(line) }] : []
+    );
+    const onTop = (p: Pt, top: Pt[]): boolean =>
+      inside(p, [top]) ||
+      top.some((a, k) => {
+        // or on its side, to the centimetre both are written to
+        const b = top[(k + 1) % top.length];
+        const t =
+          ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) /
+          ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2);
+        const q = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+        return t >= -1e-9 && t <= 1 + 1e-9 && Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.015;
+      });
+    const fill = tops.length ? lines[tops[0].i].match(/fill="([^"]+)"/)![1] : '';
+    // every cover is the roof's own colour, unstroked, and lies on its own top or tops painted
+    // after it, so it never shows itself and never covers a line or a nearer building
+    expect(covers.length).toBeGreaterThan(0);
+    for (const cover of covers) {
+      expect(cover.line).toContain(`fill="${fill}"`);
+      expect(cover.line).toContain('stroke="none"');
+      const after = tops.filter((top) => top.i >= cover.i - 1);
+      for (const ring of cover.rings)
+        for (const p of ring) expect(after.some((top) => onTop(p, top.points))).toBe(true);
+    }
+    let cuts = 0;
+    for (const { points } of tops)
+      for (let k = 0; k < points.length; k++) {
+        const [a, b] = [points[k], points[(k + 1) % points.length]];
+        // a cut runs along the view's depth: on the screen, an upright side of a top
+        if (Math.abs(a[0] - b[0]) > 1e-9) continue;
+        cuts++;
+        for (const f of [0.1, 0.5, 0.9]) {
+          // either side of the cut, roof lies under the later of the two tops that meet there
+          const sides = [-1, 1].map((side): Pt => [a[0] + side * 0.005, a[1] + f * (b[1] - a[1])]);
+          const later = Math.max(
+            ...sides.map((p) =>
+              Math.max(...tops.filter((top) => onTop(p, top.points)).map((top) => top.i))
+            )
+          );
+          expect(
+            covers.some((cover) => cover.i < later && sides.every((p) => inside(p, cover.rings)))
+          ).toBe(true);
+        }
+      }
+    expect(cuts).toBeGreaterThan(0);
+  });
+
+  it('cuts a column into pieces that cover it to the square centimetre', () => {
+    // two corners 3 mm and 0.5 mm off a cut: a piece that took an edge's own end for its corner
+    // there fell short by 37 cm2; the column is 100 m2 less a notch 5 m deep and 3.5 mm wide
+    const ring: Ring = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [5.003, 10],
+      [5, 5],
+      [4.9995, 10],
+      [0, 10]
+    ];
+    const pieces = convexPieces([ring], { toCamera: [0, 1], right: [1, 0] });
+    const total = pieces.reduce((s, piece) => s + area([piece]), 0);
+    expect(Math.abs(total - (100 - (5 * 0.0035) / 2))).toBeLessThan(1e-4);
+    for (const piece of pieces) expect(isConvex(piece)).toBe(true);
+  });
+
   it('holds no text, id, title or story count', () => {
     const svg = silhouetteSvg(tall, lot, pairView(lot, [tall]));
     expect(svg).not.toMatch(/<text|<title|<desc|\sid=|<!--|stor/i);

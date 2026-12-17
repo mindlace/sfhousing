@@ -1,6 +1,6 @@
 import type { Pt, Ring } from '../geom/frame';
-import type { Massing } from '../geom/massing';
-import { pointInPolygon, PRECISION, region, union } from '../geom/rings';
+import type { Column, Massing } from '../geom/massing';
+import { intersect, pointInPolygon, PRECISION, region, union } from '../geom/rings';
 import { smoothForDrawing } from './smooth';
 import type { Lot } from '../population/types';
 
@@ -115,7 +115,7 @@ export function pairView(lot: Lot, massings: Massing[]): View {
   for (const ring of [...lot.rings, ...streetRegion(lot)])
     for (const p of ring) points.push(project(axes, p, 0));
   for (const m of massings)
-    for (const column of smoothForDrawing(m).columns)
+    for (const column of smoothForDrawing(m, { inside: lot.rings }).columns)
       for (const p of column.rings.flat())
         points.push(project(axes, p, 0), project(axes, p, column.topM));
   const xs = points.map((p) => p[0]);
@@ -147,6 +147,92 @@ interface Piece {
   corner: boolean[];
   /** One per point: a point of the column's outline, not one where a cut meets it. */
   outline: boolean[];
+  /** One per edge: for an outside edge, the edge of the column's outline it lies on. */
+  source: ([Pt, Pt] | null)[];
+  /** The column the piece is cut from: its pieces share a roof. */
+  column: Column;
+}
+
+/**
+ * For each piece in painting order, its column's roof within `CUT_COVER_PX` across of it, on the
+ * piece itself and on the pieces painted after it: painted with the piece's top, it lies under the
+ * seam a browser leaves between two pieces of one roof, and covers nothing but roof that is the
+ * piece's own or is painted again later.
+ */
+function seamCovers(pieces: Piece[], view: View): Ring[][] {
+  const half = CUT_COVER_PX * metresPerPixel(view);
+  const spans = pieces.map((piece) => {
+    const across = piece.points.map((p) => dot(p, view.right));
+    return [Math.min(...across), Math.max(...across)];
+  });
+  const far = 1e4;
+  const at = (x: number, depth: number): Pt => [
+    view.right[0] * x + view.toCamera[0] * depth,
+    view.right[1] * x + view.toCamera[1] * depth
+  ];
+  return pieces.map((piece, k) => {
+    if (piece.outside.every(Boolean)) return [];
+    const [low, high] = [spans[k][0] - half, spans[k][1] + half];
+    const later = pieces.flatMap((other, j) =>
+      j > k && other.column === piece.column && spans[j][1] >= low && spans[j][0] <= high
+        ? [other.points]
+        : []
+    );
+    if (!later.length) return [];
+    // the piece itself too, so the cover's own edges lie inside the roof, never on the seam
+    later.push(piece.points);
+    const slab: Ring = [at(low, -far), at(high, -far), at(high, far), at(low, far)];
+    return intersect(union(...later.map((points) => [points])), [slab]);
+  });
+}
+
+/** The edge of `rings` that the segment a to b lies along, if any. */
+function sourceEdge(rings: Ring[], a: Pt, b: Pt): [Pt, Pt] | null {
+  const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  let best: [Pt, Pt] | null = null;
+  let bestDistance = PROBE_M;
+  for (const ring of rings)
+    for (let i = 0; i < ring.length; i++) {
+      const [p, q] = [ring[i], ring[(i + 1) % ring.length]];
+      const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (length === 0) continue;
+      const t = ((mid[0] - p[0]) * (q[0] - p[0]) + (mid[1] - p[1]) * (q[1] - p[1])) / length ** 2;
+      if (t < 0 || t > 1) continue;
+      const distance = Math.hypot(
+        mid[0] - p[0] - t * (q[0] - p[0]),
+        mid[1] - p[1] - t * (q[1] - p[1])
+      );
+      if (distance < bestDistance) [best, bestDistance] = [[p, q], distance];
+    }
+  return best;
+}
+
+/**
+ * The segment a to b run on past each end that is not a corner of the outline, by up to `reach`
+ * along the outline edge it lies on and never past that edge's own ends.
+ */
+function runOn(
+  a: Pt,
+  b: Pt,
+  source: [Pt, Pt] | null,
+  ends: [boolean, boolean],
+  reach: number
+): [Pt, Pt] {
+  if (!source) return [a, b];
+  const [p, q] = source;
+  const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const at = (x: Pt) => ((x[0] - p[0]) * (q[0] - p[0]) + (x[1] - p[1]) * (q[1] - p[1])) / length;
+  const point = (d: number): Pt => [
+    p[0] + ((q[0] - p[0]) * d) / length,
+    p[1] + ((q[1] - p[1]) * d) / length
+  ];
+  const [da, db] = [at(a), at(b)];
+  const sign = db >= da ? 1 : -1;
+  const clamp = (d: number) => Math.min(length, Math.max(0, d));
+  return [
+    ends[0] ? a : point(clamp(da - sign * reach)),
+    ends[1] ? b : point(clamp(db + sign * reach))
+  ];
 }
 
 const pointKey = (p: Pt): string => `${p[0].toFixed(PRECISION)},${p[1].toFixed(PRECISION)}`;
@@ -182,14 +268,27 @@ function hull(points: Pt[]): Pt[] {
   return [...half(sorted), ...half([...sorted].reverse())];
 }
 
-/** Screen positions closer than this across are one cut. */
+/** Pieces whose screen spans overlap by less than this only touch, along a cut. */
 const CUT_M = 1e-3;
+/** Screen positions closer than this across are one cut: the same corner, read twice. */
+const SAME_CUT_M = 1e-9;
 /** How far past an edge's middle a point is tested to tell an outside edge from a cut. */
 const PROBE_M = 0.01;
-/** A piece's corners closer than this are one: an edge's end taken at a cut a millimetre off. */
-const SAME_POINT_M = 2 * CUT_M;
-/** A wall or edge cut by a piece's side runs this far on, under the next part of the same one. */
+/** A piece's corners closer than this are one: where its two edges meet on a cut. */
+const SAME_POINT_M = 1e-6;
+/**
+ * A cut between two pieces of one roof is covered by the roof itself this far either side, in
+ * pixels of a drawing about the size the page shows it (`DRAWN_PX`): wider than the seam a
+ * browser leaves between two pieces, at every scale a pair is drawn at.
+ */
+const CUT_COVER_PX = 1.5;
+const DRAWN_PX: Pt = [760, 600];
+/** A wall cut by a piece's side runs this far on, under the next part of the same one. */
 const WALL_OVERLAP_M = 0.15;
+
+/** Ground metres a pixel of the drawn view holds, about. */
+const metresPerPixel = (view: View): number =>
+  Math.max(view.width / DRAWN_PX[0], view.height / DRAWN_PX[1]);
 
 /** Where edges cross each other away from their ends, as screen x: cut there too. */
 function crossingsAcross(edges: [Pt, Pt][], view: Pick<View, 'right'>): number[] {
@@ -223,13 +322,14 @@ export function convexPieces(rings: Ring[], view: Pick<View, 'toCamera' | 'right
   const across = [...edges.map(([a]) => dot(a, view.right)), ...crossingsAcross(edges, view)].sort(
     (x, y) => x - y
   );
-  const cuts = across.filter((a, k) => k === 0 || a - across[k - 1] > CUT_M);
-  /** The edge's point at screen x `at`, its own end when that is within a cut's width. */
+  const cuts = across.filter((a, k) => k === 0 || a - across[k - 1] > SAME_CUT_M);
+  /**
+   * The edge's point at screen x `at`, on the cut itself: two pieces either side of a cut meet
+   * there exactly, and together cover their column.
+   */
   const pointAt = ([a, b]: [Pt, Pt], at: number): Pt => {
     const ra = dot(a, view.right);
     const rb = dot(b, view.right);
-    if (Math.abs(ra - at) <= CUT_M) return a;
-    if (Math.abs(rb - at) <= CUT_M) return b;
     const t = Math.min(1, Math.max(0, (at - ra) / (rb - ra)));
     return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
   };
@@ -278,8 +378,8 @@ export function convexPieces(rings: Ring[], view: Pick<View, 'toCamera' | 'right
     const last = distinct[distinct.length - 1];
     if (Math.hypot(last[0] - distinct[0][0], last[1] - distinct[0][1]) <= SAME_POINT_M)
       distinct.pop();
-    // a corner snapped to an edge's own end can dent a trapezoid by millimetres: its hull is
-    // the piece, so every piece is convex however the ends fall
+    // a trapezoid is convex; its hull drops a corner on a side and keeps it so where two edges
+    // cross a hair inside a slab
     const piece = hull(distinct);
     if (piece.length >= 3) pieces.push(piece);
   }
@@ -292,23 +392,24 @@ function piecesOf(m: Massing, kind: Kind, view: View): Piece[] {
   for (const column of m.columns) {
     const corners = cornerKeys(column.rings);
     const outlinePoints = new Set(column.rings.flat().map(pointKey));
-    for (const points of convexPieces(column.rings, view))
+    for (const points of convexPieces(column.rings, view)) {
+      const outside = points.map((a, i) => {
+        const b = points[(i + 1) % points.length];
+        const n = outward(a, b);
+        const probe: Pt = [(a[0] + b[0]) / 2 + n[0] * PROBE_M, (a[1] + b[1]) / 2 + n[1] * PROBE_M];
+        return !pointInPolygon(probe, column.rings);
+      });
       pieces.push({
         kind,
         points,
         topM: column.topM,
-        outside: points.map((a, i) => {
-          const b = points[(i + 1) % points.length];
-          const n = outward(a, b);
-          const probe: Pt = [
-            (a[0] + b[0]) / 2 + n[0] * PROBE_M,
-            (a[1] + b[1]) / 2 + n[1] * PROBE_M
-          ];
-          return !pointInPolygon(probe, column.rings);
-        }),
+        outside,
         corner: points.map((p) => corners.has(pointKey(p))),
-        outline: points.map((p) => outlinePoints.has(pointKey(p)))
+        outline: points.map((p) => outlinePoints.has(pointKey(p))),
+        source: points.map((a, i) => sourceEdge(column.rings, a, points[(i + 1) % points.length])),
+        column
       });
+    }
   }
   return pieces;
 }
@@ -411,37 +512,49 @@ const grey = (value: number): string => {
   const v = Math.round(value);
   return `rgb(${v},${v},${v})`;
 };
-const ringsPath = (view: View, rings: Ring[]): string =>
+const roofPath = (view: View, rings: Ring[], z: number): string =>
   rings
-    .map((ring) => 'M' + ring.map((p) => pointsAttr([project(view, p, 0)])).join(' L') + ' Z')
+    .map((ring) => 'M' + ring.map((p) => pointsAttr([project(view, p, z)])).join(' L') + ' Z')
     .join(' ');
+
+const ringsPath = (view: View, rings: Ring[]): string => roofPath(view, rings, 0);
 
 /**
  * A piece's walls that face the viewer, filled without outlines so a wall cut at a bend reads as
  * one; its top; then lines along its top's outside edges, the visible walls' feet and the wall
  * corners where the outline turns.
  */
-function pieceElements(piece: Piece, view: View): string[] {
+function pieceElements(piece: Piece, view: View, cover: Ring[]): string[] {
   const style = piece.kind === 'building' ? BUILDING : NEIGHBOUR;
   const light = turn(view.toCamera, -55);
   const out: string[] = [];
   const count = piece.points.length;
   const lines: string[] = [];
   const line = (a: Pt, b: Pt) => lines.push(`M${pointsAttr([a])} L${pointsAttr([b])}`);
+  // a wall's corner on the piece's side edge is drawn half a line inside it: the next piece over,
+  // which may be painted before this one, is never crossed by it
+  const across = piece.points.map((p) => dot(p, view.right));
+  const [left, right] = [Math.min(...across), Math.max(...across)];
+  const inset = (style.lineWidth / 2) * metresPerPixel(view);
+  const cornerLine = (p: Pt) => {
+    const at = dot(p, view.right);
+    const most = Math.min(inset, (right - left) / 2);
+    const shift = at - left < 1e-9 ? most : right - at < 1e-9 ? -most : 0;
+    const q: Pt = [p[0] + view.right[0] * shift, p[1] + view.right[1] * shift];
+    line(project(view, q, 0), project(view, q, piece.topM));
+  };
   for (let i = 0; i < count; i++) {
     if (!piece.outside[i]) continue;
     const a = piece.points[i];
     const b = piece.points[(i + 1) % count];
-    // an edge cut where a piece ends runs on under the next piece's part of it, so no seam or
-    // gap shows where the two meet
-    const along = unit([b[0] - a[0], b[1] - a[1]]);
-    const from: Pt = piece.outline[i]
-      ? a
-      : [a[0] - along[0] * WALL_OVERLAP_M, a[1] - along[1] * WALL_OVERLAP_M];
-    const to: Pt = piece.outline[(i + 1) % count]
-      ? b
-      : [b[0] + along[0] * WALL_OVERLAP_M, b[1] + along[1] * WALL_OVERLAP_M];
-    line(project(view, from, piece.topM), project(view, to, piece.topM));
+    // an edge or wall cut where a piece ends runs on under the next piece's part of it, so no
+    // seam shows where the two meet and the next piece's cover leaves no gap in the line
+    const ends: [boolean, boolean] = [piece.outline[i], piece.outline[(i + 1) % count]];
+    // past the cover the next piece lays over its end of the line
+    const reach = 2 * CUT_COVER_PX * metresPerPixel(view);
+    const [lineFrom, lineTo] = runOn(a, b, piece.source[i], ends, reach);
+    line(project(view, lineFrom, piece.topM), project(view, lineTo, piece.topM));
+    const [from, to] = runOn(a, b, piece.source[i], ends, WALL_OVERLAP_M);
     const normal = outward(a, b);
     if (dot(normal, view.toCamera) <= 1e-9) continue;
     const shade = grey(
@@ -457,13 +570,19 @@ function pieceElements(piece: Piece, view: View): string[] {
       `<polygon class="${piece.kind} wall" points="${pointsAttr(face)}" fill="${shade}" stroke="${shade}" stroke-width="0.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
     );
     line(face[0], face[1]);
-    if (piece.corner[i]) line(project(view, a, 0), project(view, a, piece.topM));
-    if (piece.corner[(i + 1) % count]) line(project(view, b, 0), project(view, b, piece.topM));
+    if (piece.corner[i]) cornerLine(a);
+    if (piece.corner[(i + 1) % count]) cornerLine(b);
   }
   const top = grey(style.top);
   out.push(
     `<polygon class="${piece.kind} top" points="${pointsAttr(piece.points.map((p) => project(view, p, piece.topM)))}" fill="${top}" stroke="${top}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
   );
+  // where a roof is cut into pieces, the roof of the pieces still to come is laid under the cut,
+  // so no line drawn before shows through between two pieces of one roof
+  if (cover.length)
+    out.push(
+      `<path class="${piece.kind} cut" d="${roofPath(view, cover, piece.topM)}" fill="${top}" fill-rule="evenodd" stroke="none"/>`
+    );
   if (lines.length)
     out.push(
       `<path class="${piece.kind} edge" d="${lines.join(' ')}" fill="none" stroke="${style.line}" stroke-width="${style.lineWidth}" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`
@@ -490,19 +609,22 @@ const inView = (piece: Piece, view: View): boolean =>
  * drawings on one lot and view differ only in the building's own faces. One element a line.
  */
 export function silhouetteSvg(m: Massing, lot: Lot, view: View = pairView(lot, [m])): string {
-  const neighbours = piecesOf(smoothForDrawing(lot.neighbours), 'neighbour', view).filter((p) =>
-    inView(p, view)
-  );
+  const neighbours = piecesOf(
+    smoothForDrawing(lot.neighbours, { outside: lot.rings }),
+    'neighbour',
+    view
+  ).filter((p) => inView(p, view));
   const pieces = paintersOrder(
-    [...neighbours, ...piecesOf(smoothForDrawing(m), 'building', view)],
+    [...neighbours, ...piecesOf(smoothForDrawing(m, { inside: lot.rings }), 'building', view)],
     view
   );
+  const covers = seamCovers(pieces, view);
   const street = streetRegion(lot);
   const lines = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${num(view.minX)} ${num(view.minY)} ${num(view.width)} ${num(view.height)}" preserveAspectRatio="xMidYMid meet">`,
     `<path class="street" d="${street.length ? ringsPath(view, street) : 'M0,0'}" fill="${STREET_FILL}" fill-rule="evenodd" stroke="none"/>`,
     `<path class="lot" d="${ringsPath(view, lot.rings)}" fill="${LOT_FILL}" fill-rule="evenodd" stroke="${LOT_LINE}" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`,
-    ...pieces.flatMap((piece) => pieceElements(piece, view)),
+    ...pieces.flatMap((piece, k) => pieceElements(piece, view, covers[k])),
     '</svg>'
   ];
   return lines.join('\n');
