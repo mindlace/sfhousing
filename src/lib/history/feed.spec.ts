@@ -1,0 +1,390 @@
+import { describe, expect, it } from 'vitest';
+import hand from './fixtures/hand.json';
+import { dayOfText, type Day } from './days';
+import { parseHistoryFile, ringOf, type HistoryFile } from './file';
+import { CELL_M, historyFeed, type HistoryFeed } from './feed';
+import { planHistory, type HistoryPlan } from './lots';
+import { building, historyFile } from './fixtures/build-file';
+import { generator, makeCase } from './fixtures/random-lots';
+import { FOOTPRINT_M } from '$lib/map/pack-timed';
+import { normaliseRing } from '$lib/map/pack';
+import { validateTimedCell } from '$lib/map/timelapse/encode';
+import { HISTORY_CELL_M } from '$lib/map/test/synthetic-history';
+import {
+  LOT_LOOK,
+  SHARED_BUILDING_MARK,
+  TYPOLOGY_ORDER,
+  floorsTopM,
+  validateLotLooks,
+  type TimedPackedCell
+} from '$lib/map/types';
+
+// The page file into the map's input (docs/dev/history-page.md, "The map's input"), on the
+// hand-built file and on seeded random lots. The plans decide every day; these tests hold that
+// the feed carries them over as they are.
+
+const file = parseHistoryFile(hand);
+const plan = planHistory(file);
+const feed = historyFeed(file);
+const day = (text: string): Day => dayOfText(text);
+
+interface SlotView {
+  cell: TimedPackedCell;
+  slot: number;
+  parts: number[];
+}
+
+/** Every slot of a feed by its slot id. */
+function slotsOf(f: HistoryFeed): Map<string, SlotView> {
+  const out = new Map<string, SlotView>();
+  for (const cell of f.update.cells)
+    cell.slotProjectIds.forEach((id, slot) => {
+      const parts: number[] = [];
+      for (let k = 0; k < cell.partCount; k++) if (cell.partSlot[k] === slot) parts.push(k);
+      out.set(id, { cell, slot, parts });
+    });
+  return out;
+}
+const slots = slotsOf(feed);
+
+const buildingPlan = (id: string) => plan.buildings.find((p) => p.id === id)!;
+const partWindow = (v: SlotView, k: number): [number, number] => [
+  v.cell.partWindow[2 * k],
+  v.cell.partWindow[2 * k + 1]
+];
+const ringAt = (v: SlotView, k: number): [number, number][] => {
+  const ring: [number, number][] = [];
+  for (let i = v.cell.startIndices[k]; i < v.cell.startIndices[k + 1]; i++)
+    ring.push([v.cell.positions[2 * i], v.cell.positions[2 * i + 1]]);
+  return ring;
+};
+/** The look records of a lot, in the feed's order. */
+const looksOn = (lot: string) =>
+  [...feed.looks.parcelId.keys()].filter((i) => feed.looks.parcelId[i] === lot);
+const STAGE_COUNT = 7;
+
+describe('the feed: slots', () => {
+  it('packs one slot per drawn building and two for a resumed stall', () => {
+    const want = new Map<string, string>();
+    for (const b of plan.buildings)
+      b.slots.forEach((_, i) => want.set(i === 0 ? b.id : `${b.id}#${i + 1}`, b.project));
+    for (const o of plan.outlines)
+      o.windows.forEach((_, i) => want.set(i === 0 ? o.thing : `${o.thing}#${i + 1}`, o.project));
+    expect(new Map([...slots.keys()].map((id) => [id, feed.slotOf.get(id)]))).toEqual(want);
+
+    // 30 Van Ness's stand-in: paused and resumed, so two slots, the second from the resumption,
+    // its construction day later by the pause.
+    const pair = buildingPlan('permit:201508030033');
+    expect(pair.slots).toHaveLength(2);
+    const first = slots.get('permit:201508030033')!;
+    const second = slots.get('permit:201508030033#2')!;
+    expect(partWindow(first, first.parts[0])).toEqual([pair.slots[0].window[0], day('2017-06-01')]);
+    expect(partWindow(second, second.parts[0])).toEqual([day('2018-09-04'), pair.drawnUntil]);
+    const construction = (v: SlotView) => v.cell.slotStages[STAGE_COUNT * v.slot + 5];
+    expect(construction(second) - construction(first)).toBe(day('2018-09-04') - day('2017-06-01'));
+    // The oneBuilding pair's other permit draws nothing of its own.
+    expect(slots.has('permit:201507010034')).toBe(false);
+    // A stall with no resumption: one slot, ending at the stall.
+    const stalled = slots.get('permit:201412010006')!;
+    expect([...slots.keys()].filter((id) => id.startsWith('permit:201412010006'))).toEqual([
+      'permit:201412010006'
+    ]);
+    expect(partWindow(stalled, stalled.parts[0])[1]).toBe(day('2017-01-30'));
+    // A shared lot's building has no slot, only its mark.
+    expect(buildingPlan('permit:201504060032').shared).toBe(true);
+    expect([...slots.keys()].some((id) => id.startsWith('permit:201504060032'))).toBe(false);
+    // A Planning outline that left and came back: a slot for each window.
+    const left = slots.get('case:2006-000101PRJ')!;
+    expect(partWindow(left, left.parts[0])[1]).toBe(day('2009-01-31'));
+    const back = slots.get('case:2006-000101PRJ#2')!;
+    expect(partWindow(back, back.parts[0])).toEqual([day('2011-09-15'), day('2014-03-01')]);
+  });
+
+  it('gives every slot build days and no flags', () => {
+    for (const cell of feed.update.cells) {
+      expect(cell.slotBuildDays, cell.cellId).toBeDefined();
+      for (const v of cell.slotBuildDays!) {
+        expect(Number.isNaN(v)).toBe(false);
+        expect(v).toBeGreaterThan(0);
+      }
+      expect([...cell.slotFlags!].every((f) => f === 0)).toBe(true);
+    }
+    const buildDays = (id: string) => {
+      const v = slots.get(id)!;
+      return v.cell.slotBuildDays![v.slot];
+    };
+    for (const b of plan.buildings)
+      b.slots.forEach((s, i) =>
+        expect(buildDays(i === 0 ? b.id : `${b.id}#${i + 1}`)).toBe(Math.fround(s.buildDays))
+      );
+  });
+
+  it("uses the survey shape where the shapes say so and the generator's otherwise", () => {
+    const check = (id: string, by: string) => {
+      const shape = file.shapes.buildings[id];
+      expect(shape.by).toBe(by);
+      const anchor = file.shapes.lots[buildingPlan(id).lots[0]].anchor;
+      const v = slots.get(id)!;
+      expect(v.parts).toHaveLength(shape.parts.length);
+      v.parts.forEach((k, i) => {
+        expect(v.cell.partTopM[k]).toBe(Math.fround(shape.parts[i].topM));
+        expect(ringAt(v, k)).toEqual(normaliseRing(ringOf(shape.parts[i].ring, anchor)));
+      });
+      expect(v.cell.parcelMeta[4 * v.slot + 2]).toBe(shape.stories);
+      expect(v.cell.parcelMeta[4 * v.slot + 3]).toBe(TYPOLOGY_ORDER.indexOf(shape.typology));
+    };
+    check('permit:201501120003', 'survey');
+    check('permit:201412010006', 'generator');
+  });
+
+  it('draws a shape by the lot as a footprint, and a oneBuilding group by its shaped permit', () => {
+    // homes-city-only: the lot's ring, topM 0 in the file, drawn flat, never a box with height.
+    const lot = slots.get('permit:200702050031')!;
+    expect(file.shapes.buildings['permit:200702050031'].by).toBe('lot');
+    expect(lot.parts.map((k) => lot.cell.partTopM[k])).toEqual([FOOTPRINT_M]);
+    expect(lot.cell.parcelMeta[4 * lot.slot + 2]).toBe(0);
+    // 30 Van Ness: the shape of the permit that has one, on both slots.
+    const shape = file.shapes.buildings['permit:201508030033'];
+    for (const id of ['permit:201508030033', 'permit:201508030033#2']) {
+      const v = slots.get(id)!;
+      expect(v.cell.partTopM[v.parts[0]]).toBe(Math.fround(shape.parts[0].topM));
+    }
+    // A building with no shape: its lots' rings, flat.
+    const f = historyFile(
+      [building('x', ['A'], { issued: '2016-01-04' })],
+      [{ id: 'A' }],
+      [],
+      ['x']
+    );
+    const bare = slotsOf(historyFeed(f)).get('x')!;
+    expect(bare.parts.map((k) => bare.cell.partTopM[k])).toEqual([FOOTPRINT_M]);
+    expect(ringAt(bare, bare.parts[0])).toEqual(
+      normaliseRing(ringOf(f.shapes.lots.A.ring, f.shapes.lots.A.anchor))
+    );
+  });
+
+  it('ends each building on its drawnUntil, with no dying look at a hand-over', () => {
+    for (const b of plan.buildings)
+      b.slots.forEach((s, i) => {
+        const v = slots.get(i === 0 ? b.id : `${b.id}#${i + 1}`)!;
+        for (const k of v.parts) expect(partWindow(v, k)).toEqual(s.window.map(Math.fround));
+        // The last slot ends on drawnUntil, unless a stall with no resumption ended it first.
+        const open = b.stalled.some((st) => st.to === b.drawnUntil);
+        if (i === b.slots.length - 1 && !open) expect(s.window[1]).toBe(b.drawnUntil);
+      });
+    // before-ended-by-start: completed, then the tile building from delivery plus 90 days. The
+    // part leaves on that day and the lot's hide entry ends on the same day; the slot's end is
+    // completed, so it never takes the dying look.
+    const v = slots.get('permit:201501120003')!;
+    const handOver = day('2017-02-28');
+    expect(partWindow(v, v.parts[0])[1]).toBe(handOver);
+    expect(v.cell.slotEnd[2 * v.slot + 1]).toBe(1);
+    expect(feed.update.demolish.filter((h) => h.parcelId === '3512002')).toEqual([
+      { parcelId: '3512002', day: day('2005-01-01'), until: handOver }
+    ]);
+  });
+
+  it('puts slots in 3 km cells by the anchor of their first lot, the same on every run', () => {
+    expect(CELL_M).toBe(HISTORY_CELL_M);
+    for (const cell of feed.update.cells) expect(cell.cellId).toMatch(/^h-?\d+_-?\d+(-\d+)?$/);
+    const again = historyFeed(parseHistoryFile(hand));
+    expect(again.update.cells.map((c) => [c.cellId, c.slotProjectIds])).toEqual(
+      feed.update.cells.map((c) => [c.cellId, c.slotProjectIds])
+    );
+    // Every slot is in one cell.
+    const ids = feed.update.cells.flatMap((c) => c.slotProjectIds);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(feed.update).toMatchObject({ revision: 0, removedCells: [], complete: true });
+    expect(feed.update.city).toBeUndefined();
+  });
+});
+
+describe('the feed: hides and looks', () => {
+  it("turns a lot plan's hide entries and looks into the update and the looks", () => {
+    const lots = [...plan.lots.keys()].sort();
+    expect(feed.update.demolish).toEqual(lots.flatMap((lot) => plan.lots.get(lot)!.hide));
+    expect(feed.hideLots).toEqual([...new Set(feed.update.demolish.map((h) => h.parcelId))].sort());
+
+    const l = feed.looks;
+    // Every record of a lot carries the lot's anchor.
+    for (const lot of lots) {
+      const anchor = file.shapes.lots[lot].anchor.map(Math.fround);
+      for (const i of looksOn(lot)) expect([l.anchor[2 * i], l.anchor[2 * i + 1]]).toEqual(anchor);
+    }
+    // Flat looks on the lot's own ring, with the plan's days.
+    const flat = plan.lots
+      .get('3513001')!
+      .looks.filter((x) => x.kind !== LOT_LOOK.mark)
+      .map((x) => [x.kind, x.from, x.to]);
+    const got = looksOn('3513001')
+      .filter((i) => l.kind[i] !== LOT_LOOK.mark)
+      .map((i) => [l.kind[i], l.from[i], l.to[i]]);
+    expect(got).toEqual(flat);
+    const ring = normaliseRing(
+      ringOf(file.shapes.lots['3513001'].ring, file.shapes.lots['3513001'].anchor)
+    );
+    const i0 = looksOn('3513001')[0];
+    expect([l.positions[2 * l.startIndices[i0]], l.positions[2 * l.startIndices[i0] + 1]]).toEqual(
+      ring[0]
+    );
+
+    // The stalled floors: their top at their floors' top; the unbuilt outline from there to the
+    // building's full height, over its own footprint.
+    const floors = looksOn('3512008');
+    const solid = floors.find((i) => l.kind[i] === LOT_LOOK.stalledFloors)!;
+    const wire = floors.find((i) => l.kind[i] === LOT_LOOK.unbuilt)!;
+    const shape = file.shapes.buildings['permit:201412010006'];
+    expect(l.floors[solid]).toBeGreaterThan(0);
+    expect(l.topM[solid]).toBe(Math.fround(floorsTopM(l.floors[solid])));
+    expect(l.baseM[wire]).toBe(l.topM[solid]);
+    expect(l.topM[wire]).toBe(Math.fround(shape.parts[0].topM));
+    const footprint = normaliseRing(
+      ringOf(shape.parts[0].ring, file.shapes.lots['3512008'].anchor)
+    );
+    expect(l.positions[2 * l.startIndices[wire]]).toBe(footprint[0][0]);
+    // The slab: on the ground, its outline from the ground up.
+    const slabLot = looksOn('3512009');
+    const slab = slabLot.find((i) => l.kind[i] === LOT_LOOK.slab)!;
+    const slabWire = slabLot.find((i) => l.kind[i] === LOT_LOOK.unbuilt)!;
+    expect([l.baseM[slab], l.topM[slab]]).toEqual([0, 0]);
+    expect(l.baseM[slabWire]).toBe(0);
+    expect(l.topM[slabWire]).toBe(
+      Math.fround(file.shapes.buildings['permit:201603010007'].parts[0].topM)
+    );
+    expect(l.from[slab]).toBe(day('2018-02-28'));
+    const slabMarks = slabLot.filter(
+      (i) => l.kind[i] === LOT_LOOK.mark && l.from[i] === l.from[slab]
+    );
+    expect(slabMarks.map((i) => [l.markOf[i], l.projectId[i]])).toEqual([
+      [LOT_LOOK.slab, 'stalled-slab']
+    ]);
+
+    // Tags: the City's net with its sign, above what stands on the lot that day.
+    const tags = looksOn('3512011').filter((i) => l.kind[i] === LOT_LOOK.tag);
+    expect(tags.map((i) => [l.homes[i], l.from[i], l.topM[i]])).toEqual([
+      [4, day('2008-07-01'), 26],
+      [-1, day('2010-07-12'), 26]
+    ]);
+    const beside = looksOn('3512019').find((i) => l.kind[i] === LOT_LOOK.tag)!;
+    expect([l.homes[beside], l.topM[beside]]).toEqual([7, Math.fround(13.8)]);
+
+    // The shared lot's building: its own mark.
+    const shared = looksOn('3512016').filter((i) => l.projectId[i] === 'two-lot-shared');
+    expect(shared.map((i) => [l.kind[i], l.markOf[i]])).toEqual([
+      [LOT_LOOK.mark, SHARED_BUILDING_MARK]
+    ]);
+  });
+
+  it('maps every slot and look record back to its project', () => {
+    expectMapped(file, feed);
+  });
+
+  it('passes validateTimedCell and validateLotLooks for the hand-built file', () => {
+    expectValid(feed);
+  });
+});
+
+describe('the feed on random lots', () => {
+  it('passes the map validators on 400 seeded random files, every range after its start', () => {
+    const rnd = generator(20261218);
+    for (let i = 0; i < 400; i++) {
+      const input = makeCase(rnd);
+      const f = historyFile(input.things, input.lotSpecs, input.facts);
+      const fed = historyFeed(f);
+      const why = `case ${i}: ${JSON.stringify(input)}`;
+      expectValid(fed, why);
+      expectMapped(f, fed, why);
+      expectCarried(planHistory(f), fed, why);
+    }
+  });
+});
+
+/** The map's validators pass, and no range ends at or before its start. */
+function expectValid(f: HistoryFeed, why = '') {
+  for (const cell of f.update.cells) {
+    expect(() => validateTimedCell(cell), why).not.toThrow();
+    for (let k = 0; k < cell.partCount; k++)
+      expect(cell.partWindow[2 * k + 1], why).toBeGreaterThan(cell.partWindow[2 * k]);
+  }
+  expect(() => validateLotLooks(f.looks), why).not.toThrow();
+  for (let i = 0; i < f.looks.kind.length; i++)
+    expect(f.looks.to[i], why).toBeGreaterThan(f.looks.from[i]);
+  for (const h of f.update.demolish)
+    if (h.until !== undefined) expect(h.until, why).toBeGreaterThan(h.day);
+  expect(f.hideLots, why).toEqual([...new Set(f.update.demolish.map((h) => h.parcelId))].sort());
+}
+
+/** Every slot and look record names a project of the file, through slotOf. */
+function expectMapped(file: HistoryFile, f: HistoryFeed, why = '') {
+  const projects = new Set(file.record.projects.map((p) => p.id));
+  for (const cell of f.update.cells)
+    for (const id of cell.slotProjectIds) expect(projects.has(f.slotOf.get(id)!), why).toBe(true);
+  // A lot known only from its own facts (no thing on it) has looks the plan gives no project:
+  // they map to none, and only there.
+  const thingLots = new Set(file.record.projects.flatMap((p) => p.things.flatMap((t) => t.lots)));
+  f.looks.projectId.forEach((id, i) => {
+    if (id === '') expect(thingLots.has(f.looks.parcelId[i]), why).toBe(false);
+    else expect(projects.has(f.slotOf.get(id)!), why).toBe(true);
+  });
+}
+
+/**
+ * Every plan's slots and every lot plan's hides and looks are in the feed, days as they are. A
+ * stalled look is drawn once, on its building's first lot, so it is matched by its project.
+ */
+function expectCarried(plan: HistoryPlan, f: HistoryFeed, why = '') {
+  const slots = slotsOf(f);
+  for (const b of plan.buildings)
+    b.slots.forEach((s, i) => {
+      const v = slots.get(i === 0 ? b.id : `${b.id}#${i + 1}`);
+      expect(v, why).toBeDefined();
+      expect(partWindow(v!, v!.parts[0]), why).toEqual(s.window.map(Math.fround));
+    });
+  const lots = [...plan.lots.keys()].sort();
+  expect(f.update.demolish, why).toEqual(lots.flatMap((lot) => plan.lots.get(lot)!.hide));
+  const stalled = (kind: number, markOf: number | undefined) =>
+    kind === LOT_LOOK.slab ||
+    kind === LOT_LOOK.stalledFloors ||
+    kind === LOT_LOOK.unbuilt ||
+    (kind === LOT_LOOK.mark && (markOf === LOT_LOOK.slab || markOf === LOT_LOOK.stalledFloors));
+  const key = (
+    lot: string,
+    kind: number,
+    markOf: number | undefined,
+    from: number,
+    to: number,
+    project: string
+  ) =>
+    [
+      stalled(kind, markOf) ? '' : lot,
+      kind,
+      kind === LOT_LOOK.mark ? markOf : '',
+      from,
+      to,
+      project
+    ]
+      .map(String)
+      .join(' ');
+  const got = new Set<string>();
+  const l = f.looks;
+  for (let i = 0; i < l.kind.length; i++)
+    got.add(
+      key(l.parcelId[i], l.kind[i], l.markOf[i], l.from[i], l.to[i], f.slotOf.get(l.projectId[i])!)
+    );
+  for (const lot of lots)
+    for (const x of plan.lots.get(lot)!.looks) {
+      const want = key(lot, x.kind, x.markOf, x.from, Math.fround(x.to), x.project);
+      // The unbuilt outline is left out where the floors drawn reach the building's top.
+      const site = key(
+        lot,
+        LOT_LOOK.stalledFloors,
+        undefined,
+        x.from,
+        Math.fround(x.to),
+        x.project
+      );
+      if (x.kind === LOT_LOOK.unbuilt && !got.has(want))
+        expect(got.has(site), `${why} ${want}`).toBe(true);
+      else expect(got.has(want), `${why} ${want}`).toBe(true);
+    }
+}
