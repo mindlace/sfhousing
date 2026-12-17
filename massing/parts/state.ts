@@ -28,6 +28,10 @@ export interface CutState {
   streetSide: Int32Array;
   /** One edge of each street side. */
   sides: [Pt, Pt][];
+  /** Every edge of each street side. */
+  sideEdges: [Pt, Pt][][];
+  /** Each street side's unit direction. */
+  sideDir: Pt[];
   voxelPart: Int16Array;
   drafts: Draft[];
   /** Adds a draft part and returns its id. */
@@ -68,6 +72,8 @@ export function cutState(g: HeightGrid, lot: Lot): CutState {
     });
     sideOf.push(same >= 0 ? same : sides.push(edge) - 1);
   }
+  const sideEdges: [Pt, Pt][][] = sides.map(() => []);
+  streetEdges.forEach((edge, i) => sideEdges[sideOf[i]].push(edge));
   const frontDist = new Float32Array(cells);
   const streetSide = new Int32Array(cells);
   for (let k = 0; k < cells; k++) {
@@ -103,6 +109,8 @@ export function cutState(g: HeightGrid, lot: Lot): CutState {
     frontDist,
     streetSide,
     sides,
+    sideEdges,
+    sideDir: sides.map(unit),
     voxelPart,
     drafts,
     add(kind, partCells) {

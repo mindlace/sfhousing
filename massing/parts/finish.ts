@@ -1,13 +1,14 @@
-import { extents, inscribedWidthM, neighbours, spanOf } from './raster';
+import type { Pt } from '../geom/frame';
+import { inscribedWidthM, neighbours } from './raster';
 import { CHANGE_BY_KIND, isBuiltKind, OPEN_KINDS, PART_RULES } from './rules';
 import type { CutState } from './state';
 import type { Part, PartCut } from './types';
 
 /**
  * Turns the drafts into parts: stories, floor, joins, sizes, frontage, lit sides, homes held
- * and change. A part's depth and width are its own: a street bar's or a deep block's depth is
- * the span of its own distance from the street (no setback, no ragged edge), its width its
- * plate over that depth.
+ * and change. A part's width and depth are its own spans along and away from its main street
+ * side (see frameOf); a street bar's leave its ragged edge out, and a court's width is the widest
+ * it is inside.
  */
 export function finish(
   st: CutState,
@@ -15,7 +16,7 @@ export function finish(
   ragged: Uint8Array,
   homes: number
 ): PartCut {
-  const { g, cells, cellArea, drafts, voxelPart, maxStories, frontDist } = st;
+  const { g, cells, cellArea, drafts, voxelPart, maxStories } = st;
   const voxels = new Array<number>(drafts.length).fill(0);
   const from = new Array<number>(drafts.length).fill(Infinity);
   const to = new Array<number>(drafts.length).fill(0);
@@ -52,27 +53,11 @@ export function finish(
   const parts: Part[] = drafts.map((d, p) => {
     const plateM2 = d.cells.length * cellArea;
     const floorAreaM2 = voxels[p] * cellArea;
-    const box = extents(g, d.cells);
-    let widthM = box.widthM;
-    let depthM = box.depthM;
-    if (d.kind === 'street-bar' || d.kind === 'deep-block') {
-      const own = d.cells.filter((k) => !ragged[k]);
-      depthM = spanOf(frontDist, own, g.cellM);
-      widthM = (own.length * cellArea) / depthM;
-    } else if (d.kind === 'side-wing') {
-      depthM = spanOf(frontDist, d.cells, g.cellM);
-      widthM = plateM2 / depthM;
-    } else if (d.kind === 'rear-bar') {
-      depthM = spanOf(g.toRear, d.cells, g.cellM);
-      widthM = plateM2 / depthM;
-    } else if (d.kind === 'court') {
-      widthM = inscribedWidthM(g, d.cells);
-    } else if (d.kind === 'rear-yard') {
-      depthM = spanOf(g.toRear, d.cells, g.cellM);
-    }
-    const frontageM = isBuiltKind(d.kind)
-      ? d.cells.filter((k) => frontDist[k] < g.cellM).length * g.cellM
-      : 0;
+    const own = d.kind === 'street-bar' ? d.cells.filter((k) => !ragged[k]) : d.cells;
+    const frame = frameOf(st, own.length ? own : d.cells);
+    const widthM = d.kind === 'court' ? inscribedWidthM(g, d.cells) : frame.widthM;
+    const depthM = frame.depthM;
+    const frontageM = isBuiltKind(d.kind) ? frame.frontageM : 0;
     const lit: Part['litSides'] = [];
     if (d.kind === 'tower' || d.kind === 'stepped-top') lit.push('all');
     else if (isBuiltKind(d.kind)) {
@@ -120,4 +105,58 @@ export function finish(
 
   const otherFloor = parts.filter((p) => p.kind === 'other').reduce((s, p) => s + p.floorAreaM2, 0);
   return { parts, voxelPart, otherShare: totalFloor ? otherFloor / totalFloor : 0 };
+}
+
+/**
+ * A part's frontage and own size. Its frontage on a street side is the length, along the side,
+ * of its front row (its cells nearest that side and within a cell of its least distance to it),
+ * when that distance is within barMaxSetbackM; its frontage is the sum over sides. Its main side
+ * is the one it has most frontage on, else the one most of its cells are nearest, else (a lot
+ * with no street side) the lot's front along x. Width and depth are the spans of its cells along
+ * and across the main side, cell edge to cell edge.
+ */
+export function frameOf(
+  st: CutState,
+  cells: readonly number[]
+): { frontageM: number; widthM: number; depthM: number } {
+  const { g, frontDist, streetSide, sideDir } = st;
+  const centre = (k: number): Pt => {
+    const i = k % g.nx;
+    return [(i + 0.5) * g.cellM, ((k - i) / g.nx + 0.5) * g.cellM];
+  };
+  const along = (p: Pt, dir: Pt): number => p[0] * dir[0] + p[1] * dir[1];
+  const frontage = sideDir.map(() => 0);
+  const nearest = sideDir.map(() => 0);
+  for (let s = 0; s < sideDir.length; s++) {
+    const mine = cells.filter((k) => streetSide[k] === s);
+    nearest[s] = mine.length;
+    if (!mine.length) continue;
+    let least = Infinity;
+    for (const k of mine) least = Math.min(least, frontDist[k]);
+    if (least - g.cellM / 2 > PART_RULES.barMaxSetbackM) continue;
+    const bins = new Set<number>();
+    for (const k of mine)
+      if (frontDist[k] < least + g.cellM)
+        bins.add(Math.floor(along(centre(k), sideDir[s]) / g.cellM));
+    frontage[s] = bins.size * g.cellM;
+  }
+  const frontageM = frontage.reduce((sum, f) => sum + f, 0);
+  let main = -1;
+  if (sideDir.length) {
+    const score = frontageM ? frontage : nearest;
+    main = score.indexOf(Math.max(...score));
+  }
+  const dir: Pt = main >= 0 ? sideDir[main] : [1, 0];
+  const across: Pt = [-dir[1], dir[0]];
+  const span = (axis: Pt): number => {
+    let low = Infinity;
+    let high = -Infinity;
+    for (const k of cells) {
+      const v = along(centre(k), axis);
+      low = Math.min(low, v);
+      high = Math.max(high, v);
+    }
+    return cells.length ? high - low + g.cellM : 0;
+  };
+  return { frontageM, widthM: span(dir), depthM: span(across) };
 }

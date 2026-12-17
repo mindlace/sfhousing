@@ -121,3 +121,67 @@ export function median(values: number[]): number {
   const mid = sorted.length >> 1;
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
+
+const FAR = 1e20;
+
+/** One row of the squared distance transform (Felzenszwalb and Huttenlocher), in place. */
+function distanceRow(f: Float64Array, n: number, out: Float64Array): void {
+  const v = new Int32Array(n);
+  const z = new Float64Array(n + 1);
+  let k = 0;
+  v[0] = 0;
+  z[0] = -Infinity;
+  z[1] = Infinity;
+  for (let q = 1; q < n; q++) {
+    let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+    while (s <= z[k]) {
+      k--;
+      s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+    }
+    k++;
+    v[k] = q;
+    z[k] = s;
+    z[k + 1] = Infinity;
+  }
+  k = 0;
+  for (let q = 0; q < n; q++) {
+    while (z[k + 1] < q) k++;
+    out[q] = (q - v[k]) * (q - v[k]) + f[v[k]];
+  }
+}
+
+/**
+ * Each cell's squared distance, in cells centre to centre, to the nearest cell `isTarget` marks;
+ * with `outsideIsTarget`, the cells just off the grid count as targets too.
+ */
+export function squaredDistanceTo(
+  g: HeightGrid,
+  isTarget: (k: number) => boolean,
+  outsideIsTarget: boolean
+): Float64Array {
+  const w = g.nx + 2;
+  const h = g.ny + 2;
+  const f = new Float64Array(w * h).fill(FAR);
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const border = i === 0 || j === 0 || i === w - 1 || j === h - 1;
+      if (border ? outsideIsTarget : isTarget((j - 1) * g.nx + (i - 1))) f[j * w + i] = 0;
+    }
+  const column = new Float64Array(h);
+  const columnOut = new Float64Array(h);
+  for (let i = 0; i < w; i++) {
+    for (let j = 0; j < h; j++) column[j] = f[j * w + i];
+    distanceRow(column, h, columnOut);
+    for (let j = 0; j < h; j++) f[j * w + i] = columnOut[j];
+  }
+  const row = new Float64Array(w);
+  const rowOut = new Float64Array(w);
+  const out = new Float64Array(g.nx * g.ny);
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) row[i] = f[j * w + i];
+    distanceRow(row, w, rowOut);
+    if (j === 0 || j === h - 1) continue;
+    for (let i = 1; i < w - 1; i++) out[(j - 1) * g.nx + (i - 1)] = rowOut[i];
+  }
+  return out;
+}

@@ -1,4 +1,4 @@
-import { components, neighbours, spanOf } from './raster';
+import { components, inscribedWidthM, neighbours, spanOf, squaredDistanceTo } from './raster';
 import { PART_RULES } from './rules';
 import type { CutState } from './state';
 import type { Levels } from './levels';
@@ -45,58 +45,11 @@ export function cutPlan(st: CutState, { baseTop, lowerTop, rest }: Levels): Plan
     return { startM: start * g.cellM, depthM: (end - start) * g.cellM };
   };
 
-  // street sides back to back: facing each other, or meeting at a sharp angle (a turn is none)
-  const direction = sides.map(([a, b]) => {
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    return [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
-  });
-  const backToBack = (s: number, t: number): boolean =>
-    s !== t &&
-    direction[s][0] * direction[t][0] + direction[s][1] * direction[t][1] <
-      -PART_RULES.backToBackCos;
-
-  // deep blocks: a mass on a street with more building behind most of its street front
+  // deep blocks: the solid core of a mass on a street, too far from light (deepBlockCells)
   const restCells: number[] = [];
   for (let k = 0; k < cells; k++) if (rest(k)) restCells.push(k);
-  const front = reach(frontDist, restCells, PART_RULES.barMaxSetbackM);
-  if (front) {
-    const sliceM = front.startM + Math.min(front.depthM, PART_RULES.barLitDepthM);
-    const inSlice = (k: number): boolean => rest(k) && frontDist[k] < sliceM;
-    for (const mass of components(g, rest))
-      if (isDeepBlock(mass, inSlice)) for (const k of mass) kindOf[k] = 'deep-block';
-  }
+  for (const k of deepBlockCells(st, rest)) kindOf[k] = 'deep-block';
   const barCells = restCells.filter((k) => kindOf[k] === null);
-
-  /**
-   * A deep block: a mass whose street front (its cells within the bar depth, capped at
-   * barLitDepthM) has more building as high behind it on most of its back edge, along
-   * deepMinWidthM or more. Behind is a neighbour farther from the street outside the front, or
-   * one in the front of a street side back to back with its own; a neighbour off the lot, or in
-   * the front of a street side it turns into, is not behind.
-   */
-  function isDeepBlock(mass: readonly number[], inSlice: (k: number) => boolean): boolean {
-    let edges = 0;
-    let dark = 0;
-    let darkCells = 0;
-    for (const k of mass) {
-      if (!inSlice(k)) continue;
-      let isDark = false;
-      for (const r of neighbours(g, k)) {
-        if (!g.inLot[r]) continue;
-        const behind = inSlice(r)
-          ? backToBack(streetSide[k], streetSide[r])
-          : frontDist[r] > frontDist[k];
-        if (!behind) continue;
-        edges++;
-        if (g.stories[r] >= g.stories[k]) {
-          dark++;
-          isDark = true;
-        }
-      }
-      if (isDark) darkCells++;
-    }
-    return dark * 2 > edges && darkCells * g.cellM >= PART_RULES.deepMinWidthM;
-  }
 
   const street = reach(frontDist, barCells, PART_RULES.barMaxSetbackM);
   if (street) {
@@ -147,7 +100,9 @@ export function cutPlan(st: CutState, { baseTop, lowerTop, rest }: Levels): Plan
       for (const k of bar) kindOf[k] = 'rear-bar';
     }
   }
-  const isBar = (k: number): boolean => kindOf[k] === 'street-bar' || kindOf[k] === 'rear-bar';
+  // a wing runs from a bar or a deep block
+  const isBar = (k: number): boolean =>
+    kindOf[k] === 'street-bar' || kindOf[k] === 'rear-bar' || kindOf[k] === 'deep-block';
   const left = barCells.filter((k) => kindOf[k] === null);
   const isLeft = new Uint8Array(cells);
   for (const k of left) isLeft[k] = 1;
@@ -307,4 +262,50 @@ export function cutPlan(st: CutState, { baseTop, lowerTop, rest }: Levels): Plan
       for (const k of own) st.assign(part, k, baseTop, lowerTop[k]);
     }
   return { ragged };
+}
+
+/**
+ * The deep blocks' cells: of each connected mass of the rest on a street (starting within
+ * barMaxSetbackM of it), what holds a disc barLitDepthM across, with light wells no wider than
+ * wellMaxM counted solid, grown back over the mass by barRaggedM at most. What the disc cannot
+ * reach (the legs of an L or a U, thin ends, anything under barLitDepthM across) is left to the
+ * bars and wings. It reads the mass alone: not the number of streets or which is nearest.
+ */
+export function deepBlockCells(st: CutState, rest: (k: number) => boolean): number[] {
+  const { g, cells, frontDist } = st;
+  const solid = new Uint8Array(cells);
+  for (let k = 0; k < cells; k++) if (rest(k)) solid[k] = 1;
+  // light wells: holes enclosed by the rest, too narrow to light a plan
+  const notRest = (k: number): boolean => g.inLot[k] === 1 && !rest(k);
+  for (const hole of components(g, notRest)) {
+    const enclosed = hole.every(
+      (k) => neighbours(g, k).every((r) => rest(r) || notRest(r)) && neighbours(g, k).length === 4
+    );
+    if (enclosed && inscribedWidthM(g, hole) <= PART_RULES.wellMaxM)
+      for (const k of hole) solid[k] = 1;
+  }
+  const radius = PART_RULES.barLitDepthM / 2 / g.cellM;
+  const reach = radius * radius;
+  // the opening: cells the disc fits round, then every cell the fitted discs cover
+  const toOpen = squaredDistanceTo(g, (k) => !solid[k], true);
+  const centre = new Uint8Array(cells);
+  let any = false;
+  for (let k = 0; k < cells; k++)
+    if (solid[k] && toOpen[k] > reach) {
+      centre[k] = 1;
+      any = true;
+    }
+  if (!any) return [];
+  const toCentre = squaredDistanceTo(g, (k) => centre[k] === 1, false);
+  const grow = PART_RULES.barRaggedM / g.cellM;
+  const opened = (k: number): boolean => toCentre[k] <= reach;
+  const toOpened = squaredDistanceTo(g, opened, false);
+  const out: number[] = [];
+  for (const mass of components(g, rest)) {
+    let front = Infinity;
+    for (const k of mass) front = Math.min(front, frontDist[k]);
+    if (front - g.cellM / 2 > PART_RULES.barMaxSetbackM) continue;
+    for (const k of mass) if (toOpened[k] <= grow * grow) out.push(k);
+  }
+  return out;
 }

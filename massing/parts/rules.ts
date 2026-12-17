@@ -41,17 +41,15 @@ export const PART_RULES = {
   /** A bar ends where the built share falls under this share of its peak. */
   barDrop: 0.5,
   /**
-   * A street bar takes light from behind within this depth of its own front: a mass with more
-   * building behind it here, on most of its length, is a deep block.
+   * A deep block holds a solid core this far across both ways (a disc), so its middle is far
+   * from light: the depth a street bar takes light within.
    */
   barLitDepthM: 25,
-  /** A deep block is dark behind along this length or more (a row house is narrower). */
-  deepMinWidthM: 20,
   /**
-   * Street sides stand back to back when their directions' cosine is under minus this: facing
-   * each other, or meeting at under 60 degrees. A bar turning a corner is not back to back.
+   * A hole enclosed by a mass no wider than this (inscribed) is a light well, solid for the
+   * deep-block test only: too narrow to light a plan.
    */
-  backToBackCos: 0.5,
+  wellMaxM: 4,
   /** A piece behind a street bar this shallow or less is the bar's ragged back edge. */
   barRaggedM: 3,
   /** Street sides whose directions agree this closely (a cosine) are one street side. */

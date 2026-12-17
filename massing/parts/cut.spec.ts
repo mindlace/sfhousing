@@ -203,9 +203,11 @@ describe('cutParts', () => {
     }
     const wing = cut.parts.find((p) => p.kind === 'side-wing')!;
     expect([wing.widthM, wing.depthM]).toEqual([12, 36]);
+    // the court (x 12 to 38, y 12 to 48) has no frontage; 585 of its 936 cells are nearer the
+    // left street than the front, so its depth runs across the left side: 26 m
     const court = cut.parts.find((p) => p.kind === 'court')!;
     expect([court.plateM2, court.floorAreaM2, court.widthM, court.depthM]).toEqual([
-      936, 0, 26, 36
+      936, 0, 26, 26
     ]);
     expect(cut.otherShare).toBe(0);
   });
@@ -386,6 +388,92 @@ describe('cutParts', () => {
     const [point] = odd().filter((c) => c.name === 'point tower alone');
     const tower = cutParts(gridOf(point), point.lot).parts.filter((p) => p.kind === 'tower');
     expect(tower.map((p) => p.change)).toEqual(['kept']);
+  });
+
+  it('keeps a 10 m row house through a 37 m lot a street bar', () => {
+    const lot = plainLot('through-row', 10, 37, [true, false, true, false]);
+    const massing = stack([rect(0, 0, 10, 37), 4]);
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    expect(new Set(cut.parts.filter(isBuilt).map((p) => p.kind))).toEqual(new Set(['street-bar']));
+  });
+
+  it('calls no 20 m deep piece a deep block', () => {
+    const lot = plainLot('shallow', 60, 40);
+    const massing = stack([rect(0, 0, 60, 20), 6]);
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    expect(cut.parts.filter(isBuilt).map((p) => p.kind)).toEqual(['street-bar']);
+  });
+
+  it('cuts an L into a deep head and a 12 m leg that is no deep block', () => {
+    // a 40 × 40 m head on the street and a 12 m leg running back 40 m behind it
+    const lot = plainLot('ell', 40, 80);
+    const massing = stack([rect(0, 0, 40, 40), 5], [rect(0, 40, 12, 80), 5]);
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    const deep = cut.parts.filter((p) => p.kind === 'deep-block');
+    expect(deep).toHaveLength(1);
+    expect(deep[0].plateM2).toBeGreaterThan(1500);
+    expect(deep[0].plateM2).toBeLessThan(1700);
+    const rest = cut.parts.filter((p) => isBuilt(p) && p.kind !== 'deep-block');
+    expect(rest.length).toBeGreaterThan(0);
+    for (const p of rest) expect(['side-wing', 'street-bar', 'rear-bar']).toContain(p.kind);
+    expect(floorOf(cut, 'deep-block') + rest.reduce((sum, p) => sum + p.floorAreaM2, 0)).toBe(
+      (1600 + 480) * 5
+    );
+  });
+
+  it('finds no deep block in a U with 12 m legs round a slot', () => {
+    const lot = plainLot('you', 40, 40);
+    const massing = stack(
+      [rect(0, 0, 12, 40), 5],
+      [rect(28, 0, 40, 40), 5],
+      [rect(12, 28, 28, 40), 5]
+    );
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    expect(cut.parts.some((p) => p.kind === 'deep-block')).toBe(false);
+  });
+
+  it('records a 37 × 32 m mass at its true size on a corner and on a through lot', () => {
+    const corner = plainLot('corner-block', 45, 40, [true, false, false, true]);
+    const through = plainLot('through-block', 37, 32, [true, false, true, false]);
+    for (const lot of [corner, through]) {
+      const massing = stack([rect(0, 0, 37, 32), 5]);
+      const cut = cutParts(gridOf({ lot, massing }), lot);
+      const deep = cut.parts.filter((p) => p.kind === 'deep-block');
+      expect(deep).toHaveLength(1);
+      expect([deep[0].widthM, deep[0].depthM]).toEqual([37, 32]);
+      expect(deep[0].frontageM).toBeGreaterThanOrEqual(37);
+    }
+  });
+
+  it('still finds a deep block in the same block turned 30 degrees', () => {
+    const turn = (Math.PI * 30) / 180;
+    const at = (x: number, y: number): [number, number] => [
+      30 + x * Math.cos(turn) - y * Math.sin(turn),
+      2 + x * Math.sin(turn) + y * Math.cos(turn)
+    ];
+    const outer: Ring = [at(0, 0), at(45, 0), at(45, 40), at(0, 40)];
+    const lot = lotOf({
+      id: 'turned',
+      outer,
+      rings: [outer],
+      areaM2: 45 * 40,
+      streetSides: [true, false, false, false]
+    });
+    const massing = stack([[at(0, 0), at(37, 0), at(37, 32), at(0, 32)], 5]);
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    const deep = cut.parts.filter((p) => p.kind === 'deep-block');
+    expect(deep).toHaveLength(1);
+    expect(floorOf(cut, 'deep-block')).toBeGreaterThan(0.9 * 37 * 32 * 5);
+    expect(deep[0].widthM).toBeCloseTo(37, -0.5);
+    expect(deep[0].depthM).toBeCloseTo(32, -0.5);
+  });
+
+  it('gives a bar set back 4 m its full frontage', () => {
+    const lot = plainLot('setback-bar', 30, 30);
+    const massing = stack([rect(0, 4, 30, 16), 4]);
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    const bars = cut.parts.filter((p) => p.kind === 'street-bar');
+    expect(bars.map((p) => [p.frontageM, p.widthM, p.depthM])).toEqual([[30, 30, 12]]);
   });
 
   it('marks a run of like parts repeated', () => {
