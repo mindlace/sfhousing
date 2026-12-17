@@ -97,6 +97,20 @@ describe('the page file', () => {
     );
   });
 
+  it("takes a lot's twins, refusing one that is a lot of the file or another lot's twin (W3)", () => {
+    const good = handCopy();
+    const [first, second] = Object.keys(good.shapes.lots);
+    good.shapes.lots[first].twins = ['9999001'];
+    expect(parseHistoryFile(good).shapes.lots[first].twins).toEqual(['9999001']);
+    const ownLot = handCopy();
+    ownLot.shapes.lots[first].twins = [second];
+    expect(() => parseHistoryFile(ownLot)).toThrow(/twins.*is a lot of the file/);
+    const twice = handCopy();
+    twice.shapes.lots[first].twins = ['9999001'];
+    twice.shapes.lots[second].twins = ['9999001'];
+    expect(() => parseHistoryFile(twice)).toThrow(/twins.*twin of two lots/);
+  });
+
   it('refuses a thing filed under another project, and a repeated thing id', () => {
     const wrong = handCopy();
     thingOf(wrong, 'stalled-slab').project = 'stalled-floors';

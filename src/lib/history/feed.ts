@@ -463,7 +463,12 @@ export function historyFeed(f: HistoryFile, plan: HistoryPlan = planHistory(f)):
   }
 
   const lots = [...plan.lots.keys()].sort();
-  const demolish: HideEntry[] = lots.flatMap((lot) => plan.lots.get(lot)!.hide);
+  // A lot's twins (the same tile building under another lot id) are hidden with it.
+  const demolish: HideEntry[] = lots.flatMap((lot) => {
+    const hide = plan.lots.get(lot)!.hide;
+    const twins = f.shapes.lots[lot]?.twins ?? [];
+    return [...hide, ...twins.flatMap((twin) => hide.map((h) => ({ ...h, parcelId: twin })))];
+  });
   const drawnLots = lots.filter((lot) => {
     if (f.shapes.lots[lot]) return true;
     if (plan.lots.get(lot)!.looks.length > 0) unplaced.push(lot);

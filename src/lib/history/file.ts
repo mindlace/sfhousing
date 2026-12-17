@@ -134,10 +134,18 @@ export interface HistoryShapes {
   /**
    * `shared`: a lot of the build's hand list, where a new building is a small part of what stands
    * there (ruling R81): every building on it is shared, so nothing on it hides the tile buildings.
+   * `twins`: lots outside the file whose tile buildings are this lot's, box for box (the dataset
+   * gives one building under two lot ids): hidden with this lot.
    */
   lots: Record<
     string,
-    { ring: EncodedRing; anchor: [number, number]; tileTopM: number | null; shared?: true }
+    {
+      ring: EncodedRing;
+      anchor: [number, number];
+      tileTopM: number | null;
+      shared?: true;
+      twins?: string[];
+    }
   >;
   /** By building thing id; rings around the anchor of the building's first lot. */
   buildings: Record<
@@ -365,7 +373,8 @@ const ShapesSchema = z.strictObject({
       ring: RingSchema,
       anchor: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
       tileTopM: z.number().nonnegative().nullable(),
-      shared: z.literal(true).optional()
+      shared: z.literal(true).optional(),
+      twins: z.array(z.string().min(1)).min(1).optional()
     })
   ),
   buildings: z.record(
@@ -433,6 +442,14 @@ const HistoryFileSchema: z.ZodType<HistoryFile> = z
       if (factLots.has(l.lot)) issue(['record', 'lots', i, 'lot'], `repeats ${l.lot}`);
       factLots.add(l.lot);
     });
+    const twinOf = new Map<string, string>();
+    for (const [lot, entry] of Object.entries(shapes.lots))
+      entry.twins?.forEach((twin, k) => {
+        const at = ['shapes', 'lots', lot, 'twins', k];
+        if (twin in shapes.lots) issue(at, `${twin} is a lot of the file`);
+        else if (twinOf.has(twin)) issue(at, `${twin} is a twin of two lots`);
+        twinOf.set(twin, lot);
+      });
     for (const id of Object.keys(shapes.buildings))
       if (thingKinds.get(id)?.kind !== 'building')
         issue(['shapes', 'buildings', id], 'names no building thing');

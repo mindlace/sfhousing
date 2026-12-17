@@ -52,7 +52,7 @@ import {
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
 import type { CampusLot } from './campus-lots';
 import type { Outlives } from './outlives';
-import type { TileParts } from './tiles';
+import type { TileParts, twinsOf } from './tiles';
 
 /**
  * The day the tiles' buildings were surveyed: the first day of USGS 3DEP `CA_SanFrancisco_1_B23`'s
@@ -471,6 +471,10 @@ export interface ShapeNotes {
   outlives: (Outlives & { ids: string[] })[];
   /** Massings refused as needles (R86): their height, thickness and largest piece. */
   needles: { id: string; topM: number; thickM: number; areaM2: number }[];
+  /** Lots whose tile building the tiles also give under other lot ids, hidden with them (W3). */
+  twins: { lot: string; twins: string[] }[];
+  /** Lots outside the file holding a copy of a lot's boxes and boxes of their own: not hidden. */
+  twinsApart: { lot: string; outside: string }[];
 }
 
 type Generate = typeof generateForUnits;
@@ -548,6 +552,8 @@ export function shapesOf(
     generate?: Generate;
     campus?: CampusLot[];
     outlives?: Outlives[];
+    /** The tiles' twins of the file's lots (`tileTwins`). */
+    twins?: ReturnType<typeof twinsOf>;
   } = {}
 ): { shapes: HistoryShapes; notes: ShapeNotes } {
   const surveyDay = opts.surveyDay ?? TILE_SURVEY_DAY;
@@ -560,7 +566,9 @@ export function shapesOf(
     sharedLots: [],
     campusLots: [],
     outlives: [],
-    needles: []
+    needles: [],
+    twins: [],
+    twinsApart: opts.twins?.apart ?? []
   };
   const shapes: HistoryShapes = {
     datasetVersion: version,
@@ -599,6 +607,11 @@ export function shapesOf(
       anchor: rec.labelPoint,
       tileTopM: roofed ? Math.max(...parts.map((p) => p.topM)) : null
     };
+    const twins = opts.twins?.twins.get(lot);
+    if (twins) {
+      shapes.lots[lot].twins = twins;
+      notes.twins.push({ lot, twins });
+    }
   }
 
   // The survey: a lone building completed by the survey day whose lots' kept parts are its body.
@@ -973,6 +986,18 @@ export function shapesReport(
         `${o.demolitions} (${o.ids.length})`,
         o.reason
       ])
+    ),
+    '',
+    `### Lots whose tile building also stands under another lot id: ${notes.twins.length} hidden with their twins, ${notes.twinsApart.length} left apart`,
+    '',
+    'A twin holds only copies of its lot’s boxes and is hidden with it; a lot apart also holds boxes of its own, and stays.',
+    '',
+    ...table(
+      ['Lot', 'Lot outside the file', 'Hidden with it'],
+      [
+        ...notes.twins.flatMap((t) => t.twins.map((twin) => [t.lot, twin, 'yes'])),
+        ...notes.twinsApart.map((a) => [a.lot, a.outside, 'no'])
+      ]
     ),
     '',
     `### Massings refused as needles (ruling R86): ${notes.needles.length}`,

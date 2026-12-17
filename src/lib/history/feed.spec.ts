@@ -508,6 +508,24 @@ describe('the feed: hides and looks', () => {
     ]);
   });
 
+  it("hides a lot's twins with it: the same building under another lot id (W3)", () => {
+    const f = historyFile(
+      [
+        building('b', ['A'], { workBegan: '2015-01-01' }),
+        demolition('d', ['A'], { issued: '2014-01-01', completed: '2014-06-01' })
+      ],
+      [{ id: 'A', tile: true }]
+    );
+    f.shapes.lots.A.twins = ['A2'];
+    const fed = historyFeed(f);
+    const own = fed.update.demolish.filter((h) => h.parcelId === 'A');
+    expect(own.length).toBeGreaterThan(0);
+    expect(fed.update.demolish.filter((h) => h.parcelId === 'A2')).toEqual(
+      own.map((h) => ({ ...h, parcelId: 'A2' }))
+    );
+    expect(fed.hideLots).toEqual(['A', 'A2']);
+  });
+
   it('maps every slot and look record back to its project', () => {
     expectMapped(file, feed);
   });

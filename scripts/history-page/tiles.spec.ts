@@ -2,7 +2,7 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from '
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { tileBuildings, unionByHeight } from './tiles';
+import { tileBuildings, tileTwins, twinsOf, unionByHeight } from './tiles';
 
 const FIXTURE_TILES = 'e2e/fixtures/data/fixture-0/buildings.pmtiles';
 const TILE_LOTS = [
@@ -64,6 +64,37 @@ describe('tile buildings', () => {
     const lngs = parts[0].ring.map(([lng]) => lng);
     expect(Math.min(...lngs)).toBeCloseTo(-122.41, 7);
     expect(Math.max(...lngs)).toBeCloseTo(-122.4098, 7);
+  });
+
+  it("finds a lot outside the file whose every box is one file lot's (W3: 1830 Alemany)", () => {
+    // 6954040 carries 6954039's six boxes under its own id; X has one copy and one of its own;
+    // Y copies boxes of two file lots; Z shares nothing.
+    const box = (lot: string, key: string) => ({ lot, key });
+    const { twins, apart } = twinsOf(
+      [
+        ...['a', 'b', 'c'].map((k) => box('6954039', k)),
+        ...['a', 'b', 'c'].map((k) => box('6954040', k)),
+        box('L2', 'd'),
+        box('L2', 'e'),
+        box('X', 'd'),
+        box('X', 'x'),
+        box('L3', 'f'),
+        box('Y', 'e'),
+        box('Y', 'f'),
+        box('Z', 'z')
+      ],
+      new Set(['6954039', 'L2', 'L3'])
+    );
+    expect([...twins]).toEqual([['6954039', ['6954040']]]);
+    expect(apart).toEqual([
+      { lot: 'L2', outside: 'X' },
+      { lot: 'L2', outside: 'Y' },
+      { lot: 'L3', outside: 'Y' }
+    ]);
+  });
+
+  it("finds no twins in fixture-0's tiles", async () => {
+    expect((await tileTwins(FIXTURE_TILES, new Set(TILE_LOTS))).twins.size).toBe(0);
   });
 
   it('refuses a tile file cut short', async () => {

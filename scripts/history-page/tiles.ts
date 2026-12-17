@@ -4,6 +4,7 @@
  * `heightM`). A lot's pieces of one height are unioned, so a building that tiles cut at an edge
  * is one ring again. Holes (a courtyard) are dropped: a shape part is one outer ring.
  */
+import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { VectorTile } from '@mapbox/vector-tile';
 import { areaD, FillRule, unionD, type PathD } from 'clipper2-ts';
@@ -121,31 +122,99 @@ export async function checkWholeTiles(pmtilesPath: string): Promise<void> {
     throw new Error(`${pmtilesPath} is cut short: ${size} bytes, its header says ${end}`);
 }
 
-/** The tile buildings of `lots`, from every tile of the archive's highest zoom. */
-export async function tileBuildings(pmtilesPath: string, lots: Set<string>): Promise<TileParts> {
+type TileFeature = ReturnType<VectorTile['layers'][string]['feature']>;
+
+/** Every feature of the buildings layer at the archive's highest zoom, with its tile. */
+async function eachFeature(
+  pmtilesPath: string,
+  visit: (feature: TileFeature, x: number, y: number, z: number) => void
+): Promise<void> {
   await checkWholeTiles(pmtilesPath);
   const archive = new PMTiles(new NodeFileSource(pmtilesPath));
   const header = await archive.getHeader();
   const z = header.maxZoom;
   const n = 2 ** z;
-  const pieces: TilePiece[] = [];
   for (let x = tileX(header.minLon, n); x <= tileX(header.maxLon, n); x++)
     for (let y = tileY(header.maxLat, n); y <= tileY(header.minLat, n); y++) {
       const tile = await archive.getZxy(z, x, y);
       if (!tile) continue;
       const layer = new VectorTile(new Pbf(new Uint8Array(tile.data))).layers.buildings;
-      for (let i = 0; i < (layer?.length ?? 0); i++) {
-        const feature = layer.feature(i);
-        const lot = feature.properties.parcelId;
-        const topM = Number(feature.properties.heightM);
-        if (typeof lot !== 'string' || !lots.has(lot) || !(topM > 0)) continue;
-        const geometry = feature.toGeoJSON(x, y, z).geometry;
-        if (geometry.type === 'Polygon')
-          pieces.push({ lot, topM, polygon: geometry.coordinates as [number, number][][] });
-        else if (geometry.type === 'MultiPolygon')
-          for (const polygon of geometry.coordinates)
-            pieces.push({ lot, topM, polygon: polygon as [number, number][][] });
-      }
+      for (let i = 0; i < (layer?.length ?? 0); i++) visit(layer.feature(i), x, y, z);
     }
+}
+
+/** The tile buildings of `lots`, from every tile of the archive's highest zoom. */
+export async function tileBuildings(pmtilesPath: string, lots: Set<string>): Promise<TileParts> {
+  const pieces: TilePiece[] = [];
+  await eachFeature(pmtilesPath, (feature, x, y, z) => {
+    const lot = feature.properties.parcelId;
+    const topM = Number(feature.properties.heightM);
+    if (typeof lot !== 'string' || !lots.has(lot) || !(topM > 0)) return;
+    const geometry = feature.toGeoJSON(x, y, z).geometry;
+    if (geometry.type === 'Polygon')
+      pieces.push({ lot, topM, polygon: geometry.coordinates as [number, number][][] });
+    else if (geometry.type === 'MultiPolygon')
+      for (const polygon of geometry.coordinates)
+        pieces.push({ lot, topM, polygon: polygon as [number, number][][] });
+  });
   return unionByHeight(pieces);
+}
+
+/** One box of the tiles: its lot, and a key the same for a copy of it (tile, top, base, shape). */
+export interface TileBox {
+  lot: string;
+  key: string;
+}
+
+/**
+ * The tiles can carry one building under two lot ids, box for box (1830 Alemany Blvd is on
+ * 6954039 and again on 6954040). A lot outside `lots` whose every box is a copy of a box of one
+ * lot of `lots` is that lot's twin: the map hides it with that lot. A lot outside with a box of
+ * its own as well, or with copies of two lots' boxes, is listed `apart` and never hidden, since
+ * hiding it would hide another building.
+ */
+export function twinsOf(
+  boxes: TileBox[],
+  lots: Set<string>
+): { twins: Map<string, string[]>; apart: { lot: string; outside: string }[] } {
+  const lotsOfKey = new Map<string, Set<string>>();
+  const keysOfLot = new Map<string, Set<string>>();
+  for (const { lot, key } of boxes) {
+    if (!lotsOfKey.has(key)) lotsOfKey.set(key, new Set());
+    lotsOfKey.get(key)!.add(lot);
+    if (!keysOfLot.has(lot)) keysOfLot.set(lot, new Set());
+    keysOfLot.get(lot)!.add(key);
+  }
+  const twins = new Map<string, string[]>();
+  const apart: { lot: string; outside: string }[] = [];
+  const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  for (const outside of [...keysOfLot.keys()].filter((l) => !lots.has(l)).sort(cmp)) {
+    const keys = [...keysOfLot.get(outside)!];
+    const owners = new Set(keys.flatMap((k) => [...lotsOfKey.get(k)!].filter((l) => lots.has(l))));
+    if (owners.size === 0) continue;
+    const [owner] = owners;
+    if (owners.size === 1 && keys.every((k) => keysOfLot.get(owner)!.has(k)))
+      twins.set(owner, [...(twins.get(owner) ?? []), outside]);
+    else for (const lot of [...owners].sort(cmp)) apart.push({ lot, outside });
+  }
+  return {
+    twins: new Map([...twins].sort(([a], [b]) => cmp(a, b))),
+    apart: apart.sort((a, b) => cmp(a.lot, b.lot) || cmp(a.outside, b.outside))
+  };
+}
+
+/** The twins of `lots` in the archive (`twinsOf`), from every box at its highest zoom. */
+export async function tileTwins(
+  pmtilesPath: string,
+  lots: Set<string>
+): Promise<ReturnType<typeof twinsOf>> {
+  const boxes: TileBox[] = [];
+  await eachFeature(pmtilesPath, (feature, x, y) => {
+    const lot = feature.properties.parcelId;
+    if (typeof lot !== 'string') return;
+    const { heightM, baseM } = feature.properties;
+    const shape = createHash('sha1').update(JSON.stringify(feature.loadGeometry())).digest('hex');
+    boxes.push({ lot, key: `${x}/${y} ${heightM} ${baseM} ${shape}` });
+  });
+  return twinsOf(boxes, lots);
 }

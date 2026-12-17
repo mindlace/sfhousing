@@ -44,7 +44,7 @@ import { panelBuckets } from './panel';
 import { buildRecord, committedRecordDate, historyInputOf, type HistoryInput } from './record';
 import { historyReport } from './report';
 import { lotsOfRecord, overlapsOf, shapesOf, shapesReport, type ShapeNotes } from './shapes';
-import { tileBuildings } from './tiles';
+import { tileBuildings, tileTwins } from './tiles';
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const DEFAULT_ORIGIN = 'https://sfhousing.mindlace.net';
@@ -161,7 +161,8 @@ export async function buildHistory(o: {
   const tiles = await tileBuildings(o.dataset.tiles, lots);
   const { shapes, notes } = shapesOf(record, parcels, tiles, o.dataset.manifest.datasetVersion, {
     campus: o.campus ?? CAMPUS_LOTS,
-    outlives: o.outlives ?? OUTLIVES
+    outlives: o.outlives ?? OUTLIVES,
+    twins: await tileTwins(o.dataset.tiles, lots)
   });
   const file: HistoryFile = { record, shapes };
   parseHistoryFile(file);
@@ -335,7 +336,8 @@ async function main(argv: string[]): Promise<number> {
   );
   console.log(`shapes ${JSON.stringify(shapeCounts)}`);
   console.log(
-    `lots without a ring ${built.notes.lotsWithoutRing.length}; tile slivers left on ` +
+    `lots without a ring ${built.notes.lotsWithoutRing.length}; lots with twins ` +
+      `${built.notes.twins.length}, left apart ${built.notes.twinsApart.length}; tile slivers left on ` +
       `${built.notes.sliverLots.length} lots; ${built.notes.sharedLots.length} lots shared; ` +
       `generator errors ${built.notes.generatorErrors.length}; largest overlap left ` +
       `${built.largestOverlapM2.toFixed(2)} m² (named in report.md)`

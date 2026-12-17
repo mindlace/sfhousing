@@ -383,6 +383,17 @@ describe('shapes', () => {
       })
     ]);
     const { shapes, notes } = shapesOf(r, lots, new Map(), 'v1');
+    expect(shapes.lots['3512017'].twins).toBeUndefined();
+    // The tiles' twins (W3): kept on the lot hidden with them, and those apart in the notes.
+    const twinned = shapesOf(r, lots, new Map(), 'v1', {
+      twins: {
+        twins: new Map([['3512017', ['9999001']]]),
+        apart: [{ lot: '3512017', outside: '9999002' }]
+      }
+    });
+    expect(twinned.shapes.lots['3512017'].twins).toEqual(['9999001']);
+    expect(twinned.notes.twins).toEqual([{ lot: '3512017', twins: ['9999001'] }]);
+    expect(twinned.notes.twinsApart).toEqual([{ lot: '3512017', outside: '9999002' }]);
     expect(notes.sharedLots).toEqual([{ lot: '3512017', buildings: ['permit:22', 'permit:23'] }]);
     expect(shapes.buildings['permit:22'].by).toBe('generator');
     expect(shapes.buildings['permit:23'].by).toBe('generator');
