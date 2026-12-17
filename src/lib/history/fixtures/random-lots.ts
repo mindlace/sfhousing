@@ -4,6 +4,7 @@ import { building, demolition, historyFile, planningCase } from './build-file';
 import {
   drawnOn as oracleDrawn,
   flatOn,
+  markOnlyMarkOf,
   oracleStory,
   ownMarksOn,
   campusLots,
@@ -400,6 +401,21 @@ export function checkCase(input: Case): string[] {
 
   // A flat building shows by the shared building's mark on its first lot, as a shared one does.
   for (const b of story.buildings) {
+    // A mark-only building's one mark (R96): the ghost's days joined to its own.
+    const only = markOnlyMarkOf(b, COMPLETE_HOLD_DAYS);
+    if (only) {
+      const marks = h.lots
+        .get(b.lots[0])!
+        .looks.filter(
+          (l) =>
+            l.markOf === SHARED_BUILDING_MARK &&
+            l.project === b.project &&
+            l.from === only[0] &&
+            l.to === only[1]
+        );
+      if (marks.length === 0) fail(`${b.id}: mark-only, no mark from ${only[0]} to ${only[1]}`);
+      continue;
+    }
     if (!b.flat || b.shared || b.arrival === null) continue;
     const until = b.completed === null ? OPEN_DAY : b.completed + COMPLETE_HOLD_DAYS;
     const marked = h.lots

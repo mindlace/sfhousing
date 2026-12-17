@@ -6,7 +6,7 @@
  * named constants from the code it checks.
  */
 import { COMPLETE_HOLD_DAYS } from '$lib/map/timelapse/constants';
-import { OPEN_DAY } from '$lib/timelapse/time';
+import { DYING_DAYS, OPEN_DAY } from '$lib/timelapse/time';
 import { dayOfText, earliestDay, knownFrom, type Day, type Recorded } from '../days';
 import { ringOf, type Demolition, type HistoryFile, type NewBuilding, type Thing } from '../file';
 import { LARGE_LOT_M2 } from '../lots';
@@ -690,3 +690,25 @@ export function ownMarksOn(
 /** The lots the build counts shared (ruling R81). */
 export const campusLots = (s: OracleStory): string[] =>
   Object.keys(s.file.shapes.lots).filter((lot) => s.file.shapes.lots[lot].shared === true);
+
+/**
+ * A mark-only building's mark (ruling R96), read from the record: it shows from its first stage of
+ * its own (filed, approved, issued, begun or completed) where nothing else of it can. Begun, the
+ * mark then runs as any flat building's, to COMPLETE_HOLD_DAYS after its completion (open while
+ * unfinished). Never begun, it lasts while its permit's ghost would: through the dying look after
+ * the permit's stated ending, or to the building's own end. Null for one not mark-only, shared, or with no day at all.
+ */
+export function markOnlyMarkOf(b: OracleBuilding, hold: number): [Day, Day] | null {
+  if (!b.markOnly || b.shared) return null;
+  const from = least([b.firstDay, b.arrival]);
+  if (from === null) return null;
+  let to: Day;
+  if (b.arrival !== null) to = b.completed === null ? OPEN_DAY : b.completed + hold;
+  else {
+    const stated = least(b.permits.map((p) => day(p.ended?.day ?? undefined)));
+    // The ghost of an ended permit shows its dying look for DYING_DAYS, then is gone.
+    const gone = b.completed === null && stated !== null ? stated + DYING_DAYS : OPEN_DAY;
+    to = Math.min(b.drawnUntil, gone);
+  }
+  return to > from ? [from, to] : null;
+}

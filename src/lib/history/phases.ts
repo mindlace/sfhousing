@@ -6,7 +6,7 @@
  * (docs/superpowers/plans/2026-12-16-history-page.html, "Decisions the spec left to the builder").
  */
 import { FLOOR_CAP } from '$lib/map/timelapse/constants';
-import { OPEN_DAY } from '$lib/timelapse/time';
+import { DYING_DAYS, OPEN_DAY } from '$lib/timelapse/time';
 import type { Stage } from '$lib/timelapse/types';
 import { dayOfText, knownFrom, type Day, type DayText, type Recorded } from './days';
 import type { DocumentEvent, ImageEvent, NewBuilding, PlanningCase, Thing } from './file';
@@ -67,6 +67,8 @@ export interface BuildingPlan {
   flat: boolean;
   /** Flat on a lot over LARGE_LOT_M2: no slots and no drawn days, its mark only (ruling R93). */
   markOnly: boolean;
+  /** Mark-only: [from, to) its slots would have shown (ruling R96), else null. */
+  ghost: [Day, Day] | null;
   /**
    * [from, to): the days it stands drawn on its lots (`StoryBuilding.drawn`); a flat one's only
    * while the tile building is hidden. Its slots after its arrival are drawn on these days only.
@@ -455,10 +457,19 @@ export function planBuilding(
   );
   const stages = stagesOf(building, [...new Set(cases)], start);
   const days = start ? buildDays(building, start, stalls) : medianBuildDays(building.stories);
-  const slots =
-    shared || markOnly || firstDay === null
-      ? []
-      : slotsOf(stages, endOf(building), firstDay, stalls, drawnUntil, days);
+  const end = endOf(building);
+  const would =
+    shared || firstDay === null ? [] : slotsOf(stages, end, firstDay, stalls, drawnUntil, days);
+  const slots = markOnly ? [] : would;
+  // A mark-only building's ghost days, for its mark (ruling R96): its slots' first day to their
+  // last, or to the end of its dying look after its ending.
+  const ghost: [Day, Day] | null =
+    markOnly && would.length > 0
+      ? [
+          would[0].window[0],
+          Math.min(would.at(-1)!.window[1], end.kind === 2 ? end.day + DYING_DAYS : OPEN_DAY)
+        ]
+      : null;
   return {
     id: building.id,
     project: building.project,
@@ -479,6 +490,7 @@ export function planBuilding(
     shared,
     flat,
     markOnly,
+    ghost,
     drawnSpans: story.drawn,
     drawnUntil
   };

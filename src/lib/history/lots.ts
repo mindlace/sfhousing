@@ -965,18 +965,20 @@ const SHARED_MARK = SHARED_BUILDING_MARK;
 
 /**
  * A building on a shared lot, or a flat one (ruling R65): a mark on its first lot from its arrival
- * to COMPLETE_HOLD_DAYS after its completion.
+ * to COMPLETE_HOLD_DAYS after its completion. A mark-only building (ruling R96) has no ghost, so
+ * its mark also takes the days its ghost would have shown before its arrival (`ghost`), and, never
+ * begun, all of them: one mark, unbroken.
  */
 export function sharedMarksOf(lot: string, plans: BuildingPlan[]): LotLook[] {
-  return plans
-    .filter((p) => (p.shared || p.flat) && p.lots[0] === lot && p.arrival !== null)
-    .map((p) => ({
-      kind: LOT_LOOK.mark,
-      markOf: SHARED_MARK,
-      from: p.arrival!,
-      to: p.completed === null ? OPEN_DAY : p.completed + COMPLETE_HOLD_DAYS,
-      project: p.project
-    }));
+  return plans.flatMap((p) => {
+    if (!(p.shared || p.flat) || p.lots[0] !== lot) return [];
+    const fromArrival = p.completed === null ? OPEN_DAY : p.completed + COMPLETE_HOLD_DAYS;
+    const ghost = p.markOnly ? p.ghost : null;
+    const from = ghost && (p.arrival === null || ghost[0] < p.arrival) ? ghost[0] : p.arrival;
+    const to = p.arrival !== null ? fromArrival : (ghost?.[1] ?? null);
+    if (from === null || to === null || !(to > from)) return [];
+    return [{ kind: LOT_LOOK.mark, markOf: SHARED_MARK, from, to, project: p.project }];
+  });
 }
 
 /**

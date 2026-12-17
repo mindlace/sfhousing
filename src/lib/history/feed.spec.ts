@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import hand from './fixtures/hand.json';
 import { dayOfText, type Day } from './days';
+import { DYING_DAYS, OPEN_DAY } from '$lib/timelapse/time';
 import { parseHistoryFile, ringOf, type HistoryFile } from './file';
 import { CELL_M, historyFeed, type HistoryFeed } from './feed';
 import { stalledDrawnOnce } from './feed-check';
@@ -180,7 +181,56 @@ describe('the feed: slots', () => {
     const marks = [...l.kind.keys()].filter(
       (i) => l.kind[i] === LOT_LOOK.mark && l.markOf[i] === SHARED_BUILDING_MARK
     );
-    expect(marks.map((i) => [l.projectId[i], l.from[i]])).toEqual([['x', day('2017-01-04')]]);
+    // One unbroken mark (R96): from its permit, as its ghost would have shown, through its work.
+    expect(marks.map((i) => [l.projectId[i], l.from[i], l.to[i]])).toEqual([
+      ['x', day('2016-01-04'), Math.fround(OPEN_DAY)]
+    ]);
+  });
+
+  it('marks a never-begun building on a large lot on the days its ghost would show (R96)', () => {
+    // 645 5th St: filed and permitted, never begun, then withdrawn.
+    const f = historyFile(
+      [
+        building('y', ['A'], {
+          filed: '2015-03-02',
+          issued: '2017-05-01',
+          ended: { how: 'withdrawn', day: '2020-06-01' }
+        })
+      ],
+      [{ id: 'A', large: true }],
+      [],
+      [],
+      ['y']
+    );
+    const fed = historyFeed(f);
+    expect([...slotsOf(fed).keys()]).toEqual([]);
+    const l = fed.looks;
+    const marks = [...l.kind.keys()].filter(
+      (i) => l.kind[i] === LOT_LOOK.mark && l.markOf[i] === SHARED_BUILDING_MARK
+    );
+    expect(marks.map((i) => [l.projectId[i], l.from[i], l.to[i]])).toEqual([
+      // Its ghost's dying look ends DYING_DAYS after the ending.
+      ['y', day('2015-03-02'), day('2020-06-01') + DYING_DAYS]
+    ]);
+    // The same building on a small lot: its ghost runs from its filing and fades at its ending.
+    const small = planHistory(
+      historyFile(
+        [
+          building('y', ['A'], {
+            filed: '2015-03-02',
+            issued: '2017-05-01',
+            ended: { how: 'withdrawn', day: '2020-06-01' }
+          })
+        ],
+        [{ id: 'A' }],
+        [],
+        [],
+        ['y']
+      )
+    );
+    expect(small.buildings[0].slots.map((s) => [s.window[0], s.end])).toEqual([
+      [day('2015-03-02'), { day: day('2020-06-01'), kind: 2 }]
+    ]);
   });
 
   it('ends each building on its drawnUntil, with no dying look at a hand-over', () => {

@@ -181,6 +181,7 @@
 
   function onready(h: SimMapHandle): void {
     handle = h;
+    mapFailed = false;
     apply();
   }
 
