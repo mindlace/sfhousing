@@ -53,6 +53,12 @@ const slab: Strategy = {
 
 const strategy = (id: string, run: Strategy['run']): Strategy => ({ id, name: id, run });
 
+/** A column from x0 to x0 + 8 m and from the street to `depth`, `stories` high. */
+const column = (x0: number, depth: number, stories: number) => ({
+  rings: [rect(x0, 0, x0 + 8, depth)],
+  topM: stories * STORY_M
+});
+
 const median = (values: number[]): number => {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = sorted.length >> 1;
@@ -192,20 +198,39 @@ describe('scoreRun', () => {
     expect(slabScore.guards.neighbourCopies).toBe(0);
 
     // within one story still counts; two stories off does not
-    const beside: Massing = { columns: [{ rings: [rect(-8, 0, 0, 20)], topM: 5 * STORY_M }] };
-    const moved = (stories: number): Massing => ({
-      columns: [{ rings: [rect(0, 0, 8, 20)], topM: stories * STORY_M }]
-    });
+    const beside = { neighbours: { columns: [column(-8, 20, 5)] }, neighbourLots: ['A'] };
+    const moved = (stories: number): Massing => ({ columns: [column(0, 20, stories)] });
     expect(neighbourCopy(moved(6), beside)).toBe(true);
     expect(neighbourCopy(moved(7), beside)).toBe(false);
     // 95% of the built cells: 8 x 21 holds 8 cells the neighbour lacks, 4.8%; 8 x 22, 9.1%
-    const longer = (depth: number): Massing => ({
-      columns: [{ rings: [rect(0, 0, 8, depth)], topM: 5 * STORY_M }]
-    });
+    const longer = (depth: number): Massing => ({ columns: [column(0, depth, 5)] });
     expect(neighbourCopy(longer(21), beside)).toBe(true);
     expect(neighbourCopy(longer(22), beside)).toBe(false);
   });
 
+  it('does not count a small house that fits inside a larger one next door', () => {
+    // 8 x 10 m inside the 8 x 20 m house beside it: all of its cells match, half of the other's
+    const beside = { neighbours: { columns: [column(-8, 20, 5)] }, neighbourLots: ['A'] };
+    expect(neighbourCopy({ columns: [column(0, 10, 5)] }, beside)).toBe(false);
+    // 8 x 19 m covers 19 of the other's 20 rows of cells, 95%: not over it
+    expect(neighbourCopy({ columns: [column(0, 19, 5)] }, beside)).toBe(false);
+  });
+
+  it('counts an exact copy of the one next door, one adjoining lot at a time', () => {
+    // two houses side by side, A next to the lot and B beyond it, alike: a copy of A matches all
+    // of A, though only half of the two together
+    const two = {
+      neighbours: {
+        columns: [column(-8, 20, 5), { ...column(-8, 20, 5), rings: [rect(-16, 0, -8, 20)] }]
+      },
+      neighbourLots: ['A', 'B']
+    };
+    expect(neighbourCopy({ columns: [column(0, 20, 5)] }, two)).toBe(true);
+    // the same two columns as one lot: the copy is half of it
+    expect(
+      neighbourCopy({ columns: [column(0, 20, 5)] }, { ...two, neighbourLots: ['A', 'A'] })
+    ).toBe(false);
+  });
   it('flags only a building beyond the 99th percentile as odd', () => {
     // one lot gets a 2 x 2 m needle of 40 stories; every other lot its own real building
     const needle = strategy('needle', (input) =>

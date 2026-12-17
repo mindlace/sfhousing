@@ -230,8 +230,8 @@ describe('the detail level', () => {
     }));
     const m: Massing = {
       columns: [
-        { rings: region([[...stair, [10, 0]].map(turn)]), topM: 12.4 },
-        { rings: region([[...stair, [0, 10]].map(turn)]), topM: 24.8 },
+        { rings: region([([...stair, [10, 0]] as Pt[]).map(turn)]), topM: 12.4 },
+        { rings: region([([...stair, [0, 10]] as Pt[]).map(turn)]), topM: 24.8 },
         ...crumbs
       ]
     };

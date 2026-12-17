@@ -129,6 +129,12 @@ describe('the committed sample', () => {
     expect(sample.buildings.filter((b) => b.lot.neighbours.columns.length === 0).length).toBe(1);
     for (const b of sample.buildings) {
       expect(b.massing.columns.length).toBeGreaterThan(0);
+      // each neighbour column names the map lot it stands on, never the building's own
+      expect(b.lot.neighbourLots).toHaveLength(b.lot.neighbours.columns.length);
+      for (const lotId of b.lot.neighbourLots) {
+        expect(lotId).toMatch(/^[0-9A-Z]{7,9}$/);
+        expect([b.id, ...b.twinIds]).not.toContain(lotId);
+      }
       // neighbours stand beside the lot in its frame, never on it
       const beside = b.lot.neighbours.columns.flatMap((c) => c.rings);
       if (beside.length) {

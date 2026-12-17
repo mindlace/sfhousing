@@ -35,6 +35,8 @@ export interface Lot {
   neighbourhood: string;
   /** Buildings on adjoining lots, in this lot's frame, at DETAIL. */
   neighbours: Massing;
+  /** The map lot each column of `neighbours` stands on, in order. */
+  neighbourLots: string[];
 }
 
 export interface RealBuilding {

@@ -220,7 +220,8 @@ export function syntheticPopulation(count = 300): Population {
         labelLngLat: [0, 0],
         centre7131: centre,
         neighbourhood: 'Synthetic',
-        neighbours
+        neighbours,
+        neighbourLots: [`${id}-left`, `${id}-right`]
       },
       homesRoll: Math.max(2, Math.round(floor / (70 + 70 * rng()))),
       year,

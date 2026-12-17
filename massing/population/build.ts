@@ -39,7 +39,7 @@ import {
 } from './types';
 
 /** Raised when a rule of the population changes, so the cache key changes with it. */
-export const POPULATION_RULES_VERSION = 5;
+export const POPULATION_RULES_VERSION = 6;
 /** The spec's tall row: 42 m, about 13 stories. */
 export const TALL_M = 42;
 /** Buildings per band in the committed test sample, each from another group. */
@@ -179,13 +179,14 @@ async function parcelIndex(db: Duck, faults: Record<string, number>): Promise<Pa
 
 /**
  * The neighbours of each sample building, in its lot's frame, at DETAIL: the buildings of every
- * map lot within 0.5 m (`neighbourPairs`), never its own group or a lot on the same ground.
+ * map lot within 0.5 m (`neighbourPairs`), never its own group or a lot on the same ground, with
+ * the map lot each column stands on.
  */
 async function neighboursOf(
   db: Duck,
   sample: RealBuilding[],
   faults: Record<string, number>
-): Promise<{ neighbours: Map<string, Massing>; sameGround: number }> {
+): Promise<{ neighbours: Map<string, { massing: Massing; lots: string[] }>; sameGround: number }> {
   const { pairs, sameGround } = await neighbourPairs(
     db,
     sample.map((b) => b.id)
@@ -218,14 +219,18 @@ async function neighboursOf(
     own.set(id, m ? simplifyToDetail(m) : EMPTY);
   }
   const byId = new Map(sample.map((b) => [b.id, b]));
-  const out = new Map<string, Massing>(sample.map((b) => [b.id, { columns: [] }]));
+  const out = new Map(
+    sample.map((b) => [b.id, { massing: { columns: [] } as Massing, lots: [] as string[] }])
+  );
   for (const { id, neighbour } of pairs) {
     const lot = byId.get(id)!.lot;
     const moved = besideLot(
       reframe(own.get(neighbour)!, lots.get(neighbour)!.frame, lot.frame),
       lot.rings
     );
-    out.get(id)!.columns.push(...moved.columns);
+    const beside = out.get(id)!;
+    beside.massing.columns.push(...moved.columns);
+    beside.lots.push(...moved.columns.map(() => neighbour));
   }
   return { neighbours: out, sameGround };
 }
@@ -359,7 +364,8 @@ export async function buildPopulation(opts: {
         labelLngLat: [row.label_lng, row.label_lat],
         centre7131: [row.centre_x, row.centre_y],
         neighbourhood: row.neighborhood ?? '',
-        neighbours: EMPTY
+        neighbours: EMPTY,
+        neighbourLots: []
       });
     }
     lap('lots framed');
@@ -429,7 +435,11 @@ export async function buildPopulation(opts: {
     sourceCounts['neighbours.same-ground-lot'] = sameGround;
     const buildings = sample.map((b) => ({
       ...b,
-      lot: { ...b.lot, neighbours: neighbours.get(b.id)! }
+      lot: {
+        ...b.lot,
+        neighbours: neighbours.get(b.id)!.massing,
+        neighbourLots: neighbours.get(b.id)!.lots
+      }
     }));
     lap(`${buildings.length} in the sample, with neighbours`);
 

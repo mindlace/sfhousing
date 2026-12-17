@@ -7,6 +7,7 @@ import {
   ERAS,
   type BandIndex,
   type Era,
+  type Lot,
   type Population,
   type RealBuilding,
   type ShapeSource
@@ -229,33 +230,68 @@ function cellsOf(m: Massing): Cells | null {
 }
 
 /**
- * Whether a simulated building is the building next door moved onto the lot: shifted by the best
- * whole-metre offset, over 95% of its built cells fall on the neighbours' built cells within one
- * story. Neighbours are context, never a shape source; this is reported, not failed.
+ * Whether a simulated building is the building on one adjoining lot moved onto this one: at the
+ * best whole-metre offset, the cells that agree within one story are over 95% of its built cells
+ * and over 95% of that neighbour's. A match one way only would count every row house that fits
+ * inside the one next door. Neighbours are context, never a shape source; reported, not failed.
  */
-export function neighbourCopy(simulated: Massing, neighbours: Massing): boolean {
+export function neighbourCopy(
+  simulated: Massing,
+  lot: Pick<Lot, 'neighbours' | 'neighbourLots'>
+): boolean {
   const own = cellsOf(simulated);
-  const beside = cellsOf(neighbours);
-  if (!own || !beside) return false;
-  const cells: { x: number; y: number; stories: number }[] = [];
+  if (!own) return false;
+  const cells = builtCells(own);
+  if (!cells.length) return false;
+  const byLot = new Map<string, Massing>();
+  lot.neighbours.columns.forEach((column, k) => {
+    const id = lot.neighbourLots[k];
+    if (id === undefined) throw new Error(`neighbour column ${k} names no lot`);
+    if (!byLot.has(id)) byLot.set(id, { columns: [] });
+    byLot.get(id)!.columns.push(column);
+  });
+  for (const neighbour of byLot.values()) {
+    const beside = cellsOf(neighbour);
+    if (beside && matchesBothWays(cells, beside)) return true;
+  }
+  return false;
+}
+
+interface BuiltCell {
+  x: number;
+  y: number;
+  stories: number;
+}
+
+function builtCells(grid: Cells): BuiltCell[] {
+  const cells: BuiltCell[] = [];
+  for (let j = 0; j < grid.ny; j++)
+    for (let i = 0; i < grid.nx; i++) {
+      const stories = grid.stories[j * grid.nx + i];
+      if (stories) cells.push({ x: grid.x0 + i, y: grid.y0 + j, stories });
+    }
+  return cells;
+}
+
+/** Some whole-metre shift puts over 95% of each side's built cells on the other's, within a story. */
+function matchesBothWays(cells: BuiltCell[], beside: Cells): boolean {
+  const besideCount = builtCells(beside).length;
+  const over = (matched: number, of: number): boolean =>
+    matched * 100 > NEIGHBOUR_MATCH_PERCENT * of;
+  const count = cells.length;
+  if (!besideCount || !over(Math.min(count, besideCount), Math.max(count, besideCount)))
+    return false;
+  const needed = Math.max(count, besideCount);
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  for (let j = 0; j < own.ny; j++)
-    for (let i = 0; i < own.nx; i++) {
-      const stories = own.stories[j * own.nx + i];
-      if (!stories) continue;
-      const x = own.x0 + i;
-      const y = own.y0 + j;
-      cells.push({ x, y, stories });
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, y);
-    }
-  const count = cells.length;
-  if (!count) return false;
+  for (const cell of cells) {
+    minX = Math.min(minX, cell.x);
+    minY = Math.min(minY, cell.y);
+    maxX = Math.max(maxX, cell.x);
+    maxY = Math.max(maxY, cell.y);
+  }
   // built neighbour cells summed over every rectangle from the grid's corner
   const width = beside.nx + 1;
   const summed = new Int32Array(width * (beside.ny + 1));
@@ -276,12 +312,13 @@ export function neighbourCopy(simulated: Massing, neighbours: Massing): boolean 
       summed[d * width + c] - summed[b * width + c] - summed[d * width + a] + summed[b * width + a]
     );
   };
-  const over = (matched: number): boolean => matched * 100 > NEIGHBOUR_MATCH_PERCENT * count;
+  // the agreeing cells are the same set counted from either side, so both shares pass when
+  // they are over 95% of the larger count
   for (let dy = beside.y0 - maxY; dy <= beside.y0 + beside.ny - 1 - minY; dy++)
     for (let dx = beside.x0 - maxX; dx <= beside.x0 + beside.nx - 1 - minX; dx++) {
       const i0 = minX + dx - beside.x0;
       const j0 = minY + dy - beside.y0;
-      if (!over(builtIn(i0, j0, maxX + dx - beside.x0, maxY + dy - beside.y0))) continue;
+      if (!over(builtIn(i0, j0, maxX + dx - beside.x0, maxY + dy - beside.y0), needed)) continue;
       let misses = 0;
       for (const cell of cells) {
         const i = cell.x + dx - beside.x0;
@@ -290,10 +327,10 @@ export function neighbourCopy(simulated: Massing, neighbours: Massing): boolean 
         const stories = there ? beside.stories[j * beside.nx + i] : 0;
         if (!stories || Math.abs(stories - cell.stories) > 1) {
           misses++;
-          if (!over(count - misses)) break;
+          if (!over(count - misses, needed)) break;
         }
       }
-      if (over(count - misses)) return true;
+      if (over(count - misses, needed)) return true;
     }
   return false;
 }
@@ -353,7 +390,7 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
       const real = measureVector(measureReal(b, library.floorPerHome));
       guards.realStaircases += massingStaircases(b.massing);
       if (nearLibraryBuilding(pick(real, DISTANCE_INDEX), library)) guards.realNearCopies++;
-      if (neighbourCopy(b.massing, b.lot.neighbours)) guards.realNeighbourCopies++;
+      if (neighbourCopy(b.massing, b.lot)) guards.realNeighbourCopies++;
       if (b.era === MODERN) {
         guards.realModern++;
         if (outsideBand(b.floorAreaM2 / b.homesRoll, b.band, library))
@@ -377,7 +414,7 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
       if (outsideBand(floor / homes, bandOf(floor), library)) guards.floorPerHomeOutside++;
       const simulated = measureVector(measureBuilding(lot.massing, b.lot, homes));
       if (nearLibraryBuilding(pick(simulated, DISTANCE_INDEX), library)) guards.nearCopies++;
-      if (neighbourCopy(lot.massing, b.lot.neighbours)) guards.neighbourCopies++;
+      if (neighbourCopy(lot.massing, b.lot)) guards.neighbourCopies++;
       const row = { id: b.id, block: b.lot.block, band: b.band, era: b.era };
       rows.push({ ...row, label: 0, x: real }, { ...row, label: 1, x: simulated });
     }
