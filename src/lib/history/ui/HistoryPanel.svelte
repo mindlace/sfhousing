@@ -110,7 +110,7 @@
 
 <section
   aria-labelledby={headingId}
-  class="flex max-h-full min-h-0 flex-col {SURFACE_POP}"
+  class="flex max-h-full min-h-0 w-full flex-col {SURFACE_POP}"
   data-testid="history-panel"
 >
   <div class="flex items-start gap-2 border-b border-line pb-2 dark:border-line-dark">

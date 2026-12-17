@@ -320,7 +320,12 @@
       {/if}
     </NoticePills>
 
-    <div class="relative min-h-0 flex-1" data-testid="history-map-box" bind:this={mapBox}>
+    <div
+      class="history-map-box relative min-h-0 flex-1"
+      class:panel-open={panelState !== null}
+      data-testid="history-map-box"
+      bind:this={mapBox}
+    >
       {#if manifest}
         <SimMap {manifest} {onready} timelinePick={onpick} historyLots={hideLots} />
       {/if}
@@ -376,6 +381,14 @@
 </div>
 
 <style>
+  /* Below md the sheet covers the map's foot: the map's corner buttons (zoom and compass, or
+     Reset view on a touch screen) would peek out half covered, so they hide while it is open. */
+  @media (max-width: 767.98px) {
+    .history-map-box.panel-open :global(.maplibregl-ctrl-bottom-left),
+    .history-map-box.panel-open :global(.sim-map-reset) {
+      display: none;
+    }
+  }
   /* The playhead's two cells: the transport in a 92 px column, 168 px from md, as the timeline's. */
   .history-dock {
     grid-template-columns: 92px minmax(0, 1fr);

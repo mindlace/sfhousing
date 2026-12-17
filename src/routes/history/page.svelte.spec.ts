@@ -732,6 +732,31 @@ describe('/history', () => {
     expect(sheet.bottom).toBeLessThanOrEqual(box.bottom - 20);
   });
 
+  it("on a phone the sheet is the map's full width, and the map's corner buttons hide under it", async () => {
+    await page.viewport(375, 812);
+    await open();
+    // The map's own bottom-left controls (zoom and compass, or Reset view on a touch screen).
+    const box = page.getByTestId('history-map-box').element();
+    const zoom = document.createElement('div');
+    zoom.className = 'maplibregl-ctrl-bottom-left';
+    zoom.textContent = 'Zoom';
+    const reset = document.createElement('button');
+    reset.className = 'sim-map-reset';
+    reset.textContent = 'Reset view';
+    box.append(zoom, reset);
+    const shown = () => [zoom, reset].map((e) => getComputedStyle(e).display !== 'none');
+    expect(shown()).toEqual([true, true]);
+    // 399 Fremont St's panel was narrower than the screen: a short panel is full width too.
+    press('alteration-beside-building');
+    await expect.element(page.getByText('Application filed')).toBeVisible();
+    const sheet = page.getByTestId('history-panel').element().getBoundingClientRect();
+    expect(sheet.width).toBeCloseTo(box.getBoundingClientRect().width, 0);
+    expect(shown()).toEqual([false, false]);
+    await page.getByRole('button', { name: PANEL.close }).click();
+    await expect.element(page.getByTestId('history-panel')).not.toBeInTheDocument();
+    expect(shown()).toEqual([true, true]);
+  });
+
   it('on a phone a press under the sheet moves the site above it; one above does not', async () => {
     await page.viewport(390, 844);
     await open();
