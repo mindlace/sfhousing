@@ -6,6 +6,7 @@ import {
   buildRecord,
   checkProjectIds,
   cityCountsOf,
+  projectNameOf,
   recordDateOf,
   RULER_START,
   selectThings,
@@ -548,8 +549,8 @@ describe('the record', () => {
     });
     expect(record.projects.map((p) => [p.id, p.name, p.things.map((t) => t.id)])).toEqual([
       [project, '12 Test St', ['case:2015-000001PRJ', built]],
-      // No claim gives an address: the project's id.
-      ['permit:201001010009', 'permit:201001010009', ['permit:201001010009']]
+      // No claim gives an address, for it or its lot.
+      ['permit:201001010009', 'Address not recorded', ['permit:201001010009']]
     ]);
     for (const p of record.projects) {
       expect(p.bucket).toBe(panelBucketOf(p.id));
@@ -877,5 +878,193 @@ describe('which alterations are buildings', () => {
       RECORD_DATE
     );
     expect(thingOf(record)).toMatchObject({ kind: 'building', oneBuilding: [main] });
+  });
+});
+
+describe('project names', () => {
+  it('writes every name in one format: no city, State or ZIP, no padded ordinals, plain case, the City’s street types, ranges kept, and none with no street', () => {
+    expect(
+      [
+        '2084 16TH AV, SAN FRANCISCO, CA 94116',
+        '230 07th St',
+        '4712 03RD ST 94124',
+        '949 - 961 MARKET ST, SAN FRANCISCO, CA 94103',
+        '1411 - 1411 MARKET STREET, SAN FRANCISCO, CA 94117',
+        '280 VALENCIA ST, SAN FRANCISCO, CA',
+        '55 HILIRITAS AVE 94131',
+        '1401 MONTEREY BLVD 94127',
+        '345 Arguello Bl',
+        '1055 Geary BLVD, SAN FRANCISCO, CA',
+        "2105 O'FARRELL ST",
+        '12-14 Test Street',
+        '455 Mission Bay Blvd South',
+        '620 EL CAMINO DEL MAR, SAN FRANCISCO, CA 94121',
+        '5 TERRACE WAY 941101017',
+        '754 SAN FRANCISCO GOLF CLUB RD',
+        '754 San Francisco Golf Club Rd, SAN FRANCISCO, CA 94132',
+        '0 V, SAN FRANCISCO, CA',
+        '1210'
+      ].map(projectNameOf)
+    ).toEqual([
+      '2084 16th Av',
+      '230 7th St',
+      '4712 3rd St',
+      '949 - 961 Market St',
+      '1411 Market St',
+      '280 Valencia St',
+      '55 Hiliritas Av',
+      '1401 Monterey Blvd',
+      '345 Arguello Blvd',
+      '1055 Geary Blvd',
+      "2105 O'farrell St",
+      '12-14 Test St',
+      '455 Mission Bay Blvd South',
+      '620 El Camino Del Mar',
+      '5 Terrace Wy',
+      '754 San Francisco Golf Club Rd',
+      '754 San Francisco Golf Club Rd',
+      null,
+      null
+    ]);
+  });
+
+  it("names a project with no address after its lot's address, else 'Address not recorded'", () => {
+    const quiet = 'case:2005.0124';
+    const neighbour = 'permit:200601010001';
+    const alone = 'case:2005.0173';
+    const streetless = 'permit:200601010002';
+    const input = testInput({
+      items: [
+        thingItem(quiet, 'planning-case', { lots: '0001001' }),
+        eventItem(quiet, 'application-filed', '2015-02-01'),
+        figureItem(quiet, 'application-filed', 'homesAppliedFor', 10),
+        // Another thing on the lot, before the ruler, outside the file: its address is the lot's.
+        thingItem(neighbour, 'alteration', { lots: '0001001' }),
+        thingItem(alone, 'planning-case', { lots: '0001002' }),
+        eventItem(alone, 'application-filed', '2015-02-01'),
+        figureItem(alone, 'application-filed', 'homesAppliedFor', 10),
+        // An address with no street is none: this lot has no address either.
+        thingItem(streetless, 'alteration', { lots: '0001002' })
+      ],
+      addresses: {
+        [neighbour]: '12 TEST ST, SAN FRANCISCO, CA 94110',
+        [quiet]: '0 V, SAN FRANCISCO, CA',
+        [streetless]: '0 V, SAN FRANCISCO, CA'
+      }
+    });
+    const record = buildRecord(input, RECORD_DATE);
+    expect(record.projects.map((p) => [p.id, p.name])).toEqual([
+      [quiet, '12 Test St'],
+      [alone, 'Address not recorded']
+    ]);
+  });
+});
+
+describe('guards and branches no test held', () => {
+  it("refuses to rename a project to an id that is already a project's, naming both", () => {
+    const main = 'permit:201501010001';
+    const twin = 'permit:201601010002';
+    const kept = 'permit:201301010003';
+    const other = 'permit:201201010004';
+    const input = testInput({
+      items: [
+        thingItem(main, 'building', { lots: '0001001' }),
+        eventItem(main, 'permit-filed', '2015-01-01'),
+        figureItem(main, 'permit-issued', 'homesPermitted', 37),
+        thingItem(twin, 'alteration', { lots: '0001001', newStructure: 'yes' }),
+        eventItem(twin, 'permit-filed', '2016-01-01'),
+        figureItem(twin, 'permit-issued', 'homesAfter', 37),
+        // Left in the twin's project on another lot: the project would take kept's id ...
+        thingItem(kept, 'demolition', { lots: '0001005' }),
+        eventItem(kept, 'permit-completed', '2014-06-01'),
+        // ... which is already the id of another project.
+        thingItem(other, 'demolition', { lots: '0001006' }),
+        eventItem(other, 'permit-completed', '2014-06-01')
+      ],
+      members: { [kept]: twin, [other]: kept }
+    });
+    expect(() => buildRecord(input, RECORD_DATE)).toThrow(
+      `project ${twin} would be renamed ${kept}, already a project's id`
+    );
+  });
+
+  it("skips a list day before the filing for the permit's completed day", () => {
+    const key = 'permit:201501010001';
+    const certificate = `event#${key}:certificate:2002-03-01:CFC`;
+    const input = testInput({
+      items: [
+        thingItem(key, 'building', { lots: '0001001', state: 'delivered' }),
+        eventItem(key, 'permit-filed', '2015-01-01'),
+        eventItem(key, 'certificate', '2002-03-01', { id: certificate }),
+        figureItem(key, 'certificate', 'homes', 30, certificate),
+        eventItem(key, 'permit-completed', '2019-09-01')
+      ],
+      city: new Map([[key, { netHomes: 30, day: '2014-04-02' }]])
+    });
+    const b = building(toThing(input, subjectOf(key)));
+    expect(b.certificates).toEqual([{ day: '2019-09-01', homes: 30 }]);
+    expect(b.delivered).toBe('2019-09-01');
+  });
+
+  it('delivers on a plain certificate dated before the first-certificate event', () => {
+    const key = 'permit:201501010001';
+    const certificate = `event#${key}:certificate:2017-01-10:TCO`;
+    const input = testInput({
+      items: [
+        thingItem(key, 'building', { lots: '0001001', state: 'delivered' }),
+        eventItem(key, 'first-certificate', '2017-03-01'),
+        eventItem(key, 'certificate', '2017-01-10', { id: certificate }),
+        figureItem(key, 'certificate', 'homes', 12, certificate)
+      ]
+    });
+    expect(building(toThing(input, subjectOf(key))).delivered).toBe('2017-01-10');
+  });
+
+  describe('a group of alterations drawn new', () => {
+    const listed = 'permit:201001010001';
+    const main = 'permit:201501010002';
+    const later = 'permit:201601010003';
+    const items = [
+      thingItem(listed, 'building', { lots: '0009001' }),
+      eventItem(listed, 'first-certificate', '2024-06-30'),
+      thingItem(main, 'alteration', { lots: '0001001', newStructure: 'yes' }),
+      eventItem(main, 'permit-filed', '2015-01-01'),
+      figureItem(main, 'permit-issued', 'homesBefore', 0),
+      figureItem(main, 'permit-issued', 'homesAfter', 40),
+      thingItem(later, 'alteration', { lots: '0001001', newStructure: 'yes' }),
+      eventItem(later, 'permit-filed', '2016-01-01'),
+      eventItem(later, 'permit-completed', '2016-05-01'),
+      figureItem(later, 'permit-issued', 'homesBefore', 0),
+      figureItem(later, 'permit-issued', 'homesAfter', 40),
+      projectItem(main, {
+        oneBuilding: [{ lot: '0001001', homes: 40, permits: [main.slice(7), later.slice(7)] }]
+      })
+    ];
+    const members = { [later]: main };
+    const kinds = (record: ReturnType<typeof buildRecord>) =>
+      record.projects.flatMap((p) => p.things).map((t) => [t.id, t.kind]);
+
+    it('files it as ordinary alterations where its main permit is undelivered and another delivered', () => {
+      const city = new Map([[listed, { netHomes: 10, day: '2024-06-30' }]]);
+      const record = buildRecord(testInput({ items, members, city }), RECORD_DATE);
+      expect(kinds(record)).toEqual([
+        [listed, 'building'],
+        [main, 'alteration'],
+        [later, 'alteration']
+      ]);
+    });
+
+    it('draws it as a building where the list names a permit other than its main one', () => {
+      const city = new Map([
+        [listed, { netHomes: 10, day: '2024-06-30' }],
+        [later, { netHomes: 40, day: '2016-05-01' }]
+      ]);
+      const record = buildRecord(testInput({ items, members, city }), RECORD_DATE);
+      expect(kinds(record)).toEqual([
+        [listed, 'building'],
+        [main, 'building'],
+        [later, 'building']
+      ]);
+    });
   });
 });

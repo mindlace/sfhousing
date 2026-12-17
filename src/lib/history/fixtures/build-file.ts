@@ -70,13 +70,15 @@ export function planningCase(
 
 /**
  * A page file holding `things`, one project per project id, on `lots` (`tile`: a tile building
- * 10 m tall). Every building has a generator shape unless `noShape` names it.
+ * 10 m tall). Every building has a generator shape unless `noShape` names it (none) or `byLot`
+ * does (its lot's ring, flat).
  */
 export function historyFile(
   things: Thing[],
   lots: { id: string; tile?: boolean }[],
   facts: LotFacts[] = [],
-  noShape: string[] = []
+  noShape: string[] = [],
+  byLot: string[] = []
 ): HistoryFile {
   const projects = new Map<string, Project>();
   for (const t of things) {
@@ -88,12 +90,9 @@ export function historyFile(
   const buildings: HistoryFile['shapes']['buildings'] = {};
   for (const t of things)
     if (t.kind === 'building' && !noShape.includes(t.id))
-      buildings[t.id] = {
-        by: 'generator',
-        typology: 'walkup',
-        stories: 4,
-        parts: [{ ring, topM: 13.8 }]
-      };
+      buildings[t.id] = byLot.includes(t.id)
+        ? { by: 'lot', typology: 'walkup', stories: 0, parts: [{ ring, topM: 0 }] }
+        : { by: 'generator', typology: 'walkup', stories: 4, parts: [{ ring, topM: 13.8 }] };
   return {
     record: {
       form: 1,

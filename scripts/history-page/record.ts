@@ -504,16 +504,125 @@ const KIND_ORDER: Record<Thing['kind'], number> = {
   case: 3
 };
 
-/** A project's name: its things' first address (buildings, then demolitions, alterations, cases). */
-function nameOf(input: HistoryInput, id: string, things: Thing[]): string {
+/** A street type as the City's permits write it, by any form the sources use. */
+const STREET_TYPES: Record<string, string> = {
+  ST: 'St',
+  STREET: 'St',
+  AV: 'Av',
+  AVE: 'Av',
+  AVENUE: 'Av',
+  BL: 'Blvd',
+  BLVD: 'Blvd',
+  BOULEVARD: 'Blvd',
+  WY: 'Wy',
+  WAY: 'Wy',
+  DR: 'Dr',
+  DRIVE: 'Dr',
+  TR: 'Tr',
+  TER: 'Tr',
+  TERRACE: 'Tr',
+  RD: 'Rd',
+  ROAD: 'Rd',
+  PL: 'Pl',
+  PLACE: 'Pl',
+  CT: 'Ct',
+  COURT: 'Ct',
+  LN: 'Ln',
+  LANE: 'Ln',
+  CR: 'Cr',
+  CIR: 'Cr',
+  CIRCLE: 'Cr',
+  HY: 'Hy',
+  HWY: 'Hy',
+  HIGHWAY: 'Hy',
+  PZ: 'Pz',
+  PLAZA: 'Pz',
+  AL: 'Al',
+  ALY: 'Al',
+  ALLEY: 'Al',
+  PK: 'Pk'
+};
+
+/** The name a project goes by when no address is recorded for it or its lots. */
+export const NO_ADDRESS = 'Address not recorded';
+
+/**
+ * An address in the one format the panel's title and Find an address use: no city, State or ZIP;
+ * no zero-padded ordinals ("7th", never "07th"); plain case as the City's permits write it, with
+ * their street types ("St", "Av", "Blvd"); a range kept, one of a single number written once. The
+ * city goes only after a comma or at the end ("San Francisco Golf Club Rd" is a street). Null for
+ * an address with no street: no word of two letters ("0 V", "1210").
+ */
+export function projectNameOf(address: string): string | null {
+  let text = address
+    .trim()
+    .replace(/\s+941\d{2}(-?\d{4})?$/, '')
+    .replace(/,?\s*\bCA\b\s*$/i, '')
+    .replace(/(,\s*|\s+)SAN FRANCISCO\s*$/i, '')
+    .replace(/,\s*SAN FRANCISCO\b.*$/i, '')
+    .replace(/\b0+(\d+(?:st|nd|rd|th))\b/gi, '$1')
+    .replace(/^(\d+[A-Z]?)\s*-\s*\1\b/i, '$1')
+    .trim();
+  const shouting = !/[a-z]/.test(text);
+  const words = text.split(/\s+/);
+  const typeAt = words.findLastIndex(
+    (w, i) => i > 0 && STREET_TYPES[w.toUpperCase()] !== undefined
+  );
+  text = words
+    .map((w, i) => {
+      if (i === typeAt) return STREET_TYPES[w.toUpperCase()];
+      if (!shouting) return w;
+      if (/^\d+(st|nd|rd|th)$/i.test(w)) return w.toLowerCase();
+      if (/^\d/.test(w)) return w;
+      return w.charAt(0) + w.slice(1).toLowerCase();
+    })
+    .join(' ');
+  return /[A-Za-z]{2}/.test(text) ? text : null;
+}
+
+/**
+ * Each lot's address, from the things on it in the whole record (not only the file's): the first
+ * by key that has one with a street.
+ */
+function lotAddressesOf(input: HistoryInput): Map<string, string> {
+  const out = new Map<string, string>();
+  const things = [...input.thingItems()].sort((a, b) => cmp(keyOf(a.about), keyOf(b.about)));
+  for (const thing of things) {
+    const lots = lotsOf(thing);
+    if (lots.length === 0) continue;
+    const address = input.addressOf(keyOf(thing.about));
+    if (address && projectNameOf(address))
+      for (const lot of lots) if (!out.has(lot)) out.set(lot, address);
+  }
+  return out;
+}
+
+/**
+ * A project's name: its things' first address (buildings, then demolitions, alterations, cases),
+ * else its lots' (`lotAddressesOf`), else NO_ADDRESS; in the one format (`projectNameOf`).
+ */
+function nameOf(
+  input: HistoryInput,
+  id: string,
+  things: Thing[],
+  lotAddresses: () => Map<string, string>
+): string {
   const ordered = [...things].sort(
     (a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || cmp(a.id, b.id)
   );
+  const named = (address: string | null | undefined) => (address ? projectNameOf(address) : null);
   for (const t of ordered) {
-    const address = input.addressOf(t.id);
-    if (address) return address;
+    const name = named(input.addressOf(t.id));
+    if (name) return name;
   }
-  return input.addressOf(id) ?? id;
+  const own = named(input.addressOf(id));
+  if (own) return own;
+  for (const t of ordered)
+    for (const lot of t.lots) {
+      const name = named(lotAddresses().get(lot));
+      if (name) return name;
+    }
+  return NO_ADDRESS;
 }
 
 /**
@@ -569,7 +678,7 @@ function lotFactsOf(input: HistoryInput, ctx: Context, recordLots: Set<string>):
  * earliest filed) and names the others as its group; a project left with nothing is dropped. A
  * project named after a permit that left it, still holding other things, keeps no id of a thing
  * elsewhere: its things go with the permit where they share its lots, else it takes the id of its
- * first remaining thing.
+ * first remaining thing; where that is already a project's id, the build refuses, naming both.
  */
 function joinTwins(byProject: Map<string, Thing[]>): void {
   const buildings = [...byProject.values()]
@@ -617,6 +726,10 @@ function joinTwins(byProject: Map<string, Thing[]>): void {
             byProject.get(target)!.push(...from);
           } else {
             const renamed = [...from].sort((x, y) => cmp(x.id, y.id))[0].id;
+            if (byProject.has(renamed))
+              throw new Error(
+                `history record: project ${source} would be renamed ${renamed}, already a project's id`
+              );
             for (const t of from) t.project = renamed;
             byProject.set(renamed, from);
           }
@@ -705,11 +818,12 @@ export function buildRecord(input: HistoryInput, recordDate: DayText): HistoryRe
   }
   joinTwins(byProject);
   ordinaryAlterations(input, ctx, byProject);
+  let lotAddresses: Map<string, string> | null = null;
   const projects: Project[] = [...byProject]
     .sort(([a], [b]) => cmp(a, b))
     .map(([id, things]) => ({
       id,
-      name: nameOf(input, id, things),
+      name: nameOf(input, id, things, () => (lotAddresses ??= lotAddressesOf(input))),
       bucket: panelBucketOf(id),
       things: things.sort((a, b) => cmp(a.id, b.id))
     }));

@@ -60,6 +60,17 @@ export interface StoryBuilding {
   firstDay: Day | null;
   /** It shares one of its lots with a standing building: it hides nothing on any of them. */
   shared: boolean;
+  /**
+   * Its shape is by the lot, or it has none: it takes no tile building off its lots (ruling R65),
+   * and is drawn only where the tile building is hidden.
+   */
+  flat: boolean;
+  /**
+   * [from, to): the days it stands drawn on its lots, from its arrival to drawnUntil; for a flat
+   * one only while the tile building is hidden on one of its tile lots (all of them, with none).
+   * Empty when shared or never arrived.
+   */
+  drawn: [number, number][];
   /** The removal after its completion, or the next building's arrival, that ended it. */
   end: Day | null;
   /** OPEN_DAY, or its end, or the tile hand-over plus COMPLETE_HOLD_DAYS. */
@@ -75,6 +86,8 @@ export interface LotStory {
   buildings: StoryBuilding[];
   /** Those that stand on the lot: arrived and not shared. */
   own: StoryBuilding[];
+  /** Those of `own` that are not flat: only they hide the tile building or hand it over. */
+  solid: StoryBuilding[];
   removals: Removal[];
   /** When the tile building stands, [from, to): -Infinity and OPEN_DAY for open ends. */
   tile: { from: number; to: Day } | null;
@@ -418,25 +431,40 @@ export function tileWindowOf(
 }
 
 /**
- * The days an unfinished building of the lot left at another project's arrival (`endOn`), with
- * the next removal or arrival on the lot after each: where the lot would be bare then, the tile
- * building stands between (ruling; `lotContexts` checks the bareness).
+ * The days an unfinished building of the lot (`own`, flat ones too) left at another project's
+ * arrival (`endOn`), with the next removal or solid building's arrival on the lot after each:
+ * where the lot would be bare then, the tile building stands between (ruling; `lotContexts` checks
+ * the bareness). A flat building's arrival takes no tile building off the lot (ruling R65).
  */
 export function leavingsOf(own: StoryBuilding[], removals: Removal[]): [number, number][] {
   return own
     .filter((b) => b.completed === null && b.end !== null)
     .map((b): [number, number] => {
       const left = b.end!;
+      const arrivals = own.filter((o) => !o.flat).map((o) => o.arrival!);
       const next = minOf(
-        [...removals.map((r) => r.day), ...own.map((o) => o.arrival!)].filter((d) => d > left),
+        [...removals.map((r) => r.day), ...arrivals].filter((d) => d > left),
         OPEN_DAY
       );
       return [left, next];
     });
 }
 
+/** How `planHistory` reads a file. */
+export interface PlanOptions {
+  /**
+   * Every building as if it had a solid shape: the days of the record alone. The shapes step reads
+   * these, since it needs the days before it has the shapes.
+   */
+  allSolid?: boolean;
+}
+
+/** A shape that knows no height takes no tile building off its lots (ruling R65). */
+export const isFlatShape = (shape: HistoryFile['shapes']['buildings'][string] | undefined) =>
+  shape === undefined || shape.by === 'lot';
+
 /** Every lot the file names, with what is on it and its story. */
-export function lotContexts(f: HistoryFile): Map<string, LotContext> {
+export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string, LotContext> {
   const surveyDay = dayOfText(f.shapes.tileSurveyDay);
   const thingsOn = new Map<string, Thing[]>();
   for (const lot of Object.keys(f.shapes.lots)) thingsOn.set(lot, []);
@@ -469,6 +497,8 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
           completed: completionOf(b),
           firstDay: null,
           shared: false,
+          flat: !opts.allSolid && isFlatShape(f.shapes.buildings[b.id]),
+          drawn: [],
           end: null,
           drawnUntil: OPEN_DAY,
           firstSign: firstSignOf(b),
@@ -508,6 +538,7 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
   for (const { s } of all)
     s.shared = s.lots.some((lot) => sharesLot(s, onLot.get(lot)!, removals.get(lot)!));
   const ownOn = (lot: string) => onLot.get(lot)!.filter((o) => !o.shared && o.arrival !== null);
+  const solidOn = (lot: string) => ownOn(lot).filter((o) => !o.flat);
   // The end: the first, over its lots.
   for (const { s } of all) {
     if (s.shared || (s.arrival === null && s.firstDay === null)) continue;
@@ -519,14 +550,15 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
   // The hand-over: on each tile lot whose standing buildings were all completed by the survey, the
   // tile building takes over COMPLETE_HOLD_DAYS after the last completion, once no other building
   // of the lot is drawn. A building leaves for it only when every one of its tile lots hands over.
+  // Flat buildings take no part: they never hid the tile building (ruling R65).
   const isTile = (lot: string) => (f.shapes.lots[lot]?.tileTopM ?? null) !== null;
   const standingAt = (lot: string) =>
-    ownOn(lot).filter((s) => s.arrival! <= surveyDay && (s.end ?? OPEN_DAY) > surveyDay);
+    solidOn(lot).filter((s) => s.arrival! <= surveyDay && (s.end ?? OPEN_DAY) > surveyDay);
   const takeOverOn = new Map<string, Day>();
   const handedOver: StoryBuilding[][] = [];
   for (const lot of thingsOn.keys()) {
     if (!isTile(lot)) continue;
-    const own = ownOn(lot);
+    const own = solidOn(lot);
     const day = handOverOn(own, surveyDay);
     if (day === null) continue;
     const standing = standingAt(lot);
@@ -539,6 +571,10 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
   }
   for (const { s } of all) {
     if (s.shared || (s.arrival === null && s.firstDay === null)) continue;
+    if (s.flat) {
+      s.drawnUntil = s.end ?? OPEN_DAY;
+      continue;
+    }
     const tileLots = s.lots.filter(isTile);
     const standsAtSurvey =
       s.arrival !== null && s.arrival <= surveyDay && (s.end ?? OPEN_DAY) > surveyDay;
@@ -560,17 +596,22 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
       }
     }
   }
+  // The days each solid building is drawn; a flat one's wait for every lot's tile (below).
+  for (const { s } of all)
+    if (!s.shared && !s.flat && s.arrival !== null && s.drawnUntil > s.arrival)
+      s.drawn = [[s.arrival, s.drawnUntil]];
 
   const out = new Map<string, LotContext>();
   for (const [lot, things] of thingsOn) {
     const tileTopM = f.shapes.lots[lot]?.tileTopM ?? null;
     const own = ownOn(lot);
+    const solid = solidOn(lot);
     const lotRemovals = removals.get(lot)!;
     const arrivals = onLot
       .get(lot)!
       .map((s) => s.arrival)
       .filter((d): d is Day => d !== null);
-    const window = tileTopM === null ? null : tileWindowOf(own, lotRemovals, surveyDay, arrivals);
+    const window = tileTopM === null ? null : tileWindowOf(solid, lotRemovals, surveyDay, arrivals);
     const lastBuilding = onLot
       .get(lot)!
       .filter((s) => s.clearedOn !== null)
@@ -587,6 +628,7 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
       story: {
         buildings: onLot.get(lot)!,
         own,
+        solid,
         removals: lotRemovals,
         tile: window ? { from: window.from, to: window.to } : null,
         tileAlso: [],
@@ -595,12 +637,12 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
     });
     // Where an unfinished building left and nothing of the lot is drawn and no look but tape (which
     // lies over what is beneath) shows that day, the lot would be bare: the tile building stands
-    // from then (ruling).
+    // from then (ruling). Flat buildings are not drawn yet here: the tile is read without them.
     const ctx = out.get(lot)!;
     if (tileTopM !== null) {
       const looks = flatLooksOf(ctx);
       const drawn = drawnSpans(ctx.story);
-      ctx.story.tileAlso = leavingsOf(own, lotRemovals).filter(
+      ctx.story.tileAlso = leavingsOf(ownOn(lot), lotRemovals).filter(
         ([left]) =>
           !drawn.some(([a, z]) => left >= a && left < z) &&
           !looks.some(
@@ -613,6 +655,21 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
       );
     }
   }
+  // A flat building is drawn, as its footprint, only while the tile building is hidden on one of
+  // its tile lots (on all its days where it has none): it never hides one itself (ruling R65).
+  const shownOn = (lot: string) => {
+    const ctx = out.get(lot)!;
+    return without(tileSpans(ctx.story), solidSpans(ctx.story));
+  };
+  for (const { s } of all) {
+    if (!s.flat || s.shared || s.arrival === null || !(s.drawnUntil > s.arrival)) continue;
+    const span: [number, number] = [s.arrival, s.drawnUntil];
+    const tileLots = s.lots.filter(isTile);
+    s.drawn =
+      tileLots.length === 0
+        ? [span]
+        : merged(tileLots.flatMap((lot) => without([span], shownOn(lot))));
+  }
   return out;
 }
 
@@ -622,9 +679,14 @@ function tileSpans(story: LotStory): [number, number][] {
   return merged([[story.tile.from, story.tile.to], ...story.tileAlso]);
 }
 
-/** The stretches a lot's standing buildings are drawn: [arrival, drawnUntil). */
+/** The stretches a lot's standing buildings are drawn (`StoryBuilding.drawn`). */
 function drawnSpans(story: LotStory): [number, number][] {
-  return merged(story.own.map((b) => [b.arrival!, b.drawnUntil]));
+  return merged(story.own.flatMap((b) => b.drawn));
+}
+
+/** The stretches a lot's solid buildings are drawn: only these hide the tile building. */
+function solidSpans(story: LotStory): [number, number][] {
+  return merged(story.solid.flatMap((b) => b.drawn));
 }
 
 /** `spans` less `cut`. */
@@ -643,13 +705,13 @@ function without(spans: [number, number][], cut: [number, number][]): [number, n
 
 /**
  * When the lot's tile building is hidden: whenever it does not stand (`tileWindowOf`), and while
- * one of the lot's own buildings is drawn. Buildings that share a lot hide nothing on any lot.
- * Entries do not overlap and start no earlier than the ruler.
+ * one of the lot's solid buildings is drawn. Buildings that share a lot hide nothing on any lot,
+ * nor do flat ones (ruling R65). Entries do not overlap and start no earlier than the ruler.
  */
 export function hidesOf(ctx: LotContext): HideEntry[] {
   const tile = ctx.story.tile;
   if (tile === null) return [];
-  const standing = without(tileSpans(ctx.story), drawnSpans(ctx.story));
+  const standing = without(tileSpans(ctx.story), solidSpans(ctx.story));
   const hidden = without([[RULER_START_DAY, OPEN_DAY]], standing);
   return hidden.map(([a, z]) =>
     z >= OPEN_DAY ? { parcelId: ctx.lot, day: a } : { parcelId: ctx.lot, day: a, until: z }
@@ -752,9 +814,7 @@ export function flatLooksOf(ctx: LotContext): LotLook[] {
   const drawnBesides = (id: string | undefined) => {
     const removal = story.removals.find((r) => r.source === 'demolition' && r.thing === id);
     if (!removal) return drawn;
-    return merged(
-      story.own.filter((b) => !removalEnds(removal, b)).map((b) => [b.arrival!, b.drawnUntil])
-    );
+    return merged(story.own.filter((b) => !removalEnds(removal, b)).flatMap((b) => b.drawn));
   };
   const tile = tileSpans(story);
   const looks: LotLook[] = [];
@@ -778,13 +838,23 @@ export function flatLooksOf(ctx: LotContext): LotLook[] {
   return looks;
 }
 
-/** A stalled site: the floors built (a slab with none), the outline of the part never built, a mark. */
+/**
+ * A stalled site: the floors built (a slab with none), the outline of the part never built, a mark.
+ * A flat building's only on the days it is drawn (ruling R65).
+ */
 export function stalledLooksOf(plans: BuildingPlan[]): LotLook[] {
   return plans.flatMap((p) =>
     p.stalled.flatMap((s) => {
       const kind = s.floors > 0 ? LOT_LOOK.stalledFloors : LOT_LOOK.slab;
-      const site = { from: s.from, to: s.to, project: p.project, floors: s.floors };
-      return [...withMark({ kind, ...site }), { kind: LOT_LOOK.unbuilt, ...site }];
+      const days: [number, number][] = p.flat
+        ? p.drawnSpans
+            .map(([a, z]): [number, number] => [Math.max(a, s.from), Math.min(z, s.to)])
+            .filter(([a, z]) => z > a)
+        : [[s.from, s.to]];
+      return days.flatMap(([from, to]) => {
+        const site = { from, to, project: p.project, floors: s.floors };
+        return [...withMark({ kind, ...site }), { kind: LOT_LOOK.unbuilt, ...site }];
+      });
     })
   );
 }
@@ -793,12 +863,12 @@ export function stalledLooksOf(plans: BuildingPlan[]): LotLook[] {
 const SHARED_MARK = SHARED_BUILDING_MARK;
 
 /**
- * A building on a shared lot: a mark on its first lot from its arrival to COMPLETE_HOLD_DAYS after
- * its completion.
+ * A building on a shared lot, or a flat one (ruling R65): a mark on its first lot from its arrival
+ * to COMPLETE_HOLD_DAYS after its completion.
  */
 export function sharedMarksOf(lot: string, plans: BuildingPlan[]): LotLook[] {
   return plans
-    .filter((p) => p.shared && p.lots[0] === lot && p.arrival !== null)
+    .filter((p) => (p.shared || p.flat) && p.lots[0] === lot && p.arrival !== null)
     .map((p) => ({
       kind: LOT_LOOK.mark,
       markOf: SHARED_MARK,
@@ -886,8 +956,8 @@ export interface HistoryPlan {
 }
 
 /** Every building's plan (a oneBuilding group once, under the permit with a shape), lot and outline. */
-export function planHistory(f: HistoryFile): HistoryPlan {
-  const contexts = lotContexts(f);
+export function planHistory(f: HistoryFile, opts: PlanOptions = {}): HistoryPlan {
+  const contexts = lotContexts(f, opts);
   const buildings: BuildingPlan[] = [];
   const outlines: PlanningOutline[] = [];
   const seen = new Set<string>();

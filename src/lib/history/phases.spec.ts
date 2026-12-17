@@ -15,6 +15,7 @@ import {
   type BuildingPlan
 } from './phases';
 import { lotContexts, planHistory, projectEndOf } from './lots';
+import { building as permit, historyFile } from './fixtures/build-file';
 import { evalPart } from '$lib/map/timelapse/state';
 import { FLOOR_CAP } from '$lib/map/timelapse/constants';
 import { TINT_GROUP } from '$lib/map/timelapse/encode';
@@ -347,5 +348,40 @@ describe('phases of a building', () => {
     const alone = planBuilding(second, contexts.get('3512023')!);
     expect(alone.completed).toBe(day('2021-04-01'));
     expect(alone.slots).toHaveLength(2);
+  });
+});
+
+describe("a oneBuilding group's start (ruling of 17 December 2026, R58)", () => {
+  it("begins on the earliest day any of its permits' work began (230 7th St)", () => {
+    // The main permit's own inspections say 2021-03-31; an altered site permit's START WORK was
+    // inspected on 2020-09-14 and the shoring permit's on 2021-01-15.
+    const main = permit('permit:main', ['L'], {
+      project: 'p',
+      filed: '2019-01-10',
+      authorised: '2020-12-01',
+      workBegan: '2021-03-31',
+      delivered: '2023-06-01',
+      oneBuilding: ['permit:site', 'permit:shoring']
+    });
+    const site = permit('permit:site', ['L'], {
+      project: 'p',
+      filedAs: 'alteration',
+      filed: '2019-03-29',
+      authorised: '2020-08-01',
+      workBegan: '2020-09-14',
+      delivered: '2022-01-01',
+      oneBuilding: ['permit:main', 'permit:shoring']
+    });
+    const shoring = permit('permit:shoring', ['L'], {
+      project: 'p',
+      filedAs: 'alteration',
+      filed: '2020-06-01',
+      workBegan: '2021-01-15',
+      oneBuilding: ['permit:main', 'permit:site']
+    });
+    const [plan] = planHistory(historyFile([main, site, shoring], [{ id: 'L' }])).buildings;
+    expect(plan.start).toEqual({ day: day('2020-09-14'), by: 'inspections' });
+    // Delivery stays the main permit's.
+    expect(plan.completed).toBe(day('2023-06-01'));
   });
 });

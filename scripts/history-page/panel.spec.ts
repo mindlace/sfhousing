@@ -129,4 +129,37 @@ describe('panel buckets', () => {
     // No reader, checker or note reaches the panel.
     expect(JSON.stringify(bucket)).not.toMatch(/person|model|second-reader|Cranes/);
   });
+
+  it('drops a link that is not http(s), keeping the source', () => {
+    const key = 'permit:201912130002';
+    const input = testInput({
+      items: [
+        thingItem(key, 'building', { lots: '0835005' }),
+        eventItem(key, 'permit-issued', '2021-08-25'),
+        imageEvent(key, 'work-seen', '2022-07', {
+          site: '0835005',
+          from: ['hand-imagery#0835005~1:reading', 'hand-imagery#0835005~2:reading']
+        }),
+        imagerySite({ site: '0835005', lots: ['0835005'], buildings: [key] })
+      ],
+      claims: [
+        claimOf('hand-imagery', '0835005~1:reading', {
+          about: { type: 'lot', id: '0835005' },
+          event: 'image-reading',
+          values: { source: 'naip', link: 'javascript:alert(1)' }
+        }),
+        claimOf('hand-imagery', '0835005~2:reading', {
+          about: { type: 'lot', id: '0835005' },
+          event: 'image-reading',
+          values: { source: 'google-earth', link: 'ftp://example.org/item' }
+        })
+      ]
+    });
+    const buckets = panelBuckets(input, buildRecord(input, '2026-12-04'));
+    const bucket = parsePanelBucket(buckets.get(panelBucketOf(key)));
+    expect(bucket[key][0].events.find((e) => e.event === 'work-seen')!.sources).toEqual([
+      { name: 'NAIP aerial photo' },
+      { name: 'Google Earth' }
+    ]);
+  });
 });

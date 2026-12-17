@@ -500,6 +500,114 @@ describe('shapes', () => {
   });
 });
 
+/** A rect of `widthM` by `depthM` whose south-west corner is `eastM`, `northM` from the lot's label point. */
+function placed(
+  lot: string,
+  eastM: number,
+  northM: number,
+  widthM: number,
+  depthM: number,
+  topM: number
+) {
+  const [lng, lat] = lots.get(lot)!.labelPoint;
+  const x = (m: number) => lng + m / M_PER_DEG_LNG;
+  const y = (m: number) => lat + m / M_PER_DEG_LAT;
+  return {
+    ring: [
+      [x(eastM), y(northM)],
+      [x(eastM + widthM), y(northM)],
+      [x(eastM + widthM), y(northM + depthM)],
+      [x(eastM), y(northM + depthM)]
+    ] as [number, number][],
+    topM
+  };
+}
+
+describe('what the real record showed (17 December 2026)', () => {
+  const unknown = { delivered: '2015-06-01', homes: null, homesPermitted: null };
+
+  it('R64: measures the joined ground of parts that touch, so a pitched roof cut in bands is one house (128 27th Av)', () => {
+    // Three bands 2 m wide and 10 m deep, side by side, each 1.7 m thick; joined, 6 m by 10 m.
+    const bands = [0, 2, 4].map((east, k) => placed('3512012', east - 3, -5, 2, 10, 6 + k));
+    const { shapes, notes } = shapesOf(
+      recordOf([building('permit:31', ['3512012'], unknown)]),
+      lots,
+      new Map([['3512012', bands]]),
+      'v1'
+    );
+    expect(shapes.buildings['permit:31'].by).toBe('survey');
+    expect(shapes.lots['3512012'].tileTopM).toBe(8);
+    const share = notes.surveyShares.find((x) => x.id === 'permit:31')!;
+    expect(share.largestM2).toBeCloseTo(60, 0);
+    expect(share.thickM).toBeCloseTo(3.75, 1);
+  });
+
+  it('R64: still refuses an L of two edge strips, joined (34 Shannon)', () => {
+    const strips = [placed('3512005', -8, -8, 1.5, 16, 8), placed('3512005', -8, -8, 16, 1.5, 8)];
+    const { shapes } = shapesOf(
+      recordOf([building('permit:32', ['3512005'], unknown)]),
+      lots,
+      new Map([['3512005', strips]]),
+      'v1'
+    );
+    expect(shapes.buildings['permit:32'].by).toBe('lot');
+    expect(shapes.lots['3512005'].tileTopM).toBeNull();
+  });
+
+  it('R66: with homes unknown, takes the survey only where it covers half the lots or the lots are under 1,000 m²', () => {
+    // 3512015 (960 m²) and 3512016 (600 m²): 1,560 m² together.
+    const small = new Map([['3512015', [square('3512015', 8, 12)]]]);
+    const large = new Map([['3512015', [square('3512015', 28, 12)]]]);
+    const twoLots = recordOf([building('permit:33', ['3512015', '3512016'], unknown)]);
+    const campus = shapesOf(twoLots, lots, small, 'v1');
+    // A 64 m² body on 1,560 m² of lots: a campus whose older buildings would vanish.
+    expect(campus.shapes.buildings['permit:33'].by).toBe('lot');
+    // Its lot keeps its roof: the tile building stays in view (R65).
+    expect(campus.shapes.lots['3512015'].tileTopM).toBe(12);
+    expect(shapesOf(twoLots, lots, large, 'v1').shapes.buildings['permit:33'].by).toBe('survey');
+    // One lot of 960 m²: under 1,000 m², the body is the building.
+    const oneLot = recordOf([building('permit:34', ['3512015'], unknown)]);
+    expect(shapesOf(oneLot, lots, small, 'v1').shapes.buildings['permit:34'].by).toBe('survey');
+    // Homes of 0 are unknown homes.
+    const none = recordOf([
+      building('permit:35', ['3512015', '3512016'], { ...unknown, homes: 0, homesPermitted: 0 })
+    ]);
+    expect(shapesOf(none, lots, small, 'v1').shapes.buildings['permit:35'].by).toBe('lot');
+  });
+
+  it('R67: keeps the 3 m floor for a roof only where every building on the lot has homes or stories unknown', () => {
+    // 50 m², 2.5 m thick: a body at 2 m, not at 3 m.
+    const parts = new Map([['3512008', [rect('3512008', 2.5, 20, 9)]]]);
+    const mixed = recordOf([
+      building('permit:36', ['3512008'], { delivered: '2012-01-01' }),
+      building('permit:37', ['3512008'], {
+        delivered: '2016-01-01',
+        homes: null,
+        homesPermitted: null
+      })
+    ]);
+    expect(shapesOf(mixed, lots, parts, 'v1').shapes.lots['3512008'].tileTopM).toBe(9);
+    const allUnknown = recordOf([
+      building('permit:38', ['3512008'], { delivered: '2012-01-01', stories: null }),
+      building('permit:39', ['3512008'], {
+        delivered: '2016-01-01',
+        homes: null,
+        homesPermitted: null
+      })
+    ]);
+    expect(shapesOf(allUnknown, lots, parts, 'v1').shapes.lots['3512008'].tileTopM).toBeNull();
+  });
+
+  it('R65: shares a tile lot between buildings that rise on it together, by the record’s days, before any is shaped', () => {
+    const r = recordOf([
+      building('permit:40', ['3512010'], { workBegan: '2024-01-01', delivered: '2025-06-01' }),
+      building('permit:41', ['3512010'], { workBegan: '2025-01-01', homes: 30, homesPermitted: 30 })
+    ]);
+    const { notes } = shapesOf(r, lots, tiles, 'v1');
+    expect(notes.sharedLots).toEqual([{ lot: '3512010', buildings: ['permit:40', 'permit:41'] }]);
+  });
+});
+
 /** The area of an encoded ring, m². */
 function polygonArea(encoded: number[]): number {
   const points: [number, number][] = [];

@@ -576,9 +576,10 @@ describe('one building in several permits', () => {
     expect(mainPermitOf([shoring, revision]).id).toBe('revision');
   });
 
-  it("keeps the main permit's start and delivery; a later permit gives only what it lacks", () => {
+  it("keeps the main permit's delivery and the group's first work; a later permit gives only what it lacks", () => {
     const merged = mergeOneBuilding([shoring, revision, main], 'shoring');
-    expect(merged).toMatchObject({ workBegan: '2016-12-05', delivered: '2018-07-19' });
+    // Work began with the shoring (ruling R58); the delivery is the main permit's.
+    expect(merged).toMatchObject({ workBegan: '2016-11-01', delivered: '2018-07-19' });
     // The main permit gives no delivery: the others' first.
     const undelivered = { ...main, delivered: undefined, certificates: [] };
     expect(mergeOneBuilding([undelivered, shoring], 'main').delivered).toBe('2017-01-18');

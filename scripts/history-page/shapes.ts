@@ -161,6 +161,13 @@ export const BODY_THICK_UNKNOWN_M = 3;
 export const BODY_THICK_M = 2;
 /** Under this, a part has no area. */
 const NO_AREA_M2 = 0.01;
+/**
+ * Where homes are unknown or 0, the survey must cover this share of its building's lots, unless
+ * the lots are under CAMPUS_LOTS_M2 together: on a campus the body found is one building of many
+ * (ruling R66: 600 32nd Av, 50 Reardon, 1201 Illinois; 1351 3rd St covers 88% of its lot).
+ */
+export const LOTS_SHARE = 0.5;
+export const CAMPUS_LOTS_M2 = 1000;
 
 /** Metres east and north of `origin` by the plan's factors. */
 const metresOf = (ring: [number, number][], origin: [number, number]): PathD =>
@@ -176,11 +183,10 @@ export function coveredM2(rings: PathD[]): number {
 }
 
 /**
- * A ring's size: its area and its thickness, twice its area over its perimeter (about a strip's
+ * A piece's size: its area and its thickness, twice its area over its perimeter (about a strip's
  * width, and half a square's side).
  */
-function sizeOf(ring: [number, number][]): { areaM2: number; thickM: number } {
-  const path = metresOf(ring, ring[0]);
+function sizeOf(path: PathD): { areaM2: number; thickM: number } {
   const areaM2 = Math.abs(areaD(path));
   let perimeter = 0;
   for (let i = 0; i < path.length; i++) {
@@ -190,10 +196,30 @@ function sizeOf(ring: [number, number][]): { areaM2: number; thickM: number } {
   return { areaM2, thickM: perimeter > 0 ? (2 * areaM2) / perimeter : 0 };
 }
 
-/** The largest of parts, by area, with its size; null with none. */
+/** Parts this close are one piece: tile parts that touch meet only to the tiles' rounding, m. */
+const JOIN_GAP_M = 0.05;
+
+/**
+ * The ground of parts that touch or overlap, joined into pieces (a hole in a piece filled), in
+ * metres around the first part's first point: a pitched roof the tiles cut into bands of height
+ * is one piece again (ruling R64).
+ */
+function joinedPieces(parts: { ring: [number, number][] }[]): PathD[] {
+  if (parts.length === 0) return [];
+  const origin = parts[0].ring[0];
+  const paths = parts
+    .map((p) => metresOf(p.ring, origin))
+    .map((path) => (areaD(path) < 0 ? [...path].reverse() : path));
+  const grown = inflatePathsD(paths, JOIN_GAP_M, JoinType.Miter, EndType.Polygon, 2, 3);
+  return inflatePathsD(grown, -JOIN_GAP_M, JoinType.Miter, EndType.Polygon, 2, 3).filter(
+    (path) => areaD(path) > 0
+  );
+}
+
+/** The largest piece of parts joined (`joinedPieces`), by area, with its size; null with none. */
 function largestOf(parts: { ring: [number, number][] }[]) {
-  return parts
-    .map((p) => sizeOf(p.ring))
+  return joinedPieces(parts)
+    .map(sizeOf)
     .reduce<{ areaM2: number; thickM: number } | null>(
       (best, size) => (best === null || size.areaM2 > best.areaM2 ? size : best),
       null
@@ -404,7 +430,9 @@ export interface ShapeNotes {
     id: string;
     surveyM2: number;
     generatorM2: number | null;
-    /** The largest kept part's area and thickness. */
+    /** The area of its lots together. */
+    lotsM2: number;
+    /** The largest piece of its kept parts joined: its area and thickness. */
     largestM2: number;
     thickM: number;
     taken: boolean;
@@ -485,14 +513,19 @@ export function shapesOf(
     lots: {},
     buildings: {}
   };
-  // A lot's roof: its kept parts' top, where its largest kept part is a body (3 m thick where
-  // a building of the file on it has homes or stories unknown, else 2 m), whatever shape its
-  // building takes. Only a lot of slivers has none.
+  // A lot's roof: its kept parts' top, where their largest joined piece is a body (3 m thick
+  // where every building of the file on it has homes or stories unknown, else 2 m: ruling R67),
+  // whatever shape its building takes. Only a lot of slivers has none.
   const known = (n: number | null): n is number => n !== null && n > 0;
   const allBuildings = buildingsOfRecord(r);
-  const unknownOn = new Set<string>();
+  const withBuilding = new Set<string>();
+  const knownOn = new Set<string>();
   for (const { building: b, group } of allBuildings)
-    if (!known(homesOf(group)) || !known(b.stories)) for (const lot of b.lots) unknownOn.add(lot);
+    for (const lot of b.lots) {
+      withBuilding.add(lot);
+      if (known(homesOf(group)) && known(b.stories)) knownOn.add(lot);
+    }
+  const unknownOn = new Set([...withBuilding].filter((lot) => !knownOn.has(lot)));
   const kept = new Map<string, { ring: [number, number][]; topM: number }[]>();
   for (const lot of lotsOfRecord(r)) {
     const rec = lots.get(lot);
@@ -536,15 +569,19 @@ export function shapesOf(
     const generatorM2 = generated
       ? coveredM2(generated.parts.map((p) => metresOf(ringOf(p.ring, anchor), anchor)))
       : null;
-    // With a massing to compare: half its footprint, and a part 2 m thick. Without: a body.
+    // With a massing to compare: half its footprint, and a piece 2 m thick. Without: a body;
+    // with homes unknown or 0, also half its lots, or lots under CAMPUS_LOTS_M2 (ruling R66).
+    const lotsM2 = recordsOf(b).reduce((sum, rec) => sum + rec.areaM2, 0);
+    const campus = !known(homes) && lotsM2 >= CAMPUS_LOTS_M2 && surveyM2 < LOTS_SHARE * lotsM2;
     const taken =
       generatorM2 !== null
         ? surveyM2 >= SURVEY_SHARE * generatorM2 && isBody(largest, BODY_THICK_M)
-        : isBody(largest, BODY_THICK_UNKNOWN_M);
+        : isBody(largest, BODY_THICK_UNKNOWN_M) && !campus;
     notes.surveyShares.push({
       id: b.id,
       surveyM2,
       generatorM2,
+      lotsM2,
       largestM2: largest.areaM2,
       thickM: largest.thickM,
       taken
@@ -565,8 +602,10 @@ export function shapesOf(
     if (shape) byId.set(b.id, shape);
   }
 
-  // Sharing, by the days planHistory gives on the lots' part.
-  const plan = planHistory({ record: r, shapes: { ...shapes, buildings: {} } });
+  // Sharing, by the days planHistory gives on the lots' part, every building taken as solid: no
+  // shape is known yet, and which buildings stand together is the record's, not the drawing's
+  // (a flat building hides no tile building, ruling R65, but still stands on its lot).
+  const plan = planHistory({ record: r, shapes: { ...shapes, buildings: {} } }, { allSolid: true });
   const sharing = sharingOf(buildings, spansOf(plan));
   const pieceOf = new Map<string, ParcelRecord>();
   for (const [lot, groups] of sharing)
@@ -729,7 +768,7 @@ export function shapesReport(
   return [
     '## Shapes beside the survey',
     '',
-    `Survey day ${shapes.tileSurveyDay}; dataset ${shapes.datasetVersion}. Stories from a height: ${GROUND_FTF_M} m, then ${FTF_M} m a floor. A survey shape needs its kept tile parts (none of no area, no sliver under ${MIN_PART_M2} m² standing ${round1(NEEDLE_RISE_M)} m over the body) to cover ${SURVEY_SHARE} of the generator's footprint with a largest part ${BODY_THICK_M} m thick, or, where homes or stories are unknown, a largest part of ${MIN_PART_M2} m² and ${BODY_THICK_UNKNOWN_M} m thick (thickness: twice the area over the perimeter). A lot has a tile roof where its largest kept part is ${MIN_PART_M2} m² and ${BODY_THICK_UNKNOWN_M} m thick (a building on it with homes or stories unknown) or ${BODY_THICK_M} m, whatever shape its building takes.`,
+    `Survey day ${shapes.tileSurveyDay}; dataset ${shapes.datasetVersion}. Stories from a height: ${GROUND_FTF_M} m, then ${FTF_M} m a floor. A survey shape needs its kept tile parts (none of no area, no sliver under ${MIN_PART_M2} m² standing ${round1(NEEDLE_RISE_M)} m over the body) to cover ${SURVEY_SHARE} of the generator's footprint with a largest part ${BODY_THICK_M} m thick, or, where homes or stories are unknown, a largest part of ${MIN_PART_M2} m² and ${BODY_THICK_UNKNOWN_M} m thick and parts over ${LOTS_SHARE} of its lots' area where the lots hold ${CAMPUS_LOTS_M2} m² or more (thickness: twice the area over the perimeter; parts that touch are joined). A lot has a tile roof where its largest kept part is ${MIN_PART_M2} m² and ${BODY_THICK_UNKNOWN_M} m thick (where every building of the file on it has homes or stories unknown) or ${BODY_THICK_M} m, whatever shape its building takes.`,
     '',
     ...table(
       ['Buildings', 'Count', 'Median stories, survey less permit'],
@@ -741,7 +780,7 @@ export function shapesReport(
           afterSurvey.length,
           median(afterSurvey.map(gap))
         ],
-        ['Survey refused: too little of the building, or too thin', refused.length, ''],
+        ['Survey refused: too little of the building or its lots, or too thin', refused.length, ''],
         ['Lots whose tile parts are left (no tile roof)', notes.sliverLots.length, '']
       ]
     ),
@@ -753,10 +792,11 @@ export function shapesReport(
     '### Survey refused',
     '',
     ...table(
-      ['Building', 'Survey m²', 'Generator m²', 'Share', 'Largest part m²', 'Thick m'],
+      ['Building', 'Survey m²', 'Lots m²', 'Generator m²', 'Share', 'Largest part m²', 'Thick m'],
       refused.map((s) => [
         s.id,
         round1(s.surveyM2),
+        round1(s.lotsM2),
         s.generatorM2 === null ? '' : round1(s.generatorM2),
         s.generatorM2 ? round1((100 * s.surveyM2) / s.generatorM2) / 100 : '',
         round1(s.largestM2),

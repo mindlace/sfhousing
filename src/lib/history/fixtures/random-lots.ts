@@ -13,7 +13,8 @@ import {
 } from './oracle';
 import { lotContexts, planHistory, type HistoryPlan } from '../lots';
 import { QUIET_DAYS, type BuildingPlan } from '../phases';
-import { LOT_LOOK } from '$lib/map/types';
+import { LOT_LOOK, SHARED_BUILDING_MARK } from '$lib/map/types';
+import { COMPLETE_HOLD_DAYS } from '$lib/map/timelapse/constants';
 import { OPEN_DAY } from '$lib/timelapse/time';
 import { dayFromUtc, utcParts } from '$lib/fzp/time';
 
@@ -26,6 +27,13 @@ export const SEED = 20261217;
 const RULER = dayOfText('2005-01-01');
 const SURVEY = dayOfText('2023-04-30');
 export const CASES = 3000;
+
+/** FNV-1a over a text: a seed from a case. */
+function hashOf(textIn: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < textIn.length; i++) h = Math.imul(h ^ textIn.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
 
 /** mulberry32: a small seeded generator. */
 export function generator(seed: number) {
@@ -136,6 +144,9 @@ export function makeCase(rnd: () => number) {
         })
       );
   }
+  // The draws added for R58 and R65 take their own generator, seeded from the case so far, so the
+  // cases the other property tests draw from `rnd` stay as they were.
+  const extra = generator(hashOf(JSON.stringify(things)));
   if (chance(0.15)) {
     // A oneBuilding pair: a second permit of b0's building.
     const b0 = things.find((t): t is NewBuilding => t.id === 'b0')!;
@@ -147,7 +158,9 @@ export function makeCase(rnd: () => number) {
         filedAs: 'alteration',
         oneBuilding: ['b0'],
         issued: text(next()),
-        delivered: chance(0.5) ? text(next()) : undefined
+        delivered: chance(0.5) ? text(next()) : undefined,
+        // Shoring or an altered site permit, sometimes inspected before the main permit (R58).
+        workBegan: extra() < 0.4 ? text(cursor + Math.floor(extra() * 1800) - 300) : undefined
       })
     );
   }
@@ -168,8 +181,17 @@ export function makeCase(rnd: () => number) {
         ? { lot, cleared: recordedAt(between(FROM, TO)) }
         : { lot, oldBuildingGone: recordedAt(between(FROM, TO)) }
     );
-  return { things, lotSpecs, facts };
+  // Some buildings know no height: by the lot's ring, or no shape at all (R65).
+  const noShape: string[] = [];
+  const byLot: string[] = [];
+  for (const b of things.filter((t) => t.kind === 'building'))
+    if (extra() < 0.25) (extra() < 0.5 ? noShape : byLot).push(b.id);
+  return { things, lotSpecs, facts, noShape, byLot };
 }
+
+/** The case's page file. */
+export const fileOf = (input: Case) =>
+  historyFile(input.things, input.lotSpecs, input.facts, input.noShape, input.byLot);
 
 export type Case = ReturnType<typeof makeCase>;
 
@@ -181,8 +203,7 @@ const FLAT_NAME: Record<number, Flat> = {
   [LOT_LOOK.cleared]: 'cleared'
 };
 
-const drawnPlan = (p: BuildingPlan, t: number) =>
-  !p.shared && p.arrival !== null && t >= p.arrival && t < p.drawnUntil;
+const drawnPlan = (p: BuildingPlan, t: number) => p.drawnSpans.some(([a, z]) => t >= a && t < z);
 const hiddenOn = (h: HistoryPlan, lot: string, t: number) =>
   h.lots.get(lot)!.hide.some((e) => t >= e.day && (e.until === undefined || t < e.until));
 
@@ -209,7 +230,7 @@ function changeDays(h: HistoryPlan, story: OracleStory): number[] {
 
 /** Every check on one case; returns what failed, empty when all hold. */
 export function checkCase(input: Case): string[] {
-  const file = historyFile(input.things, input.lotSpecs, input.facts);
+  const file = fileOf(input);
   const contexts = lotContexts(file);
   const h = planHistory(file);
   const story = oracleStory(file);
@@ -268,6 +289,15 @@ export function checkCase(input: Case): string[] {
       const standing = h.buildings.filter((p) => p.lots.includes(lot) && drawnPlan(p, t));
       const tile = contexts.get(lot)!.tileTopM !== null;
       const hidden = tile && hiddenOn(h, lot, t);
+      // A flat building is drawn with the tile on a lot only where another of its tile lots has
+      // lost its tile building that day (R65): a footprint lies under it there.
+      const hiddenElsewhere = (p: BuildingPlan) =>
+        p.flat &&
+        p.lots.some((l) => l !== lot && contexts.get(l)!.tileTopM !== null && hiddenOn(h, l, t));
+      const withTile = standing.filter((p) => !hiddenElsewhere(p));
+      const stalledWithTile = stalled.filter(
+        (l) => !standing.some((p) => p.project === l.project && hiddenElsewhere(p))
+      );
 
       if (flat.length > 1) fail(`${lot} on ${t}: ${flat.length} flat looks`);
       if (new Set(stalled.map((l) => l.project)).size > 1 && !mayStallTogether(story, lot, t))
@@ -277,9 +307,9 @@ export function checkCase(input: Case): string[] {
         (standing.length > 0 || stalled.length > 0)
       )
         fail(`${lot} on ${t}: a flat look under a drawn building`);
-      if (tile && standing.length > 0 && !hidden)
-        fail(`${lot} on ${t}: ${standing[0].id} drawn with the tile building`);
-      if (tile && stalled.length > 0 && !hidden)
+      if (tile && withTile.length > 0 && !hidden)
+        fail(`${lot} on ${t}: ${withTile[0].id} drawn with the tile building`);
+      if (tile && stalledWithTile.length > 0 && !hidden)
         fail(`${lot} on ${t}: a stall under the tile building`);
       for (const l of stalled)
         if (!standing.some((p) => p.project === l.project))
@@ -330,6 +360,22 @@ export function checkCase(input: Case): string[] {
       if (!other && !look && bareReason(story, lot, t, gapStartOf(h, lot, t)) === null)
         fail(`${p.id} leaves ${lot} on ${t} with nothing there`);
     }
+  }
+
+  // A flat building shows by the shared building's mark on its first lot, as a shared one does.
+  for (const b of story.buildings) {
+    if (!b.flat || b.shared || b.arrival === null) continue;
+    const until = b.completed === null ? OPEN_DAY : b.completed + COMPLETE_HOLD_DAYS;
+    const marked = h.lots
+      .get(b.lots[0])!
+      .looks.some(
+        (l) =>
+          l.markOf === SHARED_BUILDING_MARK &&
+          l.project === b.project &&
+          l.from === b.arrival &&
+          l.to === until
+      );
+    if (!marked) fail(`${b.id}: flat, no mark from ${b.arrival} to ${until}`);
   }
 
   // Unknown next: the plan's mark and the rules' agree.
@@ -438,7 +484,7 @@ export function bareReason(
 
 /** The orders the reviewer's table names; each must occur. */
 export function ordersOf(input: Case): string[] {
-  const file = historyFile(input.things, input.lotSpecs, input.facts);
+  const file = fileOf(input);
   const h = planHistory(file);
   const contexts = lotContexts(file);
   const story = oracleStory(file);
@@ -678,6 +724,44 @@ export function ordersOf(input: Case): string[] {
     "unfinished building left at another project's arrival",
     story.buildings.some((b) => b.completed === null && b.end !== null)
   );
+  const flatOnTile = story.buildings.filter(
+    (b) => b.flat && !b.shared && b.arrival !== null && b.lots.some((l) => story.tileLots.has(l))
+  );
+  has('a flat building on a tile lot', flatOnTile.length > 0);
+  has(
+    'a flat building drawn where the tile is hidden',
+    h.buildings.some(
+      (p) =>
+        p.flat && p.drawnSpans.length > 0 && p.lots.some((l) => contexts.get(l)!.tileTopM !== null)
+    )
+  );
+  has(
+    'a flat building beside a solid one standing',
+    flatOnTile.some((f) =>
+      story.buildings.some(
+        (b) =>
+          !b.flat &&
+          !b.shared &&
+          b.arrival !== null &&
+          b.lots.some((l) => f.lots.includes(l)) &&
+          b.arrival < f.drawnUntil &&
+          f.arrival! < b.drawnUntil
+      )
+    )
+  );
+  has(
+    "a oneBuilding pair begun on the second permit's inspections",
+    story.buildings.some(
+      (b) =>
+        b.permits.length > 1 &&
+        b.permits.some(
+          (p, i) =>
+            i > 0 &&
+            p.workBegan !== undefined &&
+            (b.permits[0].workBegan === undefined || p.workBegan < b.permits[0].workBegan)
+        )
+    )
+  );
   return out;
 }
 
@@ -712,5 +796,9 @@ export const ORDERS = [
   'a range image',
   'delivery after the survey',
   'demolition issued on the delivery day',
-  "unfinished building left at another project's arrival"
+  "unfinished building left at another project's arrival",
+  'a flat building on a tile lot',
+  'a flat building drawn where the tile is hidden',
+  'a flat building beside a solid one standing',
+  "a oneBuilding pair begun on the second permit's inspections"
 ];

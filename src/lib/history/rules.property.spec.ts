@@ -3,6 +3,7 @@ import { dayOfText } from './days';
 import { building, demolition, historyFile } from './fixtures/build-file';
 import { oracleStory } from './fixtures/oracle';
 import {
+  type Case,
   CASES,
   ORDERS,
   SEED,
@@ -56,5 +57,43 @@ describe('the rules on random lots', () => {
     expect(bareReason(story, 'A', t, ended)).toBe('its building ended on another lot');
     // A gap that began later, on another day, is not this case: the check still reports it.
     expect(bareReason(story, 'A', t, dayOfText('2025-06-01'))).toBeNull();
+  });
+  it('shows the tile building after an unfinished flat building leaves a lot that would be bare (R65)', () => {
+    // Found at 20,000 lots, seed 20261217, case 9578: b2 (no shape) begins, then leaves unfinished
+    // at b1's arrival; b1 shares the lot, so nothing else is drawn before the demolition d3.
+    const input: Case = {
+      things: [
+        building('b0', ['A'], {
+          homes: 10,
+          stories: 9,
+          authorised: '2014-04-27',
+          delivered: '2017-11-11'
+        }),
+        building('b1', ['A'], {
+          homes: 10,
+          stories: 15,
+          issued: '2018-06-23',
+          workBegan: '2020-07-19',
+          delivered: '2020-03-29',
+          documents: [{ stated: 'ground-broken', by: { day: '2017-04-14' } }]
+        }),
+        building('b2', ['A'], {
+          homes: 10,
+          stories: 1,
+          filed: '2012-02-26',
+          issued: '2013-10-28',
+          authorised: '2017-05-20',
+          workBegan: '2020-03-14'
+        }),
+        demolition('d3', ['A'], { completed: '2021-04-18' })
+      ],
+      lotSpecs: [{ id: 'A', tile: true }],
+      facts: [],
+      noShape: ['b2'],
+      byLot: []
+    };
+    expect(checkCase(input)).toEqual([]);
+    const lot = planHistory(historyFile(input.things, input.lotSpecs, [], ['b2'])).lots.get('A')!;
+    expect(lot.hide[0].until).toBe(dayOfText('2020-03-29'));
   });
 });

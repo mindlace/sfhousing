@@ -267,14 +267,17 @@ const isStalled = (l: LotLook) =>
   STALLED_KINDS.has(l.kind) ||
   (l.kind === LOT_LOOK.mark && (l.markOf === LOT_LOOK.slab || l.markOf === LOT_LOOK.stalledFloors));
 
-/** The building whose stall a stalled look on `lot` draws. */
+/**
+ * The building whose stall a stalled look on `lot` draws: the look holds the stall's days, or a
+ * flat building's part of them, those it is drawn (ruling R65).
+ */
 function stalledBuilding(plan: HistoryPlan, lot: string, l: LotLook): BuildingPlan | undefined {
   return plan.buildings.find(
     (b) =>
       !b.shared &&
       b.project === l.project &&
       b.lots.includes(lot) &&
-      b.stalled.some((s) => s.from === l.from && s.to === l.to)
+      b.stalled.some((s) => s.from <= l.from && l.to <= s.to)
   );
 }
 

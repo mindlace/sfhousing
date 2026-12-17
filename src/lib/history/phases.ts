@@ -63,6 +63,13 @@ export interface BuildingPlan {
   slots: BuildingSlot[];
   stalled: (Stall & { floors: number })[];
   shared: boolean;
+  /** Its shape is by the lot, or none: it hides no tile building and has its mark (ruling R65). */
+  flat: boolean;
+  /**
+   * [from, to): the days it stands drawn on its lots (`StoryBuilding.drawn`); a flat one's only
+   * while the tile building is hidden. Its slots after its arrival are drawn on these days only.
+   */
+  drawnSpans: [Day, Day][];
   /**
    * OPEN_DAY, or its end: a removal after its completion (a demolition completed or a clearing
    * seen), the next building's arrival, or the tile hand-over plus COMPLETE_HOLD_DAYS.
@@ -272,17 +279,19 @@ export function mainPermitOf(group: NewBuilding[]): NewBuilding {
 }
 
 /**
- * A oneBuilding group as one building: the group's first filing, approval and issue; the main
- * permit's (`mainPermitOf`) authorisation, start and delivery, else the group's first, so a later
- * sign or revision permit never moves a start or a delivery the main permit gives (ruling of 17
- * December 2026); its images and documents, the tallest height; `id` names the permit kept.
+ * A oneBuilding group as one building: the group's first filing, approval and issue; its work
+ * began on the earliest day any of its permits' inspections say so (shoring and altered site
+ * permits are work on that building), else its images' start, which are the group's together
+ * (ruling of 17 December 2026, R58); the main permit's (`mainPermitOf`) authorisation and
+ * delivery, else the group's first, so a later sign or revision permit never moves a delivery the
+ * main permit gives; its images and documents, the tallest height; `id` names the permit kept.
  */
 export function mergeOneBuilding(group: NewBuilding[], id: string): NewBuilding {
   if (group.length === 1) return group[0];
   const kept = group.find((b) => b.id === id) ?? group[0];
   const main = mainPermitOf(group);
   const pick = (key: 'filed' | 'approved' | 'issued' | 'authorised' | 'workBegan' | 'delivered') =>
-    (key === 'authorised' || key === 'workBegan' || key === 'delivered' ? main[key] : undefined) ??
+    (key === 'authorised' || key === 'delivered' ? main[key] : undefined) ??
     firstText(group.map((b) => b[key]));
   const seenDocuments = new Set<string>();
   const allEnded = group.every((b) => b.ended !== undefined);
@@ -436,7 +445,7 @@ export function planBuilding(
   const members = new Set(group.map((g) => g.id));
   const story = ctx.story.buildings.find((s) => s.members.some((id) => members.has(id)));
   if (!story) throw new Error(`${b.id} is not on lot ${ctx.lot}`);
-  const { start, clearedOn, shared, drawnUntil } = story;
+  const { start, clearedOn, shared, flat, drawnUntil } = story;
   const stalls = stallsOf(building, start, clearedOn);
   const firstDay = ownFirstDay(building, start);
   const cases = things.filter(
@@ -444,6 +453,10 @@ export function planBuilding(
   );
   const stages = stagesOf(building, [...new Set(cases)], start);
   const days = start ? buildDays(building, start, stalls) : medianBuildDays(building.stories);
+  const slots =
+    shared || firstDay === null
+      ? []
+      : slotsOf(stages, endOf(building), firstDay, stalls, drawnUntil, days);
   return {
     id: building.id,
     project: building.project,
@@ -452,10 +465,7 @@ export function planBuilding(
     arrival: story.arrival,
     completed: story.completed,
     firstDay,
-    slots:
-      shared || firstDay === null
-        ? []
-        : slotsOf(stages, endOf(building), firstDay, stalls, drawnUntil, days),
+    slots: flat ? slotsWithin(slots, story.arrival, story.drawn) : slots,
     // A stall ends with the building (it leaves at drawnUntil).
     stalled: stalls
       .filter((st) => st.from < drawnUntil)
@@ -465,8 +475,29 @@ export function planBuilding(
         floors: start ? floorsDrawn(building, st.from, start, stalls) : 0
       })),
     shared,
+    flat,
+    drawnSpans: story.drawn,
     drawnUntil
   };
+}
+
+/**
+ * A flat building's slots: as they are before its arrival (its permit's stages), and from its
+ * arrival only on the days it is drawn, a slot cut where those days break (ruling R65).
+ */
+function slotsWithin(slots: BuildingSlot[], arrival: Day | null, drawn: [Day, Day][]) {
+  const keep: [number, number][] = [];
+  for (const [a, z] of [[-Infinity, arrival ?? Infinity], ...drawn].sort((x, y) => x[0] - y[0])) {
+    const last = keep.at(-1);
+    if (last && a <= last[1]) last[1] = Math.max(last[1], z);
+    else keep.push([a, z]);
+  }
+  return slots.flatMap((slot) =>
+    keep
+      .map(([a, z]): [Day, Day] => [Math.max(a, slot.window[0]), Math.min(z, slot.window[1])])
+      .filter(([a, z]) => z > a)
+      .map((window) => ({ ...slot, window }))
+  );
 }
 
 /**

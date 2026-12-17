@@ -37,6 +37,8 @@ export interface OracleBuilding {
   arrival: Day | null;
   firstDay: Day | null;
   shared: boolean;
+  /** No shape, or the lot's: it never hides the tile building (ruling R65). */
+  flat: boolean;
   end: Day | null;
   drawnUntil: Day;
 }
@@ -100,14 +102,16 @@ const ownPermit = (b: OracleBuilding): NewBuilding =>
       (x.filed ?? '9999').localeCompare(y.filed ?? '9999') ||
       x.id.localeCompare(y.id)
   )[0];
-/** The first of a day over the permits; authorised, work began and delivered the own permit's first. */
+/**
+ * The first of a day over the permits; authorised and delivered the own permit's first. Work
+ * began on any permit's first inspection (ruling R58: shoring is work on the building).
+ */
 const firstOf = (
   b: OracleBuilding,
   key: 'workBegan' | 'authorised' | 'delivered' | 'filed' | 'approved' | 'issued'
 ) =>
-  (key === 'workBegan' || key === 'authorised' || key === 'delivered'
-    ? day(ownPermit(b)[key])
-    : null) ?? least(b.permits.map((p) => day(p[key])));
+  (key === 'authorised' || key === 'delivered' ? day(ownPermit(b)[key]) : null) ??
+  least(b.permits.map((p) => day(p[key])));
 
 /** Read the record into buildings and clearings, with each building's story. */
 export function oracleStory(file: HistoryFile): OracleStory {
@@ -136,6 +140,7 @@ export function oracleStory(file: HistoryFile): OracleStory {
         arrival: null,
         firstDay: null,
         shared: false,
+        flat: !file.shapes.buildings[kept.id] || file.shapes.buildings[kept.id].by === 'lot',
         end: null,
         drawnUntil: OPEN_DAY
       };
@@ -340,21 +345,27 @@ function tell(s: OracleStory) {
     }
     b.end = least(ends);
   }
-  // The hand-over, lot by lot, then building by building, then together.
+  // The hand-over, lot by lot, then building by building, then together. A flat building has no
+  // part in it: it never took the tile building away (ruling R65).
+  const solid = (lot: string) => standing(lot).filter((o) => !o.flat);
   const upAtSurvey = (b: OracleBuilding) =>
     !b.shared && b.arrival !== null && b.arrival <= s.survey && (b.end ?? OPEN_DAY) > s.survey;
   const takeOver = new Map<string, Day>();
   const together: OracleBuilding[][] = [];
   for (const lot of s.tileLots) {
-    const up = standing(lot).filter(upAtSurvey);
+    const up = solid(lot).filter(upAtSurvey);
     if (up.length === 0 || up.some((b) => b.completed === null || b.completed > s.survey)) continue;
     const last = Math.max(...up.map((b) => b.completed!));
-    const gone = standing(lot).filter((o) => !up.includes(o) && o.arrival! <= s.survey);
+    const gone = solid(lot).filter((o) => !up.includes(o) && o.arrival! <= s.survey);
     takeOver.set(lot, Math.max(last + COMPLETE_HOLD_DAYS, ...gone.map((o) => o.end ?? OPEN_DAY)));
     together.push(up);
   }
   for (const b of s.buildings) {
     if (b.shared) continue;
+    if (b.flat) {
+      b.drawnUntil = b.end ?? OPEN_DAY;
+      continue;
+    }
     const tiles = b.lots.filter((l) => s.tileLots.has(l));
     const leaves = upAtSurvey(b) && tiles.length > 0 && tiles.every((l) => takeOver.has(l));
     b.drawnUntil = Math.min(
@@ -375,11 +386,26 @@ function tell(s: OracleStory) {
   }
 }
 
-/** The buildings standing drawn on the lot on day t (not shared, arrived, not yet gone). */
+/** A building of the lot standing on day t: not shared, arrived, not yet gone. */
+const upOn = (b: OracleBuilding, t: Day) =>
+  !b.shared && b.arrival !== null && b.arrival <= t && t < b.drawnUntil;
+
+/** The solid buildings drawn on the lot on day t: those that hide the tile building. */
+export function solidOn(s: OracleStory, lot: string, t: Day): OracleBuilding[] {
+  return on(s, lot).filter((b) => !b.flat && upOn(b, t));
+}
+
+/**
+ * The buildings drawn on the lot on day t: the solid ones, and a flat one while one of its tile
+ * lots shows no tile building (with no tile lot, whenever it stands).
+ */
 export function drawnOn(s: OracleStory, lot: string, t: Day): OracleBuilding[] {
-  return on(s, lot).filter(
-    (b) => !b.shared && b.arrival !== null && b.arrival <= t && t < b.drawnUntil
-  );
+  return on(s, lot).filter((b) => {
+    if (!upOn(b, t)) return false;
+    if (!b.flat) return true;
+    const tiles = b.lots.filter((l) => s.tileLots.has(l));
+    return tiles.length === 0 || tiles.some((l) => !tileStands(s, l, t));
+  });
 }
 
 /** When the tile building may stand, by what stood on the survey day ("The tile stands"). */
@@ -389,7 +415,8 @@ export function tileMayStand(
   t: Day,
   withLeavings = true
 ): { stands: boolean; from: number; to: number; starts: number[] } {
-  const own = on(s, lot).filter((b) => !b.shared && b.arrival !== null);
+  // Flat buildings have no say in when the tile building stands (ruling R65).
+  const own = on(s, lot).filter((b) => !b.shared && !b.flat && b.arrival !== null);
   const endOf = (b: OracleBuilding) => b.end ?? OPEN_DAY;
   const up = own.filter((b) => b.arrival! <= s.survey && endOf(b) > s.survey);
   const clears = s.clearings.get(lot)!.map((c) => c.day);
@@ -425,12 +452,14 @@ export function tileMayStand(
   // After an unfinished building left at another project's arrival, where the lot would be bare
   // (nothing of the lot drawn, no look that day but tape, which lies over it): the tile stands from that day to the next
   // clearing or arrival.
+  // A flat building leaving counts as any does; only a solid one's arrival ends the window (R65).
+  const leaving = on(s, lot).filter((b) => !b.shared && b.arrival !== null);
   const also: [number, number][] = [];
-  for (const b of withLeavings ? own : []) {
+  for (const b of withLeavings ? leaving : []) {
     if (b.completed !== null || b.end === null) continue;
     const left = b.end;
     const under = flatOn(s, lot, left, false);
-    if (drawnOn(s, lot, left).length > 0 || (under !== null && under !== 'tape')) continue;
+    if (solidOn(s, lot, left).length > 0 || (under !== null && under !== 'tape')) continue;
     const until = least([...clears, ...own.map((o) => o.arrival!)].filter((d) => d > left));
     also.push([left, until ?? OPEN_DAY]);
   }
@@ -447,9 +476,9 @@ export function tileMayStand(
   };
 }
 
-/** The tile building stands on day t: it may, and no building of the lot is drawn. */
+/** The tile building stands on day t: it may, and no solid building of the lot is drawn. */
 export function tileStands(s: OracleStory, lot: string, t: Day): boolean {
-  return s.tileLots.has(lot) && drawnOn(s, lot, t).length === 0 && tileMayStand(s, lot, t).stands;
+  return s.tileLots.has(lot) && solidOn(s, lot, t).length === 0 && tileMayStand(s, lot, t).stands;
 }
 
 export type Flat = 'before' | 'tape' | 'cleared' | null;
@@ -459,7 +488,8 @@ export type Flat = 'before' | 'tape' | 'cleared' | null;
  * sands it, and a building's arrival or the tile standing ends both. Before from the ruler where
  * something says a building stood or was replaced. A tape followed by nothing leaves after
  * QUIET_DAYS. Shown only while nothing is drawn (a demolition's tape round a building it ends is
- * the exception), before and sand never while the tile stands.
+ * the exception), before and sand never while the tile stands. Without the leavings (asked while
+ * the tile's own days are still being read), only solid buildings count as drawn.
  */
 export function flatOn(s: OracleStory, lot: string, t: Day, withLeavings = true): Flat {
   if (t < RULER) return null;
@@ -499,7 +529,7 @@ export function flatOn(s: OracleStory, lot: string, t: Day, withLeavings = true)
     const lastIssue = Math.max(...events.filter((e) => e.does === 'tape').map((e) => e.day));
     if (t >= lastIssue + QUIET_DAYS) return null;
   }
-  const drawn = drawnOn(s, lot, t);
+  const drawn = withLeavings ? drawnOn(s, lot, t) : solidOn(s, lot, t);
   if (look === 'tape') {
     const removal = clears.find((c) => c.from === 'demolition' && c.thing === tapeOf);
     const blocking = drawn.filter((b) => !(removal && clearingEnds(removal, b)));
@@ -514,7 +544,7 @@ export function flatOn(s: OracleStory, lot: string, t: Day, withLeavings = true)
 export function unknownNextOn(s: OracleStory, lot: string): Day | null {
   if (!s.tileLots.has(lot)) return null;
   const all = on(s, lot);
-  const own = all.filter((b) => !b.shared && b.arrival !== null);
+  const own = all.filter((b) => !b.shared && !b.flat && b.arrival !== null);
   const endOf = (b: OracleBuilding) => b.end ?? OPEN_DAY;
   if (own.some((b) => b.arrival! <= s.survey && endOf(b) > s.survey)) return null;
   if (own.some((b) => b.arrival! > s.survey)) return null;

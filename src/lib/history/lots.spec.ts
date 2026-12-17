@@ -5,6 +5,8 @@ import { parseHistoryFile, type NewBuilding } from './file';
 import { MARK_HOLD_DAYS, TAG_DAYS, startOf, stallsOf } from './phases';
 import { isShared, lotContexts, planHistory, type LotPlan } from './lots';
 import { LOT_LOOK, SHARED_BUILDING_MARK, type LotLookKind } from '$lib/map/types';
+import { COMPLETE_HOLD_DAYS } from '$lib/map/timelapse/constants';
+import { building as permit, demolition as demolish, historyFile } from './fixtures/build-file';
 import { OPEN_DAY } from '$lib/timelapse/time';
 
 // Each test reads the hand-built file's lot for its rule (docs/dev/history-page.md) and looks at
@@ -24,9 +26,9 @@ function building(id: string): NewBuilding {
 const lotPlan = (lot: string): LotPlan => history.lots.get(lot)!;
 
 /** The flat or stalled looks (not marks) of a lot shown on a day. */
-const looksAt = (lot: string, at: Day): LotLookKind[] =>
-  lotPlan(lot)
-    .looks.filter((l) => l.kind !== LOT_LOOK.mark && at >= l.from && at < l.to)
+const looksAt = (lot: string, at: Day, plan: LotPlan = lotPlan(lot)): LotLookKind[] =>
+  plan.looks
+    .filter((l) => l.kind !== LOT_LOOK.mark && at >= l.from && at < l.to)
     .map((l) => l.kind)
     .sort();
 /** The looks the marks shown on a day stand for. */
@@ -257,5 +259,103 @@ describe('looks of a lot', () => {
         if (l.kind === LOT_LOOK.mark && l.markOf !== SHARED_BUILDING_MARK)
           expect(l.markOf, lot).toBeLessThanOrEqual(stalledFloors);
       }
+  });
+});
+
+describe('a flat building (by the lot, or no shape) takes no tile building off its lots (R65)', () => {
+  // Golden Gate Park: one permit of unknown shape on a lot whose tile buildings stand throughout.
+  const flat = permit('permit:flat', ['L'], { workBegan: '2009-03-01', delivered: '2010-06-01' });
+  const drawnOn = (h: ReturnType<typeof planHistory>, id: string, at: Day) =>
+    h.buildings.find((b) => b.id === id)!.slots.some((s) => at >= s.window[0] && at < s.window[1]);
+  const lookKinds = (lp: LotPlan, at: Day) =>
+    lp.looks.filter((l) => at >= l.from && at < l.to).map((l) => l.markOf ?? l.kind);
+
+  it('hides nothing, shows no before outline and hands nothing over, by the lot or with no shape', () => {
+    for (const [noShape, byLot] of [
+      [[], ['permit:flat']],
+      [['permit:flat'], []]
+    ]) {
+      const h = planHistory(historyFile([flat], [{ id: 'L', tile: true }], [], noShape, byLot));
+      const lp = h.lots.get('L')!;
+      expect(lp.hide).toEqual([]);
+      expect(lp.looks.some((l) => l.kind === before)).toBe(false);
+      const plan = h.buildings[0];
+      expect(plan.drawnUntil).toBe(OPEN_DAY);
+      // Not drawn while the tile building stands; its mark shows, as a shared building's does.
+      expect(drawnOn(h, 'permit:flat', day('2009-06-01'))).toBe(false);
+      expect(drawnOn(h, 'permit:flat', day('2020-01-01'))).toBe(false);
+      const arrival = day('2009-03-01');
+      const until = day('2010-06-01') + COMPLETE_HOLD_DAYS;
+      expect(around(arrival).map((d) => lookKinds(lp, d))).toEqual([
+        [],
+        [SHARED_BUILDING_MARK],
+        [SHARED_BUILDING_MARK]
+      ]);
+      expect(around(until).map((d) => lookKinds(lp, d))).toEqual([[SHARED_BUILDING_MARK], [], []]);
+    }
+  });
+
+  it('draws it as its footprint while a demolition after the survey hides the tile building', () => {
+    const torn = demolish('demolition:d', ['L'], { issued: '2023-06-01', completed: '2023-09-01' });
+    const later = permit('permit:later', ['L'], {
+      workBegan: '2024-01-15',
+      delivered: '2025-06-01'
+    });
+    const h = planHistory(
+      historyFile([torn, later], [{ id: 'L', tile: true }], [], [], ['permit:later'])
+    );
+    const lp = h.lots.get('L')!;
+    expect(lp.hide).toEqual([{ parcelId: 'L', day: day('2023-09-01') }]);
+    expect(around(day('2024-01-15')).map((d) => looksAt('L', d, lp))).toEqual([[cleared], [], []]);
+    expect(drawnOn(h, 'permit:later', day('2024-01-15'))).toBe(true);
+    expect(drawnOn(h, 'permit:later', day('2026-01-01'))).toBe(true);
+  });
+
+  it('leaves a shaped building on the same lot to hide and hand over by itself', () => {
+    const shaped = permit('permit:shaped', ['L'], {
+      workBegan: '2010-01-01',
+      delivered: '2012-01-01'
+    });
+    const beside = permit('permit:beside', ['L'], {
+      workBegan: '2011-01-01',
+      delivered: '2013-01-01'
+    });
+    const h = planHistory(
+      historyFile([shaped, beside], [{ id: 'L', tile: true }], [], [], ['permit:beside'])
+    );
+    const handOver = day('2012-01-01') + COMPLETE_HOLD_DAYS;
+    expect(h.lots.get('L')!.hide).toEqual([{ parcelId: 'L', day: RULER_START, until: handOver }]);
+    const plans = new Map(h.buildings.map((b) => [b.id, b]));
+    expect(plans.get('permit:shaped')!.drawnUntil).toBe(handOver);
+    expect(plans.get('permit:beside')!.drawnUntil).toBe(OPEN_DAY);
+    // The flat one is drawn only while the shaped one keeps the tile building hidden.
+    expect(drawnOn(h, 'permit:beside', handOver - 1)).toBe(true);
+    expect(drawnOn(h, 'permit:beside', handOver)).toBe(false);
+  });
+  it('keeps the tile building standing over a flat arrival after an unfinished building left', () => {
+    // left: unfinished, ended on M by another's arrival; then the lot is bare until next arrives.
+    const left = permit('permit:left', ['L', 'M'], { workBegan: '2010-01-01' });
+    const other = permit('permit:other', ['M'], { workBegan: '2015-01-01' });
+    const flatOne = permit('permit:flat', ['L'], { workBegan: '2017-01-01' });
+    const next = permit('permit:next', ['L'], {
+      workBegan: '2019-01-01',
+      delivered: '2020-01-01'
+    });
+    const h = planHistory(
+      historyFile(
+        [left, other, flatOne, next],
+        [{ id: 'L', tile: true }, { id: 'M' }],
+        [],
+        [],
+        ['permit:flat']
+      )
+    );
+    const hide = h.lots.get('L')!.hide;
+    // Shown from the day left left to next's arrival: the flat one's arrival does not close it.
+    expect(hide.map((e) => [e.day, e.until])).toEqual([
+      [RULER_START, day('2015-01-01')],
+      [day('2019-01-01'), day('2020-01-01') + COMPLETE_HOLD_DAYS]
+    ]);
+    expect(drawnOn(h, 'permit:flat', day('2018-01-01'))).toBe(false);
   });
 });
