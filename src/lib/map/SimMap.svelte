@@ -588,6 +588,10 @@
       (x, y) => {
         const r = live ? pickAt(live, x, y) : null;
         return r && 'timeline' in r ? r.timeline : null;
+      },
+      (x, y) => {
+        const r = live ? pickAt(live, x, y) : null;
+        return r && 'lot' in r ? r.lot : null;
       }
     )
   );

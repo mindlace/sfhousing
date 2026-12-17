@@ -131,6 +131,12 @@ export interface SfhMapDebug {
    * lot's plan, whose sheet on a phone covers the map).
    */
   timelinePartAt(x: number, y: number): TimelinePartLookup | null;
+  /**
+   * The lot look (the history page's) a tap or click at canvas point (`x`, `y`) would pick now,
+   * through the same pick as the pointer handlers: its record's project and lot; null for anything
+   * else.
+   */
+  lotAt(x: number, y: number): { projectId: string; parcelId: string } | null;
   /** The demolish pump's largest feature-state call count in one frame; 0 without a timeline. */
   readonly demolishMaxFrameOps: number;
   /** Generated updates SimMap holds for a GeneratedController that does not exist yet. */
@@ -174,7 +180,8 @@ export function installDebug(
     /** SimMap's `historyLots` input, as the history page would send it. */
     setHistoryLots(lots: readonly string[] | undefined): void;
   },
-  partAt: (x: number, y: number) => TimelinePartLookup | null
+  partAt: (x: number, y: number) => TimelinePartLookup | null,
+  lotAt: (x: number, y: number) => { projectId: string; parcelId: string } | null = () => null
 ): () => void {
   if (import.meta.env.VITE_E2E !== '1') return () => {};
   /** The synthetic history `loadSyntheticHistory` applied, and its `historyShownAt`. */
@@ -197,6 +204,7 @@ export function installDebug(
     setLotLooks: (l) => timeline.setLotLooks(l),
     timelineSnapshot: () => get().timeline?.debugSnapshot() ?? null,
     timelinePartAt: (x, y) => partAt(x, y),
+    lotAt: (x, y) => lotAt(x, y),
     get demolishMaxFrameOps() {
       return get().timeline?.demolishMaxFrameOps ?? 0;
     },

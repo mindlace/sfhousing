@@ -1,0 +1,1564 @@
+{
+  "record": {
+    "form": 1,
+    "recordDate": "2026-12-04",
+    "rulerStart": "2005-01-01",
+    "source": {
+      "thingsKey": "hand-built",
+      "projectsKey": "hand-built"
+    },
+    "projects": [
+      {
+        "id": "planning-quiet-return",
+        "name": "1 Quiet Case Ct",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "case:2006-000101PRJ",
+            "project": "planning-quiet-return",
+            "lots": ["3512005"],
+            "kind": "case",
+            "filed": "2006-04-10",
+            "homesAppliedFor": 8,
+            "events": ["2006-04-10", "2007-02-01", "2011-09-15", "2012-03-01"]
+          }
+        ]
+      },
+      {
+        "id": "planning-withdrawn",
+        "name": "29 Withdrawn Case Ct",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "case:2016-000301PRJ",
+            "project": "planning-withdrawn",
+            "lots": ["3512005"],
+            "kind": "case",
+            "ended": {
+              "how": "withdrawn",
+              "day": "2017-08-14"
+            },
+            "filed": "2016-03-07",
+            "homesAppliedFor": 6,
+            "events": ["2016-03-07", "2017-01-09"]
+          }
+        ]
+      },
+      {
+        "id": "stopped-expired",
+        "name": "30 Expired Ave",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:200603060035",
+            "project": "stopped-expired",
+            "lots": ["3512007"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "ended": {
+              "how": "expired",
+              "day": "2009-06-01"
+            },
+            "homes": 4,
+            "stories": 3,
+            "filed": "2006-03-06",
+            "issued": "2007-03-05",
+            "authorised": "2007-03-19",
+            "homesPermitted": 4
+          }
+        ]
+      },
+      {
+        "id": "rising-at-band-edge",
+        "name": "31 Rising St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:202411040036",
+            "project": "rising-at-band-edge",
+            "lots": ["3512024"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 40,
+            "stories": 8,
+            "issued": "2024-11-04",
+            "authorised": "2024-11-18",
+            "workBegan": "2025-04-07",
+            "homesPermitted": 40
+          }
+        ]
+      },
+      {
+        "id": "approved-never-begun",
+        "name": "2 Approved Ave",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201302010002",
+            "project": "approved-never-begun",
+            "lots": ["3512007"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 12,
+            "stories": 4,
+            "filed": "2013-02-01",
+            "approved": "2014-03-12",
+            "issued": "2016-05-04",
+            "authorised": "2016-05-20",
+            "homesPermitted": 12
+          }
+        ]
+      },
+      {
+        "id": "before-ended-by-start",
+        "name": "3 Before St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201501120003",
+            "project": "before-ended-by-start",
+            "lots": ["3512002"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2016-11-30",
+                "homes": 6
+              }
+            ],
+            "images": [
+              {
+                "event": "work-seen",
+                "after": {
+                  "day": "2014-06-15"
+                },
+                "by": {
+                  "day": "2015-01-25"
+                }
+              },
+              {
+                "event": "structure-seen",
+                "after": {
+                  "day": "2015-01-25"
+                },
+                "by": {
+                  "day": "2016-06-20"
+                }
+              }
+            ],
+            "documents": [],
+            "imageRead": true,
+            "homes": 6,
+            "stories": 4,
+            "issued": "2015-01-12",
+            "authorised": "2015-01-30",
+            "workBegan": "2015-03-02",
+            "delivered": "2016-11-30",
+            "homesPermitted": 6,
+            "finalCertificate": "2016-11-30"
+          }
+        ]
+      },
+      {
+        "id": "start-images",
+        "name": "4 Images St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201504060004",
+            "project": "start-images",
+            "lots": ["8711023C"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2019-03-04",
+                "homes": 3
+              }
+            ],
+            "images": [
+              {
+                "event": "work-seen",
+                "after": {
+                  "day": "2014-06-15"
+                },
+                "by": {
+                  "day": "2016-06-20"
+                }
+              },
+              {
+                "event": "structure-seen",
+                "after": {
+                  "day": "2016-06-20"
+                },
+                "by": {
+                  "day": "2017-01-15"
+                }
+              },
+              {
+                "event": "finished-seen",
+                "after": {
+                  "day": "2018-06-15"
+                },
+                "by": {
+                  "day": "2020-06-20"
+                }
+              }
+            ],
+            "documents": [],
+            "imageRead": true,
+            "homes": 3,
+            "stories": 2,
+            "issued": "2015-04-06",
+            "authorised": "2015-04-20",
+            "delivered": "2019-03-04",
+            "homesPermitted": 3
+          }
+        ]
+      },
+      {
+        "id": "start-authorised-delivered",
+        "name": "5 Authorised St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:200903020005",
+            "project": "start-authorised-delivered",
+            "lots": ["0026T001A"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2011-01-14",
+                "homes": 0
+              }
+            ],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 3,
+            "stories": 3,
+            "issued": "2009-03-02",
+            "authorised": "2009-03-20",
+            "delivered": "2011-01-14",
+            "homesPermitted": 3
+          }
+        ]
+      },
+      {
+        "id": "stalled-floors",
+        "name": "6 Floors St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201412010006",
+            "project": "stalled-floors",
+            "lots": ["3512008"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [],
+            "images": [],
+            "documents": [
+              {
+                "stated": "paused",
+                "by": {
+                  "day": "2017-01-30"
+                }
+              }
+            ],
+            "imageRead": false,
+            "homes": 24,
+            "stories": 6,
+            "issued": "2014-12-01",
+            "authorised": "2014-12-15",
+            "workBegan": "2015-03-02",
+            "homesPermitted": 24
+          }
+        ]
+      },
+      {
+        "id": "stalled-slab",
+        "name": "7 Slab St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201603010007",
+            "project": "stalled-slab",
+            "lots": ["3512009"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [],
+            "images": [
+              {
+                "event": "site-cleared",
+                "after": {
+                  "day": "2014-06-15"
+                },
+                "by": {
+                  "day": "2016-06-20"
+                }
+              },
+              {
+                "event": "work-seen",
+                "after": {
+                  "day": "2016-06-20"
+                },
+                "by": {
+                  "month": "2016-11"
+                }
+              },
+              {
+                "event": "structure-seen",
+                "after": {
+                  "month": "2016-11"
+                },
+                "by": {
+                  "month": "2017-05"
+                }
+              },
+              {
+                "event": "work-stopped",
+                "after": {
+                  "month": "2017-05"
+                },
+                "by": {
+                  "month": "2018-02"
+                }
+              }
+            ],
+            "documents": [],
+            "imageRead": true,
+            "homes": 44,
+            "stories": 4,
+            "issued": "2016-03-01",
+            "authorised": "2016-03-15",
+            "homesPermitted": 44
+          }
+        ]
+      },
+      {
+        "id": "cleared-no-work",
+        "name": "8 Cleared St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201309030008",
+            "project": "cleared-no-work",
+            "lots": ["3512012"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [],
+            "images": [
+              {
+                "event": "old-building-gone",
+                "after": {
+                  "day": "2012-06-01"
+                },
+                "by": {
+                  "day": "2014-06-15"
+                }
+              },
+              {
+                "event": "work-stopped",
+                "after": {
+                  "day": "2014-06-15"
+                },
+                "by": {
+                  "day": "2016-06-20"
+                },
+                "noWorkSeenBefore": true
+              }
+            ],
+            "documents": [],
+            "imageRead": true,
+            "homes": 10,
+            "stories": 4,
+            "issued": "2013-09-03",
+            "authorised": "2013-09-20",
+            "homesPermitted": 10
+          }
+        ]
+      },
+      {
+        "id": "demolition-work-before-clearing",
+        "name": "9 Machines St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201502020009",
+            "project": "demolition-work-before-clearing",
+            "lots": ["3512018"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [],
+            "images": [
+              {
+                "event": "work-seen",
+                "after": {
+                  "day": "2014-06-15"
+                },
+                "by": {
+                  "day": "2016-06-20"
+                }
+              },
+              {
+                "event": "old-building-gone",
+                "after": {
+                  "day": "2016-06-20"
+                },
+                "by": {
+                  "day": "2018-06-15"
+                }
+              },
+              {
+                "event": "work-stopped",
+                "after": {
+                  "day": "2018-06-15"
+                },
+                "by": {
+                  "day": "2020-06-20"
+                }
+              }
+            ],
+            "documents": [],
+            "imageRead": true,
+            "homes": 9,
+            "stories": 3,
+            "issued": "2015-02-02",
+            "authorised": "2015-02-17",
+            "homesPermitted": 9
+          }
+        ]
+      },
+      {
+        "id": "tape-cleared-start",
+        "name": "10 Tape St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201403100010",
+            "project": "tape-cleared-start",
+            "lots": ["3513001"],
+            "kind": "demolition",
+            "issued": "2014-03-10",
+            "completed": "2015-01-20",
+            "homesRemoved": 1,
+            "city": {
+              "netHomes": -1,
+              "day": "2015-01-20"
+            }
+          },
+          {
+            "id": "permit:201506010011",
+            "project": "tape-cleared-start",
+            "lots": ["3513001"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2017-12-11",
+                "homes": 4
+              }
+            ],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 4,
+            "stories": 3,
+            "issued": "2015-06-01",
+            "authorised": "2015-06-15",
+            "workBegan": "2016-02-01",
+            "delivered": "2017-12-11",
+            "homesPermitted": 4
+          }
+        ]
+      },
+      {
+        "id": "demolition-never-completed",
+        "name": "11 Unfinished Demolition St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201405050012",
+            "project": "demolition-never-completed",
+            "lots": ["3512020"],
+            "kind": "demolition",
+            "issued": "2014-05-05",
+            "homesRemoved": null
+          },
+          {
+            "id": "permit:201509080013",
+            "project": "demolition-never-completed",
+            "lots": ["3512020"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2018-02-26",
+                "homes": 3
+              }
+            ],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 3,
+            "stories": 3,
+            "issued": "2015-09-08",
+            "authorised": "2015-09-21",
+            "workBegan": "2016-04-04",
+            "delivered": "2018-02-26",
+            "homesPermitted": 3
+          }
+        ]
+      },
+      {
+        "id": "demolition-city-loss",
+        "name": "12 City Loss St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201201090014",
+            "project": "demolition-city-loss",
+            "lots": ["3512021"],
+            "kind": "demolition",
+            "issued": "2012-01-09",
+            "completed": "2012-10-01",
+            "homesRemoved": null,
+            "city": {
+              "netHomes": -2,
+              "day": "2012-10-01"
+            }
+          }
+        ]
+      },
+      {
+        "id": "unknown-next-tile",
+        "name": "13 Unknown Next St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:200802040015",
+            "project": "unknown-next-tile",
+            "lots": ["3512014"],
+            "kind": "demolition",
+            "issued": "2008-02-04",
+            "completed": "2009-06-15",
+            "homesRemoved": null
+          }
+        ]
+      },
+      {
+        "id": "alteration-beside-building",
+        "name": "14 Beside St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "case:2012-000201PRJ",
+            "project": "alteration-beside-building",
+            "lots": ["3512019"],
+            "kind": "case",
+            "filed": "2012-05-07",
+            "approved": "2013-06-10",
+            "homesAppliedFor": 16,
+            "events": ["2012-05-07", "2013-06-10", "2014-11-03", "2016-02-01"]
+          },
+          {
+            "id": "permit:201503020016",
+            "project": "alteration-beside-building",
+            "lots": ["3512019"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2017-05-15",
+                "homes": 16
+              }
+            ],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 16,
+            "stories": 4,
+            "issued": "2015-03-02",
+            "authorised": "2015-03-16",
+            "workBegan": "2015-06-01",
+            "delivered": "2017-05-15",
+            "homesPermitted": 16
+          },
+          {
+            "id": "permit:201802050017",
+            "project": "alteration-beside-building",
+            "lots": ["3512019"],
+            "kind": "alteration",
+            "before": 16,
+            "after": 26,
+            "issued": "2018-02-05",
+            "completed": "2019-01-14",
+            "city": {
+              "netHomes": 7,
+              "day": "2019-03-11"
+            }
+          }
+        ]
+      },
+      {
+        "id": "alteration-is-building",
+        "name": "15 Alteration Tower St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:202011020018",
+            "project": "alteration-is-building",
+            "lots": ["3512001"],
+            "kind": "building",
+            "filedAs": "alteration",
+            "certificates": [
+              {
+                "day": "2025-10-06",
+                "homes": 0
+              }
+            ],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 40,
+            "stories": 5,
+            "issued": "2023-05-15",
+            "authorised": "2023-06-01",
+            "workBegan": "2023-09-05",
+            "delivered": "2025-10-06",
+            "homesPermitted": null,
+            "before": 0,
+            "after": 40
+          },
+          {
+            "id": "permit:202106070019",
+            "project": "alteration-is-building",
+            "lots": ["3512001"],
+            "kind": "alteration",
+            "before": 0,
+            "after": 40,
+            "issued": "2023-11-06",
+            "completed": "2025-12-01"
+          }
+        ]
+      },
+      {
+        "id": "finished-on-images",
+        "name": "17 Seen Finished St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201409020020",
+            "project": "finished-on-images",
+            "lots": ["3512022"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [],
+            "images": [
+              {
+                "event": "work-seen",
+                "after": {
+                  "day": "2014-06-15"
+                },
+                "by": {
+                  "day": "2016-06-20"
+                }
+              },
+              {
+                "event": "structure-seen",
+                "after": {
+                  "day": "2016-06-20"
+                },
+                "by": {
+                  "month": "2017-03"
+                }
+              },
+              {
+                "event": "finished-seen",
+                "after": {
+                  "month": "2017-03"
+                },
+                "by": {
+                  "day": "2018-06-15"
+                }
+              }
+            ],
+            "documents": [],
+            "imageRead": true,
+            "homes": 8,
+            "stories": 3,
+            "issued": "2014-09-02",
+            "authorised": "2014-09-16",
+            "homesPermitted": 8
+          }
+        ]
+      },
+      {
+        "id": "month-only-image",
+        "name": "18 Month St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201606060021",
+            "project": "month-only-image",
+            "lots": ["3512006"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2018-11-20",
+                "homes": 5
+              }
+            ],
+            "images": [
+              {
+                "event": "work-seen",
+                "after": {
+                  "month": "2016-09"
+                },
+                "by": {
+                  "month": "2017-02"
+                }
+              },
+              {
+                "event": "structure-seen",
+                "after": {
+                  "month": "2017-02"
+                },
+                "by": {
+                  "month": "2017-08"
+                }
+              },
+              {
+                "event": "finished-seen",
+                "after": {
+                  "month": "2018-05"
+                },
+                "by": {
+                  "month": "2018-12"
+                }
+              }
+            ],
+            "documents": [],
+            "imageRead": true,
+            "homes": 5,
+            "stories": 3,
+            "issued": "2016-06-06",
+            "authorised": "2016-06-20",
+            "delivered": "2018-11-20",
+            "homesPermitted": 5
+          }
+        ]
+      },
+      {
+        "id": "ended-and-delivered",
+        "name": "19 Ended St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201502170022",
+            "project": "ended-and-delivered",
+            "lots": ["3512010"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2017-02-10",
+                "homes": 9
+              }
+            ],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "ended": {
+              "how": "expired",
+              "day": "2018-01-05"
+            },
+            "homes": 9,
+            "stories": 5,
+            "issued": "2015-02-17",
+            "authorised": "2015-03-02",
+            "workBegan": "2015-05-04",
+            "delivered": "2017-02-10",
+            "homesPermitted": 9
+          }
+        ]
+      },
+      {
+        "id": "alterations-listed",
+        "name": "20 Listed St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:200801140023",
+            "project": "alterations-listed",
+            "lots": ["3512011"],
+            "kind": "alteration",
+            "before": 2,
+            "after": 10,
+            "issued": "2008-01-14",
+            "completed": "2008-05-20",
+            "city": {
+              "netHomes": 4,
+              "day": "2008-07-01"
+            }
+          },
+          {
+            "id": "permit:201002010024",
+            "project": "alterations-listed",
+            "lots": ["3512011"],
+            "kind": "alteration",
+            "before": 5,
+            "after": 3,
+            "issued": "2010-02-01",
+            "completed": "2010-07-12",
+            "city": {
+              "netHomes": -1,
+              "day": "2010-07-12"
+            }
+          }
+        ]
+      },
+      {
+        "id": "demolished-after-survey",
+        "name": "32 Cleared Late St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:202306050037",
+            "project": "demolished-after-survey",
+            "lots": ["3512011"],
+            "kind": "demolition",
+            "issued": "2023-06-05",
+            "completed": "2023-11-20",
+            "homesRemoved": 3,
+            "city": {
+              "netHomes": -2,
+              "day": "2024-01-08"
+            }
+          }
+        ]
+      },
+      {
+        "id": "short-certificates-city-at-permit",
+        "name": "21 Short Permit St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:202109070025",
+            "project": "short-certificates-city-at-permit",
+            "lots": ["3512011"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2025-09-02",
+                "homes": 10
+              },
+              {
+                "day": "2026-01-12",
+                "homes": 5
+              }
+            ],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 20,
+            "stories": 4,
+            "issued": "2023-12-04",
+            "authorised": "2023-12-18",
+            "workBegan": "2024-02-05",
+            "delivered": "2025-09-02",
+            "homesPermitted": 20,
+            "finalCertificate": "2026-06-15",
+            "city": {
+              "netHomes": 20,
+              "day": "2025-09-02"
+            }
+          }
+        ]
+      },
+      {
+        "id": "alteration-pair-3590117",
+        "name": "22 Pair St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:200903020026",
+            "project": "alteration-pair-3590117",
+            "lots": ["3512013"],
+            "kind": "alteration",
+            "before": 4,
+            "after": 8,
+            "issued": "2009-03-02",
+            "completed": "2009-10-05",
+            "city": {
+              "netHomes": 4,
+              "day": "2009-10-05"
+            }
+          },
+          {
+            "id": "permit:200903020027",
+            "project": "alteration-pair-3590117",
+            "lots": ["3512013"],
+            "kind": "alteration",
+            "before": 4,
+            "after": 8,
+            "issued": "2009-03-02",
+            "completed": "2009-10-05"
+          }
+        ]
+      },
+      {
+        "id": "short-certificates-city-at-certificates",
+        "name": "23 Short Certificates St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:202110040028",
+            "project": "short-certificates-city-at-certificates",
+            "lots": ["3512013"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2025-05-05",
+                "homes": 15
+              }
+            ],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 18,
+            "stories": 4,
+            "issued": "2023-06-05",
+            "authorised": "2023-06-20",
+            "workBegan": "2023-08-07",
+            "delivered": "2025-05-05",
+            "homesPermitted": 18,
+            "city": {
+              "netHomes": 15,
+              "day": "2025-05-05"
+            }
+          }
+        ]
+      },
+      {
+        "id": "alteration-net-zero",
+        "name": "24 Net Zero St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201012060029",
+            "project": "alteration-net-zero",
+            "lots": ["3512015"],
+            "kind": "alteration",
+            "before": 3,
+            "after": 4,
+            "issued": "2010-12-06",
+            "completed": "2011-04-11",
+            "city": {
+              "netHomes": 0,
+              "day": "2011-04-11"
+            }
+          }
+        ]
+      },
+      {
+        "id": "short-certificates-silent",
+        "name": "25 Short Silent St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:202108020030",
+            "project": "short-certificates-silent",
+            "lots": ["3512017"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2024-06-03",
+                "homes": 20
+              },
+              {
+                "day": "2024-11-18",
+                "homes": 4
+              }
+            ],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 30,
+            "stories": 5,
+            "issued": "2021-08-02",
+            "authorised": "2021-08-16",
+            "workBegan": "2022-01-10",
+            "delivered": "2024-06-03",
+            "homesPermitted": 30,
+            "finalCertificate": "2024-11-18"
+          }
+        ]
+      },
+      {
+        "id": "homes-city-only",
+        "name": "26 City Homes St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:200702050031",
+            "project": "homes-city-only",
+            "lots": ["3512016"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": null,
+            "stories": 5,
+            "issued": "2007-02-05",
+            "authorised": "2007-02-20",
+            "delivered": "2009-05-12",
+            "homesPermitted": null,
+            "city": {
+              "netHomes": 24,
+              "day": "2009-05-12"
+            }
+          }
+        ]
+      },
+      {
+        "id": "two-lot-shared",
+        "name": "27 Shared St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201504060032",
+            "project": "two-lot-shared",
+            "lots": ["3512016", "3512015"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2018-06-25",
+                "homes": 30
+              }
+            ],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 30,
+            "stories": 5,
+            "issued": "2015-04-06",
+            "authorised": "2015-04-20",
+            "workBegan": "2015-09-14",
+            "delivered": "2018-06-25",
+            "homesPermitted": 30
+          }
+        ]
+      },
+      {
+        "id": "one-building-paused-resumed",
+        "name": "28 One Building St",
+        "bucket": 0,
+        "things": [
+          {
+            "id": "permit:201508030033",
+            "project": "one-building-paused-resumed",
+            "lots": ["3512023"],
+            "kind": "building",
+            "filedAs": "building",
+            "certificates": [
+              {
+                "day": "2021-04-01",
+                "homes": 60
+              },
+              {
+                "day": "2021-10-01",
+                "homes": 40
+              }
+            ],
+            "images": [],
+            "documents": [
+              {
+                "stated": "ground-broken",
+                "by": {
+                  "day": "2015-10-15"
+                }
+              },
+              {
+                "stated": "paused",
+                "by": {
+                  "day": "2017-06-01"
+                }
+              },
+              {
+                "stated": "resumed",
+                "by": {
+                  "day": "2018-09-04"
+                }
+              }
+            ],
+            "imageRead": false,
+            "homes": 100,
+            "stories": 12,
+            "issued": "2015-08-03",
+            "authorised": "2015-08-20",
+            "workBegan": "2015-11-02",
+            "delivered": "2021-04-01",
+            "oneBuilding": ["permit:201507010034"],
+            "homesPermitted": 100,
+            "finalCertificate": "2021-10-01"
+          },
+          {
+            "id": "permit:201507010034",
+            "project": "one-building-paused-resumed",
+            "lots": ["3512023"],
+            "kind": "building",
+            "filedAs": "alteration",
+            "certificates": [],
+            "images": [],
+            "documents": [],
+            "imageRead": false,
+            "homes": 100,
+            "stories": 12,
+            "issued": "2015-07-01",
+            "authorised": "2015-07-15",
+            "delivered": "2021-05-03",
+            "oneBuilding": ["permit:201508030033"],
+            "homesPermitted": null,
+            "city": {
+              "netHomes": 100,
+              "day": "2021-05-03"
+            },
+            "before": 0,
+            "after": 100
+          }
+        ]
+      }
+    ],
+    "lots": [
+      {
+        "lot": "3512009",
+        "cleared": {
+          "day": "2016-06-20"
+        }
+      },
+      {
+        "lot": "3512012",
+        "oldBuildingGone": {
+          "day": "2014-06-15"
+        }
+      },
+      {
+        "lot": "3512018",
+        "oldBuildingGone": {
+          "day": "2018-06-15"
+        }
+      }
+    ]
+  },
+  "shapes": {
+    "datasetVersion": "fixture-0",
+    "tileSurveyDay": "2023-04-30",
+    "lots": {
+      "3512001": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4194432, 37.7601352],
+        "tileTopM": 12
+      },
+      "3512002": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4193297, 37.7601351],
+        "tileTopM": 16.5
+      },
+      "3512005": {
+        "ring": [-50, -90, 100, 0, 0, 180, -100, 0],
+        "anchor": [-122.4189893, 37.760081],
+        "tileTopM": null
+      },
+      "3512006": {
+        "ring": [-15, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4189155, 37.760135],
+        "tileTopM": 9
+      },
+      "3512007": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4187623, 37.760135],
+        "tileTopM": null
+      },
+      "3512008": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4186488, 37.7601349],
+        "tileTopM": null
+      },
+      "3512009": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4185353, 37.7601349],
+        "tileTopM": null
+      },
+      "3512010": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4184219, 37.7601349],
+        "tileTopM": 18
+      },
+      "3512011": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4183084, 37.7601349],
+        "tileTopM": 26
+      },
+      "3512012": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4181949, 37.7601348],
+        "tileTopM": null
+      },
+      "3512013": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4180814, 37.7601348],
+        "tileTopM": 7.9
+      },
+      "3512014": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4179679, 37.7601348],
+        "tileTopM": 60
+      },
+      "3512015": {
+        "ring": [-150, 150, 0, -300, 300, 0, 0, 300],
+        "anchor": [-122.4098382, 37.7601322],
+        "tileTopM": 6
+      },
+      "3512016": {
+        "ring": [-100, -150, 200, 0, 0, 300, -200, 0],
+        "anchor": [-122.4093275, 37.7601321],
+        "tileTopM": null
+      },
+      "3512017": {
+        "ring": [-150, -150, 301, 0, -1, 300, -301, 0],
+        "anchor": [-122.4098374, 37.7604926],
+        "tileTopM": null
+      },
+      "3512018": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4180813, 37.7604051],
+        "tileTopM": null
+      },
+      "3512019": {
+        "ring": [-400, -50, 800, 0, 0, 100, -800, 0],
+        "anchor": [-122.4194997, 37.7606037],
+        "tileTopM": null
+      },
+      "3512020": {
+        "ring": [-25, -200, 50, 0, 0, 400, -50, 0],
+        "anchor": [-122.4201297, 37.7602705],
+        "tileTopM": null
+      },
+      "3512021": {
+        "ring": [-100, -80, 200, 0, 0, 160, -200, 0],
+        "anchor": [-122.419954, 37.759928],
+        "tileTopM": null
+      },
+      "3512022": {
+        "ring": [-140, -65, 280, 0, 0, 130, -280, 0],
+        "anchor": [-122.4188303, 37.7604188],
+        "tileTopM": 4
+      },
+      "3512023": {
+        "ring": [-60, -100, 120, 0, 0, 200, -120, 0],
+        "anchor": [-122.4201012, 37.7606308],
+        "tileTopM": null
+      },
+      "3512024": {
+        "ring": [-90, -80, 180, 0, 0, 160, -180, 0],
+        "anchor": [-122.4200557, 37.760829],
+        "tileTopM": null
+      },
+      "3513001": {
+        "ring": [-25, -200, 50, 0, 0, 400, -50, 0],
+        "anchor": [-122.42013, 37.7596398],
+        "tileTopM": null
+      },
+      "0026T001A": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4191028, 37.7601351],
+        "tileTopM": 12
+      },
+      "8711023C": {
+        "ring": [-50, -150, 100, 0, 0, 300, -100, 0],
+        "anchor": [-122.4192162, 37.7601351],
+        "tileTopM": 7
+      }
+    },
+    "buildings": {
+      "permit:201302010002": {
+        "by": "generator",
+        "typology": "walkup",
+        "stories": 4,
+        "parts": [
+          {
+            "ring": [-40, -120, 80, 0, 0, 240, -80, 0],
+            "topM": 13.8
+          }
+        ]
+      },
+      "permit:201501120003": {
+        "by": "survey",
+        "typology": "walkup",
+        "stories": 4,
+        "parts": [
+          {
+            "ring": [-45, -135, 90, 0, 0, 270, -90, 0],
+            "topM": 16.5
+          }
+        ]
+      },
+      "permit:201504060004": {
+        "by": "survey",
+        "typology": "plex",
+        "stories": 2,
+        "parts": [
+          {
+            "ring": [-45, -135, 90, 0, 0, 270, -90, 0],
+            "topM": 7
+          }
+        ]
+      },
+      "permit:200903020005": {
+        "by": "survey",
+        "typology": "plex",
+        "stories": 3,
+        "parts": [
+          {
+            "ring": [-45, -135, 90, 0, 0, 270, -90, 0],
+            "topM": 12
+          }
+        ]
+      },
+      "permit:201412010006": {
+        "by": "generator",
+        "typology": "midrise",
+        "stories": 6,
+        "parts": [
+          {
+            "ring": [-40, -120, 80, 0, 0, 240, -80, 0],
+            "topM": 20
+          }
+        ]
+      },
+      "permit:201603010007": {
+        "by": "generator",
+        "typology": "walkup",
+        "stories": 4,
+        "parts": [
+          {
+            "ring": [-40, -120, 80, 0, 0, 240, -80, 0],
+            "topM": 13.8
+          }
+        ]
+      },
+      "permit:201309030008": {
+        "by": "generator",
+        "typology": "walkup",
+        "stories": 4,
+        "parts": [
+          {
+            "ring": [-40, -120, 80, 0, 0, 240, -80, 0],
+            "topM": 13.8
+          }
+        ]
+      },
+      "permit:201502020009": {
+        "by": "generator",
+        "typology": "plex",
+        "stories": 3,
+        "parts": [
+          {
+            "ring": [-40, -120, 80, 0, 0, 240, -80, 0],
+            "topM": 10.7
+          }
+        ]
+      },
+      "permit:201506010011": {
+        "by": "generator",
+        "typology": "plex",
+        "stories": 3,
+        "parts": [
+          {
+            "ring": [-20, -160, 40, 0, 0, 320, -40, 0],
+            "topM": 10.7
+          }
+        ]
+      },
+      "permit:201509080013": {
+        "by": "generator",
+        "typology": "plex",
+        "stories": 3,
+        "parts": [
+          {
+            "ring": [-20, -160, 40, 0, 0, 320, -40, 0],
+            "topM": 10.7
+          }
+        ]
+      },
+      "permit:201503020016": {
+        "by": "generator",
+        "typology": "walkup",
+        "stories": 4,
+        "parts": [
+          {
+            "ring": [-320, -40, 640, 0, 0, 80, -640, 0],
+            "topM": 13.8
+          }
+        ]
+      },
+      "permit:202011020018": {
+        "by": "generator",
+        "typology": "midrise",
+        "stories": 5,
+        "parts": [
+          {
+            "ring": [-40, -120, 80, 0, 0, 240, -80, 0],
+            "topM": 16.9
+          }
+        ]
+      },
+      "permit:201409020020": {
+        "by": "generator",
+        "typology": "walkup",
+        "stories": 3,
+        "parts": [
+          {
+            "ring": [-112, -52, 224, 0, 0, 104, -224, 0],
+            "topM": 10.7
+          }
+        ]
+      },
+      "permit:201606060021": {
+        "by": "survey",
+        "typology": "plex",
+        "stories": 3,
+        "parts": [
+          {
+            "ring": [-10, -135, 90, 0, 0, 270, -90, 0],
+            "topM": 9
+          }
+        ]
+      },
+      "permit:201502170022": {
+        "by": "survey",
+        "typology": "walkup",
+        "stories": 5,
+        "parts": [
+          {
+            "ring": [-45, -135, 90, 0, 0, 270, -90, 0],
+            "topM": 18
+          }
+        ]
+      },
+      "permit:202109070025": {
+        "by": "generator",
+        "typology": "walkup",
+        "stories": 4,
+        "parts": [
+          {
+            "ring": [-40, -120, 80, 0, 0, 240, -80, 0],
+            "topM": 13.8
+          }
+        ]
+      },
+      "permit:202110040028": {
+        "by": "generator",
+        "typology": "walkup",
+        "stories": 4,
+        "parts": [
+          {
+            "ring": [-40, -120, 80, 0, 0, 240, -80, 0],
+            "topM": 13.8
+          }
+        ]
+      },
+      "permit:202108020030": {
+        "by": "generator",
+        "typology": "midrise",
+        "stories": 5,
+        "parts": [
+          {
+            "ring": [-120, -120, 240, 0, 0, 240, -240, 0],
+            "topM": 16.9
+          }
+        ]
+      },
+      "permit:200702050031": {
+        "by": "lot",
+        "typology": "midrise",
+        "stories": 0,
+        "parts": [
+          {
+            "ring": [-100, -150, 200, 0, 0, 300, -200, 0],
+            "topM": 0
+          }
+        ]
+      },
+      "permit:201504060032": {
+        "by": "generator",
+        "typology": "midrise",
+        "stories": 5,
+        "parts": [
+          {
+            "ring": [-80, -120, 160, 0, 0, 240, -160, 0],
+            "topM": 16.9
+          },
+          {
+            "ring": [-569, 120, 0, -240, 240, 0, 0, 240],
+            "topM": 16.9
+          }
+        ]
+      },
+      "permit:201508030033": {
+        "by": "generator",
+        "typology": "tower",
+        "stories": 12,
+        "parts": [
+          {
+            "ring": [-48, -80, 96, 0, 0, 160, -96, 0],
+            "topM": 38.6
+          }
+        ]
+      },
+      "permit:200603060035": {
+        "by": "generator",
+        "typology": "plex",
+        "stories": 3,
+        "parts": [
+          {
+            "ring": [-40, -120, 80, 0, 0, 240, -80, 0],
+            "topM": 10.7
+          }
+        ]
+      },
+      "permit:202411040036": {
+        "by": "generator",
+        "typology": "midrise",
+        "stories": 8,
+        "parts": [
+          {
+            "ring": [-72, -64, 144, 0, 0, 128, -144, 0],
+            "topM": 26.2
+          }
+        ]
+      }
+    }
+  }
+}

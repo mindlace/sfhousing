@@ -13,8 +13,8 @@ async function expectCleanPage(page: Page, path: string): Promise<void> {
 }
 
 // The map pages have no footer; the header's About entry stands in for its links. The game's own
-// states are in game-a11y.spec.ts.
-const MAP = new Set(['/']);
+// states are in game-a11y.spec.ts; /history's panel and search are in history.spec.ts.
+const MAP = new Set(['/', '/history']);
 
 for (const path of MAP) {
   test(`${path} has no a11y violations, no horizontal overflow, no footer and the About entry`, async ({

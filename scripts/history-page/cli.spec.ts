@@ -1,10 +1,17 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parseHistoryFile, parsePanelBucket } from '../../src/lib/history/file';
-import { buildHistory, folderKey, parseBuildArgs } from './cli';
+import {
+  buildHistory,
+  folderKey,
+  HAND_FIXTURE,
+  handFixture,
+  parseBuildArgs,
+  writeHandFixture
+} from './cli';
 import { datasetFiles } from './dataset';
 import { eventItem, figureItem, testInput, thingItem } from './test-input';
 
@@ -86,6 +93,7 @@ describe('the build command', () => {
       input: handInput(),
       recordDate: '2026-12-04',
       campus: [],
+      outlives: [],
       dataset,
       out
     });
@@ -95,6 +103,7 @@ describe('the build command', () => {
       input: handInput(),
       recordDate: '2026-12-04',
       campus: [],
+      outlives: [],
       dataset,
       out
     });
@@ -103,13 +112,27 @@ describe('the build command', () => {
     // Another report beside the same served files: a success, and the report is replaced.
     const report = readFileSync(join(out, built.key, 'report.md'), 'utf8');
     writeFileSync(join(out, built.key, 'report.md'), 'an older report');
-    await buildHistory({ input: handInput(), recordDate: '2026-12-04', campus: [], dataset, out });
+    await buildHistory({
+      input: handInput(),
+      recordDate: '2026-12-04',
+      campus: [],
+      outlives: [],
+      dataset,
+      out
+    });
     expect(readFileSync(join(out, built.key, 'report.md'), 'utf8')).toBe(report);
     expect(readdirSync(out)).toEqual([built.key]);
     // A served file that differs under the same key: an error, and nothing is changed.
     writeFileSync(join(out, built.key, 'history.json'), 'changed');
     await expect(
-      buildHistory({ input: handInput(), recordDate: '2026-12-04', campus: [], dataset, out })
+      buildHistory({
+        input: handInput(),
+        recordDate: '2026-12-04',
+        campus: [],
+        outlives: [],
+        dataset,
+        out
+      })
     ).rejects.toThrow(/differs/);
     expect(readFileSync(join(out, built.key, 'history.json'), 'utf8')).toBe('changed');
     expect(readdirSync(out)).toEqual([built.key]);
@@ -129,6 +152,7 @@ describe('the build command', () => {
           input: handInput(),
           recordDate: '2026-12-04',
           campus: [],
+          outlives: [],
           dataset,
           out
         })
@@ -169,5 +193,37 @@ describe('the build command', () => {
     expect(report).toContain('## Shapes beside the survey');
     expect(first.built.files.map((f) => f.path)).toContain('history.json');
     expect(first.built.files.every((f) => f.gzipBytes > 0 && f.bytes > 0)).toBe(true);
+  });
+});
+
+describe("the browser tests' fixture", () => {
+  it('is the hand-built file as it stands: run `cli.ts fixture` after editing it', () => {
+    const { key, files } = handFixture();
+    expect(readdirSync(HAND_FIXTURE.out).filter((name) => !name.startsWith('.'))).toEqual([key]);
+    const dir = join(HAND_FIXTURE.out, key);
+    expect(readdirSync(dir, { recursive: true }).map(String).sort()).toEqual([
+      'history.json',
+      'panel',
+      'panel/0.json'
+    ]);
+    for (const f of files) expect(new Uint8Array(readFileSync(join(dir, f.path)))).toEqual(f.bytes);
+    const file = parseHistoryFile(JSON.parse(readFileSync(join(dir, 'history.json'), 'utf8')));
+    expect(file.shapes.datasetVersion).toBe('fixture-0');
+  });
+
+  it("writes the key's folder and removes any other", () => {
+    const out = tempDir();
+    const stale = join(out, '0123456789abcdef');
+    mkdirSync(stale);
+    writeFileSync(join(stale, 'history.json'), '{}');
+    const key = writeHandFixture({ ...HAND_FIXTURE, out });
+    expect(key).toBe(handFixture().key);
+    expect(readdirSync(out)).toEqual([key]);
+    expect(readFileSync(join(out, key, 'panel', '0.json'))).toEqual(
+      readFileSync(HAND_FIXTURE.panel)
+    );
+    // Again: the same folder, nothing else.
+    expect(writeHandFixture({ ...HAND_FIXTURE, out })).toBe(key);
+    expect(readdirSync(out)).toEqual([key]);
   });
 });

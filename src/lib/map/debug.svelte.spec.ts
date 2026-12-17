@@ -124,3 +124,49 @@ describe('installDebug timelinePartAt', () => {
     }
   });
 });
+
+describe('installDebug lotAt', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("answers with the lot look SimMap's pick finds at the canvas point; null without one", () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const fns = {
+      applyTimeline: vi.fn(),
+      setTime: vi.fn(),
+      setTimelineLookups: vi.fn(),
+      setHalos: vi.fn(),
+      setBarMode: vi.fn(),
+      pulseBuilt: vi.fn(),
+      setLotLooks: vi.fn(),
+      setOverlayLayers: vi.fn(),
+      setHistoryLots: vi.fn()
+    };
+    const get = () =>
+      ({
+        map: null,
+        controller: null,
+        timeline: null,
+        pendingGenerated: 0,
+        theme: 'light'
+      }) as const;
+    const lot = { projectId: 'stalled-floors', parcelId: '3512008' };
+    const lotAt = vi.fn((x: number) => (x === 10 ? lot : null));
+    let uninstall = installDebug(get, fns, () => null, lotAt);
+    try {
+      expect(window.__sfhMap!.lotAt(10, 20)).toEqual(lot);
+      expect(window.__sfhMap!.lotAt(11, 20)).toBeNull();
+      expect(lotAt.mock.calls).toEqual([
+        [10, 20],
+        [11, 20]
+      ]);
+    } finally {
+      uninstall();
+    }
+    uninstall = installDebug(get, fns, () => null);
+    try {
+      expect(window.__sfhMap!.lotAt(10, 20)).toBeNull();
+    } finally {
+      uninstall();
+    }
+  });
+});

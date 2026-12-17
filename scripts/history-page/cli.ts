@@ -10,8 +10,13 @@
  *     A key's folder, or a folder of them, into the local bucket under history/<key>/ (load.ts).
  *   upload <key folder> [--really-upload]
  *     Prints what would go to the remote bucket and sends nothing; only --really-upload sends.
+ *   fixture
+ *     The hand-built file (src/lib/history/fixtures/hand.json and hand-panel.json, its bucket 0)
+ *     into e2e/fixtures/history/<key>/ as the browser tests serve it, any other key's folder
+ *     there removed.
  */
 import { CAMPUS_LOTS, type CampusLot } from './campus-lots';
+import { OUTLIVES, type Outlives } from './outlives';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -137,6 +142,8 @@ export async function buildHistory(o: {
   out: string;
   /** The lots counted shared by hand (ruling R81); each must be in the file. */
   campus?: CampusLot[];
+  /** The buildings a neighbour's demolition does not end (ruling R85); each must be in the file. */
+  outlives?: Outlives[];
 }): Promise<{
   key: string;
   dir: string;
@@ -150,7 +157,8 @@ export async function buildHistory(o: {
   const parcels = lotRecords(o.dataset, lots);
   const tiles = await tileBuildings(o.dataset.tiles, lots);
   const { shapes, notes } = shapesOf(record, parcels, tiles, o.dataset.manifest.datasetVersion, {
-    campus: o.campus ?? CAMPUS_LOTS
+    campus: o.campus ?? CAMPUS_LOTS,
+    outlives: o.outlives ?? OUTLIVES
   });
   const file: HistoryFile = { record, shapes };
   parseHistoryFile(file);
@@ -175,6 +183,42 @@ export async function buildHistory(o: {
     gzipBytes: gzipSync(c.bytes, { level: 9 }).length
   }));
   return { key, dir, files, notes, file, largestOverlapM2: overlaps[0]?.areaM2 ?? 0 };
+}
+
+/** The hand-built file and its one panel bucket, and where the browser tests read them. */
+export const HAND_FIXTURE = {
+  history: join(REPO_ROOT, 'src', 'lib', 'history', 'fixtures', 'hand.json'),
+  panel: join(REPO_ROOT, 'src', 'lib', 'history', 'fixtures', 'hand-panel.json'),
+  out: join(REPO_ROOT, 'e2e', 'fixtures', 'history')
+};
+
+/**
+ * The hand-built file's served files, byte for byte: `history.json` and `panel/0.json`, and their
+ * key (`folderKey`).
+ */
+export function handFixture(o: { history: string; panel: string } = HAND_FIXTURE): {
+  key: string;
+  files: { path: string; bytes: Uint8Array }[];
+} {
+  const files = [
+    { path: 'history.json', bytes: new Uint8Array(readFileSync(o.history)) },
+    { path: 'panel/0.json', bytes: new Uint8Array(readFileSync(o.panel)) }
+  ];
+  return { key: folderKey(files), files };
+}
+
+/**
+ * Writes the hand-built file under `<out>/<key>/` and removes every other key's folder in `out`,
+ * so the folder holds the one the browser tests load. Returns the key.
+ */
+export function writeHandFixture(o: { history: string; panel: string; out: string }): string {
+  const { key, files } = handFixture(o);
+  if (existsSync(o.out))
+    for (const d of readdirSync(o.out, { withFileTypes: true }))
+      if (d.isDirectory() && /^[0-9a-f]{16}$/.test(d.name) && d.name !== key)
+        rmSync(join(o.out, d.name), { recursive: true, force: true });
+  writeWhole(o.out, key, files);
+  return key;
 }
 
 export type BuildArgs = { from?: string; dataset?: string; version?: string; out: string };
@@ -203,7 +247,8 @@ export function parseBuildArgs(argv: string[]): BuildArgs | { error: string } {
 const USAGE = [
   'usage: cli.ts build [--from <origin> | --dataset <dir>] [--version <v>] [--out <dir>]',
   '       cli.ts load-local <key folder | folder of key folders>',
-  '       cli.ts upload <key folder> [--really-upload]   (without the flag nothing is sent)'
+  '       cli.ts upload <key folder> [--really-upload]   (without the flag nothing is sent)',
+  '       cli.ts fixture'
 ].join('\n');
 
 const megabytes = (n: number) => `${(n / 1e6).toFixed(2)} MB`;
@@ -225,6 +270,16 @@ async function main(argv: string[]): Promise<number> {
       loadLocal(dir, basename(dir));
       console.log(`Loaded ${dir} into local R2 under history/${basename(dir)}/`);
     }
+    return 0;
+  }
+  if (command === 'fixture') {
+    if (rest.length > 0) {
+      console.error(USAGE);
+      return 2;
+    }
+    const key = writeHandFixture(HAND_FIXTURE);
+    console.log(`key ${key}`);
+    console.log(`folder ${join(HAND_FIXTURE.out, key)}`);
     return 0;
   }
   if (command !== 'build') {
