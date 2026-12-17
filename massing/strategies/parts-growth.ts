@@ -8,6 +8,7 @@ import {
   difference,
   intersect,
   pointInRing,
+  pointInside,
   polygons,
   region,
   ringArea,
@@ -54,14 +55,14 @@ const MAX_ROUNDS = 400;
 const TOUCH_M = CELL_M;
 /** A stretch shorter than this is none. */
 const MIN_STRETCH_M = 0.1;
-/** Halvings in a search for the shortest part that still holds the floor. */
-const SEARCH_STEPS = 8;
 
 /** Too little room: the steps in order (rule 8). */
 export const GROWTH = ['stretch', 'repeat', 'yard', 'stories', 'tower', 'past'] as const;
 /** Too much room: the steps in order (rule 10). */
 export const SHRINK = ['shorten', 'lower', 'drop-repeats', 'drop-rear-bar', 'drop-wings'] as const;
-export type Step = (typeof GROWTH)[number] | (typeof SHRINK)[number];
+/** After growth, what the floor does not need: bars and wings shorter, then stories off. */
+export const TAKE_BACK = ['shorten-back', 'stories-back'] as const;
+export type Step = (typeof GROWTH)[number] | (typeof SHRINK)[number] | (typeof TAKE_BACK)[number];
 
 /** Bars and wings: what stretches, repeats and is shortened. */
 const STRETCHED: readonly PartKind[] = ['street-bar', 'rear-bar', 'side-wing'];
@@ -234,6 +235,8 @@ interface Laying {
   yardFront: number | null;
   passed: Set<PartKind>;
   steps: Step[];
+  /** The arrangement each laid real part is from, for its spacing. */
+  arrangements: Map<SourcePart, Arrangement>;
 }
 
 const grounds = new WeakMap<Laid, { key: string; rings: Ring[] }>();
@@ -286,7 +289,8 @@ function freshField(lay: Laying): Field {
     const own = groundOf(lay, l);
     if (!own.length) continue;
     const shape = claimed.length ? difference(own, claimed) : own;
-    const a = area(shape);
+    const pieces = groundPolygons(shape).filter((rings) => area(rings) >= CRUMB_M2);
+    const a = pieces.reduce((s, rings) => s + area(rings), 0);
     if (a < CRUMB_M2) continue;
     const top = topOf(l);
     ground.set(l, a);
@@ -297,30 +301,34 @@ function freshField(lay: Laying): Field {
     }
     if (top === highest) topPlate += a;
     claimed = union(claimed, shape);
-    for (const rings of groundPolygons(shape))
-      if (area(rings) >= CRUMB_M2)
-        columns.push({ rings, topM: Number((top * STORY_M).toFixed(3)) });
+    for (const rings of pieces) columns.push({ rings, topM: Number((top * STORY_M).toFixed(3)) });
   }
   return { columns, held, topPlate, ground };
 }
 
 /**
- * A region's polygons. Clipper can leave a hole beside a part laid over others' ground that no
- * outline holds whole, which `polygons` cannot place: such a hole is dropped, and with it every
- * hole when that is still not enough (the part keeps its outline, losing a light well).
+ * A region's polygons (`polygons`). Clipper can leave a ring in a part laid over others' ground
+ * that `polygons` cannot place, a sliver crossing itself: only then is a ring it cannot make whole
+ * alone dropped, each hole placed by a point inside it and one no outline holds dropped, and every
+ * hole when that is still not enough.
  */
 export function groundPolygons(shape: Ring[]): Ring[][] {
-  const outers = shape.filter((r) => ringArea(r) > 0);
-  const held = (hole: Ring): boolean =>
-    outers.some((outer) => hole.every((p) => pointInRing(p, outer)));
-  for (const kept of [shape.filter((r) => ringArea(r) > 0 || held(r)), outers]) {
+  const attempt = (rings: Ring[]): Ring[][] | null => {
     try {
-      return polygons(kept);
+      return polygons(rings);
     } catch {
-      continue;
+      return null;
     }
-  }
-  return [];
+  };
+  const whole = attempt(shape);
+  if (whole) return whole;
+  const outers = shape.filter((r) => ringArea(r) > 0 && attempt([r]) !== null);
+  const held = (hole: Ring): boolean => {
+    const inside = pointInside(hole, []);
+    return outers.some((outer) => pointInRing(inside, outer));
+  };
+  const holes = shape.filter((r) => ringArea(r) < 0 && held(r));
+  return attempt([...outers, ...holes]) ?? attempt(outers) ?? [];
 }
 
 const heldOf = (lay: Laying): number => fieldOf(lay).held;
@@ -349,8 +357,9 @@ function storiesIn(lay: Laying, kind: PartKind, stories: number): number {
 }
 
 /**
- * A real part laid at its place: held to the band's stories, and split into like parts end to
- * end when its length passes the band's longest (each the whole part, shorter).
+ * A real part laid at its place: held to the band's stories, and to the band's longest along its
+ * axis from the end nearer its side of the lot; the rest is open ground the repeat step may fill
+ * at the source's spacing.
  */
 function layPart(
   lay: Laying,
@@ -374,21 +383,16 @@ function layPart(
   };
   const range = lengthRangeOf(draft, lay.ranges);
   const axis = part.axis;
-  const length = axis === 'x' ? at.w : axis === 'y' ? at.d : 0;
-  const count = range && length > range[1] + 1e-9 ? Math.ceil(length / range[1] - 1e-9) : 1;
-  const out: Laid[] = [];
-  for (let k = 0; k < count; k++) {
-    const piece: Placement =
-      count === 1
-        ? at
-        : axis === 'x'
-          ? { ...at, x0: at.x0 + (k * at.w) / count, w: at.w / count }
-          : { ...at, y0: at.y0 + (k * at.d) / count, d: at.d / count };
-    const laid: Laid = { ...draft, at: piece, repeated: count > 1, parent: parentOf(piece) };
-    lay.laid.push(laid);
-    out.push(laid);
+  if (range && axis) {
+    const length = axis === 'x' ? at.w : at.d;
+    if (length > range[1] + 1e-9) {
+      draft.at = at;
+      setLength(draft, range[1], growsHigh(lay, at, axis));
+    }
   }
-  return out;
+  const laid: Laid = { ...draft, parent: parentOf(draft.at) };
+  lay.laid.push(laid);
+  return [laid];
 }
 
 /** The one of `candidates` whose box shares most with `at`; null when none does. */
@@ -424,6 +428,7 @@ function layArrangement(lay: Laying, a: Arrangement): void {
       continue;
     }
     const under = part.on !== null ? (byIndex.get(part.on) ?? []) : [];
+    lay.arrangements.set(part, a);
     const laid = layPart(
       lay,
       part,
@@ -499,6 +504,7 @@ function laySideStreet(lay: Laying, facing: Facing, source: RealBuilding): void 
       const along = (p: SourcePart): number =>
         p.axis === 'y' ? p.box.y1 - p.box.y0 : p.box.x1 - p.box.x0;
       const bar = [...bars].sort((p, q) => along(q) - along(p) || p.index - q.index)[0];
+      lay.arrangements.set(bar, a);
       layPart(lay, bar, placePart(bar, a.extents, lay.to), b.id, () => null, {
         added: true,
         rectangle: false
@@ -591,6 +597,10 @@ function setLength(l: Laid, length: number, high: boolean): void {
 const roots = (lay: Laying, kinds: readonly PartKind[]): Laid[] =>
   lay.laid.filter((l) => !l.parent && kinds.includes(l.kind));
 
+/** Bars, wings, blocks and the rest on the ground or on a base: what rises and falls a story. */
+const storied = (lay: Laying): Laid[] =>
+  lay.laid.filter((l) => RAISED.includes(l.kind) && (!l.parent || l.parent.kind === 'base'));
+
 /** 1. Bars and wings stretched along their axis within their ranges, into open ground. */
 function stretch(lay: Laying): boolean {
   let changed = false;
@@ -608,7 +618,7 @@ function stretch(lay: Laying): boolean {
       const grow = Math.min(
         range[1] - lengthOf(l),
         roomAhead(lay, l, axis, high),
-        Math.max(need * 1.05, MIN_STRETCH_M)
+        Math.max(need, MIN_STRETCH_M)
       );
       if (grow < MIN_STRETCH_M) continue;
       setLength(l, lengthOf(l) + grow, high);
@@ -623,17 +633,49 @@ function stretch(lay: Laying): boolean {
 const repeatAxisOf = (l: Laid): Axis => (l.kind === 'street-bar' ? alongOf(l.facing) : 'x');
 
 /**
- * 2. A wing or bar repeated at the source's spacing where the ground is open: the spacing of its
- * run of like parts (the median step between them), or its own size and the open ground beside
- * it when it is alone; copies go on past the run's far end, away from the side it stands nearer.
+ * The source's own gap beside a part along `axis`: to the nearest part beside it on the same
+ * line in its arrangement, or with none, twice its smaller gap to its side lines there. Nothing
+ * for a rectangle, whose copies abut.
+ */
+function sourceGap(lay: Laying, part: SourcePart, axis: Axis): number {
+  const a = lay.arrangements.get(part);
+  if (!a) return 0;
+  const [a0, a1, c0, c1] = axis === 'x' ? ['x0', 'x1', 'y0', 'y1'] : ['y0', 'y1', 'x0', 'x1'];
+  const k = (r: Rect, key: string): number => r[key as keyof Rect];
+  let nearest = Infinity;
+  for (const q of a.parts) {
+    if (q === part || !q.shape.length) continue;
+    if (Math.min(k(part.box, c1), k(q.box, c1)) - Math.max(k(part.box, c0), k(q.box, c0)) <= 0.05)
+      continue;
+    if (k(q.box, a1) <= k(part.box, a0) + 0.05)
+      nearest = Math.min(nearest, k(part.box, a0) - k(q.box, a1));
+    else if (k(q.box, a0) >= k(part.box, a1) - 0.05)
+      nearest = Math.min(nearest, k(q.box, a0) - k(part.box, a1));
+  }
+  if (nearest < Infinity) return Math.max(0, nearest);
+  const low = axis === 'x' ? a.extents.minX : a.extents.minY;
+  const high = low + (axis === 'x' ? a.extents.width : a.extents.depth);
+  return 2 * Math.max(0, Math.min(k(part.box, a0) - low, high - k(part.box, a1)));
+}
+
+/** Whether a copy at `at` stays on the lot. */
+function onLot(lay: Laying, part: SourcePart, at: Placement): boolean {
+  const shape = region(shapeAt(part, at));
+  return area(shape) - area(intersect(shape, lay.lotRegion)) <= 0.01 * area(shape) + CRUMB_M2;
+}
+
+/**
+ * 2. A wing or bar repeated at the source's spacing, its size and its own gap beside it there
+ * (`sourceGap`); copies go on past its run's far end, away from the side it stands nearer, while
+ * the floor is short. No copy overlaps a part, a court or the yard, or leaves the lot.
  */
 function repeat(lay: Laying): boolean {
   let changed = false;
   for (const kind of ['side-wing', 'street-bar', 'rear-bar'] as const) {
-    const own = lay.laid.filter((l) => l.kind === kind && !l.parent && !l.repeated && !l.added);
+    const own = lay.laid.filter((l) => l.kind === kind && !l.parent && !l.repeated);
     const runs = new Map<string, Laid[]>();
     for (const l of own) {
-      const key = `${l.facing}:${repeatAxisOf(l)}`;
+      const key = `${l.facing}:${repeatAxisOf(l)}:${l.added}`;
       runs.set(key, [...(runs.get(key) ?? []), l]);
     }
     for (const run of runs.values()) {
@@ -643,21 +685,9 @@ function repeat(lay: Laying): boolean {
       run.sort((a, b) => start(a) - start(b));
       const high = growsHigh(lay, run[0].at, axis);
       const last = high ? run[run.length - 1] : run[0];
-      let spacing: number;
-      if (run.length >= 2) {
-        const steps = run.slice(1).map((l, i) => start(l) - start(run[i]));
-        spacing = quantile(
-          [...steps].sort((a, b) => a - b),
-          0.5
-        );
-      } else spacing = size(last) + roomAhead(lay, last, axis, high);
+      const spacing = size(last) + sourceGap(lay, last.part, axis);
       if (spacing <= MIN_STRETCH_M) continue;
-      const lotBox: Rect = {
-        x0: lay.to.minX - 0.5,
-        y0: lay.to.minY - 0.5,
-        x1: lay.to.minX + lay.to.width + 0.5,
-        y1: lay.to.minY + lay.to.depth + 0.5
-      };
+      const blocked = [...obstaclesFor(lay, null), ...lay.courts.map(rectOfPlacement)];
       for (let k = 1; k < MAX_ROUNDS; k++) {
         if (heldOf(lay) >= lay.wanted) return changed;
         const shift = (high ? 1 : -1) * k * spacing;
@@ -666,10 +696,10 @@ function repeat(lay: Laying): boolean {
             ? { ...last.at, x0: last.at.x0 + shift }
             : { ...last.at, y0: last.at.y0 + shift };
         const box = rectOfPlacement(at);
-        if (box.x0 < lotBox.x0 || box.y0 < lotBox.y0 || box.x1 > lotBox.x1 || box.y1 > lotBox.y1)
-          break;
-        if (obstaclesFor(lay, null).some((r) => overlaps(r, box))) break;
-        lay.laid.push({ ...last, at, repeated: true, parent: null });
+        if (blocked.some((r) => overlaps(r, box)) || !onLot(lay, last.part, at)) break;
+        const copy: Laid = { ...last, at, repeated: true, parent: null };
+        lay.laid.push(copy);
+        blocked.push(box);
         changed = true;
       }
     }
@@ -677,40 +707,76 @@ function repeat(lay: Laying): boolean {
   return changed;
 }
 
+/** Lengths are searched to this: under the least stretch. */
+const SEARCH_M = MIN_STRETCH_M / 2;
+
 /**
- * 3. The rear yard shallower, to the 5th percentile of the yards of lots about as deep
- * (`rearYardLow`): a rear bar at its front moves back with it, and the wings and the rest that
- * run back to it (or to that rear bar) run on, within their ranges.
+ * The least of `low` to `high` at which `apply` holds the floor, searched to 5 cm; `high` when
+ * even that does not. `apply` sets the laying for a value from where it started.
+ */
+function leastHolding(
+  lay: Laying,
+  low: number,
+  high: number,
+  apply: (value: number) => void
+): number {
+  apply(high);
+  if (heldOf(lay) < lay.wanted) return high;
+  let holds = high;
+  let short = low;
+  apply(low);
+  if (heldOf(lay) >= lay.wanted) return low;
+  while (holds - short > SEARCH_M) {
+    const middle = (short + holds) / 2;
+    apply(middle);
+    if (heldOf(lay) >= lay.wanted) holds = middle;
+    else short = middle;
+  }
+  apply(holds);
+  return holds;
+}
+
+/**
+ * 3. The rear yard shallower, as far as the floor needs and no shallower than the 5th
+ * percentile of the yards of lots about as deep (`rearYardLow`): a rear bar at its front moves
+ * back with it, and the wings and the rest that run back to it (or to that rear bar) run on,
+ * within their ranges.
  */
 function shallowerYard(lay: Laying): boolean {
   if (lay.yardFront === null) return false;
   const low = rearYardLow(lay.input.library, lay.to.depth);
   if (low === null) return false;
   const back = lay.to.minY + lay.to.depth;
-  const delta = back - lay.yardFront - low;
-  if (delta <= MIN_STRETCH_M) return false;
+  const most = back - lay.yardFront - low;
+  if (most <= MIN_STRETCH_M) return false;
   const front = lay.yardFront;
   const touches = (y: number, line: number): boolean => Math.abs(y - line) <= TOUCH_M;
-  let changed = false;
+  const movers: Laid[] = [];
   const movedFronts: number[] = [];
   for (const l of roots(lay, ['rear-bar'])) {
     if (!touches(l.at.y0 + l.at.d, front)) continue;
     movedFronts.push(l.at.y0);
-    for (const p of [l, ...descendantsOf(lay, l)]) p.at = { ...p.at, y0: p.at.y0 + delta };
-    changed = true;
+    movers.push(l, ...descendantsOf(lay, l));
   }
+  const runners: { l: Laid; room: number }[] = [];
   for (const l of lay.laid) {
     if (l.parent || l.part.axis !== 'y' || l.kind === 'rear-bar') continue;
     const end = l.at.y0 + l.at.d;
     if (!touches(end, front) && !movedFronts.some((f) => touches(end, f))) continue;
     const range = lengthRangeOf(l, lay.ranges);
-    const grow = Math.min(delta, range ? range[1] - l.at.d : delta);
-    if (grow < MIN_STRETCH_M) continue;
-    l.at = { ...l.at, d: l.at.d + grow };
-    changed = true;
+    const room = range ? range[1] - l.at.d : most;
+    if (room >= MIN_STRETCH_M) runners.push({ l, room });
   }
+  if (!movers.length && !runners.length) return false;
+  const start = new Map([...movers, ...runners.map((r) => r.l)].map((l) => [l, l.at]));
+  const apply = (delta: number): void => {
+    for (const l of movers) l.at = { ...start.get(l)!, y0: start.get(l)!.y0 + delta };
+    for (const { l, room } of runners)
+      l.at = { ...start.get(l)!, d: start.get(l)!.d + Math.min(delta, room) };
+  };
+  const delta = leastHolding(lay, 0, most, apply);
   lay.yardFront = front + delta;
-  return changed;
+  return true;
 }
 
 /**
@@ -744,9 +810,12 @@ function raiseTogether(lay: Laying, parts: Laid[], limit: (l: Laid) => number): 
 const highOf = (lay: Laying, l: Laid): number =>
   shows(lay.ranges[l.kind]) ? storyLimits(lay.ranges[l.kind].stories)[1] : l.own;
 
-/** 4. Bars, wings, blocks and the rest a story more together, up to the band's p95. */
+/**
+ * 4. Bars, wings, blocks and the rest a story more together, those on a base too (their own
+ * stories over it), up to the band's p95; a base keeps its height.
+ */
 const moreStories = (lay: Laying): boolean =>
-  raiseTogether(lay, roots(lay, RAISED), (l) => highOf(lay, l));
+  raiseTogether(lay, storied(lay), (l) => highOf(lay, l));
 
 /**
  * 5. A tower: the source's own up to the band's p95; else, when the band's library parts include
@@ -803,7 +872,7 @@ function tower(lay: Laying): boolean {
 
 /** 6. The last resort: bars, wings, blocks, the rest and towers past their range, together. */
 function pastRange(lay: Laying): boolean {
-  const parts = [...roots(lay, RAISED), ...lay.laid.filter((l) => l.kind === 'tower')];
+  const parts = [...storied(lay), ...lay.laid.filter((l) => l.kind === 'tower')];
   if (!parts.length) return false;
   // whole rounds at once while far short: each adds at least the building's ground
   const field = fieldOf(lay);
@@ -821,12 +890,17 @@ function settled(lay: Laying): boolean {
   return field.held >= lay.wanted && field.held - lay.wanted <= field.topPlate / 2;
 }
 
-/** 1. The longest bars and wings shortened from their free end, not under their range. */
-function shorten(lay: Laying): boolean {
+/**
+ * 1. The longest bars and wings shortened from their free end, not under their range, each to
+ * the shortest that still holds the floor; until settled (rule 11), or with `all` as far as each
+ * goes.
+ */
+function shorten(lay: Laying, all = false): boolean {
   let changed = false;
   const parts = roots(lay, STRETCHED).sort((a, b) => lengthOf(b) - lengthOf(a));
   for (const l of parts) {
-    if (settled(lay)) break;
+    if (!all && settled(lay)) break;
+    if (heldOf(lay) <= lay.wanted) break;
     const range = lengthRangeOf(l, lay.ranges);
     const axis = l.part.axis;
     if (!range || !axis) continue;
@@ -835,35 +909,26 @@ function shorten(lay: Laying): boolean {
     const high = growsHigh(lay, l.at, axis);
     // a free end only: one of a run of like bars end to end shortens at the run's end
     if (roomAhead(lay, l, axis, high) < TOUCH_M && touchesLike(lay, l, axis, high)) continue;
-    const across = axis === 'x' ? l.at.d : l.at.w;
-    const over = heldOf(lay) - lay.wanted;
-    let shortest = Math.max(range[0], length - over / (across * topOf(l)));
-    setLength(l, shortest, high);
-    if (heldOf(lay) < lay.wanted) {
-      // the shortest between that and its length that still holds the floor
-      let holds = length;
-      for (let step = 0; step < SEARCH_STEPS; step++) {
-        const middle = (shortest + holds) / 2;
-        setLength(l, middle, high);
-        if (heldOf(lay) >= lay.wanted) holds = middle;
-        else shortest = middle;
-      }
-      setLength(l, holds, high);
-    }
-    if (length - lengthOf(l) >= MIN_STRETCH_M) changed = true;
-    else setLength(l, length, high);
+    if (leastHolding(lay, range[0], length, (value) => setLength(l, value, high)) < length)
+      changed = true;
   }
   return changed;
 }
 
-/** 2. Every part a story less together, not under the band's p5; the smallest first at the last. */
+const lowOf = (lay: Laying, l: Laid): number =>
+  shows(lay.ranges[l.kind]) ? storyLimits(lay.ranges[l.kind].stories)[0] : 1;
+
+/**
+ * 2. Bars, wings, blocks and the rest (those on a base too) and towers a story less together, not
+ * under the band's p5; the smallest first at the last. A base keeps its height.
+ */
 function lower(lay: Laying): boolean {
   let changed = false;
-  const lowOf = (l: Laid): number =>
-    shows(lay.ranges[l.kind]) ? storyLimits(lay.ranges[l.kind].stories)[0] : 1;
   for (let round = 0; round < MAX_ROUNDS && !settled(lay); round++) {
     const field = fieldOf(lay);
-    const falling = lay.laid.filter((l) => !l.parent && l.own - 1 >= Math.max(1, lowOf(l)));
+    const falling = [...storied(lay), ...lay.laid.filter((l) => l.kind === 'tower')].filter(
+      (l) => l.own - 1 >= Math.max(1, lowOf(lay, l))
+    );
     if (!falling.length) break;
     for (const l of falling) l.own--;
     if (heldOf(lay) >= lay.wanted) {
@@ -917,6 +982,29 @@ function dropWings(lay: Laying): boolean {
   return dropWhileHeld(lay, wings);
 }
 
+/**
+ * After growth: single stories off the parts growth raised, the largest first, while the floor
+ * still holds, until none can come off.
+ */
+function storiesBack(lay: Laying, before: Map<Laid, number>): boolean {
+  let changed = false;
+  for (let round = 0; round < MAX_ROUNDS; round++) {
+    const field = fieldOf(lay);
+    if (field.held <= lay.wanted) break;
+    const raised = lay.laid
+      .filter((l) => l.own > (before.get(l) ?? l.own))
+      .sort((a, b) => (field.ground.get(b) ?? 0) - (field.ground.get(a) ?? 0));
+    let fell = false;
+    for (const l of raised) {
+      l.own--;
+      if (heldOf(lay) >= lay.wanted) fell = changed = true;
+      else l.own++;
+    }
+    if (!fell) break;
+  }
+  return changed;
+}
+
 const GROW_STEPS: Record<(typeof GROWTH)[number], (lay: Laying) => boolean> = {
   stretch,
   repeat,
@@ -955,7 +1043,8 @@ export function planFrom(input: StrategyInput, source: RealBuilding, mirror: boo
     courts: [],
     yardFront: null,
     passed: new Set(),
-    steps: []
+    steps: [],
+    arrangements: new Map()
   };
   const own = arrangementOf(source);
   const a = mirror ? mirrored(own) : own;
@@ -967,10 +1056,16 @@ export function planFrom(input: StrategyInput, source: RealBuilding, mirror: boo
   for (const facing of lacking) laySideStreet(lay, facing, source);
 
   if (heldOf(lay) < wanted) {
+    // each part's stories before growth raised it; a part growth laid, as it was laid
+    const before = new Map<Laid, number>();
     for (const step of GROWTH) {
       if (heldOf(lay) >= wanted) break;
+      for (const l of lay.laid) if (!before.has(l)) before.set(l, l.own);
       if (GROW_STEPS[step](lay)) lay.steps.push(step);
+      for (const l of lay.laid) if (!before.has(l)) before.set(l, l.own);
     }
+    if (shorten(lay, true)) lay.steps.push('shorten-back');
+    if (storiesBack(lay, before)) lay.steps.push('stories-back');
   } else if (!settled(lay)) {
     for (const step of SHRINK) {
       if (settled(lay)) break;
@@ -1003,6 +1098,12 @@ export function planParts(input: StrategyInput): PartsPlan | null {
   const pick = rngFor('parts-pick', input.lot.id, input.homes, input.seed)();
   const source = near[Math.floor(pick * near.length)];
   return planFrom(input, source, mirrorFor(source, input));
+}
+
+/** The floor laid parts hold on a lot, and the plate of their highest top. */
+export function floorOf(laid: Laid[], lot: Lot): { held: number; topPlate: number } {
+  const { held, topPlate } = fieldOf({ lot, lotRegion: region(lot.rings), laid } as Laying);
+  return { held, topPlate };
 }
 
 /** A plan's height field as solids, one from the ground per column, tidied. */

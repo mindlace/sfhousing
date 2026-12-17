@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { checkSolids, staircaseRuns } from '../geom/clean';
 import type { Ring } from '../geom/frame';
 import { boxesToMassing, STORY_M, type Massing } from '../geom/massing';
-import { area, difference, intersect, region, union } from '../geom/rings';
+import { area, difference, intersect, polygons, region, union } from '../geom/rings';
 import { homesWanted } from '../judge/fitted';
 import { makeLibrary, type Library } from '../judge/library';
 import { foldsFor } from '../judge/run';
-import type { RealBuilding } from '../population/types';
+import type { Lot, RealBuilding } from '../population/types';
 import {
   buildingOn,
   cornerLot,
@@ -18,6 +18,7 @@ import {
   type FixtureLot
 } from '../test/fixtures';
 import {
+  floorOf,
   GROWTH,
   lengthRangeOf,
   partRangesFor,
@@ -25,13 +26,17 @@ import {
   planFrom,
   groundPolygons,
   planParts,
+  rearYardLow,
+  SHRINK,
   solidsOf,
   storyLimits,
   topOf,
+  type Laid,
   type PartsPlan
 } from './parts-growth';
 import { STRATEGIES } from './registry';
 import { floorWanted } from './shared';
+import { bandOf } from '../population/types';
 
 const synthetic = foldsFor(syntheticPopulation())[0].library;
 
@@ -104,6 +109,65 @@ const footprint = (solids: { ring: Ring }[]): Ring[] =>
 const plansOver = (lib: Library, lots: ReturnType<typeof plainLot>[], homes: number[]) =>
   lots.flatMap((lot) => homes.map((h) => ({ input: { lot, homes: h, seed: 7, library: lib } })));
 
+/** What rises a story at a time, as the strategy says. */
+const RAISED = ['street-bar', 'deep-block', 'side-wing', 'rear-bar', 'other'];
+/** Bars, wings, blocks and the rest on the ground or on a base: what the stories step raises. */
+const storied = (laid: Laid[]): Laid[] =>
+  laid.filter((p) => RAISED.includes(p.kind) && (!p.parent || p.parent.kind === 'base'));
+
+/** The floor a plan's own parts hold with every storied part at its band's p95. */
+function ceilingOf(plan: PartsPlan, lot: Lot, lib: Library): number {
+  const kept = plan.laid.filter((p) => p.kind !== 'tower' && !p.added);
+  const ranges = partRangesFor(lib, plan.band);
+  const saved = kept.map((p) => p.own);
+  for (const p of storied(kept))
+    if (ranges[p.kind].widthM[1] > 0)
+      p.own = Math.max(p.own, storyLimits(ranges[p.kind].stories)[1]);
+  const { held } = floorOf(kept, lot);
+  kept.forEach((p, i) => (p.own = saved[i]));
+  return held;
+}
+
+/** Whether the floor still holds with `change` made to a plan, undone after. */
+function holdsWith(plan: PartsPlan, lot: Lot, change: () => () => void): boolean {
+  const undo = change();
+  const { held } = floorOf(plan.laid, lot);
+  undo();
+  return held >= plan.floorWantedM2 - 1e-6;
+}
+
+/** A story off one part. */
+const storyOff = (p: Laid) => () => {
+  p.own--;
+  return () => void p.own++;
+};
+
+/** 0.1 m off a part's free end: the end away from the side of the lot it stands nearer. */
+const endOff = (p: Laid, lot: Lot) => () => {
+  const before = p.at;
+  const xs = lot.rings[0].map((q) => q[0]);
+  const ys = lot.rings[0].map((q) => q[1]);
+  const cut = 0.1;
+  if (p.part.axis === 'x') {
+    const high = p.at.x0 - Math.min(...xs) <= Math.max(...xs) - (p.at.x0 + p.at.w);
+    p.at = high ? { ...p.at, w: p.at.w - cut } : { ...p.at, x0: p.at.x0 + cut, w: p.at.w - cut };
+  } else {
+    const high = p.at.y0 - Math.min(...ys) <= Math.max(...ys) - (p.at.y0 + p.at.d);
+    p.at = high ? { ...p.at, d: p.at.d - cut } : { ...p.at, y0: p.at.y0 + cut, d: p.at.d - cut };
+  }
+  return () => void (p.at = before);
+};
+
+/** A part dropped, with what stands on it. */
+const dropped = (plan: PartsPlan, p: Laid) => () => {
+  const before = plan.laid;
+  const gone = (q: Laid): boolean => q === p || (q.parent !== null && gone(q.parent));
+  plan.laid = plan.laid.filter((q) => !gone(q));
+  return () => void (plan.laid = before);
+};
+
+const lengthOfLaid = (p: Laid): number => (p.part.axis === 'x' ? p.at.w : p.at.d);
+
 describe('parts', () => {
   it('is in the registry after the pieces', () => {
     expect(STRATEGIES.map((s) => s.id)).toEqual(['today', 'refit', 'pieces', 'parts']);
@@ -132,9 +196,11 @@ describe('parts', () => {
     );
     for (const [i, step] of order.entries()) expect(first[i], step).toBeLessThan(Infinity);
     for (let i = 1; i < order.length; i++) expect(first[i], order[i]).toBeGreaterThan(first[i - 1]);
-    // the first plan to stretch does nothing else
+    // the first plan to stretch grows no other way
     const stretchOnly = plans.find((p) => p.floorWantedM2 === first[0])!;
-    expect(stretchOnly.steps).toEqual(['stretch']);
+    expect(stretchOnly.steps.filter((s) => (GROWTH as readonly string[]).includes(s))).toEqual([
+      'stretch'
+    ]);
   });
 
   it('repeats a wing at the source spacing where the ground is open', () => {
@@ -270,16 +336,230 @@ describe('parts', () => {
         }
   });
 
-  it('drops a stray hole clipper leaves outside every outline', () => {
-    // a 10 x 10 m square and, beside it, a hole (clockwise) no outline holds
+  it('drops a ring clipper cannot make whole, keeping the rest', () => {
+    // a 10 x 10 m square and a sliver of 0.18 m² that crosses itself, from lot 0678037
     const square = rect(0, 0, 10, 10);
-    const stray: Ring = [...rect(20, 0, 22, 2.5)].reverse();
-    const pieces = groundPolygons([square, stray]);
+    const sliver: Ring = [
+      [35.998, 34.426],
+      [36.376, 34.422],
+      [37.489, 34.244],
+      [37.515, 34.412],
+      [38.046, 34.407],
+      [38.762, 34.293],
+      [38.779, 34.401],
+      [39.036, 34.399],
+      [36.09, 34.425],
+      [35.999, 34.426],
+      [35.615, 34.429],
+      [35.878, 34.249],
+      [35.968, 34.235]
+    ];
+    expect(() => polygons([square, sliver])).toThrow(/no polygon holds the hole/);
+    const pieces = groundPolygons([square, sliver]);
     expect(pieces).toHaveLength(1);
     expect(area(pieces[0])).toBeCloseTo(100, 6);
-    // a hole inside its outline stays
-    const hole: Ring = [...rect(2, 2, 4, 4)].reverse();
-    expect(area(groundPolygons([square, hole])[0])).toBeCloseTo(96, 6);
+  });
+
+  it('raises the bars a base carries before any tower', () => {
+    // a two-story base over a 50 x 80 m lot carrying a bar 12 m deep and a wing 8 m wide, each
+    // 4 stories of its own: 8,000 m² in the base and 3,360 m² above it, in the band of towers
+    const lot = plainLot('podium', 50, 80);
+    const podium = buildingOn(
+      lot,
+      boxesToMassing(
+        [rect(0, 0, 50, 80)],
+        [
+          { ring: null, baseM: 0, topM: 2 * STORY_M },
+          { ring: rect(0, 0, 50, 12), baseM: 2 * STORY_M, topM: 6 * STORY_M },
+          { ring: rect(0, 12, 8, 42), baseM: 2 * STORY_M, topM: 6 * STORY_M }
+        ],
+        lot.rings
+      ),
+      120
+    );
+    expect(library.parts.some((p) => p.kind === 'tower' && p.band === 3)).toBe(true);
+    let rose = 0;
+    for (let homes = 40; homes <= 400; homes += 2)
+      for (const seed of [1, 2]) {
+        const plan = planFrom({ lot, homes, seed, library }, podium, false);
+        if (plan.band !== 3 || ceilingOf(plan, lot, library) < plan.floorWantedM2) continue;
+        // the floor fits with the bars on the base at the band's p95: no tower
+        expect(
+          plan.laid.some((p) => p.kind === 'tower'),
+          `${homes} homes`
+        ).toBe(false);
+        if (!plan.steps.includes('stories')) continue;
+        const onBase = plan.laid.filter((p) => p.parent?.kind === 'base');
+        expect(onBase.length).toBeGreaterThan(0);
+        expect(Math.max(...onBase.map((p) => p.own))).toBeGreaterThan(4);
+        // the base keeps its height
+        for (const p of plan.laid.filter((q) => q.kind === 'base')) expect(p.own).toBe(2);
+        rose++;
+      }
+    expect(rose).toBeGreaterThan(0);
+  });
+
+  it('lays no tower where the band shows towers but the floor fits at p95', () => {
+    // six bar buildings 8 to 13 stories on 60 x 60 m lots, in the band of the towers
+    const bigBars = [8, 9, 10, 11, 12, 13].map((stories, k) => {
+      const l = plainLot(`B${k}`, 60, 60);
+      return buildingOn(
+        { ...l, block: `B${k}` },
+        columnsOf(
+          [rect(0, 0, 60, 14), stories],
+          [rect(0, 14, 10, 40), stories],
+          [rect(50, 14, 60, 40), stories]
+        ),
+        120
+      );
+    });
+    const lib = makeLibrary([...rows, ...varied, ...towers, ...bigBars]);
+    expect(lib.parts.some((p) => p.kind === 'tower' && p.band === 3)).toBe(true);
+    const lot = plainLot('fits', 60, 60);
+    const source = buildingOn(
+      lot,
+      columnsOf([rect(0, 0, 60, 14), 9], [rect(0, 14, 10, 40), 9], [rect(50, 14, 60, 40), 9]),
+      120
+    );
+    let rose = 0;
+    for (let homes = 40; homes <= 300; homes += 2) {
+      const plan = planFrom({ lot, homes, seed: 1, library: lib }, source, false);
+      if (plan.band !== 3 || ceilingOf(plan, lot, lib) < plan.floorWantedM2) continue;
+      expect(
+        plan.laid.some((p) => p.kind === 'tower'),
+        `${homes} homes`
+      ).toBe(false);
+      if (plan.steps.includes('stories')) rose++;
+    }
+    expect(rose).toBeGreaterThan(0);
+  });
+
+  it('takes back after growth what the floor does not need', () => {
+    const lot = plainLot('back', 40, 50);
+    let checked = 0;
+    for (let homes = 2; homes <= 200; homes++)
+      for (const seed of [1, 2, 3, 4]) {
+        const plan = planFrom({ lot, homes, seed, library }, twoWings, false);
+        const grew = plan.steps.some((s) => (GROWTH as readonly string[]).includes(s));
+        if (!grew || plan.steps.some((s) => s === 'repeat' || s === 'tower' || s === 'past'))
+          continue;
+        const ranges = partRangesFor(library, plan.band);
+        // no story growth raised could come off
+        for (const p of storied(plan.laid))
+          if (p.own > p.part.stories)
+            expect(holdsWith(plan, lot, storyOff(p)), `${homes}/${seed} ${p.kind} story`).toBe(
+              false
+            );
+        // no bar or wing could be shorter within its range
+        for (const p of plan.laid.filter((q) => !q.parent && !q.repeated)) {
+          const range = lengthRangeOf(p, ranges);
+          if (!range || lengthOfLaid(p) < range[0] + 0.1) continue;
+          expect(holdsWith(plan, lot, endOff(p, lot)), `${homes}/${seed} ${p.kind} end`).toBe(
+            false
+          );
+        }
+        checked++;
+      }
+    expect(checked).toBeGreaterThan(15);
+  });
+
+  it('moves the yard only as far as the floor needs', () => {
+    // the wings run back to a yard 20 m deep; lots 50 m deep in the library keep 10 m or more
+    const lot = plainLot('yard', 40, 50);
+    const low = rearYardLow(library, 50)!;
+    expect(low).toBeGreaterThanOrEqual(10);
+    const ends: number[] = [];
+    for (let homes = 2; homes <= 200; homes++)
+      for (const seed of [1, 2, 3, 4]) {
+        const plan = planFrom({ lot, homes, seed, library }, twoWings, false);
+        if (!plan.steps.includes('yard') || plan.steps.includes('stories')) continue;
+        const wings = plan.laid.filter((p) => p.kind === 'side-wing' && !p.repeated);
+        ends.push(Math.max(...wings.map((p) => p.at.y0 + p.at.d)));
+      }
+    expect(ends.length).toBeGreaterThan(0);
+    // the yard went part of the way: some wing stops well short of the shallowest yard
+    expect(Math.min(...ends)).toBeLessThan(50 - low - 2);
+    for (const end of ends) expect(end).toBeGreaterThan(30);
+  });
+
+  it('keeps open a light well that touches its outline', () => {
+    // a 10 x 10 m square less a triangle 2 m across at x = 6 whose point touches x = 10
+    const square = rect(0, 0, 10, 10);
+    const well: Ring = [
+      [6, 4],
+      [6, 6],
+      [10, 5]
+    ];
+    const pieces = groundPolygons([square, well]);
+    expect(pieces.reduce((s, rings) => s + area(rings), 0)).toBeCloseTo(96, 6);
+  });
+
+  it('repeats a lone detached building at its own spacing on a longer lot', () => {
+    // twelve houses 14 m wide, 8 m from each side line of lots 30 m wide, 10 to 13 m deep and
+    // 2 stories: the smallest band's only buildings, so its bars are 14 m long and 2 stories
+    const houses = Array.from({ length: 12 }, (_, k) => {
+      const l = plainLot(`H${k}`, 30, 30);
+      return buildingOn({ ...l, block: `H${k}` }, columnsOf([rect(8, 3, 22, 13 + (k % 4)), 2]), 2);
+    });
+    const lib = makeLibrary([...houses, ...varied, ...towers]);
+    // the source: such a house, 10 m deep, on a lot 30 m wide; the lot is 90 m wide
+    const source = buildingOn(plainLot('S', 30, 30), columnsOf([rect(8, 3, 22, 13), 2]), 2);
+    const lot = plainLot('long', 90, 30);
+    let checked = 0;
+    for (let homes = 1; homes <= 40; homes++) {
+      const input = { lot, homes, seed: 1, library: lib };
+      const wanted = floorWanted(input);
+      // more than one house of 280 m², in the smallest band
+      if (wanted <= 281 || bandOf(wanted) !== 0) continue;
+      const plan = planFrom(input, source, false);
+      expect(plan.steps).toContain('repeat');
+      const bars = plan.laid
+        .filter((p) => p.kind === 'street-bar')
+        .sort((a, b) => a.at.x0 - b.at.x0);
+      expect(bars).toHaveLength(2);
+      for (const bar of bars) expect(bar.at.w).toBeCloseTo(14, 1);
+      // the house laid where its share puts it, 24 m in, and the copy past twice its gap of 8 m
+      expect(bars[0].at.x0).toBeCloseTo(24, 1);
+      expect(bars[1].at.x0 - (bars[0].at.x0 + bars[0].at.w)).toBeCloseTo(16, 1);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('cuts back in the order of rule 10 and stops within half a top plate', () => {
+    const lot = plainLot('shrink', 40, 50);
+    let settledCount = 0;
+    let exhausted = 0;
+    for (let homes = 1; homes <= 40; homes++)
+      for (const seed of [1, 2, 3]) {
+        const plan = planFrom({ lot, homes, seed, library }, twoWings, false);
+        if (plan.steps.some((s) => (GROWTH as readonly string[]).includes(s))) continue;
+        const at = plan.steps.map((s) => (SHRINK as readonly string[]).indexOf(s));
+        expect([...at].sort((a, b) => a - b)).toEqual(at);
+        expect(new Set(at).size).toBe(at.length);
+        expect(plan.floorHeldM2).toBeGreaterThanOrEqual(plan.floorWantedM2 - 1e-6);
+        if (plan.floorHeldM2 - plan.floorWantedM2 <= plan.topPlateM2 / 2 + 1e-6) {
+          settledCount++;
+          continue;
+        }
+        // over by more than half a plate only when no step could take more
+        const ranges = partRangesFor(library, plan.band);
+        for (const p of storied(plan.laid)) {
+          const [low] = storyLimits(ranges[p.kind].stories);
+          if (p.own - 1 >= Math.max(1, low))
+            expect(holdsWith(plan, lot, storyOff(p)), `${homes}/${seed} story`).toBe(false);
+        }
+        for (const p of plan.laid.filter((q) => !q.parent && !q.repeated)) {
+          const range = lengthRangeOf(p, ranges);
+          if (!range || lengthOfLaid(p) < range[0] + 0.1) continue;
+          expect(holdsWith(plan, lot, endOff(p, lot)), `${homes}/${seed} end`).toBe(false);
+        }
+        for (const p of plan.laid.filter((q) => q.kind === 'side-wing' || q.kind === 'rear-bar'))
+          expect(holdsWith(plan, lot, dropped(plan, p)), `${homes}/${seed} drop`).toBe(false);
+        exhausted++;
+      }
+    expect(settledCount).toBeGreaterThan(0);
+    expect(settledCount + exhausted).toBeGreaterThan(20);
   });
 
   it('gives the same building for the same inputs', () => {
@@ -293,13 +573,12 @@ describe('parts', () => {
     let checked = 0;
     for (const b of [...synthetic.buildings.slice(0, 24), ...varied.slice(0, 12)]) {
       const lib = synthetic.ids.has(b.id) ? synthetic : library;
-      // the homes whose floor wanted is nearest its own floor
+      // the homes whose floor wanted is nearest its own floor and not over it: over it, growth
+      // must add something (a wing at a side line repeats beside itself, rule 7)
       let best: { homes: number; miss: number } | null = null;
       for (let homes = 1; homes <= 200; homes++) {
-        const miss = Math.abs(
-          floorWanted({ lot: b.lot, homes, seed: 1, library: lib }) - b.floorAreaM2
-        );
-        if (!best || miss < best.miss) best = { homes, miss };
+        const miss = b.floorAreaM2 - floorWanted({ lot: b.lot, homes, seed: 1, library: lib });
+        if (miss >= 0 && (!best || miss < best.miss)) best = { homes, miss };
       }
       if (!best || best.miss > 0.05 * b.floorAreaM2) continue;
       const input = { lot: b.lot, homes: best.homes, seed: 1, library: lib };

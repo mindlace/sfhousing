@@ -141,7 +141,7 @@ export function polygonsOfTree(top: RingTree[]): Ring[][] {
  * A point inside `ring` and outside every one of `islands`: the middle of the widest span on the
  * level halfway between the two middle heights of the ring's corners, even-odd over all of them.
  */
-function pointInside(ring: Ring, islands: Ring[]): Pt {
+export function pointInside(ring: Ring, islands: Ring[]): Pt {
   const heights = [...new Set(ring.map(([, y]) => y))].sort((a, b) => a - b);
   const middle = heights.length >> 1;
   const level = heights.length > 1 ? (heights[middle - 1] + heights[middle]) / 2 : heights[0];
