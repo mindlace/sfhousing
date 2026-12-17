@@ -269,7 +269,7 @@ test.describe('/history', () => {
     const token = await keyColour(page, 'stalled');
     const stalled = await pixelAt(page, at.x, at.y);
     const shade = stalled.map((c, i) => c / token[i]);
-    expect(Math.max(...shade) - Math.min(...shade)).toBeLessThan(0.03);
+    expect(Math.max(...shade) - Math.min(...shade)).toBeLessThan(0.015);
     expect(shade[0]).toBeGreaterThan(0.3);
     expect(shade[0]).toBeLessThanOrEqual(1);
     await scrub(page, target, dayOf('2016-06-15'));

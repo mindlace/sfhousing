@@ -20,6 +20,8 @@
   import { dayOfText, type Day } from '$lib/history/days';
   import { addressIndex, type AddressIndex } from '$lib/history/find';
   import { loadPanel } from '$lib/history/load';
+  import type { PanelView } from '$lib/history/panel';
+  import { panelStart, panelStep, type PanelEvent, type PanelStep } from '$lib/history/panel-state';
   import { PUBLISHED } from '$lib/history/published';
   import type { ProjectEntry } from '$lib/history/protocol';
   import FindAddress from '$lib/history/ui/FindAddress.svelte';
@@ -62,7 +64,7 @@
   let table = $state.raw<HeadlineTable | null>(null);
   let index = $state.raw<AddressIndex | null>(null);
   let projects = new Map<string, ProjectEntry>();
-  let failed = $state(false);
+  let manifestFailed = $state(false);
   /** The map has its update: the loading line goes. */
   let drawn = $state(false);
   let hideLots = $state.raw<string[] | undefined>(undefined);
@@ -79,24 +81,46 @@
   const recordDay = $derived(feed ? dayOfText(feed.recordDate) : 0);
   const headline = $derived(table && feed ? table.at(day) : null);
 
-  // The panel: which project, opened from where, and what it shows.
-  let panelFor = $state<string | null>(null);
+  // The panel: opened from where, and what it shows. `panelStep` (panel-state.ts) decides from the
+  // worker's messages and the reader's presses; the page shows its answer and does its act.
   let panelFrom: 'map' | 'find' = 'map';
-  let panelState = $state.raw<PanelState | null>(null);
-  let panelDay: Day | null = null;
-  let panelBusy = false;
+  let panel = $state.raw<PanelStep<PanelView>>(panelStep(panelStart(), { type: 'left' }));
+  let workerId = 0;
   let panelEl = $state<ReturnType<typeof HistoryPanel>>();
   let findEl = $state<ReturnType<typeof FindAddress>>();
   let mapBox = $state<HTMLElement>();
-  /**
-   * The current worker: loading until its feed, then ready, or failed. A panel asked for while it
-   * loads is asked for at its feed; one asked for after it failed starts another.
-   */
-  let worker: 'loading' | 'ready' | 'failed' = 'loading';
+
+  const panelFor = $derived(panel.facts.wanted?.project ?? null);
+  const panelState = $derived.by((): PanelState | null => {
+    const name = panelFor === null ? '' : (projects.get(panelFor)?.name ?? '');
+    if (panel.show === 'ready') return { kind: 'ready', view: panel.view! };
+    if (panel.show === 'none') return null;
+    return { kind: panel.show, name };
+  });
+
+  function dispatch(e: PanelEvent<PanelView>): void {
+    if (dead) return;
+    panel = panelStep(panel.facts, e);
+    const act = panel.act;
+    if (act.kind === 'start') openClient();
+    else if (act.kind === 'ask') void ask(act.worker, act.project, act.day);
+  }
+
+  /** One panel request; its answer, or null where it could not be made, goes back as an event. */
+  async function ask(worker: number, project: string, at: Day): Promise<void> {
+    const c = client;
+    const entry = projects.get(project);
+    const view = await (async () => {
+      if (!c || !entry) return null;
+      const bucket = await loadPanel(data.key, entry.bucket, (u) => fetch(u));
+      return c.panel(project, bucket[project] ?? [], at);
+    })().catch(() => null);
+    dispatch({ type: 'answer', worker, project, day: at, view });
+  }
 
   function openClient(): void {
     client?.dispose();
-    worker = 'loading';
+    const id = ++workerId;
     const c = new HistoryClient(spawnHistoryWorker(), {
       onfeed(f) {
         if (dead || client !== c) return;
@@ -115,29 +139,19 @@
           void openManifest(want);
         }
         apply();
-        worker = 'ready';
-        // A panel loading, or one whose day moved while the worker restarted, is asked for now.
-        if (panelFor !== null && (panelState?.kind === 'loading' || panelDay !== day))
-          void showPanel(panelFor);
+        dispatch({ type: 'feed', worker: id });
       },
       onheadline(t) {
-        if (!dead && client === c) table = t;
+        if (dead || client !== c) return;
+        table = t;
+        dispatch({ type: 'headline', worker: id, ok: true });
       },
       onfailed() {
-        if (dead || client !== c) return;
-        worker = 'failed';
-        // Before the feed or the headline it is the page's load that failed; after both, only
-        // panels: one loading says so, and its Retry starts another worker.
-        if (!feed || !table) {
-          failed = true;
-          return;
-        }
-        const entry = panelFor === null ? undefined : projects.get(panelFor);
-        if (entry && panelState?.kind === 'loading')
-          panelState = { kind: 'failed', name: entry.name };
+        if (!dead && client === c) dispatch({ type: c.dead ? 'crash' : 'failed', worker: id });
       }
     });
     client = c;
+    dispatch({ type: 'started', worker: id });
     c.open(data.key);
   }
 
@@ -146,7 +160,7 @@
       const m = await loadManifest(version, version);
       if (!dead && version === want) manifest = m.manifest;
     } catch {
-      if (!dead && version === want) failed = true;
+      if (!dead && version === want) manifestFailed = true;
     }
   }
 
@@ -173,9 +187,9 @@
   }
 
   function retry(): void {
-    failed = false;
-    if (!feed || !table) openClient();
+    manifestFailed = false;
     if (!manifest) void openManifest(want);
+    dispatch({ type: 'retryPage' });
   }
 
   /** Below md, the bottom padding that keeps a site above the sheet at its tallest; else 0. */
@@ -212,39 +226,12 @@
     void openPanel(project, 'map');
   }
 
-  async function showPanel(id: string): Promise<void> {
-    const entry = projects.get(id);
-    const c = client;
-    if (!entry || !c) return;
-    // The worker failed: start another. Until its feed the worker has no file, and the panel is
-    // asked for at the feed.
-    if (worker === 'failed' || c.dead) openClient();
-    if (worker === 'loading') return;
-    const at = day;
-    panelBusy = true;
-    try {
-      const bucket = await loadPanel(data.key, entry.bucket, (u) => fetch(u));
-      const view = await c.panel(id, bucket[id] ?? [], at);
-      if (panelFor !== id) return;
-      panelDay = at;
-      panelState = view ? { kind: 'ready', view } : { kind: 'failed', name: entry.name };
-    } catch {
-      if (panelFor === id) panelState = { kind: 'failed', name: entry.name };
-    } finally {
-      panelBusy = false;
-    }
-  }
-
   async function openPanel(id: string, from: 'map' | 'find'): Promise<void> {
-    const entry = projects.get(id);
-    if (!entry) return;
-    panelFor = id;
+    if (!projects.has(id)) return;
     panelFrom = from;
-    panelDay = null;
-    panelState = { kind: 'loading', name: entry.name };
+    dispatch({ type: 'open', project: id, day });
     await tick();
     panelEl?.focus();
-    await showPanel(id);
   }
 
   /** Find an address: the map goes to the project, and its panel opens. */
@@ -265,8 +252,7 @@
 
   function closePanel(): void {
     if (panelFor === null) return;
-    panelFor = null;
-    panelState = null;
+    dispatch({ type: 'close' });
     // Back where the panel was opened from: the search, or the map's canvas (else the search).
     const canvas = handle?.getMap()?.getCanvas();
     if (panelFrom === 'map' && canvas?.isConnected) {
@@ -275,21 +261,13 @@
     } else findEl?.focus();
   }
 
-  function retryPanel(): void {
-    const id = panelFor;
-    const entry = id ? projects.get(id) : undefined;
-    if (!id || !entry) return;
-    panelState = { kind: 'loading', name: entry.name };
-    void showPanel(id);
-  }
-
-  // An open panel follows the day once the playhead rests: one request at a time, the latest day
-  // after it. Nothing while playing.
+  // An open panel follows the day once the playhead rests; nothing while playing.
   $effect(() => {
     const d = day;
-    if (playing || panelFor === null || panelState?.kind !== 'ready') return;
+    if (playing) return;
     untrack(() => {
-      if (!panelBusy && d !== panelDay) void showPanel(panelFor!);
+      const wanted = panel.facts.wanted;
+      if (wanted && wanted.day !== d) dispatch({ type: 'day', day: d });
     });
   });
 
@@ -305,6 +283,7 @@
     openClient();
     void openManifest(want);
     return () => {
+      dispatch({ type: 'left' });
       dead = true;
       client?.dispose();
       client = null;
@@ -323,7 +302,7 @@
 <div class="flex h-full flex-col" data-testid="history-page">
   <div class="relative flex min-h-0 flex-1 flex-col">
     <NoticePills>
-      {#if failed}
+      {#if manifestFailed || panel.notice}
         {#snippet retryButton()}
           <button type="button" class="shrink-0 {BUTTON_QUIET}" onclick={retry}>{LOAD.retry}</button
           >
@@ -360,7 +339,7 @@
             bind:this={panelEl}
             content={panelState}
             onclose={closePanel}
-            onretry={retryPanel}
+            onretry={() => dispatch({ type: 'retryPanel' })}
           />
         </div>
       {/if}

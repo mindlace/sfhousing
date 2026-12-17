@@ -535,16 +535,60 @@ describe('/history', () => {
       await expect.element(page.getByText('Stalled: 24 homes, since Jan 2017')).toBeVisible();
     });
 
-    it('an open panel whose day moves after a crash is asked for at the new worker’s feed', async () => {
+    it('crash, move, the restart fails: the panel says so each time, and Retry answers', async () => {
       await open();
       press('alteration-beside-building');
       await expect.element(page.getByText('Application filed')).toBeVisible();
       inProcess.workers[0].crashNow();
       (slider().element() as HTMLElement).focus();
       await userEvent.keyboard('{Home}');
-      await expect.poll(() => inProcess.workers.length).toBe(2);
-      await expect.poll(panelDays).toEqual([START_DAY]);
+      // The playhead starts no worker: the panel cannot follow it, and says so.
+      const retry = page.getByTestId('history-panel').getByRole('button', { name: PANEL.retry });
+      await expect.element(retry).toBeVisible();
+      expect(inProcess.workers).toHaveLength(1);
+      inProcess.fetch = async () => json({}, 503);
+      await retry.click();
+      await expect.element(retry).toBeVisible();
+      expect(inProcess.workers).toHaveLength(2);
+      inProcess.fetch = async () => json(hand);
+      await retry.click();
       await expect.element(page.getByTestId('history-panel-after').first()).toBeVisible();
+      expect(inProcess.workers).toHaveLength(3);
+      expect(panelDays()).toEqual([START_DAY]);
+    });
+
+    it('feed in, headline fails, open: the same worker answers the panel', async () => {
+      inProcess.headlineFails = true;
+      await open();
+      await expect.element(page.getByRole('alert')).toHaveTextContent(LOAD.failed);
+      press('alteration-beside-building');
+      await expect.element(page.getByText('Application filed')).toBeVisible();
+      expect(inProcess.workers).toHaveLength(1);
+      // The notice stays until a headline comes: Retry brings one and it goes.
+      inProcess.headlineFails = false;
+      await page.getByRole('button', { name: LOAD.retry }).click();
+      await expect.poll(headlineText).toBe(expectedAt(RECORD_DAY));
+      await expect.element(page.getByText(LOAD.failed)).not.toBeInTheDocument();
+    });
+
+    it('the same project reopened while its request is in flight is answered', async () => {
+      // After a headline failure the worker still answers: the reopen waits on the same request.
+      inProcess.headlineFails = true;
+      await open();
+      let release!: () => void;
+      const held = new Promise<void>((r) => (release = r));
+      panelAnswer = async () => {
+        await held;
+        return json(handPanel);
+      };
+      press('alteration-beside-building');
+      await expect.element(status()).toHaveTextContent(PANEL.loading);
+      closeByMap();
+      press('alteration-beside-building');
+      await expect.element(status()).toHaveTextContent(PANEL.loading);
+      release();
+      await expect.element(page.getByText('Application filed')).toBeVisible();
+      expect(document.body.textContent).not.toContain(PANEL.failed);
     });
 
     it('the playhead moved while the worker restarts: the panel is of the new day', async () => {
