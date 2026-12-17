@@ -4,10 +4,9 @@
 // reads the record's days and zoom gate. One counting pass sizes every typed array, a second
 // writes straight into them: no per-ring arrays, no growing lists.
 import { dashPath } from '../dash';
-import { LOT_LOOK, type LotLookKind, type LotLooks } from '../types';
+import { LOT_LOOK, floorsTopM, type LotLookKind, type LotLooks } from '../types';
 import { ZOOM_UNBOUNDED, lookZoomRange } from './look-state';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
-import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 
 /** The demolition tape: 2 m of yellow, 2 m of its dark base. */
 export const TAPE_DASH_M = 2;
@@ -312,14 +311,11 @@ export function unbuiltWire(ring: Ring, baseM: number, topM: number): Path3[] {
   );
 }
 
-/** Floor `k`'s top above its base, metres: the generator's ground storey, then its storeys. */
-const floorTopM = (k: number) => GROUND_FTF_M + (k - 1) * FTF_M;
-
 /** One ring at each floor's top, from `baseM` (xyz). */
 export function floorRings(ring: Ring, baseM: number, floors: number): Path3[] {
   const out: Path3[] = [];
   for (let k = 1; k <= floors; k++) {
-    const z = baseM + floorTopM(k);
+    const z = baseM + floorsTopM(k);
     out.push(ring.map(([x, y]): [number, number, number] => [x, y, z]));
   }
   return out;
@@ -465,7 +461,7 @@ export function lookGeometry(l: LotLooks): LookGeometry {
         const top = l.topM[i];
         floors.ring(p, a, b, i, base);
         floorHeight[f++] = top - base;
-        for (let n = 1; n <= l.floors[i]; n++) floorLines.ring(p, a, b, i, base + floorTopM(n));
+        for (let n = 1; n <= l.floors[i]; n++) floorLines.ring(p, a, b, i, base + floorsTopM(n));
         for (const c of cornersOf[i]) {
           floorLines.vertex(p[2 * c], p[2 * c + 1], base);
           floorLines.vertex(p[2 * c], p[2 * c + 1], top);

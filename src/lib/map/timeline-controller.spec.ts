@@ -1748,18 +1748,19 @@ describe('TimelineController lot looks', () => {
     expect(c.lotLookup('timeline-lots', -1)).toBeNull();
     expect(c.lotLookup(solid(A), 0)).toBeNull();
     expect(c.lookup('timeline-lots', 0)).toBeNull();
-    // Record 2 is a mark (drawn over buildings), the others flat looks.
-    expect([0, 1, 2].map((i) => c.lotIsMark(i))).toEqual([false, false, true]);
-    // A mark and a tag are drawn over buildings; flat looks and stalled floors are not.
-    expect([0, 1, 2].map((i) => c.lotDrawnOver(i))).toEqual([false, false, true]);
+    // Record 2 is a mark: it wins a press over a surveyed building; the flat looks give way.
+    expect([0, 1, 2].map((i) => c.lotWinsOverBuildings(i))).toEqual([false, false, true]);
     const ring = squareLot([-122.42, 37.77], 10);
     c.setLotLooks(
       lotLooksOf([
         { kind: LOT_LOOK.tag, ring, topM: 10, homes: 4 },
-        { kind: LOT_LOOK.stalledFloors, ring, topM: 10, floors: 3 }
+        { kind: LOT_LOOK.stalledFloors, ring, topM: 4.5 + 2 * 3.1, floors: 3 },
+        { kind: LOT_LOOK.unbuilt, ring, baseM: 10.7, topM: 30 },
+        { kind: LOT_LOOK.slab, ring }
       ])
     );
-    expect([0, 1].map((i) => c.lotDrawnOver(i))).toEqual([true, false]);
+    expect([0, 1, 2, 3].map((i) => c.lotWinsOverBuildings(i))).toEqual([true, true, true, false]);
+    expect(c.lotWinsOverBuildings(4)).toBe(false);
   });
 
   it('rejects malformed looks with a RangeError and keeps what it had', () => {

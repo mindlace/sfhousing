@@ -37,7 +37,7 @@ import type { StageBarLayer } from './timelapse/stage-bar-layer';
 import type { HaloLayer } from './timelapse/halo-layer';
 import type { LotLooksLayer } from './timelapse/lot-looks-layer';
 import { lookGeometry, type LookGeometry } from './timelapse/lot-looks';
-import { flatShown, lookShown, markShown } from './timelapse/look-state';
+import { FLAT_LOOKS, flatShown, lookShown, markShown } from './timelapse/look-state';
 import type { BarAttrs, TimelineClock, TimelineLookups, TimelineSnapshot } from './timelapse/types';
 
 /** A point in clip space: [x, y, w]. */
@@ -460,15 +460,15 @@ export class TimelineController {
     return { projectId: l.projectId[index], parcelId: l.parcelId[index] };
   }
 
-  /** Whether lot look record `index` is a mark (drawn over buildings), not a flat look. */
-  lotIsMark(index: number): boolean {
-    return this.looks?.records.kind[index] === LOT_LOOK.mark;
-  }
-
-  /** Whether lot look record `index` is drawn over buildings: a mark or a homes tag. */
-  lotDrawnOver(index: number): boolean {
+  /**
+   * Whether a press on lot look record `index` wins over a surveyed building MapLibre reports at
+   * the pixel: everything but the flat looks on the ground (before, demolition, cleared, slab).
+   * Marks and tags are drawn over buildings; the stalled floors and the unbuilt outline are solids
+   * and lines in the air, and win as the timeline's own building parts do.
+   */
+  lotWinsOverBuildings(index: number): boolean {
     const kind = this.looks?.records.kind[index];
-    return kind === LOT_LOOK.mark || kind === LOT_LOOK.tag;
+    return kind !== undefined && !FLAT_LOOKS.has(kind as LotLookKind);
   }
 
   /** Re-applies the applied set after a buildings tile reload (`retryBuildings`). */

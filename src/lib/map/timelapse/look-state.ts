@@ -11,6 +11,14 @@ export const TAG_MIN_ZOOM = 15;
 /** "No bound" in a zoom range on the GPU: finite, so GLSL compares it plainly. */
 export const ZOOM_UNBOUNDED = 1e9;
 
+/** The flat looks on the ground: a standing building hides them, and they give way to it. */
+export const FLAT_LOOKS: ReadonlySet<LotLookKind> = new Set<LotLookKind>([
+  LOT_LOOK.before,
+  LOT_LOOK.demolition,
+  LOT_LOOK.cleared,
+  LOT_LOOK.slab
+]);
+
 /** On day `t`: from-inclusive, to-exclusive (`to` = OPEN_DAY never ends). */
 export function lookShown(from: Day, to: Day, t: Day): boolean {
   return from <= t && t < to;

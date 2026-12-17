@@ -513,10 +513,10 @@ describe('LotLooksLayer on the GPU', () => {
       await zoomTo(17, 60);
       const ring = squareLot(CENTRE, 12, -6, -40);
       const top5 = floorTop(5);
-      const top13 = floorTop(8);
+      const topOutline = floorTop(8);
       const looks = lotLooksOf([
         { kind: LOT_LOOK.stalledFloors, ring, from: 0, to: 100, baseM: 0, topM: top5, floors: 5 },
-        { kind: LOT_LOOK.unbuilt, ring, from: 0, to: 100, baseM: top5, topM: top13 }
+        { kind: LOT_LOOK.unbuilt, ring, from: 0, to: 100, baseM: top5, topM: topOutline }
       ]);
       const blue: Rgb = [0, 0, 255];
       const green: Rgb = [0, 255, 0];
@@ -558,7 +558,7 @@ describe('LotLooksLayer on the GPU', () => {
       // building behind shows through.
       const north = ring[1][1];
       const [ox, roofY] = px([col[0], north], top5);
-      const [, topY] = px(col, top13);
+      const [, topY] = px(col, topOutline);
       expect(roofY - topY).toBeGreaterThan(6);
       const oy = (roofY + topY) / 2;
       got.push(`above ${blueish(readAt(ox, oy)) ? 'open' : readAt(ox, oy)}`);
@@ -571,7 +571,7 @@ describe('LotLooksLayer on the GPU', () => {
         [-1, 0, 1].some((d) => dist(readAt(x + d, y), wire) < 0.5 * dist(wire, blue));
       const dashes: string[] = [];
       const wantDashes: string[] = [];
-      for (let z = top5; z + UNBUILT_DASH_M < top13; z += UNBUILT_DASH_M + UNBUILT_GAP_M) {
+      for (let z = top5; z + UNBUILT_DASH_M < topOutline; z += UNBUILT_DASH_M + UNBUILT_GAP_M) {
         const [dx, dy] = px(corner, z + UNBUILT_DASH_M / 2);
         const [gx, gy] = px(corner, z + UNBUILT_DASH_M + UNBUILT_GAP_M / 2);
         dashes.push(`${z.toFixed(1)} ${isWire(dx, dy) ? 'dash' : 'gap'}`);
@@ -582,7 +582,7 @@ describe('LotLooksLayer on the GPU', () => {
       // The top ring: dashes along the south edge at the 13th floor's top.
       let onTop = 0;
       for (let k = 1; k < 12; k++) {
-        const [x, y] = px([westX + ((ring[3][0] - westX) * k) / 12, south], top13);
+        const [x, y] = px([westX + ((ring[3][0] - westX) * k) / 12, south], topOutline);
         if (isWire(x, y)) onTop++;
       }
       expect(onTop).toBeGreaterThan(3);

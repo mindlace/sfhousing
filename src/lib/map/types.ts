@@ -10,6 +10,7 @@ import type { ViewPrefs } from '$lib/view/prefs';
 import type { chanceTable, typicalMonths } from '$lib/timelapse/model';
 import type { Day } from '$lib/timelapse/time';
 import type { LimitOwner } from '$lib/sim/levers/source';
+import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 
 export type Theme = 'light' | 'dark';
 export interface CameraFrame {
@@ -107,6 +108,16 @@ export const LOT_LOOK = {
 } as const;
 export type LotLookKind = (typeof LOT_LOOK)[keyof typeof LOT_LOOK];
 
+/**
+ * The top of `floors` stalled floors above their base, metres: the generator's ground storey, then
+ * its storeys (0 for none). A `stalledFloors` record's `topM` is its `baseM` plus this.
+ */
+export function floorsTopM(floors: number): number {
+  return floors <= 0 ? 0 : GROUND_FTF_M + (floors - 1) * FTF_M;
+}
+/** How far a `stalledFloors` record's `topM` may miss its floors' top, metres. */
+export const FLOORS_TOP_TOLERANCE_M = 0.1;
+
 /** Struct of arrays, one entry per record; rings closed, CW, as PackedCell. */
 export interface LotLooks {
   kind: Uint8Array; // LOT_LOOK
@@ -129,7 +140,9 @@ export interface LotLooks {
  * up to the vertex count, a record with a NaN `from` or `to` or `from` after `to`, a kind above
  * `LOT_LOOK.mark`, a mark whose `markOf` is above `LOT_LOOK.stalledFloors` (a mark stands for one
  * of kinds 0 to 4: the unbuilt outline has none, the stalled mark stands for the site; `markOf` is
- * read on mark records only), or a tag of 0 homes (`homes` is read on tags only).
+ * read on mark records only), a tag of 0 homes (`homes` is read on tags only), or a
+ * `stalledFloors` record whose `topM` is not its `baseM` plus `floorsTopM(floors)` to within
+ * FLOORS_TOP_TOLERANCE_M.
  */
 export function validateLotLooks(l: LotLooks): void {
   const n = l.kind.length;
@@ -167,6 +180,14 @@ export function validateLotLooks(l: LotLooks): void {
       );
     if (l.kind[i] === LOT_LOOK.tag && l.homes[i] === 0)
       throw new RangeError(`lot looks: tag record ${i} has homes 0`);
+    if (l.kind[i] === LOT_LOOK.stalledFloors) {
+      const want = l.baseM[i] + floorsTopM(l.floors[i]);
+      if (!(Math.abs(l.topM[i] - want) <= FLOORS_TOP_TOLERANCE_M))
+        throw new RangeError(
+          `lot looks: stalled floors record ${i} has topM ${l.topM[i]}, not its ${l.floors[i]} ` +
+            `floors' top ${want.toFixed(2)}`
+        );
+    }
   }
 }
 

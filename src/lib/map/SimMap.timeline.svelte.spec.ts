@@ -21,6 +21,7 @@ import { lotLooksOf, squareLot } from './test/lot-looks';
 import { TAG_PILL_H_PX, TAG_STEM_PX } from './timelapse/lot-looks-layer';
 import {
   LOT_LOOK,
+  floorsTopM,
   SLOT_FLAG,
   type CityDelta,
   type SimMapHandle,
@@ -607,6 +608,85 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     await expect.poll(() => timelinePick.mock.calls.length).toBe(2);
     expect(timelinePick).toHaveBeenLastCalledWith(
       expect.objectContaining({ projectId: 'lot-p', parcelId: P, kind: 'tap' })
+    );
+    expect(errors).toEqual([]);
+  });
+
+  it('a press on stalled floors or their outline opens the stalled project over a building behind', async () => {
+    const timelinePick = vi.fn<(p: TimelinePick) => void>();
+    const { h, map, fire } = await readyOverPart({ timelinePick });
+    // Pitched, looking north at the surveyed building at AT: a stalled site 30 m south of it, 8
+    // floors standing under an outline to 45 m, stands between the camera and the building.
+    map.jumpTo({ center: AT, zoom: 18, pitch: 60, bearing: 0 });
+    const ring = squareLot(AT, 12, -6, -36);
+    const top8 = floorsTopM(8);
+    const days = { from: FP_DAY - 10, to: FP_DAY + 10, anchor: AT };
+    h.setLotLooks(
+      lotLooksOf([
+        {
+          ...days,
+          kind: LOT_LOOK.stalledFloors,
+          ring,
+          baseM: 0,
+          topM: top8,
+          floors: 8,
+          projectId: 'stall-p',
+          parcelId: P
+        },
+        {
+          ...days,
+          kind: LOT_LOOK.unbuilt,
+          ring,
+          baseM: top8,
+          topM: 45,
+          projectId: 'wire-p',
+          parcelId: P
+        }
+      ])
+    );
+    await converged(map);
+    await frames(3);
+    const deck = deckOf(map);
+    const screen = (lng: number, lat: number, z: number) => {
+      const [x, y] = deck.getViewports()[0].project([lng, lat, z]);
+      return { x, y };
+    };
+    const buildingAt = (p: { x: number; y: number }) =>
+      map.queryRenderedFeatures([p.x, p.y], { layers: [BUILDINGS_LAYER] }).length > 0;
+    /** The record deck picks at `p` (0 floors, 1 outline), or -1. */
+    const looked = (p: { x: number; y: number }) => {
+      const hit = deck.pickObject({ x: p.x, y: p.y, radius: 0 });
+      return hit?.layer?.id === 'timeline-lots' ? hit.index : -1;
+    };
+    const [w, e] = [ring[0][0], ring[3][0]];
+    const south = ring[0][1];
+    // A point on the south wall where MapLibre reports the surveyed building behind it.
+    let wall: { x: number; y: number } | null = null;
+    for (let z = top8 - 1; z > 1 && !wall; z -= 1)
+      for (let k = 1; k < 8 && !wall; k++) {
+        const p = screen(w + ((e - w) * k) / 8, south, z);
+        if (buildingAt(p) && looked(p) === 0) wall = p;
+      }
+    expect(wall, 'a stalled wall in front of the surveyed building').not.toBeNull();
+    fire('pointerdown', 'mouse', wall!);
+    fire('pointerup', 'mouse', wall!);
+    await expect.poll(() => timelinePick.mock.calls.length).toBe(1);
+    expect(timelinePick).toHaveBeenLastCalledWith(
+      expect.objectContaining({ projectId: 'stall-p', parcelId: P, kind: 'tap' })
+    );
+    // A dash of the outline (the middle of a 2.5 m dash up the south-west or south-east corner, or
+    // along the top ring) with the building behind it.
+    const candidates: { x: number; y: number }[] = [];
+    for (let z = top8 + 1.25; z < 45; z += 4.5)
+      for (const x of [w, e]) candidates.push(screen(x, south, z));
+    for (let k = 0; k < 12; k++) candidates.push(screen(w + ((e - w) * (k + 0.5)) / 12, south, 45));
+    const dash = candidates.find((p) => buildingAt(p) && looked(p) === 1) ?? null;
+    expect(dash, 'a dash of the outline in front of the surveyed building').not.toBeNull();
+    fire('pointerdown', 'mouse', dash!);
+    fire('pointerup', 'mouse', dash!);
+    await expect.poll(() => timelinePick.mock.calls.length).toBe(2);
+    expect(timelinePick).toHaveBeenLastCalledWith(
+      expect.objectContaining({ projectId: 'wire-p', parcelId: P, kind: 'tap' })
     );
     expect(errors).toEqual([]);
   });

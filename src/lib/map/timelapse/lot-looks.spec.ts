@@ -12,7 +12,7 @@ import {
 } from './lot-looks';
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 import { MARK_ZOOM } from './look-state';
-import { LOT_LOOK, validateLotLooks, type LotLookKind } from '../types';
+import { LOT_LOOK, floorsTopM, validateLotLooks, type LotLookKind } from '../types';
 import { lotLooksOf, ringMean, squareLot } from '../test/lot-looks';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
 
@@ -411,6 +411,28 @@ describe('stalled floors, the unbuilt outline and tags', () => {
     // Neither draws in the flat looks' sublayers.
     for (const part of [g.outlines, g.tapeBase, g.sand, g.slabs, g.marks])
       expect(part.length).toBe(0);
+  });
+
+  it("validateLotLooks requires stalled floors' top at their floors' top, to 0.1 m", () => {
+    const ring = squareLot(O, 10);
+    const floors = (baseM: number, topM: number, n: number) =>
+      lotLooksOf([{ kind: LOT_LOOK.stalledFloors, ring, from: 1, to: 2, baseM, topM, floors: n }]);
+    const top5 = GROUND_FTF_M + 4 * FTF_M;
+    expect(floorsTopM(5)).toBeCloseTo(top5, 6);
+    expect(floorsTopM(0)).toBe(0);
+    expect(() => validateLotLooks(floors(0, top5, 5))).not.toThrow();
+    expect(() => validateLotLooks(floors(0, top5 + 0.09, 5))).not.toThrow();
+    expect(() => validateLotLooks(floors(0, top5 + 0.2, 5))).toThrow(/topM/);
+    expect(() => validateLotLooks(floors(0, top5 - 0.2, 5))).toThrow(/topM/);
+    // From a base above the ground, the top is the base plus the floors.
+    expect(() => validateLotLooks(floors(3, 3 + top5, 5))).not.toThrow();
+    expect(() => validateLotLooks(floors(3, top5, 5))).toThrow(RangeError);
+    // Read on stalled floors only.
+    expect(() =>
+      validateLotLooks(
+        lotLooksOf([{ kind: LOT_LOOK.unbuilt, ring, from: 1, to: 2, baseM: 4, topM: 9, floors: 2 }])
+      )
+    ).not.toThrow();
   });
 
   it('validateLotLooks rejects a tag of 0 homes', () => {
