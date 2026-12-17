@@ -109,13 +109,26 @@ describe('the folds and the leak rule', () => {
   });
 
   it('refits floor per home when the library changes', () => {
-    const areas = [150, 400, 900, 2000, 5000, 12000, 30000];
+    const areas = [150, 400, 900, 2000, 5000, 9000, 12000, 30000];
+    const homes = [2, 5, 15, 50, 150, 600];
     const differ = (a: Library, b: Library) =>
-      areas.some((area) => Math.abs(a.floorPerHome.at(area) - b.floorPerHome.at(area)) > 1e-9);
-    // Two folds with different libraries give different curves.
+      Array.from({ length: 40 }, (_, seed) => seed).some(
+        (seed) =>
+          areas.some(
+            (area) =>
+              a.floorPerHome.forFloorArea(area, rngFor('differ', area, seed)) !==
+              b.floorPerHome.forFloorArea(area, rngFor('differ', area, seed))
+          ) ||
+          homes.some(
+            (count) =>
+              a.floorPerHome.forHomes(count, rngFor('differ', count, seed)) !==
+              b.floorPerHome.forHomes(count, rngFor('differ', count, seed))
+          )
+      );
+    // Two folds with different libraries draw differently.
     expect(differ(folds[0].library, folds[1].library)).toBe(true);
     // Five 1990-2022 buildings on one block, once at 4,500 m² a home and once at 15: the fold
-    // that hides them fits the same curve either way; every other fold's curve moves.
+    // that hides them draws the same either way; every other fold's draws move.
     const planted = (homes: number) =>
       Array.from({ length: 5 }, (_, k) => ({
         ...copyOn('P1', k * 3 + 2, 2010),
@@ -178,7 +191,8 @@ describe('the folds and the leak rule', () => {
     for (const f of folds) {
       const old = f.hidden.find((b) => b.year < 1990)!;
       const curve = f.library.floorPerHome;
-      const wanted = Math.max(2, Math.round(old.floorAreaM2 / curve.at(old.floorAreaM2)));
+      const perHome = curve.forFloorArea(old.floorAreaM2, rngFor('homes-wanted', old.id));
+      const wanted = Math.max(2, Math.round(old.floorAreaM2 / perHome));
       const inflated = { ...old, homesRoll: 999 };
       expect(homesWanted(old, curve)).toBe(wanted);
       expect(homesWanted(inflated, curve)).toBe(wanted);

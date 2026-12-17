@@ -1,3 +1,4 @@
+import { rngFor, type Rng } from '../lib/rng';
 import { measureBuilding, measureVector, type Measures } from '../measures';
 import type { RealBuilding } from '../population/types';
 
@@ -6,9 +7,14 @@ export interface Fitted {
   fittedOn: ReadonlySet<string>;
 }
 
-/** Floor area per home against floor area, from 1990-2022 buildings. */
+/**
+ * Floor per home drawn from like 1990-2022 buildings of the library, each way: one of the 40
+ * nearest in log floor area, or in log homes, picked by the rng. A building's floor area and its
+ * homes give different answers on the same buildings, so neither is read off the other.
+ */
 export interface FloorPerHome extends Fitted {
-  at(floorAreaM2: number): number;
+  forFloorArea(floorAreaM2: number, rng: Rng): number;
+  forHomes(homes: number, rng: Rng): number;
 }
 
 /** Per band, the 5th and 95th percentile of floor per home of 1990-2022 buildings. */
@@ -28,7 +34,7 @@ export interface NearCopy extends Fitted {
   distance: number;
 }
 
-export const BIN_MIN = 40;
+export const LIKE_BUILDINGS = 40;
 export const NEAR_COPY_SHARE = 0.01;
 const BANDS = 4;
 const MODERN = '1990-2022';
@@ -42,52 +48,59 @@ function quantile(sorted: readonly number[], share: number): number {
 }
 
 const ascending = (values: number[]): number[] => values.sort((a, b) => a - b);
-const median = (values: number[]): number => quantile(ascending(values), 0.5);
 const idsOf = (buildings: readonly RealBuilding[]): Set<string> =>
   new Set(buildings.map((b) => b.id));
 const perHome = (b: RealBuilding): number => b.floorAreaM2 / b.homesRoll;
 const modern = (buildings: readonly RealBuilding[]): RealBuilding[] =>
   buildings.filter((b) => b.era === MODERN && b.homesRoll > 0 && b.floorAreaM2 > 0);
 
-/**
- * 1990-2022 buildings sorted by floor area into equal-count bins of at least 40; the median floor
- * per home of each bin at the median log floor area of its buildings, linear in log floor area
- * between bin centres and flat beyond the ends.
- */
-export function fitFloorPerHome(buildings: readonly RealBuilding[]): FloorPerHome {
-  const used = modern(buildings).sort(
-    (a, b) => a.floorAreaM2 - b.floorAreaM2 || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-  );
-  if (used.length < BIN_MIN)
-    throw new Error(
-      `floor per home needs at least ${BIN_MIN} buildings from 1990 to 2022, got ${used.length}`
-    );
-  const binCount = Math.floor(used.length / BIN_MIN);
-  const centres: number[] = [];
-  const values: number[] = [];
-  for (let bin = 0; bin < binCount; bin++) {
-    const members = used.slice(
-      Math.floor((bin * used.length) / binCount),
-      Math.floor(((bin + 1) * used.length) / binCount)
-    );
-    centres.push(median(members.map((b) => Math.log(b.floorAreaM2))));
-    values.push(median(members.map(perHome)));
-  }
-  const last = binCount - 1;
-  return {
-    fittedOn: idsOf(buildings),
-    at(floorAreaM2: number): number {
-      const logArea = floorAreaM2 > 0 ? Math.log(floorAreaM2) : -Infinity;
-      if (logArea <= centres[0]) return values[0];
-      if (logArea >= centres[last]) return values[last];
-      let bin = 0;
-      while (centres[bin + 1] < logArea) bin++;
-      const span = centres[bin + 1] - centres[bin];
-      if (span <= 0) return values[bin + 1];
-      const along = (logArea - centres[bin]) / span;
-      return values[bin] + along * (values[bin + 1] - values[bin]);
+const byId = (a: { id: string }, b: { id: string }): number =>
+  a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+
+interface Like {
+  id: string;
+  key: number;
+  perHome: number;
+}
+
+/** One way of drawing: the buildings sorted by a log key, then by id. */
+function drawer(buildings: readonly RealBuilding[], keyOf: (b: RealBuilding) => number) {
+  const sorted: Like[] = buildings
+    .map((b) => ({ id: b.id, key: Math.log(keyOf(b)), perHome: perHome(b) }))
+    .sort((a, b) => a.key - b.key || byId(a, b));
+  const count = Math.min(LIKE_BUILDINGS, sorted.length);
+  return (value: number, rng: Rng): number => {
+    const key = value > 0 ? Math.log(value) : -Infinity;
+    const gap = (i: number): number => Math.abs(sorted[i].key - key);
+    // The nearest are a run of the sorted list: grow it from where the key would go.
+    let high = 0;
+    while (high < sorted.length && sorted[high].key < key) high++;
+    let low = high;
+    while (high - low < count) {
+      if (low === 0) high++;
+      else if (high === sorted.length) low--;
+      else if (gap(low - 1) <= gap(high)) low--;
+      else high++;
     }
+    // Those as far as the farthest taken, on either side, are tied: the lowest ids win.
+    const farthest = Math.max(gap(low), gap(high - 1));
+    while (low > 0 && gap(low - 1) <= farthest) low--;
+    while (high < sorted.length && gap(high) <= farthest) high++;
+    const run = sorted.slice(low, high);
+    const nearer = run.filter((like) => Math.abs(like.key - key) < farthest);
+    const tied = run.filter((like) => Math.abs(like.key - key) === farthest).sort(byId);
+    const chosen = [...nearer, ...tied.slice(0, count - nearer.length)].sort(byId);
+    return chosen[Math.min(chosen.length - 1, Math.floor(rng() * chosen.length))].perHome;
   };
+}
+
+/** Draws floor per home from the 1990-2022 buildings given; none of them throws. */
+export function fitFloorPerHome(buildings: readonly RealBuilding[]): FloorPerHome {
+  const used = modern(buildings);
+  if (!used.length) throw new Error('floor per home needs a building from 1990 to 2022');
+  const forFloorArea = drawer(used, (b) => b.floorAreaM2);
+  const forHomes = drawer(used, (b) => b.homesRoll);
+  return { fittedOn: idsOf(buildings), forFloorArea, forHomes };
 }
 
 /** Per band, p5 and p95 of floor per home of 1990-2022 buildings; a band with none throws. */
@@ -168,10 +181,14 @@ export function fitNearCopy(
   return { fittedOn: idsOf(buildings), distance: quantile(distances, NEAR_COPY_SHARE) };
 }
 
-/** 1990-2022: the roll's homes; earlier, the floor area over the curve, never under 2. */
+/**
+ * 1990-2022: the roll's homes; earlier, the floor area over a floor per home drawn by floor area,
+ * seeded by the building's id, never under 2.
+ */
 export function homesWanted(b: RealBuilding, curve: FloorPerHome): number {
   if (b.era === MODERN) return b.homesRoll;
-  return Math.max(2, Math.round(b.floorAreaM2 / curve.at(b.floorAreaM2)));
+  const drawn = curve.forFloorArea(b.floorAreaM2, rngFor('homes-wanted', b.id));
+  return Math.max(2, Math.round(b.floorAreaM2 / drawn));
 }
 
 /**

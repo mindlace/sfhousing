@@ -23,79 +23,149 @@ const building = (id: string, year: number, floorAreaM2: number, homesRoll: numb
     homesRoll
   }) as RealBuilding;
 
-/** 40 small at 100 m² a home (200 to 500 m²), then `large` at 200 m² a home (4,000 m² up). */
-function twoGroups(large: number): RealBuilding[] {
-  const out: RealBuilding[] = [];
-  for (let k = 0; k < 40; k++) {
-    const homes = 2 + (k % 4);
-    out.push(building(`s${k}`, 2000, 100 * homes, homes));
-  }
-  for (let k = 0; k < large; k++) {
-    const homes = 20 + k;
-    out.push(building(`l${k}`, 2000, 200 * homes, homes));
-  }
-  return out;
-}
+const pad = (k: number): string => String(k).padStart(3, '0');
+
+/** `count` 1990-2022 buildings at `perHome` m² a home, `homes` each. */
+const alike = (prefix: string, count: number, homes: number, perHome: number): RealBuilding[] =>
+  Array.from({ length: count }, (_, k) =>
+    building(`${prefix}${pad(k)}`, 2000, homes * perHome, homes)
+  );
+
+/**
+ * 100 buildings, building k at 100 × 1.1^k m² and 100 + k m² a home (rolls need not be whole
+ * here). Asked at building 50's area × 1.01, the 40 nearest in log floor area are 31 to 70: the
+ * gap to k is |k − 50.104| steps, 19.9 for 70 against 20.1 for 30.
+ */
+const byArea = (): RealBuilding[] =>
+  Array.from({ length: 100 }, (_, k) => {
+    const area = 100 * 1.1 ** k;
+    return building(`m${pad(k)}`, 2000, area, area / (100 + k));
+  });
+
+/**
+ * 100 buildings with 1 to 100 homes, building h at 100 + h m² a home. The 40 nearest 50 homes in
+ * log are 34 to 73: ln(50/34) = 0.386 and ln(73/50) = 0.378 are in, ln(74/50) = 0.392 and
+ * ln(50/33) = 0.416 are not.
+ */
+const byHomes = (): RealBuilding[] =>
+  Array.from({ length: 100 }, (_, k) =>
+    building(`h${pad(k + 1)}`, 2000, (k + 1) * (101 + k), k + 1)
+  );
+
+const draws = (count: number, draw: (seed: number) => number): number[] =>
+  Array.from({ length: count }, (_, seed) => draw(seed));
+const medianOf = (values: number[]): number => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length / 2;
+  return sorted.length % 2 ? sorted[Math.floor(mid)] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
+const range = (from: number, to: number): number[] =>
+  Array.from({ length: to - from + 1 }, (_, k) => from + k);
 
 describe('fitFloorPerHome', () => {
-  it('needs 40 buildings a bin and is flat beyond the ends', () => {
-    // Two bins of 40. Small: 10 each of 200, 300, 400, 500 m², centre between 300 and 400 in
-    // log; large: 4,000 to 11,800 m², centre between 7,800 and 8,000.
-    const curve = fitFloorPerHome(twoGroups(40));
-    const smallCentre = Math.sqrt(300 * 400);
-    const largeCentre = Math.sqrt(7800 * 8000);
-    expect(curve.at(50)).toBeCloseTo(100, 9);
-    expect(curve.at(smallCentre)).toBeCloseTo(100, 9);
-    expect(curve.at(largeCentre)).toBeCloseTo(200, 9);
-    expect(curve.at(1_000_000)).toBeCloseTo(200, 9);
-    // Halfway between the centres in log floor area: halfway between the medians.
-    expect(curve.at(Math.sqrt(smallCentre * largeCentre))).toBeCloseTo(150, 9);
-    // 79 make one bin: 40 at 100 and 39 at 200, median 100, flat everywhere.
-    const one = fitFloorPerHome(twoGroups(39));
-    for (const area of [50, 346, 1654, 7900, 1_000_000]) expect(one.at(area)).toBe(100);
-    expect(() => fitFloorPerHome(twoGroups(0).slice(0, 39))).toThrow(/40/);
+  it('draws only among the 40 nearest modern library buildings, never an older one', () => {
+    // Older buildings right at the asked size and number of homes, at 9,999 m² a home.
+    const old = [
+      building('o1', 1925, 100 * 1.1 ** 50 * 1.01, 1),
+      building('o2', 1970, 50 * 9999, 50)
+    ].map((b) => ({ ...b, homesRoll: b.floorAreaM2 / 9999 }));
+    const area = fitFloorPerHome([...byArea(), ...old]);
+    const allowedByArea = new Set(range(31, 70).map((k) => 100 + k));
+    const seenByArea = draws(2000, (s) =>
+      area.forFloorArea(100 * 1.1 ** 50 * 1.01, rngFor('by-area', s))
+    ).map((v) => Math.round(v * 1e6) / 1e6);
+    expect(seenByArea.filter((v) => !allowedByArea.has(v))).toEqual([]);
+    expect(new Set(seenByArea).size).toBe(40);
+
+    const homes = fitFloorPerHome([...byHomes(), ...old]);
+    const allowedByHomes = new Set(range(34, 73).map((h) => 100 + h));
+    const seenByHomes = draws(2000, (s) => homes.forHomes(50, rngFor('by-homes', s)));
+    expect(seenByHomes.filter((v) => !allowedByHomes.has(v))).toEqual([]);
+    expect(new Set(seenByHomes).size).toBe(40);
   });
 
-  it('fits on 1990-2022 buildings only, and says it was fitted on every building given', () => {
-    const modern = twoGroups(40);
-    const old = Array.from({ length: 50 }, (_, k) => building(`o${k}`, 1925, 1000 * (k + 1), 1));
+  it('draws among all of them when the library holds fewer than 40, and none throws', () => {
+    const few = fitFloorPerHome([...alike('a', 3, 10, 100), ...alike('b', 2, 10, 300)]);
+    const seen = new Set(draws(500, (s) => few.forHomes(1000, rngFor('few', s))));
+    expect([...seen].sort((x, y) => x - y)).toEqual([100, 300]);
+    expect(() => fitFloorPerHome([building('old', 1925, 500, 5)])).toThrow(/1990/);
+  });
+
+  it("has medians near the library's own both by homes and by floor area", () => {
+    // The 40 nearest by area are 31 to 70, median 100 + 50.5; by homes 34 to 73, 100 + 53.5.
+    const area = fitFloorPerHome(byArea());
+    const drawnByArea = draws(1000, (s) =>
+      area.forFloorArea(100 * 1.1 ** 50 * 1.01, rngFor('median-area', s))
+    );
+    expect(Math.abs(medianOf(drawnByArea) / 150.5 - 1)).toBeLessThan(0.05);
+    const homes = fitFloorPerHome(byHomes());
+    const drawnByHomes = draws(1000, (s) => homes.forHomes(50, rngFor('median-homes', s)));
+    expect(Math.abs(medianOf(drawnByHomes) / 153.5 - 1)).toBeLessThan(0.05);
+  });
+
+  it('answers differently by homes and by floor area where the library does', () => {
+    // 40 of 30 homes at 106 m² (3,180 m²) and 40 of 8 homes at 412.5 m² (3,300 m²): asked by
+    // homes, 30 homes are the first group's; asked by floor area, 3,300 m² is the second's.
+    const curve = fitFloorPerHome([...alike('a', 40, 30, 106), ...alike('b', 40, 8, 412.5)]);
+    const byHomesDrawn = new Set(draws(200, (s) => curve.forHomes(30, rngFor('two-ways', s))));
+    const byAreaDrawn = new Set(draws(200, (s) => curve.forFloorArea(3300, rngFor('two-ways', s))));
+    expect([...byHomesDrawn]).toEqual([106]);
+    expect([...byAreaDrawn]).toEqual([412.5]);
+  });
+
+  it('gives the same draw for the same seed, and others for other seeds', () => {
+    const curve = fitFloorPerHome(byArea());
+    const at = 100 * 1.1 ** 50;
+    expect(curve.forFloorArea(at, rngFor('seed', 7))).toBe(
+      curve.forFloorArea(at, rngFor('seed', 7))
+    );
+    expect(curve.forHomes(20, rngFor('seed', 7))).toBe(curve.forHomes(20, rngFor('seed', 7)));
+    expect(
+      new Set(draws(50, (s) => curve.forFloorArea(at, rngFor('seed', s)))).size
+    ).toBeGreaterThan(10);
+  });
+
+  it('does not depend on the order of the library', () => {
+    const buildings = [...byArea(), ...byHomes()];
+    const shuffled = [...buildings].sort(
+      (a, b) => rngFor('order', a.id)() - rngFor('order', b.id)()
+    );
+    const one = fitFloorPerHome(buildings);
+    const other = fitFloorPerHome([...shuffled].reverse());
+    for (let s = 0; s < 200; s++) {
+      expect(other.forFloorArea(3000, rngFor('o', s))).toBe(one.forFloorArea(3000, rngFor('o', s)));
+      expect(other.forHomes(12, rngFor('o', s))).toBe(one.forHomes(12, rngFor('o', s)));
+    }
+  });
+
+  it('says it was fitted on every building given', () => {
+    const modern = byArea();
+    const old = Array.from({ length: 5 }, (_, k) => building(`o${k}`, 1925, 1000 * (k + 1), 1));
     const curve = fitFloorPerHome([...modern, ...old]);
-    expect(curve.at(Math.sqrt(300 * 400))).toBeCloseTo(100, 9);
-    expect(curve.at(1_000_000)).toBeCloseTo(200, 9);
     expect([...curve.fittedOn].sort()).toEqual([...modern, ...old].map((b) => b.id).sort());
-  });
-
-  it("gives about 106 m2 a home at 30 homes and 167 at 3 to 9 on the trial's medians", () => {
-    const small: RealBuilding[] = [];
-    const large: RealBuilding[] = [];
-    for (let k = 0; k < 140; k++) {
-      const homes = 3 + (k % 7);
-      const perHome = 167 * (0.85 + 0.3 * rngFor('fitted-small', k)());
-      small.push(building(`a${k}`, 2005, homes * perHome, homes));
-    }
-    for (let k = 0; k < 140; k++) {
-      const homes = 30 + (k % 31);
-      const perHome = 106 * (0.85 + 0.3 * rngFor('fitted-large', k)());
-      large.push(building(`b${k}`, 2005, homes * perHome, homes));
-    }
-    const curve = fitFloorPerHome([...small, ...large]);
-    const medianArea = (group: RealBuilding[]): number => {
-      const areas = group.map((b) => b.floorAreaM2).sort((x, y) => x - y);
-      return (areas[69] + areas[70]) / 2;
-    };
-    expect(Math.abs(curve.at(medianArea(small)) / 167 - 1)).toBeLessThan(0.05);
-    expect(Math.abs(curve.at(medianArea(large)) / 106 - 1)).toBeLessThan(0.05);
   });
 });
 
 describe('homesWanted', () => {
-  const flat = fitFloorPerHome(twoGroups(39)); // 100 m² a home everywhere
+  const flat = fitFloorPerHome(alike('f', 50, 10, 100)); // 100 m² a home everywhere
 
   it('never asks for fewer than 2 homes', () => {
     expect(homesWanted(building('tiny', 1925, 60, 7), flat)).toBe(2); // 0.6 rounds to 1
     expect(homesWanted(building('none', 1925, 0, 7), flat)).toBe(2);
     expect(homesWanted(building('mid', 1960, 1240, 7), flat)).toBe(12); // 12.4
     expect(homesWanted(building('big', 1989, 1250, 7), flat)).toBe(13); // 12.5 rounds up
+    const roomy = fitFloorPerHome(alike('r', 50, 2, 5000));
+    expect(homesWanted(building('house', 1925, 3000, 1), roomy)).toBe(2);
+  });
+
+  it('draws by the building id, so it is the same on every run', () => {
+    const mixed = fitFloorPerHome([...alike('a', 30, 10, 80), ...alike('b', 30, 10, 200)]);
+    const old = building('0123001', 1930, 2000, 3);
+    const perHome = mixed.forFloorArea(2000, rngFor('homes-wanted', old.id));
+    expect(homesWanted(old, mixed)).toBe(Math.max(2, Math.round(2000 / perHome)));
+    expect(homesWanted({ ...old }, mixed)).toBe(homesWanted(old, mixed));
+    const wanted = new Set(range(0, 40).map((k) => homesWanted({ ...old, id: `x${k}` }, mixed)));
+    expect([...wanted].sort((x, y) => x - y)).toEqual([10, 25]);
   });
 
   it('takes the roll from 1990 on, whatever the curve says', () => {
@@ -185,7 +255,7 @@ describe('measureReal', () => {
   );
 
   it('measures a real building as measureBuilding does, with the homes its curve asks for', () => {
-    const curve = fitFloorPerHome(twoGroups(40));
+    const curve = fitFloorPerHome([...alike('a', 30, 10, 80), ...alike('b', 30, 10, 200)]);
     for (const b of buildings) {
       const homes = homesWanted(b, curve);
       expect(measureReal(b, curve)).toEqual(measureBuilding(b.massing, b.lot, homes));
@@ -193,8 +263,8 @@ describe('measureReal', () => {
   });
 
   it("moves an old building's homes with the curve, and a new one's not at all", () => {
-    const flat100 = fitFloorPerHome(twoGroups(39));
-    const steep = fitFloorPerHome(twoGroups(40));
+    const flat100 = fitFloorPerHome(alike('f', 50, 10, 100));
+    const steep = fitFloorPerHome(alike('s', 50, 10, 200));
     const old = buildings.find((b) => b.year < 1990 && b.floorAreaM2 > 3000)!;
     const recent = buildings.find((b) => b.year >= 1990)!;
     expect(measureReal(old, flat100).logHomes).toBeCloseTo(
