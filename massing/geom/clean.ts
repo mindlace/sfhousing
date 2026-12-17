@@ -202,8 +202,9 @@ interface Kept {
  * The shared tidy: union by equal bottom, top and stories; clip to the lot; simplify at 0.25 m;
  * open by 0.75 m; drop pieces under 4 m². Then, lowest first, each group gives up what solids
  * already kept hold in its height range and keeps only what stands on solids topping out at its
- * bottom, is opened again, and is split into hole-free rings. Opening only takes away, so the
- * result stays inside the lot, overlaps nothing and stands on what is below.
+ * bottom, is opened again and clipped again to those same limits (a miter can rebuild a blunted
+ * point beyond them), and is split into hole-free rings. So the result stays inside the lot,
+ * overlaps nothing and stands on what is below, up to clipper's millimetre.
  */
 export function cleanSolids(solids: Solid[], lot: Ring[]): Solid[] {
   const lotRegion = region(lot);
@@ -228,17 +229,30 @@ export function cleanSolids(solids: Solid[], lot: Ring[]): Solid[] {
   const kept: Kept[] = [];
   for (const group of order) {
     const joined = union(...group.rings.map((r) => region([r])));
-    let shape = keepLarge(open(simplify(intersect(joined, lotRegion), SIMPLIFY_M)));
+    // the simplified outline bounds the solid: opening may only take away from it
+    const outline = intersect(simplify(intersect(joined, lotRegion), SIMPLIFY_M), lotRegion);
+    let shape = keepLarge(open(outline));
     const level = { bottomM: group.bottomM, topM: group.topM };
     const taken = kept.filter(
       (k) => Math.min(k.topM, level.topM) - Math.max(k.bottomM, level.bottomM) > HEIGHT_TOLERANCE_M
     );
-    if (taken.length) shape = difference(shape, union(...taken.map((k) => k.shape)));
-    if (group.bottomM > 0) {
-      const below = kept.filter((k) => Math.abs(k.topM - group.bottomM) <= HEIGHT_TOLERANCE_M);
-      shape = intersect(shape, union(...below.map((k) => k.shape)));
-    }
-    shape = keepLarge(open(intersect(shape, lotRegion)));
+    const takenShape = union(...taken.map((k) => k.shape));
+    const support =
+      group.bottomM > 0
+        ? union(
+            ...kept
+              .filter((k) => Math.abs(k.topM - group.bottomM) <= HEIGHT_TOLERANCE_M)
+              .map((k) => k.shape)
+          )
+        : null;
+    // its own outline in the lot, minus what is taken, within the support
+    const limit = (rings: Ring[]): Ring[] => {
+      let limited = intersect(rings, outline);
+      if (takenShape.length) limited = difference(limited, takenShape);
+      return support ? intersect(limited, support) : limited;
+    };
+    // miters rebuild a point the erosion cut off past the old outline: clip once more after it
+    shape = keepLarge(limit(open(limit(shape))));
     if (shape.length) kept.push({ ...group, shape });
   }
   const out: Solid[] = [];

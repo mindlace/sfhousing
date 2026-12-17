@@ -11,7 +11,8 @@ const BUILT_M = 2.4;
  * The raster sampled from a massing, cell (i, j) at index j × nx + i, its centre at
  * ((i + 0.5) × cellM, (j + 0.5) × cellM). Outside the lot every value is 0; inside, `top` and
  * `stories` are the building over the centre and the distances run from the centre to the nearest
- * street side, the nearest other side, and the rear (Infinity when the lot has no such side).
+ * street side, the nearest other side, and the rear. Where the lot has no side of a kind, that
+ * distance is the lot's diagonal (its bounding box in the frame), so every value is finite.
  */
 export interface HeightGrid {
   cellM: number;
@@ -55,7 +56,22 @@ export function rasterize(m: Massing, lotOuter: Ring, streetSides: boolean[]): H
     throw new Error(
       `rasterize: ${streetSides.length} street flags for ${lotOuter.length} lot edges`
     );
+  lotOuter.forEach((p, i) => {
+    if (!p.every(Number.isFinite))
+      throw new Error(`rasterize: lot vertex ${i} is not a finite number (${p.join(', ')})`);
+  });
+  m.columns.forEach((c, index) => {
+    if (!Number.isFinite(c.topM))
+      throw new Error(`rasterize: column ${index} has a height that is not finite (${c.topM})`);
+    for (const ring of c.rings)
+      for (const p of ring)
+        if (!p.every(Number.isFinite))
+          throw new Error(
+            `rasterize: column ${index} has a vertex that is not finite (${p.join(', ')})`
+          );
+  });
   const bounds = boundsOf([lotOuter]);
+  const diagonalM = Math.hypot(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY);
   if (bounds.minX < -1e-6 || bounds.minY < -1e-6)
     throw new Error('rasterize: the lot must lie in its frame, at x >= 0 and y >= 0');
   const cellM = CELL_M;
@@ -109,8 +125,8 @@ export function rasterize(m: Massing, lotOuter: Ring, streetSides: boolean[]): H
       }
       grid.top[k] = topM;
       grid.stories[k] = storiesOf(topM);
-      grid.toStreet[k] = nearest(p, street);
-      grid.toSide[k] = nearest(p, side);
+      grid.toStreet[k] = street.length ? nearest(p, street) : diagonalM;
+      grid.toSide[k] = side.length ? nearest(p, side) : diagonalM;
       grid.toRear[k] = segmentDistance(p, rear[0], rear[1]);
     }
   }

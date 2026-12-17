@@ -3,7 +3,7 @@ import { cellUnionAlong, intersectRect, rect, skewLot } from '../test/fixtures';
 import type { Ring } from './frame';
 import { checkSolids, cleanSolids, corners, splitHoles, staircaseRuns } from './clean';
 import type { Solid } from './massing';
-import { area, polygons, region, ringArea } from './rings';
+import { area, difference, intersect, polygons, region, ringArea } from './rings';
 
 const solid = (ring: Ring, bottomM: number, topM: number, stories: number): Solid => ({
   ring,
@@ -223,6 +223,45 @@ describe('cleaning solids', () => {
 
   it('gives the same solids for the same input', () => {
     expect(cleanSolids(input, [lot])).toEqual(cleanSolids(input, [lot]));
+  });
+
+  // a 70° tip, 20 m tall, cut off by a 0.7 m edge: opening with miters would rebuild the point
+  const halfAngle = (35 * Math.PI) / 180;
+  const halfBase = 20 * Math.tan(halfAngle);
+  const tipY = 20 - 0.35 / Math.tan(halfAngle);
+  const blunted: Ring = [
+    [0, 0],
+    [2 * halfBase, 0],
+    [halfBase + 0.35, tipY],
+    [halfBase - 0.35, tipY]
+  ];
+  const outsideOf = (solids: Solid[], limit: Ring[]): number =>
+    area(difference(region(solids.map((s) => s.ring)), region(limit)));
+
+  it('keeps a blunted acute tip inside the lot', () => {
+    const out = cleanSolids([solid(blunted, 0, 9.3, 3)], [blunted]);
+    expect(out.length).toBeGreaterThan(0);
+    expect(outsideOf(out, [blunted])).toBeLessThan(1e-4);
+  });
+
+  it('keeps a raised solid on a blunted support and off a blunted neighbour', () => {
+    const lot = rect(0, 0, 40, 30);
+    const out = cleanSolids(
+      [solid(blunted, 0, 9.3, 3), solid(rect(0, 0, 40, 30), 9.3, 12.4, 1)],
+      [lot]
+    );
+    const upper = out.filter((s) => s.bottomM === 9.3);
+    expect(upper.length).toBeGreaterThan(0);
+    expect(outsideOf(upper, [blunted])).toBeLessThan(1e-4);
+
+    const around = cleanSolids(
+      [solid(blunted, 0, 20, 6), solid(rect(0, 0, 40, 30), 0, 9.3, 3)],
+      [lot]
+    );
+    const tall = region(around.filter((s) => s.topM === 20).map((s) => s.ring));
+    const low = region(around.filter((s) => s.topM === 9.3).map((s) => s.ring));
+    expect(area(low)).toBeGreaterThan(0);
+    expect(area(intersect(tall, low))).toBeLessThan(1e-4);
   });
 
   it('returns nothing for nothing', () => {

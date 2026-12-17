@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cornerLot, courtBuilding, podiumTower, rowLot, skewLot, wedgeLot } from '../test/fixtures';
 import { CELL_M, gridFloorAreaM2, rasterize, storiesOf, type HeightGrid } from './grid';
+import type { Ring } from './frame';
 import { boxesToMassing } from './massing';
+
+const allFinite = (g: HeightGrid): boolean =>
+  [g.top, g.toStreet, g.toSide, g.toRear].every((values) => values.every(Number.isFinite));
 
 const at = (g: HeightGrid, i: number, j: number): number => j * g.nx + i;
 
@@ -98,10 +102,52 @@ describe('the 1 m raster', () => {
     expect(r.toSide[at(r, 0, 20)]).toBeCloseTo(0.5, 5);
   });
 
-  it('marks no street at an infinite distance', () => {
+  it('gives the lot diagonal where no street side exists', () => {
     const row = rowLot();
     const g = rasterize({ columns: [] }, row.outer, [false, false, false, false]);
-    expect(g.toStreet[at(g, 3, 3)]).toBe(Number.POSITIVE_INFINITY);
+    // √(7.6² + 30.5²) = √(57.76 + 930.25) = √988.01 = 31.433
+    expect(g.toStreet[at(g, 3, 3)]).toBeCloseTo(31.433, 3);
+    expect(g.toSide[at(g, 3, 3)]).toBeCloseTo(3.5, 5); // centre (3.5, 3.5) to x = 0
+    expect(allFinite(g)).toBe(true);
+  });
+
+  it('gives the lot diagonal where every side is a street', () => {
+    const row = rowLot();
+    const g = rasterize({ columns: [] }, row.outer, [true, true, true, true]);
+    expect(g.toSide[at(g, 3, 3)]).toBeCloseTo(31.433, 3);
+    expect(g.toStreet[at(g, 3, 3)]).toBeCloseTo(3.5, 5);
+    expect(g.toRear[at(g, 3, 3)]).toBeCloseTo(27, 5); // the rear is still the side at y = 30.5
+    expect(allFinite(g)).toBe(true);
+  });
+
+  it('refuses a height that is not a number', () => {
+    const row = rowLot();
+    const columns = [{ rings: [row.outer], topM: Number.NaN }];
+    expect(() => rasterize({ columns }, row.outer, row.streetSides)).toThrow(/height/);
+    const vertex = [
+      {
+        rings: [
+          [
+            [0, 0],
+            [5, 0],
+            [Number.NaN, 5]
+          ] as Ring
+        ],
+        topM: 9.3
+      }
+    ];
+    expect(() => rasterize({ columns: vertex }, row.outer, row.streetSides)).toThrow(/vertex/);
+  });
+
+  it('refuses a lot vertex that is not a number', () => {
+    const row = rowLot();
+    const outer: Ring = [
+      [0, 0],
+      [7.6, 0],
+      [7.6, Number.NaN],
+      [0, 30.5]
+    ];
+    expect(() => rasterize({ columns: [] }, outer, row.streetSides)).toThrow(/lot vertex/);
   });
 
   it('takes the rear as the side farthest from the front on a wedge', () => {
