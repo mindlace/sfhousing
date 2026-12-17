@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BANDS } from '../population/types';
 import type { StrategyRun } from '../judge/run';
-import type { PicksFile } from './select';
+import { pairView, silhouetteSvg } from './draw';
+import { pairForms, type PicksFile } from './select';
 import {
   fooledByStrategy,
   handlePairs,
@@ -87,6 +88,22 @@ describe('the blind pairs page', () => {
     expect(after.replace(right, 'A').replace(left, 'B')).toBe(
       before.replace(left, 'A').replace(right, 'B')
     );
+  });
+
+  it('draws both sides of a pair through the same call, on one view', () => {
+    const file = picks();
+    for (let k = 0; k < 3; k++) {
+      const pair = file.pairs[k];
+      const forms = pairForms(pair, pop, runs);
+      const view = pairView(forms.lot, [forms.real, forms.simulated]);
+      const real = silhouetteSvg(forms.real, forms.lot, view);
+      const simulated = silhouetteSvg(forms.simulated, forms.lot, view);
+      const unlabelled = svgsOf(get('/').body).map((svg) =>
+        svg.replace(/ role="img" aria-label="[^"]*"/, '')
+      );
+      expect(unlabelled).toEqual(pair.realSide === 'left' ? [real, simulated] : [simulated, real]);
+      pick(pair.id, 'cant-tell');
+    }
   });
 
   it('draws both sides with the same structure apart from the building', () => {

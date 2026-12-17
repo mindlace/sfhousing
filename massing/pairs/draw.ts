@@ -1,7 +1,7 @@
-import { triangulateD, TriangulateResult, type PathsD } from 'clipper2-ts';
 import type { Pt, Ring } from '../geom/frame';
 import type { Massing } from '../geom/massing';
-import { PRECISION, region, union } from '../geom/rings';
+import { pointInPolygon, PRECISION, region, union } from '../geom/rings';
+import { smoothForDrawing } from './smooth';
 import type { Lot } from '../population/types';
 
 /**
@@ -115,7 +115,7 @@ export function pairView(lot: Lot, massings: Massing[]): View {
   for (const ring of [...lot.rings, ...streetRegion(lot)])
     for (const p of ring) points.push(project(axes, p, 0));
   for (const m of massings)
-    for (const column of m.columns)
+    for (const column of smoothForDrawing(m).columns)
       for (const p of column.rings.flat())
         points.push(project(axes, p, 0), project(axes, p, column.topM));
   const xs = points.map((p) => p[0]);
@@ -145,15 +145,11 @@ interface Piece {
   outside: boolean[];
   /** One per point: the column's outline turns there, so its wall corner is drawn. */
   corner: boolean[];
+  /** One per point: a point of the column's outline, not one where a cut meets it. */
+  outline: boolean[];
 }
 
 const pointKey = (p: Pt): string => `${p[0].toFixed(PRECISION)},${p[1].toFixed(PRECISION)}`;
-
-const edgeKey = (a: Pt, b: Pt): string => {
-  const ka = pointKey(a);
-  const kb = pointKey(b);
-  return ka < kb ? `${ka} ${kb}` : `${kb} ${ka}`;
-};
 
 /** Points where a ring turns by more than `CORNER_TURN_DEG`: a wall's corner, not a bend. */
 function cornerKeys(rings: Ring[]): Set<string> {
@@ -169,50 +165,161 @@ function cornerKeys(rings: Ring[]): Set<string> {
   return keys;
 }
 
-const ccw = (points: Pt[]): Pt[] => {
-  let twice = 0;
-  for (let i = 0; i < points.length; i++) {
-    const [ax, ay] = points[i];
-    const [bx, by] = points[(i + 1) % points.length];
-    twice += ax * by - bx * ay;
-  }
-  return twice >= 0 ? points : [...points].reverse();
-};
+/** The convex hull of `points`, anticlockwise, without points on its sides. */
+function hull(points: Pt[]): Pt[] {
+  const sorted = [...points].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const turn = (o: Pt, a: Pt, b: Pt) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (from: Pt[]): Pt[] => {
+    const out: Pt[] = [];
+    for (const p of from) {
+      while (out.length >= 2 && turn(out[out.length - 2], out[out.length - 1], p) <= 1e-12)
+        out.pop();
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(sorted), ...half([...sorted].reverse())];
+}
+
+/** Screen positions closer than this across are one cut. */
+const CUT_M = 1e-3;
+/** How far past an edge's middle a point is tested to tell an outside edge from a cut. */
+const PROBE_M = 0.01;
+/** A piece's corners closer than this are one: an edge's end taken at a cut a millimetre off. */
+const SAME_POINT_M = 2 * CUT_M;
+/** A wall or edge cut by a piece's side runs this far on, under the next part of the same one. */
+const WALL_OVERLAP_M = 0.15;
+
+/** Where edges cross each other away from their ends, as screen x: cut there too. */
+function crossingsAcross(edges: [Pt, Pt][], view: Pick<View, 'right'>): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < edges.length; i++)
+    for (let j = i + 1; j < edges.length; j++) {
+      const [a, b] = edges[i];
+      const [c, d] = edges[j];
+      const denominator = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]);
+      if (Math.abs(denominator) < 1e-12) continue;
+      const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / denominator;
+      const u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / denominator;
+      if (t > 1e-9 && t < 1 - 1e-9 && u > 1e-9 && u < 1 - 1e-9)
+        out.push(dot([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], view.right));
+    }
+  return out;
+}
 
 /**
- * Each column cut into triangles, so the painter's order holds: for pieces that are convex and
- * apart, "in front of" seen along one direction never runs round in a circle.
+ * A region cut into convex pieces by lines along the view through each of its corners and each
+ * point where two edges cross. Between two such lines no corner or crossing lies, so every edge that enters the slab crosses it whole, and the
+ * region there is a stack of trapezoids, each between two edges (even-odd, so holes and a ring
+ * that crosses itself are read as clipper reads them). For pieces that are convex and apart, "in
+ * front of" seen along one direction never runs round in a circle, so the painter's order holds.
+ * Plain arithmetic: nothing here can fail or run on, whatever the outline.
  */
-function piecesOf(m: Massing, kind: Kind): Piece[] {
+export function convexPieces(rings: Ring[], view: Pick<View, 'toCamera' | 'right'>): Pt[][] {
+  const edges = rings.flatMap((ring) =>
+    ring.map((a, i): [Pt, Pt] => [a, ring[(i + 1) % ring.length]])
+  );
+  const across = [...edges.map(([a]) => dot(a, view.right)), ...crossingsAcross(edges, view)].sort(
+    (x, y) => x - y
+  );
+  const cuts = across.filter((a, k) => k === 0 || a - across[k - 1] > CUT_M);
+  /** The edge's point at screen x `at`, its own end when that is within a cut's width. */
+  const pointAt = ([a, b]: [Pt, Pt], at: number): Pt => {
+    const ra = dot(a, view.right);
+    const rb = dot(b, view.right);
+    if (Math.abs(ra - at) <= CUT_M) return a;
+    if (Math.abs(rb - at) <= CUT_M) return b;
+    const t = Math.min(1, Math.max(0, (at - ra) / (rb - ra)));
+    return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+  };
+  /** A trapezoid between two edges, from one cut to another, open while both run on. */
+  interface Span {
+    far: [Pt, Pt];
+    near: [Pt, Pt];
+    low: number;
+    high: number;
+  }
+  const spans: Span[] = [];
+  let open = new Map<string, Span>();
+  for (let k = 0; k + 1 < cuts.length; k++) {
+    const [low, high] = [cuts[k], cuts[k + 1]];
+    const middle = (low + high) / 2;
+    const crossing = edges
+      .map((edge, index) => ({ edge, index }))
+      .filter(
+        ({ edge: [a, b] }) => (dot(a, view.right) - middle) * (dot(b, view.right) - middle) < 0
+      )
+      .map((c) => ({ ...c, depth: dot(pointAt(c.edge, middle), view.toCamera) }))
+      .sort((x, y) => x.depth - y.depth);
+    const next = new Map<string, Span>();
+    for (let e = 0; e + 1 < crossing.length; e += 2) {
+      // the same two edges as in the slab before: the trapezoid runs on, with no seam
+      const key = `${crossing[e].index}:${crossing[e + 1].index}`;
+      const running = open.get(key);
+      if (running) running.high = high;
+      else spans.push({ far: crossing[e].edge, near: crossing[e + 1].edge, low, high });
+      next.set(key, running ?? spans[spans.length - 1]);
+    }
+    open = next;
+  }
+  const pieces: Pt[][] = [];
+  for (const { far, near, low, high } of spans) {
+    const corners = [
+      pointAt(far, low),
+      pointAt(far, high),
+      pointAt(near, high),
+      pointAt(near, low)
+    ];
+    const distinct = corners.filter(
+      (p, i) =>
+        i === 0 || Math.hypot(p[0] - corners[i - 1][0], p[1] - corners[i - 1][1]) > SAME_POINT_M
+    );
+    const last = distinct[distinct.length - 1];
+    if (Math.hypot(last[0] - distinct[0][0], last[1] - distinct[0][1]) <= SAME_POINT_M)
+      distinct.pop();
+    // a corner snapped to an edge's own end can dent a trapezoid by millimetres: its hull is
+    // the piece, so every piece is convex however the ends fall
+    const piece = hull(distinct);
+    if (piece.length >= 3) pieces.push(piece);
+  }
+  return pieces;
+}
+
+/** Each column in convex pieces, with its walls on the edges that are the column's outline. */
+function piecesOf(m: Massing, kind: Kind, view: View): Piece[] {
   const pieces: Piece[] = [];
   for (const column of m.columns) {
-    const paths: PathsD = column.rings.map((ring) => ring.map(([x, y]) => ({ x, y })));
-    const { result, solution } = triangulateD(paths, PRECISION);
-    const triangles =
-      result === TriangulateResult.success && solution.length
-        ? solution.map((path) => ccw(path.map((p): Pt => [p.x, p.y])))
-        : column.rings.slice(0, 1).map(ccw);
     const corners = cornerKeys(column.rings);
-    const uses = new Map<string, number>();
-    for (const t of triangles)
-      t.forEach((a, i) => {
-        const key = edgeKey(a, t[(i + 1) % t.length]);
-        uses.set(key, (uses.get(key) ?? 0) + 1);
-      });
-    for (const t of triangles)
+    const outlinePoints = new Set(column.rings.flat().map(pointKey));
+    for (const points of convexPieces(column.rings, view))
       pieces.push({
         kind,
-        points: t,
+        points,
         topM: column.topM,
-        outside: t.map((a, i) => uses.get(edgeKey(a, t[(i + 1) % t.length])) === 1),
-        corner: t.map((p) => corners.has(pointKey(p)))
+        outside: points.map((a, i) => {
+          const b = points[(i + 1) % points.length];
+          const n = outward(a, b);
+          const probe: Pt = [
+            (a[0] + b[0]) / 2 + n[0] * PROBE_M,
+            (a[1] + b[1]) / 2 + n[1] * PROBE_M
+          ];
+          return !pointInPolygon(probe, column.rings);
+        }),
+        corner: points.map((p) => corners.has(pointKey(p))),
+        outline: points.map((p) => outlinePoints.has(pointKey(p)))
       });
   }
   return pieces;
 }
 
 /** How far towards the viewer a piece reaches along the ground line at screen x `across`. */
-function depthAlong(piece: Piece, view: View, across: number): number | null {
+function depthAlong(
+  piece: Piece,
+  view: View,
+  across: number,
+  pick: 'middle' | 'front' = 'middle'
+): number | null {
   const depths: number[] = [];
   const count = piece.points.length;
   for (let i = 0; i < count; i++) {
@@ -224,7 +331,8 @@ function depthAlong(piece: Piece, view: View, across: number): number | null {
     const t = (across - ra) / (rb - ra);
     depths.push(dot([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], view.toCamera));
   }
-  return depths.length ? (Math.min(...depths) + Math.max(...depths)) / 2 : null;
+  if (!depths.length) return null;
+  return pick === 'front' ? Math.max(...depths) : (Math.min(...depths) + Math.max(...depths)) / 2;
 }
 
 interface Extent {
@@ -261,10 +369,18 @@ function paintersOrder(pieces: Piece[], view: View): Piece[] {
       const b = extents[j];
       const low = Math.max(a.minAcross, b.minAcross);
       const high = Math.min(a.maxAcross, b.maxAcross);
-      if (high - low <= 1e-6 || a.maxY < b.minY || b.maxY < a.minY) continue;
-      const across = (low + high) / 2;
-      const depthA = depthAlong(pieces[i], view, across);
-      const depthB = depthAlong(pieces[j], view, across);
+      if (high - low < -CUT_M || a.maxY < b.minY || b.maxY < a.minY) continue;
+      // pieces that only touch along a cut are ordered by their fronts there: a line drawn on
+      // that cut lies half over the other piece, and must go under it when that one is nearer
+      const touching = high - low <= 1e-6;
+      const across = touching
+        ? a.maxAcross < b.maxAcross
+          ? a.maxAcross
+          : b.maxAcross
+        : (low + high) / 2;
+      const pick = touching ? 'front' : 'middle';
+      const depthA = depthAlong(pieces[i], view, across, pick);
+      const depthB = depthAlong(pieces[j], view, across, pick);
       if (depthA === null || depthB === null || Math.abs(depthA - depthB) < 1e-9) continue;
       const [far, near] = depthA < depthB ? [i, j] : [j, i];
       before[far].push(near);
@@ -316,28 +432,37 @@ function pieceElements(piece: Piece, view: View): string[] {
     if (!piece.outside[i]) continue;
     const a = piece.points[i];
     const b = piece.points[(i + 1) % count];
-    line(project(view, a, piece.topM), project(view, b, piece.topM));
+    // an edge cut where a piece ends runs on under the next piece's part of it, so no seam or
+    // gap shows where the two meet
+    const along = unit([b[0] - a[0], b[1] - a[1]]);
+    const from: Pt = piece.outline[i]
+      ? a
+      : [a[0] - along[0] * WALL_OVERLAP_M, a[1] - along[1] * WALL_OVERLAP_M];
+    const to: Pt = piece.outline[(i + 1) % count]
+      ? b
+      : [b[0] + along[0] * WALL_OVERLAP_M, b[1] + along[1] * WALL_OVERLAP_M];
+    line(project(view, from, piece.topM), project(view, to, piece.topM));
     const normal = outward(a, b);
     if (dot(normal, view.toCamera) <= 1e-9) continue;
     const shade = grey(
       style.wallLow + (style.wallHigh - style.wallLow) * (0.5 + 0.5 * dot(normal, light))
     );
-    const quad = [
-      project(view, a, 0),
-      project(view, b, 0),
-      project(view, b, piece.topM),
-      project(view, a, piece.topM)
+    const face = [
+      project(view, from, 0),
+      project(view, to, 0),
+      project(view, to, piece.topM),
+      project(view, from, piece.topM)
     ];
     out.push(
-      `<polygon class="${piece.kind} wall" points="${pointsAttr(quad)}" fill="${shade}" stroke="${shade}" stroke-width="0.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
+      `<polygon class="${piece.kind} wall" points="${pointsAttr(face)}" fill="${shade}" stroke="${shade}" stroke-width="0.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
     );
-    line(quad[0], quad[1]);
-    if (piece.corner[i]) line(quad[0], quad[3]);
-    if (piece.corner[(i + 1) % count]) line(quad[1], quad[2]);
+    line(face[0], face[1]);
+    if (piece.corner[i]) line(project(view, a, 0), project(view, a, piece.topM));
+    if (piece.corner[(i + 1) % count]) line(project(view, b, 0), project(view, b, piece.topM));
   }
   const top = grey(style.top);
   out.push(
-    `<polygon class="${piece.kind} top" points="${pointsAttr(piece.points.map((p) => project(view, p, piece.topM)))}" fill="${top}" stroke="${top}" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
+    `<polygon class="${piece.kind} top" points="${pointsAttr(piece.points.map((p) => project(view, p, piece.topM)))}" fill="${top}" stroke="${top}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
   );
   if (lines.length)
     out.push(
@@ -360,12 +485,18 @@ const inView = (piece: Piece, view: View): boolean =>
 
 /**
  * A grey axonometric of a building on its lot: the street beside the lot, the neighbours lighter
- * than the building, every face in the painter's order. No text, ids or titles: two drawings on
- * one lot and view differ only in the building's own faces. One element a line.
+ * than the building, every face in the painter's order. The building and the neighbours are
+ * drawn at 1 m (`smoothForDrawing`), so the scan's teeth are no cue. No text, ids or titles: two
+ * drawings on one lot and view differ only in the building's own faces. One element a line.
  */
 export function silhouetteSvg(m: Massing, lot: Lot, view: View = pairView(lot, [m])): string {
-  const neighbours = piecesOf(lot.neighbours, 'neighbour').filter((p) => inView(p, view));
-  const pieces = paintersOrder([...neighbours, ...piecesOf(m, 'building')], view);
+  const neighbours = piecesOf(smoothForDrawing(lot.neighbours), 'neighbour', view).filter((p) =>
+    inView(p, view)
+  );
+  const pieces = paintersOrder(
+    [...neighbours, ...piecesOf(smoothForDrawing(m), 'building', view)],
+    view
+  );
   const street = streetRegion(lot);
   const lines = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${num(view.minX)} ${num(view.minY)} ${num(view.width)} ${num(view.height)}" preserveAspectRatio="xMidYMid meet">`,

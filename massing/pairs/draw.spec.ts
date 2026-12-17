@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Massing } from '../geom/massing';
-import { lotOf, rect, rowLot } from '../test/fixtures';
+import { cornerLot, lotOf, rect, rowLot } from '../test/fixtures';
 import type { Lot } from '../population/types';
-import { pairView, silhouetteSvg } from './draw';
+import { triangulateD, TriangulateResult } from 'clipper2-ts';
+import type { Pt, Ring } from '../geom/frame';
+import { area, region } from '../geom/rings';
+import { convexPieces, pairView, silhouetteSvg } from './draw';
 
 const lot: Lot = {
   ...lotOf(rowLot()),
@@ -33,6 +36,27 @@ const sceneLines = (svg: string): string[] =>
   svg.split('\n').filter((line) => !line.includes('class="building'));
 const buildingLines = (svg: string): string[] =>
   svg.split('\n').filter((line) => line.includes('class="building'));
+const pointsOf = (line: string): Pt[] =>
+  line
+    .match(/points="([^"]+)"/)![1]
+    .split(' ')
+    .map((p) => p.split(',').map(Number) as Pt);
+/** Every turn the same way, none back: a convex polygon, in either winding. */
+function isConvex(points: Pt[]): boolean {
+  let positive = 0;
+  let negative = 0;
+  let turning = 0;
+  for (let i = 0; i < points.length; i++) {
+    const [ax, ay] = points[i];
+    const [bx, by] = points[(i + 1) % points.length];
+    const [cx, cy] = points[(i + 2) % points.length];
+    const cross = (bx - ax) * (cy - by) - (by - ay) * (cx - bx);
+    if (cross > 1e-6) positive++;
+    if (cross < -1e-6) negative++;
+    turning += Math.atan2(cross, (bx - ax) * (cx - bx) + (by - ay) * (cy - by));
+  }
+  return (positive === 0 || negative === 0) && Math.abs(Math.abs(turning) - 2 * Math.PI) < 1e-6;
+}
 const fillsOf = (lines: string[]): number[] =>
   lines.flatMap((line) => {
     const m = line.match(/fill="rgb\((\d+),(\d+),(\d+)\)"/);
@@ -92,19 +116,76 @@ describe('the silhouettes', () => {
     // a low front bar and a tall back block: the front is nearer the street, and the viewer
     const svg = silhouetteSvg(tall, lot, pairView(lot, [tall]));
     const tops = buildingLines(svg).filter((l) => l.includes('class="building top"'));
-    // each rectangle's top is two triangles
-    expect(tops).toHaveLength(4);
     const meanY = (line: string): number => {
-      const ys = line
-        .match(/points="([^"]+)"/)![1]
-        .split(' ')
-        .map((p) => Number(p.split(',')[1]));
+      const ys = pointsOf(line).map((p) => p[1]);
       return ys.reduce((s, y) => s + y, 0) / ys.length;
     };
-    // the front bar's top (6.2 m, at the street) sits low in the picture, the back block's
-    // (31 m) high; the back block's go first
+    // the back block's top (31 m) sits high in the picture, the front bar's (6.2 m) low
     const order = tops.map(meanY);
-    expect(Math.max(order[0], order[1])).toBeLessThan(Math.min(order[2], order[3]));
+    const back = order.flatMap((y, k) => (y < -15 ? [k] : []));
+    const front = order.flatMap((y, k) => (y >= -15 ? [k] : []));
+    expect(back.length).toBeGreaterThan(0);
+    expect(front.length).toBeGreaterThan(0);
+    expect(Math.max(...back)).toBeLessThan(Math.min(...front));
+  });
+
+  it('cuts a concave column into convex pieces that cover it', () => {
+    const u: Ring = [
+      [0, 0],
+      [12, 0],
+      [12, 10],
+      [8, 10],
+      [8, 4],
+      [4, 4],
+      [4, 10],
+      [0, 10]
+    ];
+    const view = pairView(lot, [{ columns: [{ rings: [u], topM: 9.3 }] }]);
+    const pieces = convexPieces([u], view);
+    expect(pieces.length).toBeGreaterThan(1);
+    for (const piece of pieces) expect(isConvex(piece)).toBe(true);
+    // 12 × 10 less the 4 × 6 notch
+    expect(pieces.reduce((s, piece) => s + area([piece]), 0)).toBeCloseTo(96, 2);
+  });
+
+  it('draws a concave column triangulation refuses as convex pieces, never in outline order', () => {
+    // a concave outline whose edges cross by a few centimetres, as a scan can leave them
+    const crossed: Ring = [
+      [0, 0],
+      [20, 0],
+      [20, 4],
+      [14.73, 4],
+      [11.541, 9.328],
+      [0, 20.353],
+      [5.096, 16.45]
+    ];
+    const paths = [crossed.map(([x, y]) => ({ x, y }))];
+    expect(triangulateD(paths, 3).result).not.toBe(TriangulateResult.success);
+    expect(triangulateD(paths, 2).result).not.toBe(TriangulateResult.success);
+    const m: Massing = { columns: [{ rings: [crossed], topM: 9.3 }] };
+    const wide = lotOf(cornerLot());
+    const view = pairView(wide, [m]);
+    const pieces = convexPieces([crossed], view);
+    for (const piece of pieces) expect(isConvex(piece)).toBe(true);
+    expect(pieces.reduce((s, p) => s + area([p]), 0)).toBeCloseTo(area(region([crossed])), 2);
+    const tops = buildingLines(silhouetteSvg(m, wide, view)).filter((l) =>
+      l.includes('class="building top"')
+    );
+    expect(tops.length).toBeGreaterThan(1);
+    for (const top of tops) expect(isConvex(pointsOf(top))).toBe(true);
+  });
+
+  it('draws a wall with 0.4 m teeth as the straight wall', () => {
+    const notched: Pt[] = [[0, 0]];
+    for (let x = 1; x < 20; x += 2) notched.push([x, 0], [x, 0.4], [x + 0.4, 0.4], [x + 0.4, 0]);
+    notched.push([20, 0], [20, 10], [0, 10]);
+    const toothed: Massing = { columns: [{ rings: [notched], topM: 9.3 }] };
+    const straight: Massing = { columns: [{ rings: [rect(0, 0, 20, 10)], topM: 9.3 }] };
+    const wide = lotOf(cornerLot());
+    const view = pairView(wide, [toothed, straight]);
+    expect(buildingLines(silhouetteSvg(toothed, wide, view)).sort()).toEqual(
+      buildingLines(silhouetteSvg(straight, wide, view)).sort()
+    );
   });
 
   it('holds no text, id, title or story count', () => {
