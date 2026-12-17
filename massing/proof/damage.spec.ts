@@ -135,6 +135,17 @@ describe('damage', () => {
     expect(box.maxY).toBeLessThanOrEqual(60.001);
     const tops = new Set(lib.buildings.flatMap((l) => l.massing.columns.map((c) => c.topM)));
     for (const c of other.columns) expect(tops.has(c.topM)).toBe(true);
+    // the draw is L0161: a 14 x 32 m lot, an L of 4 stories (12.4 m) whose inner corner is
+    // (6, 21), (6, 27) and (14, 21). Onto 50 x 60 m: x keeps 6.3 m (0.45 x 14) at each edge, so
+    // 6 stays 6 and 14 goes to 50; y keeps 14.4 m (0.45 x 32), so 21 goes to 60 - 11 = 49 and
+    // 27 to 60 - 5 = 55
+    const corners = other.columns.flatMap((c) => c.rings.flat());
+    for (const [x, y] of [
+      [6, 49],
+      [6, 55],
+      [50, 49]
+    ])
+      expect(Math.min(...corners.map((p) => Math.hypot(p[0] - x, p[1] - y)))).toBeLessThan(0.002);
     // the library is frozen and left as it was
     expect(Object.isFrozen(lib.buildings[0].massing.columns[0].rings[0])).toBe(true);
   });

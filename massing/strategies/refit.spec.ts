@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { checkSolids, staircaseRuns } from '../geom/clean';
 import { floorAreaM2, solidsToMassing, STORY_M, type Massing, type Solid } from '../geom/massing';
 import { area, region, union } from '../geom/rings';
-import { makeLibrary } from '../judge/library';
+import { fitFloorPerHome } from '../judge/fitted';
+import { makeLibrary, type Library } from '../judge/library';
 import { foldsFor } from '../judge/run';
 import { bandOf, type RealBuilding } from '../population/types';
 import {
@@ -14,7 +15,7 @@ import {
   syntheticPopulation,
   wedgeLot
 } from '../test/fixtures';
-import { mirrorFor, refit, refitOnto, streetBar } from './refit';
+import { candidatesOf, mirrorFor, pickSource, refit, refitOnto, streetBar } from './refit';
 import { STRATEGIES } from './registry';
 import { floorWanted, nearestLibrary } from './shared';
 
@@ -98,11 +99,11 @@ describe('refit', () => {
     const plain = refit.run({ lot, homes: 30, seed: 5, library })!;
     expect(plain.sources).toHaveLength(1);
     expect(library.ids.has(plain.sources[0])).toBe(true);
-    // the source is one of the five nearest
-    const nearest = nearestLibrary(library, lot, 30, 15)
-      .slice(0, 5)
-      .map((b) => b.id);
+    // the source is one of the 15 nearest, among the first 5 the warp does not crush
+    const input0 = { lot, homes: 30, seed: 5, library };
+    const nearest = nearestLibrary(library, lot, 30, 15).map((b) => b.id);
     expect(nearest).toContain(plain.sources[0]);
+    expect(candidatesOf(input0).kept.map((c) => c.source.id)).toContain(plain.sources[0]);
     // a tower next door is never a shape: the building is the same with or without it
     const tower: Massing = { columns: [{ rings: [rect(-30, 0, 0, 35)], topM: 120 }] };
     const beside = refit.run({ lot: { ...lot, neighbours: tower }, homes: 30, seed: 5, library })!;
@@ -187,6 +188,108 @@ describe('refit', () => {
     expect(out.bar).toBe(false);
     expect(Math.max(...out.solids.map((s) => s.stories))).toBe(2);
     expect(area(union(...out.solids.map((s) => region([s.ring]))))).toBeCloseTo(20, 1);
+  });
+
+  describe('sources the warp does not crush', () => {
+    // A T-shaped lot: a 20 x 38 m stem (x 10 to 30) under a 40 x 2 m bar at the back, 840 m²,
+    // its box 40 x 40 m. Onto a 20 x 40 m lot the warp keeps 9 m of x true at each edge
+    // (0.45 x 20) and puts x 9 to 31 into 9 to 11.
+    const tLot = (id: string) =>
+      lotOf({
+        id,
+        outer: [
+          [10, 0],
+          [30, 0],
+          [30, 38],
+          [40, 38],
+          [40, 40],
+          [0, 40],
+          [0, 38],
+          [10, 38]
+        ],
+        rings: [
+          [
+            [10, 0],
+            [30, 0],
+            [30, 38],
+            [40, 38],
+            [40, 40],
+            [0, 40],
+            [0, 38],
+            [10, 38]
+          ]
+        ],
+        areaM2: 840,
+        streetSides: [true, false, false, false, false, false, false, false]
+      });
+    const onT = (id: string, x0: number, x1: number, homes: number) =>
+      buildingOn(
+        tLot(id),
+        { columns: [{ rings: [rect(x0, 0, x1, 30)], topM: 3 * STORY_M }] },
+        homes
+      );
+    const target = lotOf({
+      id: 'target',
+      outer: rect(0, 0, 20, 40),
+      rings: [rect(0, 0, 20, 40)],
+      areaM2: 800,
+      streetSides: [true, false, false, false]
+    });
+    /** Just what the pick reads: the buildings, and a floor-per-home fit on them. */
+    const tiny = (buildings: RealBuilding[]) =>
+      ({ buildings, floorPerHome: fitFloorPerHome(buildings) }) as unknown as Library;
+
+    it('passes over an irregular lot the warp crushes for a plainer one ranked below it', () => {
+      // the T's building (x 10 to 30, y 0 to 30) builds 600 of 840 m², 71%; warped it is
+      // 9.09 to 10.91 by 30 m, 54.5 of 800 m², 6.8%: under 2/3 of its share, so passed over.
+      // The plain lot is the target's own shape, 20 x 30 built, kept whole.
+      const irregular = onT('T1', 10, 30, 10);
+      const plain = buildingOn(
+        lotOf({
+          id: 'P1',
+          outer: rect(0, 0, 20, 40),
+          rings: [rect(0, 0, 20, 40)],
+          areaM2: 800,
+          streetSides: [true, false, false, false]
+        }),
+        { columns: [{ rings: [rect(0, 0, 20, 30)], topM: 3 * STORY_M }] },
+        16
+      );
+      const library = tiny([irregular, plain]);
+      const input = { lot: target, homes: 10, seed: 0, library };
+      // the T ranks first: 1.3 |log(840/800)| + |log(840/800)| + 0.6 log 2 = 0.53, against the
+      // plain lot's 1.3 log(16/10) = 0.61
+      expect(nearestLibrary(library, target, 10, 15).map((b) => b.id)).toEqual(['T1', 'P1']);
+      const { kept } = candidatesOf(input);
+      expect(kept.map((c) => c.source.id)).toEqual(['P1']);
+      expect(kept[0].rank).toBe(1);
+      for (let seed = 0; seed < 10; seed++)
+        expect(pickSource({ ...input, seed })!.source.id).toBe('P1');
+    });
+
+    it('takes the least crushed when the warp crushes every source', () => {
+      // T1 keeps 6.8% of its 71% (0.095 of its share). T2 builds the whole T, 840 of 840 m²:
+      // its stem goes to 9.09 to 10.91 by 38 m (69.1 m²) and its back bar to 20 x 2 m (40), so
+      // 109.1 of 800, 13.6%, 0.136 of its share: both under 2/3, T2 the less crushed
+      const whole = buildingOn(
+        tLot('T2'),
+        {
+          columns: [
+            { rings: [rect(10, 0, 30, 38)], topM: 3 * STORY_M },
+            { rings: [rect(0, 38, 40, 40)], topM: 3 * STORY_M }
+          ]
+        },
+        10
+      );
+      const library = tiny([onT('T1', 10, 30, 10), whole]);
+      const input = { lot: target, homes: 10, seed: 0, library };
+      const { kept, best } = candidatesOf(input);
+      expect(kept).toEqual([]);
+      expect(best!.source.id).toBe('T2');
+      expect(best!.keptShare).toBeCloseTo((38 * 40) / 22 / 800 + 40 / 800, 3);
+      for (let seed = 0; seed < 10; seed++)
+        expect(pickSource({ ...input, seed })!.source.id).toBe('T2');
+    });
   });
 
   it('puts a three-story bar 15 m deep on the street when the building misses the lot', () => {

@@ -225,6 +225,26 @@ describe('settleFloors', () => {
   });
 });
 
+describe('settleFloors under a peak lower than the roof levels', () => {
+  it('merges the levels closest in height until they fit under the peak', () => {
+    // 2 stories on 100 m², 3 on 20, 5 on 60 and 6 on 30: four levels under a peak of 3. The
+    // closest are 2 and 3 (one story apart; 5 and 6 tie, the lower pair goes first), merged
+    // into the one with more ground, 2. Then 2, 5 and 6 under a peak of 3: 1, 2 and 3 stories,
+    // 120 + 120 + 90 = 330 m², exactly the floor wanted
+    const steps = [
+      column(rect(0, 0, 10, 10), 2),
+      column(rect(10, 0, 12, 10), 3),
+      column(rect(12, 0, 18, 10), 5),
+      column(rect(18, 0, 21, 10), 6)
+    ];
+    const out = settleFloors(steps, 330, 3);
+    expect(storiesOf(out)).toEqual([1, 1, 2, 3]);
+    expect(floorOf(out)).toBeCloseTo(330, 6);
+    // without the merge the four levels would be kept apart past the peak, to 4 stories
+    expect(Math.max(...storiesOf(settleFloors(steps, 3300, 3)))).toBe(3);
+  });
+});
+
 describe('nearestLibrary', () => {
   const featuresOf = (lot: ReturnType<typeof lotOf>, homes: number) => {
     const e = extentsOf(lot);

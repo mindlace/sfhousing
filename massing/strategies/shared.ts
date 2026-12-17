@@ -254,8 +254,11 @@ interface Level {
  * story over the one below) and a floor is never moved onto another level's count. A tall thin
  * column is never made a spike: in the level step each level moves one floor at most. And no
  * level rises past `peakStories` (the levels below it kept apart under it), so ground the warp
- * crushed is not made up in height. The floor reached is within 4% of the floor wanted, or one
- * floor of a level off it, unless the levels would have to merge or pass the peak to come nearer.
+ * crushed is not made up in height. With more roof levels than the peak has stories, the two
+ * closest in height are merged first, into the one with more ground, until they fit: the peak
+ * comes before keeping every level, and a building with few levels keeps them all. The floor
+ * reached is within 4% of the floor wanted, or one floor of a level off it, unless coming nearer
+ * would pass the peak or merge levels the peak leaves room for.
  */
 export function settleFloors(
   columns: Column[],
@@ -271,7 +274,26 @@ export function settleFloors(
     areaM2: built.filter((c) => c.stories === stories).reduce((s, c) => s + c.areaM2, 0),
     moved: false
   }));
-  const levelOf = built.map((c) => counts.indexOf(c.stories));
+  const levelOf = built.map((c) => levels[counts.indexOf(c.stories)]);
+  // more roof levels than the peak has stories: the two closest in height (the lower pair on a
+  // tie) become one at the height of the one with more ground (the lower on a tie), until they fit
+  const fits = Math.max(1, Math.floor(peakStories));
+  while (levels.length > fits) {
+    let at = 0;
+    for (let i = 1; i + 1 < levels.length; i++)
+      if (levels[i + 1].stories - levels[i].stories < levels[at + 1].stories - levels[at].stories)
+        at = i;
+    const [lower, upper] = [levels[at], levels[at + 1]];
+    const kept = lower.areaM2 >= upper.areaM2 ? lower : upper;
+    const merged: Level = {
+      stories: kept.stories,
+      areaM2: lower.areaM2 + upper.areaM2,
+      moved: false
+    };
+    levels.splice(at, 2, merged);
+    for (let k = 0; k < levelOf.length; k++)
+      if (levelOf[k] === lower || levelOf[k] === upper) levelOf[k] = merged;
+  }
   // each level's highest: the peak for the top one, a story less for each level over it
   const roof = Math.max(peakStories, levels.length);
   const highest = (i: number): number => roof - (levels.length - 1 - i);
@@ -315,5 +337,5 @@ export function settleFloors(
       levels[pick].moved = true;
     }
   }
-  return built.map((c, i) => ({ rings: c.rings, topM: storiesHigh(levels[levelOf[i]].stories) }));
+  return built.map((c, i) => ({ rings: c.rings, topM: storiesHigh(levelOf[i].stories) }));
 }
