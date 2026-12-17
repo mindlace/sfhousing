@@ -4,9 +4,11 @@
 
 ## Commands
 
-| Command                                                   | Does                                                                                                                                                                                                                                                              |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npx tsx massing/cli.ts build [--force] [--write-sample]` | The real buildings into `<cache root>/massing/population/<key>/`; reused while the key holds, `--force` builds again; `--write-sample` writes `massing/test/sample.json`. Exit 2 when a raw file does not match the lock (`npm run pipeline -- fetch --restore`). |
+| Command                                                                      | Does                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx tsx massing/cli.ts build [--force] [--write-sample]`                    | The real buildings into `<cache root>/massing/population/<key>/`; reused while the key holds, `--force` builds again; `--write-sample` writes `massing/test/sample.json`. Exit 2 when a raw file does not match the lock (`npm run pipeline -- fetch --restore`).                                          |
+| `npx tsx massing/cli.ts score [<strategy>...] [--seed <n>] [--write-report]` | Each strategy (default every one in `STRATEGIES`) over the five folds, its run and score to `<cache root>/massing/runs/<population key>-<seed>/<strategy>.json.gz`, and the report with the real-against-real control beside it; `--write-report` also writes `massing/data/report.md`. Seed 0 by default. |
+| `npx tsx massing/cli.ts proof [--checks 1,2,3,4]`                            | The proof checks named (default 1 to 3, and 4 once `massing/data/picks/` holds a file), one line per result; the first check that fails stops the run, exit 1.                                                                                                                                             |
 
 ## The real buildings
 
@@ -79,3 +81,28 @@ Counts beside the score, most with the same test on the hidden real buildings of
 - **Over 8 solids**, **over 128 corners**, **staircase runs** (the simulated solids; the real buildings' column outlines), and the median and slowest milliseconds a lot.
 
 A strategy is unfit, whatever its score, above 2% invalid lots or when its floor per home falls outside more than twice as often as real buildings'.
+
+The judge's own failures on the simulated side (a guard's geometry throwing on odd solids) count the lot as invalid with the message and drop it whole, as unreadable solids do; the report lists invalid lots by reason.
+
+## Scores
+
+`massing/strategies/registry.ts` (`STRATEGIES`) lists the strategies `score` runs, in the report's order.
+
+- **Today's generator** (`today.ts`): the lot as the map's parcel record (`parcelRecordOf`: rings in EPSG:7131 less the label point, to the centimetre, largest part first, `eligible`, nothing on it); `candidatesOf` with the generator seed `fnv1a32(lot.id)`, as the map passes it; of the options within log 1.1 of the closest option's distance from the homes wanted (in log homes), one picked by `rngFor('today', seed)`, so every form shows up; `generateForm` at that form and stories; parts with `role: 'roof'` dropped; footprints back through `fromLngLat` and `label7131` into the lot's frame; then `cleanSolids`. It copies no building (`sources` empty) and returns nothing when the lot holds no option.
+- A run file holds `{ run, score }`, typed arrays as plain arrays.
+
+## Proof
+
+`massing/proof/` shows the judge works before strategies are compared. `proof` runs the checks in order and stops at the first that fails.
+
+1. **Real against real** (`control.ts`, `realControl`): in each hidden group the real buildings of half the blocks (`rngFor('control', block)() < 0.5`) are labelled simulated, each one row with its own homes wanted and lot, scored like any strategy. Passes when the headline is 0.45 to 0.55 and each band's interval, widened to 98.75% (four bands at once), holds 0.50.
+2. **Today's generator**: a run at seed 0 scores 0.90 or more overall.
+3. **Damage** (`damage.ts`): real buildings spoiled at DETAIL in four known ways, each through the path a simulated building takes (solids, height field, detail) and measured with the same homes:
+   - `fill-courts`: open ground (no column of a story) the lot's edge cannot be reached from, 4 m² or more, raised to the lowest roof beside it;
+   - `level-roofs`: every column at the mean top weighted by ground, so the floor area moves by under a story of the footprint, rounded to whole stories;
+   - `push-front`: every column 3 m away from the front, into the lot, clipped to it;
+   - `other-lot`: a library building of another size band, its lot's bounding box scaled onto this lot's, heights kept, clipped (Task 11's warp replaces the scale).
+
+   A building is in a damage's set only when the damage changes it (`damage` returns null for no court, one roof level, nothing left); one whose damage throws is counted as the judge's failure and left out. At shares 0.25, 0.5 and 1 the first share of the set, by `rngFor('damage-share', id, lot)`, gets its damaged twin, the rest themselves with the same homes; a larger share holds the smaller. Passes when, for every damage, telling apart rises and variety falls across the shares (point estimates, strictly), and for courts, roofs and fronts a measure tagged `court`, `roof` or `street` is among the top three giveaways at share 1.
+
+4. **The partner's picks**: with Task 16.

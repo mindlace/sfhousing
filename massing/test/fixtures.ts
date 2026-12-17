@@ -1,4 +1,4 @@
-import type { Pt, Ring } from '../geom/frame';
+import { fromFrame, type Pt, type Ring } from '../geom/frame';
 import { DETAIL, floorAreaM2, STORY_M, type Box, type Massing } from '../geom/massing';
 import { intersect, pointInRing, region, union } from '../geom/rings';
 import { rngFor } from '../lib/rng';
@@ -6,6 +6,7 @@ import { groupOf } from '../population/sample';
 import {
   bandOf,
   eraOf,
+  type Lot,
   type Population,
   type PopulationCounts,
   type RealBuilding
@@ -244,5 +245,61 @@ export function syntheticPopulation(count = 300): Population {
     detail: DETAIL.id,
     buildings,
     counts: {} as PopulationCounts
+  };
+}
+
+/**
+ * A fixture lot as a population `Lot`, its frame turned `angleDeg` from EPSG:7131's axes at a
+ * point in the city, the label point at the middle of its bounding box, no neighbours.
+ */
+export function lotOf(fixture: FixtureLot, angleDeg = 0): Lot {
+  const turn = (angleDeg * Math.PI) / 180;
+  const u: Pt = [Math.cos(turn), Math.sin(turn)];
+  const frame = { origin: [50000, 25000] as Pt, u, v: [-u[1], u[0]] as Pt };
+  const xs = fixture.outer.map((p) => p[0]);
+  const ys = fixture.outer.map((p) => p[1]);
+  const middle: Pt = [
+    (Math.min(...xs) + Math.max(...xs)) / 2,
+    (Math.min(...ys) + Math.max(...ys)) / 2
+  ];
+  const label7131 = fromFrame(frame, middle);
+  return {
+    id: fixture.id,
+    outlineId: fixture.id,
+    block: `B-${fixture.id}`,
+    outer: fixture.outer,
+    rings: fixture.rings,
+    areaM2: fixture.areaM2,
+    streetSides: fixture.streetSides,
+    frameFallback: false,
+    frame,
+    label7131,
+    labelLngLat: [-122.42, 37.77],
+    centre7131: label7131,
+    neighbourhood: 'Fixture',
+    neighbours: { columns: [] },
+    neighbourLots: []
+  };
+}
+
+/** A real building of `massing` on a fixture lot, of the modern era, as a population holds it. */
+export function buildingOn(lot: Lot, massing: Massing, homesRoll = 10): RealBuilding {
+  const floor = floorAreaM2(massing);
+  return {
+    id: lot.id,
+    lot,
+    homesRoll,
+    year: 2005,
+    era: eraOf(2005),
+    floorAreaM2: floor,
+    band: bandOf(floor),
+    group: groupOf(lot.block),
+    homesFrom: 'roll',
+    useClass: 'residential',
+    source: 'building-boxes',
+    detail: DETAIL.id,
+    massing,
+    lidarIds: [],
+    twinIds: []
   };
 }

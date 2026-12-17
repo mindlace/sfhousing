@@ -35,4 +35,14 @@ describe('the massing judge command line', () => {
     expect(await main(['build', '--fast'])).toBe(2);
     expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('--fast');
   });
+
+  it('exits 2 on a strategy or a check it does not know', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['score', 'nope'])).toBe(2);
+    expect(await main(['score', '--seed', '-1'])).toBe(2);
+    expect(await main(['proof', '--checks', '1,5'])).toBe(2);
+    const text = err.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(text).toContain('unknown strategy: nope');
+    expect(text).toContain('no check 5');
+  });
 });

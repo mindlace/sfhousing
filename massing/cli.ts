@@ -1,15 +1,33 @@
-import { resolve } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
+import { readLock } from '../pipeline/lib/lock';
+import { reportMarkdown } from './judge/report';
+import { runStrategy } from './judge/run';
+import { scoreRun } from './judge/score';
 import { CannotRun } from './lib/cannot-run';
+import { writeJsonGz } from './lib/gz';
 import { massingCacheDir } from './lib/paths';
-import { buildPopulation, writeSample } from './population/build';
+import { picksExist, proofCommand } from './proof/checks';
+import { realControl } from './proof/control';
+import {
+  buildPopulation,
+  loadPopulation,
+  populationKey,
+  POPULATION_RULES_VERSION,
+  writeSample
+} from './population/build';
+import { STRATEGIES } from './strategies/registry';
 
 const USAGE =
-  'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | score | pairs | proof | imagery';
+  'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
+  'score [<strategy>...] [--seed <n>] [--write-report] | pairs | proof [--checks 1,2,3,4] | imagery';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
+export const REPORT_PATH = resolve(repoRoot, 'massing/data/report.md');
+const LOCK_PATH = resolve(repoRoot, 'pipeline/sources.lock.json');
 
 async function build(flags: string[]): Promise<number> {
   const unknown = flags.filter((f) => f !== '--force' && f !== '--write-sample');
@@ -38,11 +56,85 @@ async function build(flags: string[]): Promise<number> {
   return 0;
 }
 
+/** Typed arrays as plain arrays, so a score reads back as numbers. */
+const plain = (_key: string, value: unknown): unknown =>
+  ArrayBuffer.isView(value) ? Array.from(value as Float64Array) : value;
+
+async function score(flags: string[]): Promise<number> {
+  const ids: string[] = [];
+  let seed = 0;
+  let writeReport = false;
+  for (let k = 0; k < flags.length; k++) {
+    const flag = flags[k];
+    if (flag === '--write-report') writeReport = true;
+    else if (flag === '--seed') {
+      seed = Number(flags[++k]);
+      if (!Number.isInteger(seed) || seed < 0) {
+        console.error(`--seed takes a whole number 0 or more\n${USAGE}`);
+        return 2;
+      }
+    } else if (flag.startsWith('--')) {
+      console.error(`unknown flag: ${flag}\n${USAGE}`);
+      return 2;
+    } else ids.push(flag);
+  }
+  const unknown = ids.filter((id) => !STRATEGIES.some((s) => s.id === id));
+  if (unknown.length) {
+    console.error(
+      `unknown strategy: ${unknown.join(' ')}; strategies: ${STRATEGIES.map((s) => s.id).join(' ')}`
+    );
+    return 2;
+  }
+  const chosen = ids.length ? STRATEGIES.filter((s) => ids.includes(s.id)) : [...STRATEGIES];
+  const pop = loadPopulation(
+    massingCacheDir(),
+    populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION)
+  );
+  const runsDir = join(massingCacheDir(), 'runs', `${pop.key}-${seed}`);
+  const scores = chosen.map((strategy) => {
+    const started = performance.now();
+    const run = runStrategy(pop, strategy, seed);
+    const scored = scoreRun(pop, run);
+    const file = join(runsDir, `${strategy.id}.json.gz`);
+    writeJsonGz(file, JSON.parse(JSON.stringify({ run, score: scored }, plain)));
+    const seconds = ((performance.now() - started) / 1000).toFixed(1);
+    console.error(`${strategy.id}: ${seconds} s, written to ${file}`);
+    return scored;
+  });
+  const report = reportMarkdown(scores, pop, realControl(pop));
+  console.log(report);
+  if (writeReport) {
+    mkdirSync(dirname(REPORT_PATH), { recursive: true });
+    writeFileSync(REPORT_PATH, report);
+    console.error(`report written to ${REPORT_PATH}`);
+  }
+  return 0;
+}
+
+async function proof(flags: string[]): Promise<number> {
+  let checks: number[] = picksExist() ? [1, 2, 3, 4] : [1, 2, 3];
+  for (let k = 0; k < flags.length; k++) {
+    if (flags[k] === '--checks' && flags[k + 1] !== undefined) {
+      checks = flags[++k].split(',').map(Number);
+      if (checks.some((c) => !Number.isInteger(c))) {
+        console.error(`--checks takes numbers such as 1,2,3\n${USAGE}`);
+        return 2;
+      }
+    } else {
+      console.error(`unknown flag: ${flags[k]}\n${USAGE}`);
+      return 2;
+    }
+  }
+  return proofCommand({ cacheDir: massingCacheDir(), checks, out: (line) => console.log(line) });
+}
+
 /** Runs one command and returns the exit code: 0 ran, 1 a check or fetch failed, 2 could not run. */
 export async function main(argv: string[]): Promise<number> {
   const [command, ...flags] = argv;
   try {
     if (command === 'build') return await build(flags);
+    if (command === 'score') return await score(flags);
+    if (command === 'proof') return await proof(flags);
     console.error(command ? `unknown command: ${command}\n${USAGE}` : USAGE);
     return 2;
   } catch (e) {

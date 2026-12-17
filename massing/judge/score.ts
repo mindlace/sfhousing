@@ -20,6 +20,7 @@ import { DISTANCE_MEASURES, distanceBetween, homesWanted, measureReal } from './
 import { outOfFoldScores, type JudgeRow } from './forest';
 import type { Library } from './library';
 import { foldsFor, type StrategyRun } from './run';
+import type { StrategyOutput } from '../strategies/types';
 
 /** One measure that tells simulated from real on its own, with both sides' medians. */
 export interface Giveaway {
@@ -40,6 +41,8 @@ export interface Guards {
    * or solids the judge could not make a height field of (`judgeFailures`, dropped whole).
    */
   invalid: number;
+  /** Invalid lots by reason (a lot may have several); the judge's own messages as they came. */
+  invalidReasons: Record<string, number>;
   judgeFailures: number;
   foreignSources: number;
   /** Lots that gave no building (returned nothing, no solids or threw): dropped whole. */
@@ -119,6 +122,7 @@ export function emptyGuards(): Guards {
   return {
     lots: 0,
     invalid: 0,
+    invalidReasons: {},
     judgeFailures: 0,
     foreignSources: 0,
     nothing: 0,
@@ -298,6 +302,60 @@ const outsideBand = (perHome: number, band: BandIndex, library: Library): boolea
 const massingStaircases = (m: Massing): number =>
   m.columns.reduce((s, c) => s + c.rings.reduce((t, ring) => t + staircaseRuns(ring), 0), 0);
 
+/** What the guards read of one simulated building, before anything is counted. */
+interface SimulatedSide {
+  /** Why it is invalid: none when it is valid. */
+  problems: string[];
+  overSolids: boolean;
+  overCorners: boolean;
+  staircases: number;
+  floorPerHomeOutside: boolean;
+  nearCopy: boolean;
+  neighbourCopy: boolean;
+  simulated: Float64Array;
+}
+
+const FOREIGN = 'a source outside the library';
+
+function readSimulated(
+  output: StrategyOutput,
+  massing: Massing,
+  b: RealBuilding,
+  homes: number,
+  library: Library
+): SimulatedSide {
+  const { solids, sources } = output;
+  const found = checkSolids(solids, b.lot.rings);
+  const problems: string[] = [];
+  if (sources.some((id) => !library.ids.has(id))) problems.push(FOREIGN);
+  if (found.outsideLot) problems.push('a solid outside the lot');
+  if (found.overlapping) problems.push('overlapping solids');
+  if (found.unsupported) problems.push('an unsupported solid');
+  const floor = floorAreaM2(massing);
+  const simulated = measureVector(measureBuilding(massing, b.lot, homes));
+  return {
+    problems,
+    overSolids: solids.length > MAX_SOLIDS,
+    overCorners: corners(solids) > MAX_CORNERS,
+    staircases: solids.reduce((s, solid) => s + staircaseRuns(solid.ring), 0),
+    floorPerHomeOutside: outsideBand(floor / homes, bandOf(floor), library),
+    nearCopy: nearLibraryBuilding(pick(simulated, DISTANCE_INDEX), library),
+    neighbourCopy: neighbourCopy(massing, b.lot),
+    simulated
+  };
+}
+
+const countReason = (g: Guards, reason: string): void => {
+  g.invalidReasons[reason] = (g.invalidReasons[reason] ?? 0) + 1;
+};
+
+/** The judge could not read the lot's solids: invalid, with the message, and dropped whole. */
+function judgeFailure(g: Guards, reason: string): void {
+  g.invalid++;
+  g.judgeFailures++;
+  countReason(g, reason);
+}
+
 /**
  * Scores a run: each hidden lot gives a real row and, when the strategy gave a building, a
  * simulated row on the same lot with the same homes; a lot that gave nothing, or whose solids
@@ -329,8 +387,15 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
         continue;
       }
       if (lot.invalidReason !== null || !lot.massing) {
-        guards.invalid++;
-        guards.judgeFailures++;
+        judgeFailure(guards, lot.invalidReason ?? 'no height field');
+        continue;
+      }
+      // the simulated side first: solids the guards cannot read drop the lot whole
+      let simulatedSide: SimulatedSide;
+      try {
+        simulatedSide = readSimulated(lot.output, lot.massing, b, homes, library);
+      } catch (thrown) {
+        judgeFailure(guards, thrown instanceof Error ? thrown.message : String(thrown));
         continue;
       }
       // the real side over the same lots as the simulated side
@@ -343,20 +408,18 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
         if (outsideBand(b.floorAreaM2 / b.homesRoll, b.band, library))
           guards.realFloorPerHomeOutside++;
       }
-      const { solids, sources } = lot.output;
-      const foreign = sources.some((id) => !library.ids.has(id));
-      const problems = checkSolids(solids, b.lot.rings);
-      if (foreign) guards.foreignSources++;
-      if (foreign || problems.outsideLot || problems.overlapping || problems.unsupported)
+      const { problems, simulated } = simulatedSide;
+      if (problems.length) {
         guards.invalid++;
-      if (solids.length > MAX_SOLIDS) guards.overSolids++;
-      if (corners(solids) > MAX_CORNERS) guards.overCorners++;
-      guards.staircases += solids.reduce((s, solid) => s + staircaseRuns(solid.ring), 0);
-      const floor = floorAreaM2(lot.massing);
-      if (outsideBand(floor / homes, bandOf(floor), library)) guards.floorPerHomeOutside++;
-      const simulated = measureVector(measureBuilding(lot.massing, b.lot, homes));
-      if (nearLibraryBuilding(pick(simulated, DISTANCE_INDEX), library)) guards.nearCopies++;
-      if (neighbourCopy(lot.massing, b.lot)) guards.neighbourCopies++;
+        for (const reason of problems) countReason(guards, reason);
+      }
+      if (problems.includes(FOREIGN)) guards.foreignSources++;
+      if (simulatedSide.overSolids) guards.overSolids++;
+      if (simulatedSide.overCorners) guards.overCorners++;
+      guards.staircases += simulatedSide.staircases;
+      if (simulatedSide.floorPerHomeOutside) guards.floorPerHomeOutside++;
+      if (simulatedSide.nearCopy) guards.nearCopies++;
+      if (simulatedSide.neighbourCopy) guards.neighbourCopies++;
       const row = { id: b.id, block: b.lot.block, band: b.band, era: b.era };
       rows.push({ ...row, label: 0, x: real }, { ...row, label: 1, x: simulated });
     }

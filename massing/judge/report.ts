@@ -203,8 +203,20 @@ export function reportMarkdown(
       ])
     );
   }
-  const unfit = scores.filter((s) => s.unfit.length);
   lines.push('');
+  for (const score of scores) {
+    const reasons = Object.entries(score.guards.invalidReasons).sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+    );
+    if (reasons.length)
+      lines.push(
+        `Invalid lots of ${score.strategy} by reason: ` +
+          reasons.map(([reason, n]) => `${reason} ${count(n)}`).join('; ') +
+          '.',
+        ''
+      );
+  }
+  const unfit = scores.filter((s) => s.unfit.length);
   if (unfit.length)
     for (const score of unfit)
       lines.push(`**${score.strategy} is unfit:** ${score.unfit.join('; ')}.`);

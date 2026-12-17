@@ -1,0 +1,5 @@
+import { today } from './today';
+import type { Strategy } from './types';
+
+/** Every strategy the judge scores, in the report's order. */
+export const STRATEGIES: readonly Strategy[] = [today];
