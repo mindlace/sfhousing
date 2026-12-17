@@ -483,6 +483,7 @@ function projectNotesOf(
     if (placeEstimated(b, plan)) notes.push(NOTES.placeEstimated);
     const shape = f.shapes.buildings[b.id];
     if (!shape || shape.by === 'lot') notes.push(NOTES.shape);
+    if (b.markOnly) notes.push(NOTES.markOnly);
   }
   const lots = new Set(p.things.flatMap((t) => t.lots));
   const lotNotes = new Set<NonNullable<LotPlan['panelNote']>>();

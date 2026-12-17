@@ -65,6 +65,8 @@ export interface BuildingPlan {
   shared: boolean;
   /** Its shape is by the lot, or none: it hides no tile building and has its mark (ruling R65). */
   flat: boolean;
+  /** Flat on a lot over LARGE_LOT_M2: no slots and no drawn days, its mark only (ruling R93). */
+  markOnly: boolean;
   /**
    * [from, to): the days it stands drawn on its lots (`StoryBuilding.drawn`); a flat one's only
    * while the tile building is hidden. Its slots after its arrival are drawn on these days only.
@@ -445,7 +447,7 @@ export function planBuilding(
   const members = new Set(group.map((g) => g.id));
   const story = ctx.story.buildings.find((s) => s.members.some((id) => members.has(id)));
   if (!story) throw new Error(`${b.id} is not on lot ${ctx.lot}`);
-  const { start, clearedOn, shared, flat, drawnUntil } = story;
+  const { start, clearedOn, shared, flat, markOnly, drawnUntil } = story;
   const stalls = stallsOf(building, start, clearedOn);
   const firstDay = ownFirstDay(building, start);
   const cases = things.filter(
@@ -454,7 +456,7 @@ export function planBuilding(
   const stages = stagesOf(building, [...new Set(cases)], start);
   const days = start ? buildDays(building, start, stalls) : medianBuildDays(building.stories);
   const slots =
-    shared || firstDay === null
+    shared || markOnly || firstDay === null
       ? []
       : slotsOf(stages, endOf(building), firstDay, stalls, drawnUntil, days);
   return {
@@ -476,6 +478,7 @@ export function planBuilding(
       })),
     shared,
     flat,
+    markOnly,
     drawnSpans: story.drawn,
     drawnUntil
   };

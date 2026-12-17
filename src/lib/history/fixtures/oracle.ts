@@ -41,6 +41,8 @@ export interface OracleBuilding {
   shared: boolean;
   /** No shape, or the lot's: it never hides the tile building (ruling R65). */
   flat: boolean;
+  /** Flat, on a lot over LARGE_LOT_M2: never drawn, its mark only (ruling R93). */
+  markOnly: boolean;
   end: Day | null;
   drawnUntil: Day;
   /** The neighbours' demolitions the file says it outlives (ruling R85): none ends it. */
@@ -150,6 +152,7 @@ export function oracleStory(file: HistoryFile): OracleStory {
         firstDay: null,
         shared: false,
         flat: !file.shapes.buildings[kept.id] || file.shapes.buildings[kept.id].by === 'lot',
+        markOnly: false,
         end: null,
         drawnUntil: OPEN_DAY,
         spares: new Set(
@@ -191,6 +194,7 @@ export function oracleStory(file: HistoryFile): OracleStory {
         ...images(b).map((e) => knownFrom(e.by)),
         ...documents(b).map((d) => knownFrom(d.by))
       ]);
+      b.markOnly = b.flat && b.lots.some((lot) => isLarge(file, lot));
       buildings.push(b);
     }
 
@@ -468,11 +472,12 @@ export function solidOn(s: OracleStory, lot: string, t: Day): OracleBuilding[] {
 
 /**
  * The buildings drawn on the lot on day t: the solid ones, and a flat one while one of its tile
- * lots shows no tile building (with no tile lot, whenever it stands).
+ * lots shows no tile building (with no tile lot, whenever it stands); never a flat one on a large
+ * lot (ruling R93).
  */
 export function drawnOn(s: OracleStory, lot: string, t: Day): OracleBuilding[] {
   return on(s, lot).filter((b) => {
-    if (!upOn(b, t)) return false;
+    if (!upOn(b, t) || b.markOnly) return false;
     if (!b.flat) return true;
     const tiles = b.lots.filter((l) => s.tileLots.has(l));
     return tiles.length === 0 || tiles.some((l) => !tileStandsByWindow(s, l, t));

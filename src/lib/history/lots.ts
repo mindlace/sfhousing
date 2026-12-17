@@ -66,6 +66,11 @@ export interface StoryBuilding {
    */
   flat: boolean;
   /**
+   * Flat, on a lot over LARGE_LOT_M2: its lot's outline would cover a park or a campus, so it is
+   * never drawn, ghosts included, and shows by its mark (ruling R93).
+   */
+  markOnly: boolean;
+  /**
    * [from, to): the days it stands drawn on its lots, from its arrival to drawnUntil; for a flat
    * one only while the tile building is hidden on one of its tile lots (all of them, with none).
    * Empty when shared or never arrived.
@@ -521,6 +526,10 @@ export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string,
   const removals = new Map<string, Removal[]>();
   for (const [lot, things] of thingsOn) removals.set(lot, removalsOf(things, facts.get(lot)));
 
+  const isLarge = (lot: string) => {
+    const shape = f.shapes.lots[lot];
+    return shape !== undefined && lotAreaM2(shape.ring) > LARGE_LOT_M2;
+  };
   // Every building once, each oneBuilding group under the permit that has a shape.
   const keep = (group: NewBuilding[]) =>
     (group.find((b) => f.shapes.buildings[b.id] !== undefined) ?? group[0]).id;
@@ -542,6 +551,7 @@ export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string,
           firstDay: null,
           shared: false,
           flat: !opts.allSolid && isFlatShape(f.shapes.buildings[b.id]),
+          markOnly: !opts.allSolid && isFlatShape(f.shapes.buildings[b.id]) && b.lots.some(isLarge),
           staysDrawn: oneBuildingGroup(b, p.things).some(
             (m) => f.shapes.buildings[m.id]?.staysDrawn === true
           ),
@@ -657,10 +667,6 @@ export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string,
   // A large lot's ground is cleared only for a solid building: a removal (or a demolition's tape)
   // counts there where a solid building of the lot ends on or after its day, so one rises after
   // it or stands there (ruling R70: a permit in Golden Gate Park says one building went).
-  const isLarge = (lot: string) => {
-    const shape = f.shapes.lots[lot];
-    return shape !== undefined && lotAreaM2(shape.ring) > LARGE_LOT_M2;
-  };
   const clearsGround = (lot: string, day: Day) =>
     !isLarge(lot) || solidOn(lot).some((s) => day <= (s.end ?? OPEN_DAY));
 
@@ -738,7 +744,8 @@ export function lotContexts(f: HistoryFile, opts: PlanOptions = {}): Map<string,
     return without(tileSpans(ctx.story), solidSpans(ctx.story));
   };
   for (const { s } of all) {
-    if (!s.flat || s.shared || s.arrival === null || !(s.drawnUntil > s.arrival)) continue;
+    if (!s.flat || s.shared || s.markOnly || s.arrival === null || !(s.drawnUntil > s.arrival))
+      continue;
     const span: [number, number] = [s.arrival, s.drawnUntil];
     const tileLots = s.lots.filter(isTile);
     s.drawn =

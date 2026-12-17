@@ -530,6 +530,27 @@ describe('panelView', () => {
     );
     expect(panelView(flat.record.projects[0], [], flat, RECORD_DAY).note).toContain(NOTES.shape);
   });
+
+  it('a building of no shape on a large lot says it shows by its mark (R93)', () => {
+    const park = historyFile(
+      [building('permit:1', ['3512001'], { homes: null, stories: null, issued: '2015-01-05' })],
+      [{ id: '3512001', large: true }],
+      [],
+      [],
+      ['permit:1']
+    );
+    expect(panelView(park.record.projects[0], [], park, RECORD_DAY).note).toContain(NOTES.markOnly);
+    const small = historyFile(
+      [building('permit:1', ['3512001'], { homes: null, stories: null, issued: '2015-01-05' })],
+      [{ id: '3512001' }],
+      [],
+      [],
+      ['permit:1']
+    );
+    expect(panelView(small.record.projects[0], [], small, RECORD_DAY).note).not.toContain(
+      NOTES.markOnly
+    );
+  });
 });
 
 describe('Place on the lot estimated', () => {

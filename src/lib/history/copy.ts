@@ -35,7 +35,7 @@ export const KEY_ROWS: { look: string; label: string }[] = [
   { look: 'demolition', label: 'Demolition permitted' },
   { look: 'cleared', label: 'Cleared' },
   { look: 'alteration', label: 'Alteration' },
-  { look: 'shared', label: 'Building on a shared lot' }
+  { look: 'shared', label: 'Building on a shared or large lot' }
 ];
 
 /** The swatch each key row draws (`KeySwatch`), from the map's own tokens. */
@@ -71,6 +71,7 @@ export const NOTES = {
   quiet: (d: string) => `Not heard from since ${d}`,
   imagesOnly: 'Finished in images; no City record',
   shape: 'Shape not recorded',
+  markOnly: 'Lot too large to draw; shown by its mark',
   placeEstimated: 'Place on the lot estimated'
 };
 

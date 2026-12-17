@@ -30,7 +30,7 @@ describe('HistoryKey', () => {
       'Demolition permitted',
       'Cleared',
       'Alteration',
-      'Building on a shared lot'
+      'Building on a shared or large lot'
     ]);
     for (const row of rows) {
       const swatch = row.querySelector<HTMLElement>('[data-swatch]')!;

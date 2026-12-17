@@ -165,6 +165,24 @@ describe('the feed: slots', () => {
     );
   });
 
+  it('draws no volume for a building known by its lot on a large lot, only its mark (R93)', () => {
+    // Golden Gate Park: a permit whose only shape is the park's outline.
+    const f = historyFile(
+      [building('x', ['A'], { issued: '2016-01-04', workBegan: '2017-01-04' })],
+      [{ id: 'A', large: true }],
+      [],
+      [],
+      ['x']
+    );
+    const fed = historyFeed(f);
+    expect([...slotsOf(fed).keys()]).toEqual([]);
+    const l = fed.looks;
+    const marks = [...l.kind.keys()].filter(
+      (i) => l.kind[i] === LOT_LOOK.mark && l.markOf[i] === SHARED_BUILDING_MARK
+    );
+    expect(marks.map((i) => [l.projectId[i], l.from[i]])).toEqual([['x', day('2017-01-04')]]);
+  });
+
   it('ends each building on its drawnUntil, with no dying look at a hand-over', () => {
     for (const b of plan.buildings)
       b.slots.forEach((s, i) => {

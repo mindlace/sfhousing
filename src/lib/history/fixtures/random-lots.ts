@@ -390,6 +390,14 @@ export function checkCase(input: Case): string[] {
     }
   }
 
+  // A flat building on a large lot draws no volume, on no day, its ghosts included (R93).
+  for (const b of story.buildings) {
+    if (!b.markOnly) continue;
+    const p = h.buildings.find((x) => x.id === b.id);
+    if (p && (p.slots.length > 0 || p.drawnSpans.length > 0))
+      fail(`${b.id}: flat on a large lot, yet given slots or drawn days`);
+  }
+
   // A flat building shows by the shared building's mark on its first lot, as a shared one does.
   for (const b of story.buildings) {
     if (!b.flat || b.shared || b.arrival === null) continue;
