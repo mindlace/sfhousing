@@ -59,7 +59,7 @@ function floorAndLevel(solids: Solid[]) {
 
 describe('refit', () => {
   it('is in the registry after today', () => {
-    expect(STRATEGIES.map((s) => s.id)).toEqual(['today', 'refit']);
+    expect(STRATEGIES.map((s) => s.id)).toEqual(['today', 'refit', 'pieces']);
   });
 
   it('wants floor from the library curve, refitted for each library', () => {
