@@ -56,7 +56,7 @@ const groundOf = (solids: Solid[]) => union(...solids.map((s) => region([s.ring]
 
 describe('pieces', () => {
   it('is in the registry after the refit', () => {
-    expect(STRATEGIES.map((s) => s.id)).toEqual(['today', 'refit', 'pieces']);
+    expect(STRATEGIES.map((s) => s.id)).toEqual(['today', 'refit', 'pieces', 'parts']);
   });
 
   describe('cuts pieces only from library buildings', () => {
