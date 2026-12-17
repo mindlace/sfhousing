@@ -11,6 +11,7 @@ import {
 import { LOT_LOOK, validateLotLooks, type LotLooks, type TimedPackedCell } from '../types';
 import { validateTimedCell } from '../timelapse/encode';
 import { OPEN_DAY } from '$lib/timelapse/time';
+import type { ParcelRecord } from '$lib/data/parcel';
 import { STAGE_ORDER } from '$lib/timelapse/types';
 
 const NS = STAGE_ORDER.length;
@@ -208,5 +209,51 @@ describe('makeSyntheticHistory', () => {
     const fine = makeSyntheticHistory(1, 500);
     expect(fine.update.cells.length).toBeGreaterThan(4 * history.update.cells.length);
     expect(slots(fine.update.cells)).toBe(20_000);
+  });
+
+  it("puts every lot, slot, look and hide on the dataset's own surveyed lots when given them", () => {
+    // 40,000 square lots on a grid over the city; one in seven has no surveyed building.
+    const parcels: ParcelRecord[] = Array.from({ length: 40_000 }, (_, i) => ({
+      id: `P${i}`,
+      polygon: [
+        [
+          [-8, -8],
+          [-8, 8],
+          [8, 8],
+          [8, -8],
+          [-8, -8]
+        ]
+      ],
+      labelPoint: [-122.51 + (i % 200) * 0.0007, 37.71 + Math.floor(i / 200) * 0.0005],
+      areaM2: 256,
+      existingUnits: 1,
+      existingFloorAreaM2: 100,
+      existingHeightM: i % 7 === 0 ? 0 : 10,
+      landUse: 'RESIDENT',
+      eligible: true,
+      neighborhood: 'Mission'
+    }));
+    const surveyed = new Set(parcels.filter((p) => p.existingHeightM > 0).map((p) => p.id));
+    const real = makeSyntheticHistory(1, HISTORY_CELL_M, parcels);
+    expect(slots(real.update.cells)).toBe(20_000);
+    expect(real.update.demolish).toHaveLength(12_000);
+    expect(real.update.demolish.filter((e) => e.until !== undefined)).toHaveLength(6_000);
+    expect(real.update.demolish.every((e) => surveyed.has(e.parcelId))).toBe(true);
+    for (const c of real.update.cells)
+      expect(c.parcelIds.every((id) => surveyed.has(id))).toBe(true);
+    expect(real.looks.parcelId.every((id) => surveyed.has(id))).toBe(true);
+    expect(() => validateLotLooks(real.looks)).not.toThrow();
+    // Denser in the Mission and SoMa than an even draw would be (the weights saturate here, where
+    // half the lots are drawn; the dataset has several surveyed lots for each one drawn).
+    const inDense = ([x, y]: [number, number]) =>
+      x >= -122.435 && x <= -122.385 && y >= 37.748 && y <= 37.79;
+    const share = (ids: Iterable<string>) => {
+      const list = [...ids];
+      const byId = new Map(parcels.map((p) => [p.id, p]));
+      return list.filter((id) => inDense(byId.get(id)!.labelPoint)).length / list.length;
+    };
+    expect(share(new Set(real.update.demolish.map((e) => e.parcelId)))).toBeGreaterThan(
+      1.5 * share(surveyed)
+    );
   });
 });

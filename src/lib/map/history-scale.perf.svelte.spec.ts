@@ -28,6 +28,11 @@ const SWAP_FRAME_GAP_MS = 50;
 const PUMP_JUMP_FRAMES = 12;
 /** The lot looks' build (docs/dev/map-interfaces.md "Cost of a build"). */
 const SET_LOOKS_MS = 50;
+/**
+ * The one frame in which deck builds the looks' layers (attributes, tessellation, pipelines): the
+ * controller's ruling (Task 4, fix round 1) accepts it once at load, before the page can be used.
+ */
+const LOOKS_FRAME_MS = 150;
 
 const SAMPLES = 2000;
 const SAMPLES_PER_FRAME = 10;
@@ -38,8 +43,8 @@ const DRAG_DAYS_PER_FRAME = (HISTORY_TO - HISTORY_FROM) / 120;
 /** Warm setLotLooks calls timed after the first. */
 const WARM_LOOKS = 7;
 
-/** Open water west of the SF bbox. */
-const OFF_CITY: [number, number] = [-122.6, 37.9];
+/** Over the fixture's surveyed buildings in the Mission, whose lots carry hide entries. */
+const FIXTURE_BUILDINGS: [number, number] = [-122.4185, 37.7602];
 
 /** Cells of this many metres; unset: `HISTORY_CELL_M` (for measuring other sizes). */
 const CELL_M = import.meta.env.VITE_SFH_HISTORY_CELL_M
@@ -69,8 +74,9 @@ function overlayOf(map: MapLibreMap): MapLibreOverlay {
 const deckOf = (map: MapLibreMap) => (overlayOf(map) as unknown as { _deck: Deck })._deck;
 
 /**
- * A ready SimMap looking at open water, in timeline mode with bar mode 'off' and no cells yet, so
- * the controller's module load is not timed as part of an install. Deck's draw is skipped (as
+ * A ready SimMap over the fixture's surveyed buildings (MapLibre draws them, and their hide
+ * entries set real feature state), in timeline mode with bar mode 'off' and no cells yet, so the
+ * controller's module load is not timed as part of an install. Deck's draw is skipped (as
  * timeline.perf.svelte.spec.ts does for setTime): headless Chromium draws with SwiftShader, whose
  * CPU vertex shader takes seconds a frame over the looks' 780,000 vertices, off screen or not.
  * Every budget here is main-thread JS; layers, the pump and MapLibre run as usual, and bench:map
@@ -89,7 +95,7 @@ async function mountTimeline() {
   const h = await ready;
   const map = h.getMap()!;
   await expect.poll(() => deckOf(map).isInitialized, { timeout: 10_000 }).toBe(true);
-  map.jumpTo({ center: OFF_CITY, zoom: 17, pitch: 0, bearing: 0 });
+  map.jumpTo({ center: FIXTURE_BUILDINGS, zoom: 17, pitch: 0, bearing: 0 });
   overlayOf(map).setProps({ layerFilter: () => false });
   h.setBarMode('off');
   h.applyTimeline({ revision: 0, cells: [], removedCells: [], demolish: [] });
@@ -215,6 +221,7 @@ describe('history scale (real map)', { timeout: 600_000 }, () => {
         `${median(warm).toFixed(1)} ms`
     );
     expect(cold).toBeLessThanOrEqual(SET_LOOKS_MS);
+    expect(firstFrame).toBeLessThanOrEqual(LOOKS_FRAME_MS);
     expect(median(warm)).toBeLessThanOrEqual(SET_LOOKS_MS);
   });
 
@@ -232,7 +239,8 @@ describe('history scale (real map)', { timeout: 600_000 }, () => {
       `[history-scale] setTime p95 per call, ${SAMPLES} samples/run, median of 3 runs: single ` +
         `${us(single)} µs, batched (${calls} calls) [${runs.map((r) => us(r.batched))}] µs`
     );
-    expect(single).toBeLessThanOrEqual(SET_TIME_P95_MS);
+    // The single-call p95 reads 0 (performance.now() is clamped to 100 µs here), so only the
+    // batched figure is held to the bar; the single one is printed.
     expect(batched).toBeLessThanOrEqual(SET_TIME_P95_MS);
   });
 
@@ -275,27 +283,30 @@ describe('history scale (real map)', { timeout: 600_000 }, () => {
     for (const xs of [forward, back, drag]) expect(max(xs)).toBeLessThanOrEqual(PUMP_FRAME_MS);
   });
 
-  // The update first, at the record's date, then the looks, as the page sends them; the first gap
-  // of each holds its synchronous call. The looks' gaps are reported, not held to the bar: their
-  // build has its own budget above, and the frame after it is deck's attribute build.
+  // The update and the looks in the same task, at the record's date, as the page and the bench's
+  // hook send them. Every frame gap is the update's 50 ms budget but one: the frame that builds
+  // the looks' layers, accepted once at load (LOOKS_FRAME_MS).
   it('installing the update keeps every frame gap ≤ 50 ms', async () => {
     const { h } = await mountTimeline();
     h.setTime(HISTORY_TO);
     for (let i = 0; i < 5; i++) await nextFrame();
-    const update = await gapsUntilSettled(() => h.applyTimeline(history.update));
+    const gaps = await gapsUntilSettled(() => {
+      h.applyTimeline(history.update);
+      h.setLotLooks(history.looks);
+    });
     expect(dbg().timelineSnapshot()!.cells).toBe(history.update.cells.length);
-    const looks = await gapsUntilSettled(() => h.setLotLooks(history.looks), 10);
-    const worst = Math.max(...update);
-    const over = (gaps: number[]) =>
-      gaps.flatMap((g, i) => (g > SWAP_FRAME_GAP_MS ? [`${i}:${g.toFixed(0)}`] : []));
+    expect(dbg().timelineSnapshot()!.looks).toBe(history.looks.kind.length);
+    const sorted = [...gaps].sort((a, b) => b - a);
+    const [worst, second] = [sorted[0], sorted[1] ?? 0];
+    const over = gaps.flatMap((g, i) => (g > SWAP_FRAME_GAP_MS ? [`${i}:${g.toFixed(0)}`] : []));
     console.info(
-      `[history-scale] install at 2026-12-04, ${history.update.cells.length} cells: ` +
-        `${update.length} frames, p50 ${median(update).toFixed(1)} ms, p95 ` +
-        `${p95(update).toFixed(1)} ms, max ${worst.toFixed(1)} ms (frame ` +
-        `${update.indexOf(worst)}), over 50 ms [${over(update)}], applied ` +
-        `${dbg().timelineSnapshot()!.demolish.applied}; then 30,000 looks: frames ` +
-        `[${looks.map((g) => g.toFixed(1))}] ms`
+      `[history-scale] install at 2026-12-04, ${history.update.cells.length} cells and ` +
+        `30,000 looks: ${gaps.length} frames, p50 ${median(gaps).toFixed(1)} ms, p95 ` +
+        `${p95(gaps).toFixed(1)} ms, max ${worst.toFixed(1)} ms (frame ${gaps.indexOf(worst)}), ` +
+        `next ${second.toFixed(1)} ms, over 50 ms [${over}], applied ` +
+        `${dbg().timelineSnapshot()!.demolish.applied}`
     );
-    expect(worst).toBeLessThanOrEqual(SWAP_FRAME_GAP_MS);
+    expect(worst).toBeLessThanOrEqual(LOOKS_FRAME_MS);
+    expect(second).toBeLessThanOrEqual(SWAP_FRAME_GAP_MS);
   });
 });

@@ -64,7 +64,8 @@ const HIDES = 12_000;
 const STALLED = 2_000;
 /** Alteration lots, one homes tag each. */
 const TAGS = 1_500;
-/** Lots cleared for a slot: before, tape and sand, each with its mark (6 records a lot). */
+/** Lots cleared for their first building: before, tape and sand, each with its mark (6 records a
+ * lot, one chain a lot). */
 const CLEARED_LOTS = 3_750;
 const TAG_DAYS = 180;
 const PER_CELL = 1500;
@@ -295,6 +296,59 @@ function layLots(seed: number, n: number, rnd: () => number): Lot[] {
   });
 }
 
+/**
+ * Real lots' weights by where the record's changes are dense: the Mission and SoMa (DENSE) and
+ * the western streets (WEST: the Richmond and the Sunset). Tier 4: test values, never data.
+ */
+const WEST = { w: -122.51, s: 37.735, e: -122.455, n: 37.785 };
+const REAL_WEIGHT = { dense: 6, west: 3, other: 1 };
+const inBox = (b: typeof BBOX, [x, y]: readonly [number, number]) =>
+  x >= b.w && x <= b.e && y >= b.s && y <= b.n;
+
+/**
+ * `n` of the dataset's own lots with a surveyed building (`existingHeightM` above 0; not under
+ * water, not road-like), drawn without replacement by REAL_WEIGHT, so hides, buildings and looks
+ * fall on lots the buildings tiles draw. Each keeps its id, its ring and its label point as the
+ * anchor; its exemplar building is centred on the label point.
+ */
+function realLots(n: number, parcels: readonly ParcelRecord[], rnd: () => number): Lot[] {
+  const ex = exemplars();
+  const low = [1, 2, 3, 5, 6].flatMap((s) => ex.get(s)!);
+  const total = STOREY_WEIGHTS.reduce((a, [, w]) => a + w, 0);
+  const pickStories = () => {
+    let r = rnd() * total;
+    for (const [s, w] of STOREY_WEIGHTS) if ((r -= w) < 0) return s;
+    return STOREY_WEIGHTS[STOREY_WEIGHTS.length - 1][0];
+  };
+  // Weighted sampling without replacement: the n largest rnd()^(1/weight).
+  const keyed = parcels
+    .filter((p) => p.existingHeightM > 0 && !p.underwater && !p.roadLike && p.polygon.length > 0)
+    .map((p) => {
+      const w = inBox(DENSE, p.labelPoint)
+        ? REAL_WEIGHT.dense
+        : inBox(WEST, p.labelPoint)
+          ? REAL_WEIGHT.west
+          : REAL_WEIGHT.other;
+      return { p, key: Math.pow(rnd(), 1 / w) };
+    });
+  if (keyed.length < n) throw new Error(`${keyed.length} surveyed lots, ${n} needed`);
+  keyed.sort((a, b) => b.key - a.key || (a.p.id < b.p.id ? -1 : 1));
+  return keyed.slice(0, n).map(({ p }, i) => {
+    const e =
+      i % DOUBLE_EVERY === DOUBLE_EVERY - 2
+        ? doubleExemplar(low[int(rnd, low.length)], low[int(rnd, low.length)])
+        : (() => {
+            const list = ex.get(pickStories())!;
+            return list[int(rnd, list.length)];
+          })();
+    const [lng, lat] = p.labelPoint;
+    const dx = lng - (e.sw[0] + e.wM / 2 / M_PER_DEG_LNG);
+    const dy = lat - (e.sw[1] + e.dM / 2 / M_PER_DEG_LAT);
+    const ring = clockwise(toLngLat(p.polygon[0], p.labelPoint));
+    return { id: p.id, ex: e, dx, dy, ring, anchor: [lng, lat] };
+  });
+}
+
 /** One slot's schedule and build days; units and storeys come from its building. */
 function slotSchedule(
   projectId: string,
@@ -459,11 +513,14 @@ function withMark(row: LookRow): LookRow[] {
  * 3,750 lots before, taped and cleared ahead of their slot's start, 2,000 stalled sites over time
  * (half floors, half slabs, each with its unbuilt outline), 1,500 tags of 180 days, and a mark for
  * every flat and stalled look. Every record of a lot shares its anchor. Deterministic for a seed
- * and cell size.
+ * and cell size. With `parcels` (a dataset's decoded chunks) every lot is one of them with a
+ * surveyed building (`realLots`) and every hide entry is on one; without, the lots are laid in
+ * synthetic blocks and only the fixture's surveyed lots carry drawn buildings.
  */
 export function makeSyntheticHistory(
   seed: number,
-  cellM = HISTORY_CELL_M
+  cellM = HISTORY_CELL_M,
+  parcels?: readonly ParcelRecord[]
 ): {
   update: TimelineUpdate;
   looks: LotLooks;
@@ -480,7 +537,7 @@ export function makeSyntheticHistory(
     doubles = Math.floor((nLots + 1) / DOUBLE_EVERY);
   }
   const slotLots = SLOTS - OUTLINE_PAIRS - doubles;
-  const lots = layLots(seed, nLots, rnd);
+  const lots = parcels ? realLots(nLots, parcels, rnd) : layLots(seed, nLots, rnd);
   // Roles by a seeded shuffle, so slots, stalled sites and tags mix on the same blocks; double
   // lots are slot lots, and the first OUTLINE_PAIRS single slot lots carry an outline pair.
   const order = lots.map((_, i) => i).filter((i) => !lots[i].ex.second);
@@ -499,10 +556,11 @@ export function makeSyntheticHistory(
   const slotDays: { lot: Lot; start: Day | null; done: Day | null; buildDays: number }[] = [];
   const looks: LookRow[] = [];
   let stalled = 0;
+  /** `primary`: the lot's first building, the one its cleared chain and hides follow. */
   const addSlot = (
     lot: Lot,
     b: GeneratedBuilding,
-    projectId: string,
+    primary: boolean,
     s: ReturnType<typeof slotSchedule>
   ) => {
     const key = cellKey(lot.anchor, cellM);
@@ -514,8 +572,7 @@ export function makeSyntheticHistory(
       buildDays: s.buildDays
     });
     items.set(key, list);
-    if (projectId === s.schedule.projectId)
-      slotDays.push({ lot, start: s.start, done: s.done, buildDays: s.buildDays });
+    if (primary) slotDays.push({ lot, start: s.start, done: s.done, buildDays: s.buildDays });
   };
   const place = (lot: Lot, b: GeneratedBuilding, [ox, oy]: [number, number]) =>
     placeBuilding(
@@ -528,13 +585,14 @@ export function makeSyntheticHistory(
     if (role[i] === 0 || role[i] === 3) {
       const b = place(lot, lot.ex.building, [0, 0]);
       const s = slotSchedule(`hist-${lot.id}`, lot.id, b, rnd);
-      addSlot(lot, b, s.schedule.projectId, s);
+      addSlot(lot, b, true, s);
       if (lot.ex.second) {
         const b2 = place(lot, lot.ex.second.building, lot.ex.second.offset);
         const s2 = slotSchedule(`hist-${lot.id}-b`, lot.id, b2, rnd);
-        addSlot(lot, b2, s2.schedule.projectId, s2);
+        addSlot(lot, b2, false, s2);
       }
-      if (role[i] === 3) addSlot(lot, b, '', outlineBefore(`hist-${lot.id}-a`, lot.id, b, s, rnd));
+      if (role[i] === 3)
+        addSlot(lot, b, false, outlineBefore(`hist-${lot.id}-a`, lot.id, b, s, rnd));
     } else if (role[i] === 1) {
       const planned = between(rnd, 3, 24);
       const from = between(rnd, HISTORY_FROM + 300, HISTORY_TO - 60);
@@ -586,7 +644,8 @@ export function makeSyntheticHistory(
   // from the start on; one lot in ten both.
   const demolish: HideEntry[] = [];
   const span = HISTORY_TO - HISTORY_FROM;
-  for (const id of FIXTURE_SURVEYED_LOTS)
+  // On the dataset's own lots every entry is already on a surveyed lot: no fixture ids.
+  for (const id of parcels ? [] : FIXTURE_SURVEYED_LOTS)
     for (let k = 0; k < FIXTURE_ENTRIES; k++) {
       const day = HISTORY_FROM + int(rnd, span);
       demolish.push(
@@ -685,10 +744,15 @@ export function historyShownAt(
   for (let i = 0; i < l.kind.length; i++)
     if (lookShown(l.from[i], l.to[i], day) && inside(bounds, l.anchor[2 * i], l.anchor[2 * i + 1]))
       looks++;
+  return { buildings, looks, hiddenLots: hiddenLotsAt(h.update, day).size };
+}
+
+/** The lots an update's hide entries hide on `day`. */
+export function hiddenLotsAt(update: TimelineUpdate, day: Day): Set<string> {
   const hidden = new Set<string>();
-  for (const e of h.update.demolish)
+  for (const e of update.demolish)
     if (e.day <= day && (e.until === undefined || day < e.until)) hidden.add(e.parcelId);
-  return { buildings, looks, hiddenLots: hidden.size };
+  return hidden;
 }
 
 /** The geometry the looks become: dashes of the tape and the unbuilt outline, and every vertex. */

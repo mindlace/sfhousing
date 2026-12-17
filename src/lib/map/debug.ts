@@ -14,6 +14,8 @@ import type {
 } from './types';
 import type { Day } from '$lib/timelapse/time';
 import { packCell } from './pack';
+import { BUILDINGS_SOURCE } from './style';
+import type { ParcelRecord } from '$lib/data/parcel';
 
 /** SimMap's timeline handle functions: the hook calls them, so the lazy path runs as in FZP. */
 export type TimelineHandleFns = Pick<
@@ -72,18 +74,30 @@ export interface SfhMapDebug {
   /**
    * bench:map only (docs/dev/map-perf.md "History scale cases"): sets bar mode 'off', then applies
    * `makeSyntheticHistory(seed, cellM)`'s update (cells of `cellM` metres, `HISTORY_CELL_M` by
-   * default) through SimMap's `applyTimeline` and its looks through
-   * `setLotLooks`, as the history page does. Resolves to its counts: slots, cells, parts and their
+   * default) through SimMap's `applyTimeline` and its looks through `setLotLooks` in the same
+   * task, as the history page does. With `dataset`, the lots are that version's own: every chunk
+   * of `/data/<dataset>/manifest.json` is fetched and decoded, and the slots, looks and hides go
+   * on its lots with a surveyed building. Resolves to its counts: slots, cells, parts and their
    * vertices, hide entries, look records, the tape's and the unbuilt outline's dashes and every
    * look vertex (`lookGeometryCounts`), and the ruler's days.
    */
-  loadSyntheticHistory(seed: number, cellM?: number): Promise<SyntheticHistoryCounts>;
+  loadSyntheticHistory(
+    seed: number,
+    cellM?: number,
+    dataset?: string
+  ): Promise<SyntheticHistoryCounts>;
   /**
    * What the loaded synthetic history shows on `day` in the map's view (`historyShownAt` with the
-   * map's bounds: buildings and look records in time, no zoom gate; hidden lots citywide); null
-   * before `loadSyntheticHistory`.
+   * map's bounds: buildings and look records in time, no zoom gate; hidden lots citywide) and
+   * `hiddenDrawn`, the lots hidden on `day` that have a feature in the buildings source's loaded
+   * tiles with its first vertex in the view; null before `loadSyntheticHistory`.
    */
-  syntheticHistoryShown(day: Day): { buildings: number; looks: number; hiddenLots: number } | null;
+  syntheticHistoryShown(day: Day): {
+    buildings: number;
+    looks: number;
+    hiddenLots: number;
+    hiddenDrawn: number;
+  } | null;
   /** SimMap's `applyTimeline` (enters timeline mode; queues until the map is ready). */
   applyTimeline(u: TimelineUpdate): void;
   /** SimMap's `setTime`. */
@@ -149,6 +163,7 @@ export function installDebug(
   let history: {
     data: { update: TimelineUpdate; looks: LotLooks };
     shownAt: typeof import('./test/synthetic-history').historyShownAt;
+    hiddenAt: typeof import('./test/synthetic-history').hiddenLotsAt;
   } | null = null;
   const hook: SfhMapDebug = {
     get map() {
@@ -250,14 +265,25 @@ export function installDebug(
       const projects = u.cells.reduce((a, c) => a + c.slotProjectIds.length, 0);
       return { projects, cells: u.cells.length };
     },
-    loadSyntheticHistory: async (seed, cellM) => {
-      const { makeSyntheticHistory, historyShownAt, lookGeometryCounts } =
+    loadSyntheticHistory: async (seed, cellM, dataset) => {
+      const { makeSyntheticHistory, historyShownAt, hiddenLotsAt, lookGeometryCounts } =
         await import('./test/synthetic-history');
-      const h = makeSyntheticHistory(seed, cellM);
+      let parcels: ParcelRecord[] | undefined;
+      if (dataset) {
+        const { decodeParcelChunk } = await import('../data/parcel-chunk');
+        const manifest = (await (await fetch(`/data/${dataset}/manifest.json`)).json()) as {
+          chunks: { url: string }[];
+        };
+        const chunks = await Promise.all(
+          manifest.chunks.map(async (c) => decodeParcelChunk(await (await fetch(c.url)).json()))
+        );
+        parcels = chunks.flat();
+      }
+      const h = makeSyntheticHistory(seed, cellM, parcels);
       timeline.setBarMode('off');
       timeline.applyTimeline(h.update);
       timeline.setLotLooks(h.looks);
-      history = { data: h, shownAt: historyShownAt };
+      history = { data: h, shownAt: historyShownAt, hiddenAt: hiddenLotsAt };
       const cells = h.update.cells;
       return {
         slots: cells.reduce((a, c) => a + c.slotProjectIds.length, 0),
@@ -277,12 +303,38 @@ export function installDebug(
     },
     syntheticHistoryShown: (day) => {
       if (!history) return null;
-      const b = get().map?.getBounds();
-      return history.shownAt(
-        history.data,
-        day,
-        b ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : undefined
-      );
+      const map = get().map;
+      const b = map?.getBounds();
+      const bounds = b
+        ? ([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] as const)
+        : undefined;
+      const hidden = history.hiddenAt(history.data.update, day);
+      const drawn = new Set<string>();
+      for (const f of map?.querySourceFeatures(BUILDINGS_SOURCE, { sourceLayer: 'buildings' }) ??
+        []) {
+        const id = String(f.id ?? f.properties?.parcelId ?? '');
+        if (!hidden.has(id) || drawn.has(id)) continue;
+        const g = f.geometry;
+        const first =
+          g.type === 'Polygon'
+            ? g.coordinates[0]?.[0]
+            : g.type === 'MultiPolygon'
+              ? g.coordinates[0]?.[0]?.[0]
+              : undefined;
+        if (
+          first &&
+          bounds &&
+          first[0] >= bounds[0] &&
+          first[0] <= bounds[2] &&
+          first[1] >= bounds[1] &&
+          first[1] <= bounds[3]
+        )
+          drawn.add(id);
+      }
+      return {
+        ...history.shownAt(history.data, day, bounds ? [...bounds] : undefined),
+        hiddenDrawn: drawn.size
+      };
     },
     loadSyntheticLimits: async (seed = 1) => {
       const [{ heightLimitsLayer }, { makeSyntheticLimits }] = await Promise.all([

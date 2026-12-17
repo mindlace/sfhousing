@@ -297,6 +297,20 @@ const MISSION = {
 const HISTORY_CELL_M = process.env.VITE_SFH_HISTORY_CELL_M
   ? Number(process.env.VITE_SFH_HISTORY_CELL_M)
   : undefined;
+/**
+ * The gate runs on the real dataset (`SFH_BENCH_DATASET=2026-12-04-fd00b53d`): the history's lots
+ * are that version's own lots with surveyed buildings, so every hide acts on a building the tiles
+ * draw. Without it the cases run on fixture-0 as a quick check, where only 23 lots are drawn.
+ */
+const HISTORY_DATASET = process.env.SFH_BENCH_DATASET;
+/**
+ * On the real dataset, the fewest hidden lots with a drawn building in view at each shown day, by
+ * camera: set below the counts seen on 2026-12-16 (docs/dev/map-perf.md "History scale cases").
+ */
+const HIDDEN_DRAWN_FLOOR = { street: 100, desktop: 300 };
+/** The floor at a camera: none on fixture-0, whose few drawn lots may all be out of view. */
+const hiddenDrawnFloor = (camera: typeof CITY | typeof MISSION) =>
+  !HISTORY_DATASET ? 0 : camera === CITY ? HIDDEN_DRAWN_FLOOR.desktop : HIDDEN_DRAWN_FLOOR.street;
 /** Days whose shown looks and buildings the line reports: 2008-07-01, 2016-01-01, 2024-07-01. */
 const SHOWN_DAYS = [14061, 16801, 19905];
 
@@ -352,8 +366,9 @@ for (const { name, daysPerS, camera } of HISTORY_CASES)
     // The page opens at the record's date.
     await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), HISTORY_TO);
     const counts = await page.evaluate(
-      (m) => (window as Win).__sfhMap!.loadSyntheticHistory(1, m ?? undefined),
-      HISTORY_CELL_M ?? null
+      ({ m, d }) =>
+        (window as Win).__sfhMap!.loadSyntheticHistory(1, m ?? undefined, d ?? undefined),
+      { m: HISTORY_CELL_M ?? null, d: HISTORY_DATASET ?? null }
     );
     expect(counts).toMatchObject({ slots: 20_000, hides: 12_000, looks: 30_000 });
     expect([counts.from, counts.to]).toEqual([HISTORY_FROM, HISTORY_TO]);
@@ -384,7 +399,9 @@ for (const { name, daysPerS, camera } of HISTORY_CASES)
         return { drawn: m.timelineSnapshot()!.looksShown, ...m.syntheticHistoryShown(d)! };
       }, day);
       expect(s.looks).toBeGreaterThan(0);
-      shown.push(`${day}:${s.drawn}/${s.looks}/${s.buildings}/${s.hiddenLots}`);
+      expect(s.drawn).toBeGreaterThan(0);
+      expect(s.hiddenDrawn).toBeGreaterThanOrEqual(hiddenDrawnFloor(camera));
+      shown.push(`${day}:${s.drawn}/${s.looks}/${s.buildings}/${s.hiddenLots}/${s.hiddenDrawn}`);
     }
     await settleAt(page, HISTORY_FROM);
 
@@ -441,7 +458,7 @@ for (const { name, daysPerS, camera } of HISTORY_CASES)
       `p95=${p95.toFixed(1)}ms slots=${counts.slots} cells=${counts.cells} parts=${counts.parts} ` +
       `partVertices=${counts.partVertices} hides=${counts.hides} looks=${counts.looks} ` +
       `tapeDashes=${counts.tapeDashes} unbuiltDashes=${counts.unbuiltDashes} ` +
-      `lookVertices=${counts.lookVertices} shown(day:drawn/looks/buildings/hidden)=${shown.join(',')} ` +
+      `lookVertices=${counts.lookVertices} dataset=${HISTORY_DATASET ?? 'fixture-0'} shown(day:drawn/looks/buildings/hidden/hiddenDrawn)=${shown.join(',')} ` +
       `pumpMaxOps=${after.pumpMaxOps} (catch-up ${catchUpOps}) bar=${BAR_MS}ms ${verdict(p95)} ` +
       `dpr=${dpr} renderer="${renderer}"`;
     console.log(line);
