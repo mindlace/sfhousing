@@ -103,7 +103,7 @@ The judge's own failures on the simulated side (a guard's geometry throwing on o
   - **Score** (`scorePiece`), the trial's, cell by cell over the spot's cells in the lot, weighted by their ground: 1.2 for the ground the piece's cell has outside its lot (a cut cell taken to cover from the same side); over the rest 0.5 of the street and 0.3 of the side disagreement (10 m, at most 1; side read to 25 m; both read at the middle of the spot's ground in the lot and the same part of the piece); where laid, 1.6 times the stories' disagreement with what is laid (in the larger of 2 and 0.3 of the source's tallest, at most 1.5). Height compared on a mean over the whole square instead made one open piece pull every later piece open: lots gave nothing or one 1,000-story column.
   - **Laying** (`layPieces`): at each spot the best of 900 draws (`rngFor('pieces-draw', …)`); its built columns over the square's ground not yet laid. The whole square's ground in the lot is laid, open ground too, as the trial did: no later piece fills a yard or court an earlier one left open. Stops at the floor wanted; `sources` are the buildings laid.
   - **Finish**: roofs within the larger of one story and 13% of the roof above merge (`mergeRoofs`); patches of one height, open ground included, under 45 m² join the patch they share most edge with (`joinSmall`: a small court is built over, a small built piece left open); `settleFloors` with no peak; `cleanSolids`. Null when nothing is built.
-  - Smoke run (seed 0): 8 of 4,448 lots give nothing (small lots laid almost all open), 1 invalid (overlapping solids from `cleanSolids`, lot 0688001: clipper's difference of a level's ground and its columns comes back as a lone clockwise ring of 135 m², which the loose-piece union reads as ground). 652 lots rise past 1.5 times the tallest source laid, 222 past twice, most on small lots: the sources are picked by lot, not height, and the settle has no peak. About 2.6 ms a lot (median), 150 s for a score run.
+  - No height limit: stories come from the pieces laid and `settleFloors` has no peak, so part of what separates it from the other strategies is height, not only how pieces are cut. Scores, guards and times are in the recorded score run (below) and `massing/data/report.md`.
 - **Growth from parts** (`parts-growth.ts`, `planParts`; shapes in `part-shapes.ts`): one source's parts, each with its own outline, where the source's arrangement puts them, then grown or cut back to the floor the homes take:
   - **Source**: one of the 5 `nearestLibrary` buildings (`rngFor('parts-pick', …)`), turned over as the refit turns its source (`mirrorFor`).
   - **Shapes** (`arrangementOf`): the source cut as its measures were (`DETAIL`, the 1 m raster, `cutParts`). A part's ground is its cells' box grown a cell each way, less the overlap with another part on any of the same stories that has more cells there; its shape is that ground over the building's columns as tall as its first story. So its sides are the building's own and its seams straight lines of the frame, never cell edges. An upper part stands on the part whose top is the story under it and whose box overlaps it most; its stories are its own over that part's top. A street bar, deep block or base faces the street side its box is nearest within 8 m.
@@ -227,4 +227,28 @@ The path control scored 0.50 overall (0.50 to 0.50) and 0.50 in every band, ever
 | `push-front`  |     4,448 | 0.60, 0.71, 0.92 | 0.76, 0.55, 0.14 | `builtNearStreet` 0.90, `frontLineUp` 0.84, `builtRear` 0.63 (a street measure)            |
 | `other-lot`   |     4,448 | 0.60, 0.69, 0.90 | 0.77, 0.57, 0.25 | `builtMiddle` 0.60, `builtNearStreet` 0.60, `courtWidth` 0.58 (no measure is named for it) |
 
-**The figure to aim for.** Real against real reads variety 0.49 (0.47 to 0.51), sameness nearby 0.3% and 24 of 2,220 odd, from `score refit` on the same population (the proof does not print it). A strategy's variety is as good as it comes near 0.49; refit's own 0.37 is not recorded here, the score run is a later task.
+**The figure to aim for.** Real against real reads variety 0.49 (0.47 to 0.51), sameness nearby 0.3% and 24 of 2,220 odd, from `score refit` on the same population (the proof does not print it). A strategy's variety is as good as it comes near 0.49; each strategy's is in the recorded score run below.
+
+### The recorded score run
+
+`time npx tsx massing/cli.ts score today refit pieces parts --write-report` at commit `113865d69`, 2026-12-17: exit 0, 6 min 52.8 s in all, on the proof's population (key `a56acd89…`, source `building-boxes`, detail `flat-3.1m-20m2-tidy`, seed 0, 4,448 lots). The tables are in `massing/data/report.md` (telling apart by band, without size, by era, variety, sameness, odd, what gives it away, guards, every comparison over all bands and over the three larger bands, with the real-against-real control beside them).
+
+| Strategy |    Time | Median a lot | Slowest lot       |
+| -------- | ------: | -----------: | ----------------- |
+| `today`  |  98.2 s |       0.9 ms | 4715013, 792 ms   |
+| `refit`  |  62.4 s |       0.9 ms | 3552048, 120 ms   |
+| `pieces` |  91.9 s |       2.0 ms | 7343001, 728 ms   |
+| `parts`  | 105.0 s |       1.6 ms | 7340001, 1,816 ms |
+
+Run times, not scores, vary between runs: the slowest-lot times of an earlier run of the same code were 633, 122, 731 and 1,707 ms.
+
+- Telling apart (all bands, lower is better, real against real 0.51): `today` 0.99, `pieces` 0.82, `parts` 0.76, `refit` 0.72. Over the three larger bands: 0.99, 0.82, 0.73, 0.69 (real against real 0.52).
+- Every pair of strategies is separated, over all bands and over the three larger bands: no interval holds zero. Each is also separated from real against real.
+- Variety (real against real 0.49): `refit` 0.37, `parts` 0.35, `pieces` 0.34, `today` 0.11.
+- No strategy is unfit. `pieces` gave nothing on 8 lots and 1 was invalid (overlapping solids); the others none.
+
+For a reader of the scores:
+
+- `pieces` has no height limit, as in the trial it repeats, so part of what separates it from the others is height, not only how pieces are cut.
+- `parts` had a first version laid as bare rectangles that scored 0.97. Real buildings with their own parts squared to rectangles score 0.85. The version scored keeps real outlines and its source's arrangement.
+- Faults left in `parts`: towers hold about 15% of floor in the 3,000 to 10,000 m² band against 3% in real buildings (15.6% against 3.0%, from the last run that gives the share, the smoke run at `d8a0d551e`; no later run measured it), an added tower can land on the source's parts, and buildings stand a story too tall (it rises to 4 stories where real ones rise to 3).
