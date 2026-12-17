@@ -92,6 +92,25 @@ describe('the page file', () => {
     expect(() => parseHistoryFile(twice)).toThrow(/things\[0\]\.id/);
   });
 
+  it('refuses a building delivered after its first certificate with a day, naming the path', () => {
+    const file = handCopy();
+    const index = file.record.projects.findIndex(
+      (p: { id: string }) => p.id === 'short-certificates-silent'
+    );
+    // Certificates 2024-06-03 and 2024-11-18: delivered on the first is held, later is refused.
+    thingOf(file, 'short-certificates-silent').delivered = '2024-06-04';
+    expect(() => parseHistoryFile(file)).toThrow(
+      `record.projects[${index}].things[0].delivered: later than the first certificate, 2024-06-03`
+    );
+    // An undated certificate holds nothing back.
+    const undated = handCopy();
+    thingOf(undated, 'short-certificates-silent').certificates[0].day = null;
+    thingOf(undated, 'short-certificates-silent').delivered = '2024-11-18';
+    expect(parseHistoryFile(undated).record.projects[index].things[0]).toMatchObject({
+      delivered: '2024-11-18'
+    });
+  });
+
   it('ringOf decodes delta decimetres around the anchor to within 0.1 m', () => {
     const anchor: [number, number] = [-122.41933, 37.76014];
     // Offsets in metres: (-5, -15), (5, -15), (5.04, 15.06), (-5, 15).

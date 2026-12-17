@@ -57,7 +57,7 @@ export interface NewBuilding extends Base {
   issued?: DayText;
   authorised?: DayText;
   workBegan?: DayText;
-  /** The first certificate, else the permit's completed day. */
+  /** The first certificate, else the permit's completed day; never later than a dated certificate. */
   delivered?: DayText;
   certificates: { day: DayText | null; homes: number }[];
   images: ImageEvent[];
@@ -381,6 +381,20 @@ const HistoryFileSchema: z.ZodType<HistoryFile> = z
         thingKinds.set(t.id, { kind: t.kind, project: p.id });
       });
     });
+    record.projects.forEach((p, i) =>
+      p.things.forEach((t, j) => {
+        if (t.kind !== 'building' || !t.delivered) return;
+        const firstCertificate = t.certificates
+          .map((c) => c.day)
+          .filter((d): d is string => d !== null)
+          .sort()[0];
+        if (firstCertificate !== undefined && t.delivered > firstCertificate)
+          issue(
+            ['record', 'projects', i, 'things', j, 'delivered'],
+            `later than the first certificate, ${firstCertificate}`
+          );
+      })
+    );
     record.projects.forEach((p, i) =>
       p.things.forEach((t, j) => {
         if (t.kind !== 'building' || !t.oneBuilding) return;
