@@ -439,10 +439,14 @@ export function planBuilding(
       shared || firstDay === null
         ? []
         : slotsOf(stages, endOf(building), firstDay, stalls, drawnUntil, days),
-    stalled: stalls.map((st) => ({
-      ...st,
-      floors: start ? floorsDrawn(building, st.from, start, stalls) : 0
-    })),
+    // A stall ends with the building (it leaves at drawnUntil).
+    stalled: stalls
+      .filter((st) => st.from < drawnUntil)
+      .map((st) => ({
+        ...st,
+        to: Math.min(st.to, drawnUntil),
+        floors: start ? floorsDrawn(building, st.from, start, stalls) : 0
+      })),
     shared,
     drawnUntil
   };

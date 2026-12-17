@@ -9,7 +9,7 @@
 import { COMPLETE_HOLD_DAYS } from '$lib/map/timelapse/constants';
 import { LOT_LOOK, type HideEntry, type LotLookKind } from '$lib/map/types';
 import { OPEN_DAY } from '$lib/timelapse/time';
-import { dayOfText, knownFrom, type Day, type DayText } from './days';
+import { dayOfText, earliestDay, knownFrom, type Day, type DayText } from './days';
 import type { HistoryFile, LotFacts, NewBuilding, Project, Thing } from './file';
 import {
   MARK_HOLD_DAYS,
@@ -36,6 +36,12 @@ export interface Removal {
   /** Where it falls among the buildings: a demolition's issue (else completion), an image's day. */
   key: Day;
   kind: 'demolition' | 'clearing';
+  /** A demolition, a building's image, or the lot's own facts. */
+  source: 'demolition' | 'image' | 'fact';
+  /** The demolition's id, or the id of the building whose image it is. */
+  thing?: string;
+  /** An image: the first day its earlier image may fall on; null with no earlier image. */
+  after?: Day | null;
   project: string;
 }
 
@@ -58,6 +64,10 @@ export interface StoryBuilding {
   end: Day | null;
   /** OPEN_DAY, or its end, or the tile hand-over plus COMPLETE_HOLD_DAYS. */
   drawnUntil: Day;
+  /** The first sign of building work, raw (`firstSignOf`). */
+  firstSign: Day | null;
+  /** The last day the record gives it anything (`lastEventOf`). */
+  lastEvent: Day | null;
 }
 
 export interface LotStory {
@@ -119,38 +129,93 @@ export function removalsOf(things: Thing[], facts: LotFacts | undefined): Remova
   const firstProject =
     things.find((t) => t.kind === 'building')?.project ?? things[0]?.project ?? '';
   const out: Removal[] = [];
-  const seen = (day: Day, project: string) =>
-    out.push({ day, key: day, kind: 'clearing', project });
-  if (facts?.cleared) seen(knownFrom(facts.cleared), firstProject);
-  if (facts?.oldBuildingGone) seen(knownFrom(facts.oldBuildingGone), firstProject);
+  const fact = (day: Day) =>
+    out.push({ day, key: day, kind: 'clearing', source: 'fact', project: firstProject });
+  if (facts?.cleared) fact(knownFrom(facts.cleared));
+  if (facts?.oldBuildingGone) fact(knownFrom(facts.oldBuildingGone));
   for (const t of things) {
     if (t.kind === 'building')
       for (const e of t.images)
-        if (e.event === 'old-building-gone' || e.event === 'site-cleared')
-          seen(knownFrom(e.by), t.project);
+        if (e.event === 'old-building-gone' || e.event === 'site-cleared') {
+          const day = knownFrom(e.by);
+          const after = e.after ? earliestDay(e.after) : null;
+          out.push({
+            day,
+            key: day,
+            kind: 'clearing',
+            source: 'image',
+            thing: t.id,
+            after,
+            project: t.project
+          });
+        }
     if (t.kind === 'demolition' && t.completed) {
       const day = dayOfText(t.completed);
-      out.push({ day, key: dayOf(t.issued) ?? day, kind: 'demolition', project: t.project });
+      const key = dayOf(t.issued) ?? day;
+      out.push({
+        day,
+        key,
+        kind: 'demolition',
+        source: 'demolition',
+        thing: t.id,
+        project: t.project
+      });
     }
   }
   return out.sort((x, y) => x.day - y.day);
 }
 
+/** True when `r` is one of the building's own images (its members'). */
+const ownImage = (r: Removal, members: string[]) =>
+  r.source === 'image' && r.thing !== undefined && members.includes(r.thing);
+
 /**
- * The clearing before a building on one lot: among the removals of its stretch (after the lot's
- * previous completion, up to its own), the first image, else the last demolition.
+ * Whether a removal ends a delivered building (ruling of 17 December 2026): a demolition issued on
+ * or after its delivery (else completed then) and completed after it; another building's clearing
+ * image whose earlier image is itself later than the delivery. Its own images and the lot's facts
+ * never end it.
+ */
+export function removalEnds(r: Removal, b: { completed: Day | null; members: string[] }): boolean {
+  if (b.completed === null || r.day <= b.completed || ownImage(r, b.members)) return false;
+  if (r.source === 'demolition') return r.key >= b.completed;
+  if (r.source === 'image')
+    return r.after !== null && r.after !== undefined && r.after > b.completed;
+  return false;
+}
+
+/** The earliest sign of building work: inspections, a work or structure image, a ground-break. */
+export function firstSignOf(b: NewBuilding): Day | null {
+  const days = [
+    ...(b.workBegan ? [dayOfText(b.workBegan)] : []),
+    ...b.images
+      .filter((e) => e.event === 'work-seen' || e.event === 'structure-seen')
+      .map((e) => knownFrom(e.by)),
+    ...b.documents.filter((d) => d.stated === 'ground-broken').map((d) => knownFrom(d.by))
+  ];
+  return days.length > 0 ? Math.min(...days) : null;
+}
+
+/**
+ * The clearing before a building on one lot, among its own clearing images (always), and the
+ * removals of its stretch: after the lot's previous completion, up to its own completion. For one
+ * never completed, the stretch holds the demolitions of its own project and the removals completed
+ * before its first sign of work. The first image, else the last demolition.
  */
 export function eraClearing(
-  completed: Day | null,
+  b: { completed: Day | null; members: string[]; project: string; firstSign: Day | null },
   others: (Day | null)[],
   removals: Removal[]
 ): Day | null {
-  const own = completed ?? Infinity;
+  const own = b.completed ?? b.firstSign ?? Infinity;
   const previous = maxOf(
     others.filter((d): d is Day => d !== null && d < own),
     -Infinity
   );
-  const era = removals.filter((r) => r.key > previous && r.key <= own);
+  const inStretch = (r: Removal) =>
+    b.completed !== null
+      ? r.key > previous && r.key <= b.completed
+      : (r.source === 'demolition' && r.project === b.project) || (r.key > previous && r.day < own);
+  const era = removals.filter((r) => ownImage(r, b.members) || inStretch(r));
   const images = era.filter((r) => r.kind === 'clearing').map((r) => r.day);
   if (images.length > 0) return Math.min(...images);
   const demolitions = era.map((r) => r.day);
@@ -164,6 +229,10 @@ interface Candidate {
   members: string[];
 }
 
+/** A removal belongs before `b`: one of its own images, or keyed at or before its completion. */
+const belongsBefore = (r: Removal, b: Candidate) =>
+  ownImage(r, b.members) || r.key <= (b.completed ?? Infinity);
+
 /**
  * A building shares a lot when another building was delivered on it before this one's arrival
  * (else its first stage) and nothing removed it between: no demolition completed or clearing seen
@@ -176,7 +245,7 @@ export function sharesLot(b: Candidate, others: Candidate[], removals: Removal[]
     if (a.members.some((id) => b.members.includes(id))) return false;
     if (a.completed === null || a.completed >= own) return false;
     const done = a.completed;
-    return !removals.some((r) => r.day > done && r.key <= (b.completed ?? Infinity));
+    return !removals.some((r) => r.day > done && !ownImage(r, a.members) && belongsBefore(r, b));
   });
 }
 
@@ -186,7 +255,14 @@ function candidatesOf(things: Thing[], removals: Removal[]): Candidate[] {
   const completions = buildings.map(completionOf);
   return buildings.map((b, i) => {
     const others = completions.filter((_, j) => j !== i);
-    const start = startOf(b, eraClearing(completions[i], others, removals));
+    const members = oneBuildingGroup(b, things).map((m) => m.id);
+    const era = {
+      completed: completions[i],
+      members,
+      project: b.project,
+      firstSign: firstSignOf(b)
+    };
+    const start = startOf(b, eraClearing(era, others, removals));
     return {
       arrival: arrivalOf(start, completions[i]),
       firstDay: ownFirstDay(b, start),
@@ -204,16 +280,38 @@ export function isShared(lot: string, things: Thing[]): boolean {
   return candidates.some((b) => sharesLot(b, candidates, removals));
 }
 
+/** The last day the record gives a building anything of its own. */
+export function lastEventOf(b: NewBuilding): Day | null {
+  const days = [
+    ...[b.filed, b.approved, b.issued, b.authorised, b.workBegan, b.delivered, b.ended?.day]
+      .filter((d): d is DayText => typeof d === 'string')
+      .map(dayOfText),
+    ...b.images.map((e) => knownFrom(e.by)),
+    ...b.documents.map((d) => knownFrom(d.by))
+  ];
+  return days.length > 0 ? Math.max(...days) : null;
+}
+
 /**
- * A building's end on one lot: the first removal after its completion that does not belong
- * before it (a demolition issued before its completion belongs to the time before its start), or
- * the next standing building's arrival, whichever is first. Null for one never completed.
+ * A building's end on one lot. A delivered one: the first removal that ends it (`removalEnds`), or
+ * the next standing building's arrival. One never completed: the first arrival of a standing
+ * building of another project after its own (else its first stage), unless it has an event of its
+ * own after that day; a building that shares the lot ends nothing. Null when nothing ends it.
  */
 export function endOn(b: StoryBuilding, own: StoryBuilding[], removals: Removal[]): Day | null {
-  if (b.completed === null) return null;
+  if (b.completed === null) {
+    const since = b.arrival ?? b.firstDay;
+    if (since === null) return null;
+    const last = b.lastEvent ?? -Infinity;
+    const days = own
+      .filter((o) => o.project !== b.project && o.arrival !== null && o.arrival > since)
+      .map((o) => o.arrival!)
+      .filter((d) => d >= last);
+    return days.length > 0 ? Math.min(...days) : null;
+  }
   const done = b.completed;
   const days = [
-    ...removals.filter((r) => r.day > done && r.key > done).map((r) => r.day),
+    ...removals.filter((r) => removalEnds(r, b)).map((r) => r.day),
     ...own.filter((o) => o !== b && o.arrival !== null && o.arrival > done).map((o) => o.arrival!)
   ];
   return days.length > 0 ? Math.min(...days) : null;
@@ -254,7 +352,8 @@ function merged(spans: [number, number][]): [number, number][] {
 export function tileWindowOf(
   own: StoryBuilding[],
   removals: Removal[],
-  surveyDay: Day
+  surveyDay: Day,
+  arrivals: Day[] = []
 ): { from: number; to: Day; unknownNext: Removal | null } {
   const built = merged(own.map((b) => [b.arrival!, b.end ?? OPEN_DAY]));
   const comp = built.find(([a, z]) => a <= surveyDay && surveyDay < z);
@@ -286,7 +385,7 @@ export function tileWindowOf(
   return {
     from: last?.day ?? gapFrom,
     to: next?.day ?? gapTo,
-    unknownNext: gapTo === OPEN_DAY && last ? last : null
+    unknownNext: gapTo === OPEN_DAY && last && !arrivals.some((a) => a > last.day) ? last : null
   };
 }
 
@@ -325,7 +424,15 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
           firstDay: null,
           shared: false,
           end: null,
-          drawnUntil: OPEN_DAY
+          drawnUntil: OPEN_DAY,
+          firstSign: firstSignOf(b),
+          // Every permit's events count: the merged permit keeps only the first of each day.
+          lastEvent: maxOf(
+            oneBuildingGroup(b, p.things)
+              .map(lastEventOf)
+              .filter((d): d is Day => d !== null),
+            -Infinity
+          )
         }
       });
   const onLot = new Map<string, StoryBuilding[]>();
@@ -337,7 +444,7 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
     const clearings = s.lots
       .map((lot) =>
         eraClearing(
-          s.completed,
+          s,
           onLot
             .get(lot)!
             .filter((o) => o !== s)
@@ -357,30 +464,42 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
   const ownOn = (lot: string) => onLot.get(lot)!.filter((o) => !o.shared && o.arrival !== null);
   // The end: the first, over its lots.
   for (const { s } of all) {
-    if (s.shared || s.arrival === null) continue;
+    if (s.shared || (s.arrival === null && s.firstDay === null)) continue;
     const ends = s.lots
       .map((lot) => endOn(s, ownOn(lot), removals.get(lot)!))
       .filter((d): d is Day => d !== null);
     s.end = ends.length > 0 ? Math.min(...ends) : null;
   }
-  // The hand-over: the tile building takes over COMPLETE_HOLD_DAYS after it, on any tile lot.
-  const handOver = new Map<StoryBuilding, Day>();
+  // The hand-over: on each tile lot whose standing buildings were all completed by the survey, the
+  // tile building takes over COMPLETE_HOLD_DAYS after the last completion, once no other building
+  // of the lot is drawn. A building leaves for it only when every one of its tile lots hands over.
+  const isTile = (lot: string) => (f.shapes.lots[lot]?.tileTopM ?? null) !== null;
+  const standingAt = (lot: string) =>
+    ownOn(lot).filter((s) => s.arrival! <= surveyDay && (s.end ?? OPEN_DAY) > surveyDay);
+  const takeOverOn = new Map<string, Day>();
   const handedOver: StoryBuilding[][] = [];
   for (const lot of thingsOn.keys()) {
-    if ((f.shapes.lots[lot]?.tileTopM ?? null) === null) continue;
+    if (!isTile(lot)) continue;
     const own = ownOn(lot);
     const day = handOverOn(own, surveyDay);
     if (day === null) continue;
-    const standing = own.filter((s) => s.arrival! <= surveyDay && (s.end ?? OPEN_DAY) > surveyDay);
-    // The tile building takes over once no other building of the lot is drawn there.
+    const standing = standingAt(lot);
     const others = own.filter((s) => !standing.includes(s) && s.arrival! <= surveyDay);
-    const takeOver = Math.max(day + COMPLETE_HOLD_DAYS, ...others.map((s) => s.end ?? OPEN_DAY));
-    for (const s of standing) handOver.set(s, Math.max(handOver.get(s) ?? -Infinity, takeOver));
+    takeOverOn.set(
+      lot,
+      Math.max(day + COMPLETE_HOLD_DAYS, ...others.map((s) => s.end ?? OPEN_DAY))
+    );
     handedOver.push(standing);
   }
-  for (const { s } of all)
-    if (!s.shared && s.arrival !== null)
-      s.drawnUntil = Math.min(s.end ?? OPEN_DAY, handOver.get(s) ?? OPEN_DAY);
+  for (const { s } of all) {
+    if (s.shared || (s.arrival === null && s.firstDay === null)) continue;
+    const tileLots = s.lots.filter(isTile);
+    const standsAtSurvey =
+      s.arrival !== null && s.arrival <= surveyDay && (s.end ?? OPEN_DAY) > surveyDay;
+    const all = standsAtSurvey && tileLots.length > 0 && tileLots.every((l) => takeOverOn.has(l));
+    const handOver = all ? Math.max(...tileLots.map((l) => takeOverOn.get(l)!)) : OPEN_DAY;
+    s.drawnUntil = Math.min(s.end ?? OPEN_DAY, handOver);
+  }
   // The buildings that hand over together on a lot leave together, also across their lots.
   for (let changed = true; changed;) {
     changed = false;
@@ -401,7 +520,11 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
     const tileTopM = f.shapes.lots[lot]?.tileTopM ?? null;
     const own = ownOn(lot);
     const lotRemovals = removals.get(lot)!;
-    const window = tileTopM === null ? null : tileWindowOf(own, lotRemovals, surveyDay);
+    const arrivals = onLot
+      .get(lot)!
+      .map((s) => s.arrival)
+      .filter((d): d is Day => d !== null);
+    const window = tileTopM === null ? null : tileWindowOf(own, lotRemovals, surveyDay, arrivals);
     const lastBuilding = onLot
       .get(lot)!
       .filter((s) => s.clearedOn !== null)
@@ -483,7 +606,13 @@ const FLAT_LOOK: Record<FlatKind, LotLookKind> = {
 export function flatLooksOf(ctx: LotContext): LotLook[] {
   const { story } = ctx;
   const demolitions = ctx.things.filter((t) => t.kind === 'demolition');
-  type Step = { day: number; rank: number; to: FlatKind | null; project: string | null };
+  type Step = {
+    day: number;
+    rank: number;
+    to: FlatKind | null;
+    project: string | null;
+    demolition?: string;
+  };
   const steps: Step[] = [
     ...demolitions
       .filter((d) => d.issued)
@@ -491,7 +620,8 @@ export function flatLooksOf(ctx: LotContext): LotLook[] {
         day: dayOfText(d.issued!),
         rank: 0,
         to: 'tape' as const,
-        project: d.project
+        project: d.project,
+        demolition: d.id
       })),
     ...story.removals.map((r) => ({
       day: r.day,
@@ -499,7 +629,8 @@ export function flatLooksOf(ctx: LotContext): LotLook[] {
       to: 'cleared' as const,
       project: r.project
     })),
-    ...(story.tile && story.tile.from > -Infinity
+    // The tile building standing ends the looks, only where it ever stands.
+    ...(story.tile && story.tile.from > -Infinity && story.tile.from < story.tile.to
       ? [{ day: story.tile.from, rank: 2, to: null, project: null }]
       : []),
     ...story.own.map((b) => ({ day: b.arrival!, rank: 3, to: null, project: null }))
@@ -510,32 +641,53 @@ export function flatLooksOf(ctx: LotContext): LotLook[] {
     demolitions[0]?.project ??
     story.removals[0]?.project ??
     '';
-  const segments: { kind: FlatKind; from: number; to: number; project: string }[] = [];
+  const segments: {
+    kind: FlatKind;
+    from: number;
+    to: number;
+    project: string;
+    demolition?: string;
+  }[] = [];
+  let demolition: string | undefined;
   let look: FlatKind | null = something ? 'before' : null;
   let from = -Infinity;
   let project = firstProject;
+  // The last issue in a run of tape: a tape followed by nothing leaves QUIET_DAYS after it.
+  let lastIssue = -Infinity;
   for (const step of steps) {
     const next: FlatKind | null =
       step.to === 'tape' ? (look === null || look === 'before' ? 'tape' : look) : step.to;
+    if (step.to === 'tape' && next === 'tape') lastIssue = step.day;
     if (next === look) continue;
-    if (look !== null) segments.push({ kind: look, from, to: step.day, project });
+    if (look !== null) segments.push({ kind: look, from, to: step.day, project, demolition });
     look = next;
     from = step.day;
     project = step.project ?? project;
+    demolition = step.demolition;
   }
   if (look !== null)
     segments.push({
       kind: look,
       from,
-      to: look === 'tape' ? from + QUIET_DAYS : OPEN_DAY,
-      project
+      to: look === 'tape' ? lastIssue + QUIET_DAYS : OPEN_DAY,
+      project,
+      demolition
     });
 
   const drawn = drawnSpans(story);
+  // A demolition's tape shows round a building it ends while that building stands (ruling).
+  const drawnBesides = (id: string | undefined) => {
+    const removal = story.removals.find((r) => r.source === 'demolition' && r.thing === id);
+    if (!removal) return drawn;
+    return merged(
+      story.own.filter((b) => !removalEnds(removal, b)).map((b) => [b.arrival!, b.drawnUntil])
+    );
+  };
   const tile: [number, number][] = story.tile ? [[story.tile.from, story.tile.to]] : [];
   const looks: LotLook[] = [];
   for (const seg of segments) {
-    let pieces = without([[Math.max(seg.from, RULER_START_DAY), seg.to]], drawn);
+    const cut = seg.kind === 'tape' ? drawnBesides(seg.demolition) : drawn;
+    let pieces = without([[Math.max(seg.from, RULER_START_DAY), seg.to]], cut);
     if (seg.kind !== 'tape') pieces = without(pieces, tile);
     for (const [a, z] of pieces)
       looks.push(...withMark({ kind: FLAT_LOOK[seg.kind], from: a, to: z, project: seg.project }));

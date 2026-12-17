@@ -59,3 +59,10 @@ export function knownFrom(w: Recorded): Day {
   if (!Number.isInteger(w.year)) throw new Error(`not a year: ${w.year}`);
   return dayFromUtc(w.year as number, 12, 31);
 }
+
+/** The first day a recorded time may fall on: a day is itself, a month its 1st, a year 1 January. */
+export function earliestDay(w: Recorded): Day {
+  if (w.day !== undefined) return dayOfText(w.day);
+  if (w.month !== undefined) return knownFrom(w) - utcParts(knownFrom(w)).d + 1;
+  return dayFromUtc(w.year as number, 1, 1);
+}
