@@ -5,6 +5,8 @@ import {
   neighbourPairs,
   removalsOf,
   sameGroundGroups,
+  staleNotSameGround,
+  NOT_SAME_GROUND,
   type ShapedLot
 } from './lots';
 
@@ -395,6 +397,33 @@ describe('twin lots: one outline under two map lots', () => {
     ]);
     const [{ n }] = await db.all<{ n: number }>('SELECT count(*) AS n FROM lot_groups');
     expect(n).toBe(5);
+  });
+
+  it('never merges a listed pair, nor leaves it out of neighbours', async () => {
+    await squares([
+      ['0006001', 0, 0, 20], // 64% of 0006002: same ground by the rule, but listed
+      ['0006002', 0, 0, 25]
+    ]);
+    const listed = [{ a: '0006001', b: '0006002', reason: 'a container' }];
+    expect(await sameGroundGroups(db, listed)).toEqual([]);
+    const { pairs, sameGround } = await neighbourPairs(db, ['0006001'], listed);
+    expect(pairs).toEqual([{ id: '0006001', neighbour: '0006002' }]);
+    expect(sameGround).toBe(0);
+    expect(await staleNotSameGround(db, listed)).toEqual([]);
+  });
+
+  it('names a listed pair the rule would no longer join', async () => {
+    await squares([
+      ['0007001', 0, 0, 20],
+      ['0007002', 30, 0, 20] // apart
+    ]);
+    const listed = [{ a: '0007001', b: '0007002', reason: 'once a container' }];
+    expect(await staleNotSameGround(db, listed)).toEqual(listed);
+  });
+
+  it('lists 0300021 and 0300025 as not the same ground', () => {
+    expect(NOT_SAME_GROUND.map(({ a, b }) => [a, b])).toEqual([['0300021', '0300025']]);
+    expect(NOT_SAME_GROUND[0].reason).toMatch(/0300022/);
   });
 
   it("keeps a nested group under the lowest id with the larger lot's area", async () => {

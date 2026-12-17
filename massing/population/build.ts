@@ -16,6 +16,7 @@ import {
   neighbourPairs,
   removalOf,
   sameGroundGroups,
+  staleNotSameGround,
   type LotRulesCounts
 } from './lots';
 import { drawSample, groupOf } from './sample';
@@ -38,7 +39,7 @@ import {
 } from './types';
 
 /** Raised when a rule of the population changes, so the cache key changes with it. */
-export const POPULATION_RULES_VERSION = 3;
+export const POPULATION_RULES_VERSION = 4;
 /** The spec's tall row: 42 m, about 13 stories. */
 export const TALL_M = 42;
 /** Buildings per band in the committed test sample, each from another group. */
@@ -319,6 +320,8 @@ export async function buildPopulation(opts: {
     const sourceCounts: Record<string, number> = {};
     await loadSources(db, lock, opts.rawDir, workDir, sourceCounts, out, opts.force);
     lap('sources loaded');
+    for (const p of await staleNotSameGround(db))
+      out(`warning: ${p.a} and ${p.b} are in NOT_SAME_GROUND but the rule no longer joins them`);
     const groups = await sameGroundGroups(db);
     const membersOf = new Map<string, string[]>();
     for (const [id, group] of groups) membersOf.set(group, [...(membersOf.get(group) ?? []), id]);

@@ -31,14 +31,66 @@ export const SAME_GROUND_SHARE = 0.5;
 /** Lots this close to a building's lot are its neighbours. */
 export const NEIGHBOUR_M = 0.5;
 
+/** A pair of map lots the same-ground rule would join that are not one building. */
+export interface NotSameGround {
+  a: string;
+  b: string;
+  reason: string;
+}
+
+/**
+ * Hand-kept: pairs that pass the same-ground rule but are not one building. Checked on every build
+ * (`staleNotSameGround`), so an entry the rule no longer joins shows.
+ */
+export const NOT_SAME_GROUND: NotSameGround[] = [
+  {
+    a: '0300021',
+    b: '0300025',
+    reason: '0300025 is a container lot that also holds 0300022, its own 95-home building'
+  }
+];
+
+const ruleSql = (a: string, b: string): string =>
+  `ST_Area(ST_Intersection(${a}.geom, ${b}.geom)) > ${SAME_GROUND_SHARE} * greatest(${a}.area_m2, ${b}.area_m2)`;
+
+const sqlText = (s: string): string => `'${s.replace(/'/g, "''")}'`;
+
 /**
  * The one same-ground test, for merging twins and for keeping them out of neighbours: rows `a`
  * and `b` of `parcel_bounds` share more than half of the larger lot's area, so more than half of
  * both. A lot drawn over several others (a container) is not the same ground as any of them, nor
- * are neighbours overlapping by a sliver.
+ * are neighbours overlapping by a sliver. The pairs in `listed` (`NOT_SAME_GROUND`) never are.
  */
-export const sameGroundSql = (a: string, b: string): string =>
-  `ST_Area(ST_Intersection(${a}.geom, ${b}.geom)) > ${SAME_GROUND_SHARE} * greatest(${a}.area_m2, ${b}.area_m2)`;
+export const sameGroundSql = (
+  a: string,
+  b: string,
+  listed: NotSameGround[] = NOT_SAME_GROUND
+): string => {
+  const out = listed.map(
+    (p) =>
+      `NOT ((${a}.id = ${sqlText(p.a)} AND ${b}.id = ${sqlText(p.b)}) OR (${a}.id = ${sqlText(p.b)} AND ${b}.id = ${sqlText(p.a)}))`
+  );
+  return [`(${ruleSql(a, b)})`, ...out].join(' AND ');
+};
+
+/**
+ * The entries of `listed` the same-ground rule no longer joins (a lot gone or redrawn): stale, to
+ * be taken off the list. Needs `parcels`.
+ */
+export async function staleNotSameGround(
+  db: Duck,
+  listed: NotSameGround[] = NOT_SAME_GROUND
+): Promise<NotSameGround[]> {
+  await writeParcelBounds(db);
+  const stale: NotSameGround[] = [];
+  for (const p of listed) {
+    const [{ n }] = await db.all<{ n: number }>(`SELECT count(*)::INTEGER AS n
+      FROM parcel_bounds a JOIN parcel_bounds b ON a.id = ${sqlText(p.a)} AND b.id = ${sqlText(p.b)}
+      WHERE ${ruleSql('a', 'b')}`);
+    if (n === 0) stale.push(p);
+  }
+  return stale;
+}
 
 /** `parcel_bounds`: every map lot with its area and bounds, for joins on bounds first. */
 async function writeParcelBounds(db: Duck): Promise<void> {
@@ -55,14 +107,15 @@ async function writeParcelBounds(db: Duck): Promise<void> {
  * at a tie), whose outline, label point and block the building takes. Returns those rows by id.
  */
 export async function sameGroundGroups(
-  db: Duck
+  db: Duck,
+  listed: NotSameGround[] = NOT_SAME_GROUND
 ): Promise<[id: string, groupId: string, outlineId: string][]> {
   await writeParcelBounds(db);
   const pairs = await db.all<{ a: string; b: string; area_a: number; area_b: number }>(`
     SELECT a.id AS a, b.id AS b, a.area_m2 AS area_a, b.area_m2 AS area_b
     FROM parcel_bounds a JOIN parcel_bounds b ON a.id < b.id AND b.x0 < a.x1 AND b.x1 > a.x0
       AND b.y0 < a.y1 AND b.y1 > a.y0
-    WHERE ST_Intersects(a.geom, b.geom) AND ${sameGroundSql('a', 'b')}
+    WHERE ST_Intersects(a.geom, b.geom) AND ${sameGroundSql('a', 'b', listed)}
     ORDER BY a.id, b.id`);
   const parent = new Map<string, string>();
   const areas = new Map<string, number>();
@@ -110,7 +163,8 @@ export async function sameGroundGroups(
  */
 export async function neighbourPairs(
   db: Duck,
-  ids: string[]
+  ids: string[],
+  listed: NotSameGround[] = NOT_SAME_GROUND
 ): Promise<{ pairs: { id: string; neighbour: string }[]; sameGround: number }> {
   await writeParcelBounds(db);
   await createTableFromRows(
@@ -126,7 +180,7 @@ export async function neighbourPairs(
       FROM neighbour_of n LEFT JOIN lot_groups g ON g.id = n.id
     )
     SELECT s.id, coalesce(gp.outline_id, p.id) AS neighbour,
-      (p.id IN (SELECT m.id FROM lot_groups m WHERE m.group_id = s.id) OR ${sameGroundSql('a', 'p')})
+      (p.id IN (SELECT m.id FROM lot_groups m WHERE m.group_id = s.id) OR ${sameGroundSql('a', 'p', listed)})
         AS left_out
     FROM s JOIN parcel_bounds a ON a.id = s.outline_id
       JOIN parcel_bounds p ON p.x0 <= a.x1 + ${gap} AND p.x1 >= a.x0 - ${gap}
