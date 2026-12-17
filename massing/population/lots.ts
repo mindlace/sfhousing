@@ -1,0 +1,121 @@
+import type { Duck } from '../../pipeline/lib/duck';
+import type { Removal, RemovalReason } from './types';
+
+/** Lots at or over this are left out (the spec's 20,000 m²). */
+export const MAX_LOT_M2 = 20000;
+export const MIN_HOMES = 2;
+export const FIRST_YEAR = 1901;
+export const LAST_YEAR = 2022;
+/** The completion record adds lots first completed from this year. */
+export const FIRST_COMPLETION_YEAR = 1990;
+/** A year built outside 1850 to its roll year is no year (as `sd.roll.year-built-range`). */
+export const EARLIEST_YEAR_BUILT = 1850;
+export const MIN_BUILT_SHARE = 0.2;
+export const FLOOR_PER_HOME_M2 = { min: 15, max: 320 } as const;
+
+export interface LotRulesCounts {
+  /** Lots the roll admits. */
+  fromRoll: number;
+  /** Lots the completion record adds where the roll shows fewer than two homes. */
+  completionsAdded: number;
+  /** Roll rows of the latest year per parcel whose parcel is no active blklot. */
+  rollRowsWithoutLot: number;
+  /** Latest roll rows whose year built is outside 1850 to the roll year, read as no year. */
+  rollYearsOutOfRange: number;
+  /** Completion rows whose blocklot is no active blklot. */
+  completionRowsWithoutLot: number;
+}
+
+/**
+ * The roll and completion rules, in SQL. Reads `src_roll` (the normalised assessor roll),
+ * `blklots (blklot, mapblklot)`, `lot_areas (id, area_m2)` and `completions (blocklot, units,
+ * year)`; writes `roll_lots` (every lot's homes, years and use from the roll) and
+ * `population_lots (id, homes, year, last_year, homes_from, use_class)`.
+ *
+ * Roll: the latest `closed_roll_year` per parcel, joined to lots by blklot (condo sublots
+ * included); per lot homes = sum of `number_of_units`, year = min of `year_property_built`, last
+ * year = max; residential when any parcel's use is SRES or MRES or its class is RH (residential
+ * hotel). Admitted: area under 20,000 m², 2 or more homes, year 1901 or later, last year 2022 or
+ * earlier, residential. Completions: per lot homes = sum of net homes, year = min of the year of
+ * first completion, last year = max; added where the roll shows fewer than two homes, the year is
+ * 1990 or later, the last year 2022 or earlier, homes 2 or more and the area under 20,000 m².
+ */
+export async function applyLotRules(db: Duck): Promise<LotRulesCounts> {
+  await db.run(`CREATE OR REPLACE TEMP TABLE roll_latest AS
+    SELECT * FROM src_roll
+    WHERE parcel_number IS NOT NULL AND closed_roll_year IS NOT NULL
+    QUALIFY closed_roll_year = max(closed_roll_year) OVER (PARTITION BY parcel_number)`);
+  await db.run(`CREATE OR REPLACE TABLE roll_lots AS
+    SELECT b.mapblklot AS id,
+      sum(coalesce(r.number_of_units, 0))::INTEGER AS homes,
+      min(CASE WHEN r.year_property_built BETWEEN ${EARLIEST_YEAR_BUILT} AND r.closed_roll_year
+          THEN r.year_property_built END) AS year,
+      max(CASE WHEN r.year_property_built BETWEEN ${EARLIEST_YEAR_BUILT} AND r.closed_roll_year
+          THEN r.year_property_built END) AS last_year,
+      bool_or(coalesce(r.use_code IN ('SRES', 'MRES'), false)) AS residential,
+      bool_or(coalesce(r.property_class_code = 'RH', false)) AS hotel
+    FROM roll_latest r JOIN blklots b ON b.blklot = r.parcel_number
+    GROUP BY b.mapblklot`);
+  await db.run(`CREATE OR REPLACE TEMP TABLE completion_lots AS
+    SELECT b.mapblklot AS id, sum(c.units)::INTEGER AS homes, min(c.year) AS year,
+      max(c.year) AS last_year
+    FROM completions c JOIN blklots b ON b.blklot = c.blocklot
+    GROUP BY b.mapblklot`);
+  await db.run(`CREATE OR REPLACE TABLE population_lots AS
+    SELECT r.id, r.homes, r.year, r.last_year, 'roll' AS homes_from,
+      CASE WHEN r.residential THEN 'residential' ELSE 'residential-hotel' END AS use_class
+    FROM roll_lots r JOIN lot_areas a ON a.id = r.id
+    WHERE a.area_m2 < ${MAX_LOT_M2} AND r.homes >= ${MIN_HOMES} AND r.year >= ${FIRST_YEAR}
+      AND r.last_year <= ${LAST_YEAR} AND (r.residential OR r.hotel)
+    UNION ALL
+    SELECT c.id, c.homes, c.year, c.last_year, 'completions' AS homes_from,
+      'residential' AS use_class
+    FROM completion_lots c JOIN lot_areas a ON a.id = c.id
+      LEFT JOIN roll_lots r ON r.id = c.id
+    WHERE coalesce(r.homes, 0) < ${MIN_HOMES} AND a.area_m2 < ${MAX_LOT_M2}
+      AND c.homes >= ${MIN_HOMES} AND c.year >= ${FIRST_COMPLETION_YEAR}
+      AND c.last_year <= ${LAST_YEAR}
+    ORDER BY id`);
+  const [counts] = await db.all<LotRulesCounts>(`SELECT
+    (SELECT count(*) FROM population_lots WHERE homes_from = 'roll') AS "fromRoll",
+    (SELECT count(*) FROM population_lots WHERE homes_from = 'completions') AS "completionsAdded",
+    (SELECT count(*) FROM roll_latest WHERE parcel_number NOT IN (SELECT blklot FROM blklots))
+      AS "rollRowsWithoutLot",
+    (SELECT count(*) FROM roll_latest WHERE year_property_built IS NOT NULL
+      AND year_property_built NOT BETWEEN ${EARLIEST_YEAR_BUILT} AND closed_roll_year)
+      AS "rollYearsOutOfRange",
+    (SELECT count(*) FROM completions WHERE blocklot NOT IN (SELECT blklot FROM blklots))
+      AS "completionRowsWithoutLot"`);
+  return counts;
+}
+
+/** What a removal is judged on. */
+export interface ShapedLot {
+  lotId: string;
+  /** Some building on the lot has LiDAR boxes. */
+  hasShape: boolean;
+  /** Built cells over lot cells, 0 to 1. */
+  builtShare: number;
+  floorAreaM2: number;
+  homes: number;
+}
+
+/** The first data fault of a lot, in the spec's order, or null when it stays. */
+export function removalOf(lot: ShapedLot): RemovalReason | null {
+  if (!lot.hasShape) return 'no-lidar-shape';
+  if (lot.builtShare < MIN_BUILT_SHARE) return 'under-20pct-built';
+  const perHome = lot.floorAreaM2 / lot.homes;
+  if (!(perHome >= FLOOR_PER_HOME_M2.min && perHome <= FLOOR_PER_HOME_M2.max))
+    return 'floor-per-home-outside';
+  return null;
+}
+
+/** Every lot that leaves, with its reason, in the lots' order. */
+export function removalsOf(lots: ShapedLot[]): Removal[] {
+  const out: Removal[] = [];
+  for (const lot of lots) {
+    const reason = removalOf(lot);
+    if (reason) out.push({ reason, lotId: lot.lotId });
+  }
+  return out;
+}

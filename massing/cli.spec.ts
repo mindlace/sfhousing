@@ -1,5 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { main } from './cli';
+import { CannotRun } from './lib/cannot-run';
+
+vi.mock('./population/build', () => ({
+  buildPopulation: vi.fn(async () => {
+    throw new CannotRun(
+      'datasf-parcels: missing raw file\nrun npm run pipeline -- fetch --restore'
+    );
+  }),
+  writeSample: vi.fn()
+}));
+
+const { main } = await import('./cli');
 
 describe('the massing judge command line', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -11,5 +22,17 @@ describe('the massing judge command line', () => {
     for (const command of ['build', 'score', 'pairs', 'proof', 'imagery']) {
       expect(text).toContain(command);
     }
+  });
+
+  it('exits 2 with the message when a command cannot run', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['build'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('fetch --restore');
+  });
+
+  it('exits 2 on a flag build does not know', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['build', '--fast'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('--fast');
   });
 });
