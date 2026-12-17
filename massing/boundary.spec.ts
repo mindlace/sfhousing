@@ -49,7 +49,10 @@ const FROM_PIPELINE_FILES = [
 function allowed(target: string, isSpec: boolean): boolean {
   if (FROM_SRC_DIRS.some((d) => under(target, d))) return true;
   if (FROM_SRC_FILES.concat(FROM_PIPELINE_FILES).some((f) => sameFile(target, f))) return true;
-  return isSpec && (sameFile(target, 'pipeline/lib/version.ts') || under(target, 'reference/lib'));
+  return (
+    isSpec &&
+    (sameFile(target, 'pipeline/lib/version.ts') || sameFile(target, 'reference/lib/imports.ts'))
+  );
 }
 
 function offending(files: string[], text?: string): string[] {
@@ -57,7 +60,7 @@ function offending(files: string[], text?: string): string[] {
   for (const f of files) {
     const isSpec = f.endsWith('.spec.ts');
     for (const t of importsOf(f, text)) {
-      const guarded = under(t, 'src') || under(t, 'pipeline') || under(t, 'reference');
+      const guarded = !under(t, 'massing');
       if (guarded && !allowed(t, isSpec)) bad.push(`${f} -> ${t}`);
     }
   }
@@ -87,6 +90,7 @@ describe("the massing judge's boundaries", () => {
     expect(from('../src/lib/map/layers')).toEqual(['massing/x.ts -> src/lib/map/layers']);
     expect(from('../pipeline/steps/build')).toEqual(['massing/x.ts -> pipeline/steps/build']);
     expect(from('../reference/lib/store')).toEqual(['massing/x.ts -> reference/lib/store']);
+    expect(from('../scripts/reach-check')).toEqual(['massing/x.ts -> scripts/reach-check']);
     expect(from('../src/lib/generator/forms')).toEqual([]);
     expect(from('../src/lib/sim/choice/options')).toEqual([]);
     expect(from('../pipeline/lib/duck')).toEqual([]);
