@@ -43,6 +43,8 @@ export interface OracleBuilding {
   flat: boolean;
   end: Day | null;
   drawnUntil: Day;
+  /** The neighbours' demolitions the file says it outlives (ruling R85): none ends it. */
+  spares: Set<string>;
 }
 
 interface Clearing {
@@ -147,7 +149,12 @@ export function oracleStory(file: HistoryFile): OracleStory {
         shared: false,
         flat: !file.shapes.buildings[kept.id] || file.shapes.buildings[kept.id].by === 'lot',
         end: null,
-        drawnUntil: OPEN_DAY
+        drawnUntil: OPEN_DAY,
+        spares: new Set(
+          Object.entries(file.shapes.outlives ?? {})
+            .filter(([id]) => group.some((g) => g.id === id))
+            .flatMap(([, demolitions]) => demolitions)
+        )
       };
       // Completed: the first delivery, else the first finished-seen image.
       b.completed =
@@ -281,6 +288,7 @@ export function clearingEnds(c: Clearing, b: OracleBuilding): boolean {
   if (b.completed === null || !(c.day > b.completed)) return false;
   if (isOwn(c, b)) return false;
   if (c.from === 'fact') return false;
+  if (c.from === 'demolition' && b.spares.has(c.thing!)) return false;
   if (c.from === 'image')
     return c.earlier !== null && c.earlier !== undefined && c.earlier > b.completed;
   return c.place >= b.completed;
@@ -574,7 +582,21 @@ export function flatOn(s: OracleStory, lot: string, t: Day, withLeavings = true)
         does: 'tape' as Flat,
         demolition: d.id
       })),
-    ...clears.map((c) => ({ day: c.day, order: 1, does: 'cleared' as Flat })),
+    // A clearing a building outlives (R85) leaves the lot to what is seen there: that building
+    // drawn, or the tile standing.
+    ...clears.map((c) => ({
+      day: c.day,
+      order: 1,
+      does:
+        c.from === 'demolition' &&
+        own.some((b) => b.spares.has(c.thing!)) &&
+        ((withLeavings ? drawnOn(s, lot, c.day) : solidOn(s, lot, c.day)).some((b) =>
+          b.spares.has(c.thing!)
+        ) ||
+          (s.tileLots.has(lot) && tileMayStand(s, lot, c.day, withLeavings).stands))
+          ? ('end' as const)
+          : ('cleared' as Flat)
+    })),
     ...tileStarts.map((d) => ({ day: d, order: 2, does: 'end' as const })),
     ...own.map((b) => ({ day: b.arrival!, order: 3, does: 'end' as const }))
   ].sort((x, y) => x.day - y.day || x.order - y.order);

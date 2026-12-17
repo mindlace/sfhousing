@@ -200,12 +200,27 @@ export function makeCase(rnd: () => number) {
     (l) => (extra() < 0.25 ? { ...l, large: true } : l)
   );
   for (const l of specs) if (l.large && extra() < 0.3) l.shared = true;
-  return { things, lotSpecs: specs, facts, noShape, byLot };
+  // Some buildings outlive a neighbour's demolition on one of their lots (R85).
+  const outlives: Record<string, string[]> = {};
+  for (const d of things.filter((t) => t.kind === 'demolition')) {
+    const beside = buildings.filter((b) => b.project !== d.project && b.lots.includes(d.lots[0]));
+    if (beside.length === 0 || extra() >= 0.3) continue;
+    const b = beside[Math.floor(extra() * beside.length)];
+    (outlives[b.id] ??= []).push(d.id);
+  }
+  return { things, lotSpecs: specs, facts, noShape, byLot, outlives };
 }
 
 /** The case's page file. */
 export const fileOf = (input: Case) =>
-  historyFile(input.things, input.lotSpecs, input.facts, input.noShape, input.byLot);
+  historyFile(
+    input.things,
+    input.lotSpecs,
+    input.facts,
+    input.noShape,
+    input.byLot,
+    input.outlives
+  );
 
 export type Case = ReturnType<typeof makeCase>;
 
@@ -422,6 +437,22 @@ export function checkCase(input: Case): string[] {
       if (b.lots[0] === lot && b.arrival !== null && b.arrival >= RULER)
         if (!lp.looks.some((l) => l.markOf === SHARED_BUILDING_MARK && l.from === b.arrival))
           fail(`${b.id}: on a campus, no shared mark from ${b.arrival}`);
+  }
+  // R85: a demolition a building outlives never ends it; only something else on that day may.
+  for (const [id, spared] of Object.entries(input.outlives)) {
+    const b = [...contexts.values()]
+      .flatMap((c) => c.story.buildings)
+      .find((x) => x.members.includes(id));
+    if (!b || b.end === null) continue;
+    const end = b.end;
+    const removals = b.lots.flatMap((lot) => contexts.get(lot)!.story.removals);
+    const sparedOnEnd = removals.some((r) => r.day === end && spared.includes(r.thing!));
+    const otherOnEnd =
+      removals.some((r) => r.day === end && !spared.includes(r.thing!)) ||
+      b.lots.some((lot) =>
+        contexts.get(lot)!.story.buildings.some((o) => o !== b && o.arrival === end)
+      );
+    if (sparedOnEnd && !otherOnEnd) fail(`${b.id}: ended on ${end} by a demolition it outlives`);
   }
 
   // Unknown next: the plan's mark and the rules' agree.
@@ -721,6 +752,18 @@ export function ordersOf(input: Case): string[] {
     )
   );
   has(
+    'a building outliving a demolition that would end it',
+    [...contexts.values()].some((c) =>
+      c.story.own.some(
+        (b) =>
+          b.completed !== null &&
+          c.story.removals.some(
+            (r) => b.outlives.includes(r.thing!) && r.day > b.completed! && r.key >= b.completed!
+          )
+      )
+    )
+  );
+  has(
     'a removal on a large lot shown by its own mark',
     [...contexts.values()].some((c) => c.story.uncounted.some((r) => r.source !== 'demolition'))
   );
@@ -807,5 +850,6 @@ export const ORDERS = [
   'a large lot cleared for a solid building',
   'a bare lot showing its tile building',
   'a campus with a building on it',
-  'a removal on a large lot shown by its own mark'
+  'a removal on a large lot shown by its own mark',
+  'a building outliving a demolition that would end it'
 ];

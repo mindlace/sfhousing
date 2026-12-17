@@ -74,14 +74,15 @@ export function planningCase(
 /**
  * A page file holding `things`, one project per project id, on `lots` (`tile`: a tile building
  * 10 m tall; `large`: a lot of 20,000 m², else 50 m²; `shared`: one the build counts shared, R81). Every building has a generator shape unless `noShape` names it (none) or `byLot`
- * does (its lot's ring, flat).
+ * does (its lot's ring, flat). `outlives`: by building id, the demolitions that do not end it (R85).
  */
 export function historyFile(
   things: Thing[],
   lots: { id: string; tile?: boolean; large?: boolean; shared?: boolean }[],
   facts: LotFacts[] = [],
   noShape: string[] = [],
-  byLot: string[] = []
+  byLot: string[] = [],
+  outlives: Record<string, string[]> = {}
 ): HistoryFile {
   const projects = new Map<string, Project>();
   for (const t of things) {
@@ -119,7 +120,8 @@ export function historyFile(
           }
         ])
       ),
-      buildings
+      buildings,
+      ...(Object.keys(outlives).length > 0 ? { outlives } : {})
     }
   };
 }

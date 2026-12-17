@@ -543,3 +543,55 @@ describe('a bare lot shows its tile building (R72)', () => {
     expect(hiddenOn(day('2026-01-01'))).toBe(false);
   });
 });
+
+describe("a neighbour's demolition does not end a new building (R85)", () => {
+  // n rose on A in 2017 and is the tile building; d, another project's, demolished what stood
+  // beside it in 2020.
+  const n = permit('n', ['A'], { workBegan: '2016-01-01', delivered: '2017-06-01' });
+  const d = demolish('d', ['A'], { issued: '2019-10-16', completed: '2020-02-24' });
+  const lots = [{ id: 'A', tile: true }];
+  const hiddenOn = (plan: ReturnType<typeof planHistory>, at: Day) =>
+    plan.lots.get('A')!.hide.some((h) => at >= h.day && (h.until === undefined || at < h.until));
+
+  it('ends the building at the demolition without the entry', () => {
+    const plan = planHistory(historyFile([n, d], lots));
+    expect(plan.buildings.find((b) => b.id === 'n')!.drawnUntil).toBe(day('2020-02-24'));
+  });
+
+  it('stands the building on where the file says it outlives the demolition', () => {
+    const plan = planHistory(historyFile([n, d], lots, [], [], [], { n: ['d'] }));
+    // It hands over to the tile building, which stands through the demolition.
+    expect(plan.buildings.find((x) => x.id === 'n')!.drawnUntil).toBe(
+      day('2017-06-01') + COMPLETE_HOLD_DAYS
+    );
+    for (const at of around(day('2020-02-24'))) expect(hiddenOn(plan, at)).toBe(false);
+    expect(hiddenOn(plan, day('2026-01-01'))).toBe(false);
+    // Its tape shows as before; it clears nothing to see.
+    expect(looksAt('A', day('2020-01-01'), plan.lots.get('A')!)).toEqual([demolition]);
+    expect(looksAt('A', day('2020-02-24'), plan.lots.get('A')!)).toEqual([]);
+    // The demolition still counts: it is in the lot's story.
+    const ctx = lotContexts(historyFile([n, d], lots, [], [], [], { n: ['d'] })).get('A')!;
+    expect(ctx.story.removals.map((r) => r.thing)).toEqual(['d']);
+  });
+
+  it('still clears a lot where neither it nor the tile building is seen (6571053)', () => {
+    // m stands on A (the tile building) and B (no tile roof); d on B is a neighbour's.
+    const m = permit('m', ['A', 'B'], { workBegan: '1985-01-01', delivered: '1986-10-03' });
+    const e = demolish('e', ['B'], { issued: '2024-10-02', completed: '2024-12-04' });
+    const two = [{ id: 'A', tile: true }, { id: 'B' }];
+    const plan = planHistory(historyFile([m, e], two, [], [], [], { m: ['e'] }));
+    expect(looksAt('B', day('2024-11-01'), plan.lots.get('B')!)).toEqual([demolition]);
+    expect(looksAt('B', day('2025-01-01'), plan.lots.get('B')!)).toEqual([cleared]);
+    expect(plan.lots.get('A')!.hide.some((h) => h.until === undefined)).toBe(false);
+  });
+
+  it('is ended by a later demolition the entry does not name', () => {
+    const e = demolish('e', ['A'], { issued: '2023-01-01', completed: '2023-05-01' });
+    const plan = planHistory(historyFile([n, d, e], lots, [], [], [], { n: ['d'] }));
+    expect(hiddenOn(plan, day('2021-01-01'))).toBe(false);
+    expect(hiddenOn(plan, day('2023-04-30'))).toBe(false);
+    expect(hiddenOn(plan, day('2023-05-01'))).toBe(true);
+    expect(looksAt('A', day('2023-02-01'), plan.lots.get('A')!)).toEqual([demolition]);
+    expect(looksAt('A', day('2023-05-01'), plan.lots.get('A')!)).toEqual([cleared]);
+  });
+});

@@ -149,6 +149,11 @@ export interface HistoryShapes {
       parts: { ring: EncodedRing; topM: number }[];
     }
   >;
+  /**
+   * By building thing id, the demolitions of the build's hand list that do not end it: a
+   * neighbour's, on a lot they share (ruling R85). Absent when the list names none.
+   */
+  outlives?: Record<string, string[]>;
 }
 
 export interface HistoryFile {
@@ -366,7 +371,8 @@ const ShapesSchema = z.strictObject({
       stories: Count,
       parts: z.array(z.strictObject({ ring: RingSchema, topM: z.number().nonnegative() })).min(1)
     })
-  )
+  ),
+  outlives: z.record(z.string().min(1), z.array(z.string().min(1)).min(1)).optional()
 });
 
 const HistoryFileSchema: z.ZodType<HistoryFile> = z

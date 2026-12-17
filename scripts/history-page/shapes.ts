@@ -34,7 +34,13 @@ import {
   type HistoryShapes,
   type NewBuilding
 } from '../../src/lib/history/file';
-import { planHistory, type HistoryPlan } from '../../src/lib/history/lots';
+import {
+  LARGE_LOT_M2,
+  lotAreaM2,
+  lotContexts,
+  planHistory,
+  type HistoryPlan
+} from '../../src/lib/history/lots';
 import { COMPLETE_HOLD_DAYS } from '../../src/lib/map/timelapse/constants';
 import {
   completionOf,
@@ -44,6 +50,7 @@ import {
 } from '../../src/lib/history/phases';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
 import type { CampusLot } from './campus-lots';
+import type { Outlives } from './outlives';
 import type { TileParts } from './tiles';
 
 /**
@@ -149,6 +156,12 @@ export function homesOf(group: NewBuilding[]): number | null {
 export const MIN_PART_M2 = 20;
 /** A sliver this far over the body is a needle (3 stories of `FTF_M`). */
 export const NEEDLE_RISE_M = 3 * FTF_M;
+/**
+ * A massing more than this many times as tall as it is thick, whose largest piece is under
+ * MASSING_NEEDLE_M2, is a needle: its lot's flat footprint and mark stand for it (ruling R86).
+ */
+export const MASSING_NEEDLE_RATIO = 10;
+export const MASSING_NEEDLE_M2 = 100;
 /**
  * A survey shape covers at least this share of the generator's footprint for its building. Half,
  * not a quarter: measured on the real file (17 December 2026), every survey from a quarter to a
@@ -453,6 +466,10 @@ export interface ShapeNotes {
   sharedLots: { lot: string; buildings: string[] }[];
   /** The hand list's lots counted shared (ruling R81). */
   campusLots: CampusLot[];
+  /** The hand list's entries (R85), each with the demolitions it names in the file. */
+  outlives: (Outlives & { ids: string[] })[];
+  /** Massings refused as needles (R86): their height, thickness and largest piece. */
+  needles: { id: string; topM: number; thickM: number; areaM2: number }[];
 }
 
 type Generate = typeof generateForUnits;
@@ -483,6 +500,22 @@ function massed(
     : null;
 }
 
+/** The massing, unless it is a needle (R86): then null, and a note. */
+function unlessNeedle(
+  id: string,
+  shape: Shape | null,
+  anchor: [number, number],
+  notes: ShapeNotes
+): Shape | null {
+  if (shape === null) return null;
+  const size = largestOf(shape.parts.map((p) => ({ ring: ringOf(p.ring, anchor) })));
+  const topM = Math.max(...shape.parts.map((p) => p.topM));
+  if (size === null || topM <= MASSING_NEEDLE_RATIO * size.thickM) return shape;
+  if (size.areaM2 >= MASSING_NEEDLE_M2) return shape;
+  notes.needles.push({ id, topM, thickM: size.thickM, areaM2: size.areaM2 });
+  return null;
+}
+
 /** A site's rings as a footprint: a whole lot's outer ring, a piece's every ring. */
 function footprintOf(site: ParcelRecord[], whole: Set<ParcelRecord>, anchor: [number, number]) {
   const parts = site
@@ -509,7 +542,12 @@ export function shapesOf(
   lots: Map<string, ParcelRecord>,
   tiles: TileParts,
   version: string,
-  opts: { surveyDay?: DayText; generate?: Generate; campus?: CampusLot[] } = {}
+  opts: {
+    surveyDay?: DayText;
+    generate?: Generate;
+    campus?: CampusLot[];
+    outlives?: Outlives[];
+  } = {}
 ): { shapes: HistoryShapes; notes: ShapeNotes } {
   const surveyDay = opts.surveyDay ?? TILE_SURVEY_DAY;
   const generate = opts.generate ?? generateForUnits;
@@ -519,7 +557,9 @@ export function shapesOf(
     surveyShares: [],
     sliverLots: [],
     sharedLots: [],
-    campusLots: []
+    campusLots: [],
+    outlives: [],
+    needles: []
   };
   const shapes: HistoryShapes = {
     datasetVersion: version,
@@ -612,8 +652,17 @@ export function shapesOf(
     // Refused as its shape, the survey keeps its lot's roof: the map hides the tile building
     // until the hand-over.
     const whole = new Set(recordsOf(b));
-    const shape = generated ?? footprintOf(recordsOf(b), whole, anchor);
+    const shape =
+      unlessNeedle(b.id, generated, anchor, notes) ?? footprintOf(recordsOf(b), whole, anchor);
     if (shape) byId.set(b.id, shape);
+  }
+
+  // Ruling R85: the hand list's buildings outlive the demolitions it names, before the sharing
+  // (which buildings stand together) is read.
+  const outlives = outlivesOf(r, opts.outlives ?? []);
+  if (outlives.length > 0) {
+    shapes.outlives = Object.fromEntries(outlives.map((o) => [o.building, o.ids]));
+    notes.outlives = outlives;
   }
 
   // Sharing, by the days planHistory gives on the lots' part, every building taken as solid: no
@@ -650,7 +699,7 @@ export function shapesOf(
       known(homes) && known(b.stories)
         ? massed(b.id, site, homes, b.stories, anchor, generate, notes)
         : null;
-    const shape = generated ?? footprintOf(site, whole, anchor);
+    const shape = unlessNeedle(b.id, generated, anchor, notes) ?? footprintOf(site, whole, anchor);
     if (shape) byId.set(b.id, shape);
   }
   for (const [id, shape] of [...byId].sort(([a], [b]) => cmp(a, b))) shapes.buildings[id] = shape;
@@ -661,10 +710,64 @@ export function shapesOf(
     const entry = shapes.lots[c.lot];
     if (!entry)
       throw new Error(`history shapes: campus lot ${c.lot} (${c.address}) is not in the file`);
+    const areaM2 = lotAreaM2(entry.ring);
+    if (areaM2 <= LARGE_LOT_M2)
+      throw new Error(
+        `history shapes: campus lot ${c.lot} (${c.address}) is ${Math.round(areaM2)} m², ` +
+          `not over ${LARGE_LOT_M2}`
+      );
     entry.shared = true;
     notes.campusLots.push(c);
   }
+  // Ruling R85: an entry must change something; without it, its demolitions end the building.
+  if (shapes.outlives) {
+    const without = { ...shapes };
+    delete without.outlives;
+    const contexts = lotContexts({ record: r, shapes: without });
+    for (const o of outlives) {
+      const s = [...contexts.values()]
+        .flatMap((c) => c.story.buildings)
+        .find((x) => x.members.includes(o.building))!;
+      const ends = s.lots
+        .flatMap((lot) => contexts.get(lot)!.story.removals)
+        .some((x) => x.day === s.end && o.ids.includes(x.thing!));
+      if (!ends)
+        throw new Error(
+          `history shapes: ${o.building} (${o.address}): ${o.demolitions} ends nothing`
+        );
+    }
+  }
   return { shapes, notes };
+}
+
+/**
+ * The hand list's entries (R85) with the demolitions each names: those on the building's lots
+ * whose id, project or project's address is the entry's. Refused when the building is not in the
+ * record, or no such demolition is.
+ */
+function outlivesOf(r: HistoryRecord, list: Outlives[]): (Outlives & { ids: string[] })[] {
+  const things = r.projects.flatMap((p) => p.things.map((t) => ({ t, name: p.name })));
+  return list.map((o) => {
+    const b = things.find(({ t }) => t.kind === 'building' && t.id === o.building)?.t;
+    if (!b)
+      throw new Error(
+        `history shapes: outliving building ${o.building} (${o.address}) is not in the file`
+      );
+    const ids = things
+      .filter(
+        ({ t, name }) =>
+          t.kind === 'demolition' &&
+          t.lots.some((lot) => b.lots.includes(lot)) &&
+          (t.id === o.demolitions || t.project === o.demolitions || name === o.demolitions)
+      )
+      .map(({ t }) => t.id)
+      .sort(cmp);
+    if (ids.length === 0)
+      throw new Error(
+        `history shapes: no demolition ${o.demolitions} on the lots of ${o.building} (${o.address})`
+      );
+    return { ...o, ids };
+  });
 }
 
 /** The shapes part of the page file for record `r` on the dataset `version`. */
@@ -832,6 +935,25 @@ export function shapesReport(
     ...table(
       ['Lot', 'Address', 'Reason'],
       notes.campusLots.map((c) => [c.lot, c.address, c.reason])
+    ),
+    '',
+    `### Buildings a neighbour's demolition does not end (ruling R85): ${notes.outlives.length}`,
+    '',
+    ...table(
+      ['Building', 'Address', 'Demolitions', 'Reason'],
+      notes.outlives.map((o) => [
+        o.building,
+        o.address,
+        `${o.demolitions} (${o.ids.length})`,
+        o.reason
+      ])
+    ),
+    '',
+    `### Massings refused as needles (ruling R86): ${notes.needles.length}`,
+    '',
+    ...table(
+      ['Building', 'Top, m', 'Thick, m', 'Largest piece, m²'],
+      notes.needles.map((x) => [x.id, round1(x.topM), round1(x.thickM), round1(x.areaM2)])
     ),
     '',
     `### Shared lots: ${notes.sharedLots.length}`,

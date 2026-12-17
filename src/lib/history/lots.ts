@@ -800,7 +800,9 @@ const FLAT_LOOK: Record<FlatKind, LotLookKind> = {
 /**
  * Before, tape and cleared, one at a time, read in day order: a demolition's issue tapes the lot,
  * a removal clears it, and a building's arrival or the tile building standing ends both. What stood
- * before shows from the ruler where something says a building stood or was replaced. A tape with
+ * before shows from the ruler where something says a building stood or was replaced; a removal a
+ * building outlives (R85) ends the looks as an arrival does, where that building or the tile
+ * building is seen on the lot. A tape with
  * nothing after it leaves after QUIET_DAYS. Flat looks show only while none of the lot's buildings
  * is drawn; before and cleared never while the tile building stands.
  */
@@ -816,6 +818,13 @@ export function flatLooksOf(ctx: LotContext): LotLook[] {
     project: string | null;
     demolition?: string;
   };
+  // Seen on the lot that day: drawn there, or the tile building standing.
+  const within = (spans: [number, number][], t: Day) => spans.some(([x, z]) => t >= x && t < z);
+  const outlived = (r: Removal) =>
+    r.source === 'demolition' &&
+    story.own.some((b) => b.outlives.includes(r.thing!)) &&
+    (story.own.some((b) => b.outlives.includes(r.thing!) && within(b.drawn, r.day)) ||
+      within(tileSpans(story), r.day));
   const steps: Step[] = [
     ...demolitions
       .filter((d) => d.issued)
@@ -826,10 +835,12 @@ export function flatLooksOf(ctx: LotContext): LotLook[] {
         project: d.project,
         demolition: d.id
       })),
+    // A neighbour's demolition that a building outlives (R85), where that building or the tile
+    // building is seen on the lot, ends the tape and clears nothing to see.
     ...story.removals.map((r) => ({
       day: r.day,
       rank: 1,
-      to: 'cleared' as const,
+      to: outlived(r) ? null : ('cleared' as const),
       project: r.project
     })),
     // The tile building standing ends the looks, only where it ever stands.

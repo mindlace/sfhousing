@@ -22,6 +22,7 @@ import {
   TILE_SURVEY_DAY
 } from './shapes';
 import { CAMPUS_LOTS } from './campus-lots';
+import { OUTLIVES } from './outlives';
 import type { TileParts } from './tiles';
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0/parcels';
@@ -111,6 +112,21 @@ function recordOf(things: Thing[], factLots: string[] = []): HistoryRecord {
 }
 
 const decoded = (ring: number[], anchor: [number, number]) => ringOf(ring, anchor);
+
+/** The fixture's lots and a campus-sized one, 120 m square, at 3512001's label point. */
+const withBig = new Map(lots).set('9900001', {
+  ...lots.get('3512001')!,
+  id: '9900001',
+  polygon: [
+    [
+      [-60, -60],
+      [60, -60],
+      [60, 60],
+      [-60, 60]
+    ]
+  ],
+  areaM2: 14_400
+});
 
 describe('shapes', () => {
   it('takes the survey shape for a lone building delivered before the survey day', () => {
@@ -624,16 +640,127 @@ describe('what the real record showed (17 December 2026)', () => {
   });
 
   it("R81: counts the hand list's lots shared, and refuses one not in the file", () => {
-    const r = recordOf([building('permit:dorm', ['3512001'], { workBegan: '2024-01-01' })]);
-    const listed = { lot: '3512001', address: '1 Test St', reason: 'A test campus.' };
-    const a = shapesOf(r, lots, tiles, 'v1', { campus: [listed] });
-    expect(a.shapes.lots['3512001'].shared).toBe(true);
+    const r = recordOf([building('permit:dorm', ['9900001'], { workBegan: '2024-01-01' })]);
+    const listed = { lot: '9900001', address: '1 Test St', reason: 'A test campus.' };
+    const a = shapesOf(r, withBig, tiles, 'v1', { campus: [listed] });
+    expect(a.shapes.lots['9900001'].shared).toBe(true);
     expect(a.notes.campusLots).toEqual([listed]);
     // Unlisted, no lot is shared, however small its new building.
-    expect(shapesOf(r, lots, tiles, 'v1').shapes.lots['3512001'].shared).toBeUndefined();
+    expect(shapesOf(r, withBig, tiles, 'v1').shapes.lots['9900001'].shared).toBeUndefined();
     expect(() =>
-      shapesOf(r, lots, tiles, 'v1', { campus: [{ ...listed, lot: '9999999' }] })
+      shapesOf(r, withBig, tiles, 'v1', { campus: [{ ...listed, lot: '9999999' }] })
     ).toThrow(/campus lot 9999999 \(1 Test St\) is not in the file/);
+  });
+
+  it('R81: refuses a campus lot of LARGE_LOT_M2 or less', () => {
+    const r = recordOf([building('permit:dorm', ['3512001'], { workBegan: '2024-01-01' })]);
+    const listed = { lot: '3512001', address: '1 Test St', reason: 'A small lot.' };
+    expect(() => shapesOf(r, lots, tiles, 'v1', { campus: [listed] })).toThrow(
+      /campus lot 3512001 \(1 Test St\) is \d+ m², not over 10000/
+    );
+  });
+
+  describe("R85: a neighbour's demolition the hand list names does not end a new building", () => {
+    const n = building('permit:new', ['3512001'], {
+      workBegan: '2016-01-01',
+      delivered: '2017-06-01'
+    });
+    const demolition = (id: string, project: string, completed: string): Thing => ({
+      id,
+      project,
+      lots: ['3512001'],
+      kind: 'demolition',
+      issued: '2019-10-16',
+      completed,
+      homesRemoved: 1
+    });
+    const d1 = demolition('permit:d1', 'project:old', '2020-02-24');
+    const d2 = demolition('permit:d2', 'project:old', '2020-02-25');
+    const named = (things: Thing[]) => {
+      const r = recordOf(things);
+      r.projects.find((p) => p.id === 'project:old')!.name = '1 Old St';
+      return r;
+    };
+    const entry = {
+      building: 'permit:new',
+      address: '1 New St',
+      demolitions: '1 Old St',
+      reason: 'A test.'
+    };
+
+    it("writes the building's demolitions by the project's address or a demolition's id", () => {
+      const r = named([n, d1, d2]);
+      expect(shapesOf(r, lots, tiles, 'v1', { outlives: [entry] }).shapes.outlives).toEqual({
+        'permit:new': ['permit:d1', 'permit:d2']
+      });
+      const one = { ...entry, demolitions: 'permit:d2' };
+      const { shapes, notes } = shapesOf(named([n, d2]), lots, tiles, 'v1', { outlives: [one] });
+      expect(shapes.outlives).toEqual({ 'permit:new': ['permit:d2'] });
+      expect(notes.outlives).toEqual([{ ...one, ids: ['permit:d2'] }]);
+      expect(shapesOf(r, lots, tiles, 'v1').shapes.outlives).toBeUndefined();
+    });
+
+    it('refuses an entry whose building or demolition is not in the file', () => {
+      const r = named([n, d1]);
+      expect(() =>
+        shapesOf(r, lots, tiles, 'v1', { outlives: [{ ...entry, building: 'permit:gone' }] })
+      ).toThrow(/outliving building permit:gone \(1 New St\) is not in the file/);
+      expect(() =>
+        shapesOf(r, lots, tiles, 'v1', { outlives: [{ ...entry, demolitions: '2 Gone St' }] })
+      ).toThrow(/no demolition 2 Gone St on the lots of permit:new \(1 New St\)/);
+    });
+
+    it('refuses an entry whose demolitions end nothing', () => {
+      // Issued before the delivery: the demolition ends nothing that rose after it.
+      const early = { ...d1, issued: '2015-01-01', completed: '2015-06-01' } as Thing;
+      expect(() => shapesOf(named([n, early]), lots, tiles, 'v1', { outlives: [entry] })).toThrow(
+        /permit:new \(1 New St\): 1 Old St ends nothing/
+      );
+    });
+
+    it('names 2800 Arelious Walker Dr, 1500 Sunnydale Av and 3251 26th St, each with a reason', () => {
+      expect(OUTLIVES.map((o) => o.building)).toEqual([
+        'permit:201608296272',
+        'permit:202107124132',
+        'permit:8401156'
+      ]);
+      for (const o of OUTLIVES) {
+        expect(o.address).not.toBe('');
+        expect(o.demolitions).not.toBe('');
+        expect(o.reason).not.toBe('');
+      }
+    });
+  });
+
+  describe('R86: a massing ten times as tall as it is thick, on a piece under 100 m², is flat', () => {
+    const r = recordOf([building('permit:tall', ['3512019'], { delivered: '2024-06-01' })]);
+    const massing = (part: { ring: [number, number][]; topM: number }) => () => ({
+      typology: 'tower' as const,
+      stories: 20,
+      parts: [{ footprint: part.ring, topM: part.topM }]
+    });
+    const shapeOf = (part: { ring: [number, number][]; topM: number }) =>
+      shapesOf(r, lots, tiles, 'v1', {
+        generate: massing(part) as unknown as typeof generateForUnits
+      });
+
+    it('takes the flat footprint and notes it, for a needle', () => {
+      // 3 m by 30 m (90 m²), 60 m tall: twenty times its thickness.
+      const { shapes, notes } = shapeOf(rect('3512019', 3, 30, 60));
+      expect(shapes.buildings['permit:tall'].by).toBe('lot');
+      expect(notes.needles.map((x) => x.id)).toEqual(['permit:tall']);
+    });
+
+    it('keeps the massing on a piece of 100 m² or more, or under ten times as tall', () => {
+      // 3 m by 40 m (120 m²), 60 m tall.
+      expect(shapeOf(rect('3512019', 3, 40, 60)).shapes.buildings['permit:tall'].by).toBe(
+        'generator'
+      );
+      // 3 m by 30 m, 25 m tall: under ten times its thickness (2.7 m, as `largestOf` measures).
+      expect(shapeOf(rect('3512019', 3, 30, 25)).shapes.buildings['permit:tall'].by).toBe(
+        'generator'
+      );
+    });
   });
 
   it('R81: the hand list names 2500 Turk, 2701 15th Av and 901 Rankin, each with a reason', () => {
