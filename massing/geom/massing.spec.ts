@@ -3,7 +3,7 @@ import { rngFor } from '../lib/rng';
 import type { RealBuilding } from '../population/types';
 import sample from '../test/sample.json';
 import { courtBuilding, podiumTower, rect, skewLot, wedgeLot } from '../test/fixtures';
-import { columnsToSolids, cleanSolids, plainForm } from './clean';
+import { checkSolids, columnsToSolids, cleanSolids, plainForm, staircaseRunsOf } from './clean';
 import type { Pt, Ring } from './frame';
 import {
   boxesToMassing,
@@ -11,9 +11,10 @@ import {
   floorAreaM2,
   simplifyToDetail,
   solidsToMassing,
-  type Massing
+  type Massing,
+  type Solid
 } from './massing';
-import { area, region, ringArea, union } from './rings';
+import { area, difference, inflate, intersect, polygons, region, ringArea, union } from './rings';
 
 const areaOf = (m: Massing): number => m.columns.reduce((s, c) => s + area(c.rings), 0);
 const tops = (m: Massing): number[] => m.columns.map((c) => c.topM).sort((a, b) => a - b);
@@ -338,5 +339,164 @@ describe('the plain form', () => {
         expectStable(boxesToMassing(odd.rings, boxes, odd.rings), odd.rings, odd.id);
     const wide = [rect(-80, -80, 80, 80)];
     for (let seed = 0; seed < 25; seed++) expectStable(randomColumns(seed), wide, `random ${seed}`);
+  });
+
+  /**
+   * Random stacks on skewed lots: ground blocks with thin tongues, a tower on some, and two blocks
+   * of one height with a solid across both.
+   */
+  function randomStack(seed: number): { lot: Ring[]; solids: Solid[] } {
+    const rng = rngFor('random-stacks', seed);
+    const turn = rng() * (Math.PI / 2);
+    const skew = (rng() - 0.5) * 0.8;
+    const width = 25 + rng() * 60;
+    const depth = 25 + rng() * 60;
+    const at = ([x, y]: Pt): Pt => {
+      const sx = x + skew * y;
+      return [Math.cos(turn) * sx - Math.sin(turn) * y, Math.sin(turn) * sx + Math.cos(turn) * y];
+    };
+    const box = (x0: number, y0: number, x1: number, y1: number): Ring =>
+      rect(x0, y0, x1, y1).map(at);
+    const solids: Solid[] = [];
+    const add = (ring: Ring, bottomM: number, topM: number) =>
+      solids.push({ ring, bottomM, topM, stories: Math.round((topM - bottomM) / 3.1) });
+    for (let k = 2 + Math.floor(rng() * 4); k > 0; k--) {
+      const x0 = rng() * width * 0.6;
+      const y0 = rng() * depth * 0.6;
+      const x1 = x0 + 4 + rng() * width * 0.5;
+      const y1 = y0 + 4 + rng() * depth * 0.5;
+      const top = 3.1 * (1 + Math.floor(rng() * 6));
+      add(box(x0, y0, Math.min(x1, width), Math.min(y1, depth)), 0, top);
+      if (rng() < 0.5) add(box(x1 - 0.1, y0 + 2, x1 + 3 + rng() * 4, y0 + 2.8), 0, top);
+      if (rng() < 0.6) {
+        const tx = x0 + 1 + rng() * 3;
+        const ty = y0 + 1 + rng() * 3;
+        const tower = box(tx, ty, tx + 3 + rng() * (x1 - x0), ty + 3 + rng() * (y1 - y0));
+        add(tower, top, top + 3.1 * (1 + Math.floor(rng() * 10)));
+      }
+    }
+    if (rng() < 0.7) {
+      const top = 3.1 * (2 + Math.floor(rng() * 4));
+      const y0 = rng() * depth * 0.5;
+      const gap = rng() < 0.5 ? 0 : 2 + rng() * 6;
+      const a0 = rng() * width * 0.3;
+      const a1 = a0 + 5 + rng() * 8;
+      const b0 = a1 + gap;
+      const b1 = b0 + 5 + rng() * 8;
+      add(box(a0, y0, a1, y0 + 10), 0, top);
+      add(box(b0, y0, b1, y0 + 10), 0, top);
+      add(box(a0 + 2, y0 + 2, b1 - 2, y0 + 8), top, top + 6.2);
+    }
+    return { lot: [box(0, 0, width, depth)], solids };
+  }
+
+  const holesOf = (rings: Ring[]): Ring[][] =>
+    polygons(rings).flatMap((polygon) => polygon.slice(1).map((hole) => region([hole])));
+  const filled = (rings: Ring[]): Ring[] =>
+    union(...polygons(rings).map((polygon) => region([polygon[0]])));
+
+  /** What the tidy did to one set of solids: the counts the properties hold. */
+  function tidyOf(solids: Solid[], lotRings: Ring[]) {
+    const out = cleanSolids(solids, lotRings);
+    // the ground floor's footprint: raised solids may lose what nothing holds up
+    // sealed by a centimetre: walls meeting at a point close a court, clipper's cracks open none
+    const footprint = (ss: Solid[]) =>
+      inflate(
+        inflate(union(...ss.filter((s) => s.bottomM === 0).map((s) => region([s.ring]))), 0.01),
+        -0.01
+      );
+    // what stands in the lot: ground past it is never kept
+    const before = intersect(footprint(solids), region(lotRings));
+    const after = footprint(out);
+    // a hole of the result over ground that was built
+    const newHoles = holesOf(after).filter((h) => area(intersect(h, before)) > 0.05).length;
+    // a court of 4 m² or more no longer enclosed, or built on
+    const courtsLost = holesOf(before).filter(
+      (c) =>
+        area(c) >= 4 &&
+        (area(intersect(c, after)) > 0.05 || area(difference(c, filled(after))) > 0.05)
+    ).length;
+    const field = (ss: Solid[]) => solidsToMassing(ss).columns;
+    let raised = 0;
+    for (const a of field(out))
+      for (const b of field(solids))
+        if (a.topM - b.topM >= 3.1 - 0.05) raised += area(intersect(a.rings, b.rings));
+    // a stair run with a corner off every edge the input had is one the input lacked
+    const edges = solids.flatMap((x) => x.ring.map((p, i) => [p, x.ring[(i + 1) % x.ring.length]]));
+    const onInput = ([x, y]: Pt): boolean =>
+      edges.some(([[ax, ay], [bx, by]]) => {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const t = Math.max(
+          0,
+          Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))
+        );
+        return Math.hypot(x - ax - t * dx, y - ay - t * dy) <= 0.02;
+      });
+    const newStairs = out
+      .flatMap((x) => staircaseRunsOf(x.ring))
+      .filter((run) => !run.every(onInput)).length;
+    return {
+      problems: checkSolids(out, lotRings),
+      newHoles,
+      courtsLost,
+      raised,
+      ground: area(before),
+      newStairs
+    };
+  }
+
+  function expectTidy(
+    cases: { solids: Solid[]; lot: Ring[]; name: string }[],
+    countRaised = true
+  ): void {
+    let raised = 0;
+    let ground = 0;
+    for (const c of cases) {
+      const t = tidyOf(c.solids, c.lot);
+      expect(t.problems, c.name).toEqual({ outsideLot: 0, overlapping: 0, unsupported: 0 });
+      expect(t.newHoles, `${c.name}: new holes`).toBe(0);
+      expect(t.courtsLost, `${c.name}: courts lost`).toBe(0);
+      expect(t.newStairs, `${c.name}: new staircase runs`).toBe(0);
+      raised += t.raised;
+      ground += t.ground;
+    }
+    if (countRaised) expect(raised, 'ground raised a story or more').toBeLessThan(0.001 * ground);
+  }
+
+  it('opens no hole, keeps every court, raises almost nothing and adds no staircase: the sample', () => {
+    const buildings = (sample as unknown as { buildings: RealBuilding[] }).buildings;
+    expectTidy(
+      buildings.map((b) => ({ solids: columnsToSolids(b.massing), lot: b.lot.rings, name: b.id }))
+    );
+  });
+
+  it('opens no hole, keeps every court, raises almost nothing and adds no staircase: odd lots', () => {
+    const cases = [skewLot(), wedgeLot()].flatMap((odd) =>
+      [courtBuilding(), podiumTower()].map((boxes) => ({
+        solids: columnsToSolids(boxesToMassing(odd.rings, boxes, odd.rings)),
+        lot: odd.rings,
+        name: odd.id
+      }))
+    );
+    expectTidy(cases);
+    // random columns with thirty slivers each: a sliver touching only taller columns is raised,
+    // so the share raised is not held here
+    const wide = [rect(-80, -80, 80, 80)];
+    const random = [];
+    for (let seed = 0; seed < 25; seed++)
+      random.push({
+        solids: columnsToSolids(randomColumns(seed)),
+        lot: wide,
+        name: `random ${seed}`
+      });
+    expectTidy(random, false);
+  });
+
+  it('opens no hole, keeps every court, raises almost nothing and adds no staircase: stacks', () => {
+    const cases = [];
+    for (let seed = 0; seed < 100; seed++)
+      cases.push({ ...randomStack(seed), name: `stack ${seed}` });
+    expectTidy(cases);
   });
 });

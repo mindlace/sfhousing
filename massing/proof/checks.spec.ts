@@ -108,6 +108,18 @@ describe('the proof checks', () => {
     expect(out.lines.join('\n')).toMatch(/path.*10,000 m² or more 0\.57/s);
   });
 
+  it('fails check 1 when a copy gave nothing or the judge failed on one', () => {
+    const control = scoreWith({ headline: 0.5 });
+    const empty = scoreWith({ headline: 0.5 });
+    empty.guards = { ...emptyGuards(), nothing: 1 };
+    const failed = scoreWith({ headline: 0.5 });
+    failed.guards = { ...emptyGuards(), invalid: 1, judgeFailures: 1 };
+    const one = checkControl(control, empty);
+    expect(one.passed).toBe(false);
+    expect(one.lines.join('\n')).toMatch(/1 gave nothing/);
+    expect(checkControl(control, failed).passed).toBe(false);
+  });
+
   it('passes check 2 at 0.90 and fails at 0.89', () => {
     expect(checkToday(scoreWith({ headline: 0.9 }))).toMatchObject({ check: 2, passed: true });
     expect(checkToday(scoreWith({ headline: 0.89 }))).toMatchObject({ check: 2, passed: false });

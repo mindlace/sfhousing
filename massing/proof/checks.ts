@@ -79,11 +79,16 @@ export function checkControl(control: StrategyScore, path: StrategyScore): Check
   }
   const pathHeadline = path.tellingApart.headline;
   const pathBands = path.tellingApart.byBand.map((b) => b.estimate);
-  const pathHolds = inRange(pathHeadline.estimate) && pathBands.every(inRange);
+  // every copy must reach the judge: a lot dropped would hide what the path does to it
+  const { nothing, judgeFailures } = path.guards;
+  const whole = nothing === 0 && judgeFailures === 0;
+  const pathHolds = whole && inRange(pathHeadline.estimate) && pathBands.every(inRange);
   lines.push(
     `path ${two(pathHeadline.estimate)} (${range(pathHeadline)})` +
       pathBands.map((v, band) => `; ${bandName(band)} ${two(v)}`).join('') +
-      `, needs 0.45 to 0.55 overall and in each band: ${pathHolds ? 'holds' : 'out'}`
+      `, needs 0.45 to 0.55 overall and in each band and every lot scored` +
+      (whole ? '' : ` (${nothing} gave nothing, the judge failed on ${judgeFailures})`) +
+      `: ${pathHolds ? 'holds' : 'out'}`
   );
   return { check: 1, passed: overall && bands && pathHolds, lines };
 }

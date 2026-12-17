@@ -307,13 +307,72 @@ describe('the tidy on a whole building', () => {
     out.filter((s) => s.topM === top).reduce((sum, s) => sum + ringArea(s.ring), 0);
   const groundOf = (out: Solid[]) => area(region(out.map((s) => s.ring)));
 
-  it('gives ground freed inside a building to the column it shares most edge with', () => {
+  it('keeps a tongue inside the building with the column it belongs to', () => {
     const out = cleanSolids([solid(tall, 0, 15.5, 5), solid(lowNotched, 0, 9.3, 3)], [lot]);
     expect(checkSolids(out, [lot])).toEqual({ outsideLot: 0, overlapping: 0, unsupported: 0 });
-    // the tongue opens away from the tall column and goes to the low one: no gap
+    // the tongue's own column is the touching one whose top is nearest: no gap, nothing raised
     expect(groundOf(out)).toBeCloseTo(600, 1);
-    expect(areaAt(out, 15.5)).toBeCloseTo(200, 1);
-    expect(areaAt(out, 9.3)).toBeCloseTo(400, 1);
+    expect(areaAt(out, 15.5)).toBeCloseTo(204.8, 1);
+    expect(areaAt(out, 9.3)).toBeCloseTo(395.2, 1);
+  });
+
+  it('opens no seam inside a building, however narrow', () => {
+    // a 0.3 m column at 12.4 m between a 15.5 m and a 6.2 m one, across the whole building
+    const out = cleanSolids(
+      [
+        solid(rect(0, 0, 20, 30), 0, 15.5, 5),
+        solid(rect(20, 0, 20.3, 30), 0, 12.4, 4),
+        solid(rect(20.3, 0, 40, 30), 0, 6.2, 2)
+      ],
+      [rect(-5, -5, 45, 35)]
+    );
+    const ground = region(out.map((s) => s.ring));
+    expect(area(ground)).toBeCloseTo(1200, 1);
+    expect(polygons(ground)).toHaveLength(1);
+    expect(polygons(ground)[0]).toHaveLength(1);
+    // the seam goes to the touching column whose top is nearest 12.4 m
+    expect(areaAt(out, 15.5)).toBeCloseTo(609, 1);
+    expect(areaAt(out, 6.2)).toBeCloseTo(591, 1);
+  });
+
+  it('gives a thin column to the touching one whose top is nearest, not the longest edge', () => {
+    // a 1 m strip at 3.1 m shares 30 m with a 12.4 m column and 20 m with a 6.2 m one
+    const out = cleanSolids(
+      [
+        solid(rect(0, 0, 20, 30), 0, 12.4, 4),
+        solid(rect(20, 0, 21, 30), 0, 3.1, 1),
+        solid(rect(21, 5, 40, 25), 0, 6.2, 2)
+      ],
+      [rect(-5, -5, 45, 35)]
+    );
+    expect(checkSolids(out, [rect(-5, -5, 45, 35)])).toEqual({
+      outsideLot: 0,
+      overlapping: 0,
+      unsupported: 0
+    });
+    expect(areaAt(out, 12.4)).toBeCloseTo(600, 1);
+    expect(areaAt(out, 6.2)).toBeCloseTo(410, 1);
+  });
+
+  it('keeps a thin wall that closes a court, and never fills the court', () => {
+    // four bars round a 30 x 28.8 m court; the north bar is 1.2 m thick
+    const bars = [
+      rect(5, 5, 45, 10),
+      rect(5, 10, 10, 38.8),
+      rect(40, 10, 45, 38.8),
+      rect(5, 38.8, 45, 40)
+    ];
+    const big = rect(0, 0, 50, 45);
+    const out = cleanSolids(
+      bars.map((r) => solid(r, 0, 12.4, 4)),
+      [big]
+    );
+    const ground = region(out.map((s) => s.ring));
+    expect(area(ground)).toBeCloseTo(40 * 35 - 30 * 28.8, 1);
+    const [polygon] = polygons(ground);
+    expect(polygons(ground)).toHaveLength(1);
+    expect(polygon).toHaveLength(2);
+    expect(Math.abs(ringArea(polygon[1]))).toBeCloseTo(30 * 28.8, 1);
   });
 
   it('still loses a thin tongue on the outside of the building', () => {

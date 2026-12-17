@@ -174,7 +174,7 @@ describe('the committed sample', () => {
  * the plain form (detail level and tidy) and rasterize, rounded to the centimetre and hashed. A change in any of them
  * changes the population without changing the sources, so the key must change too.
  */
-const GEOMETRY_PIN = '41cd42ad070f60f4';
+const GEOMETRY_PIN = 'ed2cde313dd98df8';
 
 describe('the geometry behind the cache', () => {
   it('pins boxes to massing, DETAIL and raster on fixture lots', () => {

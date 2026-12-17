@@ -27,9 +27,16 @@ import type { Pt, Ring } from './frame';
 export const PRECISION = 3;
 
 const toPath = (ring: Ring): PathD => ring.map(([x, y]) => ({ x, y }));
-const toPaths = (rings: Ring[]): PathsD => rings.map(toPath);
+/**
+ * Rings under a square centimetre are clipper's leavings, and some (a hole of collinear points)
+ * make its next union run without end: they are dropped, going in and coming out.
+ */
+const DUST_M2 = 1e-4;
+const toPaths = (rings: Ring[]): PathsD =>
+  rings.map(toPath).filter((p) => Math.abs(signedArea(p)) >= DUST_M2);
 const fromPath = (path: PathD): Ring => path.map((p): Pt => [p.x, p.y]);
-const fromPaths = (paths: PathsD): Ring[] => paths.filter((p) => p.length >= 3).map(fromPath);
+const fromPaths = (paths: PathsD): Ring[] =>
+  paths.filter((p) => p.length >= 3 && Math.abs(signedArea(p)) >= DUST_M2).map(fromPath);
 
 /** Shoelace area; CCW positive. */
 export const ringArea = (ring: Ring): number => signedArea(toPath(ring));

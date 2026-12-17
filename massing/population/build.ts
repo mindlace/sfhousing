@@ -40,7 +40,7 @@ import {
 } from './types';
 
 /** Raised when a rule of the population changes, so the cache key changes with it. */
-export const POPULATION_RULES_VERSION = 7;
+export const POPULATION_RULES_VERSION = 8;
 /** The spec's tall row: 42 m, about 13 stories. */
 export const TALL_M = 42;
 /** Buildings per band in the committed test sample, each from another group. */

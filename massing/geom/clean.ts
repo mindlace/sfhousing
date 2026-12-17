@@ -88,9 +88,14 @@ function cornersOf(ring: Ring): Ring {
  * run per unbroken staircase, wherever the ring starts.
  */
 export function staircaseRuns(ring: Ring, shortM = 1.2): number {
+  return staircaseRunsOf(ring, shortM).length;
+}
+
+/** The stair runs `staircaseRuns` counts, each as the corners along it. */
+export function staircaseRunsOf(ring: Ring, shortM = 1.2): Ring[] {
   const pts = cornersOf(ring);
   const count = pts.length;
-  if (count < 4) return 0;
+  if (count < 4) return [];
   const at = (i: number): number => ((i % count) + count) % count;
   const vector = (i: number): [number, number] => {
     const a = pts[at(i)];
@@ -132,7 +137,7 @@ export function staircaseRuns(ring: Ring, shortM = 1.2): number {
     chains.push(chain);
   }
 
-  let runs = 0;
+  const runs: Ring[] = [];
   for (const chain of chains) {
     // windows of four or more edges in which every edge of one parity is short
     const covered = new Array<boolean>(chain.length).fill(false);
@@ -145,7 +150,11 @@ export function staircaseRuns(ring: Ring, shortM = 1.2): number {
         low = k + 1;
       }
     }
-    for (let k = 0; k < chain.length; k++) if (covered[k] && (k === 0 || !covered[k - 1])) runs++;
+    for (let k = 0; k < chain.length; k++) {
+      if (!covered[k]) continue;
+      if (k === 0 || !covered[k - 1]) runs.push([pts[chain[k]]]);
+      runs[runs.length - 1].push(pts[at(chain[k] + 1)]);
+    }
   }
   return runs;
 }
@@ -191,6 +200,18 @@ export function splitHoles(rings: Ring[]): Ring[] {
   return polygons(region(rings)).flatMap((polygon) => splitPolygon(polygon, 0));
 }
 
+/**
+ * A region's connected pieces. Where clipper hands back a hole no outer holds (a crack touching
+ * itself at a point), each outer ring is a piece, less the region's holes inside it.
+ */
+function piecesOf(rings: Ring[]): Ring[][] {
+  try {
+    return polygons(rings);
+  } catch {
+    return rings.filter((r) => ringArea(r) > 0).map((r) => intersect(region([r]), rings));
+  }
+}
+
 const open = (shape: Ring[]): Ring[] => inflate(inflate(shape, -OPEN_M), OPEN_M);
 const keepLarge = (shape: Ring[]): Ring[] =>
   polygons(shape)
@@ -212,70 +233,115 @@ const supportOf = (kept: readonly Kept[], bottomM: number): Ring[] | null =>
       )
     : null;
 
-const sharesHeight = (a: Kept, b: Kept): boolean =>
-  Math.min(a.topM, b.topM) - Math.max(a.bottomM, b.bottomM) > HEIGHT_TOLERANCE_M;
-
 /** Edges two regions share are found through an inflate of this. */
 const SHARED_EDGE_M = 0.05;
+/** A piece touches a region when the inflate finds this much of it (5 cm of edge). */
+const TOUCH_M2 = SHARED_EDGE_M * SHARED_EDGE_M;
+/** Joins leave edges of a few millimetres: points this near the line are dropped. */
+const CRUMB_EDGE_M = 0.005;
+/** Walls that meet at a point or across a crack this wide still close a court. */
+const SEAL_M = 0.01;
+/** Courts and light wells of this much or more stay enclosed. */
+const COURT_M2 = 4;
+
+const touches = (grown: Ring[], other: Ring[]): boolean =>
+  other.length > 0 && area(intersect(grown, other)) > TOUCH_M2;
 
 /**
- * Level by level, the building's outline opened whole: ground in it that no solid of the level
- * kept goes to the solid of the level sharing the most edge with it, less what solids sharing
- * its height range hold and within what holds it up. A piece touching no solid is lost.
+ * A level's ground after the tidy: its outline simplified and opened, less only what lies on the
+ * building's outside. A piece the opening takes stays when it touches no open ground outside the
+ * building, or when it touches a court of 4 m² or more (a thin wall closing it): nothing inside
+ * opens and no court opens or fills. Never more than the level held.
  */
-function giveBackInside(
-  kept: Kept[],
-  outlines: { bottomM: number; outline: Ring[] }[],
-  lotRegion: Ring[]
-): void {
-  for (const bottomM of [...new Set(outlines.map((o) => o.bottomM))]) {
-    const here = kept.filter((k) => k.bottomM === bottomM);
-    if (!here.length) continue;
-    const support = supportOf(kept, bottomM);
-    // the whole level simplified once, as each group's outline is
-    const joined = union(...outlines.filter((o) => o.bottomM === bottomM).map((o) => o.outline));
-    const outline = intersect(simplify(intersect(joined, lotRegion), SIMPLIFY_M), lotRegion);
-    // miters rebuild a point the erosion cut off past the outline, and simplifying can fill a
-    // notch: only ground the level held may come back
-    let whole = intersect(intersect(keepLarge(open(outline)), outline), joined);
-    if (support) whole = intersect(whole, support);
-    const freed = difference(whole, union(...here.map((k) => k.shape)));
-    for (const piece of polygons(freed)) {
-      // a seam narrower than twice the simplify tolerance is no gap a cell can see; given to a
-      // column it could make two others touch, and the detail level merge them
-      if (area(piece) < CRUMB_M2 || !inflate(piece, -SIMPLIFY_M).length) continue;
-      const grown = inflate(piece, SHARED_EDGE_M);
-      let best: Kept | null = null;
-      let bestShared = 0;
-      for (const k of here) {
-        const shared = area(intersect(grown, k.shape));
-        if (shared > bestShared) {
-          best = k;
-          bestShared = shared;
+function levelGround(held: Ring[], room: Ring[]): Ring[] {
+  // sealed by a centimetre, so a court whose wall meets at a point is still a court
+  const shapes = polygons(inflate(held, SEAL_M));
+  const fill = union(...shapes.map((polygon) => region([polygon[0]])));
+  const holes = shapes.flatMap((polygon) => polygon.slice(1).map((hole) => region([hole])));
+  const courts = union(...holes.filter((hole) => area(hole) >= COURT_M2));
+  // the simplified outline may straighten a ragged edge outward, never into a hole
+  const outline = intersect(simplify(held, SIMPLIFY_M), room);
+  const enclosed = holes.length ? inflate(union(...holes), SEAL_M) : [];
+  const reach = union(held, enclosed.length ? difference(room, enclosed) : room);
+  // a miter can rebuild a point the erosion cut off past the outline: clip back to it
+  const opened = keepLarge(intersect(intersect(open(outline), outline), reach));
+  const stays = piecesOf(difference(held, opened)).filter((piece) => {
+    // a crack of clipper's rounding is no ground the opening took
+    if (!inflate(piece, -SEAL_M).length) return true;
+    const grown = inflate(piece, SHARED_EDGE_M);
+    const outside = area(difference(grown, fill)) > TOUCH_M2;
+    return !outside || touches(grown, courts);
+  });
+  return union(opened, ...stays);
+}
+
+/**
+ * Each corner beside an edge under `CRUMB_EDGE_M` that lies within it of the line through its
+ * neighbours dropped, until none is: the crumbs clipper's millimetre leaves where pieces were
+ * joined go, and no edge moves farther than the crumb, so no seam opens along it.
+ */
+function dropCrumbs(rings: Ring[]): Ring[] {
+  const near = (a: Ring[number], b: Ring[number]) =>
+    Math.hypot(a[0] - b[0], a[1] - b[1]) < CRUMB_EDGE_M;
+  const offLine = (p: Ring[number], a: Ring[number], b: Ring[number]) => {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const length = Math.hypot(dx, dy);
+    if (length === 0) return Math.hypot(p[0] - a[0], p[1] - a[1]);
+    return Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / length;
+  };
+  const cleaned = rings.map((ring) => {
+    const points = [...ring];
+    for (let changed = true; changed && points.length > 3;) {
+      changed = false;
+      for (let i = 0; i < points.length && points.length > 3; i++) {
+        const prev = points[(i + points.length - 1) % points.length];
+        const next = points[(i + 1) % points.length];
+        const p = points[i];
+        if ((near(prev, p) || near(p, next)) && offLine(p, prev, next) < CRUMB_EDGE_M) {
+          points.splice(i, 1);
+          changed = true;
+          i--;
         }
       }
-      if (!best) continue;
-      const target = best;
-      const others = kept.filter((k) => k !== target && sharesHeight(k, target));
-      let add = others.length ? difference(piece, union(...others.map((k) => k.shape))) : piece;
-      const holding = supportOf(kept, target.bottomM);
-      if (holding) add = intersect(add, holding);
-      if (area(add) >= CRUMB_M2) target.shape = union(target.shape, add);
     }
+    return points;
+  });
+  return region(cleaned.filter((ring) => ring.length >= 3));
+}
+
+/**
+ * The cracks under a centimetre wide between the shapes (closing their union by `SEAL_M`), each
+ * given to the shape sharing the most edge with it, within `room`.
+ */
+function closeCracks(shapes: Kept[], room: Ring[]): void {
+  const all = union(...shapes.map((k) => k.shape));
+  const closed = intersect(inflate(inflate(all, SEAL_M), -SEAL_M), room);
+  for (const crack of piecesOf(difference(closed, all))) {
+    const grown = inflate(crack, SHARED_EDGE_M);
+    let best: Kept | null = null;
+    let bestShared = 0;
+    for (const k of shapes) {
+      const shared = k.shape.length ? area(intersect(grown, k.shape)) : 0;
+      if (shared > bestShared) {
+        best = k;
+        bestShared = shared;
+      }
+    }
+    if (best) best.shape = union(best.shape, crack);
   }
 }
 
 /**
- * The shared tidy: union by equal bottom, top and stories; clip to the lot; simplify at 0.25 m;
- * open by 0.75 m; drop pieces under 4 m². Then, lowest first, each group gives up what solids
- * already kept hold in its height range and keeps only what stands on solids topping out at its
- * bottom, is opened again and clipped again to those same limits (a miter can rebuild a blunted
- * point beyond them), and is split into hole-free rings. Opening each group alone would leave a
- * gap where a thin tongue of one met another, so the building is opened whole as well, level by
- * level (solids sharing a bottom): ground that opening keeps but no group kept goes to the solid
- * of that level sharing the most edge with it, within the same limits. Only ground on the
- * building's outside is lost. So the result stays inside the lot, overlaps nothing and stands on
- * what is below, up to clipper's millimetre.
+ * The tidy, one level (solids sharing a bottom) at a time, lowest first: each group (equal
+ * bottom, top and stories, the tallest first) holds its rings in the lot, less what kept solids
+ * hold in its height range and what taller groups of the level hold, on what holds it up. The
+ * level's ground is opened whole (`levelGround`). A group keeps each of its pieces in that ground
+ * that the opening would keep (4 m² or more after it); a piece too thin or small goes to the
+ * touching column of the level whose top is nearest its own, the longest shared edge breaking a
+ * tie, or stays when it touches none. So no ground inside the building is lost or raised past
+ * its neighbour, and the result stays inside the lot, overlaps nothing and stands on what is
+ * below, up to clipper's millimetre.
  */
 export function cleanSolids(solids: Solid[], lot: Ring[]): Solid[] {
   const lotRegion = region(lot);
@@ -298,30 +364,78 @@ export function cleanSolids(solids: Solid[], lot: Ring[]): Solid[] {
     (a, b) => a.bottomM - b.bottomM || b.topM - a.topM || a.stories - b.stories
   );
   const kept: Kept[] = [];
-  const outlines: { bottomM: number; outline: Ring[] }[] = [];
-  for (const group of order) {
-    const joined = union(...group.rings.map((r) => region([r])));
-    // the simplified outline bounds the solid: opening may only take away from it
-    const outline = intersect(simplify(intersect(joined, lotRegion), SIMPLIFY_M), lotRegion);
-    outlines.push({ bottomM: group.bottomM, outline: joined });
-    let shape = keepLarge(open(outline));
-    const level = { bottomM: group.bottomM, topM: group.topM };
-    const taken = kept.filter(
-      (k) => Math.min(k.topM, level.topM) - Math.max(k.bottomM, level.bottomM) > HEIGHT_TOLERANCE_M
-    );
-    const takenShape = union(...taken.map((k) => k.shape));
-    const support = supportOf(kept, group.bottomM);
-    // its own outline in the lot, minus what is taken, within the support
-    const limit = (rings: Ring[]): Ring[] => {
-      let limited = intersect(rings, outline);
-      if (takenShape.length) limited = difference(limited, takenShape);
-      return support ? intersect(limited, support) : limited;
-    };
-    // miters rebuild a point the erosion cut off past the old outline: clip once more after it
-    shape = keepLarge(limit(open(limit(shape))));
-    if (shape.length) kept.push({ ...group, shape });
+  for (const bottomM of [...new Set(order.map((g) => g.bottomM))]) {
+    const support = supportOf(kept, bottomM);
+    const level: Kept[] = [];
+    for (const group of order.filter((g) => g.bottomM === bottomM)) {
+      let held = intersect(union(...group.rings.map((r) => region([r]))), lotRegion);
+      const taken = [...kept, ...level].filter(
+        (k) =>
+          Math.min(k.topM, group.topM) - Math.max(k.bottomM, group.bottomM) > HEIGHT_TOLERANCE_M
+      );
+      if (taken.length) held = difference(held, union(...taken.map((k) => k.shape)));
+      if (support) held = intersect(held, support);
+      if (area(held) >= CRUMB_M2) level.push({ ...group, shape: held });
+    }
+    if (!level.length) continue;
+    // where the level may reach: the lot, on its support, clear of lower solids rising through it
+    const rising = kept.filter((k) => k.topM - bottomM > HEIGHT_TOLERANCE_M);
+    let room = support ? intersect(support, lotRegion) : lotRegion;
+    if (rising.length) room = difference(room, union(...rising.map((k) => k.shape)));
+    const held = union(...level.map((k) => k.shape));
+    const ground = levelGround(held, room);
+    // each group's pieces in the level's ground: those with a body stay, the rest are placed
+    const placed = level.map((k) => ({ ...k, shape: [] as Ring[] }));
+    let loose: { owner: number; piece: Ring[] }[] = [];
+    level.forEach((k, owner) => {
+      for (const piece of piecesOf(intersect(k.shape, ground))) {
+        if (keepLarge(open(piece)).length) placed[owner].shape.push(...piece);
+        else if (area(piece) >= CRUMB_M2) loose.push({ owner, piece });
+      }
+    });
+    for (const k of placed) k.shape = region(k.shape);
+    // ground the straightened outline added belongs to no group: owner -1, longest edge decides
+    for (const piece of piecesOf(difference(ground, held)))
+      if (area(piece) >= CRUMB_M2) loose.push({ owner: -1, piece });
+    // a loose piece goes to the touching column whose top is nearest its own; a piece touching
+    // only loose ones waits for them, and one touching nothing stays with its own group
+    while (loose.length) {
+      const waiting: typeof loose = [];
+      for (const { owner, piece } of loose) {
+        const grown = inflate(piece, SHARED_EDGE_M);
+        const ownTop = owner >= 0 ? level[owner].topM : null;
+        let best = -1;
+        let bestRank: [number, number] = [Infinity, 0];
+        placed.forEach((k, i) => {
+          const shared = k.shape.length ? area(intersect(grown, k.shape)) : 0;
+          if (shared <= TOUCH_M2) return;
+          const rank: [number, number] = [ownTop === null ? 0 : Math.abs(k.topM - ownTop), shared];
+          if (
+            rank[0] < bestRank[0] - 1e-9 ||
+            (Math.abs(rank[0] - bestRank[0]) <= 1e-9 && rank[1] > bestRank[1])
+          ) {
+            best = i;
+            bestRank = rank;
+          }
+        });
+        if (best >= 0) placed[best].shape = union(placed[best].shape, piece);
+        else waiting.push({ owner, piece });
+      }
+      if (waiting.length === loose.length) {
+        for (const { owner, piece } of waiting)
+          if (owner >= 0) placed[owner].shape = union(placed[owner].shape, piece);
+        break;
+      }
+      loose = waiting;
+    }
+    // the crumbs of edge clipper's millimetre leaves where pieces were joined, then the cracks
+    // that leaves between shapes given to the shape beside them
+    closeCracks(placed, intersect(room, union(held, ground)));
+    for (const k of placed) {
+      k.shape = dropCrumbs(k.shape);
+      if (k.shape.length) kept.push(k);
+    }
   }
-  giveBackInside(kept, outlines, lotRegion);
   const out: Solid[] = [];
   for (const k of kept)
     for (const ring of splitHoles(k.shape))

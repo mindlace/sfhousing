@@ -181,3 +181,24 @@ describe('ring operations', () => {
     ).toEqual([[box]]);
   });
 });
+
+describe('dust', () => {
+  it('drops a hole of collinear points that would keep clipper running', () => {
+    // a hole clipper left of a real building, all its points on one line to the millimetre
+    const hole: Ring = [
+      [4.195, 0.125],
+      [4.195, 0.126],
+      [4.215, 0.126],
+      [4.231, 0.125],
+      [4.264, 0.125],
+      [4.28, 0.125]
+    ];
+    const outer: Ring = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 10]
+    ];
+    expect(area(region([outer, hole]))).toBeCloseTo(100, 6);
+  }, 5000);
+});
