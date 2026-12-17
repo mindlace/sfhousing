@@ -52,6 +52,11 @@ function overlayOf(map: MapLibreMap): MapLibreOverlay {
 }
 const deckOf = (map: MapLibreMap) => (overlayOf(map) as unknown as { _deck: Deck })._deck;
 
+/** Follows the page's own frames until `done`; a map that never gets there fails by the test's limit. */
+async function framesUntil(done: () => boolean): Promise<void> {
+  while (!done()) await new Promise((frame) => requestAnimationFrame(frame));
+}
+
 describe('the feed on SimMap', () => {
   it("a SimMap given the feed shows the stalled slab on its days at La Salle's stand-in lot", async () => {
     // Only the slab's own records change on the days read, so the count moves by them alone.
@@ -80,7 +85,8 @@ describe('the feed on SimMap', () => {
     });
     const h = await ready;
     const map = h.getMap()!;
-    expect(deckOf(map).isInitialized).toBe(true);
+    // deck starts its device after onready.
+    await framesUntil(() => deckOf(map).isInitialized);
     const anchor = file.shapes.lots[SLAB_LOT].anchor;
     map.jumpTo({ center: anchor, zoom: 18, pitch: 0, bearing: 0 });
 
@@ -89,8 +95,7 @@ describe('the feed on SimMap', () => {
     h.applyTimeline(feed.update);
     h.setLotLooks(feed.looks);
     // The controller installs a slice of cells a frame: follow its frames until none is left.
-    while (dbg().timelineSnapshot()?.pending !== 0)
-      await new Promise((frame) => requestAnimationFrame(frame));
+    await framesUntil(() => dbg().timelineSnapshot()?.pending === 0);
     expect(dbg().timelineSnapshot()!.cells).toBe(feed.update.cells.length);
     expect(dbg().timelineSnapshot()!.looks).toBe(l.kind.length);
 
