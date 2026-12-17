@@ -71,12 +71,13 @@ export interface SfhMapDebug {
   loadSyntheticLimits(seed?: number): Promise<{ faces: number; rimPaths: number; chains: number }>;
   /**
    * bench:map only (docs/dev/map-perf.md "History scale cases"): sets bar mode 'off', then applies
-   * `makeSyntheticHistory(seed)`'s update through SimMap's `applyTimeline` and its looks through
+   * `makeSyntheticHistory(seed, cellM)`'s update (cells of `cellM` metres, `HISTORY_CELL_M` by
+   * default) through SimMap's `applyTimeline` and its looks through
    * `setLotLooks`, as the history page does. Resolves to its counts: slots, cells, parts and their
    * vertices, hide entries, look records, the tape's and the unbuilt outline's dashes and every
    * look vertex (`lookGeometryCounts`), and the ruler's days.
    */
-  loadSyntheticHistory(seed: number): Promise<SyntheticHistoryCounts>;
+  loadSyntheticHistory(seed: number, cellM?: number): Promise<SyntheticHistoryCounts>;
   /**
    * What the loaded synthetic history shows on `day` in the map's view (`historyShownAt` with the
    * map's bounds: buildings and look records in time, no zoom gate; hidden lots citywide); null
@@ -249,10 +250,10 @@ export function installDebug(
       const projects = u.cells.reduce((a, c) => a + c.slotProjectIds.length, 0);
       return { projects, cells: u.cells.length };
     },
-    loadSyntheticHistory: async (seed) => {
+    loadSyntheticHistory: async (seed, cellM) => {
       const { makeSyntheticHistory, historyShownAt, lookGeometryCounts } =
         await import('./test/synthetic-history');
-      const h = makeSyntheticHistory(seed);
+      const h = makeSyntheticHistory(seed, cellM);
       timeline.setBarMode('off');
       timeline.applyTimeline(h.update);
       timeline.setLotLooks(h.looks);

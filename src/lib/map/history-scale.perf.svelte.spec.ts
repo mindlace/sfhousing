@@ -41,7 +41,11 @@ const WARM_LOOKS = 7;
 /** Open water west of the SF bbox. */
 const OFF_CITY: [number, number] = [-122.6, 37.9];
 
-const history = makeSyntheticHistory(1);
+/** Cells of this many metres; unset: `HISTORY_CELL_M` (for measuring other sizes). */
+const CELL_M = import.meta.env.VITE_SFH_HISTORY_CELL_M
+  ? Number(import.meta.env.VITE_SFH_HISTORY_CELL_M)
+  : undefined;
+const history = makeSyntheticHistory(1, CELL_M);
 
 let hosts: HTMLElement[] = [];
 

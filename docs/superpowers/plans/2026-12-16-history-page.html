@@ -112,7 +112,7 @@
       <li><strong>The gate</strong>: var <code>HISTORY_PAGE</code>, <code>"off"</code> in both environments; the page and About's link are on when it is <code>"on"</code> or <code>ENVIRONMENT</code> is <code>development</code>; off, <code>/history</code> is a 404 and About has no link.</li>
       <li><strong>Keyboard access to the panel</strong>: a "Find an address" field over the projects' names opens the same panel, since map presses are pointer-only.</li>
       <li><strong>Playhead</strong> gains an optional <code>todayDay</code> (default <code>asOf</code>, today's behaviour): the history passes the record's date, so Today jumps there and Home to 2005.</li>
-      <li><strong>Grid</strong>: slots go into 500 m cells by their anchor (<code>h&lt;col&gt;_&lt;row&gt;</code>), so installs slice as today (<code>MAX_CELLS_PER_SLICE</code>).</li>
+      <li><strong>Grid</strong>: slots go into 1,500 m cells by their anchor (<code>h&lt;col&gt;_&lt;row&gt;</code>), so installs slice as today (<code>MAX_CELLS_PER_SLICE</code>). Reason (Task 4, corrected 16 December 2026 from 500 m): each cell is two deck layers, and at the desktop default every cell is in view. On the history-scale bench, 500 m cells (575) gave a p95 of 67 ms there. 1,500 m cells (72) gave 9.8 ms at the desktop default and 8.7 ms at zoom 15.5, with install gaps under 38 ms. 3 km cells passed the bench but broke the 50 ms install gap. The value is <code>HISTORY_CELL_M</code> in <code>src/lib/map/test/synthetic-history.ts</code>.</li>
     </ul>
   </section>
 
@@ -493,7 +493,7 @@ git commit -m "feat(history): homes counted and the headline series"</code></pre
     <ul>
       <li>Consumes: <code>packTimedCell</code> (<code>src/lib/map/pack-timed.ts:46</code>) with <code>buildDays</code>; <code>HideEntry</code>, <code>LotLooks</code>, <code>validateLotLooks</code>; Task 6's plans; <code>ringOf</code>.</li>
       <li>Produces:
-        <pre><code data-lang="ts">export const CELL_M = 500;
+        <pre><code data-lang="ts">export const CELL_M = 1500; // the Grid decision: HISTORY_CELL_M, measured in Task 4
 export interface HistoryFeed { update: TimelineUpdate; looks: LotLooks;
   slotOf: Map&lt;string, string&gt;; // map slot id → project id (split slots end '#2', '#3')
 }

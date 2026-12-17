@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FIXTURE_SURVEYED_LOTS,
+  HISTORY_CELL_M,
   HISTORY_FROM,
   HISTORY_TO,
   historyShownAt,
@@ -174,5 +175,38 @@ describe('makeSyntheticHistory', () => {
     expect(c.tapeDashes).toBeGreaterThan(10_000);
     expect(c.unbuiltDashes).toBeGreaterThan(10_000);
     expect(c.vertices).toBeGreaterThan(c.tapeDashes);
+  });
+
+  it('puts a Planning outline that left before a later building on 2,500 lots, two buildings on 500', () => {
+    const slot = new Map<string, { first: number; end: number; kind: number; lot: string }>();
+    for (const c of history.update.cells)
+      c.slotProjectIds.forEach((id, s) => {
+        let first = Infinity;
+        for (let j = 0; j < NS; j++) {
+          const d = c.slotStages[NS * s + j];
+          if (d < first) first = d; // NaN: never
+        }
+        const lot = c.parcelIds[s];
+        slot.set(id, { first, end: c.slotEnd[2 * s], kind: c.slotEnd[2 * s + 1], lot });
+      });
+    const outlines = [...slot].filter(([id]) => id.endsWith('-a'));
+    const seconds = [...slot].filter(([id]) => id.endsWith('-b'));
+    expect(outlines).toHaveLength(2_500);
+    expect(seconds).toHaveLength(500);
+    for (const [id, o] of outlines) {
+      const later = slot.get(id.slice(0, -2))!;
+      expect(o.lot).toBe(later.lot);
+      expect(o.kind).toBe(2); // exit
+      expect(o.end).toBeLessThan(later.first);
+    }
+    for (const [id, b] of seconds) expect(slot.get(id.slice(0, -2))!.lot).toBe(b.lot);
+  });
+
+  it('cells by anchor in squares of the cell size, HISTORY_CELL_M by default', () => {
+    expect(HISTORY_CELL_M).toBe(1500);
+    for (const c of history.update.cells) expect(c.cellId).toMatch(/^h\d+_\d+(-\d+)?$/);
+    const fine = makeSyntheticHistory(1, 500);
+    expect(fine.update.cells.length).toBeGreaterThan(4 * history.update.cells.length);
+    expect(slots(fine.update.cells)).toBe(20_000);
   });
 });

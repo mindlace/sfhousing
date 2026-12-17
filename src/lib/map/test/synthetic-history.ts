@@ -55,6 +55,10 @@ export const FIXTURE_SURVEYED_LOTS = [
 ] as const;
 
 const SLOTS = 20_000;
+/** Lots whose Planning outline left before a later building on the same lot (two slots each). */
+const OUTLINE_PAIRS = 2_500;
+/** Double lots with two buildings side by side (two slots each), one lot in DOUBLE_EVERY. */
+const DOUBLE_EVERY = 41;
 const HIDES = 12_000;
 /** Lots with a stalled site: half floors, half slabs, each with its unbuilt outline and a mark. */
 const STALLED = 2_000;
@@ -67,17 +71,24 @@ const PER_CELL = 1500;
 /** Hide entries on each fixture lot: two with an end, two without, overlapping. */
 const FIXTURE_ENTRIES = 4;
 
-/** The spread of the other lots: about the city's land (lng/lat), so the 500 m cells number as
- * the record's would. */
+/** The spread of the other lots: about the city's land (lng/lat), so the cells number as the
+ * record's would. */
 const BBOX = { w: -122.51, s: 37.708, e: -122.37, n: 37.81 };
 /** The dense quarter (the Mission and SoMa): DENSE_SHARE of the lots, close together. */
 const DENSE = { w: -122.435, s: 37.748, e: -122.385, n: 37.79 };
 const DENSE_SHARE = 0.4;
 /** A block: two rows of lots back to back, each row this wide. */
 const BLOCK_W_M = 100;
-/** Cells: slots go into 500 m squares by their anchor (as the history page's feed), split at
- * PER_CELL slots. */
-const CELL_M = 500;
+/**
+ * The history page's cell: slots go into squares this many metres on a side by their anchor
+ * (`h<col>_<row>`), split at PER_CELL slots; Task 8's feed uses the same value. Each cell is two
+ * deck layers (solid and ghost), and at the desktop default (zoom 13) every cell is in view: 500 m
+ * squares made 575 cells, about 1,150 layers a frame, and a p95 of 67 ms against the 16.7 ms bar
+ * (2026-12-16, M5 Pro). This is the smallest square measured that keeps every history scale
+ * bench case at or under 12 ms p95 and the install's frame gaps under 50 ms (docs/dev/map-perf.md
+ * "History scale cases").
+ */
+export const HISTORY_CELL_M = 1500;
 /** One lot in this many is large and curved (a Mission Bay site). */
 const CURVED_EVERY = 40;
 const CURVED = { wM: 72, dM: 56, bulgeM: 10, segments: 20, insetM: 4 };
@@ -114,6 +125,8 @@ const between = (rnd: () => number, lo: number, hi: number) => lo + int(rnd, hi 
 
 interface Exemplar {
   building: GeneratedBuilding;
+  /** A double lot's second building, and the lng/lat offset that sets it beside the first. */
+  second?: { building: GeneratedBuilding; offset: [number, number] };
   /** The lot's ring, lng/lat, closed and clockwise, around the exemplar's own label point. */
   ring: [number, number][];
   sw: [number, number];
@@ -184,6 +197,23 @@ function curvedExemplar(tower: Exemplar): Exemplar {
   return { building: tower.building, ring: clockwise(ring), sw, wM, dM: dM + bulgeM };
 }
 
+/** Two low-rise lots side by side as one lot (a rectangle round both) with both buildings. */
+function doubleExemplar(a: Exemplar, b: Exemplar): Exemplar {
+  const offset: [number, number] = [a.sw[0] + a.wM / M_PER_DEG_LNG - b.sw[0], a.sw[1] - b.sw[1]];
+  const wM = a.wM + b.wM;
+  const dM = Math.max(a.dM, b.dM);
+  const [x0, y0] = a.sw;
+  const [x1, y1] = [x0 + wM / M_PER_DEG_LNG, y0 + dM / M_PER_DEG_LAT];
+  const ring = clockwise([
+    [x0, y0],
+    [x0, y1],
+    [x1, y1],
+    [x1, y0],
+    [x0, y0]
+  ]);
+  return { building: a.building, second: { building: b.building, offset }, ring, sw: a.sw, wM, dM };
+}
+
 interface Lot {
   id: string;
   ex: Exemplar;
@@ -198,6 +228,7 @@ interface Lot {
 function layLots(seed: number, n: number, rnd: () => number): Lot[] {
   const ex = exemplars();
   const towers = [20, 40, 50].flatMap((s) => ex.get(s)!);
+  const low = [1, 2, 3, 5, 6].flatMap((s) => ex.get(s)!);
   const total = STOREY_WEIGHTS.reduce((a, [, w]) => a + w, 0);
   const pickStories = () => {
     let r = rnd() * total;
@@ -212,12 +243,14 @@ function layLots(seed: number, n: number, rnd: () => number): Lot[] {
   ];
   for (let i = 0; i < n; i++) {
     const e =
-      i % CURVED_EVERY === CURVED_EVERY - 1
-        ? curvedExemplar(towers[int(rnd, towers.length)])
-        : (() => {
-            const list = ex.get(pickStories())!;
-            return list[int(rnd, list.length)];
-          })();
+      i % DOUBLE_EVERY === DOUBLE_EVERY - 2
+        ? doubleExemplar(low[int(rnd, low.length)], low[int(rnd, low.length)])
+        : i % CURVED_EVERY === CURVED_EVERY - 1
+          ? curvedExemplar(towers[int(rnd, towers.length)])
+          : (() => {
+              const list = ex.get(pickStories())!;
+              return list[int(rnd, list.length)];
+            })();
     const dense = rnd() < DENSE_SHARE;
     const f = fill[dense ? 0 : 1];
     if (f.xM > 0 && f.xM + e.wM > BLOCK_W_M) {
@@ -324,6 +357,38 @@ function slotSchedule(
   };
 }
 
+/**
+ * A Planning outline of `b` on the same lot that left (after OUTLINE_DAYS with no event) before
+ * the later building's first stage, so the two never overlap.
+ */
+function outlineBefore(
+  projectId: string,
+  parcelId: string,
+  b: GeneratedBuilding,
+  later: ReturnType<typeof slotSchedule>,
+  rnd: () => number
+): ReturnType<typeof slotSchedule> {
+  const first = later.schedule.revisions[0].day;
+  const filed = first - OUTLINE_DAYS - between(rnd, 30, 1500);
+  return {
+    schedule: {
+      projectId,
+      origin: 'pipeline',
+      parcelIds: [parcelId],
+      pathway: 'discretionary',
+      entered: { filed },
+      end: { kind: 'exit', stage: 'filed', reason: 'withdrawn', day: filed + OUTLINE_DAYS },
+      revisions: [{ day: filed, units: b.units, stories: b.stories }],
+      existingUnits: 0,
+      multiPhase: false,
+      phase: null
+    },
+    buildDays: later.buildDays,
+    start: null,
+    done: null
+  };
+}
+
 interface LookRow {
   kind: LotLookKind;
   lot: Lot;
@@ -387,53 +452,89 @@ function withMark(row: LookRow): LookRow[] {
 /**
  * The synthetic history: 20,000 slots on lots in blocks (two fifths in the dense quarter around
  * the Mission, one lot in 40 large and curved), real generated buildings of 1 to 50 storeys, build
- * days on every slot from the spec's medians, starts and completions in every year 2005 to 2026;
- * 12,000 hide entries, half with an end, including both kinds overlapping on the fixture's
- * surveyed lots; 30,000 look records: 3,750 lots before, taped and cleared ahead of their slot's
- * start, 2,000 stalled sites over time (half floors, half slabs, each with its unbuilt outline),
- * 1,500 tags of 180 days, and a mark for every flat and stalled look. Every record of a lot shares
- * its anchor. Deterministic for a seed.
+ * days on every slot from the spec's medians, starts and completions in every year 2005 to 2026,
+ * in `cellM` cells (HISTORY_CELL_M). 2,500 lots carry a Planning outline that left before a later
+ * building, and one lot in DOUBLE_EVERY two buildings side by side. 12,000 hide entries, half with
+ * an end, including both kinds overlapping on the fixture's surveyed lots; 30,000 look records:
+ * 3,750 lots before, taped and cleared ahead of their slot's start, 2,000 stalled sites over time
+ * (half floors, half slabs, each with its unbuilt outline), 1,500 tags of 180 days, and a mark for
+ * every flat and stalled look. Every record of a lot shares its anchor. Deterministic for a seed
+ * and cell size.
  */
-export function makeSyntheticHistory(seed: number): {
+export function makeSyntheticHistory(
+  seed: number,
+  cellM = HISTORY_CELL_M
+): {
   update: TimelineUpdate;
   looks: LotLooks;
   from: Day;
   to: Day;
 } {
   const rnd = mulberry32(seed);
-  const lots = layLots(seed, SLOTS + STALLED + TAGS, rnd);
-  // Roles by a seeded shuffle, so slots, stalled sites and tags mix on the same blocks.
-  const order = lots.map((_, i) => i);
+  // Lots: one slot each, two on a double lot or an outline pair; the count of double lots
+  // (every DOUBLE_EVERY-th lot) depends on the lot count, so settle the two together.
+  let doubles = 0;
+  let nLots = 0;
+  for (let k = 0; k < 4; k++) {
+    nLots = SLOTS - OUTLINE_PAIRS - doubles + STALLED + TAGS;
+    doubles = Math.floor((nLots + 1) / DOUBLE_EVERY);
+  }
+  const slotLots = SLOTS - OUTLINE_PAIRS - doubles;
+  const lots = layLots(seed, nLots, rnd);
+  // Roles by a seeded shuffle, so slots, stalled sites and tags mix on the same blocks; double
+  // lots are slot lots, and the first OUTLINE_PAIRS single slot lots carry an outline pair.
+  const order = lots.map((_, i) => i).filter((i) => !lots[i].ex.second);
   for (let i = order.length - 1; i > 0; i--) {
     const j = int(rnd, i + 1);
     [order[i], order[j]] = [order[j], order[i]];
   }
-  const role = new Uint8Array(lots.length); // 0 slot, 1 stalled, 2 tag
-  order.forEach((lot, k) => (role[lot] = k < SLOTS ? 0 : k < SLOTS + STALLED ? 1 : 2));
+  const singles = slotLots - doubles;
+  const role = new Uint8Array(lots.length); // 0 slot, 1 stalled, 2 tag, 3 outline pair
+  order.forEach(
+    (lot, k) =>
+      (role[lot] = k < OUTLINE_PAIRS ? 3 : k < singles ? 0 : k < singles + STALLED ? 1 : 2)
+  );
 
   const items = new Map<string, TimedPackInput[]>();
   const slotDays: { lot: Lot; start: Day | null; done: Day | null; buildDays: number }[] = [];
   const looks: LookRow[] = [];
   let stalled = 0;
-  lots.forEach((lot, i) => {
-    if (role[i] === 0) {
-      const b = placeBuilding(
-        lot.ex.building,
-        lot.id,
-        lot.ex.building.parts[0].footprint[0][0] + lot.dx,
-        lot.ex.building.parts[0].footprint[0][1] + lot.dy
-      );
-      const s = slotSchedule(`hist-${lot.id}`, lot.id, b, rnd);
-      const key = cellKey(lot.anchor);
-      const list = items.get(key) ?? [];
-      list.push({
-        schedule: s.schedule,
-        massings: [b],
-        pickParcelId: lot.id,
-        buildDays: s.buildDays
-      });
-      items.set(key, list);
+  const addSlot = (
+    lot: Lot,
+    b: GeneratedBuilding,
+    projectId: string,
+    s: ReturnType<typeof slotSchedule>
+  ) => {
+    const key = cellKey(lot.anchor, cellM);
+    const list = items.get(key) ?? [];
+    list.push({
+      schedule: s.schedule,
+      massings: [b],
+      pickParcelId: lot.id,
+      buildDays: s.buildDays
+    });
+    items.set(key, list);
+    if (projectId === s.schedule.projectId)
       slotDays.push({ lot, start: s.start, done: s.done, buildDays: s.buildDays });
+  };
+  const place = (lot: Lot, b: GeneratedBuilding, [ox, oy]: [number, number]) =>
+    placeBuilding(
+      b,
+      lot.id,
+      b.parts[0].footprint[0][0] + lot.dx + ox,
+      b.parts[0].footprint[0][1] + lot.dy + oy
+    );
+  lots.forEach((lot, i) => {
+    if (role[i] === 0 || role[i] === 3) {
+      const b = place(lot, lot.ex.building, [0, 0]);
+      const s = slotSchedule(`hist-${lot.id}`, lot.id, b, rnd);
+      addSlot(lot, b, s.schedule.projectId, s);
+      if (lot.ex.second) {
+        const b2 = place(lot, lot.ex.second.building, lot.ex.second.offset);
+        const s2 = slotSchedule(`hist-${lot.id}-b`, lot.id, b2, rnd);
+        addSlot(lot, b2, s2.schedule.projectId, s2);
+      }
+      if (role[i] === 3) addSlot(lot, b, '', outlineBefore(`hist-${lot.id}-a`, lot.id, b, s, rnd));
     } else if (role[i] === 1) {
       const planned = between(rnd, 3, 24);
       const from = between(rnd, HISTORY_FROM + 300, HISTORY_TO - 60);
@@ -540,10 +641,10 @@ export function makeSyntheticHistory(seed: number): {
   };
 }
 
-/** The 500 m square a point falls in, `h<col>_<row>` from the spread's south-west corner. */
-function cellKey([x, y]: [number, number]): string {
-  const col = Math.floor(((x - BBOX.w) * M_PER_DEG_LNG) / CELL_M);
-  const row = Math.floor(((y - BBOX.s) * M_PER_DEG_LAT) / CELL_M);
+/** The `cellM` square a point falls in, `h<col>_<row>` from the spread's south-west corner. */
+function cellKey([x, y]: [number, number], cellM: number): string {
+  const col = Math.floor(((x - BBOX.w) * M_PER_DEG_LNG) / cellM);
+  const row = Math.floor(((y - BBOX.s) * M_PER_DEG_LAT) / cellM);
   return `h${col}_${row}`;
 }
 

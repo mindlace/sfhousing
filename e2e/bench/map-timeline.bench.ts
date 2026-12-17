@@ -290,6 +290,13 @@ const MISSION = {
   pitch: 55,
   bearing: 0
 };
+/**
+ * Cells of this many metres (`makeSyntheticHistory`'s `cellM`); unset: `HISTORY_CELL_M`. For
+ * measuring other sizes: `VITE_SFH_HISTORY_CELL_M=1500 npm run bench:map -- --grep "history scale"`.
+ */
+const HISTORY_CELL_M = process.env.VITE_SFH_HISTORY_CELL_M
+  ? Number(process.env.VITE_SFH_HISTORY_CELL_M)
+  : undefined;
 /** Days whose shown looks and buildings the line reports: 2008-07-01, 2016-01-01, 2024-07-01. */
 const SHOWN_DAYS = [14061, 16801, 19905];
 
@@ -344,7 +351,10 @@ for (const { name, daysPerS, camera } of HISTORY_CASES)
 
     // The page opens at the record's date.
     await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), HISTORY_TO);
-    const counts = await page.evaluate(() => (window as Win).__sfhMap!.loadSyntheticHistory(1));
+    const counts = await page.evaluate(
+      (m) => (window as Win).__sfhMap!.loadSyntheticHistory(1, m ?? undefined),
+      HISTORY_CELL_M ?? null
+    );
     expect(counts).toMatchObject({ slots: 20_000, hides: 12_000, looks: 30_000 });
     expect([counts.from, counts.to]).toEqual([HISTORY_FROM, HISTORY_TO]);
     await page.waitForFunction(
