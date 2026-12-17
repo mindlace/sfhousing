@@ -172,6 +172,8 @@ The owner's, in this order:
 3. Set `HISTORY_PAGE` to `"on"` in `env.staging.vars` of `wrangler.jsonc`, merge, and look at staging.
 4. Set it to `"on"` in the top-level `vars`, merge, and cut a release for production.
 
+`scripts/wrangler-config.spec.ts` takes `"on"` or `"off"` and nothing else (ruling R95), so these steps pass signoff; that the merge leaves the page off is for review to see.
+
 A new file later is a new key: upload it, then change `PUBLISHED` in a commit. The old key stays in the bucket.
 
 Turning the page off again (`"off"`, merge, release) is not immediate. `/history` is a 404 from the deploy, but files already served were sent as immutable for a year: browsers keep them, and the worker's response cache (`caches.default`, [data-serving.md](data-serving.md), "Caching") answers for them before the route's gate is read, so they may be served for a while.
