@@ -146,15 +146,14 @@
       <li>The same lot, homes, seed and library always give the same building.</li>
     </ul>
     <section id="sec-strategies">
-      <h3>The first five</h3>
+      <h3>The first four</h3>
       <ol>
         <li>Today's generator, the real one and not the trial's copy: <code>candidatesOf</code> (<code>src/lib/sim/choice/options.ts</code>) lists every building the lot can hold, and <code>generateForm</code> draws one, as the map does for a simulated project. Of the options nearest the wanted number of homes, the seed picks one, so every form shows up. Roof accents are left out.</li>
-        <li>Wave function collapse with blocks sized by the number of homes.</li>
         <li>A whole real building refitted, then floors added or removed.</li>
         <li>Growth from 15 m pieces, as in the trial, as the baseline for the next one.</li>
         <li>Growth from parts (below): lay parts from the street inward until every home has a place.</li>
       </ol>
-      <p>Strategies 2 to 4 keep the trial's logic and gain only what the rules above ask: clean outlines, and curves refitted to the library. They are there to be compared, not polished.</p>
+      <p>Strategies 2 and 3 keep the trial's logic and gain only what the rules above ask: clean outlines, and curves refitted to the library. They are there to be compared, not polished. Wave function collapse was in the trial and the partner has dropped it.</p>
     </section>
   </section>
 
@@ -181,6 +180,7 @@
       <li>The cut comes from the LiDAR levels, the street sides and the width of each wing, by written rules. No hand labelling.</li>
       <li>Every square metre built belongs to exactly one part, so the parts rebuild the building.</li>
       <li>A building that fits no rule is kept as one part named <code>other</code> and counted. The rules are good enough when <code>other</code> holds under 10% of built floor area in every size band.</li>
+      <li>Each part also says how it may change: kept at its size, stretched, or repeated, with the range of sizes seen in real buildings. A building is then a short recipe of parts by level. The notation follows Proc-GS (<a href="https://arxiv.org/abs/2412.07660">arXiv 2412.07660</a>), which writes facades this way; here it is used for whole building volumes.</li>
       <li>The judge uses the parts too, as measures: street bar depth, wing width, base height, tower plate, court width.</li>
     </ul>
   </section>
@@ -238,7 +238,7 @@
     <h2>The partner's eye</h2>
     <p>A local page shows 40 pairs, one at a time: two grey silhouettes on the same lot among the same neighbours, one real and one simulated, in random order and position. The partner picks the real one or "can't tell". The lot's address and the strategy stay hidden until the end.</p>
     <ul>
-      <li>Ten pairs each for four strategies: today's, wave function collapse, refit and growth from parts. They are spread over the three larger size bands, where the complaint is.</li>
+      <li>Ten pairs for each of the four strategies. They are spread over the three larger size bands, where the complaint is.</li>
       <li>The picks are saved as a small committed file, so a later judge can be checked against them.</li>
       <li>A strategy's result is the share of its pairs where the partner was fooled; "can't tell" counts as half. The judge's scores for this check come from the same three bands.</li>
       <li>The judge disagrees only when it clearly puts one strategy ahead of another and the partner clearly puts them the other way round, each by its 95% interval. Ten picks each cannot settle a strict order.</li>
@@ -255,7 +255,7 @@
       <li>Damage is noticed. Real buildings are spoiled on purpose: courts filled, roofs levelled to one height, fronts pushed off the street line, the building copied from a lot of another size. Only buildings the damage changes are counted, since most small ones have one roof level and no court. "Telling apart" rises and variety falls as more of the set is spoiled. For the first three kinds, the report names a measure of that kind among its top three.</li>
       <li>It does not disagree with the partner's 40 pairs, as defined above.</li>
     </ol>
-    <p>Only then are the five strategies compared and the result brought to the partner, who chooses what to take further.</p>
+    <p>Only then are the four strategies compared and the result brought to the partner, who chooses what to take further.</p>
   </section>
 
   <section id="sec-imagery">
@@ -350,7 +350,7 @@
     <ol>
       <li>The population, the measures and the judge, with the first three checks on real, today's and damaged buildings.</li>
       <li>The parts, and the measures that use them.</li>
-      <li>The five strategies and the report.</li>
+      <li>The four strategies and the report.</li>
       <li>The blind pairs, then the comparison for the partner.</li>
       <li>The imagery test.</li>
     </ol>
