@@ -465,9 +465,11 @@ it('puts the difference interval of two equal sets around zero', ...);</code></p
       <li>Produces:
         <pre><code data-lang="ts">// massing/judge/fitted.ts: every fit carries what it was fitted on
 export interface Fitted { fittedOn: ReadonlySet&lt;string&gt; }
-export interface FloorPerHome extends Fitted { at(floorAreaM2: number): number }
-  // 1990-2022 buildings; equal-count bins of at least 40 on log floor area, median per bin,
-  // linear in log floor area between bin centres, flat beyond the ends
+export interface FloorPerHome extends Fitted { forFloorArea(floorAreaM2: number, rng: Rng): number;
+  forHomes(homes: number, rng: Rng): number }
+  // 1990-2022 buildings of the library. Each call draws one of the 40 nearest in log floor area (or
+  // in log homes) and returns its own floor per home. One fitted curve cannot serve both ways: the
+  // same buildings read about 150 m2 a home at 5,000 m2 and about 115 at 30 homes or more
 export interface FloorPerHomeBands extends Fitted { p5: number[]; p95: number[] }  // per band, 1990-2022
 export interface Scaler extends Fitted { centre: Float64Array; spread: Float64Array }  // median, IQR
 export interface NearCopy extends Fitted { distance: number }   // 1st percentile of library nearest-real distances
@@ -476,7 +478,8 @@ export function fitFloorPerHomeBands(b: readonly RealBuilding[]): FloorPerHomeBa
 export function fitScaler(rows: readonly Float64Array[], ids: readonly string[]): Scaler;
 export function fitNearCopy(b: readonly RealBuilding[], scaler: Scaler): NearCopy;
 export function homesWanted(b: RealBuilding, curve: FloorPerHome): number;
-  // era 1990-2022: homesRoll; else max(2, round(floorAreaM2 / curve.at(floorAreaM2)))
+  // era 1990-2022: homesRoll; else max(2, round(floorAreaM2 / curve.forFloorArea(floorAreaM2,
+  // rngFor('homes-wanted', b.id))))
 // massing/judge/library.ts
 export interface Library { ids: ReadonlySet&lt;string&gt;; buildings: readonly RealBuilding[];
   floorPerHome: FloorPerHome; floorPerHomeBands: FloorPerHomeBands; scaler: Scaler; nearCopy: NearCopy;
@@ -516,7 +519,7 @@ it('shows a strategy no hidden building', () =&gt; {
   expect(intersect(seen, hiddenIds)).toEqual([]);
 });
 it('asks for homes from the library curve, not from the hidden building\'s roll, before 1990', ...);</code></pre>
-        And <code>fitted.spec.ts</code>: <code>needs 40 buildings a bin and is flat beyond the ends</code>, <code>gives about 106 m2 a home at 30 homes and 167 at 3 to 9 on the trial's medians</code> (synthetic buildings drawn around those medians), <code>never asks for fewer than 2 homes</code>.</li>
+        And <code>fitted.spec.ts</code>: <code>draws only among the 40 nearest modern buildings</code>, <code>has medians near the library's own both by homes and by floor area</code>, <code>gives the same draw for the same seed</code>, <code>never asks for fewer than 2 homes</code>.</li>
       <li id="t6-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/judge/leak.spec.ts massing/judge/fitted.spec.ts</code></li>
       <li id="t6-s3"><input type="checkbox"> Implement. <code>makeLibrary</code> is the only constructor of a <code>Library</code>; it fits everything from its argument and nothing else. A lot's <code>neighbours</code> are context the spec gives every strategy; a strategy may use them for in-place fitting only, never as a shape source, and a strategy's <code>sources</code> must lie in <code>library.ids</code> (Task 7 counts any that do not as invalid).</li>
       <li id="t6-s4"><input type="checkbox"> Run the specs again and see them pass.</li>
@@ -758,7 +761,7 @@ it('draws only on library buildings and names them in sources', ...);
 it('gives the same building for the same lot, homes, seed and library', ...);</code></pre>
       </li>
       <li id="t11-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/strategies/refit.spec.ts massing/strategies/shared.spec.ts</code></li>
-      <li id="t11-s3"><input type="checkbox"> Implement: pick the library building, warp its columns into the target lot's frame extents, intersect with the lot, settle floors to <code>homes × library.floorPerHome.at(...)</code>, columns to solids (one solid per column from the ground; a column over another's footprint is stacked on it), <code>cleanSolids</code>. When the warped building misses the lot, a 3-story street bar 15 m deep, as the trial did.</li>
+      <li id="t11-s3"><input type="checkbox"> Implement: pick the library building, warp its columns into the target lot's frame extents, intersect with the lot, settle floors to <code>homes × library.floorPerHome.forHomes(homes, rng)</code>, columns to solids (one solid per column from the ground; a column over another's footprint is stacked on it), <code>cleanSolids</code>. When the warped building misses the lot, a 3-story street bar 15 m deep, as the trial did.</li>
       <li id="t11-s4"><input type="checkbox"> Run the specs again and see them pass.</li>
       <li id="t11-s5"><input type="checkbox"> Commit: <code>git add massing/strategies/refit.ts massing/strategies/refit.spec.ts massing/strategies/shared.ts massing/strategies/shared.spec.ts massing/strategies/registry.ts massing/proof/damage.ts</code>, <code>git commit -m "feat(massing): refit a whole real building onto the lot"</code></li>
     </ol>
@@ -798,7 +801,7 @@ it('gives the same building for the same lot, homes, seed and library', ...);</c
       <li>Consumes: <code>Library.parts</code>, <code>Library.partRanges</code>, <code>recipeOf</code>, <code>nearestLibrary</code>, <code>settleFloors</code>.</li>
       <li>Produces: <code>export const partsGrowth: Strategy;</code> (<code>id: 'parts'</code>) and <code>export function layPart(lot: Lot, kind: PartKind, widthM: number, depthM: number, stories: number, at: Pt): Solid[]</code> (frame-aligned rectangles clipped to the lot).</li>
     </ul>
-    <aside data-kind="decision"><strong>Laying</strong> A recipe is taken from the nearest library buildings (by lot and homes) and its parts resized within <code>partRanges</code> by each part's change rule: street bars along every street side at the library bar depth, then side wings and a rear bar until the floor wanted (<code>homes × floorPerHome</code>) has a place, keeping the rear yard depth the library shows for that lot depth; when bars and wings at the band's usual stories cannot hold the floor, a base and tower (a small lot goes vertical sooner); a stepped top trims the last floors to the homes wanted. Every part is a rectangle in the frame clipped to the lot; <code>cleanSolids</code> last.</aside>
+    <aside data-kind="decision"><strong>Laying</strong> A recipe is taken from the nearest library buildings (by lot and homes) and its parts resized within <code>partRanges</code> by each part's change rule: street bars along every street side at the library bar depth, then side wings and a rear bar until the floor wanted (<code>homes × floorPerHome.forHomes</code>) has a place, keeping the rear yard depth the library shows for that lot depth; when bars and wings at the band's usual stories cannot hold the floor, a base and tower (a small lot goes vertical sooner); a stepped top trims the last floors to the homes wanted. Every part is a rectangle in the frame clipped to the lot; <code>cleanSolids</code> last.</aside>
     <ol>
       <li id="t13-s1"><input type="checkbox"> Write the specs: <code>lays a street bar along each street side first</code>, <code>adds wings until the floor wanted has a place</code>, <code>goes up with a base and a tower sooner on a small lot</code>, <code>keeps every part inside its library range</code>, <code>returns clean solids on the skew, wedge and corner lots</code>, <code>gives the same building for the same inputs</code>.</li>
       <li id="t13-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/strategies/parts-growth.spec.ts</code></li>
