@@ -258,6 +258,28 @@ describe('panelView', () => {
     expect(homesLine(HOMES_STAGE.removed, 3, true)).toBe('Removed: 3 homes, more not recorded');
   });
 
+  it('a demolition that records 0 homes removed prints nothing (R94: 399 Fremont St)', () => {
+    const f = historyFile(
+      [
+        demolition('permit:1', ['1'], { project: 'p', completed: '2008-11-24', homesRemoved: 0 }),
+        demolition('permit:2', ['2'], { project: 'p', completed: '2008-11-24', homesRemoved: 0 })
+      ],
+      [{ id: '1' }, { id: '2' }]
+    );
+    expect(panelView(f.record.projects[0], [], f, RECORD_DAY).homes).toEqual([]);
+    // Beside one with no figure, the line still says what is not recorded, and no more.
+    const mixed = historyFile(
+      [
+        demolition('permit:1', ['1'], { project: 'p', completed: '2008-11-24', homesRemoved: 0 }),
+        demolition('permit:2', ['2'], { project: 'p', completed: '2008-11-24' })
+      ],
+      [{ id: '1' }, { id: '2' }]
+    );
+    expect(panelView(mixed.record.projects[0], [], mixed, RECORD_DAY).homes).toEqual([
+      { stage: HOMES_STAGE.removed, homes: null }
+    ]);
+  });
+
   it("rows dated after the day come after a divider; none at the record's date unless dated later", () => {
     const things = [
       {

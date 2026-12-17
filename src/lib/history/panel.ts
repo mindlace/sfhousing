@@ -285,8 +285,9 @@ function homesOf(p: Project, day: Day, active: PanelHomes[] = []): PanelHomes[] 
     }
     if (t.kind === 'demolition' && by(t.completed, day)) {
       const homes = demolitionHomes(t);
-      if (homes === null) removedUnknown++;
-      else removed += homes;
+      // A recorded 0 says no homes went, and prints nothing (ruling R94).
+      if (homes === null && t.homesRemoved !== 0) removedUnknown++;
+      else removed += homes ?? 0;
     }
   }
   const out: PanelHomes[] = [];
