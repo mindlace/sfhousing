@@ -3,6 +3,7 @@ import { simplifyToDetail, type Massing } from '../geom/massing';
 import type { Lot } from '../population/types';
 import { measureInPlace } from './in-place';
 import { measureLot } from './lot';
+import { cornerCount } from './outline';
 import type { Measures } from './registry';
 
 export * from './registry';
@@ -13,9 +14,10 @@ export * from './registry';
  * building is asked for (the real one's roll, or what its simulated twin was given).
  */
 export function measureBuilding(m: Massing, lot: Lot, homes: number): Measures {
-  const grid = rasterize(simplifyToDetail(m), lot.outer, lot.streetSides);
+  const detailed = simplifyToDetail(m);
+  const grid = rasterize(detailed, lot.outer, lot.streetSides);
   return {
-    ...measureLot(grid, lot.areaM2, homes),
+    ...measureLot(grid, cornerCount(detailed), lot.areaM2, homes),
     ...measureInPlace(grid, lot, lot.neighbours)
   };
 }

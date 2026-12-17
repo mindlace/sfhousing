@@ -51,6 +51,132 @@ const LENGTHS: MeasureId[] = ['wallPerArea', 'stepPerArea', 'floorAreaRatio'];
 const CORNERS: MeasureId[] = ['cornersPerArea'];
 const SKIPPED: MeasureId[] = ['logLotArea', 'logHomes'];
 
+/**
+ * Footprints in the 30 × 40 m lot and their corners, worked by hand: the sum of |turn| / 90
+ * degrees, so every right angle, in or out, is 1, and a chamfer's two 45-degree turns are 1.
+ */
+const OUTLINES: Record<string, { ring: Ring; corners: number }> = {
+  rectangle: { ring: rect(4, 4, 26, 36), corners: 4 },
+  // 2 m step in the right wall: 4 outer corners and 2 for the jog
+  jog: {
+    ring: [
+      [4, 4],
+      [26, 4],
+      [26, 20],
+      [24, 20],
+      [24, 36],
+      [4, 36]
+    ],
+    corners: 6
+  },
+  // 6 × 2 m bay on the front: 4 corners and 4 for the bay
+  bay: {
+    ring: [
+      [4, 4],
+      [12, 4],
+      [12, 2],
+      [18, 2],
+      [18, 4],
+      [26, 4],
+      [26, 36],
+      [4, 36]
+    ],
+    corners: 8
+  },
+  // 3 × 6 m light well open to the rear: 4 corners and 4 for the well
+  lightWell: {
+    ring: [
+      [4, 4],
+      [26, 4],
+      [26, 36],
+      [16, 36],
+      [16, 30],
+      [13, 30],
+      [13, 36],
+      [4, 36]
+    ],
+    corners: 8
+  },
+  // a 2.8 m chamfer: three right angles and two 45-degree turns, 3 + 1
+  chamferSmall: {
+    ring: [
+      [4, 4],
+      [26, 4],
+      [26, 34],
+      [24, 36],
+      [4, 36]
+    ],
+    corners: 4
+  },
+  chamferLarge: {
+    ring: [
+      [4, 4],
+      [26, 4],
+      [26, 27.5],
+      [17.5, 36],
+      [4, 36]
+    ],
+    corners: 4
+  },
+  // four convex corners: 360 degrees of turning is 4
+  wedge: {
+    ring: [
+      [2, 2],
+      [28, 2],
+      [22, 38],
+      [2, 30]
+    ],
+    corners: 4
+  },
+  // four steps of 4 × 8 m: ten right angles
+  staircase: {
+    ring: [
+      [4, 4],
+      [26, 4],
+      [26, 12],
+      [22, 12],
+      [22, 20],
+      [18, 20],
+      [18, 28],
+      [14, 28],
+      [14, 36],
+      [4, 36]
+    ],
+    corners: 10
+  }
+};
+
+describe('corners of an outline turned in its lot', () => {
+  for (const [name, { ring, corners }] of Object.entries(OUTLINES))
+    it(`counts ${corners} for the ${name} at every angle`, () => {
+      for (const degrees of [0, ...ANGLES]) {
+        const c = Math.cos((degrees * Math.PI) / 180);
+        const s = Math.sin((degrees * Math.PI) / 180);
+        const turn = (r: Ring): Ring =>
+          r.map(([x, y]) => [x * c - y * s + DEPTH_M * s + 0.3, x * s + y * c + 0.17]);
+        const outer = turn(rect(0, 0, WIDTH_M, DEPTH_M));
+        const lot = {
+          id: 'turned',
+          outer,
+          rings: [outer],
+          areaM2: WIDTH_M * DEPTH_M,
+          streetSides: [true, false, false, false],
+          neighbours: { columns: [] }
+        } as unknown as Lot;
+        const x = measureBuilding(
+          boxesToMassing([outer], [{ ring: turn(ring), baseM: 0, topM: 12.4 }], [outer]),
+          lot,
+          10
+        );
+        const counted = (x.cornersPerArea * Math.sqrt((WIDTH_M * DEPTH_M) / 9)) / 1;
+        expect(
+          Math.abs(counted - corners),
+          `${name} at ${degrees}: ${counted}`
+        ).toBeLessThanOrEqual(0.05 * corners);
+      }
+    });
+});
+
 describe('a building turned in its lot', () => {
   for (const shape of SHAPES)
     it(`keeps the lot measures of a ${shape} within the ruled bounds at every angle`, () => {
