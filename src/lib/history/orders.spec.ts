@@ -1,0 +1,419 @@
+import { describe, expect, it } from 'vitest';
+import { dayOfText, type Day } from './days';
+import type { LotFacts, NewBuilding, Thing } from './file';
+import { building, demolition, historyFile } from './fixtures/build-file';
+import {
+  QUIET_DAYS,
+  floorsDrawn,
+  mergeOneBuilding,
+  stallsOf,
+  startOf,
+  stopIsStall,
+  type BuildingPlan
+} from './phases';
+import { planHistory, type HistoryPlan } from './lots';
+import { evalPart } from '$lib/map/timelapse/state';
+import { TINT_GROUP } from '$lib/map/timelapse/encode';
+import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
+import { LOT_LOOK, type LotLookKind } from '$lib/map/types';
+import { OPEN_DAY } from '$lib/timelapse/time';
+import { STAGE_ORDER } from '$lib/timelapse/types';
+
+// Orders of events hand.json does not hold, each from task 6's review (its Criticals,
+// Importants and Minors) or a ruling of 17 December 2026.
+
+const day = (text: string): Day => dayOfText(text);
+const R = day('2005-01-01');
+
+function plan(things: Thing[], lots: { id: string; tile?: boolean }[], facts: LotFacts[] = []) {
+  return planHistory(historyFile(things, lots, facts));
+}
+const buildingPlan = (h: HistoryPlan, id: string): BuildingPlan =>
+  h.buildings.find((b) => b.id === id)!;
+const flatAt = (h: HistoryPlan, lot: string, at: Day): LotLookKind[] =>
+  h.lots
+    .get(lot)!
+    .looks.filter(
+      (l) => l.kind !== LOT_LOOK.mark && l.kind !== LOT_LOOK.tag && at >= l.from && at < l.to
+    )
+    .map((l) => l.kind);
+const hiddenAt = (h: HistoryPlan, lot: string, at: Day) =>
+  h.lots.get(lot)!.hide.some((e) => at >= e.day && (e.until === undefined || at < e.until));
+const drawnOn = (p: BuildingPlan, at: Day) =>
+  p.arrival !== null && at >= p.arrival && at < p.drawnUntil;
+
+/** The map's state and floors for a plan on a day (evalPart on each slot). */
+function drawnAt(p: BuildingPlan, at: Day, stories: number) {
+  for (const slot of p.slots) {
+    const stage = (s: (typeof STAGE_ORDER)[number]) => slot.stages[s] ?? OPEN_DAY;
+    const e = evalPart(
+      {
+        partFrom: slot.window[0],
+        partTo: slot.window[1],
+        ghostFrom: Math.min(...STAGE_ORDER.map(stage)),
+        endDay: slot.end.day,
+        permitDay: Math.min(...STAGE_ORDER.filter((s) => TINT_GROUP[s] === 'permit').map(stage)),
+        readyDay: stage('permitIssued'),
+        constructionDay: stage('construction'),
+        completeDay: slot.end.kind === 1 ? slot.end.day : OPEN_DAY,
+        endKind: slot.end.kind,
+        constructionTypicalDays: slot.buildDays,
+        stories,
+        groundFtfM: GROUND_FTF_M
+      },
+      at
+    );
+    if (e.state === 'hidden') continue;
+    const floors =
+      e.state !== 'constructing' || e.zCutM === 0
+        ? 0
+        : Math.round((e.zCutM - GROUND_FTF_M) / FTF_M) + 1;
+    return { state: e.state, floors };
+  }
+  return { state: 'hidden', floors: 0 };
+}
+
+const first = (fields: Partial<NewBuilding>) => building('b1', ['L'], fields);
+const second = (fields: Partial<NewBuilding>) => building('b2', ['L'], fields);
+const torn = demolition('d1', ['L'], { issued: '2014-01-01', completed: '2014-06-01' });
+
+describe('a lot through more than one building', () => {
+  it('ends a delivered building at a later demolition, before the next one (Critical 1)', () => {
+    const b1 = first({ issued: '2005-02-01', workBegan: '2005-03-01', delivered: '2007-01-01' });
+    const b2 = second({ issued: '2014-09-01', workBegan: '2015-01-01', delivered: '2017-01-01' });
+    const h = plan([b1, torn, b2], [{ id: 'L' }]);
+    const one = buildingPlan(h, 'b1');
+    expect(one.drawnUntil).toBe(day('2014-06-01'));
+    expect(one.slots.at(-1)!.window[1]).toBe(day('2014-06-01'));
+    expect(buildingPlan(h, 'b2').shared).toBe(false);
+    expect(
+      [day('2014-05-31'), day('2014-06-01'), day('2014-06-02')].map((d) => flatAt(h, 'L', d))
+    ).toEqual([[], [LOT_LOOK.cleared], [LOT_LOOK.cleared]]);
+    expect(flatAt(h, 'L', day('2015-01-01'))).toEqual([]);
+    // The tape fell while b1 still stood: it is not drawn under it.
+    expect(h.lots.get('L')!.looks.some((l) => l.kind === LOT_LOOK.demolition)).toBe(false);
+
+    const alone = plan([b1, torn], [{ id: 'L' }]);
+    expect(buildingPlan(alone, 'b1').drawnUntil).toBe(day('2014-06-01'));
+    expect(flatAt(alone, 'L', day('2026-01-01'))).toEqual([LOT_LOOK.cleared]);
+
+    const tiled = plan(
+      [b1, torn, second({ workBegan: '2015-01-01', delivered: '2017-01-01' })],
+      [{ id: 'L', tile: true }]
+    );
+    expect(buildingPlan(tiled, 'b1').drawnUntil).toBe(day('2014-06-01'));
+    expect(buildingPlan(tiled, 'b2').drawnUntil).toBe(day('2017-04-01'));
+    expect(tiled.lots.get('L')!.hide).toEqual([
+      { parcelId: 'L', day: R, until: day('2017-04-01') }
+    ]);
+  });
+
+  it('keeps a demolition dated after the start out from under the new building (Critical 2)', () => {
+    const b = first({ workBegan: '2016-01-01', delivered: '2018-01-01', project: 'p' });
+    const d = demolition('d1', ['L'], {
+      project: 'p',
+      issued: '2016-02-01',
+      completed: '2016-06-01'
+    });
+    const h = plan([b, d], [{ id: 'L' }]);
+    for (const at of [day('2016-02-01'), day('2016-06-01'), day('2016-06-02'), day('2020-01-01')])
+      expect(flatAt(h, 'L', at)).toEqual([]);
+    expect(buildingPlan(h, 'b1').drawnUntil).toBe(OPEN_DAY);
+  });
+
+  it('keeps a demolition issued before the completion and done after it from ending the building', () => {
+    const b = first({ workBegan: '2016-01-01', delivered: '2018-01-01', project: 'p' });
+    const d = demolition('d1', ['L'], {
+      project: 'p',
+      issued: '2017-06-01',
+      completed: '2018-06-01'
+    });
+    const h = plan([b, d], [{ id: 'L' }]);
+    expect(buildingPlan(h, 'b1').drawnUntil).toBe(OPEN_DAY);
+    expect(flatAt(h, 'L', day('2019-01-01'))).toEqual([]);
+  });
+
+  it('shows the old tile building until the clearing, before a new one that ends after the survey', () => {
+    const d = demolition('d1', ['L'], { issued: '2021-06-01', completed: '2022-01-01' });
+    const b = first({ workBegan: '2022-06-01', delivered: '2024-01-01' });
+    const h = plan([d, b], [{ id: 'L', tile: true }]);
+    expect(h.lots.get('L')!.hide).toEqual([{ parcelId: 'L', day: day('2022-01-01') }]);
+    expect(flatAt(h, 'L', day('2022-03-01'))).toEqual([LOT_LOOK.cleared]);
+  });
+
+  it('keeps the tile hidden while another building of the lot still stands', () => {
+    const things = [
+      building('o', ['L'], { workBegan: '2008-01-01', delivered: '2009-01-01' }),
+      building('x', ['L'], { workBegan: '2008-06-01', delivered: '2012-01-01' }),
+      demolition('d1', ['L'], { issued: '2011-01-01', completed: '2016-01-01' })
+    ];
+    const h = plan(things, [{ id: 'L', tile: true }]);
+    expect(buildingPlan(h, 'o').drawnUntil).toBe(day('2016-01-01'));
+    expect(buildingPlan(h, 'x').drawnUntil).toBe(day('2016-01-01'));
+    expect(hiddenAt(h, 'L', day('2014-01-01'))).toBe(true);
+    expect(hiddenAt(h, 'L', day('2016-01-01'))).toBe(false);
+  });
+
+  it('lets buildings that hand over together on a lot leave together, across lots', () => {
+    const things = [
+      building('x', ['A', 'B'], { workBegan: '2008-06-01', delivered: '2012-01-01' }),
+      building('y', ['A'], { workBegan: '2009-01-01', delivered: '2010-01-01' }),
+      building('o', ['B'], { workBegan: '2008-01-01', delivered: '2009-01-01' }),
+      demolition('d1', ['B'], { issued: '2011-01-01', completed: '2016-01-01' })
+    ];
+    const lots = [
+      { id: 'A', tile: true },
+      { id: 'B', tile: true }
+    ];
+    const h = plan(things, lots);
+    expect(buildingPlan(h, 'x').drawnUntil).toBe(day('2016-01-01'));
+    expect(buildingPlan(h, 'y').drawnUntil).toBe(day('2016-01-01'));
+    expect(h.lots.get('A')!.hide).toEqual([{ parcelId: 'A', day: R, until: day('2016-01-01') }]);
+  });
+
+  it('shows the tile building only after the last building is demolished, with nothing next (Important 3)', () => {
+    const b1 = first({ workBegan: '2005-03-01', delivered: '2007-01-01' });
+    const h = plan([b1, torn], [{ id: 'L', tile: true }]);
+    expect(h.lots.get('L')!.hide).toEqual([{ parcelId: 'L', day: R, until: day('2014-06-01') }]);
+    expect(h.lots.get('L')!.panelNote).toBe('next-not-recorded');
+    for (const at of [day('2007-01-01'), day('2010-01-01'), day('2014-05-31')]) {
+      expect(hiddenAt(h, 'L', at)).toBe(true);
+      expect(drawnOn(buildingPlan(h, 'b1'), at)).toBe(true);
+    }
+    expect(hiddenAt(h, 'L', day('2014-06-01'))).toBe(false);
+  });
+
+  it('shows the tile building after two demolitions or a permit that never began (Important 4)', () => {
+    const twice = plan(
+      [
+        demolition('d1', ['L'], { issued: '2008-01-01', completed: '2008-06-01' }),
+        demolition('d2', ['L'], { issued: '2012-01-01', completed: '2012-06-01' })
+      ],
+      [{ id: 'L', tile: true }]
+    );
+    expect(twice.lots.get('L')!.hide).toEqual([
+      { parcelId: 'L', day: R, until: day('2012-06-01') }
+    ]);
+    expect(flatAt(twice, 'L', day('2010-01-01'))).toEqual([LOT_LOOK.cleared]);
+    expect(flatAt(twice, 'L', day('2012-06-01'))).toEqual([]);
+
+    const stale = plan(
+      [
+        first({ issued: '2006-01-01' }),
+        demolition('d1', ['L'], { issued: '2009-06-01', completed: '2010-01-01' })
+      ],
+      [{ id: 'L', tile: true }]
+    );
+    expect(stale.lots.get('L')!.hide).toEqual([
+      { parcelId: 'L', day: R, until: day('2010-01-01') }
+    ]);
+    expect(stale.lots.get('L')!.panelNote).toBe('next-not-recorded');
+  });
+
+  it('leaves the tile building standing under the unknown-next mark (Important 5)', () => {
+    const h = plan(
+      [demolition('d1', ['L'], { issued: '2008-01-01', completed: '2008-06-01' })],
+      [{ id: 'L', tile: true }]
+    );
+    const done = day('2008-06-01');
+    expect([done - 1, done, done + 1].map((d) => hiddenAt(h, 'L', d))).toEqual([
+      true,
+      false,
+      false
+    ]);
+    const marks = h.lots.get('L')!.looks.filter((l) => l.kind === LOT_LOOK.mark && l.from === done);
+    expect(marks).toEqual([
+      expect.objectContaining({ to: done + 180, markOf: LOT_LOOK.demolition })
+    ]);
+  });
+
+  it('agrees on one hand-over for a building beside a shared one (Important 8)', () => {
+    const things = [
+      building('b0', ['L2'], { workBegan: '2005-03-01', delivered: '2006-06-01' }),
+      building('b3', ['L1'], { workBegan: '2006-06-01', delivered: '2008-01-01' }),
+      building('b2', ['L1', 'L2'], { workBegan: '2008-01-01', delivered: '2010-01-01' })
+    ];
+    const lots = [
+      { id: 'L1', tile: true },
+      { id: 'L2', tile: true }
+    ];
+    const h = plan(things, lots);
+    expect(buildingPlan(h, 'b2').shared).toBe(true);
+    const b3 = buildingPlan(h, 'b3');
+    expect(b3.drawnUntil).toBe(day('2008-01-01') + 90);
+    expect(h.lots.get('L1')!.hide).toEqual([{ parcelId: 'L1', day: R, until: b3.drawnUntil }]);
+    expect(h.lots.get('L2')!.hide.some((e) => e.day <= day('2009-01-01'))).toBe(true);
+
+    const later = plan(
+      [
+        things[0],
+        things[1],
+        demolition('d3', ['L1'], { issued: '2011-06-01', completed: '2012-06-01' }),
+        building('b2', ['L1', 'L2'], { workBegan: '2015-01-01', delivered: '2016-01-01' })
+      ],
+      lots
+    );
+    expect(buildingPlan(later, 'b3').drawnUntil).toBe(day('2012-06-01'));
+    expect(hiddenAt(later, 'L1', day('2012-06-01'))).toBe(false);
+    expect(hiddenAt(later, 'L1', day('2020-01-01'))).toBe(false);
+  });
+
+  it('takes the earlier of the start and the completion as the arrival (Important 9)', () => {
+    const h = plan([first({ delivered: '2012-01-01', workBegan: '2012-06-01' })], [{ id: 'L' }]);
+    expect(buildingPlan(h, 'b1').arrival).toBe(day('2012-01-01'));
+    expect(flatAt(h, 'L', day('2011-12-31'))).toEqual([LOT_LOOK.before]);
+    expect(flatAt(h, 'L', day('2012-01-01'))).toEqual([]);
+  });
+
+  it('counts an image clearing between two buildings as a removal for sharing', () => {
+    const b1 = first({ workBegan: '2005-03-01', delivered: '2007-01-01' });
+    const b2 = second({ workBegan: '2012-01-01', delivered: '2013-01-01' });
+    const facts: LotFacts[] = [{ lot: 'L', oldBuildingGone: { day: '2010-01-01' } }];
+    const h = plan([b1, b2], [{ id: 'L' }], facts);
+    expect(buildingPlan(h, 'b2').shared).toBe(false);
+    expect(buildingPlan(h, 'b1').drawnUntil).toBe(day('2010-01-01'));
+    expect(buildingPlan(plan([b1, b2], [{ id: 'L' }]), 'b2').shared).toBe(true);
+  });
+
+  it('does not hide a lot under a building that shares another of its lots', () => {
+    const h = plan(
+      [
+        building('b0', ['L2'], { workBegan: '2005-03-01', delivered: '2006-06-01' }),
+        building('b2', ['L1', 'L2'], { workBegan: '2015-01-01', delivered: '2016-01-01' })
+      ],
+      [
+        { id: 'L1', tile: true },
+        { id: 'L2', tile: true }
+      ]
+    );
+    expect(buildingPlan(h, 'b2').shared).toBe(true);
+    expect(h.lots.get('L1')!.hide).toEqual([]);
+  });
+});
+
+describe('starts and stalls', () => {
+  it('starts at a stated ground-break and keeps the pause after it (Important 6)', () => {
+    const b = first({
+      issued: '2015-01-01',
+      documents: [
+        { stated: 'ground-broken', by: { day: '2016-01-01' } },
+        { stated: 'paused', by: { day: '2017-01-01' } }
+      ]
+    });
+    const start = startOf(b, null);
+    expect(start).toEqual({
+      day: day('2016-01-01'),
+      by: 'document',
+      recorded: { day: '2016-01-01' }
+    });
+    expect(stallsOf(b, start, null)).toEqual([{ from: day('2017-01-01'), to: OPEN_DAY }]);
+    const seenLater: NewBuilding = {
+      ...b,
+      images: [{ event: 'work-seen', after: null, by: { day: '2018-06-01' } }]
+    };
+    expect(startOf(seenLater, null)?.day).toBe(day('2016-01-01'));
+    expect(stallsOf(seenLater, startOf(seenLater, null), null)).toHaveLength(1);
+    // Before the lot's clearing a stated ground-break is demolition work, as images are.
+    expect(startOf(b, day('2016-06-01'))).toBeNull();
+  });
+
+  it('moves the second slot by the pause after the floors began only (Important 7)', () => {
+    const b = first({
+      stories: 10,
+      imageRead: true,
+      delivered: '2020-01-01',
+      images: [
+        { event: 'work-seen', after: null, by: { day: '2016-01-01' } },
+        { event: 'work-stopped', after: null, by: { day: '2017-01-01' } },
+        { event: 'work-resumed', after: null, by: { day: '2018-01-01' } },
+        { event: 'structure-seen', after: null, by: { day: '2018-06-01' } }
+      ]
+    });
+    const h = plan([b], [{ id: 'L' }]);
+    const p = buildingPlan(h, 'b1');
+    expect(p.slots).toHaveLength(2);
+    expect(p.slots[1].stages.construction).toBe(day('2018-06-01'));
+    for (const at of [day('2019-05-01'), day('2019-12-31')])
+      expect(drawnAt(p, at, 10).floors).toBe(floorsDrawn(b, at, p.start!, p.stalled));
+  });
+
+  it('makes no stall of a stop and a resumption on the same day (Important 10)', () => {
+    const b = first({
+      workBegan: '2016-01-01',
+      delivered: '2019-01-01',
+      documents: [
+        { stated: 'paused', by: { day: '2017-01-01' } },
+        { stated: 'resumed', by: { day: '2017-01-01' } }
+      ]
+    });
+    expect(stallsOf(b, startOf(b, null), null)).toEqual([]);
+    expect(buildingPlan(plan([b], [{ id: 'L' }]), 'b1').slots).toHaveLength(1);
+  });
+
+  it('keeps a stall with a stated ending drawn', () => {
+    const b = first({
+      workBegan: '2016-01-01',
+      ended: { how: 'expired', day: '2019-01-01' },
+      documents: [{ stated: 'paused', by: { day: '2017-01-01' } }]
+    });
+    const h = plan([b], [{ id: 'L' }]);
+    expect(buildingPlan(h, 'b1').stalled).toEqual([
+      expect.objectContaining({ from: day('2017-01-01'), to: OPEN_DAY })
+    ]);
+    expect(flatAt(h, 'L', day('2020-01-01'))).toEqual([LOT_LOOK.stalledFloors, LOT_LOOK.unbuilt]);
+  });
+});
+
+describe('small orders (the Minors)', () => {
+  it('emits no hide range that ends at or before its start (Minor 1)', () => {
+    const h = plan(
+      [first({ workBegan: '2003-01-01', delivered: '2004-06-01' })],
+      [{ id: 'L', tile: true }]
+    );
+    expect(h.lots.get('L')!.hide).toEqual([]);
+  });
+
+  it('counts a stated ground-break for a marked stop only on or after the clearing (Minor 3)', () => {
+    const b = first({ documents: [{ stated: 'ground-broken', by: { day: '2015-01-01' } }] });
+    expect(stopIsStall(b, day('2017-01-01'), true, day('2016-01-01'))).toBe(false);
+    expect(stopIsStall(b, day('2017-01-01'), true, day('2014-01-01'))).toBe(true);
+  });
+
+  it('lets no image begin the work for a stop marked noWorkSeenBefore', () => {
+    const b = first({ images: [{ event: 'work-seen', after: null, by: { day: '2016-01-01' } }] });
+    expect(stopIsStall(b, day('2017-01-01'), false, null)).toBe(true);
+    expect(stopIsStall(b, day('2017-01-01'), true, null)).toBe(false);
+  });
+
+  it('starts the second building after its own clearing, not the first one (Minor 4)', () => {
+    const b1 = first({ workBegan: '2005-03-01', delivered: '2007-01-01' });
+    const b2 = second({
+      imageRead: true,
+      images: [
+        { event: 'work-seen', after: null, by: { day: '2011-01-01' } },
+        { event: 'old-building-gone', after: null, by: { day: '2012-01-01' } },
+        { event: 'work-seen', after: null, by: { day: '2013-01-01' } }
+      ]
+    });
+    const facts: LotFacts[] = [{ lot: 'L', cleared: { day: '2006-01-01' } }];
+    const h = plan([b1, b2], [{ id: 'L' }], facts);
+    expect(buildingPlan(h, 'b2').start?.day).toBe(day('2013-01-01'));
+  });
+
+  it('keeps a dated ending of a oneBuilding group over an undated one (Minor 5)', () => {
+    const a = building('a', ['L'], { oneBuilding: ['b'], ended: { how: 'expired', day: null } });
+    const b = building('b', ['L'], {
+      oneBuilding: ['a'],
+      ended: { how: 'expired', day: '2018-01-01' }
+    });
+    expect(mergeOneBuilding([a, b], 'a').ended).toEqual({ how: 'expired', day: '2018-01-01' });
+  });
+
+  it('takes the tape away QUIET_DAYS after a demolition issued with nothing after (Minor 6)', () => {
+    const h = plan([demolition('d1', ['L'], { issued: '2015-01-01' })], [{ id: 'L', tile: true }]);
+    const tape = h.lots.get('L')!.looks.filter((l) => l.kind === LOT_LOOK.demolition);
+    expect(tape).toEqual([
+      expect.objectContaining({ from: day('2015-01-01'), to: day('2015-01-01') + QUIET_DAYS })
+    ]);
+  });
+});

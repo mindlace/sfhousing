@@ -5,7 +5,7 @@
  * function, so the doc can cite it; the reason for each is the plan's decision it names
  * (docs/superpowers/plans/2026-12-16-history-page.html, "Decisions the spec left to the builder").
  */
-import { COMPLETE_HOLD_DAYS, FLOOR_CAP } from '$lib/map/timelapse/constants';
+import { FLOOR_CAP } from '$lib/map/timelapse/constants';
 import { OPEN_DAY } from '$lib/timelapse/time';
 import type { Stage } from '$lib/timelapse/types';
 import { dayOfText, knownFrom, type Day, type DayText, type Recorded } from './days';
@@ -26,10 +26,10 @@ export const TAG_DAYS = 180;
 /** With nothing recorded next, a demolition's mark holds this long before the tile building. */
 export const MARK_HOLD_DAYS = 180;
 
-/** A building's start; `recorded` is an image's time as written, for the panel. */
+/** A building's start; `recorded` is an image's or a document's time as written, for the panel. */
 export type Start = {
   day: Day;
-  by: 'inspections' | 'images' | 'authorised';
+  by: 'inspections' | 'images' | 'document' | 'authorised';
   recorded?: Recorded;
 };
 
@@ -53,6 +53,8 @@ export interface BuildingPlan {
   project: string;
   lots: string[];
   start: Start | null;
+  /** The earlier of its start and its completion: from here it stands on its lots. */
+  arrival: Day | null;
   /** Delivered, else finished-seen; null when neither. */
   completed: Day | null;
   /** The first stage of its own (filed, approved, issued, start or completed). */
@@ -61,7 +63,10 @@ export interface BuildingPlan {
   slots: BuildingSlot[];
   stalled: (Stall & { floors: number })[];
   shared: boolean;
-  /** OPEN_DAY, or the tile building's hand-over plus COMPLETE_HOLD_DAYS where the survey takes over. */
+  /**
+   * OPEN_DAY, or its end: a removal after its completion (a demolition completed or a clearing
+   * seen), the next building's arrival, or the tile hand-over plus COMPLETE_HOLD_DAYS.
+   */
   drawnUntil: Day;
 }
 
@@ -110,14 +115,22 @@ export function completionOf(b: NewBuilding): Day | null {
 }
 
 /**
- * Work began by the inspections; else work seen in images after the lot's clearing (work seen
- * before it is demolition work); else, only for a building later delivered, authorised.
- * Authorised is not a start: an undelivered building with no sign of work has none.
+ * Work began by the inspections; else the earlier of work seen in images and a document's stated
+ * ground-break, each known on or after the lot's clearing (before it, it is demolition work); else,
+ * only for a building later delivered, authorised. Authorised is not a start: an undelivered
+ * building with no sign of work has none. (Ruling of 17 December 2026: ground-broken is a start.)
  */
 export function startOf(b: NewBuilding, clearedOn: Day | null): Start | null {
   if (b.workBegan) return { day: dayOfText(b.workBegan), by: 'inspections' };
   const seen = firstImage(b, ['work-seen', 'structure-seen'], clearedOn);
-  if (seen) return { day: seen.day, by: 'images', recorded: seen.image.by };
+  const stated = b.documents
+    .filter((d) => d.stated === 'ground-broken')
+    .map((d) => ({ day: knownFrom(d.by), by: d.by }))
+    .filter((d) => clearedOn === null || d.day >= clearedOn)
+    .sort((x, y) => x.day - y.day)[0];
+  if (seen && (!stated || seen.day <= stated.day))
+    return { day: seen.day, by: 'images', recorded: seen.image.by };
+  if (stated) return { day: stated.day, by: 'document', recorded: stated.by };
   if (b.authorised && b.delivered) return { day: dayOfText(b.authorised), by: 'authorised' };
   return null;
 }
@@ -148,7 +161,9 @@ export function stopIsStall(
 ): boolean {
   if (!noWorkSeenBefore) return buildingWorkBegun(b, stop, clearedOn);
   const inspected = b.workBegan !== undefined && dayOfText(b.workBegan) <= stop;
-  const stated = documentDays(b, 'ground-broken').some((d) => d <= stop);
+  const stated = documentDays(b, 'ground-broken').some(
+    (d) => d <= stop && (clearedOn === null || d >= clearedOn)
+  );
   return inspected || stated;
 }
 
@@ -175,7 +190,9 @@ export function stallsOf(b: NewBuilding, start: Start | null, clearedOn: Day | n
     if (stop.day < busyUntil || stop.day < start.day) continue;
     if (done !== null && stop.day >= done) continue;
     if (!stopIsStall(b, stop.day, stop.noWorkSeenBefore, clearedOn)) continue;
-    const to = earliest([...resumes.filter((d) => d > stop.day), done]) ?? OPEN_DAY;
+    // A resumption on the stop's own day makes no stall.
+    const to = earliest([...resumes.filter((d) => d >= stop.day), done]) ?? OPEN_DAY;
+    if (to <= stop.day) continue;
     stalls.push({ from: stop.day, to });
     busyUntil = to;
   }
@@ -274,10 +291,15 @@ export function mergeOneBuilding(group: NewBuilding[], id: string): NewBuilding 
     imageRead: group.some((b) => b.imageRead),
     stories: latest(group.map((b) => b.stories)),
     finalCertificate: lastText(group.map((b) => b.finalCertificate)),
-    ended: allEnded
-      ? group.map((b) => b.ended!).sort((x, y) => (x.day ?? '').localeCompare(y.day ?? ''))[0]
-      : undefined
+    ended: allEnded ? endingOf(group) : undefined
   };
+}
+
+/** A group's ending: the earliest dated one, else an undated one. */
+function endingOf(group: NewBuilding[]): NewBuilding['ended'] {
+  const endings = group.map((b) => b.ended!);
+  const dated = endings.filter((e) => e.day !== null).sort((x, y) => x.day!.localeCompare(y.day!));
+  return dated[0] ?? endings[0];
 }
 
 /** The new buildings among `things`, each oneBuilding group once; `keep` picks a group's id. */
@@ -296,9 +318,6 @@ export function buildingsOf(
   return out;
 }
 
-const sameBuilding = (a: NewBuilding, b: NewBuilding) =>
-  a.id === b.id || a.oneBuilding?.includes(b.id) === true || b.oneBuilding?.includes(a.id) === true;
-
 /** The first stage of its own a building has to draw: filed, approved, issued, start, completed. */
 export function ownFirstDay(b: NewBuilding, start: Start | null): Day | null {
   return earliest([
@@ -310,55 +329,9 @@ export function ownFirstDay(b: NewBuilding, start: Start | null): Day | null {
   ]);
 }
 
-/** When a building arrives on its lot: its start, else its completion. */
-function arrivalOf(b: NewBuilding, clearedOn: Day | null): Day | null {
-  return startOf(b, clearedOn)?.day ?? completionOf(b);
-}
-
-/**
- * A building shares a lot when another building was delivered on it before this one's start (else
- * its first stage), with no demolition completed on the lot between. Nothing is hidden there.
- */
-export function sharesLot(b: NewBuilding, lot: Pick<LotContext, 'things' | 'clearedOn'>): boolean {
-  const own = arrivalOf(b, lot.clearedOn) ?? ownFirstDay(b, null);
-  if (own === null) return false;
-  return buildingsOf(lot.things).some((other) => {
-    if (sameBuilding(other, b)) return false;
-    const delivered = dayOf(other.delivered);
-    if (delivered === null || delivered >= own) return false;
-    return !lot.things.some((t) => {
-      const completed = t.kind === 'demolition' ? dayOf(t.completed) : null;
-      return completed !== null && completed > delivered && completed < own;
-    });
-  });
-}
-
-/**
- * Where the tile building is the new one: the last of `completions` (the lot's drawn buildings
- * that do not share it) on or before the survey. Null with no tile building or no such building.
- */
-export function tileHandOver(lot: LotContext, completions: (Day | null)[]): Day | null {
-  if (lot.tileTopM === null) return null;
-  return latest(completions.filter((d) => d !== null && d <= lot.tileSurveyDay));
-}
-
-/** The completions of a lot's drawn buildings that do not share it. */
-function ownCompletions(lot: LotContext): (Day | null)[] {
-  return buildingsOf(lot.things)
-    .filter((b) => !sharesLot(b, lot))
-    .map(completionOf);
-}
-
-/**
- * The building drawn until the tile building takes over: its hand-over plus COMPLETE_HOLD_DAYS
- * where every lot of it has one and it was completed by then; else for good.
- */
-export function drawnUntilOf(b: NewBuilding, lots: LotContext[], shared: boolean): Day {
-  const done = completionOf(b);
-  if (shared || done === null) return OPEN_DAY;
-  const handOvers = lots.map((l) => tileHandOver(l, ownCompletions(l)));
-  if (handOvers.some((h) => h === null || h < done)) return OPEN_DAY;
-  return latest(handOvers)! + COMPLETE_HOLD_DAYS;
+/** When a building arrives on its lot: the earlier of its start and its completion. */
+export function arrivalOf(start: Start | null, completed: Day | null): Day | null {
+  return earliest([start?.day, completed]);
 }
 
 /**
@@ -412,6 +385,8 @@ export function slotsOf(
     if (shifted.construction !== undefined) shifted.construction += shift;
     slots.push({ stages: shifted, end, window: [a, z], buildDays: days });
   };
+  // Only the paused days after the floors' first day move the construction day.
+  const origin = stages.construction ?? from;
   let open: Day | null = from;
   let shift = 0;
   for (const s of stalls) {
@@ -419,7 +394,7 @@ export function slotsOf(
     add(open, Math.min(s.from, drawnUntil), shift);
     if (s.to === OPEN_DAY) open = null;
     else {
-      shift += s.to - s.from;
+      shift += Math.max(0, s.to - Math.max(s.from, origin));
       open = s.to;
     }
   }
@@ -429,7 +404,8 @@ export function slotsOf(
 
 /**
  * Everything the map needs to draw one new building. `ctx` is its first lot's context and
- * `otherLots` the rest; a oneBuilding member is planned as its whole group, under its own id.
+ * `otherLots` the rest; a oneBuilding member is planned as its whole group, under its own id. Its
+ * start, arrival, sharing and end come from the lots' stories (`lotContexts`), built once.
  */
 export function planBuilding(
   b: NewBuilding,
@@ -438,12 +414,13 @@ export function planBuilding(
 ): BuildingPlan {
   const lots = [ctx, ...otherLots];
   const things = lots.flatMap((l) => l.things);
-  const building = mergeOneBuilding(oneBuildingGroup(b, things), b.id);
-  const clearedOn = latest(lots.map((l) => l.clearedOn));
-  const start = startOf(building, clearedOn);
+  const group = oneBuildingGroup(b, things);
+  const building = mergeOneBuilding(group, b.id);
+  const members = new Set(group.map((g) => g.id));
+  const story = ctx.story.buildings.find((s) => s.members.some((id) => members.has(id)));
+  if (!story) throw new Error(`${b.id} is not on lot ${ctx.lot}`);
+  const { start, clearedOn, shared, drawnUntil } = story;
   const stalls = stallsOf(building, start, clearedOn);
-  const shared = lots.some((l) => sharesLot(building, l));
-  const drawnUntil = drawnUntilOf(building, lots, shared);
   const firstDay = ownFirstDay(building, start);
   const cases = things.filter(
     (t): t is PlanningCase => t.kind === 'case' && t.project === building.project
@@ -455,15 +432,16 @@ export function planBuilding(
     project: building.project,
     lots: building.lots,
     start,
-    completed: completionOf(building),
+    arrival: story.arrival,
+    completed: story.completed,
     firstDay,
     slots:
       shared || firstDay === null
         ? []
         : slotsOf(stages, endOf(building), firstDay, stalls, drawnUntil, days),
-    stalled: stalls.map((s) => ({
-      ...s,
-      floors: start ? floorsDrawn(building, s.from, start, stalls) : 0
+    stalled: stalls.map((st) => ({
+      ...st,
+      floors: start ? floorsDrawn(building, st.from, start, stalls) : 0
     })),
     shared,
     drawnUntil

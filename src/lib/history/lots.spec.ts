@@ -187,8 +187,9 @@ describe('looks of a lot', () => {
     const done = day('2009-06-15');
     const until = done + MARK_HOLD_DAYS;
     expect(until).toBe(day('2009-12-12'));
-    expect(lotPlan(lot).hide).toEqual([{ parcelId: lot, day: RULER_START, until }]);
-    expect(around(until).map((d) => hiddenAt(lot, d))).toEqual([true, false, false]);
+    // Ruling of 17 December 2026: hidden until the completed day, then it stands, with the mark.
+    expect(lotPlan(lot).hide).toEqual([{ parcelId: lot, day: RULER_START, until: done }]);
+    expect(around(done).map((d) => hiddenAt(lot, d))).toEqual([true, false, false]);
     expect(around(done).map((d) => looksAt(lot, d))).toEqual([[demolition], [], []]);
     expect(around(done).map((d) => marksAt(lot, d))).toEqual([
       [demolition],
