@@ -86,7 +86,7 @@ It reads the committed history (`reference/data`) and one dataset, and writes `<
 The shapes (`scripts/history-page/shapes.ts`):
 
 - Every lot the file names (its things' lots and the lots with facts) gets its ring (the lot record's outer ring), its anchor (the label point) and its tile roof (the highest top of its tile building, null with none). A lot the dataset has no record of gets none; `report.md` names each, with a count.
-- The tile buildings are read from `buildings.pmtiles` at its highest zoom (the render boxes, each with its lot's `parcelId` and its top `heightM`); a lot's pieces of one height are unioned, so a building cut at a tile edge is one ring again (`tiles.ts`). Courtyards are filled: a part is one outer ring.
+- The tile buildings are read from `buildings.pmtiles` at its highest zoom (the render boxes, each with its lot's `parcelId` and its top `heightM`); a lot's pieces of one height are unioned, so a building cut at a tile edge is one ring again (`tiles.ts`). Courtyards are filled, since a part is one outer ring; this is accepted.
 - A building (a `oneBuilding` group once, under its first permit, as `planHistory` draws it) takes the survey's shape when it is the only building of the file on all its lots, is drawn completed (`completionOf`) on or before `tileSurveyDay`, and its lots hold a tile building: the tile's rings on its lots.
 - Otherwise, with homes (those counted, else those permitted) and stories, the generator's, as the simulation masses a pipeline project: `generateForUnits` on its lots' records at its stories, seed `fnv1a32(thing id)`.
 - With homes or stories unknown, or no massing, its lots' rings as a footprint (`by: 'lot'`, top 0, stories 0), never a box with height.
@@ -94,7 +94,7 @@ The shapes (`scripts/history-page/shapes.ts`):
 
 `report.md` adds the survey's heights beside the permits' stories (a height as stories: 4.5 m, then 3.1 m a floor): the survey shapes 3 or more stories apart, listed, and the buildings completed after the survey day whose lots hold a tile building.
 
-`tileSurveyDay` is `2023-12-31` (`TILE_SURVEY_DAY`): the tiles' LiDAR is USGS 3DEP `CA_SanFrancisco_1_B23`, flown in 2023 ([project report](https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/metadata/CA_SanFrancisco_B23/CA_SanFrancisco_1_B23/reports/CA_SanFrancisco_LiDAR_ProjectReport.pdf)). The report could not be read (over the fetch limit, 17 December 2026), and neither this repository's docs nor `pipeline/lidar.lock.json` give a day, so the day is the year's last, as the file reads a time known only to the year. A building completed in 2023 after the flight is taken as surveyed; where its lot shows no tile building, it takes the generator's shape.
+`tileSurveyDay` is `2023-04-20` (`TILE_SURVEY_DAY`): the tiles' LiDAR is USGS 3DEP `CA_SanFrancisco_1_B23`, whose collection began on 20 April 2023, "collected in spring 2023" ([NOAA's record of it](https://www.fisheries.noaa.gov/inport/item/73386)); no end day is given. The earliest day is the safe one: a building completed after the flight would otherwise take the shape of what stood there before. A building completed later in 2023 takes the generator's shape, and the tile building on its lot is the old one.
 
 ### The hand-built file
 

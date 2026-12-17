@@ -123,6 +123,19 @@ describe('shapes', () => {
     expect(buildShapes(r, lots, tiles, 'v1').buildings['permit:2']).toEqual(s);
   });
 
+  it("takes the generator's shape for one delivered later in the survey's year", () => {
+    expect(TILE_SURVEY_DAY).toBe('2023-04-20');
+    const r = recordOf([
+      building('permit:13', ['3512002'], { delivered: '2023-04-20' }),
+      building('permit:14', ['3512001'], { delivered: '2023-04-21' }),
+      building('permit:15', ['3512010'], { delivered: '2023-12-31' })
+    ]);
+    const shapes = buildShapes(r, lots, tiles, 'v1');
+    expect(shapes.buildings['permit:13'].by).toBe('survey');
+    expect(shapes.buildings['permit:14'].by).toBe('generator');
+    expect(shapes.buildings['permit:15'].by).toBe('generator');
+  });
+
   it('takes the lot ring as a footprint when there are no homes', () => {
     const r = recordOf([
       building('permit:4', ['3512005'], { homes: null, homesPermitted: null }),

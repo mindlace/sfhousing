@@ -31,12 +31,12 @@ import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
 import type { TileParts } from './tiles';
 
 /**
- * The day the tiles' buildings were surveyed: USGS 3DEP `CA_SanFrancisco_1_B23`, flown in 2023.
- * The project's metadata could not be read (its report is over the fetch limit), so the day is the
- * year's last, as the file reads a time known only to the year (docs/dev/history-page.md,
- * "Building the file").
+ * The day the tiles' buildings were surveyed: the first day of USGS 3DEP `CA_SanFrancisco_1_B23`'s
+ * collection, "spring 2023", by NOAA's record of it (docs/dev/history-page.md, "Building the
+ * file"); no end day is given. The earliest day is the safe one: a building finished after the
+ * flight would otherwise take the shape of what stood there before.
  */
-export const TILE_SURVEY_DAY: DayText = '2023-12-31';
+export const TILE_SURVEY_DAY: DayText = '2023-04-20';
 
 type Shape = HistoryShapes['buildings'][string];
 
