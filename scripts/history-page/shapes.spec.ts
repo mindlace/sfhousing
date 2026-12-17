@@ -48,6 +48,22 @@ function square(lot: string, sideM: number, topM: number) {
   };
 }
 
+/** A tile building of `widthM` east by `depthM` north at the lot's label point. */
+function rect(lot: string, widthM: number, depthM: number, topM: number) {
+  const [lng, lat] = lots.get(lot)!.labelPoint;
+  const dx = widthM / 2 / M_PER_DEG_LNG;
+  const dy = depthM / 2 / M_PER_DEG_LAT;
+  return {
+    ring: [
+      [lng - dx, lat - dy],
+      [lng + dx, lat - dy],
+      [lng + dx, lat + dy],
+      [lng - dx, lat + dy]
+    ] as [number, number][],
+    topM
+  };
+}
+
 const tiles: TileParts = new Map([
   ['3512001', [square('3512001', 15, 12)]],
   ['3512002', [square('3512002', 15, 15), square('3512002', 6, 30)]],
@@ -262,7 +278,7 @@ describe('shapes', () => {
       // 4 m² on a 300 m² lot: under a quarter of any massing, and under 20 m².
       ['3512001', [square('3512001', 2, 12)]],
       ['3512008', [square('3512008', 2, 12)]],
-      // 25 m² on an 800 m² lot: under a quarter of the massing of 30 homes in 3 stories.
+      // 25 m², 2.5 m thick, on an 800 m² lot: a body, but under half the massing of 30 homes.
       ['3512019', [square('3512019', 5, 10)]]
     ]);
     const r = recordOf([
@@ -278,9 +294,10 @@ describe('shapes', () => {
     expect(shapes.buildings['permit:17'].by).toBe('generator');
     expect(shapes.buildings['permit:18'].by).toBe('lot');
     expect(shapes.buildings['permit:26'].by).toBe('generator');
-    for (const lot of ['3512001', '3512008', '3512019'])
-      expect(shapes.lots[lot].tileTopM).toBeNull();
-    expect(notes.sliverLots).toEqual(['3512001', '3512008', '3512019']);
+    for (const lot of ['3512001', '3512008']) expect(shapes.lots[lot].tileTopM).toBeNull();
+    // The refused body's lot keeps its roof, so the map hides it until the hand-over.
+    expect(shapes.lots['3512019'].tileTopM).toBe(10);
+    expect(notes.sliverLots).toEqual(['3512001', '3512008']);
     const refused = notes.surveyShares.find((s) => s.id === 'permit:26')!;
     expect(refused.taken).toBe(false);
     expect(refused.surveyM2).toBeCloseTo(25, 0);
@@ -413,23 +430,54 @@ describe('shapes', () => {
     [400, 400, 800].forEach((want, k) => expect(Math.abs(byHomes[k] - want)).toBeLessThan(15));
   });
 
-  it('takes the survey where homes or stories are unknown only when it covers a quarter of the lot', () => {
+  it('takes the survey where homes or stories are unknown when its largest part is a body', () => {
     const parts: TileParts = new Map([
-      // 64 m² of a 300 m² lot: over 20 m², under a quarter.
+      // 64 m² of a 300 m² lot, 4 m thick: a body, though under a quarter of the lot.
       ['3512008', [square('3512008', 8, 12)]],
-      // 81 m² of a 300 m² lot: over a quarter.
-      ['3512009', [square('3512009', 9, 12)]]
+      // 40 m², 1.8 m thick: a strip along the lot's edge.
+      ['3512009', [rect('3512009', 2, 20, 12)]]
     ]);
     const unknown = { delivered: '2015-06-01', homes: null, homesPermitted: null };
     const r = recordOf([
       building('permit:27', ['3512008'], unknown),
       building('permit:28', ['3512009'], unknown)
     ]);
+    const { shapes, notes } = shapesOf(r, lots, parts, 'v1');
+    expect(shapes.buildings['permit:27'].by).toBe('survey');
+    expect(shapes.lots['3512008'].tileTopM).toBe(12);
+    expect(shapes.buildings['permit:28'].by).toBe('lot');
+    expect(shapes.lots['3512009'].tileTopM).toBeNull();
+    expect(notes.sliverLots).toEqual(['3512009']);
+  });
+
+  it('refuses a strip where homes are known, though it covers half the massing', () => {
+    // Four strips 1.5 m thick and 30 m long, 180 m² together on a 300 m² lot.
+    const strips = [-6, -2, 2, 6].map((dx) => {
+      const p = rect('3512010', 1.5, 30, 9);
+      const shift = dx / M_PER_DEG_LNG;
+      return { ...p, ring: p.ring.map(([x, y]): [number, number] => [x + shift, y]) };
+    });
+    const r = recordOf([
+      building('permit:29', ['3512010'], { delivered: '2015-06-01', homes: 2, stories: 2 })
+    ]);
+    const { shapes } = shapesOf(r, lots, new Map([['3512010', strips]]), 'v1');
+    // The strips cover more than half the massing, yet none is 2 m thick.
+    const massing = shapes.buildings['permit:29'];
+    expect(massing.by).toBe('generator');
+    const footprint = Math.max(...massing.parts.map((p) => polygonArea(p.ring)));
+    expect(180).toBeGreaterThanOrEqual(0.5 * footprint);
+    expect(shapes.lots['3512010'].tileTopM).toBeNull();
+  });
+
+  it('gives a lot with no building of the file a roof where its largest part is 2 m thick', () => {
+    const parts: TileParts = new Map([
+      ['3512012', [square('3512012', 5, 7)]],
+      ['3512013', [rect('3512013', 1.5, 30, 7)]]
+    ]);
+    const r = recordOf([building('permit:30', ['3512014'])], ['3512012', '3512013']);
     const { shapes } = shapesOf(r, lots, parts, 'v1');
-    expect(shapes.buildings['permit:27'].by).toBe('lot');
-    expect(shapes.lots['3512008'].tileTopM).toBeNull();
-    expect(shapes.buildings['permit:28'].by).toBe('survey');
-    expect(shapes.lots['3512009'].tileTopM).toBe(12);
+    expect(shapes.lots['3512012'].tileTopM).toBe(7);
+    expect(shapes.lots['3512013'].tileTopM).toBeNull();
   });
 
   it('names a lot whose ring collapses as a lot without a ring', () => {

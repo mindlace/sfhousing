@@ -83,19 +83,27 @@ function filesUnder(dir: string): string[] {
 
 /**
  * Writes the files into a temporary folder beside `<out>/<key>` and renames it at the end, so a
- * key's folder is whole or absent. A folder already there must hold the same files, byte for byte:
- * that is success; anything else is an error and nothing is changed.
+ * key's folder is whole or absent. A folder already there must hold the same served files, byte
+ * for byte: that is success, and its report is replaced; anything else is an error and nothing is
+ * changed.
  */
 function writeWhole(out: string, key: string, contents: { path: string; bytes: Uint8Array }[]) {
   const dir = join(out, key);
   if (existsSync(dir)) {
-    const have = filesUnder(dir);
-    const want = contents.map((c) => c.path).sort();
+    const served = contents.filter((c) => SERVED(c.path));
+    const have = filesUnder(dir).filter(SERVED);
+    const want = served.map((c) => c.path).sort();
     const same =
       have.length === want.length &&
       have.every((p, i) => p === want[i]) &&
-      contents.every((c) => Buffer.from(c.bytes).equals(readFileSync(join(dir, c.path))));
+      served.every((c) => Buffer.from(c.bytes).equals(readFileSync(join(dir, c.path))));
     if (!same) throw new Error(`${dir} exists and differs from this build; nothing was written`);
+    // The served files are the same: the report, the builder's own, is replaced whole.
+    for (const c of contents.filter((c) => !SERVED(c.path))) {
+      const temporary = join(dir, `.${c.path}-${process.pid}`);
+      writeFileSync(temporary, c.bytes);
+      renameSync(temporary, join(dir, c.path));
+    }
     return dir;
   }
   mkdirSync(out, { recursive: true });
