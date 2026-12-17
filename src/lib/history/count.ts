@@ -60,33 +60,40 @@ export function alterationChanges(f: HistoryFile): Change[] {
   return out;
 }
 
+/** A homes figure above 0, else null: 0 or less is no figure, so the next source is asked. */
+const figure = (homes: number | null | undefined): number | null =>
+  homes !== null && homes !== undefined && homes > 0 ? homes : null;
+
 /**
  * A delivered building's homes by day. Its certificates on their own days (an undated one on the
  * delivery day). Where they carry fewer than the City's net homes, the rest on the final
- * certificate's day, else the last certificate's. Where none carries homes: its permitted homes,
- * else the City's net homes, else, filed as an alteration, its homes after less before, on the
- * delivery day. Undelivered (finished on images only included): none.
+ * certificate's day, else the last certificate's (of any kind). Where none carries homes: its
+ * permitted homes, else the City's net homes, else, filed as an alteration, its homes after less
+ * before, on the delivery day; a figure of 0 or less passes to the next. Undelivered (finished on
+ * images only included): none.
  */
 export function buildingHomes(b: NewBuilding): { day: Day; homes: number }[] {
   if (!b.delivered) return [];
   const delivered = dayOfText(b.delivered);
+  const dayOf = (c: { day: string | null }) => (c.day ? dayOfText(c.day) : delivered);
   const certified = b.certificates
     .filter((c) => c.homes > 0)
-    .map((c) => ({ day: c.day ? dayOfText(c.day) : delivered, homes: c.homes }))
+    .map((c) => ({ day: dayOf(c), homes: c.homes }))
     .sort((x, y) => x.day - y.day);
   if (certified.length > 0) {
     const short = (b.city?.netHomes ?? 0) - total(certified);
     if (short <= 0) return certified;
-    const last = b.finalCertificate ? dayOfText(b.finalCertificate) : certified.at(-1)!.day;
+    const last = b.finalCertificate
+      ? dayOfText(b.finalCertificate)
+      : Math.max(...b.certificates.map(dayOf));
     return [...certified, { day: last, homes: short }];
   }
-  const fallback =
-    b.homesPermitted ??
-    b.city?.netHomes ??
-    (b.filedAs === 'alteration' && b.after !== undefined && b.after !== null
+  const afterLessBefore =
+    b.filedAs === 'alteration' && b.after !== undefined && b.after !== null
       ? b.after - (b.before ?? 0)
-      : null);
-  return fallback !== null && fallback > 0 ? [{ day: delivered, homes: fallback }] : [];
+      : null;
+  const fallback = figure(b.homesPermitted) ?? figure(b.city?.netHomes) ?? figure(afterLessBefore);
+  return fallback !== null ? [{ day: delivered, homes: fallback }] : [];
 }
 
 /**
@@ -106,14 +113,12 @@ export function groupHomes(group: NewBuilding[]): Change[] {
 
 /** Homes before delivery, for under way and stalled: permitted, else the building's homes. */
 export function homesBeforeDelivery(b: NewBuilding): number | null {
-  const homes = b.homesPermitted ?? b.homes;
-  return homes !== null && homes > 0 ? homes : null;
+  return figure(b.homesPermitted) ?? figure(b.homes);
 }
 
 /** A demolition's homes removed: its own figure, else the City's loss; null when neither. */
 export function demolitionHomes(d: Demolition): number | null {
-  if (d.homesRemoved !== null) return d.homesRemoved > 0 ? d.homesRemoved : null;
-  return d.city && d.city.netHomes < 0 ? -d.city.netHomes : null;
+  return figure(d.homesRemoved) ?? figure(d.city ? -d.city.netHomes : null);
 }
 
 /** [from, to) less the stalls. */
@@ -129,23 +134,38 @@ function lessStalls(from: Day, to: Day, stalls: { from: Day; to: Day }[]): [Day,
 }
 
 /**
- * One building's homes under way and stalled, from its plan. Under way from its start until its
- * completion (delivered or finished-seen), the day it leaves its lot (`drawnUntil`) or its dated
- * stated ending, less its stalls; stalled over its stalls. Only with homes known.
+ * One building's homes under way and stalled, from its plan. Before its completion: its homes
+ * before delivery (only when known), under way from its start until its completion (delivered or
+ * finished-seen), the day it leaves its lot (`drawnUntil`) or its dated stated ending, less its
+ * stalls; stalled over its stalls. From its delivery: each counted home still to come stays under
+ * way until its own day, so every home is in one figure from the start to its count.
  */
-function spansOf(plan: BuildingPlan, building: NewBuilding, homes: number | null) {
-  if (homes === null || plan.start === null) return { underWay: [], stalled: [] };
-  const end = endOf(building);
-  const stop = Math.min(
-    plan.completed ?? OPEN_DAY,
-    plan.drawnUntil,
-    end.kind === 2 ? end.day : OPEN_DAY
-  );
-  const span = ([from, to]: [Day, Day]): Span => ({ thing: plan.id, from, to, homes });
-  return {
-    underWay: lessStalls(plan.start.day, stop, plan.stalled).map(span),
-    stalled: plan.stalled.filter((s) => s.to > s.from).map((s) => span([s.from, s.to]))
-  };
+function spansOf(
+  plan: BuildingPlan,
+  building: NewBuilding,
+  before: number | null,
+  counted: Change[]
+) {
+  const underWay: Span[] = [];
+  const stalled: Span[] = [];
+  const span = (from: Day, to: Day, homes: number): Span => ({ thing: plan.id, from, to, homes });
+  const delivered = counted.length > 0 ? plan.completed : null;
+  if (before !== null && plan.start !== null) {
+    const end = endOf(building);
+    const stop = Math.min(
+      plan.completed ?? OPEN_DAY,
+      plan.drawnUntil,
+      end.kind === 2 ? end.day : OPEN_DAY
+    );
+    for (const [a, z] of lessStalls(plan.start.day, stop, plan.stalled))
+      underWay.push(span(a, z, before));
+    for (const s of plan.stalled) if (s.to > s.from) stalled.push(span(s.from, s.to, before));
+  }
+  if (delivered !== null)
+    for (const c of counted)
+      for (const [a, z] of lessStalls(delivered, c.day, plan.stalled))
+        underWay.push(span(a, z, c.homes));
+  return { underWay, stalled };
 }
 
 /** Every home the history counts, from the file and its plan (`planHistory`). */
@@ -156,9 +176,10 @@ export function homesCounted(f: HistoryFile, plan: HistoryPlan = planHistory(f))
     const projectThings = things.get(p.project)!;
     const kept = projectThings.find((t): t is NewBuilding => t.id === p.id)!;
     const group = oneBuildingGroup(kept, projectThings);
-    counted.completed.push(...groupHomes(group));
+    const homes = groupHomes(group);
+    counted.completed.push(...homes);
     const before = Math.max(0, ...group.map((b) => homesBeforeDelivery(b) ?? 0));
-    const spans = spansOf(p, mergeOneBuilding(group, p.id), before > 0 ? before : null);
+    const spans = spansOf(p, mergeOneBuilding(group, p.id), figure(before), homes);
     counted.underWay.push(...spans.underWay);
     counted.stalled.push(...spans.stalled);
   }

@@ -5,14 +5,17 @@ import { dayOfText, type Day } from './days';
 import type { Alteration, Demolition, HistoryFile, NewBuilding, Thing } from './file';
 import { historyFile } from './fixtures/build-file';
 import { generator, makeCase, type Case } from './fixtures/random-lots';
-import { Headline, homesCounted, type HeadlineAt } from './count';
+import { Headline, homesCounted, type Counted, type HeadlineAt, type Span } from './count';
 import { planHistory, type HistoryPlan } from './lots';
 import { endOf, mergeOneBuilding, oneBuildingGroup } from './phases';
 
 // A seeded property test of the headline: random lots (fixtures/random-lots.ts) given homes,
-// certificates, the City's rows, demolitions' homes and alterations, then Headline.at checked on
-// every change day and the days beside it against a slow, plain sum over every thing. Fixed seeds,
-// no clock. A failure prints the input.
+// certificates, the City's rows, demolitions' homes and alterations. It checks the index:
+// Headline.at on every change day and the days beside it against a slow sum over every thing with
+// no running sums or search (the sum repeats count.ts's reading of each rule, so it cannot catch a
+// rule misread; count.spec.ts holds the rules). It also checks that every home of a delivered
+// building is in exactly one figure from its start to its last count. Fixed seeds, no clock. A
+// failure prints the input.
 
 const CASES = 3000;
 const SEED = 20261218;
@@ -27,6 +30,8 @@ function withHomes(input: Case, rnd: () => number): Thing[] {
   const chance = (p: number) => rnd() < p;
   const between = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
   const near = (d: Day) => text(d + between(-30, 400));
+  // A certificate is never before the delivery, the first certificate (file.ts).
+  const later = (d: Day) => text(d + between(0, 400));
   const out: Thing[] = input.things.map((t) => {
     if (t.kind === 'building') {
       const b: NewBuilding = { ...t };
@@ -37,10 +42,10 @@ function withHomes(input: Case, rnd: () => number): Thing[] {
         b.certificates = [];
         for (let k = between(0, 3); k > 0; k--)
           b.certificates.push({
-            day: chance(0.1) ? null : k === 1 ? b.delivered : near(delivered),
+            day: chance(0.1) ? null : k === 1 ? b.delivered : later(delivered),
             homes: chance(0.2) ? 0 : between(1, 30)
           });
-        if (chance(0.3)) b.finalCertificate = near(delivered);
+        if (chance(0.3)) b.finalCertificate = later(delivered);
         if (chance(0.4)) b.city = { netHomes: between(-3, 70), day: near(delivered) };
       }
       if (b.filedAs === 'alteration' || chance(0.1)) {
@@ -86,10 +91,11 @@ function plainYearBefore(d: Day): Day {
   return dayFromUtc(y - 1, m, m === 2 && dd === 29 ? 28 : dd);
 }
 
-/**
- * The headline on one day, summed over every thing with no index: each rule read plainly from the
- * file and the plans.
- */
+/** A homes figure above 0, else null. */
+const figure = (n: number | null | undefined) =>
+  n !== null && n !== undefined && n > 0 ? n : null;
+
+/** The headline on one day, summed over every thing with no index. */
 function plainAt(f: HistoryFile, h: HistoryPlan, t: Day): HeadlineAt {
   const from = plainYearBefore(t);
   const inYear = (d: Day) => d > from && d <= t;
@@ -101,8 +107,8 @@ function plainAt(f: HistoryFile, h: HistoryPlan, t: Day): HeadlineAt {
       else out.removed -= thing.city.netHomes;
     }
     if (thing.kind === 'demolition' && thing.completed && inYear(dayOfText(thing.completed))) {
-      if (thing.homesRemoved !== null) out.removed += thing.homesRemoved;
-      else if (thing.city && thing.city.netHomes < 0) out.removed -= thing.city.netHomes;
+      out.removed +=
+        figure(thing.homesRemoved) ?? figure(thing.city ? -thing.city.netHomes : null) ?? 0;
     }
   }
   for (const plan of h.buildings) {
@@ -110,7 +116,7 @@ function plainAt(f: HistoryFile, h: HistoryPlan, t: Day): HeadlineAt {
     const kept = projectThings.find((x): x is NewBuilding => x.id === plan.id)!;
     const group = oneBuildingGroup(kept, projectThings);
     // Completed: each permit's homes in full, and the permit that counts the most.
-    let best = { total: 0, inYear: 0, first: Infinity };
+    let best = { total: 0, inYear: 0, first: Infinity, later: 0 };
     for (const b of group) {
       if (!b.delivered) continue;
       const delivered = dayOfText(b.delivered);
@@ -119,23 +125,24 @@ function plainAt(f: HistoryFile, h: HistoryPlan, t: Day): HeadlineAt {
         .map((c) => [c.day ? dayOfText(c.day) : delivered, c.homes]);
       const certified = days.reduce((s, [, n]) => s + n, 0);
       if (days.length > 0 && b.city && b.city.netHomes > certified) {
-        const lastDay = Math.max(...days.map(([d]) => d));
+        const lastDay = Math.max(
+          ...b.certificates.map((c) => (c.day ? dayOfText(c.day) : delivered))
+        );
         days.push([
           b.finalCertificate ? dayOfText(b.finalCertificate) : lastDay,
           b.city.netHomes - certified
         ]);
       }
       if (days.length === 0) {
-        let homes: number | null = b.homesPermitted;
-        if (homes === null && b.city) homes = b.city.netHomes;
+        let homes = figure(b.homesPermitted) ?? figure(b.city?.netHomes);
         if (
           homes === null &&
           b.filedAs === 'alteration' &&
           b.after !== null &&
           b.after !== undefined
         )
-          homes = b.after - (b.before ?? 0);
-        if (homes !== null && homes > 0) days.push([delivered, homes]);
+          homes = figure(b.after - (b.before ?? 0));
+        if (homes !== null) days.push([delivered, homes]);
       }
       const sum = days.reduce((s, [, n]) => s + n, 0);
       const first = days.length > 0 ? Math.min(...days.map(([d]) => d)) : Infinity;
@@ -143,12 +150,19 @@ function plainAt(f: HistoryFile, h: HistoryPlan, t: Day): HeadlineAt {
         best = {
           total: sum,
           inYear: days.filter(([d]) => inYear(d)).reduce((s, [, n]) => s + n, 0),
-          first
+          first,
+          later: days.filter(([d]) => d > t).reduce((s, [, n]) => s + n, 0)
         };
     }
     out.completed += best.inYear;
-    // Under way and stalled.
-    const homes = Math.max(0, ...group.map((b) => b.homesPermitted ?? b.homes ?? 0));
+    // Under way and stalled. From the delivery, the counted homes still to come.
+    const stalled = plan.stalled.some((s) => t >= s.from && t < s.to);
+    if (best.total > 0 && plan.completed !== null && t >= plan.completed && !stalled)
+      out.underWay += best.later;
+    const homes = Math.max(
+      0,
+      ...group.map((b) => figure(b.homesPermitted) ?? figure(b.homes) ?? 0)
+    );
     if (homes === 0 || plan.start === null) continue;
     const end = endOf(mergeOneBuilding(group, plan.id));
     const stop = Math.min(
@@ -156,7 +170,6 @@ function plainAt(f: HistoryFile, h: HistoryPlan, t: Day): HeadlineAt {
       plan.drawnUntil,
       end.kind === 2 ? end.day : OPEN_DAY
     );
-    const stalled = plan.stalled.some((s) => t >= s.from && t < s.to);
     const going = t >= plan.start.day && t < stop && !stalled;
     if (stalled) out.stalled += homes;
     if (going) out.underWay += homes;
@@ -189,6 +202,46 @@ function changeDays(f: HistoryFile, h: HistoryPlan): Day[] {
   return [...days].flatMap((d) => [d - 1, d, d + 1]);
 }
 
+/**
+ * Every home of a delivered building with homes is in exactly one of completed so far, under way
+ * or stalled on every day from its start to its last counted day. Before the delivery the sum is
+ * its homes before delivery (0 when not known): the one exception the rules force, since that
+ * figure may differ from the counted total, so the sum may move on the delivery day and on no
+ * other. The figures change only on change days, so those and the days beside them stand for all.
+ */
+function oneFigureFaults(f: HistoryFile, h: HistoryPlan, counted: Counted, days: Day[]): string[] {
+  const failed: string[] = [];
+  for (const plan of h.buildings) {
+    if (plan.completed === null) continue;
+    const projectThings = f.record.projects.find((p) => p.id === plan.project)!.things;
+    const kept = projectThings.find((x): x is NewBuilding => x.id === plan.id)!;
+    const group = oneBuildingGroup(kept, projectThings);
+    const ids = new Set(group.map((b) => b.id));
+    const done = counted.completed.filter((c) => ids.has(c.thing));
+    if (done.length === 0) continue;
+    const total = done.reduce((s, c) => s + c.homes, 0);
+    const before = Math.max(
+      0,
+      ...group.map((b) => figure(b.homesPermitted) ?? figure(b.homes) ?? 0)
+    );
+    const from = Math.min(plan.start?.day ?? plan.completed, plan.completed);
+    const last = Math.max(...done.map((c) => c.day));
+    const inSpans = (spans: Span[], t: Day) =>
+      spans
+        .filter((s) => s.thing === plan.id && t >= s.from && t < s.to)
+        .reduce((sum, s) => sum + s.homes, 0);
+    for (const t of days) {
+      if (t < from || t > last) continue;
+      const soFar = done.filter((c) => c.day <= t).reduce((s, c) => s + c.homes, 0);
+      const sum = soFar + inSpans(counted.underWay, t) + inSpans(counted.stalled, t);
+      const want = t >= plan.completed ? total : before;
+      if (sum !== want)
+        failed.push(`${plan.id} on ${text(t)}: ${sum} homes in figures, not ${want}`);
+    }
+  }
+  return failed;
+}
+
 function checkCase(f: HistoryFile): string[] {
   const failed: string[] = [];
   const h = planHistory(f);
@@ -199,7 +252,9 @@ function checkCase(f: HistoryFile): string[] {
     for (const u of counted.underWay)
       if (u.thing === s.thing && u.from < s.to && s.from < u.to)
         failed.push(`${s.thing} under way and stalled over ${Math.max(u.from, s.from)}`);
-  for (const t of changeDays(f, h)) {
+  const days = changeDays(f, h);
+  failed.push(...oneFigureFaults(f, h, counted, days));
+  for (const t of days) {
     const fast = headline.at(t);
     const plain = plainAt(f, h, t);
     if (JSON.stringify(fast) !== JSON.stringify(plain))

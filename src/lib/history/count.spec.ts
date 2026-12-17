@@ -12,6 +12,7 @@ import {
   type Counted
 } from './count';
 import { planHistory } from './lots';
+import { oneBuildingGroup } from './phases';
 import { OPEN_DAY } from '$lib/timelapse/time';
 
 // Each test reads the hand-built file's project for its rule (docs/dev/history-page.md, "How homes
@@ -134,8 +135,9 @@ describe('homes of a new building', () => {
     const [first, second] = project('one-building-paused-resumed').things as NewBuilding[];
     expect(buildingHomes(first).reduce((sum, c) => sum + c.homes, 0)).toBe(100);
     expect(buildingHomes(second)).toEqual([{ day: day('2021-05-03'), homes: 100 }]);
+    // Under way at 100 before the delivery, the 40 still to come after it, never 200.
     const span = (s: Counted['underWay']) => spansOf('one-building-paused-resumed', s);
-    expect(span(counted.underWay).every(([, , homes]) => homes === 100)).toBe(true);
+    expect(span(counted.underWay).map(([, , homes]) => homes)).toEqual([100, 100, 40]);
   });
 
   it('does not count a building finished only on images', () => {
@@ -256,7 +258,9 @@ describe('homes under way and stalled', () => {
   it('counts under way from the start to delivery, less stalled days', () => {
     expect(spansOf('one-building-paused-resumed', counted.underWay)).toEqual([
       [day('2015-11-02'), day('2017-06-01'), 100],
-      [day('2018-09-04'), day('2021-04-01'), 100]
+      [day('2018-09-04'), day('2021-04-01'), 100],
+      // After the delivery, the second certificate's 40 stay under way until their day.
+      [day('2021-04-01'), day('2021-10-01'), 40]
     ]);
     expect(spansOf('one-building-paused-resumed', counted.stalled)).toEqual([
       [day('2017-06-01'), day('2018-09-04'), 100]
@@ -329,6 +333,158 @@ describe('homes under way and stalled', () => {
       )
     );
     expect(c.underWay.map((s) => [s.from, s.to])).toEqual([[day('2012-01-02'), day('2014-02-03')]]);
+  });
+});
+
+describe('every home in one figure', () => {
+  const twoDeliveries = (aFirst: boolean) =>
+    historyFile(
+      [
+        building('a', ['A'], {
+          project: 'p',
+          workBegan: '2008-01-01',
+          delivered: aFirst ? '2010-01-01' : '2011-01-01',
+          certificates: [{ day: aFirst ? '2010-01-01' : '2011-01-01', homes: 5 }],
+          homesPermitted: 100,
+          oneBuilding: ['b']
+        }),
+        building('b', ['A'], {
+          project: 'p',
+          workBegan: '2008-01-01',
+          delivered: aFirst ? '2011-01-01' : '2010-01-01',
+          certificates: [{ day: aFirst ? '2011-01-01' : '2010-01-01', homes: 100 }],
+          homesPermitted: 100,
+          oneBuilding: ['a']
+        })
+      ],
+      [{ id: 'A' }]
+    );
+
+  it("keeps a oneBuilding group's homes under way until the later permit counts them", () => {
+    const h = new Headline(twoDeliveries(true));
+    const at = (text: string) => h.at(day(text));
+    expect(at('2009-06-01')).toMatchObject({ completed: 0, underWay: 100 });
+    expect(at('2010-06-01')).toMatchObject({ completed: 0, underWay: 100 });
+    expect(at('2011-01-01')).toMatchObject({ completed: 100, underWay: 0 });
+    // The larger permit delivered first: counted on the delivery.
+    const first = new Headline(twoDeliveries(false));
+    expect(first.at(day('2010-01-01'))).toMatchObject({ completed: 100, underWay: 0 });
+  });
+
+  it("keeps a later certificate's homes under way from the delivery to their day", () => {
+    const h = new Headline(
+      historyFile(
+        [
+          building('b', ['A'], {
+            workBegan: '2008-01-01',
+            delivered: '2010-01-04',
+            homesPermitted: 100,
+            certificates: [
+              { day: '2010-01-04', homes: 10 },
+              { day: '2010-07-05', homes: 90 }
+            ]
+          })
+        ],
+        [{ id: 'A' }]
+      )
+    );
+    const at = (text: string) => h.at(day(text));
+    expect(at('2010-01-03')).toMatchObject({ completed: 0, underWay: 100 });
+    expect(at('2010-01-04')).toMatchObject({ completed: 10, underWay: 90 });
+    expect(at('2010-07-04')).toMatchObject({ completed: 10, underWay: 90 });
+    expect(at('2010-07-05')).toMatchObject({ completed: 100, underWay: 0 });
+  });
+
+  it('asks the next source when a homes figure is 0 or less', () => {
+    const delivered = { delivered: '2010-01-04', certificates: [] };
+    const homesOf = (fields: Partial<NewBuilding>) =>
+      buildingHomes(building('b', ['A'], { ...delivered, ...fields })).map((c) => c.homes);
+    expect(homesOf({ homesPermitted: 0, city: { netHomes: 30, day: '2010-01-04' } })).toEqual([30]);
+    expect(
+      homesOf({
+        homesPermitted: 0,
+        city: { netHomes: 0, day: '2010-01-04' },
+        filedAs: 'alteration',
+        before: 2,
+        after: 12
+      })
+    ).toEqual([10]);
+    expect(homesOf({ homesPermitted: null, filedAs: 'alteration', before: 5, after: 5 })).toEqual(
+      []
+    );
+    const before = homesCounted(
+      historyFile(
+        [building('b', ['A'], { workBegan: '2015-01-05', homesPermitted: 0, homes: 12 })],
+        [{ id: 'A' }]
+      )
+    );
+    expect(before.underWay.map((s) => s.homes)).toEqual([12]);
+    const removed = homesCounted(
+      historyFile(
+        [
+          demolition('d', ['A'], {
+            completed: '2012-10-01',
+            homesRemoved: 0,
+            city: { netHomes: -2, day: '2012-10-01' }
+          })
+        ],
+        [{ id: 'A' }]
+      )
+    );
+    expect(removed.removed).toEqual([{ thing: 'd', day: day('2012-10-01'), homes: 2 }]);
+  });
+
+  it('tops up on the last certificate of any kind when there is no final certificate', () => {
+    const b = building('b', ['A'], {
+      delivered: '2010-01-01',
+      certificates: [
+        { day: '2010-01-01', homes: 8 },
+        { day: '2012-01-02', homes: 0 }
+      ],
+      city: { netHomes: 12, day: '2010-01-01' }
+    });
+    expect(buildingHomes(b)).toEqual([
+      { day: day('2010-01-01'), homes: 8 },
+      { day: day('2012-01-02'), homes: 4 }
+    ]);
+  });
+
+  it('counts 2004 deliveries in the first 12 months of 2005', () => {
+    const h = new Headline(
+      historyFile(
+        [
+          building('b', ['A'], {
+            delivered: '2004-03-01',
+            certificates: [{ day: '2004-03-01', homes: 7 }]
+          })
+        ],
+        [{ id: 'A' }]
+      )
+    );
+    expect(h.at(day('2005-01-01')).completed).toBe(7);
+    expect(h.at(day('2005-03-01')).completed).toBe(0);
+  });
+
+  it('counts each home of a building in exactly one figure from its start to its last count', () => {
+    const plan = planHistory(file);
+    const c = homesCounted(file, plan);
+    for (const p of plan.buildings) {
+      const ids = new Set(
+        oneBuildingGroup(buildingOf(p.project), project(p.project).things).map((b) => b.id)
+      );
+      const done = c.completed.filter((x) => ids.has(x.thing));
+      if (done.length === 0 || p.start === null || p.completed === null) continue;
+      const totalHomes = done.reduce((s, x) => s + x.homes, 0);
+      const last = Math.max(...done.map((x) => x.day));
+      for (let t = Math.max(p.start.day, p.completed); t <= last; t++) {
+        const sum = (spans: Counted['underWay']) =>
+          spans
+            .filter((s) => s.thing === p.id && t >= s.from && t < s.to)
+            .reduce((a, s) => a + s.homes, 0);
+        const soFar = done.filter((x) => x.day <= t).reduce((s, x) => s + x.homes, 0);
+        expect(soFar + sum(c.underWay) + sum(c.stalled), `${p.id} on ${t}`).toBe(totalHomes);
+      }
+    }
   });
 });
 
