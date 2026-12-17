@@ -26,7 +26,8 @@ describe('the measure registry', () => {
       'floorAreaRatio',
       'heightOverNeighbours',
       'meanStories',
-      'topStories'
+      'topStories',
+      'towerPlate'
     ]);
   });
 

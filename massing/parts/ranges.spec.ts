@@ -26,10 +26,16 @@ describe('fitPartRanges', () => {
     expect(ranges.byKind.tower.widthM[1]).toBeCloseTo(29.5, 10);
     // a kind the library never shows has the empty range, never NaN
     expect(ranges.byKind.court).toEqual({ widthM: [0, 0], depthM: [0, 0], stories: [0, 0] });
+    expect(ranges.byKind['deep-block']).toEqual({
+      widthM: [0, 0],
+      depthM: [0, 0],
+      stories: [0, 0]
+    });
     expect([...ranges.fittedOn].sort()).toEqual(bars.map((b) => b.buildingId).sort());
     expect(Object.keys(ranges.byKind).sort()).toEqual([
       'base',
       'court',
+      'deep-block',
       'other',
       'rear-bar',
       'rear-yard',

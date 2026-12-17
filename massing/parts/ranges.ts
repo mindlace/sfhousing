@@ -3,6 +3,7 @@ import type { PartKind, PartRanges, PartRecord } from './types';
 
 export const PART_KINDS: readonly PartKind[] = [
   'street-bar',
+  'deep-block',
   'side-wing',
   'rear-bar',
   'base',

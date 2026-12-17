@@ -15,7 +15,8 @@ import {
   type FixtureLot
 } from '../test/fixtures';
 import sample from '../test/sample.json';
-import { cutParts, isBuilt } from './cut';
+import { cutParts, isBuilt, MAX_PARTS } from './cut';
+import { cutState } from './state';
 import type { PartCut, PartKind } from './types';
 
 interface Case {
@@ -239,14 +240,143 @@ describe('cutParts', () => {
     expect(cut.otherShare).toBe(0);
   });
 
-  it('keeps a point tower standing alone a tower, and a full-lot slab no deeper bar than a bar', () => {
+  it('keeps a point tower standing alone a tower', () => {
     const [point] = odd().filter((c) => c.name === 'point tower alone');
     const pointCut = cutParts(gridOf(point), point.lot);
     expect(pointCut.parts.filter(isBuilt).map((p) => p.kind)).toEqual(['tower']);
-    const [deep] = odd().filter((c) => c.name === 'tall slab');
-    const deepCut = cutParts(gridOf(deep), deep.lot);
-    for (const bar of deepCut.parts.filter((p) => p.kind === 'street-bar' || p.kind === 'rear-bar'))
-      expect(bar.depthM).toBeLessThanOrEqual(30);
+  });
+
+  it('takes a full-lot mass too deep for a bar whole, as one deep block', () => {
+    // 40 × 50 m, five stories over all of it: 2,000 cells, no light behind any front
+    const b: Case = {
+      name: 'full lot',
+      lot: plainLot('full', 40, 50),
+      massing: stack([rect(0, 0, 40, 50), 5])
+    };
+    const cut = cutParts(gridOf(b), b.lot);
+    const built = cut.parts.filter(isBuilt);
+    expect(built.map((p) => p.kind)).toEqual(['deep-block']);
+    expect([built[0].floorAreaM2, built[0].plateM2, built[0].depthM, built[0].widthM]).toEqual([
+      10000, 2000, 50, 40
+    ]);
+    const [slab] = odd().filter((c) => c.name === 'tall slab');
+    const slabCut = cutParts(gridOf(slab), slab.lot);
+    expect(slabCut.parts.filter(isBuilt).map((p) => [p.kind, p.floorAreaM2])).toEqual([
+      ['deep-block', 30 * 60 * 3]
+    ]);
+  });
+
+  it('keeps a light well inside a deep block and the block whole', () => {
+    // the same mass with a 4 × 6 m well in its middle (x 18 to 22, y 22 to 28)
+    const lot = plainLot('well', 40, 50);
+    const massing = stack(
+      [rect(0, 0, 40, 22), 5],
+      [rect(0, 28, 40, 50), 5],
+      [rect(0, 22, 18, 28), 5],
+      [rect(22, 22, 40, 28), 5]
+    );
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    expect(cut.parts.filter(isBuilt).map((p) => [p.kind, p.floorAreaM2])).toEqual([
+      ['deep-block', (2000 - 24) * 5]
+    ]);
+    expect(cut.parts.filter((p) => !isBuilt(p)).map((p) => [p.kind, p.plateM2])).toEqual([
+      ['court', 24]
+    ]);
+  });
+
+  it('keeps a bar with a wing and a rear bar a bar', () => {
+    // 40 × 60 m, five stories: a 14 m front bar, a 10 m wing on the left, a 12 m rear bar
+    const lot = plainLot('c-shape', 40, 60);
+    const massing = stack(
+      [rect(0, 0, 40, 14), 5],
+      [rect(0, 14, 10, 48), 5],
+      [rect(0, 48, 40, 60), 5]
+    );
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    expect(kindsOf(cut)).toEqual(['court', 'rear-bar', 'side-wing', 'street-bar']);
+    expect(floorOf(cut, 'street-bar')).toBe(40 * 14 * 5);
+    expect(floorOf(cut, 'side-wing')).toBe(10 * 34 * 5);
+    expect(floorOf(cut, 'rear-bar')).toBe(40 * 12 * 5);
+  });
+
+  it('puts a tower on a podium it covers 70% of', () => {
+    // 40 × 40 m, two stories over all; 34 × 33 m (1,122 cells, 70%) to 20 stories
+    const lot = plainLot('podium70', 40, 40);
+    const massing = stack([rect(3, 3, 37, 36), 20], [rect(0, 0, 40, 40), 2]);
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    expect(cut.parts.map((p) => [p.kind, p.fromStory, p.toStory, p.floorAreaM2])).toEqual([
+      ['base', 1, 2, 3200],
+      ['tower', 3, 20, 1122 * 18]
+    ]);
+  });
+
+  it('carries a long slab on a podium as a bar, its own depth recorded', () => {
+    // 60 × 30 m, two stories over all; a 50 × 14 m slab 6 m back from the street to 8 stories
+    const lot = plainLot('slab-podium', 60, 30);
+    const massing = stack([rect(5, 6, 55, 20), 8], [rect(0, 0, 60, 30), 2]);
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    expect(cut.parts.map((p) => [p.kind, p.fromStory, p.toStory, p.floorAreaM2])).toEqual([
+      ['base', 1, 2, 3600],
+      ['street-bar', 3, 8, 700 * 6]
+    ]);
+    const bar = cut.parts[1];
+    expect([bar.depthM, bar.widthM]).toEqual([14, 50]);
+  });
+
+  it('calls no 5-story 58 × 59 m block a tower', () => {
+    // 80 × 80 m, one story over all; the block 6 m back to five stories, four over the base
+    const lot = plainLot('block', 80, 80);
+    const massing = stack([rect(11, 6, 69, 65), 5], [rect(0, 0, 80, 80), 1]);
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    expect(cut.parts.filter(isBuilt).map((p) => [p.kind, p.floorAreaM2])).toEqual([
+      ['base', 6400],
+      ['deep-block', 58 * 59 * 4]
+    ]);
+  });
+
+  it('reads a four-story setback mass with no base under it by plan, not as a stepped top', () => {
+    // 30 × 25 m: three stories over the front 20 m, seven from 6 m back (four more)
+    const lot = plainLot('setback', 30, 25);
+    const massing = stack([rect(0, 6, 30, 20), 7], [rect(0, 0, 30, 6), 3]);
+    const cut = cutParts(gridOf({ lot, massing }), lot);
+    expect(cut.parts.filter(isBuilt).map((p) => [p.kind, p.floorAreaM2])).toEqual([
+      ['street-bar', 180 * 3 + 420 * 7]
+    ]);
+  });
+
+  it('gives a row house with a one-story rear addition no base', () => {
+    // 8 × 31 cells: three stories over the front 15 m, one over the next 10
+    const b: Case = {
+      name: 'addition',
+      lot: lotOf(rowLot()),
+      massing: stack([rect(0, 0, 7.6, 15), 3], [rect(0, 15, 7.6, 25), 1])
+    };
+    const cut = cutParts(gridOf(b), b.lot);
+    expect(cut.parts.some((p) => p.kind === 'base')).toBe(false);
+    expect(floorOf(cut, 'street-bar')).toBe(8 * 15 * 3 + 8 * 10);
+  });
+
+  it('calls the front bar of a lot with no street side a street bar with no frontage', () => {
+    const [b] = odd().filter((c) => c.name === 'no street side');
+    const cut = cutParts(gridOf(b), b.lot);
+    const bars = cut.parts.filter((p) => p.kind === 'street-bar');
+    expect(bars).toHaveLength(1);
+    expect(bars[0].frontageM).toBe(0);
+    expect(bars[0].litSides).not.toContain('street');
+    // its depth runs from its own front (y = 2), 26 m
+    expect(bars[0].depthM).toBe(26);
+  });
+
+  it('refuses a part past what an Int16 part id holds', () => {
+    const b: Case = {
+      name: 'one',
+      lot: plainLot('one', 10, 10),
+      massing: stack([rect(0, 0, 5, 5), 1])
+    };
+    const st = cutState(gridOf(b), b.lot);
+    for (let n = 0; n < MAX_PARTS; n++) st.add('other', []);
+    expect(MAX_PARTS).toBe(32767);
+    expect(() => st.add('other', [])).toThrow(RangeError);
   });
 
   it('marks a run of like parts repeated', () => {

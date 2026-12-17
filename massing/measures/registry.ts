@@ -116,8 +116,11 @@ export const MEASURES: readonly MeasureDef[] = [
     (v) => (v ? `stands on a base of ${Math.round(v)} stories` : 'stands on no base'),
     { damage: 'roof' }
   ),
-  def('towerPlate', 'part', (v) =>
-    v ? `carries a tower of ${Math.round(v)} m² a floor` : 'carries no tower'
+  def(
+    'towerPlate',
+    'part',
+    (v) => (v ? `carries a tower of ${Math.round(v)} m² a floor` : 'carries no tower'),
+    { size: true }
   ),
   def(
     'courtWidth',

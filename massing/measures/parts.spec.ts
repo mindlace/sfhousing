@@ -37,7 +37,7 @@ describe('the part measures', () => {
       ['streetBarDepth', 'street', false],
       ['wingWidth', undefined, false],
       ['baseHeight', 'roof', false],
-      ['towerPlate', undefined, false],
+      ['towerPlate', undefined, true],
       ['courtWidth', 'court', false]
     ]);
     const block = measureBuilding(perimeter, lotOf(cornerLot()) as Lot, 40);

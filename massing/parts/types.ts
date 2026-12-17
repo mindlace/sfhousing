@@ -4,6 +4,7 @@ import type { BandIndex } from '../population/types';
 /** What a part of a building offers; `other` is what no rule takes. */
 export type PartKind =
   | 'street-bar'
+  | 'deep-block'
   | 'side-wing'
   | 'rear-bar'
   | 'base'
