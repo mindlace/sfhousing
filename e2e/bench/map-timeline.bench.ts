@@ -1,9 +1,14 @@
-// bench:map timeline cases (timelapse-render spec §4.7 and §6, docs/dev/map-perf.md): the same
-// 10 s pan as map-pan.bench.ts over downtown (the citywide case: at the default desktop camera)
-// with a 30,000-project synthetic whole-city timeline loaded, while `setTime` moves every frame.
-// Reports rAF frame-time p50/p95 and the demolish pump's largest per-frame operation count;
-// passes at p95 ≤ 16.7 ms.
-import { readdirSync, readFileSync } from 'node:fs';
+// bench:map timeline cases (docs/dev/map-perf.md). Three groups, each reporting rAF frame-time
+// p50/p95 and held to p95 <= 16.7 ms (a report-only case prints its line and passes):
+// - Timeline cases (timelapse-render spec §4.7 and §6): the same 10 s pan as map-pan.bench.ts over
+//   downtown (citywide: at the default desktop camera) with a 30,000-project synthetic whole-city
+//   timeline loaded, while `setTime` moves every frame; also the demolish pump's largest frame.
+// - History scale cases: the history's load on `/` through the debug hook
+//   (`loadSyntheticHistory`), played or dragged over the ruler.
+// - History page cases: `/history` itself playing a page file at 3x, the synthetic one by default
+//   or a real one (`SFH_BENCH_HISTORY`, on its dataset `SFH_BENCH_DATASET`).
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { loadavg } from 'node:os';
 import { expect, test, type Page } from '@playwright/test';
 import type { SfhBrushDebug } from '../../src/lib/brush/debug';
@@ -17,12 +22,16 @@ import type {
   Project,
   Thing
 } from '../../src/lib/history/file';
+import { parseHistoryFile } from '../../src/lib/history/file';
+import { dayOfText } from '../../src/lib/history/days';
+import { historyFeed } from '../../src/lib/history/feed';
+import type { TimelineSnapshot } from '../../src/lib/map/timelapse/types';
 import { compositionDistrict } from '../../src/lib/map/fixtures/composition-district';
 import { mulberry32 } from '../../src/lib/map/test/synthetic-city';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
 import type { HideFeed } from '../../src/lib/map/test/synthetic-history';
-import type { BarMode } from '../../src/lib/map/types';
+import type { BarMode, HideEntry } from '../../src/lib/map/types';
 import { newVisitor } from '../helpers/game';
 import { PULSE_MS } from '../../src/lib/map/timelapse/constants';
 import { BAR_MS, pct, transitLayersOn, verdict } from './bench-util';
@@ -850,14 +859,62 @@ function handFile(): HistoryFile {
   const key = readdirSync(dir).find((name) => /^[0-9a-f]{16}$/.test(name))!;
   return JSON.parse(readFileSync(new URL(`${key}/history.json`, dir), 'utf8')) as HistoryFile;
 }
-let pageFileBody: string | null = null;
-/** The synthetic page file as served, made once per run. */
-function pageFile(): string {
-  pageFileBody ??= JSON.stringify(syntheticHistoryFile(1, handFile()));
-  return pageFileBody;
+/**
+ * A real page file: a key's folder as `cli.ts build` writes it (history.json and panel/), played on
+ * the dataset it was built on (`SFH_BENCH_DATASET`). Unset: the synthetic file.
+ */
+const REAL_HISTORY = process.env.SFH_BENCH_HISTORY;
+/** The served file, its days and what the page's own feed makes of it. */
+interface PageFile {
+  body: string;
+  from: number;
+  to: number;
+  slots: number;
+  looks: number;
+  hides: HideEntry[];
 }
-/** The fewest the page must draw from the file: Task 4's scale, less a margin. */
-const PAGE_FILE_FLOOR = { slots: 18_000, looks: 30_000, hides: 4_000 };
+let pageFileCache: PageFile | null = null;
+/** The page file as served, made once per run: the real one when named, else the synthetic one. */
+function pageFile(): PageFile {
+  if (pageFileCache) return pageFileCache;
+  let body: string;
+  if (REAL_HISTORY) {
+    body = readFileSync(join(REAL_HISTORY, 'history.json'), 'utf8');
+    const version = (JSON.parse(body) as HistoryFile).shapes.datasetVersion;
+    if (version !== HISTORY_DATASET)
+      throw new Error(
+        `SFH_BENCH_HISTORY's file is on dataset ${version}; set SFH_BENCH_DATASET=${version}`
+      );
+  } else body = JSON.stringify(syntheticHistoryFile(1, handFile()));
+  const file = parseHistoryFile(JSON.parse(body));
+  const feed = historyFeed(file);
+  pageFileCache = {
+    body,
+    from: dayOfText(file.record.rulerStart),
+    to: dayOfText(file.record.recordDate),
+    slots: feed.update.cells.reduce((n, c) => n + c.slotProjectIds.length, 0),
+    looks: feed.looks.kind.length,
+    hides: feed.update.demolish
+  };
+  return pageFileCache;
+}
+/** The lots the file's own hide entries hide on `day`: what the pump holds once settled. */
+function hiddenOn(hides: HideEntry[], day: number): number {
+  const lots = new Set<string>();
+  for (const h of hides)
+    if (h.day <= day && (h.until === undefined || day < h.until)) lots.add(h.parcelId);
+  return lots.size;
+}
+/**
+ * The fewest the page must draw from the file: for the synthetic one, Task 4's scale less a
+ * margin, so the hand-built fixture cannot stand in; a real one is held to its own feed below.
+ */
+const PAGE_FILE_FLOOR = REAL_HISTORY
+  ? { slots: 1, looks: 1, hides: 1 }
+  : { slots: 18_000, looks: 30_000, hides: 4_000 };
+/** The line's names for the file and its dataset. */
+const FILE_KIND = REAL_HISTORY ? 'real' : 'synthetic';
+const CASE_SUFFIX = REAL_HISTORY ? ', real file' : '';
 /** A play that has not reached the record's date by then has stalled. */
 const PLAY_LIMIT_MS = 60_000;
 
@@ -865,12 +922,21 @@ for (const { name, camera } of [
   { name: 'zoom 15.5', camera: MISSION },
   { name: 'desktop default', camera: CITY }
 ])
-  test(`bench:map: /history playback, ${name}`, async ({ page }) => {
-    const body = pageFile();
+  test(`bench:map: /history playback, ${name}${CASE_SUFFIX}`, async ({ page }) => {
+    const file = pageFile();
     // The page's worker fetches the file; Chromium routes a dedicated worker's requests too.
     await page.route('**/history-data/*/history.json', (route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body })
+      route.fulfill({ status: 200, contentType: 'application/json', body: file.body })
     );
+    // A real file's panel buckets come from its own folder (none for the synthetic file).
+    await page.route('**/history-data/*/panel/*.json', (route) => {
+      const path =
+        REAL_HISTORY &&
+        join(REAL_HISTORY, 'panel', basename(new URL(route.request().url()).pathname));
+      return path && existsSync(path)
+        ? route.fulfill({ status: 200, contentType: 'application/json', body: readFileSync(path) })
+        : route.fulfill({ status: 404, body: 'Not found' });
+    });
     const res = await page.goto('/history');
     expect(res?.status()).toBe(200);
     await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready', {
@@ -894,7 +960,12 @@ for (const { name, camera } of [
     });
     const dpr = await page.evaluate(() => devicePixelRatio);
     const loaded = (await page.evaluate(() => (window as Win).__sfhMap!.timelineSnapshot()))!;
-    // The file at scale reached the map, not the hand-built fixture.
+    // The served file reached the map whole, not the hand-built fixture: the synthetic one at
+    // Task 4's scale, either one as its own feed gives it.
+    expect(loaded.looks).toBe(file.looks);
+    expect(loaded.demolish.total).toBe(file.hides.length);
+    expect(loaded.projects).toBeLessThanOrEqual(file.slots);
+    expect(loaded.projects).toBeGreaterThanOrEqual(0.9 * file.slots);
     expect(loaded.projects).toBeGreaterThanOrEqual(PAGE_FILE_FLOOR.slots);
     expect(loaded.looks).toBeGreaterThanOrEqual(PAGE_FILE_FLOOR.looks);
     expect(loaded.demolish.total).toBeGreaterThanOrEqual(PAGE_FILE_FLOOR.hides);
@@ -913,15 +984,11 @@ for (const { name, camera } of [
     const ruler = page.getByRole('slider', { name: 'Date in the record' });
     await ruler.focus();
     await ruler.press('Home');
-    await expect(ruler).toHaveAttribute('aria-valuenow', String(HISTORY_FROM));
-    await page.waitForFunction(
-      (d) => {
-        const s = (window as Win).__sfhMap!.timelineSnapshot();
-        return !!s && s.day === d && s.pending === 0;
-      },
-      HISTORY_FROM,
-      { timeout: 60_000 }
-    );
+    await expect(ruler).toHaveAttribute('aria-valuenow', String(file.from));
+    const before = await settledOn(page, file.from);
+    // The pump hides exactly the lots the file's own entries hide on that day. On a real file
+    // they are lots the dataset's tiles draw, so this is the cost of hiding real buildings.
+    expect(before.demolish.applied).toBe(hiddenOn(file.hides, file.from));
     // The page opens at 1x; one press gives 3x.
     const speedButton = page.getByTestId('tl-speed');
     await expect(speedButton).toHaveText('1×');
@@ -962,30 +1029,48 @@ for (const { name, camera } of [
       { speed: PAN_PX_PER_S, limit: PLAY_LIMIT_MS }
     );
     expect(played.day).toBe(played.end);
-    expect(played.end).toBe(HISTORY_TO);
+    expect(played.end).toBe(file.to);
 
-    const after = (await page.evaluate(() => {
-      const m = (window as Win).__sfhMap!;
-      return { snap: m.timelineSnapshot(), pumpMaxOps: m.demolishMaxFrameOps };
-    }))!;
-    // Nothing replaced the file during the play; no bars in mode 'off'; the pump ran.
-    expect(after.snap?.cells).toBe(loaded.cells);
-    expect(after.snap?.looks).toBe(loaded.looks);
-    expect(after.snap?.bars).toBe(0);
-    expect(after.pumpMaxOps).toBeGreaterThan(0);
+    // The map's own day reached the record's date, and the pump's work during the play left the
+    // lots hidden there, not those of 2005.
+    const after = await settledOn(page, file.to);
+    const pumpMaxOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);
+    const hiddenAtEnd = hiddenOn(file.hides, file.to);
+    expect(after.day).toBe(file.to);
+    expect(after.demolish.applied).toBe(hiddenAtEnd);
+    expect(hiddenAtEnd).not.toBe(before.demolish.applied);
+    // Nothing replaced the file during the play; no bars in mode 'off'.
+    expect(after.cells).toBe(loaded.cells);
+    expect(after.looks).toBe(loaded.looks);
+    expect(after.bars).toBe(0);
 
     const sorted = [...played.deltas].sort((a, b) => a - b);
     const p50 = pct(sorted, 50);
     const p95 = pct(sorted, 95);
     const line =
-      `bench:map history-page=${name} frames=${played.deltas.length} ` +
+      `bench:map history-page=${name} file=${FILE_KIND} ` +
+      `dataset=${HISTORY_DATASET ?? 'fixture-0'} frames=${played.deltas.length} ` +
       `p50=${p50.toFixed(1)}ms p95=${p95.toFixed(1)}ms played=${(played.ms / 1000).toFixed(1)}s ` +
       `load=${loadAverage()} slots=${loaded.projects} cells=${loaded.cells} ` +
       `parts=${loaded.parts} hides=${loaded.demolish.total} looks=${loaded.looks} ` +
-      `fileMB=${(body.length / 1e6).toFixed(1)} ` +
-      `pumpMaxOps=${after.pumpMaxOps} (catch-up ${catchUpOps}) bar=${BAR_MS}ms ` +
+      `hidden=${before.demolish.applied}->${after.demolish.applied} ` +
+      `fileMB=${(file.body.length / 1e6).toFixed(1)} ` +
+      `pumpMaxOps=${pumpMaxOps} (before Play ${catchUpOps}) bar=${BAR_MS}ms ` +
       `${verdict(p95)} dpr=${dpr} renderer="${renderer}"`;
     console.log(line);
     test.info().annotations.push({ type: 'bench:map', description: line });
     expect(p95, line).toBeLessThanOrEqual(BAR_MS);
   });
+
+/** Waits until the map holds `day` with nothing queued and the pump done; its snapshot then. */
+async function settledOn(page: Page, day: number): Promise<TimelineSnapshot> {
+  await page.waitForFunction(
+    (d) => {
+      const s = (window as Win).__sfhMap!.timelineSnapshot();
+      return !!s && s.day === d && s.pending === 0;
+    },
+    day,
+    { timeout: 60_000 }
+  );
+  return (await page.evaluate(() => (window as Win).__sfhMap!.timelineSnapshot()))!;
+}

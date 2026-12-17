@@ -164,7 +164,7 @@ What a merge does: staging deploys at once and production at the next release ([
 
 The owner's, in this order:
 
-1. Build the file and check that its key is `PUBLISHED.key`: `npx tsx scripts/history-page/cli.ts build --out <dir>`.
+1. Build the file on the published dataset and check that its key is `PUBLISHED.key`: `npx tsx scripts/history-page/cli.ts build --version <PUBLISHED.datasetVersion> --out <dir>`. If the key differs (the committed history or the rules have moved since), set `PUBLISHED.key` to the new key in a commit and merge it before step 3.
 2. Upload it: `npx tsx scripts/history-page/cli.ts upload <dir>/<key>`, read the plan, then the same with `--really-upload` (needs wrangler logged in to the account).
 3. Set `HISTORY_PAGE` to `"on"` in `env.staging.vars` of `wrangler.jsonc`, merge, and look at staging.
 4. Set it to `"on"` in the top-level `vars`, merge, and cut a release for production.
