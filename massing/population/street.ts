@@ -136,12 +136,12 @@ export class ParcelIndex {
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) yield `${i},${j}`;
   }
 
-  /** Parcels other than `id` whose bounds come within `padM` of the given bounds. */
-  near(id: string, b: Bounds, padM: number = NEAR_M): IndexedParcel[] {
+  /** Parcels other than `ids` whose bounds come within `padM` of the given bounds. */
+  near(ids: string[], b: Bounds, padM: number = NEAR_M): IndexedParcel[] {
     const found = new Set<IndexedParcel>();
     for (const key of this.keys(b, padM))
       for (const p of this.cells.get(key) ?? [])
-        if (p.id !== id && boundsNear(p.bounds, b, padM)) found.add(p);
+        if (!ids.includes(p.id) && boundsNear(p.bounds, b, padM)) found.add(p);
     return [...found].sort((p, q) => (p.id < q.id ? -1 : p.id > q.id ? 1 : 0));
   }
 }
@@ -159,16 +159,22 @@ export interface FramedLot {
 /**
  * A lot turned to its street: the largest polygon's outer ring (made CCW) gives the sides; the
  * front is chosen among the street sides, and with none the longest side is the front and is
- * marked a street side (`frameFallback`), so every distance to the street means something.
+ * marked a street side (`frameFallback`), so every distance to the street means something. The
+ * lots of the building's own group (`sameGround`) never count as the ground beside it.
  */
-export function frameLot(id: string, polygons7131: Ring[][], index: ParcelIndex): FramedLot {
+export function frameLot(
+  id: string,
+  polygons7131: Ring[][],
+  index: ParcelIndex,
+  sameGround: string[] = []
+): FramedLot {
   if (polygons7131.length === 0) throw new Error(`${id}: the lot has no polygon`);
   const largest = polygons7131.reduce((best, p) =>
     Math.abs(signedArea(p[0])) > Math.abs(signedArea(best[0])) ? p : best
   );
   const outer7131 = signedArea(largest[0]) >= 0 ? largest[0] : [...largest[0]].reverse();
   const nearby = index
-    .near(id, boundsOf([outer7131]))
+    .near([id, ...sameGround], boundsOf([outer7131]))
     .flatMap((p) => p.polygons)
     .concat(polygons7131.filter((p) => p !== largest));
   const sides = streetSides(outer7131, nearby);

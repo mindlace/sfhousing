@@ -10,8 +10,14 @@ import { DETAIL, floorAreaM2, simplifyToDetail, type Massing } from '../geom/mas
 import { region } from '../geom/rings';
 import { CannotRun } from '../lib/cannot-run';
 import { readJsonGz, writeJsonGz } from '../lib/gz';
-import { boxesAdapter, type AdapterLot } from './adapters';
-import { applyLotRules, removalOf, sameGroundGroups, type LotRulesCounts } from './lots';
+import { besideLot, boxesAdapter, type AdapterLot } from './adapters';
+import {
+  applyLotRules,
+  neighbourPairs,
+  removalOf,
+  sameGroundGroups,
+  type LotRulesCounts
+} from './lots';
 import { drawSample, groupOf } from './sample';
 import { entryOf, loadSources, polygonsOfGeoJson, POPULATION_SOURCES } from './sources';
 import { frameLot, ParcelIndex } from './street';
@@ -32,20 +38,24 @@ import {
 } from './types';
 
 /** Raised when a rule of the population changes, so the cache key changes with it. */
-export const POPULATION_RULES_VERSION = 2;
+export const POPULATION_RULES_VERSION = 3;
 /** The spec's tall row: 42 m, about 13 stories. */
 export const TALL_M = 42;
-/** Lots this close to a sample lot are its neighbours. */
-export const NEIGHBOUR_M = 0.5;
-/** A lot overlapping more than this share of the smaller of the two is never a neighbour. */
-export const NEIGHBOUR_SAME_GROUND_SHARE = 0.5;
 /** Buildings per band in the committed test sample, each from another group. */
 export const TEST_SAMPLE_PER_BAND = 3;
 
 const RESTORE = 'run npm run pipeline -- fetch --restore';
 
-/** sha256 of the six sources' file sha256s, in id and lock order, and the rules version. */
-export function populationKey(lock: Lock, rulesVersion: number): string {
+/**
+ * sha256 of the six sources' file sha256s (in id and lock order), the rules version and the detail
+ * level. The geometry code is not hashed: a spec pins it (build.spec.ts, GEOMETRY_PIN) and asks for
+ * a new rules version when it moves.
+ */
+export function populationKey(
+  lock: Lock,
+  rulesVersion: number,
+  detailId: string = DETAIL.id
+): string {
   const lines = POPULATION_SOURCES.map(
     (id) =>
       `${id}:${entryOf(lock, id)
@@ -53,6 +63,7 @@ export function populationKey(lock: Lock, rulesVersion: number): string {
         .join(',')}`
   );
   lines.push(`rules:${rulesVersion}`);
+  lines.push(`detail:${detailId}`);
   return createHash('sha256').update(lines.join('\n')).digest('hex');
 }
 
@@ -63,7 +74,13 @@ export function loadPopulation(cacheDir: string, key: string): Population {
   const file = join(populationDir(cacheDir, key), 'population.json.gz');
   if (!existsSync(file))
     throw new CannotRun(`no population for ${key}: run npx tsx massing/cli.ts build`);
-  return readJsonGz<Population>(file);
+  const pop = readJsonGz<Population>(file);
+  if (pop.detail !== DETAIL.id)
+    throw new CannotRun(
+      `the population for ${key} is drawn at ${pop.detail}, not ${DETAIL.id}: ` +
+        'run npx tsx massing/cli.ts build --force'
+    );
+  return pop;
 }
 
 export interface PopulationLot {
@@ -83,6 +100,7 @@ export function loadAllLots(cacheDir: string, key: string): PopulationLot[] {
 
 interface CandidateRow {
   id: string;
+  outline_id: string;
   geom: string;
   x0: number;
   y0: number;
@@ -140,52 +158,37 @@ function reframe(m: Massing, from: Frame, to: Frame): Massing {
 }
 
 async function candidateRows(db: Duck): Promise<CandidateRow[]> {
-  return db.all<CandidateRow>(`SELECT p.id, ST_AsGeoJSON(p.geom) AS geom, p.x0, p.y0,
+  return db.all<CandidateRow>(`SELECT l.id, l.outline_id, ST_AsGeoJSON(p.geom) AS geom, p.x0, p.y0,
       p.label_lng, p.label_lat, ST_X(ST_Centroid(p.geom)) AS centre_x,
       ST_Y(ST_Centroid(p.geom)) AS centre_y, p.neighborhood, a.block, l.homes, l.year,
       l.homes_from, l.use_class, l.twin_ids
-    FROM population_lots l JOIN parcels p ON p.id = l.id JOIN lot_areas a ON a.id = l.id
-    ORDER BY p.id`);
+    FROM population_lots l JOIN parcels p ON p.id = l.outline_id
+      JOIN lot_areas a ON a.id = l.outline_id
+    ORDER BY l.id`);
 }
 
-async function parcelIndex(db: Duck): Promise<ParcelIndex> {
+async function parcelIndex(db: Duck, faults: Record<string, number>): Promise<ParcelIndex> {
   const rows = await db.all<{ id: string; geom: string }>(
     'SELECT id, ST_AsGeoJSON(geom) AS geom FROM parcels ORDER BY id'
   );
-  return new ParcelIndex(rows.map((r) => ({ id: r.id, polygons: polygonsOfGeoJson(r.geom) })));
+  return new ParcelIndex(
+    rows.map((r) => ({ id: r.id, polygons: polygonsOfGeoJson(r.geom, faults) }))
+  );
 }
 
 /**
- * The neighbours of each sample lot, in that lot's frame, at DETAIL: the buildings of every map
- * lot within 0.5 m. A map lot covering more than half of the smaller of the two is the same ground
- * under another id (a condo split over two mapblklots), not a neighbour: it is left out and
- * counted, or the building would stand beside itself.
+ * The neighbours of each sample building, in its lot's frame, at DETAIL: the buildings of every
+ * map lot within 0.5 m (`neighbourPairs`), never its own group or a lot on the same ground.
  */
 async function neighboursOf(
   db: Duck,
-  sample: RealBuilding[]
+  sample: RealBuilding[],
+  faults: Record<string, number>
 ): Promise<{ neighbours: Map<string, Massing>; sameGround: number }> {
-  await createTableFromRows(
+  const { pairs, sameGround } = await neighbourPairs(
     db,
-    'sample_lots',
-    [['id', 'VARCHAR']],
-    sample.map((b) => [b.id])
+    sample.map((b) => b.id)
   );
-  // bounds first, so DuckDB joins on inequalities before it measures any distance
-  await db.run(`CREATE OR REPLACE TEMP TABLE parcel_bounds AS
-    SELECT id, geom, ST_Area(geom) AS area_m2, ST_XMin(geom) AS x0, ST_XMax(geom) AS x1,
-      ST_YMin(geom) AS y0, ST_YMax(geom) AS y1 FROM parcels`);
-  const gap = NEIGHBOUR_M;
-  const near = await db.all<{ id: string; neighbour: string; same_ground: boolean }>(`
-    SELECT s.id, p.id AS neighbour,
-      ST_Area(ST_Intersection(a.geom, p.geom)) > ${NEIGHBOUR_SAME_GROUND_SHARE} * least(a.area_m2, p.area_m2)
-        AS same_ground
-    FROM sample_lots s JOIN parcel_bounds a ON a.id = s.id
-      JOIN parcel_bounds p ON p.x0 <= a.x1 + ${gap} AND p.x1 >= a.x0 - ${gap}
-        AND p.y0 <= a.y1 + ${gap} AND p.y1 >= a.y0 - ${gap} AND p.id <> s.id
-        AND ST_DWithin(a.geom, p.geom, ${gap})
-    ORDER BY s.id, p.id`);
-  const pairs = near.filter((p) => !p.same_ground);
   const ids = [...new Set(pairs.map((p) => p.neighbour))].sort();
   await createTableFromRows(
     db,
@@ -200,14 +203,14 @@ async function neighboursOf(
     FROM neighbour_lots n JOIN parcels p ON p.id = n.id ORDER BY p.id`);
   const lots = new Map<string, AdapterLot>();
   for (const { id, geom } of geoms) {
-    const polygons = polygonsOfGeoJson(geom);
+    const polygons = polygonsOfGeoJson(geom, faults);
     const frame = frameFromFront(polygons[0][0], 0);
     lots.set(id, {
       frame,
       rings: region(polygons.flat().map((r) => r.map((p) => toFrame(frame, p))))
     });
   }
-  const adapter = await boxesAdapter(db, lots);
+  const adapter = await boxesAdapter(db, lots, faults);
   const own = new Map<string, Massing>();
   for (const id of ids) {
     const m = adapter.massingOf(id);
@@ -216,10 +219,14 @@ async function neighboursOf(
   const byId = new Map(sample.map((b) => [b.id, b]));
   const out = new Map<string, Massing>(sample.map((b) => [b.id, { columns: [] }]));
   for (const { id, neighbour } of pairs) {
-    const moved = reframe(own.get(neighbour)!, lots.get(neighbour)!.frame, byId.get(id)!.lot.frame);
+    const lot = byId.get(id)!.lot;
+    const moved = besideLot(
+      reframe(own.get(neighbour)!, lots.get(neighbour)!.frame, lot.frame),
+      lot.rings
+    );
     out.get(id)!.columns.push(...moved.columns);
   }
-  return { neighbours: out, sameGround: near.length - pairs.length };
+  return { neighbours: out, sameGround };
 }
 
 function reportOf(pop: Population, rules: LotRulesCounts, seconds: number): string {
@@ -310,9 +317,11 @@ export async function buildPopulation(opts: {
   const lap = (what: string) => out(`${what} (${((Date.now() - started) / 1000).toFixed(0)} s)`);
   try {
     const sourceCounts: Record<string, number> = {};
-    await loadSources(db, lock, opts.rawDir, workDir, sourceCounts, out);
+    await loadSources(db, lock, opts.rawDir, workDir, sourceCounts, out, opts.force);
     lap('sources loaded');
     const groups = await sameGroundGroups(db);
+    const membersOf = new Map<string, string[]>();
+    for (const [id, group] of groups) membersOf.set(group, [...(membersOf.get(group) ?? []), id]);
     sourceCounts['twins.groups'] = new Set(groups.map(([, g]) => g)).size;
     sourceCounts['twins.lots'] = groups.length;
     const rules = await applyLotRules(db);
@@ -320,16 +329,22 @@ export async function buildPopulation(opts: {
     sourceCounts['roll.year-built-out-of-range'] = rules.rollYearsOutOfRange;
     sourceCounts['completions.no-active-lot'] = rules.completionRowsWithoutLot;
     const rows = await candidateRows(db);
-    const index = await parcelIndex(db);
+    const index = await parcelIndex(db, sourceCounts);
     lap(`${rows.length} candidate lots`);
 
     const lots = new Map<string, Lot>();
     const outer7131Of = new Map<string, Ring>();
     for (const row of rows) {
-      const framed = frameLot(row.id, polygonsOfGeoJson(row.geom), index);
+      const framed = frameLot(
+        row.id,
+        polygonsOfGeoJson(row.geom, sourceCounts),
+        index,
+        membersOf.get(row.id) ?? []
+      );
       outer7131Of.set(row.id, framed.outer7131);
       lots.set(row.id, {
         id: row.id,
+        outlineId: row.outline_id,
         block: row.block,
         outer: framed.outer,
         rings: framed.rings,
@@ -345,7 +360,7 @@ export async function buildPopulation(opts: {
       });
     }
     lap('lots framed');
-    const adapter = await boxesAdapter(db, lots);
+    const adapter = await boxesAdapter(db, lots, sourceCounts);
     lap('buildings read');
 
     const removals = Object.fromEntries(REMOVAL_REASONS.map((r) => [r, 0])) as Record<
@@ -407,7 +422,7 @@ export async function buildPopulation(opts: {
     lap(`${staying.length} buildings stay`);
 
     const sample = drawSample(staying);
-    const { neighbours, sameGround } = await neighboursOf(db, sample);
+    const { neighbours, sameGround } = await neighboursOf(db, sample, sourceCounts);
     sourceCounts['neighbours.same-ground-lot'] = sameGround;
     const buildings = sample.map((b) => ({
       ...b,

@@ -16,6 +16,8 @@ export type ShapeSource = 'building-boxes';
 /** A map lot (one `parcels` row of `10_parcels.sql`), turned to face its street. */
 export interface Lot {
   id: string;
+  /** The map lot whose outline, label point and block this is: the id, or the largest twin. */
+  outlineId: string;
   block: string;
   /** The largest part's outer ring in the lot's frame, CCW. */
   outer: Ring;

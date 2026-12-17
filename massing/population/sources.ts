@@ -99,12 +99,13 @@ export async function loadSources(
   rawDir: string,
   workDir: string,
   faults: Record<string, number>,
-  out: (line: string) => void = () => {}
+  out: (line: string) => void = () => {},
+  force = false
 ): Promise<void> {
   const stageDir = join(workDir, 'raw');
   for (const id of NORMALISED) {
     const parquetFile = join(workDir, `${id}.parquet`);
-    if (!existsSync(parquetFile)) {
+    if (force || !existsSync(parquetFile)) {
       const files = stageRaw(lock, rawDir, stageDir, id as PopulationSource);
       const temp = `${parquetFile}.${process.pid}.tmp`;
       rmSync(temp, { force: true });
@@ -123,12 +124,15 @@ export async function loadSources(
   await db.run(`CREATE OR REPLACE TABLE blklots AS
     SELECT DISTINCT upper(trim(blklot)) AS blklot, mapblklot FROM src_parcels
     WHERE active AND mapblklot IS NOT NULL AND blklot IS NOT NULL`);
-  await db.run(`CREATE OR REPLACE TABLE lot_areas AS
-    SELECT id, ST_Area(geom) AS area_m2, ${SQL_BLOCK_OF('id')} AS block FROM parcels`);
+  await writeLotAreas(db);
   await db.run(`CREATE OR REPLACE TABLE footprints AS
     SELECT id AS bid, ST_CollectionExtract(ST_MakeValid(
       ST_Transform(geom::GEOMETRY, 'EPSG:4326', 'EPSG:7131', always_xy := true)), 3) AS geom
     FROM src_overture`);
+  const [empty] = await db.all<{ n: number }>(
+    'SELECT count(*) AS n FROM footprints WHERE geom IS NULL OR ST_IsEmpty(geom)'
+  );
+  faults['footprints.empty-geometry'] = empty.n;
   await db.run('DELETE FROM footprints WHERE geom IS NULL OR ST_IsEmpty(geom)');
 
   const [boxesFile] = stageRaw(lock, rawDir, stageDir, 'building-boxes').filter((f) =>
@@ -141,7 +145,7 @@ export async function loadSources(
   const [bad] = await db.all<{ n: number }>(`SELECT count(*) AS n FROM boxes
     WHERE base_m IS NULL OR height_m IS NULL OR isnan(base_m) OR isnan(height_m)
       OR isinf(base_m) OR isinf(height_m) OR height_m <= base_m`);
-  if (bad.n) faults['boxes.height-unreadable'] = bad.n;
+  faults['boxes.height-unreadable'] = bad.n;
   await db.run(`DELETE FROM boxes WHERE base_m IS NULL OR height_m IS NULL OR isnan(base_m)
     OR isnan(height_m) OR isinf(base_m) OR isinf(height_m) OR height_m <= base_m`);
 
@@ -159,6 +163,12 @@ export async function loadSources(
     ],
     completions.map((c) => [c.blocklot, c.units, c.year])
   );
+}
+
+/** `lot_areas (id, area_m2, block)` from `parcels`: the block by `SQL_BLOCK_OF`, as the build reads it. */
+export async function writeLotAreas(db: Duck): Promise<void> {
+  await db.run(`CREATE OR REPLACE TABLE lot_areas AS
+    SELECT id, ST_Area(geom) AS area_m2, ${SQL_BLOCK_OF('id')} AS block FROM parcels`);
 }
 
 /** The lock's `license` for a source. */
@@ -188,10 +198,11 @@ function openRing(positions: Position[]): Ring {
 
 /**
  * The polygons of a GeoJSON geometry as DuckDB's `ST_AsGeoJSON` writes it, each [outer, ...holes];
- * lines and points are left out. Throws on a coordinate that is not a finite number: a source
- * row's fault is counted where it is read, never passed on.
+ * lines and points are left out, and a polygon whose outer ring has fewer than 3 distinct points is
+ * dropped and counted in `faults` (`geometry.too-few-points`). Throws on a coordinate that is not a
+ * finite number: a source row's fault is counted where it is read, never passed on.
  */
-export function polygonsOfGeoJson(text: string): Ring[][] {
+export function polygonsOfGeoJson(text: string, faults?: Record<string, number>): Ring[][] {
   const out: Ring[][] = [];
   const visit = (g: GeoJsonGeometry): void => {
     if (g.type === 'Polygon') out.push((g.coordinates as Position[][]).map(openRing));
@@ -201,6 +212,9 @@ export function polygonsOfGeoJson(text: string): Ring[][] {
   };
   visit(JSON.parse(text) as GeoJsonGeometry);
   const polygons = out.filter((rings) => rings[0] && rings[0].length >= 3);
+  if (faults && polygons.length < out.length)
+    faults['geometry.too-few-points'] =
+      (faults['geometry.too-few-points'] ?? 0) + out.length - polygons.length;
   for (const rings of polygons)
     for (const ring of rings)
       for (const p of ring)

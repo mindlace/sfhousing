@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTableFromRows, openDuck, type CellValue, type Duck } from '../../pipeline/lib/duck';
-import { applyLotRules, removalsOf, sameGroundGroups, type ShapedLot } from './lots';
+import {
+  applyLotRules,
+  neighbourPairs,
+  removalsOf,
+  sameGroundGroups,
+  type ShapedLot
+} from './lots';
 
 type RollRow = [
   year: number,
@@ -13,6 +19,15 @@ type RollRow = [
 
 let db: Duck;
 
+/** Square map lots: id, x, y, side, as the `parcels` table. */
+async function squares(rows: [id: string, x: number, y: number, size: number][]): Promise<void> {
+  const square = ([id, x, y, s]: [string, number, number, number]) =>
+    `('${id}', ST_GeomFromText('POLYGON((${x} ${y}, ${x + s} ${y}, ${x + s} ${y + s}, ${x} ${y + s}, ${x} ${y}))'))`;
+  await db.run(
+    `CREATE OR REPLACE TABLE parcels AS SELECT * FROM (VALUES ${rows.map(square).join(', ')}) AS t(id, geom)`
+  );
+}
+
 beforeEach(async () => {
   db = await openDuck();
 });
@@ -24,16 +39,17 @@ async function tables(
   blklots: [blklot: string, mapblklot: string][],
   completions: [blocklot: string, units: number, year: number][] = [],
   areas: Record<string, number> = {},
-  groups: [id: string, groupId: string][] = []
+  groups: [id: string, groupId: string, outlineId?: string][] = []
 ): Promise<void> {
   await createTableFromRows(
     db,
     'lot_groups',
     [
       ['id', 'VARCHAR'],
-      ['group_id', 'VARCHAR']
+      ['group_id', 'VARCHAR'],
+      ['outline_id', 'VARCHAR']
     ],
-    groups
+    groups.map(([id, group, outline]) => [id, group, outline ?? group])
   );
   await createTableFromRows(
     db,
@@ -353,27 +369,81 @@ describe('twin lots: one outline under two map lots', () => {
     ]);
   });
 
-  it('groups lots on the same ground and leaves adjoining or slightly overlapping lots alone', async () => {
-    const square = (x: number, y: number, size: number) =>
-      `ST_GeomFromText('POLYGON((${x} ${y}, ${x + size} ${y}, ${x + size} ${y + size}, ${x} ${y + size}, ${x} ${y}))')`;
-    await db.run(`CREATE TABLE parcels AS SELECT * FROM (VALUES
-      ('0001002', ${square(0, 0, 20)}),
-      ('0001001', ${square(0, 0, 20)}),
-      ('0001003', ${square(0.1, 0, 20)}),
-      ('0001004', ${square(20, 0, 20)}),
-      ('0001005', ${square(36, 0, 20)}),
-      ('0002001', ${square(100, 0, 10)}),
-      ('0002002', ${square(100, 0, 30)})
-    ) AS t(id, geom)`);
+  it('groups lots sharing over half of the larger, and leaves containers and slivers alone', async () => {
+    await squares([
+      ['0001002', 0, 0, 20],
+      ['0001001', 0, 0, 20],
+      ['0001003', 0.1, 0, 20],
+      ['0001004', 20, 0, 20], // touches 0001001-3
+      ['0001005', 36, 0, 20], // overlaps 0001004 by a fifth of either
+      ['0002001', 102, 2, 16], // inside 0002002, 64% of it: the same ground
+      ['0002002', 100, 0, 20],
+      ['0004001', 300, 0, 10], // inside 0004002 but a ninth of it: a container, not one building
+      ['0004002', 300, 0, 30],
+      ['0003001', 200, 0, 20],
+      ['0003002', 219.5, 0, 20] // a 0.5 m sliver over 0003001: 2.5% of either
+    ]);
     const groups = await sameGroundGroups(db);
-    // 0001001-3 are one outline (0.1 m apart: 99.5% shared); 0001004 only touches them; 0001005
-    // overlaps 0001004 by a fifth; 0002001 lies inside 0002002 but covers a ninth of it
+    // 0001001-3 are one outline; 0002001 joins 0002002 under the lower id, with the larger lot's
+    // outline
     expect(groups).toEqual([
-      ['0001001', '0001001'],
-      ['0001002', '0001001'],
-      ['0001003', '0001001']
+      ['0001001', '0001001', '0001001'],
+      ['0001002', '0001001', '0001001'],
+      ['0001003', '0001001', '0001001'],
+      ['0002001', '0002001', '0002002'],
+      ['0002002', '0002001', '0002002']
     ]);
     const [{ n }] = await db.all<{ n: number }>('SELECT count(*) AS n FROM lot_groups');
-    expect(n).toBe(3);
+    expect(n).toBe(5);
+  });
+
+  it("keeps a nested group under the lowest id with the larger lot's area", async () => {
+    await tables(
+      [
+        [2025, '1424049', 'MRES', 'D', 1906, 1],
+        [2025, '1424050', 'MRES', 'D', 2020, 1]
+      ],
+      [
+        ['1424049', '1424049'],
+        ['1424050', '1424050']
+      ],
+      [],
+      // the inner lot, with the lower id, is small; the outer lot is over 20,000 m²
+      { '1424049': 166, '1424050': 25000 },
+      [
+        ['1424049', '1424049', '1424050'],
+        ['1424050', '1424049', '1424050']
+      ]
+    );
+    await applyLotRules(db);
+    expect(await population()).toEqual([]);
+    const [row] = await db.all<{ id: string; homes: number; outline_id: string }>(
+      'SELECT id, homes, outline_id FROM roll_lots'
+    );
+    expect(row).toEqual({ id: '1424049', homes: 2, outline_id: '1424050' });
+  });
+
+  it('never gives a lot its same-ground lots as neighbours', async () => {
+    await squares([
+      ['0005001', 0, 0, 20],
+      ['0005002', 20, 0, 20], // adjoins
+      ['0005003', 2, 2, 16], // inside, 64% of it: same ground
+      ['0005007', 0, 0, 40], // a container over 0005001 and more: a quarter of it, a neighbour
+      ['0005004', -19.6, 0, 20], // a 0.4 m sliver over 0005001: a neighbour
+      ['0005005', 20.3, 20.3, 10], // 0.42 m off the corner: a neighbour
+      ['0005006', 60, 0, 20], // far
+      ['0005008', -20, -20, 20], // twins off the corner, one building: given once, by the larger
+      ['0005009', -19, -19, 19]
+    ]);
+    await sameGroundGroups(db);
+    const { pairs, sameGround } = await neighbourPairs(db, ['0005001']);
+    expect(pairs).toEqual([
+      { id: '0005001', neighbour: '0005002' },
+      { id: '0005001', neighbour: '0005004' },
+      { id: '0005001', neighbour: '0005005' },
+      { id: '0005001', neighbour: '0005007' },
+      { id: '0005001', neighbour: '0005008' }
+    ]);
+    expect(sameGround).toBe(1);
   });
 });

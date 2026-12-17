@@ -15,8 +15,8 @@ export interface ShapeAdapter {
   shapeIdsOf(lotId: string): string[];
 }
 
-/** What the adapter needs of a lot: its frame and its rings in that frame. */
-export type AdapterLot = Pick<Lot, 'frame' | 'rings'>;
+/** What the adapter needs of a lot: its frame, its rings in that frame and the map lot it takes. */
+export type AdapterLot = Pick<Lot, 'frame' | 'rings'> & { outlineId?: string };
 
 /** A building counts on a lot when it shares more than this with it (2-extract.mjs). */
 export const MIN_SHARED_M2 = 15;
@@ -52,6 +52,20 @@ export function stackClaims(claims: { shape: Ring[]; topM: number }[]): Massing 
   return { columns };
 }
 
+/**
+ * A neighbour's building cut back to what stands outside the lot, pieces under 15 m² dropped: a
+ * container lot drawn over this one carries this lot's own building too, and it is never its own
+ * neighbour.
+ */
+export function besideLot(m: Massing, lotRings: Ring[]): Massing {
+  const lotRegion = region(lotRings);
+  const columns: Column[] = [];
+  for (const column of m.columns)
+    for (const rings of polygons(difference(column.rings, lotRegion)))
+      if (area(rings) >= MIN_SHARED_M2) columns.push({ rings, topM: column.topM });
+  return { columns };
+}
+
 const inFrame = (frame: Frame, polygonsOf: Ring[][]): Ring[] =>
   region(polygonsOf.flat().map((ring) => ring.map((p) => toFrame(frame, p))));
 
@@ -60,20 +74,28 @@ const inFrame = (frame: Frame, polygonsOf: Ring[][]): Ring[] =>
  * given lots, all read at once. A lot's buildings are the Overture buildings sharing more than
  * 15 m² and more than 30% of themselves with it; each box (the whole footprint when its geometry
  * is NULL) is clipped to the lot, and boxes become columns tallest first. A lot none of whose
- * buildings has a box row has no shape. Needs `parcels`, `footprints` and `boxes` (sources.ts).
+ * buildings has a box row has no shape. A lot is read from the map lot `outlineId` (itself when
+ * unset). Needs `parcels`, `footprints` and `boxes` (sources.ts).
  */
-export async function boxesAdapter(db: Duck, lots: Map<string, AdapterLot>): Promise<ShapeAdapter> {
+export async function boxesAdapter(
+  db: Duck,
+  lots: Map<string, AdapterLot>,
+  faults: Record<string, number> = {}
+): Promise<ShapeAdapter> {
   await createTableFromRows(
     db,
     'adapter_lots',
-    [['id', 'VARCHAR']],
-    [...lots.keys()].map((id) => [id])
+    [
+      ['id', 'VARCHAR'],
+      ['outline_id', 'VARCHAR']
+    ],
+    [...lots].map(([id, lot]) => [id, lot.outlineId ?? id])
   );
   await db.run(`CREATE OR REPLACE TABLE adapter_hits AS
     SELECT id, bid, footprint FROM (
       SELECT w.id, f.bid, f.geom AS footprint, ST_Area(f.geom) AS building_m2,
         ST_Area(ST_Intersection(f.geom, p.geom)) AS shared_m2
-      FROM adapter_lots w JOIN parcels p ON p.id = w.id
+      FROM adapter_lots w JOIN parcels p ON p.id = w.outline_id
         JOIN footprints f ON ST_Intersects(p.geom, f.geom))
     WHERE shared_m2 > ${MIN_SHARED_M2} AND shared_m2 / building_m2 > ${MIN_SHARE_OF_BUILDING}`);
   const hits = await db.all<{ id: string; bid: string; footprint: string }>(
@@ -111,14 +133,14 @@ export async function boxesAdapter(db: Duck, lots: Map<string, AdapterLot>): Pro
       const claims: { shape: Ring[]; topM: number }[] = [];
       for (const hit of shaped) {
         const footprint = intersect(
-          inFrame(lot.frame, polygonsOfGeoJson(hit.footprint)),
+          inFrame(lot.frame, polygonsOfGeoJson(hit.footprint, faults)),
           lotRegion
         );
         for (const row of boxesOf.get(hit.bid)!) {
           const shape =
             row.box === null
               ? footprint
-              : intersect(inFrame(lot.frame, polygonsOfGeoJson(row.box)), lotRegion);
+              : intersect(inFrame(lot.frame, polygonsOfGeoJson(row.box, faults)), lotRegion);
           claims.push({ shape, topM: row.height_m });
         }
       }

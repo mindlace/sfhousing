@@ -6,7 +6,11 @@ import type { Lock, LockEntry } from '../../pipeline/lib/lock';
 import { rasterize } from '../geom/grid';
 import { area, boundsNear, boundsOf, intersect, region } from '../geom/rings';
 import { CannotRun } from '../lib/cannot-run';
-import { buildPopulation, loadPopulation, populationKey, tableOf } from './build';
+import { createHash } from 'node:crypto';
+import { DETAIL, boxesToMassing, simplifyToDetail } from '../geom/massing';
+import { writeJsonGz } from '../lib/gz';
+import { podiumTower, courtBuilding, cornerLot, skewLot, slab } from '../test/fixtures';
+import { buildPopulation, loadPopulation, populationDir, populationKey, tableOf } from './build';
 import { POPULATION_SOURCES } from './sources';
 import { BANDS, type RealBuilding } from './types';
 
@@ -45,6 +49,9 @@ describe('the population key', () => {
     expect(populationKey(lockWith({ 'datasf-parcels': [hex('a')] }), 1)).not.toBe(key);
     expect(populationKey(lockWith({ 'building-boxes': [hex('5'), hex('b')] }), 1)).not.toBe(key);
     expect(populationKey(lockWith(), 2)).not.toBe(key);
+    // another detail level gives another key
+    expect(populationKey(lockWith(), 1, 'flat-1m-5m2')).not.toBe(key);
+    expect(populationKey(lockWith(), 1, DETAIL.id)).toBe(key);
     // a source the population does not read leaves the key alone
     expect(populationKey(lockWith({ 'datasf-streets': [hex('e')] }), 1)).toBe(key);
   });
@@ -73,6 +80,21 @@ describe('building the population', () => {
     const badRaw = { rawDir: dir, lockPath, cacheDir: join(dir, 'cache') };
     await expect(buildPopulation(badRaw)).rejects.toThrow(/npm run pipeline -- fetch --restore/);
     await expect(buildPopulation(badRaw)).rejects.toBeInstanceOf(CannotRun);
+  });
+
+  it('refuses a population drawn at another detail level', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'massing-population-'));
+    dirs.push(dir);
+    const key = hex('9');
+    writeJsonGz(join(populationDir(dir, key), 'population.json.gz'), {
+      key,
+      source: 'building-boxes',
+      detail: 'flat-1m-5m2',
+      buildings: [],
+      counts: {}
+    });
+    expect(() => loadPopulation(dir, key)).toThrow(CannotRun);
+    expect(() => loadPopulation(dir, key)).toThrow(/flat-1m-5m2/);
   });
 
   it('cannot load a population that was never built', () => {
@@ -137,5 +159,45 @@ describe('the committed sample', () => {
     const table = tableOf(sample.buildings);
     expect(table.total).toBe(12);
     expect(table.byBandEra.map((row) => row.reduce((s, v) => s + v))).toEqual([3, 3, 3, 3]);
+  });
+});
+
+/**
+ * The geometry every cached population was built with: fixture boxes through boxesToMassing,
+ * simplifyToDetail and rasterize, rounded to the centimetre and hashed. A change in any of them
+ * changes the population without changing the sources, so the key must change too.
+ */
+const GEOMETRY_PIN = '4cb76a8a3797b2c6';
+
+describe('the geometry behind the cache', () => {
+  it('pins boxes to massing, DETAIL and raster on fixture lots', () => {
+    const cases = [
+      { lot: cornerLot(), boxes: podiumTower() },
+      { lot: cornerLot(), boxes: courtBuilding() },
+      { lot: skewLot(), boxes: slab() }
+    ];
+    const cm = (v: number) => Math.round(v * 100);
+    const parts = cases.map(({ lot, boxes }) => {
+      const massing = simplifyToDetail(boxesToMassing(lot.rings, boxes, lot.rings));
+      const grid = rasterize(massing, lot.outer, lot.streetSides);
+      return {
+        columns: massing.columns.map((c) => ({
+          top: cm(c.topM),
+          area: cm(area(c.rings)),
+          rings: c.rings.map((r) => r.map(([x, y]) => [cm(x), cm(y)]))
+        })),
+        stories: Array.from(grid.stories),
+        toStreet: Array.from(grid.toStreet, (v) => Math.round(v * 10))
+      };
+    });
+    const digest = createHash('sha256')
+      .update(JSON.stringify({ detail: DETAIL.id, parts }))
+      .digest('hex')
+      .slice(0, 16);
+    expect(
+      digest,
+      'the geometry under the population changed: raise POPULATION_RULES_VERSION, rebuild ' +
+        '(npx tsx massing/cli.ts build --force), then re-pin GEOMETRY_PIN'
+    ).toBe(GEOMETRY_PIN);
   });
 });
