@@ -21,6 +21,13 @@ export const LOT_MEASURE_IDS = [
   'logLotArea',
   'logHomes'
 ] as const;
+export const PART_MEASURE_IDS = [
+  'streetBarDepth',
+  'wingWidth',
+  'baseHeight',
+  'towerPlate',
+  'courtWidth'
+] as const;
 export const IN_PLACE_MEASURE_IDS = [
   'hasNeighbours',
   'heightOverNeighbours',
@@ -28,7 +35,10 @@ export const IN_PLACE_MEASURE_IDS = [
   'depthOverNeighbours'
 ] as const;
 
-export type MeasureId = (typeof LOT_MEASURE_IDS)[number] | (typeof IN_PLACE_MEASURE_IDS)[number];
+export type MeasureId =
+  | (typeof LOT_MEASURE_IDS)[number]
+  | (typeof PART_MEASURE_IDS)[number]
+  | (typeof IN_PLACE_MEASURE_IDS)[number];
 export type Measures = Record<MeasureId, number>;
 
 export interface MeasureDef {
@@ -91,6 +101,32 @@ export const MEASURES: readonly MeasureDef[] = [
   }),
   def('logLotArea', 'lot', (v) => `stands on a lot of ${Math.round(Math.exp(v))} m²`),
   def('logHomes', 'lot', (v) => `holds ${Math.round(Math.exp(v))} homes`),
+  def(
+    'streetBarDepth',
+    'part',
+    (v) => (v ? `has a street bar ${metres(v)} deep` : 'has no street bar'),
+    {
+      damage: 'street'
+    }
+  ),
+  def('wingWidth', 'part', (v) => (v ? `has side wings ${metres(v)} wide` : 'has no side wing')),
+  def(
+    'baseHeight',
+    'part',
+    (v) => (v ? `stands on a base of ${Math.round(v)} stories` : 'stands on no base'),
+    { damage: 'roof' }
+  ),
+  def('towerPlate', 'part', (v) =>
+    v ? `carries a tower of ${Math.round(v)} m² a floor` : 'carries no tower'
+  ),
+  def(
+    'courtWidth',
+    'part',
+    (v) => (v ? `opens on a court ${metres(v)} wide` : 'opens on no court'),
+    {
+      damage: 'court'
+    }
+  ),
   def('hasNeighbours', 'in-place', (v) => (v ? 'has buildings beside it' : 'has none beside it')),
   def(
     'heightOverNeighbours',

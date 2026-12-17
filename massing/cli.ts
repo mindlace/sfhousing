@@ -6,6 +6,8 @@ import { readLock } from '../pipeline/lib/lock';
 import { reportMarkdown } from './judge/report';
 import { runStrategy } from './judge/run';
 import { scoreRun } from './judge/score';
+import { rasterize } from './geom/grid';
+import { simplifyToDetail } from './geom/massing';
 import { CannotRun } from './lib/cannot-run';
 import { writeJsonGz } from './lib/gz';
 import { massingCacheDir } from './lib/paths';
@@ -18,6 +20,10 @@ import {
   POPULATION_RULES_VERSION,
   writeSample
 } from './population/build';
+import { MEASURES } from './measures';
+import { CHANGE_BY_KIND, cutParts, PART_RULES } from './parts/cut';
+import { fnv1a32 } from '../src/lib/generator/seed';
+import { BANDS, type RealBuilding } from './population/types';
 import { STRATEGIES } from './strategies/registry';
 
 const USAGE =
@@ -28,6 +34,42 @@ const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
 export const REPORT_PATH = resolve(repoRoot, 'massing/data/report.md');
 const LOCK_PATH = resolve(repoRoot, 'pipeline/sources.lock.json');
+
+/**
+ * The measures a run was scored with, and the part rules behind five of them, as 8 hex digits:
+ * a run file's folder names it, so runs scored with other measures are never read as these.
+ */
+export const measuresKey = (): string =>
+  fnv1a32(JSON.stringify([MEASURES.map((m) => m.id), PART_RULES, CHANGE_BY_KIND]))
+    .toString(16)
+    .padStart(8, '0');
+
+/** The rules' bar: `other` holds under this share of built floor in every size band. */
+export const OTHER_SHARE_BAR = 0.1;
+
+/** `other`'s share of built floor (the raster's) in each size band, over the buildings given. */
+export function otherShareByBand(buildings: readonly RealBuilding[]): number[] {
+  const other = BANDS.map(() => 0);
+  const total = BANDS.map(() => 0);
+  for (const b of buildings) {
+    const grid = rasterize(simplifyToDetail(b.massing), b.lot.outer, b.lot.streetSides);
+    for (const p of cutParts(grid, b.lot).parts) {
+      total[b.band] += p.floorAreaM2;
+      if (p.kind === 'other') other[b.band] += p.floorAreaM2;
+    }
+  }
+  return total.map((t, band) => (t ? other[band] / t : 0));
+}
+
+/** The parts line `build` prints. */
+export function partsLine(shares: readonly number[]): string {
+  const over = shares.some((s) => s >= OTHER_SHARE_BAR);
+  return (
+    'parts: other holds ' +
+    shares.map((s, band) => `${(s * 100).toFixed(1)}% (${BANDS[band].id})`).join(', ') +
+    ` of built floor; ${over ? 'a band is at 10% or more' : 'under 10% in every band'}`
+  );
+}
 
 async function build(flags: string[]): Promise<number> {
   const unknown = flags.filter((f) => f !== '--force' && f !== '--write-sample');
@@ -49,6 +91,7 @@ async function build(flags: string[]): Promise<number> {
         .map(([reason, n]) => `${reason} ${n}`)
         .join(', ')
   );
+  console.log(partsLine(otherShareByBand(pop.buildings)));
   if (flags.includes('--write-sample')) {
     writeSample(pop, SAMPLE_PATH);
     console.log(`sample written to ${SAMPLE_PATH}`);
@@ -90,7 +133,7 @@ async function score(flags: string[]): Promise<number> {
     massingCacheDir(),
     populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION)
   );
-  const runsDir = join(massingCacheDir(), 'runs', `${pop.key}-${seed}`);
+  const runsDir = join(massingCacheDir(), 'runs', `${pop.key}-${measuresKey()}-${seed}`);
   const scores = chosen.map((strategy) => {
     const started = performance.now();
     const run = runStrategy(pop, strategy, seed);

@@ -4,11 +4,11 @@
 
 ## Commands
 
-| Command                                                                      | Does                                                                                                                                                                                                                                                                                                       |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npx tsx massing/cli.ts build [--force] [--write-sample]`                    | The real buildings into `<cache root>/massing/population/<key>/`; reused while the key holds, `--force` builds again; `--write-sample` writes `massing/test/sample.json`. Exit 2 when a raw file does not match the lock (`npm run pipeline -- fetch --restore`).                                          |
-| `npx tsx massing/cli.ts score [<strategy>...] [--seed <n>] [--write-report]` | Each strategy (default every one in `STRATEGIES`) over the five folds, its run and score to `<cache root>/massing/runs/<population key>-<seed>/<strategy>.json.gz`, and the report with the real-against-real control beside it; `--write-report` also writes `massing/data/report.md`. Seed 0 by default. |
-| `npx tsx massing/cli.ts proof [--checks 1,2,3,4]`                            | The proof checks named (default 1 to 3, with a line saying check 4 is not built), one line per result; the first check that fails stops the run, exit 1.                                                                                                                                                   |
+| Command                                                                      | Does                                                                                                                                                                                                                                                                                                                      |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx tsx massing/cli.ts build [--force] [--write-sample]`                    | The real buildings into `<cache root>/massing/population/<key>/`; reused while the key holds, `--force` builds again; `--write-sample` writes `massing/test/sample.json`; prints `other`'s share of built floor per band (Parts). Exit 2 when a raw file does not match the lock (`npm run pipeline -- fetch --restore`). |
+| `npx tsx massing/cli.ts score [<strategy>...] [--seed <n>] [--write-report]` | Each strategy (default every one in `STRATEGIES`) over the five folds, its run and score to `<cache root>/massing/runs/<population key>-<measures key>-<seed>/<strategy>.json.gz`, and the report with the real-against-real control beside it; `--write-report` also writes `massing/data/report.md`. Seed 0 by default. |
+| `npx tsx massing/cli.ts proof [--checks 1,2,3,4]`                            | The proof checks named (default 1 to 3, with a line saying check 4 is not built), one line per result; the first check that fails stops the run, exit 1.                                                                                                                                                                  |
 
 ## The real buildings
 
@@ -91,6 +91,50 @@ The judge's own failures on the simulated side (a guard's geometry throwing on o
 
 - **Today's generator** (`today.ts`): the lot as the map's parcel record (`parcelRecordOf`: rings in EPSG:7131 less the label point, to the centimetre, largest part first, `eligible`, nothing on it); `candidatesOf` with the generator seed `fnv1a32(lot.id)`, as the map passes it; of the options within log 1.1 of the closest option's distance from the homes wanted (in log homes), one picked by `rngFor('today', seed)`, so every form shows up; `generateForm` at that form and stories; parts with `role: 'roof'` dropped; footprints back through `fromLngLat` and `label7131` into the lot's frame; then `cleanSolids`. It copies no building (`sources` empty) and returns nothing when the lot holds no option.
 - A run file holds `{ run, score }`, typed arrays as plain arrays.
+
+## Parts
+
+`massing/parts/` cuts a building's 1 m raster into parts by what they do (`cutParts(grid, lot, homes = 0)`), in floor voxels (a cell's stories), so the built parts partition `gridFloorAreaM2` exactly; `voxelPart[cell × maxStories + story]` names each voxel's part, −1 where nothing is built. Real and simulated buildings take the same cut, inside `measureBuilding`. The rules (`PART_RULES`) were set by looking at group 0's library (groups 1 to 4) only, by picture sheets and the `other` share, then frozen; a rule is code, so it is not refitted per fold.
+
+The front distance is the nearest street side (`toStreet`), or y on a lot with none; street sides within cos 0.95 of one direction are one side. In order:
+
+1. **Base**: the lowest h of 1 or 2 stories where the cells of h stories or more are at least half the built cells, cells over h stand on under half of them, and the top is at least h + 2. Its voxels are every built cell's up to story h.
+2. **Tower**: going up the building's story levels, a 4-connected plate (cells at that level or more) whose box has both sides 12 m or more, a long side under 2.5 times the short, fills 40% of its box or more (a cross plan fills about 45%), holds 1,600 m² or less, and rises 4 stories or more above the median of the built cells round it; with nothing built round it, 8 stories or more. It holds under half the built cells, unless it has 8 stories and the building covers under half its lot (a tower on open ground). The lowest such level wins. Its voxels are from the base up.
+3. **Stepped top**: in each tower and each connected mass of the rest, the lowest story whose plate is under 80% of the plate below and set back from that plate's street face by 1.5 m or more, or inside it on every side; its voxels from there up, and again within it, one part a step.
+4. **Bars and wings**, over the rest's voxels below any stepped top, by plan:
+   - **Street bar**: the built share of each 1 m band of front distance; the bar starts at the first band at half the peak share or more (within 8 m of the street, else no street bar) and ends where the share falls under half the peak, at most 30 m deep; every cell in front of its end. A piece behind it 3 m deep or less is its ragged back edge.
+   - **Rear bar**: the same from the rear (within 8 m of it, at most 30 m deep), of what no street bar took; a piece that meets no street, is the building's back (from most of its back edge nothing is built further from the street) and is longer than deep or across 60% or more of the lot where it stands.
+   - **Side wing**: a piece left that touches a bar, at most 15 m wide (area over its length back) and no wider than long.
+   - A piece left that is no wing whole is taken apart by runs of cells: a strip at most 15 m across and longer back is a wing where it touches a bar; one at most 15 m back and longer across is a rear bar when it is the building's back; the rest is **other**.
+   - A piece of a bar, wing or `other` under 20 m² (DETAIL's roof part) joins the touching piece it shares most cell sides with.
+5. **Open ground**: a 4-connected piece of open lot cells is a **court** when, for three of the four directions or more, half its cells or more see a built cell that way before the lot's edge; else, when it reaches the rear (a cell within 1 m), its cells nearer the rear than the street are a **rear yard**. Other open ground is no part.
+
+Each part has its cells, first and last story (0 for open ground), floor area, plate, frontage (cells within 1 m of a street, in metres), lit sides (`all` for towers and stepped tops; else `street`, `yard`, `court`, `rear` by what it touches), the parts it joins (voxels touching across a face; open ground the first story beside it) and `homesHeld`, homes by share of floor (no measure reads it). Width and depth are the box's along x and y, except: street bar depth to its farthest cell's far edge and width plate over depth; wing length back and width plate over length; rear bar depth from the rear and width plate over depth; court width twice the most steps from a court cell to the nearest cell outside it.
+
+**Change**: a part is `repeated` when another of its kind on the same stories has a plate within 15% of its own; else by kind (`CHANGE_BY_KIND`): a kind whose size along its run (a street bar's frontage, a wing's length, a rear bar's length, else the long side) spreads from p5 to p95 over twice as much as its size across is `stretched`. On group 0's library only street bars do (9.2 times against 3.9: wings 7.1 against 4.2, rear bars 9.4 against 6.9); every other kind is `kept`.
+
+**Recipe** (`recipeOf`): the parts by level, lowest first, like parts counted, open ground last, in the manner of Proc-GS (arXiv 2412.07660): `L1-2: base | L3-15: tower`, `L1-5: street-bar×2, side-wing, rear-bar | ground: court`.
+
+**Library**: `makeLibrary` records every part of every library building (`partRecordsOf`, from the cut its measures were taken from) and fits `partRanges` (`fitPartRanges`): each kind's p5 to p95 width, depth and stories, with `fittedOn`. A kind the library never shows gets [0, 0]: no size to lay it at.
+
+**Measures** (kind `part`, each 0 when the part is absent): `streetBarDepth` (street; floor-weighted mean depth of street bars), `wingWidth` (floor-weighted mean width of side wings), `baseHeight` (roof; the base's stories), `towerPlate` (the largest tower plate, m²), `courtWidth` (court; the widest court). The other 21 measures are unchanged (636 sample buildings, every value equal). Run files sit under a measures key (`fnv1a32` of the measure ids, `PART_RULES` and `CHANGE_BY_KIND`), so runs scored with other measures are never read as these.
+
+**Cost**: the cut takes 1.3 ms a building against 3.2 ms for the raster and 5.2 ms for all measures; a score run of today's generator took 92.5 s against 76.2 s before, on the same busy machine.
+
+### `other` and the kinds, by band
+
+Share of built floor (buildings holding the kind) over every building of the sample, 4,448 (the cache holds massings for the sample only), on 2026-12-17. Courts and rear yards hold no floor.
+
+| Band               | Buildings |   `other` | Street bar    | Side wing  | Rear bar   | Base      | Tower      | Stepped top | Court | Rear yard |
+| ------------------ | --------: | --------: | ------------- | ---------- | ---------- | --------- | ---------- | ----------- | ----- | --------- |
+| Under 500 m²       |     1,800 | 0.4% (13) | 95.7% (1,775) | 1.7% (46)  | 1.5% (69)  | 0.2% (5)  | 0          | 0.5% (39)   | (343) | (1,782)   |
+| 500 to 3,000 m²    |     1,800 | 0.6% (27) | 90.8% (1,772) | 2.4% (117) | 4.9% (264) | 0.6% (19) | 0          | 0.7% (45)   | (653) | (1,713)   |
+| 3,000 to 10,000 m² |       633 | 2.9% (72) | 83.6% (614)   | 2.8% (102) | 6.9% (262) | 1.4% (13) | 1.6% (9)   | 0.7% (145)  | (296) | (525)     |
+| 10,000 m² or more  |       215 | 9.2% (95) | 54.2% (193)   | 1.7% (73)  | 5.8% (123) | 0.8% (8)  | 25.5% (59) | 2.7% (118)  | (123) | (143)     |
+
+On group 0's library alone `other` is 0.4%, 0.5%, 2.4% and 9.2%; on group 0 itself 0.1%, 1.0%, 4.9% and 9.3%. Under 10% in every band, but the largest band only just.
+
+Shapes with no kind of their own, left as they fall: a slab covering its whole lot is a street bar to 30 m and a rear bar or `other` behind; a block set back from every street is a rear bar when it is the building's back, else `other`; the commonest `other` in the largest band is the wide middle of deep buildings behind their street bars, slabs with plates over 1,600 m² (3702A002, 47 × 95 m, 17 stories) and rows of bars between courts. Known misreads: the base rule rarely fires (27 library buildings), so a tall tower over a one-story podium covering more than half of it reads as a one-story street bar under a 19-story stepped top (0215001); bars running across a lot whose street is on its side can read as rear bars (0850012).
 
 ## Proof
 

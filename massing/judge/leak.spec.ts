@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { rngFor } from '../lib/rng';
 import { groupOf } from '../population/sample';
+import type { PartRecord } from '../parts/types';
 import type { Population, RealBuilding } from '../population/types';
 import type { Strategy, StrategyInput } from '../strategies/types';
 import sample from '../test/sample.json';
@@ -104,11 +105,18 @@ describe('the folds and the leak rule', () => {
         f.library.floorPerHome,
         f.library.floorPerHomeBands,
         f.library.scaler,
-        f.library.nearCopy
+        f.library.nearCopy,
+        f.library.partRanges
       ])
         expect([...fit.fittedOn].sort()).toEqual([...f.library.ids].sort());
-      expect(f.library.parts).toEqual([]);
-      expect(f.library.partRanges).toBeNull();
+      // every library building is cut into parts, and no part comes from elsewhere
+      const partIds = new Set(f.library.parts.map((p) => p.buildingId));
+      expect([...partIds].sort()).toEqual([...f.library.ids].sort());
+      for (const p of f.library.parts) {
+        const b = f.library.buildings.find((x) => x.id === p.buildingId)!;
+        expect(p.band).toBe(b.band);
+      }
+      expect(f.library.partRanges.byKind['street-bar'].depthM[1]).toBeGreaterThan(0);
     }
   });
 
@@ -134,12 +142,22 @@ describe('the folds and the leak rule', () => {
           b.homesRoll = 1;
         }).toThrow(TypeError);
       }
+      expect(() => {
+        (f.library.parts as PartRecord[]).push(f.library.parts[0]);
+      }).toThrow(TypeError);
+      expect(() => {
+        (f.library.parts[0] as PartRecord).widthM = 99;
+      }).toThrow(TypeError);
+      expect(() => {
+        f.library.partRanges.byKind.tower.widthM[0] = 99;
+      }).toThrow(TypeError);
       const sets = [
         f.library.ids,
         f.library.floorPerHome.fittedOn,
         f.library.floorPerHomeBands.fittedOn,
         f.library.scaler.fittedOn,
-        f.library.nearCopy.fittedOn
+        f.library.nearCopy.fittedOn,
+        f.library.partRanges.fittedOn
       ];
       for (const set of sets) {
         const size = set.size;

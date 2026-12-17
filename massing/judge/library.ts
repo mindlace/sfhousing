@@ -1,4 +1,5 @@
-import { measureVector } from '../measures';
+import { measureVector, partSizesOf } from '../measures';
+import { fitPartRanges } from '../parts/ranges';
 import type { PartRanges, PartRecord } from '../parts/types';
 import type { RealBuilding } from '../population/types';
 import {
@@ -23,12 +24,20 @@ export interface Library {
   floorPerHomeBands: FloorPerHomeBands;
   scaler: Scaler;
   nearCopy: NearCopy;
-  /** Filled from Task 9. */
+  /** Every part of every library building, one record each. */
   parts: readonly PartRecord[];
-  partRanges: PartRanges | null;
+  /** Each kind's p5 to p95 sizes over `parts`. */
+  partRanges: PartRanges;
 }
 
 const frozenBuildings = new WeakSet<RealBuilding>();
+
+/**
+ * A real building's parts as records. The cut is the one its measures were taken from (measuring
+ * cuts it), so a library does not rasterize a building again.
+ */
+export const partRecordsOf = (b: RealBuilding): PartRecord[] =>
+  partSizesOf(b.massing, b.lot).map((p) => ({ buildingId: b.id, band: b.band, ...p }));
 
 function deepFreeze(value: unknown): void {
   if (typeof value !== 'object' || value === null || Object.isFrozen(value)) return;
@@ -62,6 +71,10 @@ export function makeLibrary(buildings: readonly RealBuilding[]): Library {
     rows,
     own.map((b) => b.id)
   );
+  const parts = own.flatMap(partRecordsOf);
+  const partRanges = fitPartRanges(parts);
+  deepFreeze(parts);
+  deepFreeze(partRanges.byKind);
   return Object.freeze({
     ids,
     buildings: own,
@@ -69,7 +82,7 @@ export function makeLibrary(buildings: readonly RealBuilding[]): Library {
     floorPerHomeBands: fitFloorPerHomeBands(own),
     scaler,
     nearCopy: fitNearCopy(own, scaler, rows),
-    parts: Object.freeze([]),
-    partRanges: null
+    parts,
+    partRanges: Object.freeze(partRanges)
   });
 }
