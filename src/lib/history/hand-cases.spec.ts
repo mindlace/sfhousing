@@ -55,7 +55,7 @@ const cases: [project: string, canFailBecause: string, holds: () => boolean][] =
     }
   ],
   [
-    'alteration-beside-building',
+    'alteration-beside-building, its case',
     'its case is heard of within 730 days of the delivery',
     () => {
       const events = planningCase('alteration-beside-building').events.map(day);
@@ -109,21 +109,22 @@ const cases: [project: string, canFailBecause: string, holds: () => boolean][] =
   ],
   [
     'stalled-floors',
-    'paused after the 4 to 7 median and before the 8 to 12 one, with no image reading',
+    'paused past the 4 to 7 median, so its floors are at the cap and an uncapped fill overshoots',
     () => {
       const b = building('stalled-floors');
       const run = knownFrom(b.documents.find((d) => d.stated === 'paused')!.by) - day(b.workBegan);
       const band = (b.stories ?? 0) >= 4 && (b.stories ?? 0) <= 7;
-      return band && !b.imageRead && run > MEDIAN_4_TO_7 && run < MEDIAN_8_TO_12;
+      return band && !b.imageRead && run > MEDIAN_4_TO_7;
     }
   ],
   [
     'rising-at-band-edge',
-    '8 stories, undelivered, rising for between the two medians at the record date',
+    '8 stories, undelivered, at the cap by the 4 to 7 median and under it by the 8 to 12 one',
     () => {
       const b = building('rising-at-band-edge');
       const run = day(file.record.recordDate) - day(b.workBegan);
-      return b.stories === 8 && !b.delivered && run > 0.9 * MEDIAN_4_TO_7 && run < MEDIAN_8_TO_12;
+      const between = run > 0.9 * MEDIAN_4_TO_7 && run < 0.9 * MEDIAN_8_TO_12;
+      return b.stories === 8 && !b.delivered && between;
     }
   ],
   [
