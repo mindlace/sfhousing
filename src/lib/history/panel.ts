@@ -7,7 +7,7 @@
 import { formatShortMonthYear } from '$lib/fzp/format';
 import { utcParts } from '$lib/fzp/time';
 import { COMPLETE_HOLD_DAYS } from '$lib/map/timelapse/constants';
-import { demolitionHomes, groupHomes, homesBeforeDelivery } from './count';
+import { demolitionHomes, groupHomes, homesBeforeDelivery, homesCounted, type Span } from './count';
 import { HOMES_STAGE, NOTES, SUPPORT, THING_TITLE, eventLabel, sourceName, whenText } from './copy';
 import { dayOfText, earliestDay, knownFrom, type Day, type DayText } from './days';
 import type { HistoryFile, NewBuilding, PanelThing, PlanningCase, Project, Thing } from './file';
@@ -57,6 +57,8 @@ export interface PanelHomes {
   more?: true;
   /** Where a building has several permits: the permit its homes come from. */
   from?: string;
+  /** Stalled: the month the earliest stall holding the day began. */
+  since?: string;
 }
 
 export interface PanelView {
@@ -192,8 +194,59 @@ function appliedFor(cases: PlanningCase[]): number {
   return groups.reduce((sum, g) => sum + g.homes, 0);
 }
 
+interface ProjectSpans {
+  underWay: Span[];
+  stalled: Span[];
+}
+const spansByPlan = new WeakMap<HistoryPlan, Map<string, ProjectSpans>>();
+
+/** The headline's under way and stalled spans (`homesCounted`), by project; made once per plan. */
+function spansOf(f: HistoryFile, plan: HistoryPlan, project: string): ProjectSpans {
+  let byProject = spansByPlan.get(plan);
+  if (!byProject) {
+    byProject = new Map();
+    const projectOf = new Map(plan.buildings.map((b) => [b.id, b.project]));
+    const counted = homesCounted(f, plan);
+    for (const key of ['underWay', 'stalled'] as const)
+      for (const s of counted[key]) {
+        const id = projectOf.get(s.thing)!;
+        if (!byProject.has(id)) byProject.set(id, { underWay: [], stalled: [] });
+        byProject.get(id)![key].push(s);
+      }
+    spansByPlan.set(plan, byProject);
+  }
+  return byProject.get(project) ?? { underWay: [], stalled: [] };
+}
+
+const holds = (s: { from: Day; to: Day }, day: Day) => s.from <= day && day < s.to;
+
+/**
+ * Under way and stalled on `day`, exactly as the headline counts them (ruling R82), so the panels
+ * add up to it; stalled with the month of the earliest stall holding the day, a building with no
+ * homes count included in that month only.
+ */
+function activeOf(f: HistoryFile, plan: HistoryPlan, own: BuildingPlan[], p: Project, day: Day) {
+  const spans = spansOf(f, plan, p.id);
+  const sum = (list: Span[]) => list.filter((s) => holds(s, day)).reduce((n, s) => n + s.homes, 0);
+  let since: Day | null = null;
+  for (const b of own)
+    for (const s of b.stalled)
+      if (holds(s, day) && (since === null || s.from < since)) since = s.from;
+  const out: PanelHomes[] = [];
+  const underWay = sum(spans.underWay);
+  if (underWay > 0) out.push({ stage: HOMES_STAGE.underWay, homes: underWay });
+  const stalled = sum(spans.stalled);
+  if (since !== null)
+    out.push({
+      stage: HOMES_STAGE.stalled,
+      homes: stalled > 0 ? stalled : null,
+      since: formatShortMonthYear(since)
+    });
+  return out;
+}
+
 /** Homes at each stage on `day`, as the headline counts them: only what is dated by then. */
-function homesOf(p: Project, day: Day): PanelHomes[] {
+function homesOf(p: Project, day: Day, active: PanelHomes[] = []): PanelHomes[] {
   let permitted = 0;
   let completed = 0;
   let removed = 0;
@@ -237,6 +290,7 @@ function homesOf(p: Project, day: Day): PanelHomes[] {
   const applied = appliedFor(cases);
   if (applied > 0) out.push({ stage: HOMES_STAGE.appliedFor, homes: applied });
   if (permitted > 0) out.push({ stage: HOMES_STAGE.permitted, homes: permitted });
+  out.push(...active);
   if (completed > 0) {
     const from = froms.size === 1 ? [...froms][0] : undefined;
     out.push({ stage: HOMES_STAGE.completed, homes: completed, ...(from ? { from } : {}) });
@@ -457,7 +511,7 @@ export function panelView(
   const permitNotes = permitNotesOf(p, own, day);
   return {
     name: p.name,
-    homes: homesOf(p, day),
+    homes: homesOf(p, day, activeOf(f, plan, own, p, day)),
     after: formatShortMonthYear(day),
     tracks: {
       planning: trackOf(

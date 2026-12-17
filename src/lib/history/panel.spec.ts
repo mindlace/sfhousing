@@ -4,6 +4,7 @@ import handPanel from './fixtures/hand-panel.json';
 import { dayOfText, type Recorded } from './days';
 import { parseHistoryFile, parsePanelBucket, type HistoryFile } from './file';
 import { HOMES_STAGE, NOTES, homesLine } from './copy';
+import { Headline } from './count';
 import { planHistory } from './lots';
 import { panelView, planOf, standTogether, type PanelRow } from './panel';
 import { building, demolition, historyFile, planningCase } from './fixtures/build-file';
@@ -92,6 +93,129 @@ describe('panelView', () => {
     expect(homes('2019-03-11')).toContainEqual({ stage: HOMES_STAGE.completed, homes: 23 });
     // A demolition's homes are removed on its completed day.
     expect(viewOf('demolition-city-loss', at('2012-09-30')).homes).toEqual([]);
+  });
+
+  it('a stalled project leads with its stalled homes; earlier, they were under way', () => {
+    // 30 Van Ness's shape: one tower, permitted 348, begun, paused in Aug 2023.
+    const f = historyFile(
+      [
+        building('permit:201912139539', ['1'], {
+          project: 'p',
+          homes: 348,
+          homesPermitted: 348,
+          stories: 47,
+          issued: '2020-03-02',
+          workBegan: '2020-06-01',
+          documents: [{ stated: 'paused', by: { day: '2023-08-15' } }]
+        })
+      ],
+      [{ id: '1' }]
+    );
+    const homes = (day: string) => panelView(f.record.projects[0], [], f, at(day)).homes;
+    expect(homes('2022-06-01')).toEqual([
+      { stage: HOMES_STAGE.permitted, homes: 348 },
+      { stage: HOMES_STAGE.underWay, homes: 348 }
+    ]);
+    expect(homes('2026-12-04')).toEqual([
+      { stage: HOMES_STAGE.permitted, homes: 348 },
+      { stage: HOMES_STAGE.stalled, homes: 348, since: 'Aug 2023' }
+    ]);
+    expect(homesLine(HOMES_STAGE.underWay, 348)).toBe('Under way: 348 homes');
+    expect(homesLine(HOMES_STAGE.stalled, 348, false, 'Aug 2023')).toBe(
+      'Stalled: 348 homes, since Aug 2023'
+    );
+  });
+
+  it('one building finished and one stalled: completed and stalled each counted', () => {
+    // 878 La Salle's shape.
+    const f = historyFile(
+      [
+        building('permit:1', ['1'], {
+          project: 'p',
+          homes: 73,
+          homesPermitted: 73,
+          issued: '2015-09-21',
+          workBegan: '2016-05-01',
+          delivered: '2019-04-01',
+          certificates: [{ day: '2019-04-01', homes: 73 }]
+        }),
+        building('permit:2', ['2'], {
+          project: 'p',
+          homes: 271,
+          homesPermitted: 271,
+          issued: '2015-09-21',
+          workBegan: '2020-06-01',
+          documents: [{ stated: 'paused', by: { day: '2024-04-10' } }]
+        })
+      ],
+      [{ id: '1' }, { id: '2' }]
+    );
+    expect(panelView(f.record.projects[0], [], f, RECORD_DAY).homes).toEqual([
+      { stage: HOMES_STAGE.permitted, homes: 344 },
+      { stage: HOMES_STAGE.stalled, homes: 271, since: 'Apr 2024' },
+      { stage: HOMES_STAGE.completed, homes: 73 }
+    ]);
+    expect(panelView(f.record.projects[0], [], f, at('2021-01-01')).homes).toEqual([
+      { stage: HOMES_STAGE.permitted, homes: 344 },
+      { stage: HOMES_STAGE.underWay, homes: 271 },
+      { stage: HOMES_STAGE.completed, homes: 73 }
+    ]);
+  });
+
+  it('several stalls: their homes added, since the earliest', () => {
+    const stalled = (id: string, lot: string, homes: number, paused: string) =>
+      building(id, [lot], {
+        project: 'p',
+        homes,
+        homesPermitted: homes,
+        issued: '2019-01-07',
+        workBegan: '2019-06-03',
+        documents: [{ stated: 'paused', by: { day: paused } }]
+      });
+    const f = historyFile(
+      [stalled('permit:1', '1', 100, '2023-08-15'), stalled('permit:2', '2', 50, '2022-03-09')],
+      [{ id: '1' }, { id: '2' }]
+    );
+    expect(panelView(f.record.projects[0], [], f, RECORD_DAY).homes).toContainEqual({
+      stage: HOMES_STAGE.stalled,
+      homes: 150,
+      since: 'Mar 2022'
+    });
+  });
+
+  it('a stalled building with no homes count says Stalled since, with no number', () => {
+    const f = historyFile(
+      [
+        building('permit:1', ['1'], {
+          project: 'p',
+          homes: null,
+          homesPermitted: null,
+          issued: '2019-01-07',
+          workBegan: '2019-06-03',
+          documents: [{ stated: 'paused', by: { day: '2023-08-15' } }]
+        })
+      ],
+      [{ id: '1' }]
+    );
+    const v = panelView(f.record.projects[0], [], f, RECORD_DAY);
+    expect(v.homes).toEqual([{ stage: HOMES_STAGE.stalled, homes: null, since: 'Aug 2023' }]);
+    expect(homesLine(HOMES_STAGE.stalled, null, false, 'Aug 2023')).toBe('Stalled since Aug 2023');
+  });
+
+  it("the panels' under way and stalled add up to the headline's", () => {
+    const headline = new Headline(file, planOf(file));
+    for (const text of ['2015-06-15', '2017-03-01', '2019-06-15', '2023-12-15', '2026-12-04']) {
+      const day = at(text);
+      let underWay = 0;
+      let stalled = 0;
+      for (const p of file.record.projects)
+        for (const h of panelView(p, bucket[p.id] ?? [], file, day).homes) {
+          if (h.stage === HOMES_STAGE.underWay) underWay += h.homes ?? 0;
+          if (h.stage === HOMES_STAGE.stalled) stalled += h.homes ?? 0;
+        }
+      const want = headline.at(day);
+      expect([text, underWay, stalled]).toEqual([text, want.underWay, want.stalled]);
+    }
   });
 
   it('Applied for takes the largest case on a lot, then adds across lots', () => {

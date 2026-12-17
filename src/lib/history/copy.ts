@@ -76,14 +76,23 @@ export const NOTES = {
 export const HOMES_STAGE = {
   appliedFor: 'Applied for',
   permitted: 'Permitted',
+  underWay: 'Under way',
+  stalled: 'Stalled',
   completed: 'Completed',
   removed: 'Removed'
 };
-/** `homes` null: none counted, only not recorded; `more`: some counted, more not recorded. */
-export const homesLine = (stage: string, homes: number | null, more = false) =>
-  homes === null
-    ? `${stage}: not recorded`
-    : `${stage}: ${fmt(homes)} homes${more ? ', more not recorded' : ''}`;
+/**
+ * `homes` null: none counted, only not recorded; `more`: some counted, more not recorded; `since`:
+ * the month a stall began ("Stalled: 348 homes, since Aug 2023", with no count "Stalled since …").
+ */
+export const homesLine = (stage: string, homes: number | null, more = false, since?: string) =>
+  since !== undefined
+    ? homes === null
+      ? `${stage} since ${since}`
+      : `${stage}: ${fmt(homes)} homes, since ${since}`
+    : homes === null
+      ? `${stage}: not recorded`
+      : `${stage}: ${fmt(homes)} homes${more ? ', more not recorded' : ''}`;
 export const homesFrom = (permit: string) => `by permit ${permit}`;
 
 export const PANEL = {

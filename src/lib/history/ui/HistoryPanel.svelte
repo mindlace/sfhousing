@@ -153,7 +153,7 @@
         <ul class="tabular-nums" data-testid="history-panel-homes">
           {#each view.homes as h (h.stage)}
             <li>
-              {homesLine(h.stage, h.homes, h.more)}{#if h.from}<span
+              {homesLine(h.stage, h.homes, h.more, h.since)}{#if h.from}<span
                   class="text-ink-muted dark:text-ink-dark-muted"
                 >
                   {homesFrom(h.from)}</span
