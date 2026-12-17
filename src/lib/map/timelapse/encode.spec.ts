@@ -374,12 +374,12 @@ describe('encodeParts slotBuildDays', () => {
     const e = encodeParts(c, timelineLookups);
     expect(e.tlC[4 * parts[0] + 1]).toBe(500);
     expect(lookup).not.toBe(500);
-    // another slot of the cell, NaN, keeps the lookups'
+    // another slot, given NaN explicitly, keeps the lookups'
     const other = c.partSlot.findIndex((x) => x !== s);
-    if (other >= 0) {
-      const plain = encodeParts(cell, timelineLookups);
-      expect(e.tlC[4 * other + 1]).toBe(plain.tlC[4 * other + 1]);
-    }
+    expect(other).toBeGreaterThanOrEqual(0);
+    expect(Number.isNaN(c.slotBuildDays[c.partSlot[other]])).toBe(true);
+    const plain = encodeParts(cell, timelineLookups);
+    expect(e.tlC[4 * other + 1]).toBe(plain.tlC[4 * other + 1]);
     expect(encodeParts(c, null).tlC[4 * parts[0] + 1]).toBe(500);
   });
 
@@ -392,6 +392,8 @@ describe('encodeParts slotBuildDays', () => {
     base.slotBuildDays[0] = 0;
     expect(() => validateTimedCell(base)).toThrow(/slotBuildDays/);
     base.slotBuildDays[0] = -3;
+    expect(() => validateTimedCell(base)).toThrow(/slotBuildDays/);
+    base.slotBuildDays[0] = Infinity;
     expect(() => validateTimedCell(base)).toThrow(/slotBuildDays/);
     base.slotBuildDays[0] = 12;
     expect(() => validateTimedCell(base)).not.toThrow();

@@ -47,7 +47,13 @@ export function validateTimedCell(c: TimedPackedCell): void {
     if (c.slotPathway[s] > 2) fail(`slot ${s} has pathway index ${c.slotPathway[s]}`);
     if (c.slotCohort[s] > 1) fail(`slot ${s} has cohort ${c.slotCohort[s]}`);
     if (c.slotFlags && c.slotFlags[s] > 3) fail(`slot ${s} has flags ${c.slotFlags[s]}`);
-    if (c.slotBuildDays && c.slotBuildDays[s] <= 0)
+    if (
+      c.slotBuildDays &&
+      !(
+        Number.isNaN(c.slotBuildDays[s]) ||
+        (c.slotBuildDays[s] > 0 && c.slotBuildDays[s] < Infinity)
+      )
+    )
       fail(`slot ${s} has slotBuildDays ${c.slotBuildDays[s]}`);
     const kind = c.slotEnd[2 * s + 1];
     if (kind !== 0 && kind !== 1 && kind !== 2) fail(`slot ${s} has end kind ${kind}`);

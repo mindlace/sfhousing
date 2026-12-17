@@ -66,9 +66,9 @@ export class DemolishPump {
     this.deps = deps;
   }
 
-  /** Entries currently applied (day ≤ target, once converged). */
+  /** Entries hidden now: started (day ≤ target) and not ended, once converged. */
   get applied(): number {
-    return this.cursor;
+    return this.cursor - this.endCursor;
   }
   get total(): number {
     return this.days.length;
@@ -115,20 +115,67 @@ export class DemolishPump {
   amend(add: readonly Entry[], restore: readonly ParcelId[]): void {
     if (this.destroyed) return;
     const gone = new Set(restore);
-    const { days, ids, untils } = this;
-    const kept: Entry[] = [];
-    for (let i = 0; i < ids.length; i++)
-      if (!gone.has(ids[i]))
-        kept.push(
-          untils[i] === Infinity
-            ? { parcelId: ids[i], day: days[i] }
-            : { parcelId: ids[i], day: days[i], until: untils[i] }
-        );
-    if (add.length === 0 && kept.length === ids.length) return;
+    const { days, ids, untils, endDays, endIds } = this;
+    let kept = 0;
+    for (const id of ids) if (!gone.has(id)) kept++;
+    const more = add.filter(hides).sort(byDayId);
+    if (add.length === 0 && kept === ids.length) return;
     this.cancel();
     const oldRefs = this.refs;
     const owed = this.diff;
-    this.load([...kept, ...add]);
+    // Starts: the kept entries merged with the sorted additions, (day, parcelId) order.
+    const n = kept + more.length;
+    const outDays = new Float64Array(n);
+    const outIds = new Array<ParcelId>(n);
+    const outUntils = new Float64Array(n);
+    let i = 0;
+    let j = 0;
+    for (let k = 0; k < n; k++) {
+      while (i < ids.length && gone.has(ids[i])) i++;
+      const old =
+        j >= more.length ||
+        (i < ids.length && compare(days[i], ids[i], more[j].day, more[j].parcelId) <= 0);
+      if (old) {
+        outDays[k] = days[i];
+        outUntils[k] = untils[i];
+        outIds[k] = ids[i++];
+      } else {
+        outDays[k] = more[j].day;
+        outUntils[k] = more[j].until ?? Infinity;
+        outIds[k] = more[j++].parcelId;
+      }
+    }
+    // Ends: the same merge over the entries that end.
+    const ending = more
+      .filter((e) => e.until !== undefined)
+      .map((e) => ({ parcelId: e.parcelId, day: e.until! }))
+      .sort(byDayId);
+    let keptEnds = 0;
+    for (const id of endIds) if (!gone.has(id)) keptEnds++;
+    const m = keptEnds + ending.length;
+    const outEndDays = new Float64Array(m);
+    const outEndIds = new Array<ParcelId>(m);
+    i = 0;
+    j = 0;
+    for (let k = 0; k < m; k++) {
+      while (i < endIds.length && gone.has(endIds[i])) i++;
+      const old =
+        j >= ending.length ||
+        (i < endIds.length &&
+          compare(endDays[i], endIds[i], ending[j].day, ending[j].parcelId) <= 0);
+      if (old) {
+        outEndDays[k] = endDays[i];
+        outEndIds[k] = endIds[i++];
+      } else {
+        outEndDays[k] = ending[j].day;
+        outEndIds[k] = ending[j++].parcelId;
+      }
+    }
+    this.days = outDays;
+    this.ids = outIds;
+    this.untils = outUntils;
+    this.endDays = outEndDays;
+    this.endIds = outEndIds;
     this.rebase(oldRefs, owed);
   }
 
@@ -252,6 +299,27 @@ export class DemolishPump {
     }
   }
 
+  /** The frame's running counts: feature-state calls made, entries moved. */
+  private ops = 0;
+  private moved = 0;
+
+  /** One count change; the feature-state call is made when the parcel crosses 0. */
+  private bump(id: ParcelId, by: 1 | -1): void {
+    const refs = this.refs;
+    const before = refs.get(id) ?? 0;
+    const after = before + by;
+    if (after === 0) refs.delete(id);
+    else refs.set(id, after);
+    if (before <= 0 && after > 0) {
+      this.deps.setReplaced(id);
+      this.ops++;
+    } else if (before > 0 && after <= 0) {
+      this.deps.clearReplaced(id);
+      this.ops++;
+    }
+    this.moved++;
+  }
+
   /**
    * One frame: first the calls a swap still owes, then moves the cursor toward the target, at
    * most SLICE_IDS between them. The cursor moves only once the diff has drained, so a cursor
@@ -263,7 +331,7 @@ export class DemolishPump {
     this.handle = null;
     if (this.destroyed) return;
     const t0 = MEASURE ? performance.now() : 0;
-    const { days, ids, endDays, endIds, refs, deps, target } = this;
+    const { days, ids, endDays, endIds, deps, target } = this;
     let cursor = this.cursor;
     let endCursor = this.endCursor;
     let ops = 0;
@@ -279,34 +347,22 @@ export class DemolishPump {
         moved++;
       }
     }
-    // One count change; the feature-state call is made when the parcel crosses 0.
-    const bump = (id: ParcelId, by: 1 | -1) => {
-      const before = refs.get(id) ?? 0;
-      const after = before + by;
-      if (after === 0) refs.delete(id);
-      else refs.set(id, after);
-      if (before <= 0 && after > 0) {
-        deps.setReplaced(id);
-        ops++;
-      } else if (before > 0 && after <= 0) {
-        deps.clearReplaced(id);
-        ops++;
-      }
-      moved++;
-    };
+    this.ops = ops;
+    this.moved = moved;
     // Going back, ends come off before starts; going forward, starts go on before ends, so an
     // entry's end never counts without its start.
-    while (moved < SLICE_IDS && endCursor > 0 && endDays[endCursor - 1] > target)
-      bump(endIds[--endCursor], 1);
-    while (moved < SLICE_IDS && cursor > 0 && days[cursor - 1] > target) bump(ids[--cursor], -1);
-    while (moved < SLICE_IDS && cursor < days.length && days[cursor] <= target)
-      bump(ids[cursor++], 1);
-    while (moved < SLICE_IDS && endCursor < endDays.length && endDays[endCursor] <= target)
-      bump(endIds[endCursor++], -1);
+    while (this.moved < SLICE_IDS && endCursor > 0 && endDays[endCursor - 1] > target)
+      this.bump(endIds[--endCursor], 1);
+    while (this.moved < SLICE_IDS && cursor > 0 && days[cursor - 1] > target)
+      this.bump(ids[--cursor], -1);
+    while (this.moved < SLICE_IDS && cursor < days.length && days[cursor] <= target)
+      this.bump(ids[cursor++], 1);
+    while (this.moved < SLICE_IDS && endCursor < endDays.length && endDays[endCursor] <= target)
+      this.bump(endIds[endCursor++], -1);
     this.endCursor = endCursor;
     this.cursor = cursor;
-    this.lastFrameOps = ops;
-    if (ops > this.maxFrameOps) this.maxFrameOps = ops;
+    this.lastFrameOps = this.ops;
+    if (this.ops > this.maxFrameOps) this.maxFrameOps = this.ops;
     if (MEASURE) performance.measure('sfh-pump', { start: t0, end: performance.now() });
     this.schedule();
   };

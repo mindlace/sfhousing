@@ -672,3 +672,64 @@ describe('DemolishPump hide intervals', () => {
     expect(sorted(d.replaced)).toEqual(['c']);
   });
 });
+
+describe('DemolishPump.applied', () => {
+  it('counts the entries hidden now: started and not ended', () => {
+    const d = fake();
+    const pump = new DemolishPump(d);
+    pump.replace([
+      { parcelId: 'a', day: 100, until: 200 },
+      { parcelId: 'b', day: 150 },
+      { parcelId: 'c', day: 300, until: 400 }
+    ]);
+    const at = (day: number) => {
+      pump.setTarget(day);
+      drain(d, pump);
+      return pump.applied;
+    };
+    expect(at(99)).toBe(0);
+    expect(at(160)).toBe(2);
+    expect(at(250)).toBe(1);
+    expect(at(350)).toBe(2);
+    expect(at(450)).toBe(1);
+    expect(at(160)).toBe(2);
+    // no until: today's count
+    const pd = fake();
+    const plain = new DemolishPump(pd);
+    plain.replace(entries(10));
+    plain.setTarget(1004);
+    drain(pd, plain);
+    expect(plain.applied).toBe(5);
+  });
+
+  it('amend merges intervals in order with those already loaded', () => {
+    const d = fake();
+    const pump = new DemolishPump(d);
+    pump.replace([
+      { parcelId: 'a', day: 100, until: 300 },
+      { parcelId: 'z', day: 500, until: 600 }
+    ]);
+    pump.amend(
+      [
+        { parcelId: 'm', day: 50, until: 400 },
+        { parcelId: 'n', day: 100, until: 250 }
+      ],
+      []
+    );
+    for (const [t, want] of [
+      [49, []],
+      [120, ['a', 'm', 'n']],
+      [260, ['a', 'm']],
+      [350, ['m']],
+      [450, []],
+      [550, ['z']],
+      [700, []],
+      [120, ['a', 'm', 'n']]
+    ] as const) {
+      pump.setTarget(t);
+      drain(d, pump);
+      expect(sorted(d.replaced)).toEqual([...want]);
+      expect(sorted(pump.appliedIds())).toEqual([...want]);
+    }
+  });
+});
