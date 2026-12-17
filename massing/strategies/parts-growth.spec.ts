@@ -1,82 +1,107 @@
 import { describe, expect, it } from 'vitest';
 import { checkSolids, staircaseRuns } from '../geom/clean';
 import type { Ring } from '../geom/frame';
-import { boxesToMassing, STORY_M, type Solid } from '../geom/massing';
-import { area, boundsOf, intersect, pointInPolygon, region } from '../geom/rings';
-import { makeLibrary } from '../judge/library';
+import { boxesToMassing, STORY_M, type Massing } from '../geom/massing';
+import { area, difference, intersect, region, union } from '../geom/rings';
+import { homesWanted } from '../judge/fitted';
+import { makeLibrary, type Library } from '../judge/library';
 import { foldsFor } from '../judge/run';
-import { bandOf, type RealBuilding } from '../population/types';
+import type { RealBuilding } from '../population/types';
 import {
   buildingOn,
   cornerLot,
   lotOf,
   rect,
-  rowLot,
   skewLot,
   syntheticPopulation,
   wedgeLot,
   type FixtureLot
 } from '../test/fixtures';
 import {
-  layPart,
+  GROWTH,
+  lengthRangeOf,
   partRangesFor,
   partsGrowth,
+  planFrom,
   planParts,
-  rearYardDepth,
-  type LaidPart
+  solidsOf,
+  storyLimits,
+  topOf,
+  type PartsPlan
 } from './parts-growth';
 import { STRATEGIES } from './registry';
 import { floorWanted } from './shared';
 
-const sum = (a: number, b: number) => a + b;
-const library = foldsFor(syntheticPopulation())[0].library;
+const synthetic = foldsFor(syntheticPopulation())[0].library;
 
-/** A plain rectangular lot, the street on the front (edge 0) unless said. */
-const plainLot = (
+const plainFixture = (
   id: string,
   width: number,
   depth: number,
   streetSides = [true, false, false, false]
-) =>
-  lotOf({
-    id,
-    outer: rect(0, 0, width, depth),
-    rings: [rect(0, 0, width, depth)],
-    areaM2: width * depth,
-    streetSides
-  } satisfies FixtureLot);
+): FixtureLot => ({
+  id,
+  outer: rect(0, 0, width, depth),
+  rings: [rect(0, 0, width, depth)],
+  areaM2: width * depth,
+  streetSides
+});
+const plainLot = (id: string, width: number, depth: number, streetSides?: boolean[]) =>
+  lotOf(plainFixture(id, width, depth, streetSides));
+
+/** Columns of whole stories, each over its own outline. */
+const columnsOf = (...columns: [Ring, number][]): Massing => ({
+  columns: columns.map(([ring, stories]) => ({ rings: [ring], topM: stories * STORY_M }))
+});
 
 /**
- * Six towers on lots of 150 x 150 m (22,500 m², far in area from every lot below, so no recipe
- * is one): a two-story base 60 x 60 m and a tower 22 to 27 m by 20 to 25 m rising 18 stories
- * above it. Their parts give the library towers and bases to size from.
+ * Forty L-shaped buildings on lots 20 to 59 m wide and 50 m deep: a front bar 12 m deep over
+ * 60 to 99% of the width, a wing 7 m wide on the left running back to a rear yard 10 to 25 m
+ * deep, 2 to 6 stories. With six towers on lots of 150 x 150 m (a two-story base 60 x 60 m, a
+ * tower 22 to 27 m by 20 to 25 m to 20 stories), the only towers, all in the largest band.
  */
+const varied: RealBuilding[] = Array.from({ length: 40 }, (_, k) => {
+  const width = 20 + k;
+  const yard = 10 + (k % 16);
+  const stories = 2 + (k % 5);
+  const lot = plainLot(`V${k}`, width, 50);
+  const bar = rect(0, 0, Math.round(width * (0.6 + 0.01 * k)), 12);
+  const wing = rect(0, 12, 7, 50 - yard);
+  return buildingOn({ ...lot, block: `V${k}` }, columnsOf([bar, stories], [wing, stories]), 20);
+});
 const towers: RealBuilding[] = [0, 1, 2, 3, 4, 5].map((k) => {
   const lot = plainLot(`T${k}`, 150, 150);
-  const towerRing = rect(40, 40, 62 + k, 60 + k);
   const massing = boxesToMassing(
     [rect(20, 20, 80, 80)],
     [
       { ring: null, baseM: 0, topM: 2 * STORY_M },
-      { ring: towerRing, baseM: 2 * STORY_M, topM: 20 * STORY_M }
+      { ring: rect(40, 40, 62 + k, 60 + k), baseM: 2 * STORY_M, topM: 20 * STORY_M }
     ],
     lot.rings
   );
-  return { ...buildingOn({ ...lot, block: `T${k}` }, massing, 120) };
+  return buildingOn({ ...lot, block: `T${k}` }, massing, 120);
 });
-const towerLibrary = makeLibrary([
-  ...foldsFor(syntheticPopulation())[0].library.buildings,
-  ...towers
-]);
+/** Twelve row houses on lots 6 to 9 m wide and 25 m deep, 2 or 3 stories: the smallest band. */
+const rows: RealBuilding[] = Array.from({ length: 12 }, (_, k) => {
+  const width = 6 + (k % 4);
+  const lot = plainLot(`R${k}`, width, 25);
+  const bar = rect(0, 0, width, 10 + (k % 4));
+  return buildingOn({ ...lot, block: `R${k}` }, columnsOf([bar, 2 + (k % 2)]), 2);
+});
+const library = makeLibrary([...rows, ...varied, ...towers]);
 
-/** A laid part's rectangle in the frame, before the lot clips it. */
-const rectOf = (p: LaidPart): Ring =>
-  p.turned
-    ? rect(p.at[0], p.at[1], p.at[0] + p.depthM, p.at[1] + p.widthM)
-    : rect(p.at[0], p.at[1], p.at[0] + p.widthM, p.at[1] + p.depthM);
+/** On a 40 x 50 m lot: a bar over 70% of the front, two wings 6 m wide back to a 20 m yard. */
+const twoWings = buildingOn(
+  plainLot('W', 40, 50),
+  columnsOf([rect(0, 0, 28, 12), 3], [rect(0, 12, 6, 30), 3], [rect(14, 12, 20, 30), 3]),
+  20
+);
 
-const builtAt = (solids: Solid[], x: number, y: number): boolean =>
-  solids.some((s) => pointInPolygon([x, y], [s.ring]));
+const footprint = (solids: { ring: Ring }[]): Ring[] =>
+  solids.length ? union(...solids.map((s) => region([s.ring]))) : [];
+
+const plansOver = (lib: Library, lots: ReturnType<typeof plainLot>[], homes: number[]) =>
+  lots.flatMap((lot) => homes.map((h) => ({ input: { lot, homes: h, seed: 7, library: lib } })));
 
 describe('parts', () => {
   it('is in the registry after the pieces', () => {
@@ -84,160 +109,149 @@ describe('parts', () => {
     expect(partsGrowth.id).toBe('parts');
   });
 
-  describe('layPart', () => {
-    it('lays a frame-aligned rectangle clipped to the lot, its stories high', () => {
-      const lot = lotOf(skewLot());
-      // x 0 to 30, y 0 to 15 on a parallelogram whose left side leans out from (0, 0): the
-      // triangle left of the side (15 m high, 15 tan 27° = 7.64 m wide) is cut off
-      const solids = layPart(lot, 'street-bar', 30, 15, 4, [0, 0]);
-      const ground = solids.map((s) => area(region([s.ring]))).reduce(sum, 0);
-      const cut = (15 * 15 * Math.tan((27 * Math.PI) / 180)) / 2;
-      expect(ground).toBeCloseTo(30 * 15 - cut, 1);
-      for (const s of solids) {
-        expect(s.bottomM).toBe(0);
-        expect(s.topM).toBeCloseTo(4 * STORY_M, 9);
-        expect(s.stories).toBe(4);
+  it('grows by stretching, then repeats, then a shallower yard, then stories, then a tower', () => {
+    const lot = plainLot('grow', 40, 50);
+    const plans: PartsPlan[] = [];
+    for (let homes = 2; homes <= 200; homes++)
+      for (const seed of [1, 2, 3, 4]) {
+        const plan = planFrom({ lot, homes, seed, library }, twoWings, false);
+        // within a plan, the steps taken come in the order of growth
+        const at = plan.steps
+          .map((s) => (GROWTH as readonly string[]).indexOf(s))
+          .filter((i) => i >= 0);
+        expect([...at].sort((a, b) => a - b)).toEqual(at);
+        expect(new Set(at).size).toBe(at.length);
+        expect(plan.floorHeldM2).toBeGreaterThanOrEqual(plan.floorWantedM2 - 1e-6);
+        plans.push(plan);
       }
-    });
-
-    it('lays nothing for open ground', () => {
-      const lot = plainLot('open', 20, 30);
-      expect(layPart(lot, 'rear-yard', 20, 8, 1, [0, 22])).toEqual([]);
-      expect(layPart(lot, 'court', 10, 10, 1, [5, 10])).toEqual([]);
-    });
+    // as the floor wanted rises, each step is first needed after the one before it
+    const order = ['stretch', 'repeat', 'yard', 'stories', 'tower'] as const;
+    const first = order.map((step) =>
+      Math.min(...plans.filter((p) => p.steps.includes(step)).map((p) => p.floorWantedM2))
+    );
+    for (const [i, step] of order.entries()) expect(first[i], step).toBeLessThan(Infinity);
+    for (let i = 1; i < order.length; i++) expect(first[i], order[i]).toBeGreaterThan(first[i - 1]);
+    // the first plan to stretch does nothing else
+    const stretchOnly = plans.find((p) => p.floorWantedM2 === first[0])!;
+    expect(stretchOnly.steps).toEqual(['stretch']);
   });
 
-  it('lays a street bar along each street side first', () => {
-    // the corner lot: streets on the front (y = 0) and on the left side (x = 0)
-    const lot = lotOf(cornerLot());
-    const input = { lot, homes: 30, seed: 2, library };
-    const plan = planParts(input)!;
-    const firstOther = plan.laid.findIndex((p) => p.kind !== 'street-bar');
-    const bars = plan.laid.slice(0, firstOther < 0 ? plan.laid.length : firstOther);
-    expect(bars.every((p) => p.kind === 'street-bar')).toBe(true);
-    // one along the front, from y = 0; one turned along the left side, from x = 0
-    const front = bars.find((p) => !p.turned && p.at[1] <= 0);
-    const side = bars.filter((p) => p.turned && p.at[0] <= 0);
-    expect(front).toBeDefined();
+  it('repeats a wing at the source spacing where the ground is open', () => {
+    const lot = plainLot('repeat', 40, 50);
+    for (let homes = 2; homes <= 200; homes += 2) {
+      const plan = planFrom({ lot, homes, seed: 3, library }, twoWings, false);
+      if (!plan.steps.includes('repeat')) continue;
+      const wings = plan.laid.filter((p) => p.kind === 'side-wing');
+      const copy = wings.find((p) => p.repeated)!;
+      expect(copy).toBeDefined();
+      // the wings 14 m apart, the copy 14 m past the second
+      expect(copy.at.x0).toBeCloseTo(28, 0);
+      return;
+    }
+    throw new Error('no plan repeated a wing');
+  });
+
+  it('plans no tower on a band 0 lot', () => {
+    const lot = plainLot('small', 6, 25);
+    let checked = 0;
+    for (let homes = 2; homes <= 12; homes++)
+      for (const seed of [1, 2, 3]) {
+        const input = { lot, homes, seed, library };
+        if (floorWanted(input) >= 500) continue;
+        const plan = planParts(input)!;
+        expect(plan.band).toBe(0);
+        expect(plan.laid.some((p) => p.kind === 'tower' || p.kind === 'base')).toBe(false);
+        expect(plan.floorHeldM2).toBeGreaterThanOrEqual(plan.floorWantedM2 - 1e-6);
+        checked++;
+      }
+    expect(checked).toBeGreaterThan(5);
+  });
+
+  it('lays a stepped top only where the source has one', () => {
+    for (const { input } of plansOver(
+      library,
+      [plainLot('a', 30, 50), plainLot('b', 45, 50), plainLot('c', 12, 30)],
+      [4, 20, 60]
+    )) {
+      const plan = planParts(input)!;
+      expect(plan.laid.some((p) => p.kind === 'stepped-top')).toBe(false);
+    }
+    // a bar 5 stories whose top story is set back 4 m from the street keeps its step
+    const lot = plainLot('stepped', 30, 40);
+    const stepped = buildingOn(lot, columnsOf([rect(0, 0, 30, 4), 4], [rect(0, 4, 30, 14), 5]), 20);
+    const homes = homesWanted(stepped, library.floorPerHome);
+    const plan = planFrom({ lot, homes, seed: 1, library }, stepped, false);
+    expect(plan.laid.filter((p) => p.kind === 'stepped-top').length).toBe(1);
+  });
+
+  it('takes a side street its source lacks from another building, a rectangle only when none has one', () => {
+    const corner = lotOf(cornerLot());
+    const source = varied[30];
+    const homes = 60;
+    // no building in the library stands on a corner: the side street gets a rectangle
+    const bare = planFrom({ lot: corner, homes, seed: 1, library }, source, false);
+    expect(bare.rectangles).toBeGreaterThan(0);
+    for (const p of bare.laid.filter((l) => l.rectangle)) {
+      expect(p.kind).toBe('street-bar');
+      expect(p.facing).toBe('left');
+      expect(p.at.x0).toBeCloseTo(0, 6);
+    }
+    // one that does gives its own bar
+    const cornerBuilding = buildingOn(
+      lotOf({ ...cornerLot(), id: 'C' }),
+      columnsOf([rect(0, 0, 50, 12), 4], [rect(0, 12, 12, 50), 4]),
+      40
+    );
+    const withCorner = makeLibrary([...rows, ...varied, ...towers, cornerBuilding]);
+    const plan = planFrom({ lot: corner, homes, seed: 1, library: withCorner }, source, false);
+    expect(plan.rectangles).toBe(0);
+    const side = plan.laid.filter((p) => p.from === 'C' && p.facing === 'left');
     expect(side.length).toBeGreaterThan(0);
-    // street bars come before every other part and none is laid after
-    expect(plan.laid.slice(bars.length).some((p) => p.kind === 'street-bar')).toBe(false);
-    // built along the front, and along the side street past the front bar's depth
-    const sideEnd = Math.max(...side.map((p) => p.at[1] + p.widthM));
-    expect(sideEnd).toBeGreaterThan(front!.depthM);
-    const solids = partsGrowth.run(input)!.solids;
-    expect(builtAt(solids, front!.at[0] + front!.widthM / 2, 1)).toBe(true);
-    expect(builtAt(solids, 1, (front!.depthM + sideEnd) / 2)).toBe(true);
-
-    // a mid-block row lot: one bar, along the front, the whole 7.6 m
-    const row = planParts({ lot: lotOf(rowLot()), homes: 2, seed: 2, library })!;
-    const rowBars = row.laid.filter((p) => p.kind === 'street-bar');
-    expect(rowBars).toHaveLength(1);
-    expect(rowBars[0].turned).toBe(false);
-    expect(rowBars[0].at[1]).toBe(0);
-    const b = boundsOf([rectOf(rowBars[0])]);
-    expect(b.minX).toBeLessThanOrEqual(0);
-    expect(b.maxX).toBeGreaterThanOrEqual(7.6);
-  });
-
-  it('adds wings until the floor wanted has a place', () => {
-    // a 30 x 60 m mid-block lot
-    const lot = plainLot('wings', 30, 60);
-    const yard = rearYardDepth(library, 60);
-    expect(yard).toBeGreaterThan(0);
-    const few = planParts({ lot, homes: 4, seed: 1, library })!;
-    const many = planParts({ lot, homes: 30, seed: 1, library })!;
-    // few homes: the street bar holds them, nothing goes back
-    expect(few.laid.some((p) => p.kind === 'side-wing' || p.kind === 'rear-bar')).toBe(false);
-    expect(few.floorHeldM2).toBeGreaterThanOrEqual(few.floorWantedM2);
-    // many: wings or a rear bar go back from the bar, laid after it
-    const back = many.laid.findIndex((p) => p.kind === 'side-wing' || p.kind === 'rear-bar');
-    expect(back).toBeGreaterThan(0);
-    expect(many.laid.slice(0, back).some((p) => p.kind === 'street-bar')).toBe(true);
-    expect(many.floorHeldM2).toBeGreaterThanOrEqual(many.floorWantedM2);
-    // keeping the rear yard: no part reaches past 60 m less the yard
-    for (const p of many.laid)
-      expect(boundsOf([rectOf(p)]).maxY).toBeLessThanOrEqual(60 - yard + 1e-9);
-  });
-
-  it('goes up with a base and a tower sooner on a small lot', () => {
-    const small = plainLot('small', 24, 30);
-    const large = plainLot('large', 70, 90);
-    const homes = 110;
-    const onSmall = { lot: small, homes, seed: 4, library: towerLibrary };
-    const onLarge = { lot: large, homes, seed: 4, library: towerLibrary };
-    // the premise: the same homes want a band-3 floor (10,000 m² or more) on both
-    expect(bandOf(floorWanted(onSmall))).toBe(3);
-    expect(bandOf(floorWanted(onLarge))).toBe(3);
-    const smallPlan = planParts(onSmall)!;
-    const largePlan = planParts(onLarge)!;
-    expect(smallPlan.laid.some((p) => p.kind === 'tower')).toBe(true);
-    expect(smallPlan.laid.some((p) => p.kind === 'base')).toBe(true);
-    expect(largePlan.laid.some((p) => p.kind === 'tower')).toBe(false);
-    expect(largePlan.floorHeldM2).toBeGreaterThanOrEqual(largePlan.floorWantedM2);
-    expect(smallPlan.floorHeldM2).toBeGreaterThanOrEqual(smallPlan.floorWantedM2);
-  });
-
-  it('stands a tower on ground the lot has, not the middle of its box', () => {
-    // an L: the front arm 60 x 15 m, the left arm 15 m wide running back to 60 m; the middle of
-    // its box (30, 30) is outside it
-    const outer: Ring = [
-      [0, 0],
-      [60, 0],
-      [60, 15],
-      [15, 15],
-      [15, 60],
-      [0, 60]
-    ];
-    const lot = lotOf({
-      id: 'ell',
-      outer,
-      rings: [outer],
-      areaM2: 60 * 15 + 15 * 45,
-      streetSides: [true, false, false, false, false, false]
-    });
-    const plan = planParts({ lot, homes: 200, seed: 4, library: towerLibrary })!;
-    const tower = plan.laid.find((p) => p.kind === 'tower');
-    expect(tower).toBeDefined();
-    const plate = tower!.widthM * tower!.depthM;
-    const onLot = area(intersect(region([rectOf(tower!)]), region([outer])));
-    expect(onLot).toBeGreaterThan(plate / 2);
-    // short of the floor at every part's p95, all of them rise together: the tower alone never
-    // holds more than the floor wanted and a story of its plate
-    const top = tower!.onStories + tower!.stories;
-    expect(top * onLot).toBeLessThanOrEqual(plan.floorWantedM2 + plate);
   });
 
   it('keeps every part inside its library range', () => {
-    const lots = [
-      lotOf(rowLot()),
-      lotOf(cornerLot()),
-      lotOf(skewLot()),
-      lotOf(wedgeLot()),
-      plainLot('mid', 30, 40),
-      plainLot('small', 24, 30)
-    ];
     let checked = 0;
-    for (const lib of [library, towerLibrary])
-      for (const lot of lots)
-        for (const homes of [2, 10, 40, 120]) {
-          const plan = planParts({ lot, homes, seed: 7, library: lib })!;
-          const ranges = partRangesFor(lib, plan.band);
-          for (const p of plan.laid) {
-            if (plan.passed.includes(p.kind)) continue;
-            const range = ranges[p.kind];
-            const near = 1e-9;
-            expect(p.widthM).toBeGreaterThanOrEqual(range.widthM[0] - near);
-            expect(p.widthM).toBeLessThanOrEqual(range.widthM[1] + near);
-            expect(p.depthM).toBeGreaterThanOrEqual(range.depthM[0] - near);
-            expect(p.depthM).toBeLessThanOrEqual(range.depthM[1] + near);
-            // stories are whole: the range rounded out to whole stories
-            expect(p.stories).toBeGreaterThanOrEqual(Math.floor(range.stories[0] + near));
-            expect(p.stories).toBeLessThanOrEqual(Math.ceil(range.stories[1] - near));
-            checked++;
+    for (const lib of [synthetic, library])
+      for (const { input } of plansOver(
+        lib,
+        [
+          plainLot('r1', 8, 30),
+          plainLot('r2', 30, 40),
+          plainLot('r3', 24, 30),
+          lotOf(cornerLot()),
+          lotOf(skewLot()),
+          lotOf(wedgeLot())
+        ],
+        [2, 10, 40, 120]
+      )) {
+        const plan = planParts(input)!;
+        const ranges = partRangesFor(lib, plan.band);
+        for (const p of plan.laid) {
+          const range = lengthRangeOf(p, ranges);
+          if (range) {
+            const length = p.part.axis === 'x' ? p.at.w : p.at.d;
+            expect(length, `${p.kind} on ${input.lot.id}`).toBeLessThanOrEqual(range[1] + 1e-6);
           }
+          if (plan.passed.includes(p.kind)) continue;
+          const [low, high] = storyLimits(ranges[p.kind].stories);
+          expect(p.own, `${p.kind} stories on ${input.lot.id}`).toBeGreaterThanOrEqual(low);
+          expect(p.own, `${p.kind} stories on ${input.lot.id}`).toBeLessThanOrEqual(high);
+          checked++;
         }
+      }
     expect(checked).toBeGreaterThan(48);
+  });
+
+  it('holds the floor wanted', () => {
+    for (const { input } of plansOver(
+      library,
+      [plainLot('h1', 10, 30), plainLot('h2', 40, 50), lotOf(cornerLot()), lotOf(wedgeLot())],
+      [2, 12, 50, 150]
+    )) {
+      const plan = planParts(input)!;
+      expect(plan.floorHeldM2).toBeGreaterThanOrEqual(plan.floorWantedM2 - 1e-6);
+      expect(plan.floorWantedM2).toBe(floorWanted(input));
+    }
   });
 
   it('returns clean solids on the skew, wedge and corner lots', () => {
@@ -245,25 +259,48 @@ describe('parts', () => {
       for (const angle of [0, 27, 133])
         for (const homes of [6, 40]) {
           const lot = lotOf(fixture, angle);
-          const out = partsGrowth.run({ lot, homes, seed: 3, library })!;
+          const out = partsGrowth.run({ lot, homes, seed: 5, library: synthetic })!;
           expect(out.solids.length).toBeGreaterThan(0);
           expect(out.sources.length).toBeGreaterThan(0);
-          for (const id of out.sources) expect(library.ids.has(id)).toBe(true);
-          expect(out.solids.map((s) => staircaseRuns(s.ring)).reduce(sum, 0)).toBe(0);
-          expect(checkSolids(out.solids, lot.rings)).toEqual({
-            outsideLot: 0,
-            overlapping: 0,
-            unsupported: 0
-          });
+          for (const id of out.sources) expect(synthetic.ids.has(id)).toBe(true);
+          for (const s of out.solids) expect(staircaseRuns(s.ring)).toBe(0);
+          const problems = checkSolids(out.solids, lot.rings);
+          expect(problems.outsideLot + problems.overlapping + problems.unsupported).toBe(0);
         }
   });
 
   it('gives the same building for the same inputs', () => {
-    const lot = lotOf(wedgeLot());
-    const input = { lot, homes: 25, seed: 9, library };
-    const first = partsGrowth.run(input);
-    expect(first).not.toBeNull();
-    expect(partsGrowth.run(input)).toEqual(first);
-    expect(partsGrowth.run({ ...input, lot: lotOf(wedgeLot()) })).toEqual(first);
+    const input = { lot: lotOf(wedgeLot()), homes: 25, seed: 9, library };
+    const a = partsGrowth.run(input);
+    expect(partsGrowth.run(input)).toEqual(a);
+    expect(partsGrowth.run({ ...input, lot: lotOf(wedgeLot()) })).toEqual(a);
+  });
+
+  it('grows a library building on its own lot to its own floor back into nearly itself', () => {
+    let checked = 0;
+    for (const b of [...synthetic.buildings.slice(0, 24), ...varied.slice(0, 12)]) {
+      const lib = synthetic.ids.has(b.id) ? synthetic : library;
+      // the homes whose floor wanted is nearest its own floor
+      let best: { homes: number; miss: number } | null = null;
+      for (let homes = 1; homes <= 200; homes++) {
+        const miss = Math.abs(
+          floorWanted({ lot: b.lot, homes, seed: 1, library: lib }) - b.floorAreaM2
+        );
+        if (!best || miss < best.miss) best = { homes, miss };
+      }
+      if (!best || best.miss > 0.05 * b.floorAreaM2) continue;
+      const input = { lot: b.lot, homes: best.homes, seed: 1, library: lib };
+      const plan: PartsPlan = planFrom(input, b, false);
+      const own = union(...b.massing.columns.map((c) => region(c.rings)));
+      const grown = footprint(solidsOf(plan, input.lot));
+      const shared = area(intersect(own, grown));
+      expect(shared / area(union(own, grown)), b.id).toBeGreaterThan(0.85);
+      expect(area(difference(grown, own)) / area(own), b.id).toBeLessThan(0.15);
+      const tallest = Math.max(...plan.laid.map(topOf));
+      const ownTallest = Math.max(...b.massing.columns.map((c) => Math.round(c.topM / STORY_M)));
+      expect(Math.abs(tallest - ownTallest), b.id).toBeLessThanOrEqual(1);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(20);
   });
 });
