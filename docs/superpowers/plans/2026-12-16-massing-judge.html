@@ -473,6 +473,7 @@ export interface FloorPerHome extends Fitted { forFloorArea(floorAreaM2: number,
 export interface FloorPerHomeBands extends Fitted { p5: number[]; p95: number[] }  // per band, 1990-2022
 export interface Scaler extends Fitted { centre: Float64Array; spread: Float64Array }  // median, IQR
 export interface NearCopy extends Fitted { distance: number }   // 1st percentile of library nearest-real distances
+  // every distance between buildings leaves logHomes out: homes are asked for, not seen, and are drawn for old ones
 export function fitFloorPerHome(b: readonly RealBuilding[]): FloorPerHome;
 export function fitFloorPerHomeBands(b: readonly RealBuilding[]): FloorPerHomeBands;
 export function fitScaler(rows: readonly Float64Array[], ids: readonly string[]): Scaler;
