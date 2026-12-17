@@ -1,0 +1,731 @@
+{
+  "planning-quiet-return": [
+    {
+      "id": "case:2006-000101PRJ",
+      "events": [
+        {
+          "event": "application-filed",
+          "when": {
+            "day": "2006-04-10"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Planning records",
+              "title": "Hand-built case record"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "approved-never-begun": [
+    {
+      "id": "permit:201302010002",
+      "events": [
+        {
+          "event": "permit-issued",
+          "when": {
+            "day": "2016-05-04"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-issued 2016-05-04"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "before-ended-by-start": [
+    {
+      "id": "permit:201501120003",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2016-11-30"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2016-11-30"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "start-images": [
+    {
+      "id": "permit:201504060004",
+      "events": [
+        {
+          "event": "finished-seen",
+          "when": {
+            "day": "2020-06-20"
+          },
+          "range": {
+            "after": {
+              "day": "2018-06-15"
+            }
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "NAIP aerial photo",
+              "link": "https://planetarycomputer.microsoft.com/dataset/naip",
+              "title": "Hand-built image reading"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "start-authorised-delivered": [
+    {
+      "id": "permit:200903020005",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2011-01-14"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2011-01-14"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "stalled-floors": [
+    {
+      "id": "permit:201412010006",
+      "events": [
+        {
+          "event": "permit-issued",
+          "when": {
+            "day": "2014-12-01"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-issued 2014-12-01"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "stalled-slab": [
+    {
+      "id": "permit:201603010007",
+      "events": [
+        {
+          "event": "work-stopped",
+          "when": {
+            "month": "2018-02"
+          },
+          "range": {
+            "after": {
+              "month": "2017-05"
+            }
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "NAIP aerial photo",
+              "link": "https://planetarycomputer.microsoft.com/dataset/naip",
+              "title": "Hand-built image reading"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cleared-no-work": [
+    {
+      "id": "permit:201309030008",
+      "events": [
+        {
+          "event": "work-stopped",
+          "when": {
+            "day": "2016-06-20"
+          },
+          "range": {
+            "after": {
+              "day": "2014-06-15"
+            }
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "NAIP aerial photo",
+              "link": "https://planetarycomputer.microsoft.com/dataset/naip",
+              "title": "Hand-built image reading"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "demolition-work-before-clearing": [
+    {
+      "id": "permit:201502020009",
+      "events": [
+        {
+          "event": "work-stopped",
+          "when": {
+            "day": "2020-06-20"
+          },
+          "range": {
+            "after": {
+              "day": "2018-06-15"
+            }
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "NAIP aerial photo",
+              "link": "https://planetarycomputer.microsoft.com/dataset/naip",
+              "title": "Hand-built image reading"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tape-cleared-start": [
+    {
+      "id": "permit:201403100010",
+      "events": [
+        {
+          "event": "permit-completed",
+          "when": {
+            "day": "2015-01-20"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-completed 2015-01-20"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permit:201506010011",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2017-12-11"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2017-12-11"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "demolition-never-completed": [
+    {
+      "id": "permit:201405050012",
+      "events": [
+        {
+          "event": "permit-issued",
+          "when": {
+            "day": "2014-05-05"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-issued 2014-05-05"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permit:201509080013",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2018-02-26"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2018-02-26"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "demolition-city-loss": [
+    {
+      "id": "permit:201201090014",
+      "events": [
+        {
+          "event": "permit-completed",
+          "when": {
+            "day": "2012-10-01"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-completed 2012-10-01"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "unknown-next-tile": [
+    {
+      "id": "permit:200802040015",
+      "events": [
+        {
+          "event": "permit-completed",
+          "when": {
+            "day": "2009-06-15"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-completed 2009-06-15"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "alteration-beside-building": [
+    {
+      "id": "permit:201503020016",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2017-05-15"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2017-05-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permit:201802050017",
+      "events": [
+        {
+          "event": "permit-completed",
+          "when": {
+            "day": "2019-01-14"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-completed 2019-01-14"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "alteration-is-building": [
+    {
+      "id": "permit:202011020018",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2024-02-15"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2024-02-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permit:202106070019",
+      "events": [
+        {
+          "event": "permit-completed",
+          "when": {
+            "day": "2024-04-01"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-completed 2024-04-01"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "finished-on-images": [
+    {
+      "id": "permit:201409020020",
+      "events": [
+        {
+          "event": "finished-seen",
+          "when": {
+            "day": "2018-06-15"
+          },
+          "range": {
+            "after": {
+              "month": "2017-03"
+            }
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "NAIP aerial photo",
+              "link": "https://planetarycomputer.microsoft.com/dataset/naip",
+              "title": "Hand-built image reading"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "month-only-image": [
+    {
+      "id": "permit:201606060021",
+      "events": [
+        {
+          "event": "finished-seen",
+          "when": {
+            "month": "2018-12"
+          },
+          "range": {
+            "after": {
+              "month": "2018-05"
+            }
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "NAIP aerial photo",
+              "link": "https://planetarycomputer.microsoft.com/dataset/naip",
+              "title": "Hand-built image reading"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "ended-and-delivered": [
+    {
+      "id": "permit:201502170022",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2017-02-10"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2017-02-10"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "alterations-listed": [
+    {
+      "id": "permit:200801140023",
+      "events": [
+        {
+          "event": "permit-completed",
+          "when": {
+            "day": "2008-05-20"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-completed 2008-05-20"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permit:201002010024",
+      "events": [
+        {
+          "event": "permit-completed",
+          "when": {
+            "day": "2010-07-12"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-completed 2010-07-12"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "short-certificates-city-at-permit": [
+    {
+      "id": "permit:202109070025",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2024-03-04"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2024-03-04"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "alteration-pair-3590117": [
+    {
+      "id": "permit:200903020026",
+      "events": [
+        {
+          "event": "permit-completed",
+          "when": {
+            "day": "2009-10-05"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-completed 2009-10-05"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permit:200903020027",
+      "events": [
+        {
+          "event": "permit-completed",
+          "when": {
+            "day": "2009-10-05"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-completed 2009-10-05"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "short-certificates-city-at-certificates": [
+    {
+      "id": "permit:202110040028",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2024-05-06"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2024-05-06"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "alteration-net-zero": [
+    {
+      "id": "permit:201012060029",
+      "events": [
+        {
+          "event": "permit-completed",
+          "when": {
+            "day": "2011-04-11"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-completed 2011-04-11"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "short-certificates-silent": [
+    {
+      "id": "permit:202108020030",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2024-06-03"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2024-06-03"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "homes-city-only": [
+    {
+      "id": "permit:200702050031",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2009-05-12"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2009-05-12"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "two-lot-shared": [
+    {
+      "id": "permit:201504060032",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2018-06-25"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2018-06-25"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "one-building-paused-resumed": [
+    {
+      "id": "permit:201508030033",
+      "events": [
+        {
+          "event": "first-certificate",
+          "when": {
+            "day": "2021-04-01"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "first-certificate 2021-04-01"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permit:201507010034",
+      "events": [
+        {
+          "event": "permit-issued",
+          "when": {
+            "day": "2015-07-01"
+          },
+          "support": "single",
+          "sources": [
+            {
+              "name": "Building permits",
+              "title": "Hand-built permit record",
+              "quote": "permit-issued 2015-07-01"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
