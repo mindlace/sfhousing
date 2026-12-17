@@ -9,7 +9,7 @@ import type { SolidPolygonLayer } from '@deck.gl/layers';
 import type { ParcelId } from '$lib/data/parcel';
 import type { TypologyId } from '$lib/generator';
 import type { Day } from '$lib/timelapse/time';
-import { MAX_CELLS_PER_SLICE, SWAP_CELLS_PER_SLICE } from './hide';
+import { capSlices, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE, SWAP_CELLS_PER_SLICE } from './hide';
 import { TOKENS, hexToRgba, type RGBA } from './palette';
 import { registerCellBounds } from './cull';
 import { appearanceColor } from './appearance';
@@ -328,8 +328,8 @@ export class TimelineController {
 
   /**
    * Stores the lookups and packs a new chance texture. Every installed cell's tlC (typical
-   * construction days) is re-encoded in the slice queue, at most MAX_CELLS_PER_SLICE cells a
-   * frame and none in this call, so a revision 0 that follows in the same task drops the work.
+   * construction days) is re-encoded in the slice queue, at most MAX_CELLS_PER_SLICE cells or
+   * MAX_PARTS_PER_SLICE parts a frame (`reencodeSlices`) and none in this call, so a revision 0 that follows in the same task drops the work.
    * Cells a queued slice is about to install are skipped: they install with these lookups. The
    * bars are rebuilt once the queue has drained. `packChanceTexture` throws a `RangeError` on a
    * row longer than 2048; nothing changes then.
@@ -346,8 +346,7 @@ export class TimelineController {
     const ids = [...this.cells.keys()].filter((id) => !queued.has(id)).sort();
     this.cancelBars();
     this.barsDirty = true;
-    for (let i = 0; i < ids.length; i += MAX_CELLS_PER_SLICE)
-      this.queue.push({ cells: [], removed: [], reencode: ids.slice(i, i + MAX_CELLS_PER_SLICE) });
+    this.queue.push(...this.reencodeSlices(ids));
     if (this.queue.length > 0) return this.schedule();
     this.rebuildBars(); // no cells: only the bars depend on the lookups
     if (!this.barJob) this.emit(); // far: the last declutter slice emits
@@ -637,8 +636,7 @@ export class TimelineController {
     this.pump.swap(u.demolish);
     this.lastRevision = 0;
     const slices = this.plan(u);
-    for (let i = 0; i < reencode.length; i += MAX_CELLS_PER_SLICE)
-      slices.push({ cells: [], removed: [], reencode: reencode.slice(i, i + MAX_CELLS_PER_SLICE) });
+    slices.push(...this.reencodeSlices(reencode));
     this.queue = slices.length > 0 ? slices : [{ cells: [], removed: [], reencode: [] }];
     this.runSlice(this.queue.shift()!);
     this.schedule();
@@ -649,15 +647,24 @@ export class TimelineController {
    * slice marked `complete` (an empty one if the update is band-only).
    */
   private plan(u: TimelineUpdate): Slice[] {
-    const slices = planTimelineSlices(
-      u,
-      this.swapping ? SWAP_CELLS_PER_SLICE : MAX_CELLS_PER_SLICE
-    );
+    const slices = this.swapping
+      ? planTimelineSlices(u, SWAP_CELLS_PER_SLICE, Infinity)
+      : planTimelineSlices(u, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE);
     if (u.complete && this.swapping) {
       if (slices.length === 0) slices.push({ cells: [], removed: [], reencode: [] });
       slices[slices.length - 1].complete = true;
     }
     return slices;
+  }
+
+  /** Re-encode slices of installed cells, capped as installs are (`capSlices`). */
+  private reencodeSlices(ids: string[]): Slice[] {
+    const parts = (id: string) => this.cells.get(id)?.pack.partCount ?? 0;
+    return capSlices(ids, parts, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE).map((reencode) => ({
+      cells: [],
+      removed: [],
+      reencode
+    }));
   }
 
   private runSlice(slice: Slice): void {
@@ -894,20 +901,21 @@ export class TimelineController {
   }
 }
 
-/** At most `per` cells + removed cells per slice, in update order (§4.1). */
-function planTimelineSlices(u: TimelineUpdate, per: number): Slice[] {
+/**
+ * At most `per` cells + removed cells and `maxParts` parts per slice, in update order (§4.1;
+ * `capSlices`: a cell over `maxParts` goes alone, a removed cell has no parts).
+ */
+function planTimelineSlices(u: TimelineUpdate, per: number, maxParts: number): Slice[] {
   const units: [TimedPackedCell | null, string | null][] = [
     ...u.cells.map((c): [TimedPackedCell, null] => [c, null]),
     ...u.removedCells.map((id): [null, string] => [null, id])
   ];
-  const out: Slice[] = [];
-  for (let i = 0; i < units.length; i += per) {
+  return capSlices(units, ([c]) => c?.partCount ?? 0, per, maxParts).map((group) => {
     const slice: Slice = { cells: [], removed: [], reencode: [] };
-    for (const [c, id] of units.slice(i, i + per)) {
+    for (const [c, id] of group) {
       if (c) slice.cells.push(c);
       else slice.removed.push(id!);
     }
-    out.push(slice);
-  }
-  return out;
+    return slice;
+  });
 }

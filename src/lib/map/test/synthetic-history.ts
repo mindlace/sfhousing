@@ -106,13 +106,15 @@ const BLOCK_W_M = 100;
 /**
  * The history page's cell: slots go into squares this many metres on a side by their anchor
  * (`h<col>_<row>`), split at PER_CELL slots; Task 8's feed uses the same value. Each cell is two
- * deck layers (solid and ghost), and at the desktop default (zoom 13) every cell is in view: 500 m
- * squares made 575 cells, about 1,150 layers a frame, and a p95 of 67 ms against the 16.7 ms bar
- * (2026-12-16, M5 Pro). This is the smallest square measured that keeps every history scale
- * bench case at or under 12 ms p95 and the install's frame gaps under 50 ms (docs/dev/map-perf.md
- * "History scale cases").
+ * deck layers (solid and ghost), and at the desktop default (zoom 13) every cell is in view, so
+ * each layer's fixed draw cost (luma's uniforms, about 0.2 ms at 4x CPU) adds up: 500 m squares
+ * (575 cells) gave a p95 of 67 ms against the 16.7 ms bar. At 4x CPU, desktop playback, 1.5 km
+ * cells (61 drawn) gave 50 ms and 3 km cells (28) 34 ms, beside the simulation's own citywide
+ * playback at 50 to 51 ms; at full speed 3 km stays at 9 to 10 ms (2026-12-17, M5 Pro). Installs
+ * close at MAX_PARTS_PER_SLICE parts, so 3 km cells keep the 50 ms frame gap
+ * (docs/dev/map-perf.md "History scale cases").
  */
-export const HISTORY_CELL_M = 1500;
+export const HISTORY_CELL_M = 3000;
 /** One lot in this many is large and curved (a Mission Bay site). */
 const CURVED_EVERY = 40;
 const CURVED = { wM: 72, dM: 56, bulgeM: 10, segments: 20, insetM: 4 };

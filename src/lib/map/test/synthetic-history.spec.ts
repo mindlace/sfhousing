@@ -229,7 +229,7 @@ describe('makeSyntheticHistory', () => {
   });
 
   it('cells by anchor in squares of the cell size, HISTORY_CELL_M by default', () => {
-    expect(HISTORY_CELL_M).toBe(1500);
+    expect(HISTORY_CELL_M).toBe(3000);
     for (const c of history.update.cells) expect(c.cellId).toMatch(/^h\d+_\d+(-\d+)?$/);
     const fine = makeSyntheticHistory(1, 500);
     expect(fine.update.cells.length).toBeGreaterThan(4 * history.update.cells.length);

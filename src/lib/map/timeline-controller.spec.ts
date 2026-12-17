@@ -6,7 +6,7 @@ import { makeFakeTimelineDeps, type FakeTimelineDeps } from './test/fake-timelin
 import { DAYS, SLOT, timelineSmall, timelineSmallRev1 } from './fixtures/timeline-small';
 import { timelineLookups } from './fixtures/timeline-lookups';
 import { packTimedCell } from './pack-timed';
-import { MAX_CELLS_PER_SLICE, SWAP_CELLS_PER_SLICE } from './hide';
+import { MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE, SWAP_CELLS_PER_SLICE } from './hide';
 import { TYPOLOGY_ORDER, type TimedPackedCell, type TimelineUpdate } from './types';
 import type { BarAttrs, TimelineClock } from './timelapse/types';
 import { buildHalos, evalHalo, type HaloAttrs } from './timelapse/halos';
@@ -133,6 +133,29 @@ describe('TimelineController ordering', () => {
     expect(c.debugSnapshot().pending).toBe(0);
     deps.flushFrame();
     expect(c.debugSnapshot().cells).toBe(9);
+  });
+
+  it('closes an install slice at MAX_PARTS_PER_SLICE parts: heavy cells install one a frame', () => {
+    const heavy = makeSyntheticTimeline(1, 30_000).cells.slice(0, 3);
+    for (const x of heavy) expect(x.partCount).toBeGreaterThan(MAX_PARTS_PER_SLICE);
+    const c = controller();
+    c.apply(update(0, { cells: [...heavy, ...manyCells(2)] }));
+    const counts = [c.debugSnapshot().cells];
+    while (c.debugSnapshot().pending > 0) {
+      deps.flushFrame();
+      counts.push(c.debugSnapshot().cells);
+    }
+    // One heavy cell a frame, each alone over the cap; then the two small ones together.
+    expect(counts).toEqual([1, 2, 3, 5]);
+  });
+
+  it('re-encodes heavy installed cells one a frame', () => {
+    const heavy = makeSyntheticTimeline(1, 30_000).cells.slice(0, 3);
+    const c = controller();
+    c.apply(update(0, { cells: heavy }));
+    while (c.debugSnapshot().pending > 0) deps.flushFrame();
+    c.setLookups({ ...timelineLookups });
+    expect(c.debugSnapshot().pending).toBe(3);
   });
 
   it('builds bars once, when the slice queue drains', () => {
