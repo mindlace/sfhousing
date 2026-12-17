@@ -569,3 +569,106 @@ describe('DemolishPump.amend', () => {
     expect(d.setCalls.flat().length + d.clearCalls.flat().length).toBe(calls);
   });
 });
+
+type Hide = { parcelId: ParcelId; day: number; until?: number };
+
+/** The parcels hidden at `day` by the entries' rule: started, not ended (count above 0). */
+function hiddenAt(list: Hide[], day: number): ParcelId[] {
+  const count = new Map<ParcelId, number>();
+  for (const e of list) {
+    if (e.day <= day) count.set(e.parcelId, (count.get(e.parcelId) ?? 0) + 1);
+    if (e.until !== undefined && e.until <= day) count.set(e.parcelId, count.get(e.parcelId)! - 1);
+  }
+  return [...count].filter(([, n]) => n > 0).map(([id]) => id);
+}
+
+describe('DemolishPump hide intervals', () => {
+  it('hides a lot on [day, until) and shows it again at until', () => {
+    const d = fake();
+    const pump = new DemolishPump(d);
+    pump.replace([{ parcelId: 'p', day: 100, until: 200 }]);
+    const at = (day: number) => {
+      pump.setTarget(day);
+      drain(d, pump);
+      return [pump.has('p'), d.replaced.has('p')];
+    };
+    expect(at(99)).toEqual([false, false]);
+    expect(at(100)).toEqual([true, true]);
+    expect(at(199)).toEqual([true, true]);
+    expect(at(200)).toEqual([false, false]);
+    expect(at(150)).toEqual([true, true]);
+    expect(at(99)).toEqual([false, false]);
+  });
+
+  it('the applied set at a target is the same reached forward, backward or by a jump', () => {
+    let seed = 7;
+    const rand = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 2 ** 32;
+    };
+    const list: Hide[] = Array.from({ length: 300 }, () => {
+      const day = Math.floor(rand() * 1000);
+      return {
+        parcelId: `p${Math.floor(rand() * 50)}`,
+        day,
+        ...(rand() < 0.8 ? { until: day + 1 + Math.floor(rand() * 300) } : {})
+      };
+    });
+    const targets = [-5, 120, 333, 480, 720, 999, 1500];
+    const orders = [targets, [...targets].reverse(), [480, 1500, 120, 999, -5, 720, 333]];
+    for (const order of orders) {
+      const d = fake();
+      const pump = new DemolishPump(d);
+      pump.replace(list);
+      for (const t of order) {
+        pump.setTarget(t);
+        drain(d, pump);
+        expect(sorted(pump.appliedIds())).toEqual(sorted(hiddenAt(list, t)));
+        expect(sorted(d.replaced)).toEqual(sorted(hiddenAt(list, t)));
+      }
+    }
+  });
+
+  it('an entry without until behaves as today', () => {
+    const d = fake();
+    const pump = new DemolishPump(d);
+    const list = [...named('a', 30), ...named('s', 20)];
+    pump.replace(list);
+    pump.setTarget(1015);
+    drain(d, pump);
+    expect(sorted(d.replaced)).toEqual(sorted(prefixIds(list, 1015)));
+    pump.setTarget(5000);
+    drain(d, pump);
+    expect(sorted(d.replaced)).toEqual(sorted(prefixIds(list, 5000)));
+    pump.setTarget(0);
+    drain(d, pump);
+    expect(d.replaced.size).toBe(0);
+  });
+
+  it('amend and swap keep intervals', () => {
+    const d = fake();
+    const pump = new DemolishPump(d);
+    pump.replace([{ parcelId: 'a', day: 100, until: 200 }]);
+    pump.setTarget(250);
+    drain(d, pump);
+    expect(pump.has('a')).toBe(false);
+    pump.amend([{ parcelId: 'b', day: 150, until: 300 }], []);
+    drain(d, pump);
+    expect(sorted(d.replaced)).toEqual(['b']);
+    pump.setTarget(160);
+    drain(d, pump);
+    expect(sorted(d.replaced)).toEqual(['a', 'b']);
+    pump.amend([], ['a']);
+    drain(d, pump);
+    expect(sorted(d.replaced)).toEqual(['b']);
+    pump.swap([{ parcelId: 'c', day: 100, until: 170 }]);
+    drain(d, pump);
+    expect(sorted(d.replaced)).toEqual(['c']);
+    pump.setTarget(170);
+    drain(d, pump);
+    expect(d.replaced.size).toBe(0);
+    pump.setTarget(169);
+    drain(d, pump);
+    expect(sorted(d.replaced)).toEqual(['c']);
+  });
+});

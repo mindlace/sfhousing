@@ -59,6 +59,8 @@ export interface TimedPackedCell extends PackedCell {
   slotPathway: Uint8Array; // index into ['discretionary','streamlined','permitOnly']
   slotCohort: Uint8Array; // per slot: 0 = fresh (new projects' lookups), 1 = in flight
   slotFlags?: Uint8Array; // per slot: SLOT_FLAG bits; absent (older producers, fixtures) = none
+  /** Per slot: construction days to fill floors to FLOOR_CAP, overriding the lookups; NaN: lookups. Absent = lookups. */
+  slotBuildDays?: Float32Array;
 }
 
 /** Index of a day in `CityDelta.days`, 3 per row. */
@@ -85,12 +87,19 @@ export interface CityDelta {
   flags: Uint8Array; // per changed row: SLOT_FLAG bits
 }
 
+/** A lot's surveyed building is hidden on [day, until); `until` absent: from `day` on (today's). */
+export interface HideEntry {
+  parcelId: ParcelId;
+  day: Day;
+  until?: Day;
+}
+
 /** T7: one timeline message (timelapse worker → SimMap). */
 export interface TimelineUpdate {
   revision: number; // 0 = snapshot
   cells: TimedPackedCell[];
   removedCells: string[];
-  demolish: { parcelId: ParcelId; day: Day }[]; // revision 0: the complete list (needs no geometry); later: entries newly known
+  demolish: HideEntry[]; // revision 0: the complete list (needs no geometry); later: entries newly known
   /** After revision 0: lots whose demolition no longer holds (applied before `demolish`). Ignored in revision 0. */
   restore?: ParcelId[];
   swap?: true; // revision 0 only: install over the cells on the map instead of clearing them
@@ -155,7 +164,7 @@ export interface SimMapHandle {
 }
 
 /** How the progress bars draw (docs/dev/map-interfaces.md "Bar modes"). */
-export type BarMode = 'street' | 'far';
+export type BarMode = 'street' | 'far' | 'off';
 
 /** T7: one set of timeline lookups (T12 `chanceTable` and `typicalMonths` outputs). */
 export interface TimelineLookupSet {

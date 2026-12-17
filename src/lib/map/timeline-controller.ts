@@ -364,13 +364,16 @@ export class TimelineController {
   }
 
   /**
-   * How the bars draw: 'street' (the default) or 'far' (docs/dev/map-interfaces.md "Bar modes").
+   * How the bars draw: 'street' (the default), 'far' or 'off', no bars (docs/dev/map-interfaces.md
+   * "Bar modes").
    * A change rebuilds the bars once (declutter in the mode, a new layer with `far`); the same
    * mode again does nothing; before the first `apply` it is only kept.
    */
   setBarMode(mode: BarMode): void {
-    if (mode !== 'street' && mode !== 'far')
-      throw new RangeError(`setBarMode: mode must be 'street' or 'far', got ${String(mode)}`);
+    if (mode !== 'street' && mode !== 'far' && mode !== 'off')
+      throw new RangeError(
+        `setBarMode: mode must be 'street', 'far' or 'off', got ${String(mode)}`
+      );
     if (this.destroyed || mode === this.barMode) return;
     this.barMode = mode;
     if (this.lastRevision < 0) return;
@@ -606,7 +609,7 @@ export class TimelineController {
 
   private install(pack: TimedPackedCell): void {
     const l = this.lookups;
-    if (!l && !this.warnedNoLookups && import.meta.env.DEV) {
+    if (!l && !this.warnedNoLookups && this.barMode !== 'off' && import.meta.env.DEV) {
       this.warnedNoLookups = true;
       console.warn(
         '[map] timeline installed before setTimelineLookups: no bars, and construction shows ' +
@@ -642,7 +645,7 @@ export class TimelineController {
     this.barsDirty = false;
     this.barJob = null;
     const l = this.lookups;
-    if (!l || !this.chance) {
+    if (!l || !this.chance || this.barMode === 'off') {
       this.bars = [];
       this.barsLayer = null;
       return;

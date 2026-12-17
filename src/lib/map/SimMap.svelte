@@ -456,8 +456,10 @@
 
   /** 'street' (the default) or 'far' bars (docs/dev/map-interfaces.md). Kept like the day. */
   export function setBarMode(mode: BarMode): void {
-    if (mode !== 'street' && mode !== 'far')
-      throw new RangeError(`setBarMode: mode must be 'street' or 'far', got ${String(mode)}`);
+    if (mode !== 'street' && mode !== 'far' && mode !== 'off')
+      throw new RangeError(
+        `setBarMode: mode must be 'street', 'far' or 'off', got ${String(mode)}`
+      );
     pendingBarMode = mode;
     live?.timeline?.setBarMode(mode);
   }

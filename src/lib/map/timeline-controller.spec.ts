@@ -402,6 +402,20 @@ describe('TimelineController lookups', () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
+  it('bar mode off builds no bar layer and does not warn without lookups', () => {
+    const c = controller(undefined, false);
+    c.setBarMode('off');
+    c.apply(timelineSmall);
+    expect(warn).not.toHaveBeenCalled();
+    expect(c.debugSnapshot().layerIds).not.toContain('timeline-bars');
+    expect(c.debugSnapshot().barMode).toBe('off');
+    c.setLookups(timelineLookups);
+    deps.flushFrame();
+    expect(c.debugSnapshot().layerIds).not.toContain('timeline-bars');
+    c.setBarMode('street');
+    expect(c.debugSnapshot().layerIds).toContain('timeline-bars');
+  });
+
   it('setLookups after install bumps getTlC and adds timeline-bars without a re-send', () => {
     const c = controller(undefined, false);
     c.apply(timelineSmall);
