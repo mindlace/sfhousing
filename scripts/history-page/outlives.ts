@@ -5,7 +5,8 @@
  * its address, or one demolition by its id, among the demolitions on the building's lots. The
  * build writes each into the file (`shapes.outlives`), so the building stands on while the
  * demolitions count and show as before; it refuses an entry whose building or demolition is not in
- * the file, or whose demolitions end nothing, so the list cannot go stale unseen.
+ * the file, which names another number of demolitions than its `count`, or whose demolitions end
+ * nothing, so the list cannot go stale unseen.
  */
 export interface Outlives {
   /** The building's thing id. */
