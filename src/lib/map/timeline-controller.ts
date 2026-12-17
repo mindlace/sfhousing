@@ -1,6 +1,7 @@
 // Owns the deck timeline layers in FZP mode: revision ordering, slicing, the two cell layers per
-// timeline cell, the stage bars, the halos and marks, the demolish pump and the overlay-layer slot
-// (spec §4.1, §4.3, §4.4, §4.5, §4.7; halos: docs/dev/map-interfaces.md "Halos and marks"). deck
+// timeline cell, the lot looks, the stage bars, the halos and marks, the demolish pump and the
+// overlay-layer slot (spec §4.1, §4.3, §4.4, §4.5, §4.7; halos: docs/dev/map-interfaces.md "Halos
+// and marks"; lot looks: "Lot looks"). deck
 // is type-only here: the layer and extension classes arrive through deps, so deck and the
 // timelapse GPU code (timelapse/deck.ts) stay lazy.
 import type { Layer } from '@deck.gl/core';
@@ -13,11 +14,15 @@ import { TOKENS, hexToRgba, type RGBA } from './palette';
 import { registerCellBounds } from './cull';
 import { appearanceColor } from './appearance';
 import {
+  LOT_LOOK,
   TYPOLOGY_ORDER,
   type BarMode,
+  type LotLookKind,
+  type LotLooks,
   type Theme,
   type TimedPackedCell,
-  type TimelineUpdate
+  type TimelineUpdate,
+  validateLotLooks
 } from './types';
 import { validateCityDelta } from './city-delta';
 import { barZoomAt, buildBars, evalBar } from './timelapse/bars';
@@ -30,6 +35,9 @@ import { packChanceTexture, type ChanceTexture } from './timelapse/lookups';
 import type { TimelapseExtension, TimelapseExtensionProps } from './timelapse/extension';
 import type { StageBarLayer } from './timelapse/stage-bar-layer';
 import type { HaloLayer } from './timelapse/halo-layer';
+import type { LotLooksLayer } from './timelapse/lot-looks-layer';
+import { lookGeometry, type LookGeometry } from './timelapse/lot-looks';
+import { flatShown, lookShown, markShown } from './timelapse/look-state';
 import type { BarAttrs, TimelineClock, TimelineLookups, TimelineSnapshot } from './timelapse/types';
 
 /** A point in clip space: [x, y, w]. */
@@ -50,6 +58,7 @@ export interface TimelineDeps extends PumpDeps {
   TimelapseExtension: typeof TimelapseExtension;
   StageBarLayer: typeof StageBarLayer;
   HaloLayer: typeof HaloLayer;
+  LotLooksLayer: typeof LotLooksLayer;
   repaint(): void; // map.triggerRepaint()
   onResyncNeeded(): void;
   /** The pulse's clock in ms (default `performance.now`). */
@@ -68,10 +77,13 @@ export interface TimelinePartLookup {
 }
 
 /**
- * Ids of the per-cell timeline layers (picking and culling). `timeline-bars` and `timeline-halos`
- * are not.
+ * Ids of the per-cell timeline layers (picking and culling). `timeline-bars`, `timeline-halos` and
+ * `timeline-lots` are not.
  */
 export const TIMELINE_PART_LAYER = /^timeline-(solid|ghost)-/;
+
+/** The lot looks layer's id (`lotLookup`). */
+export const TIMELINE_LOTS_LAYER = 'timeline-lots';
 
 type Accessor<T> = (o: unknown, info: { index: number }) => T;
 type TimelineLayerProps = ConstructorParameters<
@@ -205,6 +217,9 @@ export class TimelineController {
   private halosLayer: Layer | null = null;
   /** Cells installed or removed since the halos were last built (a re-encode does not count). */
   private halosDirty = false;
+  /** `setLotLooks`: the records, or null (the default: no layer). */
+  private looks: { records: LotLooks; geometry: LookGeometry } | null = null;
+  private lotsLayer: Layer | null = null;
   /** The citywide feed's markers (`TimelineUpdate.city`), by world row. */
   private city = new CityStore();
   private warnedNoLookups = false;
@@ -345,6 +360,28 @@ export class TimelineController {
     this.clock.theme = t;
     if (this.destroyed) return;
     for (const cell of this.cells.values()) this.buildCellLayers(cell);
+    // Colours only: a new lots layer over the same geometry.
+    if (this.lotsLayer) this.lotsLayer = this.lotsLayer.clone({ theme: t } as object);
+    if (this.lastRevision >= 0) this.emit();
+  }
+
+  /**
+   * The lots' looks between two days (docs/dev/map-interfaces.md "Lot looks"), or none (`null`,
+   * the default: no layer). Validates first (`RangeError`: nothing changes), then builds the
+   * geometry once; `setTime` never touches it. Before the first `apply` it is only kept.
+   */
+  setLotLooks(l: LotLooks | null): void {
+    if (l) validateLotLooks(l);
+    if (this.destroyed) return;
+    this.looks = l ? { records: l, geometry: lookGeometry(l) } : null;
+    this.lotsLayer = this.looks
+      ? (new this.deps.LotLooksLayer({
+          geometry: this.looks.geometry,
+          clock: this.clock,
+          theme: this.theme,
+          ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
+        } as ConstructorParameters<TimelineDeps['LotLooksLayer']>[0]) as unknown as Layer)
+      : null;
     if (this.lastRevision >= 0) this.emit();
   }
 
@@ -414,6 +451,14 @@ export class TimelineController {
     };
   }
 
+  /** A pick on `timeline-lots`: the record's project and lot; anything else, null. */
+  lotLookup(layerId: string, index: number): { projectId: string; parcelId: ParcelId } | null {
+    const l = this.looks?.records;
+    if (layerId !== TIMELINE_LOTS_LAYER || !l) return null;
+    if (!Number.isInteger(index) || index < 0 || index >= l.kind.length) return null;
+    return { projectId: l.projectId[index], parcelId: l.parcelId[index] };
+  }
+
   /** Re-applies the applied set after a buildings tile reload (`retryBuildings`). */
   reapplyDemolished(): void {
     if (this.destroyed) return;
@@ -443,6 +488,7 @@ export class TimelineController {
     let marksShown = 0;
     for (const h of shown) if (evalHalo(h, this.clock.day, zoom)) marksShown++;
     const barsShown = this.barsShown(view);
+    const looks = this.looks ? this.looks.records.kind.length : 0;
     return {
       revision: this.lastRevision,
       cells: this.cells.size,
@@ -461,8 +507,34 @@ export class TimelineController {
       cityMarkers: this.city.size,
       cityFlagged: this.city.flagged,
       barMode: this.barMode,
-      barsShown
+      barsShown,
+      looks,
+      looksShown: looks ? this.looksShown(view) : 0
     };
+  }
+
+  /**
+   * Lot look records shown on the clock's day at the zoom at each gate point (the record's anchor,
+   * else its ring's mean, as `lookGeometry` takes it), in the view; zoom Infinity without one.
+   */
+  private looksShown(view: DebugView | null): number {
+    const { records: l, geometry } = this.looks!;
+    const { gate } = geometry;
+    const t = this.clock.day;
+    const focalW = view ? view.clip(view.centre[0], view.centre[1])[2] : 1;
+    let n = 0;
+    for (let i = 0; i < l.kind.length; i++) {
+      if (!lookShown(l.from[i], l.to[i], t)) continue;
+      let zoom = Infinity;
+      if (view) {
+        const [x, y, w] = view.clip(gate[4 * i], gate[4 * i + 1]);
+        if (!(w > 0 && Math.abs(x) <= w && Math.abs(y) <= w)) continue;
+        zoom = barZoomAt(view.zoom, focalW, w, 'far');
+      }
+      const kind = l.kind[i] as LotLookKind;
+      if (kind === LOT_LOOK.mark ? markShown(zoom) : flatShown(kind, zoom)) n++;
+    }
+    return n;
   }
 
   /**
@@ -503,6 +575,8 @@ export class TimelineController {
     this.barJob = null;
     this.halos = [];
     this.halosLayer = null;
+    this.looks = null;
+    this.lotsLayer = null;
     this.city.clear();
     this.current = [];
   }
@@ -784,8 +858,8 @@ export class TimelineController {
   }
 
   /**
-   * Solids by cellId, then ghosts by cellId, then `timeline-bars`, then `timeline-halos`, then the
-   * overlay.
+   * Solids by cellId, then ghosts by cellId, then `timeline-lots`, then `timeline-bars`, then
+   * `timeline-halos`, then the overlay.
    */
   private emit(): void {
     if (this.destroyed) return;
@@ -799,6 +873,7 @@ export class TimelineController {
     this.current = [
       ...solids,
       ...ghosts,
+      ...(this.lotsLayer ? [this.lotsLayer] : []),
       ...(this.barsLayer ? [this.barsLayer] : []),
       ...(this.halosLayer ? [this.halosLayer] : []),
       ...this.overlay

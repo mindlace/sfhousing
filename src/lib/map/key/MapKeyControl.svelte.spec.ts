@@ -5,7 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import { cdp, page, userEvent } from 'vitest/browser';
 import axe from 'axe-core';
 import '../../../routes/layout.css';
-import { timelineTokenCss } from '$lib/map/palette';
+import { TOKENS, hexToRgba, timelineTokenCss } from '$lib/map/palette';
 import KeyHost from './test/KeyHost.svelte';
 
 const control = () => page.getByTestId('map-key-control');
@@ -454,6 +454,34 @@ describe('MapKeyControl', () => {
       expect((await axe.run(control().element())).violations).toEqual([]);
       await keyToggle().click();
       await expect.element(keyPanel()).toBeVisible();
+    }
+  });
+
+  it('KeySwatch draws outline, tape, sand and slab swatches', async () => {
+    await render(KeyHost, { props: { withLooks: true } });
+    await keyToggle().click();
+    await expect.element(keyPanel()).toBeVisible();
+    const rgb = (hex: string) => {
+      const [r, g, b] = hexToRgba(hex);
+      return `rgb(${r}, ${g}, ${b})`;
+    };
+    const swatch = (kind: string) =>
+      keyPanel().element().querySelector<HTMLElement>(`[data-swatch="${kind}"] > span`)!;
+    for (const s of ['light', 'dark'] as const) {
+      await scheme(s);
+      const t = TOKENS[s];
+      const outline = getComputedStyle(swatch('outline'));
+      expect(outline.borderTopColor, s).toBe(rgb(t['look-before']));
+      expect(outline.backgroundColor, s).toBe('rgba(0, 0, 0, 0)');
+      const tape = getComputedStyle(swatch('tape'));
+      expect(tape.borderImageSource, s).toContain(rgb(t['look-tape']));
+      expect(tape.borderImageSource, s).toContain(rgb(t['look-tape-dark']));
+      const sand = getComputedStyle(swatch('sand'));
+      expect(sand.backgroundColor, s).toBe(rgb(t['look-sand']));
+      expect(sand.backgroundImage, s).toContain(rgb(t['look-sand-dot']));
+      const slab = getComputedStyle(swatch('slab'));
+      expect(slab.backgroundColor, s).toBe(rgb(t['look-stalled']));
+      expect(slab.borderTopColor, s).toBe(rgb(t['look-stalled-edge']));
     }
   });
 });

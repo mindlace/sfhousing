@@ -58,3 +58,5 @@ export const PULSE_MS = 1000;
 export const PULSE_RISE = 1 / 3;
 /** How long one building rises and settles as the pulse's front passes it, in ms. */
 export const PULSE_FRONT_MS = 350;
+/** History page: a lot look's mark, the disc that stands for a flat look from afar, across in px. */
+export const LOOK_MARK_PX = 12;

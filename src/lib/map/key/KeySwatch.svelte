@@ -2,7 +2,9 @@
   One map key swatch, drawn from its tokens through the `--map-*` custom properties (set on
   `.sfh-map-key` by MapKeyControl, `timelineTokenCss`). Decorative: the row's words carry the
   meaning, so it is aria-hidden. Ghost: a tinted outline per token; solid: filled squares; bar: a
-  stage bar (a gradient for several tokens); mark: a diamond in its token.
+  stage bar (a gradient for several tokens); mark: a diamond in its token. The lot looks: outline,
+  a plain outline; tape, a border striped in its two tokens; sand, its first token dotted with its
+  second; slab, its first token edged in its second.
 -->
 <script lang="ts">
   import type { Swatch } from './rows';
@@ -55,6 +57,35 @@
       data-token={swatch.tokens.join(' ')}
       style:background={barBackground(swatch.tokens)}
       style:border-color={color('tl-bar-edge')}
+    ></span>
+  {:else if swatch.kind === 'outline'}
+    <span
+      class="inline-block h-4 w-7 rounded-sm border-2"
+      data-token={swatch.tokens[0]}
+      style:border-color={color(swatch.tokens[0])}
+    ></span>
+  {:else if swatch.kind === 'tape'}
+    <span
+      class="inline-block h-4 w-7 border-[3px] border-solid"
+      data-token={swatch.tokens.join(' ')}
+      style:border-image="repeating-linear-gradient(45deg, {color(swatch.tokens[0])} 0 3px, {color(
+        swatch.tokens[1]
+      )} 3px 6px) 3"
+    ></span>
+  {:else if swatch.kind === 'sand'}
+    <span
+      class="inline-block h-4 w-7 rounded-sm"
+      data-token={swatch.tokens.join(' ')}
+      style:background-color={color(swatch.tokens[0])}
+      style:background-image="radial-gradient({color(swatch.tokens[1])} 0.75px, transparent 1.25px)"
+      style:background-size="4px 4px"
+    ></span>
+  {:else if swatch.kind === 'slab'}
+    <span
+      class="inline-block h-4 w-7 rounded-sm border-2"
+      data-token={swatch.tokens.join(' ')}
+      style:background-color={color(swatch.tokens[0])}
+      style:border-color={color(swatch.tokens[1])}
     ></span>
   {:else}
     <!-- A diamond in its token. -->

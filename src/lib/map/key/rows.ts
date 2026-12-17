@@ -6,7 +6,8 @@ import { TYPOLOGY_ORDER } from '../types';
 
 /** How a key row's swatch is drawn, from `--map-*` custom properties (`KeySwatch`). */
 export type Swatch = {
-  kind: 'ghost' | 'solid' | 'bar' | 'mark';
+  /** `outline`, `tape`, `sand`, `slab`: the history page's lot looks (two tokens: fill, then edge or dots). */
+  kind: 'ghost' | 'solid' | 'bar' | 'mark' | 'outline' | 'tape' | 'sand' | 'slab';
   tokens: TokenName[];
 };
 

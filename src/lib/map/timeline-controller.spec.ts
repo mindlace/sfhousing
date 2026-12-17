@@ -16,6 +16,8 @@ import { buildBars, evalBar } from './timelapse/bars';
 import { FAR_UNITS_PER_SLICE, FarDeclutter, declutter } from './timelapse/declutter';
 import { SYNTHETIC_LOOKUPS, makeSyntheticTimeline } from './test/synthetic-timeline';
 import { STAGE_ORDER } from '$lib/timelapse/types';
+import { LOT_LOOK } from './types';
+import { lotLooksOf, squareLot } from './test/lot-looks';
 
 interface Props {
   id: string;
@@ -1651,5 +1653,132 @@ describe('TimelineController pulse', () => {
     expect(() => c.pulseBuilt({ centre: [NaN, 37.77], durationMs: 1000 })).toThrow(RangeError);
     expect(() => c.pulseBuilt({ centre: CENTRE, durationMs: 0 })).toThrow(RangeError);
     expect(deps.repaintCount).toBe(0);
+  });
+});
+
+describe('TimelineController lot looks', () => {
+  const CENTRE: [number, number] = [-122.42, 37.77];
+  const ring = (dxM: number) => squareLot(CENTRE, 10, dxM);
+  const looks = () =>
+    lotLooksOf([
+      { kind: LOT_LOOK.before, ring: ring(0), from: 0, to: 100, projectId: 'p0', parcelId: 'L0' },
+      {
+        kind: LOT_LOOK.cleared,
+        ring: ring(30),
+        from: 100,
+        to: 200,
+        projectId: 'p1',
+        parcelId: 'L1'
+      },
+      {
+        kind: LOT_LOOK.mark,
+        ring: ring(30),
+        from: 100,
+        to: 200,
+        markOf: LOT_LOOK.cleared,
+        projectId: 'p1',
+        parcelId: 'L1'
+      }
+    ]);
+  const lots = (f: FakeTimelineDeps) => f.lastLayers.find((l) => l.id === 'timeline-lots');
+  const viewAt = (zoom: number): DebugView => ({
+    zoom,
+    centre: CENTRE,
+    clip: (lng, lat) => [(lng - CENTRE[0]) / 0.02, (lat - CENTRE[1]) / 0.02, 1]
+  });
+
+  it('with no lot looks sent adds no layer and counts none', () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    drain(c);
+    expect(ids(deps).some((id) => id.startsWith('timeline-lots'))).toBe(false);
+    expect(c.debugSnapshot().looks).toBe(0);
+    expect(c.debugSnapshot().looksShown).toBe(0);
+    expect(c.lotLookup('timeline-lots', 0)).toBeNull();
+  });
+
+  it('draws timeline-lots after the parts and before the bars and halos', () => {
+    const c = controller();
+    c.setHalos({ from: 0 });
+    c.apply(timelineSmall);
+    drain(c);
+    c.setLotLooks(looks());
+    const order = ids(deps);
+    const at = order.indexOf('timeline-lots');
+    expect(at).toBeGreaterThan(-1);
+    expect(order.slice(0, at).every((id) => TIMELINE_PART_LAYER.test(id))).toBe(true);
+    expect(order.slice(at + 1, at + 3)).toEqual(['timeline-bars', 'timeline-halos']);
+    c.setLotLooks(null);
+    expect(ids(deps)).not.toContain('timeline-lots');
+  });
+
+  it('kept before the first apply and drawn with it, with the label beforeId', () => {
+    const c = controller('label-1');
+    c.setLotLooks(looks());
+    expect(deps.layerHistory).toHaveLength(0);
+    c.apply(timelineSmall);
+    expect(props(lots(deps)!).beforeId).toBe('label-1');
+  });
+
+  it('setTime sets no prop; the theme rebuilds the layer over the same geometry', () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    drain(c);
+    c.setLotLooks(looks());
+    const first = lots(deps)!;
+    const emits = deps.layerHistory.length;
+    c.setTime(150);
+    c.setTime(50);
+    expect(deps.layerHistory).toHaveLength(emits);
+    expect(lots(deps)).toBe(first);
+    c.setTheme('dark');
+    const dark = lots(deps)!;
+    expect(dark).not.toBe(first);
+    const p = (l: Layer) => l.props as unknown as { geometry: unknown; theme: string };
+    expect(p(dark).geometry).toBe(p(first).geometry);
+    expect(p(dark).theme).toBe('dark');
+  });
+
+  it('a pick on timeline-lots names the record’s project and lot', () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    c.setLotLooks(looks());
+    expect(c.lotLookup('timeline-lots', 1)).toEqual({ projectId: 'p1', parcelId: 'L1' });
+    expect(c.lotLookup('timeline-lots', 3)).toBeNull();
+    expect(c.lotLookup('timeline-lots', -1)).toBeNull();
+    expect(c.lotLookup(solid(A), 0)).toBeNull();
+    expect(c.lookup('timeline-lots', 0)).toBeNull();
+  });
+
+  it('rejects malformed looks with a RangeError and keeps what it had', () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    c.setLotLooks(looks());
+    const before = lots(deps);
+    const bad = { ...looks(), to: new Float32Array(1) };
+    expect(() => c.setLotLooks(bad)).toThrow(RangeError);
+    expect(lots(deps)).toBe(before);
+    expect(c.debugSnapshot().looks).toBe(3);
+  });
+
+  it('counts the looks shown on the clock day at the zoom at each anchor', () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    c.setLotLooks(looks());
+    c.setTime(50);
+    // No map: zoom Infinity, so flat looks in time and no marks.
+    expect(c.debugSnapshot().looks).toBe(3);
+    expect(c.debugSnapshot().looksShown).toBe(1);
+    c.setTime(150);
+    expect(c.debugSnapshot().looksShown).toBe(1); // the cleared lot, not its mark
+    deps.view = viewAt(15);
+    expect(c.debugSnapshot().looksShown).toBe(1); // its mark, not the lot
+    deps.view = viewAt(16);
+    expect(c.debugSnapshot().looksShown).toBe(1);
+    deps.view = { ...viewAt(15), clip: () => [5, 5, 1] }; // nothing in view
+    expect(c.debugSnapshot().looksShown).toBe(0);
+    c.setTime(250);
+    deps.view = viewAt(15);
+    expect(c.debugSnapshot().looksShown).toBe(0);
   });
 });

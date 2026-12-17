@@ -17,7 +17,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import { moreBelow } from '$lib/shell/more-below';
   import { BUTTON, ON_MAP, SURFACE_POP } from '$lib/shell/ui';
-  import { timelineTokenCss } from '../palette';
+  import { LOOK_TOKENS, timelineTokenCss, tokenCss } from '../palette';
   import { KEY_COPY } from './copy';
 
   interface Props {
@@ -131,6 +131,9 @@
   <!-- The key's swatches sit outside SimMap, so they cannot inherit its --map-* variables. -->
   <!-- eslint-disable-next-line svelte/no-at-html-tags -- constant CSS built from palette TOKENS -->
   {@html '<style>' + timelineTokenCss('.sfh-map-key') + '</style>'}
+  <!-- The lot looks' tokens, for the history page's key rows. -->
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -- constant CSS built from palette TOKENS -->
+  {@html '<style>' + tokenCss('.sfh-map-key', LOOK_TOKENS) + '</style>'}
 </svelte:head>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->

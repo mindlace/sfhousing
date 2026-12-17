@@ -94,6 +94,71 @@ export interface HideEntry {
   until?: Day;
 }
 
+/** What a lot looks like between two days (docs/dev/map-interfaces.md "Lot looks"). */
+export const LOT_LOOK = {
+  before: 0,
+  demolition: 1,
+  cleared: 2,
+  slab: 3,
+  stalledFloors: 4,
+  unbuilt: 5,
+  tag: 6,
+  mark: 7
+} as const;
+export type LotLookKind = (typeof LOT_LOOK)[keyof typeof LOT_LOOK];
+
+/** Struct of arrays, one entry per record; rings closed, CW, as PackedCell. */
+export interface LotLooks {
+  kind: Uint8Array; // LOT_LOOK
+  from: Float32Array; // shown on [from, to); OPEN_DAY = open
+  to: Float32Array;
+  startIndices: Uint32Array; // records + 1, vertex index of each record's ring
+  positions: Float64Array; // lng, lat
+  baseM: Float32Array; // stalled floors' and the unbuilt wire's base
+  topM: Float32Array; // their top; a tag's height
+  floors: Uint8Array; // floor lines (stalledFloors)
+  anchor: Float32Array; // lng, lat (marks, tags)
+  homes: Int16Array; // a tag's gain or loss
+  markOf: Uint8Array; // the look a mark stands for
+  projectId: string[]; // picked as TimelinePick.projectId
+  parcelId: ParcelId[];
+}
+
+/**
+ * Throws a `RangeError` on a column of the wrong length, start indices that do not run from 0
+ * up to the vertex count, a record with `from` after `to`, or a kind above `LOT_LOOK.mark`.
+ */
+export function validateLotLooks(l: LotLooks): void {
+  const n = l.kind.length;
+  const want: [string, number, number][] = [
+    ['from', l.from.length, n],
+    ['to', l.to.length, n],
+    ['startIndices', l.startIndices.length, n + 1],
+    ['baseM', l.baseM.length, n],
+    ['topM', l.topM.length, n],
+    ['floors', l.floors.length, n],
+    ['anchor', l.anchor.length, 2 * n],
+    ['homes', l.homes.length, n],
+    ['markOf', l.markOf.length, n],
+    ['projectId', l.projectId.length, n],
+    ['parcelId', l.parcelId.length, n]
+  ];
+  for (const [name, got, len] of want)
+    if (got !== len) throw new RangeError(`lot looks: ${name} has ${got} entries, want ${len}`);
+  const s = l.startIndices;
+  if (s[0] !== 0 || 2 * s[n] !== l.positions.length)
+    throw new RangeError(
+      `lot looks: startIndices must run from 0 to ${l.positions.length / 2} vertices`
+    );
+  for (let i = 0; i < n; i++) {
+    if (s[i + 1] < s[i]) throw new RangeError(`lot looks: startIndices fall at record ${i}`);
+    if (l.from[i] > l.to[i])
+      throw new RangeError(`lot looks: record ${i} has from ${l.from[i]} after to ${l.to[i]}`);
+    if (l.kind[i] > LOT_LOOK.mark)
+      throw new RangeError(`lot looks: record ${i} has kind ${l.kind[i]}, above ${LOT_LOOK.mark}`);
+  }
+}
+
 /** T7: one timeline message (timelapse worker → SimMap). */
 export interface TimelineUpdate {
   revision: number; // 0 = snapshot
@@ -156,6 +221,12 @@ export interface SimMapHandle {
    * timeline controller exists; not kept for a later one, unlike setTime.
    */
   pulseBuilt(o: { centre: [lng: number, lat: number]; durationMs: number }): void;
+  /**
+   * The lots' looks between two days (docs/dev/map-interfaces.md "Lot looks"); null (the
+   * default) draws none. `validateLotLooks` runs first: a `RangeError` keeps nothing. Kept until
+   * the timeline controller exists, as setTime. Only the history page sends it.
+   */
+  setLotLooks(l: LotLooks | null): void;
   /**
    * Collapse the credit now, opened by hand or not, unless focus is inside it (Paint's strip
    * appearing); a no-op before the map.

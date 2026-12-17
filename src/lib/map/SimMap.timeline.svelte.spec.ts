@@ -16,7 +16,9 @@ import { packTimedCell } from './pack-timed';
 import { encodeParts } from './timelapse/encode';
 import type { TimelineClock } from './timelapse/types';
 import { TIMELINE_PART_LAYER } from './timeline-controller';
+import { lotLooksOf, squareLot } from './test/lot-looks';
 import {
+  LOT_LOOK,
   SLOT_FLAG,
   type CityDelta,
   type SimMapHandle,
@@ -313,6 +315,30 @@ describe('SimMap timeline mode', { timeout: 60_000 }, () => {
     expect(errors).toEqual([]);
   });
 
+  it('setLotLooks before the timeline controller exists is kept and applied', async () => {
+    const { handle, ready } = await mount();
+    const looks = lotLooksOf([
+      { kind: LOT_LOOK.cleared, ring: squareLot(AT, 20), from: DAYS.start, to: DAYS.start + 900 }
+    ]);
+    expect(() => handle.setLotLooks({ ...looks, to: new Float32Array(0) })).toThrow(RangeError);
+    handle.setLotLooks(looks);
+    handle.setTimelineLookups(timelineLookups);
+    handle.applyTimeline(timelineSmall);
+    const h = await ready;
+    const map = h.getMap()!;
+    await converged(map);
+    const ids = layerIds(map);
+    expect(ids.indexOf('timeline-lots')).toBe(ids.indexOf('timeline-bars') - 1);
+    expect(
+      ids.slice(0, ids.indexOf('timeline-lots')).every((id) => TIMELINE_PART_LAYER.test(id))
+    ).toBe(true);
+    expect(dbg().timelineSnapshot()!.looks).toBe(1);
+    h.setLotLooks(null);
+    expect(layerIds(map)).not.toContain('timeline-lots');
+    expect(dbg().timelineSnapshot()!.looks).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
   it('setBarMode before the timeline controller exists is kept and applied', async () => {
     const barLayer = (map: MapLibreMap) =>
       ((deckOf(map).props.layers ?? []) as Layer<{ far: boolean }>[]).find(
@@ -488,6 +514,46 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
   const HOVER_MISS = { projectId: null, kind: 'hover' } as const;
   const TAP_MISS = { projectId: null, kind: 'tap' } as const;
   const card = () => document.querySelector('.sim-map-card');
+
+  it("reports a lot look's record as its project", async () => {
+    const timelinePick = vi.fn<(p: TimelinePick) => void>();
+    const { h, at, fire } = await readyOverPart({ timelinePick });
+    // A cleared lot 40 m south of the building, shown on the playhead's day, at zoom 18.
+    const ring = squareLot(AT, 16, -8, -48);
+    const centre: [number, number] = [(ring[0][0] + ring[2][0]) / 2, (ring[0][1] + ring[2][1]) / 2];
+    h.setLotLooks(
+      lotLooksOf([
+        {
+          kind: LOT_LOOK.cleared,
+          ring,
+          from: FP_DAY - 10,
+          to: FP_DAY + 10,
+          projectId: 'lot-p',
+          parcelId: '9100009'
+        }
+      ])
+    );
+    await frames(3);
+    const p = at(centre);
+    fire('pointerdown', 'mouse', p);
+    fire('pointerup', 'mouse', p);
+    await expect.poll(() => timelinePick.mock.calls.length).toBe(1);
+    expect(timelinePick).toHaveBeenLastCalledWith({
+      projectId: 'lot-p',
+      parcelId: '9100009',
+      x: p.x,
+      y: p.y,
+      kind: 'tap'
+    });
+    // Out of its days it is neither drawn nor picked: a click there is a miss.
+    h.setTime(FP_DAY + 10);
+    await frames(3);
+    fire('pointerdown', 'mouse', p);
+    fire('pointerup', 'mouse', p);
+    await expect.poll(() => timelinePick.mock.calls.length).toBe(2);
+    expect(timelinePick).toHaveBeenLastCalledWith(TAP_MISS);
+    expect(errors).toEqual([]);
+  });
 
   it('reports hits, and misses with their kind, never null (§4.8.1)', async () => {
     const consoleError = vi.spyOn(console, 'error');

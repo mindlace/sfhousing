@@ -3,3 +3,4 @@
 export { TimelapseExtension } from './extension';
 export { StageBarLayer } from './stage-bar-layer';
 export { HaloLayer } from './halo-layer';
+export { LotLooksLayer } from './lot-looks-layer';

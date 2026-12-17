@@ -34,5 +34,6 @@ export const stubHandle: SimMapHandle = {
   setHalos: (o) => void halos.push(o),
   setBarMode: (mode) => void barModes.push(mode),
   pulseBuilt: () => {},
+  setLotLooks: () => {},
   collapseCredit: () => {}
 };
