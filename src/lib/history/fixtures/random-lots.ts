@@ -254,7 +254,7 @@ export function checkCase(input: Case): string[] {
         ...story.buildings
           .filter((b) => b.lots.includes(lot) && !b.shared && b.arrival !== null)
           .map((b) => b.arrival!),
-        ...(story.tileLots.has(lot) ? [tileMayStand(story, lot, l.from).from] : [])
+        ...(story.tileLots.has(lot) ? tileMayStand(story, lot, l.from).starts : [])
       ].filter((d) => d > issue);
       const limit = events.length > 0 ? Math.min(...events) : issue + QUIET_DAYS;
       if (l.to > limit) fail(`${lot}: tape from ${l.from} runs to ${l.to}, past ${limit}`);
@@ -287,7 +287,7 @@ export function checkCase(input: Case): string[] {
 
       // A gap: the tile hidden, nothing drawn and no look.
       if (hidden && standing.length === 0 && flat.length === 0 && stalled.length === 0) {
-        const bare = bareReason(story, lot, t);
+        const bare = bareReason(story, lot, t, gapStartOf(h, lot, t));
         if (bare === null) fail(`${lot} on ${t}: a gap (tile hidden, nothing drawn, no look)`);
       }
 
@@ -327,7 +327,7 @@ export function checkCase(input: Case): string[] {
         .looks.some(
           (l) => t >= l.from && t < l.to && (FLAT.includes(l.kind) || STALLED.includes(l.kind))
         );
-      if (!other && !look && bareReason(story, lot, t) === null)
+      if (!other && !look && bareReason(story, lot, t, gapStartOf(h, lot, t)) === null)
         fail(`${p.id} leaves ${lot} on ${t} with nothing there`);
     }
   }
@@ -366,10 +366,47 @@ function mayStallTogether(story: OracleStory, lot: string, t: number): boolean {
 }
 
 /**
- * Where the rules leave a tile lot bare (hidden, nothing drawn, no look), the case's name; null
- * where they do not. The record says nothing stood: no removal and no building before the day.
+ * The day the gap on a lot at t began: the latest of the hide's start, the end of a building
+ * drawn there and the end of a look there, all by t. Tape lies over what is beneath it, so its
+ * end starts no gap.
  */
-function bareReason(story: OracleStory, lot: string, t: number): string | null {
+export function gapStartOf(h: HistoryPlan, lot: string, t: number): number {
+  const hide = h.lots
+    .get(lot)!
+    .hide.find((e) => t >= e.day && (e.until === undefined || t < e.until));
+  const ends = [
+    // A hide from the ruler may have begun before it.
+    hide && hide.day > RULER ? hide.day : -Infinity,
+    ...h.buildings
+      .filter((p) => p.lots.includes(lot) && !p.shared && p.arrival !== null && p.drawnUntil <= t)
+      .map((p) => p.drawnUntil),
+    ...h.lots
+      .get(lot)!
+      .looks.filter(
+        (l) =>
+          (FLAT.includes(l.kind) || STALLED.includes(l.kind)) &&
+          l.kind !== LOT_LOOK.demolition &&
+          l.to <= t
+      )
+      .map((l) => l.to)
+  ];
+  return Math.max(...ends);
+}
+
+/**
+ * Where the rules leave a tile lot bare (hidden, nothing drawn, no look), the case's name; null
+ * where they do not:
+ * - nothing recorded yet: no building, clearing or demolition on the lot by t;
+ * - a gap that began (`gapStart`) on the day a building of the lot ended on another of its lots
+ *   (a building ends on all its lots at once), where it was drawn until then or the tile window
+ *   closed then, with nothing on the lot since.
+ */
+export function bareReason(
+  story: OracleStory,
+  lot: string,
+  t: number,
+  gapStart: number
+): string | null {
   const before = story.buildings.some(
     (b) => b.lots.includes(lot) && b.arrival !== null && b.arrival <= t
   );
@@ -378,22 +415,21 @@ function bareReason(story: OracleStory, lot: string, t: number): string | null {
     (d) => d.issued && dayOfText(d.issued) <= t
   );
   if (!before && !cleared && !issued) return 'nothing recorded yet';
-  // A building of the lot stood on other lots too and ended on one of them (a building ends on
-  // all its lots at once; where the tile showed it, the tile goes with it), with nothing on this
-  // lot since.
   const here = [
     ...story.clearings.get(lot)!.map((c) => c.day),
     ...story.buildings
       .filter((b) => b.lots.includes(lot) && !b.shared && b.arrival !== null)
       .map((b) => b.arrival!)
   ];
+  const window = story.tileLots.has(lot) ? tileMayStand(story, lot, t) : null;
   const endedElsewhere = story.buildings.some(
     (g) =>
       g.lots.includes(lot) &&
       g.lots.length > 1 &&
       !g.shared &&
       g.end !== null &&
-      g.end <= t &&
+      g.end === gapStart &&
+      (g.drawnUntil === g.end || window?.to === g.end) &&
       !here.some((d) => d >= g.end! && d <= t)
   );
   if (endedElsewhere) return 'its building ended on another lot';

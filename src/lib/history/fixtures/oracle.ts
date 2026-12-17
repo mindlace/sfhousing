@@ -180,16 +180,24 @@ export function oracleStory(file: HistoryFile): OracleStory {
           thing: t.id,
           project: t.project
         });
-      if (t.kind === 'building')
+      if (t.kind === 'building') {
+        // A structure seen is building work: its own clearing image is no later than that.
+        const whole = buildings.find((b) => b.ids.includes(t.id))!;
+        const structure = least(
+          images(whole)
+            .filter((e) => e.event === 'structure-seen')
+            .map((e) => knownFrom(e.by))
+        );
         for (const e of t.images)
           if (e.event === 'old-building-gone' || e.event === 'site-cleared')
             list.push({
-              day: knownFrom(e.by),
-              place: knownFrom(e.by),
+              day: least([knownFrom(e.by), structure])!,
+              place: least([knownFrom(e.by), structure])!,
               from: 'image',
               thing: t.id,
               earlier: e.after ? earliestDay(e.after as Recorded) : null
             });
+      }
     }
     clearings.set(lot, list);
     demolitions.set(
@@ -226,10 +234,17 @@ function tell(s: OracleStory) {
         .filter((o) => o !== b && o.completed !== null && o.completed < mark)
         .map((o) => o.completed!);
       const previous = before.length > 0 ? Math.max(...before) : -Infinity;
+      // Unfinished: of its own project's completed demolitions, only the earliest.
+      const ownDemolitions = s.clearings
+        .get(lot)!
+        .filter((c) => c.from === 'demolition' && c.project === b.project)
+        .map((c) => c.day);
+      const earliestOwn = least(ownDemolitions);
       const mine = s.clearings.get(lot)!.filter((c) => {
         if (isOwn(c, b)) return true;
         if (b.completed !== null) return c.place > previous && c.place <= b.completed;
-        if (c.from === 'demolition' && c.project === b.project) return true;
+        if (c.from === 'demolition' && c.project === b.project && c.day === earliestOwn)
+          return true;
         return c.place > previous && c.day < mark;
       });
       const seen = mine.filter((c) => c.from !== 'demolition').map((c) => c.day);
@@ -300,8 +315,8 @@ function tell(s: OracleStory) {
       } else {
         const since = b.arrival ?? b.firstDay;
         if (since === null) continue;
-        // A building that shares the lot ends nothing.
-        for (const o of standing(lot))
+        // Any building of another project, shared or not (ruling).
+        for (const o of on(s, lot))
           if (
             o.project !== b.project &&
             o.arrival !== null &&
@@ -359,8 +374,9 @@ export function drawnOn(s: OracleStory, lot: string, t: Day): OracleBuilding[] {
 export function tileMayStand(
   s: OracleStory,
   lot: string,
-  t: Day
-): { stands: boolean; from: number } {
+  t: Day,
+  withLeavings = true
+): { stands: boolean; from: number; to: number; starts: number[] } {
   const own = on(s, lot).filter((b) => !b.shared && b.arrival !== null);
   const endOf = (b: OracleBuilding) => b.end ?? OPEN_DAY;
   const up = own.filter((b) => b.arrival! <= s.survey && endOf(b) > s.survey);
@@ -394,8 +410,29 @@ export function tileMayStand(
     from = lastClear ?? gapFrom;
     to = nextClear ?? gapTo;
   }
+  // After an unfinished building left at another project's arrival, where the lot would be bare
+  // (nothing of the lot drawn, no look that day but tape, which lies over it): the tile stands from that day to the next
+  // clearing or arrival.
+  const also: [number, number][] = [];
+  for (const b of withLeavings ? own : []) {
+    if (b.completed !== null || b.end === null) continue;
+    const left = b.end;
+    const under = flatOn(s, lot, left, false);
+    if (drawnOn(s, lot, left).length > 0 || (under !== null && under !== 'tape')) continue;
+    const until = least([...clears, ...own.map((o) => o.arrival!)].filter((d) => d > left));
+    also.push([left, until ?? OPEN_DAY]);
+  }
+  const windows: [number, number][] = [[from, to], ...also].filter(([a, z]) => a < z) as [
+    number,
+    number
+  ][];
   // A window that never opens has no start.
-  return { stands: t >= from && t < to, from: from < to ? from : -Infinity };
+  return {
+    stands: windows.some(([a, z]) => t >= a && t < z),
+    from: from < to ? from : -Infinity,
+    to,
+    starts: windows.map(([a]) => a).filter((a) => a > -Infinity)
+  };
 }
 
 /** The tile building stands on day t: it may, and no building of the lot is drawn. */
@@ -412,12 +449,12 @@ export type Flat = 'before' | 'tape' | 'cleared' | null;
  * QUIET_DAYS. Shown only while nothing is drawn (a demolition's tape round a building it ends is
  * the exception), before and sand never while the tile stands.
  */
-export function flatOn(s: OracleStory, lot: string, t: Day): Flat {
+export function flatOn(s: OracleStory, lot: string, t: Day, withLeavings = true): Flat {
   if (t < RULER) return null;
   const own = on(s, lot).filter((b) => !b.shared && b.arrival !== null);
   const demos = s.demolitions.get(lot)!;
   const clears = s.clearings.get(lot)!;
-  const tile = s.tileLots.has(lot) ? tileMayStand(s, lot, t).from : -Infinity;
+  const tileStarts = s.tileLots.has(lot) ? tileMayStand(s, lot, t, withLeavings).starts : [];
   type Event = { day: number; order: number; does: Flat | 'end'; demolition?: string };
   const events: Event[] = [
     ...demos
@@ -429,7 +466,7 @@ export function flatOn(s: OracleStory, lot: string, t: Day): Flat {
         demolition: d.id
       })),
     ...clears.map((c) => ({ day: c.day, order: 1, does: 'cleared' as Flat })),
-    ...(tile > -Infinity ? [{ day: tile, order: 2, does: 'end' as const }] : []),
+    ...tileStarts.map((d) => ({ day: d, order: 2, does: 'end' as const })),
     ...own.map((b) => ({ day: b.arrival!, order: 3, does: 'end' as const }))
   ].sort((x, y) => x.day - y.day || x.order - y.order);
   let look = (own.length > 0 || clears.length > 0 || demos.length > 0 ? 'before' : null) as Flat;
@@ -457,7 +494,7 @@ export function flatOn(s: OracleStory, lot: string, t: Day): Flat {
     return blocking.length === 0 ? 'tape' : null;
   }
   if (look === null || drawn.length > 0) return null;
-  if (s.tileLots.has(lot) && tileMayStand(s, lot, t).stands) return null;
+  if (s.tileLots.has(lot) && tileMayStand(s, lot, t, withLeavings).stands) return null;
   return look;
 }
 

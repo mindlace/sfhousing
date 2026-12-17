@@ -78,6 +78,11 @@ export interface LotStory {
   removals: Removal[];
   /** When the tile building stands, [from, to): -Infinity and OPEN_DAY for open ends. */
   tile: { from: number; to: Day } | null;
+  /**
+   * Where an unfinished building left at another project's arrival and the lot would be bare:
+   * the tile building stands from that day, [from, to).
+   */
+  tileAlso: [number, number][];
   /** With nothing recorded next: the removal after which the tile building stands. */
   unknownNext: Removal | null;
 }
@@ -134,10 +139,22 @@ export function removalsOf(things: Thing[], facts: LotFacts | undefined): Remova
   if (facts?.cleared) fact(knownFrom(facts.cleared));
   if (facts?.oldBuildingGone) fact(knownFrom(facts.oldBuildingGone));
   for (const t of things) {
+    // A structure seen is building work: a building's own clearing image is no later than its
+    // first structure-seen (ruling).
+    const structure =
+      t.kind === 'building'
+        ? minOf(
+            oneBuildingGroup(t, things)
+              .flatMap((g) => g.images)
+              .filter((e) => e.event === 'structure-seen')
+              .map((e) => knownFrom(e.by)),
+            Infinity
+          )
+        : Infinity;
     if (t.kind === 'building')
       for (const e of t.images)
         if (e.event === 'old-building-gone' || e.event === 'site-cleared') {
-          const day = knownFrom(e.by);
+          const day = Math.min(knownFrom(e.by), structure);
           const after = e.after ? earliestDay(e.after) : null;
           out.push({
             day,
@@ -198,8 +215,8 @@ export function firstSignOf(b: NewBuilding): Day | null {
 /**
  * The clearing before a building on one lot, among its own clearing images (always), and the
  * removals of its stretch: after the lot's previous completion, up to its own completion. For one
- * never completed, the stretch holds the demolitions of its own project and the removals completed
- * before its first sign of work. The first image, else the last demolition.
+ * never completed, the stretch holds the earliest completed demolition of its own project and the
+ * removals completed before its first sign of work. The first image, else the last demolition.
  */
 export function eraClearing(
   b: { completed: Day | null; members: string[]; project: string; firstSign: Day | null },
@@ -211,10 +228,13 @@ export function eraClearing(
     others.filter((d): d is Day => d !== null && d < own),
     -Infinity
   );
+  const ownDemolition = removals
+    .filter((r) => r.source === 'demolition' && r.project === b.project)
+    .sort((x, y) => x.day - y.day)[0];
   const inStretch = (r: Removal) =>
     b.completed !== null
       ? r.key > previous && r.key <= b.completed
-      : (r.source === 'demolition' && r.project === b.project) || (r.key > previous && r.day < own);
+      : r === ownDemolition || (r.key > previous && r.day < own);
   const era = removals.filter((r) => ownImage(r, b.members) || inStretch(r));
   const images = era.filter((r) => r.kind === 'clearing').map((r) => r.day);
   if (images.length > 0) return Math.min(...images);
@@ -294,16 +314,21 @@ export function lastEventOf(b: NewBuilding): Day | null {
 
 /**
  * A building's end on one lot. A delivered one: the first removal that ends it (`removalEnds`), or
- * the next standing building's arrival. One never completed: the first arrival of a standing
- * building of another project after its own (else its first stage), unless it has an event of its
- * own after that day; a building that shares the lot ends nothing. Null when nothing ends it.
+ * the next standing building's arrival. One never completed: the first arrival of a building of
+ * another project after its own (else its first stage), shared or not (`all`), unless it has an
+ * event of its own after that day. Null when nothing ends it.
  */
-export function endOn(b: StoryBuilding, own: StoryBuilding[], removals: Removal[]): Day | null {
+export function endOn(
+  b: StoryBuilding,
+  own: StoryBuilding[],
+  all: StoryBuilding[],
+  removals: Removal[]
+): Day | null {
   if (b.completed === null) {
     const since = b.arrival ?? b.firstDay;
     if (since === null) return null;
     const last = b.lastEvent ?? -Infinity;
-    const days = own
+    const days = all
       .filter((o) => o.project !== b.project && o.arrival !== null && o.arrival > since)
       .map((o) => o.arrival!)
       .filter((d) => d >= last);
@@ -389,6 +414,24 @@ export function tileWindowOf(
   };
 }
 
+/**
+ * The days an unfinished building of the lot left at another project's arrival (`endOn`), with
+ * the next removal or arrival on the lot after each: where the lot would be bare then, the tile
+ * building stands between (ruling; `lotContexts` checks the bareness).
+ */
+export function leavingsOf(own: StoryBuilding[], removals: Removal[]): [number, number][] {
+  return own
+    .filter((b) => b.completed === null && b.end !== null)
+    .map((b): [number, number] => {
+      const left = b.end!;
+      const next = minOf(
+        [...removals.map((r) => r.day), ...own.map((o) => o.arrival!)].filter((d) => d > left),
+        OPEN_DAY
+      );
+      return [left, next];
+    });
+}
+
 /** Every lot the file names, with what is on it and its story. */
 export function lotContexts(f: HistoryFile): Map<string, LotContext> {
   const surveyDay = dayOfText(f.shapes.tileSurveyDay);
@@ -466,7 +509,7 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
   for (const { s } of all) {
     if (s.shared || (s.arrival === null && s.firstDay === null)) continue;
     const ends = s.lots
-      .map((lot) => endOn(s, ownOn(lot), removals.get(lot)!))
+      .map((lot) => endOn(s, ownOn(lot), onLot.get(lot)!, removals.get(lot)!))
       .filter((d): d is Day => d !== null);
     s.end = ends.length > 0 ? Math.min(...ends) : null;
   }
@@ -543,11 +586,37 @@ export function lotContexts(f: HistoryFile): Map<string, LotContext> {
         own,
         removals: lotRemovals,
         tile: window ? { from: window.from, to: window.to } : null,
+        tileAlso: [],
         unknownNext: window?.unknownNext ?? null
       }
     });
+    // Where an unfinished building left and nothing of the lot is drawn and no look but tape (which
+    // lies over what is beneath) shows that day, the lot would be bare: the tile building stands
+    // from then (ruling).
+    const ctx = out.get(lot)!;
+    if (tileTopM !== null) {
+      const looks = flatLooksOf(ctx);
+      const drawn = drawnSpans(ctx.story);
+      ctx.story.tileAlso = leavingsOf(own, lotRemovals).filter(
+        ([left]) =>
+          !drawn.some(([a, z]) => left >= a && left < z) &&
+          !looks.some(
+            (l) =>
+              l.kind !== LOT_LOOK.mark &&
+              l.kind !== LOT_LOOK.demolition &&
+              left >= l.from &&
+              left < l.to
+          )
+      );
+    }
   }
   return out;
+}
+
+/** When the tile building may stand: its window and the stretches after an unfinished one left. */
+function tileSpans(story: LotStory): [number, number][] {
+  if (story.tile === null) return [];
+  return merged([[story.tile.from, story.tile.to], ...story.tileAlso]);
 }
 
 /** The stretches a lot's standing buildings are drawn: [arrival, drawnUntil). */
@@ -577,7 +646,7 @@ function without(spans: [number, number][], cut: [number, number][]): [number, n
 export function hidesOf(ctx: LotContext): HideEntry[] {
   const tile = ctx.story.tile;
   if (tile === null) return [];
-  const standing = without([[tile.from, tile.to]], drawnSpans(ctx.story));
+  const standing = without(tileSpans(ctx.story), drawnSpans(ctx.story));
   const hidden = without([[RULER_START_DAY, OPEN_DAY]], standing);
   return hidden.map(([a, z]) =>
     z >= OPEN_DAY ? { parcelId: ctx.lot, day: a } : { parcelId: ctx.lot, day: a, until: z }
@@ -630,9 +699,10 @@ export function flatLooksOf(ctx: LotContext): LotLook[] {
       project: r.project
     })),
     // The tile building standing ends the looks, only where it ever stands.
-    ...(story.tile && story.tile.from > -Infinity && story.tile.from < story.tile.to
-      ? [{ day: story.tile.from, rank: 2, to: null, project: null }]
-      : []),
+    // Each window's start, unmerged: a window opening on a clearing ends that clearing's sand.
+    ...(story.tile ? [[story.tile.from, story.tile.to], ...story.tileAlso] : [])
+      .filter(([a, z]) => a > -Infinity && a < z)
+      .map(([a]) => ({ day: a, rank: 2, to: null, project: null })),
     ...story.own.map((b) => ({ day: b.arrival!, rank: 3, to: null, project: null }))
   ].sort((x, y) => x.day - y.day || x.rank - y.rank);
   const something = story.own.length > 0 || story.removals.length > 0 || demolitions.length > 0;
@@ -683,7 +753,7 @@ export function flatLooksOf(ctx: LotContext): LotLook[] {
       story.own.filter((b) => !removalEnds(removal, b)).map((b) => [b.arrival!, b.drawnUntil])
     );
   };
-  const tile: [number, number][] = story.tile ? [[story.tile.from, story.tile.to]] : [];
+  const tile = tileSpans(story);
   const looks: LotLook[] = [];
   for (const seg of segments) {
     const cut = seg.kind === 'tape' ? drawnBesides(seg.demolition) : drawn;
