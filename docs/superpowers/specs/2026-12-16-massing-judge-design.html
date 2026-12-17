@@ -28,7 +28,7 @@
       <ul>
         <li>One command scores a strategy and says what gives its buildings away.</li>
         <li>The score is shown to work: real buildings pass, today's generator fails, and it agrees with the partner's eye.</li>
-        <li>Adding a strategy means writing one function.</li>
+        <li>Adding a strategy means writing one function. Adding a source of real shapes means writing one adapter.</li>
       </ul>
     </section>
     <section id="sec-goals-out">
@@ -120,7 +120,7 @@
     <ul>
       <li><strong>No old buildings by accident.</strong> Another 321 lots have completed homes but hold a building from before 1990 that gained a few. They stay out.</li>
       <li><strong>Keep the odd ones.</strong> A building leaves only for a data fault: no LiDAR shape, under 20% of the lot built on, or floor area per home outside 40 to 320 m². Each removal is counted by reason in the report. Shape is never a reason.</li>
-      <li><strong>Shape.</strong> The LiDAR building boxes (<code>building-boxes</code>: <code>base</code>, <code>step</code> and <code>part</code>; false fronts left out) inside the lot's outline.</li>
+      <li><strong>Shape.</strong> For now, the LiDAR building boxes (<code>building-boxes</code>: <code>base</code>, <code>step</code> and <code>part</code>; false fronts left out) inside the lot's outline. They are read through one adapter, so a better source can replace them (see Better building shapes later).</li>
       <li><strong>Frame.</strong> Each lot is turned so its longest street side is the front. A lot side is a street side when the ground just outside it belongs to no parcel.</li>
       <li><strong>Homes and year.</strong> From the assessor roll summed over the lot's parcels, because it counts every home standing. The completion record is used only for the lots it adds. Where both cover a lot and differ by more than 20% (27 of 176), the lot is kept and the report counts it.</li>
       <li><strong>Neighbours.</strong> Outlines and heights of the buildings on adjoining lots, for the in-place measures.</li>
@@ -273,6 +273,18 @@
       <li><strong>Worth going on</strong> if it corrects the plan of at least 3 of the first 30, or gives a sound outline for at least 20 newer buildings.</li>
     </ul>
     <p>The answer is a short written finding. Using imagery for more than this test needs its own design.</p>
+  </section>
+
+  <section id="sec-meshes">
+    <h2>Better building shapes later</h2>
+    <p>Separate work may bring building meshes to the map. The judge is built so that a new source of real shapes replaces one part and leaves the rest alone.</p>
+    <ul>
+      <li><strong>One plain form.</strong> Each source has an adapter that turns a real building into the same thing: the height of the building over each point of its lot. Boxes, meshes and simulated solids all become this before anything is measured, cut into parts or drawn for the blind pairs.</li>
+      <li><strong>The same level of detail on both sides.</strong> A mesh has sloped roofs and small roof objects that our flat solids cannot have, and the judge would spot that at once. Real shapes are therefore simplified to what strategies can draw: flat roofs, with steps under one story and roof parts under 20 m² merged. The level is one setting. It rises when the map can draw simulated buildings with more detail, such as sloped roofs.</li>
+      <li><strong>Sources can be mixed.</strong> Each real building records its source. In the November roofer trial, meshes were better for houses but put spikes on downtown towers, so boxes may stay the better source for towers.</li>
+      <li><strong>A new source means a new baseline.</strong> Each report names its source and level. Scores from different ones are never compared: the four checks and every strategy are run again, which costs computing time and no new design. The partner's picks keep the shapes they were made on.</li>
+      <li><strong>Rights.</strong> A source may be used only if its terms allow shapes to be derived from it and published under the project's open data licence.</li>
+    </ul>
   </section>
 
   <section id="sec-where">
