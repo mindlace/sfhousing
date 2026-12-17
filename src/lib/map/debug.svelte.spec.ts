@@ -23,7 +23,8 @@ describe('installDebug loadSyntheticLimits', () => {
           setBarMode: vi.fn(),
           pulseBuilt: vi.fn(),
           setLotLooks: vi.fn(),
-          setOverlayLayers
+          setOverlayLayers,
+          setHistoryLots: vi.fn()
         },
         () => null
       );
@@ -53,7 +54,8 @@ describe('installDebug timeline handle functions', () => {
       setBarMode: vi.fn(),
       pulseBuilt: vi.fn(),
       setLotLooks: vi.fn(),
-      setOverlayLayers: vi.fn()
+      setOverlayLayers: vi.fn(),
+      setHistoryLots: vi.fn()
     };
     const uninstall = installDebug(
       () => ({ map: null, controller: null, timeline: null, pendingGenerated: 0, theme: 'light' }),
@@ -105,7 +107,8 @@ describe('installDebug timelinePartAt', () => {
         setBarMode: vi.fn(),
         pulseBuilt: vi.fn(),
         setLotLooks: vi.fn(),
-        setOverlayLayers: vi.fn()
+        setOverlayLayers: vi.fn(),
+        setHistoryLots: vi.fn()
       },
       partAt
     );

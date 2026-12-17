@@ -499,7 +499,9 @@ git commit -m "feat(history): homes counted and the headline series"</code></pre
 export interface HistoryFeed { update: TimelineUpdate; looks: LotLooks;
   slotOf: Map&lt;string, string&gt;; // map slot id → project id (split slots end '#2', '#3')
 }
-export function historyFeed(f: HistoryFile): HistoryFeed; // revision 0, complete, no city</code></pre>
+export function historyFeed(f: HistoryFile): HistoryFeed; // revision 0, complete, no city
+// HistoryFeed also carries hideLots: string[] (every parcelId of update.demolish, once each),
+// for SimMap's historyLots input (Task 4b, docs/dev/map-interfaces.md "The history's hide lots")</code></pre>
       </li>
     </ul>
     <ol>
@@ -665,7 +667,7 @@ git commit -m "feat(history): serve the page file behind a gate, load it locally
     </ul>
     <p><strong>Interfaces</strong></p>
     <ul>
-      <li>Consumes: <code>SimMap</code> (<code>onready</code>, <code>timelinePick</code>), <code>SimMapHandle.applyTimeline</code>, <code>setTime</code>, <code>setBarMode('off')</code>, <code>setLotLooks</code>; <code>Playhead</code> (<code>src/lib/timeline/Playhead.svelte:24</code>); <code>MapKeyControl</code>; <code>useHeaderActions</code> (<code>src/lib/shell/header-actions.svelte.ts</code>); <code>Headline</code>, <code>historyFeed</code>, <code>parseHistoryFile</code>, <code>parsePanelBucket</code>.</li>
+      <li>Consumes: <code>SimMap</code> (<code>onready</code>, <code>timelinePick</code>, <code>historyLots</code> = the feed's <code>hideLots</code>, sent once with the update), <code>SimMapHandle.applyTimeline</code>, <code>setTime</code>, <code>setBarMode('off')</code>, <code>setLotLooks</code>; <code>Playhead</code> (<code>src/lib/timeline/Playhead.svelte:24</code>); <code>MapKeyControl</code>; <code>useHeaderActions</code> (<code>src/lib/shell/header-actions.svelte.ts</code>); <code>Headline</code>, <code>historyFeed</code>, <code>parseHistoryFile</code>, <code>parsePanelBucket</code>.</li>
       <li>Produces:
         <pre><code data-lang="ts">// src/lib/history/load.ts
 export function loadHistory(key: string, fetch: typeof globalThis.fetch): Promise&lt;HistoryFile&gt;;

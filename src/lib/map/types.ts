@@ -329,6 +329,13 @@ export interface SimMapProps {
    * build, else `CREDIT_SHOW_MS`, 5 s). 0 collapses it at once, when it is added.
    */
   creditShowMs?: number;
+  /**
+   * The history's hide lots: the parcels whose surveyed buildings the timeline's hide entries show
+   * and hide (docs/dev/map-interfaces.md "The history's hide lots"). They draw in their own layer
+   * on the buildings source, so each frame's feature-state changes repaint only them. The
+   * simulation and Paint never send it; undefined or empty adds no layer and no filter.
+   */
+  historyLots?: readonly ParcelId[];
 }
 
 /**

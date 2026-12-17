@@ -84,6 +84,11 @@
     firstSymbolLayerId,
     buildingsSource,
     existingBuildingsLayer,
+    HISTORY_BUILDINGS_LAYER,
+    HISTORY_DEPTH_LAYER,
+    buildingsFilter,
+    historyBuildingsLayer,
+    historyDepthLayer,
     themePaintDiff,
     type PaintSet
   } from './style';
@@ -126,6 +131,7 @@
     fetchCarZones = undefined,
     timelinePick = undefined,
     tapCards = true,
+    historyLots = undefined,
     // e2e builds start collapsed: a five-second timer would race every step that reads the corner.
     creditShowMs = import.meta.env.VITE_E2E === '1' ? 0 : CREDIT_SHOW_MS
   }: SimMapProps = $props();
@@ -222,6 +228,7 @@
     deckLayers: Layer[]; // the generated controller's latest deck layers
     deckGroupsPending: boolean; // set while deck skipped adding its MapLibre layer groups
     credit: Credit | null; // the credit's control and its one self-collapse
+    historyApplied: string | null; // the history lots the layers hold, joined (null: none)
   }
 
   /**
@@ -546,6 +553,12 @@
     untrack(() => applyView());
   });
 
+  // The history's hide lots (`historyLots`): their own layer on the buildings source.
+  $effect(() => {
+    const lots = historyLots;
+    untrack(() => setHistoryLots(lots));
+  });
+
   // The playhead's month changed the zones' values: rebuild the cars source's `v`.
   $effect(() => {
     void carZones;
@@ -569,7 +582,8 @@
         setBarMode,
         pulseBuilt,
         setLotLooks,
-        setOverlayLayers
+        setOverlayLayers,
+        setHistoryLots
       },
       (x, y) => {
         const r = live ? pickAt(live, x, y) : null;
@@ -614,7 +628,8 @@
       carsPushed: undefined,
       deckLayers: [],
       deckGroupsPending: false,
-      credit: null
+      credit: null,
+      historyApplied: null
     };
   }
 
@@ -857,6 +872,7 @@
     startCreditTimer(l);
     pushChunkData();
     applyTheme(theme);
+    applyHistoryLots();
     applyView();
     void startTransit(l, map);
     let mods: Awaited<ReturnType<typeof loadDeck>>;
@@ -1183,6 +1199,38 @@
     }
   }
 
+  /** The history lots wanted (non-empty), or null; kept across a remount and a buildings retry. */
+  let historyLotsWanted: readonly ParcelId[] | null = null;
+
+  function setHistoryLots(lots: readonly ParcelId[] | undefined): void {
+    historyLotsWanted = lots && lots.length > 0 ? [...lots] : null;
+    applyHistoryLots();
+  }
+
+  /**
+   * Puts the wanted history lots in their layer, right above the main one, with its depth twin
+   * right below it (HISTORY_DEPTH_LAYER: so the two layers draw as one would), and filters them out
+   * of the main one; with none, removes both layers and the filter. Feature state stays as it is: both
+   * layers read the one source's, so a lot moving between them keeps the pump's state and none is
+   * left hidden. Before the style loads (or while the buildings layer is missing) it waits for
+   * `onLoad` (`retryBuildings`).
+   */
+  function applyHistoryLots(): void {
+    const l = live;
+    const map = l?.map;
+    if (!l || !map || !l.loaded || !map.getLayer(BUILDINGS_LAYER)) return;
+    const lots = historyLotsWanted;
+    const key = lots ? lots.join(',') : null;
+    if (key === l.historyApplied) return;
+    l.historyApplied = key;
+    map.setFilter(BUILDINGS_LAYER, buildingsFilter(lots) as never);
+    for (const id of [HISTORY_DEPTH_LAYER, HISTORY_BUILDINGS_LAYER])
+      if (map.getLayer(id)) map.removeLayer(id);
+    if (!lots) return;
+    map.addLayer(historyDepthLayer(l.appliedTheme, lots), BUILDINGS_LAYER);
+    map.addLayer(historyBuildingsLayer(l.appliedTheme, lots), CHUNK_LAYERS[0]);
+  }
+
   function applyTheme(t: Theme): void {
     const l = live;
     const map = l?.map;
@@ -1191,6 +1239,12 @@
       l.paintDiff ??= themePaintDiff(manifest);
       for (const [id, prop, v] of l.paintDiff[t]) {
         if (map.getLayer(id)) map.setPaintProperty(id, prop as PaintProp, v as PaintValue);
+        // The history lots' layers (`historyLots`) follow the main one; the depth twin keeps its
+        // near-zero opacity.
+        if (id !== BUILDINGS_LAYER) continue;
+        for (const twin of [HISTORY_BUILDINGS_LAYER, HISTORY_DEPTH_LAYER])
+          if (map.getLayer(twin) && !(twin === HISTORY_DEPTH_LAYER && prop.endsWith('opacity')))
+            map.setPaintProperty(twin, prop as PaintProp, v as PaintValue);
       }
       l.appliedTheme = t;
     }
@@ -1368,10 +1422,13 @@
     l.buildingsTileLoaded = false;
     // pmtiles caches a failed header fetch per archive URL: drop it so the retry refetches.
     protocol?.tiles.delete(manifest.buildingsTiles);
-    if (map.getLayer(BUILDINGS_LAYER)) map.removeLayer(BUILDINGS_LAYER);
+    for (const id of [HISTORY_DEPTH_LAYER, HISTORY_BUILDINGS_LAYER, BUILDINGS_LAYER])
+      if (map.getLayer(id)) map.removeLayer(id);
     if (map.getSource(BUILDINGS_SOURCE)) map.removeSource(BUILDINGS_SOURCE);
     map.addSource(BUILDINGS_SOURCE, buildingsSource(manifest));
     map.addLayer(existingBuildingsLayer(l.appliedTheme), CHUNK_LAYERS[0]);
+    l.historyApplied = null;
+    applyHistoryLots();
     for (const id of l.controller?.hidden ?? []) {
       map.setFeatureState({ ...FS, id }, { replaced: true });
     }
@@ -1415,7 +1472,10 @@
     }
     const existing = () => {
       if (!map.getLayer(BUILDINGS_LAYER)) return null;
-      const features = map.queryRenderedFeatures([x, y], { layers: [BUILDINGS_LAYER] });
+      const layers = map.getLayer(HISTORY_BUILDINGS_LAYER)
+        ? [BUILDINGS_LAYER, HISTORY_BUILDINGS_LAYER]
+        : [BUILDINGS_LAYER];
+      const features = map.queryRenderedFeatures([x, y], { layers });
       if (features.length === 0) return null;
       const ll = map.unproject([x, y]);
       const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);

@@ -73,7 +73,8 @@ export interface SfhMapDebug {
    */
   loadSyntheticLimits(seed?: number): Promise<{ faces: number; rimPaths: number; chains: number }>;
   /**
-   * bench:map only (docs/dev/map-perf.md "History scale cases"): sets bar mode 'off', then applies
+   * bench:map only (docs/dev/map-perf.md "History scale cases"): sets bar mode 'off' and SimMap's
+   * `historyLots` to the update's hide lots, then applies
    * `makeSyntheticHistory(seed, cellM)`'s update (cells of `cellM` metres, `HISTORY_CELL_M` by
    * default) through SimMap's `applyTimeline` and its looks through `setLotLooks` in the same
    * task, as the history page does. With `dataset`, the lots are that version's own: every chunk
@@ -169,7 +170,10 @@ export function installDebug(
     pendingGenerated: number;
     theme: Theme;
   },
-  timeline: TimelineHandleFns,
+  timeline: TimelineHandleFns & {
+    /** SimMap's `historyLots` input, as the history page would send it. */
+    setHistoryLots(lots: readonly string[] | undefined): void;
+  },
   partAt: (x: number, y: number) => TimelinePartLookup | null
 ): () => void {
   if (import.meta.env.VITE_E2E !== '1') return () => {};
@@ -302,6 +306,8 @@ export function installDebug(
       }
       const h = makeSyntheticHistory(seed, cellM, parcels, hides);
       timeline.setBarMode('off');
+      // The hide lots, as the page sends them (SimMap's `historyLots`).
+      timeline.setHistoryLots([...new Set(h.update.demolish.map((e) => e.parcelId))]);
       timeline.applyTimeline(h.update);
       timeline.setLotLooks(h.looks);
       history = {
