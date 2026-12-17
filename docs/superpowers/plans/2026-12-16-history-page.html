@@ -19,7 +19,7 @@
       <dt>Kinds of task</dt>
       <dd><strong>Code</strong> (Tasks 1 to 3, 5 to 10, 12 to 14): TDD, run by implementer subagents. <strong>Operator</strong> (Tasks 4, 11, 15, 16): commands and measurements run by the controller in the foreground; Task 16's walk needs a real browser and is the controller's own.</dd>
       <dt>Order</dt>
-      <dd>The risk first: Tasks 1 to 3 build what the map must gain and Task 4 runs it at history scale (20,000 slots, 12,000 hide intervals, 30,000 look records) against the speed bar before any page code exists; if it fails, the controller stops and reports. Task 5 then fixes the page-file contract, and every later task consumes it.</dd>
+      <dd>The risk first: Tasks 1 to 3 build what the map must gain and Task 4 runs it at history scale (20,000 slots, 4,235 hide intervals, 30,000 look records; the hides were first set at 12,000, a guess, and are now the committed history's own 2,823 hide edges by kind times 1.5, bunched by day as the record's, with the 12,000 kept as a stress case that never fails the run) against the speed bar before any page code exists; if it fails, the controller stops and reports. Task 5 then fixes the page-file contract, and every later task consumes it.</dd>
       <dt>Workspace</dt>
       <dd><code>.superpowers/sdd/2026-12-16-history-page.html/</code> (git ignores <code>.superpowers/</code>): the ledger, built page files, the dataset files the shapes step fetches, measurement output, screenshots before they are committed.</dd>
     </dl>
@@ -284,15 +284,17 @@ git commit -m "feat(map): stalled floors, the unbuilt outline and alteration tag
       <li>Consumes: <code>makeSyntheticTimeline</code>'s city grid helpers (<code>src/lib/map/test/synthetic-city.ts</code>), Tasks 1 to 3.</li>
       <li>Produces:
         <pre><code data-lang="ts">// src/lib/map/test/synthetic-history.ts — tier-4 test values, never data
-export function makeSyntheticHistory(seed: number): {
-  update: TimelineUpdate;  // 20,000 slots, build days on every slot, 12,000 hide entries (half with until)
+export function makeSyntheticHistory(seed: number, cellM?: number, parcels?: readonly ParcelRecord[], hides?: 'record' | 'stress' | 'none'): {
+  update: TimelineUpdate;  // 20,000 slots, build days on every slot, 4,235 hide entries: the record's
+                           // 2,823 hide edges by kind times 1.5, bunched by day as the record's
+                           // (12,000 was a guess; 'stress' keeps it as a report-only bench case)
   looks: LotLooks;         // 30,000 records over every kind, 2,000 of them stalled
   from: Day; to: Day;      // 12784 (2005-01-01) and 20791 (2026-12-04)
 };</code></pre>
       </li>
     </ul>
     <ol>
-      <li id="t4-s1"><input type="checkbox"> Write <code>synthetic-history.spec.ts</code>: <code>gives 20,000 slots, 12,000 hide entries and 30,000 look records, the same for the same seed</code>. Run it red, implement, run it green (<code>npx vitest --run --project server src/lib/map/test/synthetic-history.spec.ts</code>).</li>
+      <li id="t4-s1"><input type="checkbox"> Write <code>synthetic-history.spec.ts</code>: <code>gives 20,000 slots, the record's hides times 1.5 and 30,000 look records, the same for the same seed</code> (first written with 12,000 hide entries; corrected to the record's own count, measured from <code>reference/data/history/</code>). Run it red, implement, run it green (<code>npx vitest --run --project server src/lib/map/test/synthetic-history.spec.ts</code>).</li>
       <li id="t4-s2"><input type="checkbox"> Write <code>history-scale.perf.svelte.spec.ts</code> with today's budgets (<code>timeline.perf.svelte.spec.ts:34</code> to <code>:47</code>): <code>setTime p95 ≤ 0.05 ms with the looks and the intervals in</code>; <code>a pump frame scrubbing 2005 to 2026 takes ≤ 8 ms and converges in ≤ 12 frames</code>; <code>setLotLooks with 30,000 records takes ≤ 50 ms</code>; <code>installing the update keeps every frame gap ≤ 50 ms</code>.</li>
       <li id="t4-s3"><input type="checkbox"> On a quiet machine only (load under 2, nothing else benching), run the perf project and the bench case. If the machine is busy, wait; never hand it to the owner.
         <pre><code data-lang="sh">npx vitest --run --project client-perf src/lib/map/history-scale.perf.svelte.spec.ts

@@ -16,6 +16,7 @@ import type { Day } from '$lib/timelapse/time';
 import { packCell } from './pack';
 import { BUILDINGS_SOURCE } from './style';
 import type { ParcelRecord } from '$lib/data/parcel';
+import type { HideFeed } from './test/synthetic-history';
 
 /** SimMap's timeline handle functions: the hook calls them, so the lazy path runs as in FZP. */
 export type TimelineHandleFns = Pick<
@@ -79,13 +80,21 @@ export interface SfhMapDebug {
    * of `/data/<dataset>/manifest.json` is fetched and decoded, and the slots, looks and hides go
    * on its lots with a surveyed building. Resolves to its counts: slots, cells, parts and their
    * vertices, hide entries, look records, the tape's and the unbuilt outline's dashes and every
-   * look vertex (`lookGeometryCounts`), and the ruler's days.
+   * look vertex (`lookGeometryCounts`), the edges a 60 Hz frame crosses at 3 years/s
+   * (`edgesPerFrame`), and the ruler's days. `hides` picks the hide feed: the record's mix times
+   * 1.5 (`'record'`, the default and the gate), the 12,000-entry stress feed, or none.
    */
   loadSyntheticHistory(
     seed: number,
     cellM?: number,
-    dataset?: string
+    dataset?: string,
+    hides?: HideFeed
   ): Promise<SyntheticHistoryCounts>;
+  /**
+   * The loaded synthetic history's hide edges (entry days and ends) after `from` and up to `to`,
+   * either way round; 0 before `loadSyntheticHistory`. The bench counts each frame's crossings.
+   */
+  syntheticHistoryEdges(from: Day, to: Day): number;
   /**
    * What the loaded synthetic history shows on `day` in the map's view (`historyShownAt` with the
    * map's bounds: buildings and look records in time, no zoom gate; hidden lots citywide) and
@@ -137,6 +146,11 @@ export interface SyntheticHistoryCounts {
   tapeDashes: number;
   unbuiltDashes: number;
   lookVertices: number;
+  /** Hide edges on the ruler, and a 60 Hz frame's at 3 years/s (mean, p95, max). */
+  edges: number;
+  edgesMean: number;
+  edgesP95: number;
+  edgesMax: number;
   from: Day;
   to: Day;
 }
@@ -164,6 +178,7 @@ export function installDebug(
     data: { update: TimelineUpdate; looks: LotLooks };
     shownAt: typeof import('./test/synthetic-history').historyShownAt;
     hiddenAt: typeof import('./test/synthetic-history').hiddenLotsAt;
+    edgeDays: Float64Array;
   } | null = null;
   const hook: SfhMapDebug = {
     get map() {
@@ -265,9 +280,15 @@ export function installDebug(
       const projects = u.cells.reduce((a, c) => a + c.slotProjectIds.length, 0);
       return { projects, cells: u.cells.length };
     },
-    loadSyntheticHistory: async (seed, cellM, dataset) => {
-      const { makeSyntheticHistory, historyShownAt, hiddenLotsAt, lookGeometryCounts } =
-        await import('./test/synthetic-history');
+    loadSyntheticHistory: async (seed, cellM, dataset, hides = 'record') => {
+      const {
+        makeSyntheticHistory,
+        historyShownAt,
+        hiddenLotsAt,
+        lookGeometryCounts,
+        edgesPerFrame,
+        hideEdgeDays
+      } = await import('./test/synthetic-history');
       let parcels: ParcelRecord[] | undefined;
       if (dataset) {
         const { decodeParcelChunk } = await import('../data/parcel-chunk');
@@ -279,12 +300,18 @@ export function installDebug(
         );
         parcels = chunks.flat();
       }
-      const h = makeSyntheticHistory(seed, cellM, parcels);
+      const h = makeSyntheticHistory(seed, cellM, parcels, hides);
       timeline.setBarMode('off');
       timeline.applyTimeline(h.update);
       timeline.setLotLooks(h.looks);
-      history = { data: h, shownAt: historyShownAt, hiddenAt: hiddenLotsAt };
+      history = {
+        data: h,
+        shownAt: historyShownAt,
+        hiddenAt: hiddenLotsAt,
+        edgeDays: hideEdgeDays(h.update)
+      };
       const cells = h.update.cells;
+      const perFrame = edgesPerFrame(h.update.demolish);
       return {
         slots: cells.reduce((a, c) => a + c.slotProjectIds.length, 0),
         cells: cells.length,
@@ -297,9 +324,29 @@ export function installDebug(
           unbuiltDashes,
           lookVertices: vertices
         }))(lookGeometryCounts(h.looks)),
+        edges: perFrame.edges,
+        edgesMean: perFrame.mean,
+        edgesP95: perFrame.p95,
+        edgesMax: perFrame.max,
         from: h.from,
         to: h.to
       };
+    },
+    syntheticHistoryEdges: (from, to) => {
+      if (!history) return 0;
+      const days = history.edgeDays;
+      // The first index whose day is above `x`.
+      const above = (x: number) => {
+        let lo = 0;
+        let hi = days.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (days[mid] <= x) lo = mid + 1;
+          else hi = mid;
+        }
+        return lo;
+      };
+      return above(Math.max(from, to)) - above(Math.min(from, to));
     },
     syntheticHistoryShown: (day) => {
       if (!history) return null;

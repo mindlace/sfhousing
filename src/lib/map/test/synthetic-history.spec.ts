@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  RECORD_EDGES_PER_FRAME,
+  RECORD_HIDE_MIX,
+  edgesPerFrame,
   FIXTURE_SURVEYED_LOTS,
   HISTORY_CELL_M,
   HISTORY_FROM,
@@ -38,6 +41,8 @@ const digestOf = (h: ReturnType<typeof makeSyntheticHistory>) =>
   ]);
 
 const history = makeSyntheticHistory(1);
+/** The record's mix times 1.5: 3,287 + 531 + 243 + 174. */
+const RECORD_HIDES = 4_235;
 const slots = (cells: TimedPackedCell[]) => cells.reduce((a, c) => a + c.slotProjectIds.length, 0);
 const kinds = (l: LotLooks) => {
   const n = new Map<number, number>();
@@ -46,9 +51,9 @@ const kinds = (l: LotLooks) => {
 };
 
 describe('makeSyntheticHistory', () => {
-  it('gives 20,000 slots, 12,000 hide entries and 30,000 look records, the same for the same seed', () => {
+  it("gives 20,000 slots, the record's hides times 1.5 and 30,000 look records, the same for the same seed", () => {
     expect(slots(history.update.cells)).toBe(20_000);
-    expect(history.update.demolish).toHaveLength(12_000);
+    expect(history.update.demolish).toHaveLength(RECORD_HIDES);
     expect(history.looks.kind).toHaveLength(30_000);
     expect(history.from).toBe(HISTORY_FROM);
     expect(history.to).toBe(HISTORY_TO);
@@ -91,11 +96,15 @@ describe('makeSyntheticHistory', () => {
     expect(Math.max(...stories)).toBe(50);
   });
 
-  it('hides half the entries until a day, half from a day on, edges in every year', () => {
+  it("hides the record's mix times 1.5, one edge each on the ruler, as bunched as the record", () => {
     const d = history.update.demolish;
-    const until = d.filter((e) => e.until !== undefined);
-    expect(until).toHaveLength(6_000);
-    expect(until.every((e) => e.until! > e.day)).toBe(true);
+    const m = RECORD_HIDE_MIX;
+    const shown = d.filter((e) => e.until !== undefined);
+    expect(shown).toHaveLength(
+      Math.round(1.5 * m.shownAfterDelivery) + Math.round(1.5 * m.shownAtDemolition)
+    );
+    expect(shown.every((e) => e.day === 0 && e.until! >= HISTORY_FROM)).toBe(true);
+    expect(new Set(d.map((e) => e.parcelId)).size).toBe(d.length);
     const edgeYears = new Set(
       d
         .flatMap((e) => [e.day, e.until ?? e.day])
@@ -103,12 +112,28 @@ describe('makeSyntheticHistory', () => {
         .map(yearOf)
     );
     expect(edgeYears.size).toBe(22);
-    // The fixture's surveyed buildings (drawn by the buildings tiles) carry both kinds, overlapping.
+    const f = edgesPerFrame(d);
+    expect(f.edges).toBe(RECORD_HIDES);
+    expect(f.mean).toBeGreaterThanOrEqual(1.5 * RECORD_EDGES_PER_FRAME.mean - 0.1);
+    // As bunched as the record's, at its scale: p95 and max at or above the record's times 1.5.
+    expect(f.p95).toBeGreaterThanOrEqual(1.5 * RECORD_EDGES_PER_FRAME.p95);
+    expect(f.max).toBeGreaterThanOrEqual(1.5 * RECORD_EDGES_PER_FRAME.max);
+    // The fixture's surveyed buildings (drawn by the buildings tiles) take the first entries.
+    for (const id of FIXTURE_SURVEYED_LOTS) expect(d.some((e) => e.parcelId === id)).toBe(true);
+  });
+
+  it('keeps the 12,000-entry stress feed: half until a day, half from a day on', () => {
+    const stress = makeSyntheticHistory(1, HISTORY_CELL_M, undefined, 'stress').update.demolish;
+    expect(stress).toHaveLength(12_000);
+    const until = stress.filter((e) => e.until !== undefined);
+    expect(until).toHaveLength(6_000);
+    expect(until.every((e) => e.until! > e.day)).toBe(true);
     for (const id of FIXTURE_SURVEYED_LOTS) {
-      const own = d.filter((e) => e.parcelId === id);
+      const own = stress.filter((e) => e.parcelId === id);
       expect(own.some((e) => e.until === undefined)).toBe(true);
       expect(own.some((e) => e.until !== undefined)).toBe(true);
     }
+    expect(makeSyntheticHistory(1, HISTORY_CELL_M, undefined, 'none').update.demolish).toEqual([]);
   });
 
   it('covers every look kind, 2,000 stalled, a mark for every flat and stalled look', () => {
@@ -236,8 +261,7 @@ describe('makeSyntheticHistory', () => {
     const surveyed = new Set(parcels.filter((p) => p.existingHeightM > 0).map((p) => p.id));
     const real = makeSyntheticHistory(1, HISTORY_CELL_M, parcels);
     expect(slots(real.update.cells)).toBe(20_000);
-    expect(real.update.demolish).toHaveLength(12_000);
-    expect(real.update.demolish.filter((e) => e.until !== undefined)).toHaveLength(6_000);
+    expect(real.update.demolish).toHaveLength(RECORD_HIDES);
     expect(real.update.demolish.every((e) => surveyed.has(e.parcelId))).toBe(true);
     for (const c of real.update.cells)
       expect(c.parcelIds.every((id) => surveyed.has(id))).toBe(true);

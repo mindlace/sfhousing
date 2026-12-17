@@ -59,7 +59,30 @@ const SLOTS = 20_000;
 const OUTLINE_PAIRS = 2_500;
 /** Double lots with two buildings side by side (two slots each), one lot in DOUBLE_EVERY. */
 const DOUBLE_EVERY = 41;
+/** The stress feed's hide entries (`hides: 'stress'`): half with an end. */
 const HIDES = 12_000;
+/**
+ * The record's own hide edges (counted from the committed history, 2026-12-16): lots hidden from
+ * before the ruler and shown 90 days after delivery; hidden at a building's start and never shown
+ * again; hidden at a demolition; shown at a demolition. 2,823 edges in all, 2,814 on the ruler; by
+ * 60 Hz frame at 3 years/s a mean of 6.4, p95 14, max 37.
+ */
+export const RECORD_HIDE_MIX = {
+  shownAfterDelivery: 2191,
+  hiddenAtStart: 354,
+  hiddenAtDemolition: 162,
+  shownAtDemolition: 116
+} as const;
+/** The gate's feed is the record's mix times this (Task 4 ruling), about 4,200 edges. */
+export const HIDE_SCALE = 1.5;
+/** The record's frame figures the gate's feed must meet or beat (edges a frame at 3 years/s). */
+export const RECORD_EDGES_PER_FRAME = { mean: 6.4, p95: 14, max: 37 } as const;
+/** A delivered building's surveyed shape shows this many days after delivery. */
+const SHOW_DELAY = 90;
+/** The survey's date: buildings delivered by then are in the surveyed tiles (2023-07-01). */
+const SURVEY_DAY: Day = 19539;
+/** `'record'`: the record's mix times HIDE_SCALE (the gate); `'stress'`: 12,000; `'none'`. */
+export type HideFeed = 'record' | 'stress' | 'none';
 /** Lots with a stalled site: half floors, half slabs, each with its unbuilt outline and a mark. */
 const STALLED = 2_000;
 /** Alteration lots, one homes tag each. */
@@ -508,19 +531,22 @@ function withMark(row: LookRow): LookRow[] {
  * the Mission, one lot in 40 large and curved), real generated buildings of 1 to 50 storeys, build
  * days on every slot from the spec's medians, starts and completions in every year 2005 to 2026,
  * in `cellM` cells (HISTORY_CELL_M). 2,500 lots carry a Planning outline that left before a later
- * building, and one lot in DOUBLE_EVERY two buildings side by side. 12,000 hide entries, half with
- * an end, including both kinds overlapping on the fixture's surveyed lots; 30,000 look records:
+ * building, and one lot in DOUBLE_EVERY two buildings side by side. Hide entries by `hides`: the
+ * record's mix times HIDE_SCALE (4,235, bunched as the record's; the gate), the 12,000 of the
+ * stress feed, or none; on the fixture's surveyed lots first in the synthetic form. 30,000 look
+ * records:
  * 3,750 lots before, taped and cleared ahead of their slot's start, 2,000 stalled sites over time
  * (half floors, half slabs, each with its unbuilt outline), 1,500 tags of 180 days, and a mark for
- * every flat and stalled look. Every record of a lot shares its anchor. Deterministic for a seed
- * and cell size. With `parcels` (a dataset's decoded chunks) every lot is one of them with a
+ * every flat and stalled look. Every record of a lot shares its anchor. Deterministic for a seed,
+ * cell size and feed. With `parcels` (a dataset's decoded chunks) every lot is one of them with a
  * surveyed building (`realLots`) and every hide entry is on one; without, the lots are laid in
  * synthetic blocks and only the fixture's surveyed lots carry drawn buildings.
  */
 export function makeSyntheticHistory(
   seed: number,
   cellM = HISTORY_CELL_M,
-  parcels?: readonly ParcelRecord[]
+  parcels?: readonly ParcelRecord[],
+  hides: HideFeed = 'record'
 ): {
   update: TimelineUpdate;
   looks: LotLooks;
@@ -553,7 +579,7 @@ export function makeSyntheticHistory(
   );
 
   const items = new Map<string, TimedPackInput[]>();
-  const slotDays: { lot: Lot; start: Day | null; done: Day | null; buildDays: number }[] = [];
+  const slotDays: SlotDays[] = [];
   const looks: LookRow[] = [];
   let stalled = 0;
   /** `primary`: the lot's first building, the one its cleared chain and hides follow. */
@@ -639,13 +665,118 @@ export function makeSyntheticHistory(
     );
   }
 
-  // Hide entries: the fixture's surveyed lots first (drawn buildings, so feature state is real),
-  // then slot lots in a shuffled order: hidden from a while before the start until delivery, or
-  // from the start on; one lot in ten both.
+  const demolish =
+    hides === 'record'
+      ? recordHides(slotDays, parcels ? [] : FIXTURE_SURVEYED_LOTS, rnd)
+      : hides === 'stress'
+        ? stressHides(slotDays, parcels ? [] : FIXTURE_SURVEYED_LOTS, rnd)
+        : [];
+
+  const cells: TimedPackedCell[] = [];
+  for (const key of [...items.keys()].sort()) {
+    const list = items.get(key)!;
+    for (let k = 0; k * PER_CELL < list.length; k++)
+      cells.push(
+        packTimedCell(k === 0 ? key : `${key}-${k}`, list.slice(k * PER_CELL, (k + 1) * PER_CELL))
+      );
+  }
+  return {
+    update: { revision: 0, cells, removedCells: [], demolish },
+    looks: lotLooksFrom(looks),
+    from: HISTORY_FROM,
+    to: HISTORY_TO
+  };
+}
+
+interface SlotDays {
+  lot: Lot;
+  start: Day | null;
+  done: Day | null;
+  buildDays: number;
+}
+
+/** `xs` shuffled in place by `rnd`. */
+function shuffle<T>(xs: T[], rnd: () => number): T[] {
+  for (let i = xs.length - 1; i > 0; i--) {
+    const j = int(rnd, i + 1);
+    [xs[i], xs[j]] = [xs[j], xs[i]];
+  }
+  return xs;
+}
+
+/**
+ * `n` days in [lo, hi] bunched as the record's are: most alone, some on one day in groups (a
+ * building on several lots, a day many certificates are issued), the first group CLUSTER_MAX
+ * strong so one frame always carries at least that many edges. At seed 1 the feed's frames read a
+ * p95 of 23 and a max of 72 (the record's times 1.5: 21 and 56).
+ */
+function bunchedDays(n: number, lo: Day, hi: Day, rnd: () => number): Day[] {
+  const out: Day[] = [];
+  let first = true;
+  while (out.length < n) {
+    const r = rnd();
+    const size = first
+      ? CLUSTER_MAX
+      : r < 0.65
+        ? 1
+        : r < 0.9
+          ? between(rnd, 2, 4)
+          : r < 0.99
+            ? between(rnd, 5, 10)
+            : between(rnd, 11, 25);
+    first = false;
+    const day = between(rnd, lo, hi);
+    for (let k = 0; k < size && out.length < n; k++) out.push(day);
+  }
+  return out;
+}
+/** The largest group of edges on one day: the record's busiest frame (37) times HIDE_SCALE. */
+const CLUSTER_MAX = 56;
+
+/**
+ * The record's mix of hide entries times HIDE_SCALE, one entry a lot, each with one edge on the
+ * ruler, its days bunched (`bunchedDays`): hidden from before the ruler until 90 days after a
+ * delivery by the survey's date; hidden from a building's start (from about two and a half years
+ * before the survey) or a demolition after the survey, never shown again; hidden from before the
+ * ruler until a demolition before the survey. The fixture's drawn lots (`drawn`) take the first
+ * entries, then slot lots in a shuffled order.
+ */
+function recordHides(slots: SlotDays[], drawn: readonly string[], rnd: () => number): HideEntry[] {
+  const n = (k: number) => Math.round(k * HIDE_SCALE);
+  const lots = [
+    ...drawn,
+    ...shuffle(
+      slots.map((s) => s.lot.id),
+      rnd
+    )
+  ];
+  let next = 0;
+  const lot = () => {
+    if (next >= lots.length) throw new Error('too few lots for the hide entries');
+    return lots[next++];
+  };
+  const out: HideEntry[] = [];
+  const m = RECORD_HIDE_MIX;
+  for (const d of bunchedDays(n(m.shownAfterDelivery), HISTORY_FROM - SHOW_DELAY, SURVEY_DAY, rnd))
+    out.push({ parcelId: lot(), day: 0, until: d + SHOW_DELAY });
+  for (const d of bunchedDays(n(m.hiddenAtStart), SURVEY_DAY - 900, HISTORY_TO, rnd))
+    out.push({ parcelId: lot(), day: d });
+  for (const d of bunchedDays(n(m.hiddenAtDemolition), SURVEY_DAY + 1, HISTORY_TO, rnd))
+    out.push({ parcelId: lot(), day: d });
+  for (const d of bunchedDays(n(m.shownAtDemolition), HISTORY_FROM, SURVEY_DAY, rnd))
+    out.push({ parcelId: lot(), day: 0, until: d });
+  return out;
+}
+
+/**
+ * The stress feed: 12,000 entries, half with an end. The fixture's drawn lots (`drawn`) take four
+ * overlapping entries each, then slot lots in a shuffled order: hidden from a while before the
+ * start until delivery, or from the start on; one lot in ten both.
+ */
+function stressHides(slots: SlotDays[], drawn: readonly string[], rnd: () => number): HideEntry[] {
   const demolish: HideEntry[] = [];
   const span = HISTORY_TO - HISTORY_FROM;
-  // On the dataset's own lots every entry is already on a surveyed lot: no fixture ids.
-  for (const id of parcels ? [] : FIXTURE_SURVEYED_LOTS)
+  for (const id of drawn)
     for (let k = 0; k < FIXTURE_ENTRIES; k++) {
       const day = HISTORY_FROM + int(rnd, span);
       demolish.push(
@@ -656,11 +787,10 @@ export function makeSyntheticHistory(
     }
   let needUntil = HIDES / 2 - demolish.filter((e) => e.until !== undefined).length;
   let needOpen = HIDES - demolish.length - needUntil;
-  const started = slotDays.filter((s) => s.start !== null);
-  for (let i = started.length - 1; i > 0; i--) {
-    const j = int(rnd, i + 1);
-    [started[i], started[j]] = [started[j], started[i]];
-  }
+  const started = shuffle(
+    slots.filter((s) => s.start !== null),
+    rnd
+  );
   for (const s of started) {
     if (needUntil === 0 && needOpen === 0) break;
     const id = s.lot.id;
@@ -683,21 +813,47 @@ export function makeSyntheticHistory(
     }
   }
   if (needUntil + needOpen > 0) throw new Error('too few started slots for the hide entries');
+  return demolish;
+}
 
-  const cells: TimedPackedCell[] = [];
-  for (const key of [...items.keys()].sort()) {
-    const list = items.get(key)!;
-    for (let k = 0; k * PER_CELL < list.length; k++)
-      cells.push(
-        packTimedCell(k === 0 ? key : `${key}-${k}`, list.slice(k * PER_CELL, (k + 1) * PER_CELL))
-      );
-  }
+/**
+ * Edges a 60 Hz frame crosses at 3 years/s over the ruler: each entry's day and end on the ruler,
+ * binned by frame (only frames with an edge count, as the record's figures were taken).
+ */
+export function edgesPerFrame(demolish: readonly HideEntry[]): {
+  edges: number;
+  mean: number;
+  p95: number;
+  max: number;
+} {
+  const perFrame = 1095.7 / 60;
+  const bins = new Map<number, number>();
+  let edges = 0;
+  for (const e of demolish)
+    for (const d of [e.day, e.until])
+      if (d !== undefined && d >= HISTORY_FROM && d <= HISTORY_TO) {
+        edges++;
+        const f = Math.floor((d - HISTORY_FROM) / perFrame);
+        bins.set(f, (bins.get(f) ?? 0) + 1);
+      }
+  const v = [...bins.values()].sort((a, b) => a - b);
+  const frames = (HISTORY_TO - HISTORY_FROM) / perFrame;
   return {
-    update: { revision: 0, cells, removedCells: [], demolish },
-    looks: lotLooksFrom(looks),
-    from: HISTORY_FROM,
-    to: HISTORY_TO
+    edges,
+    mean: edges / frames,
+    p95: v[Math.floor(v.length * 0.95)] ?? 0,
+    max: v[v.length - 1] ?? 0
   };
+}
+
+/** Every edge day of an update's hide entries (starts and ends), ascending. */
+export function hideEdgeDays(update: TimelineUpdate): Float64Array {
+  const out: number[] = [];
+  for (const e of update.demolish) {
+    out.push(e.day);
+    if (e.until !== undefined) out.push(e.until);
+  }
+  return Float64Array.from(out).sort();
 }
 
 /** The `cellM` square a point falls in, `h<col>_<row>` from the spread's south-west corner. */

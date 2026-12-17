@@ -3,9 +3,11 @@
 // with a 30,000-project synthetic whole-city timeline loaded, while `setTime` moves every frame.
 // Reports rAF frame-time p50/p95 and the demolish pump's largest per-frame operation count;
 // passes at p95 ≤ 16.7 ms.
+import { loadavg } from 'node:os';
 import { expect, test, type Page } from '@playwright/test';
 import type { SfhBrushDebug } from '../../src/lib/brush/debug';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
+import type { HideFeed } from '../../src/lib/map/test/synthetic-history';
 import type { BarMode } from '../../src/lib/map/types';
 import { newVisitor } from '../helpers/game';
 import { PULSE_MS } from '../../src/lib/map/timelapse/constants';
@@ -274,11 +276,12 @@ for (const { name, daysPerS, limits, halos, city, far, pulse, camera } of CASES)
   });
 
 // History scale cases (docs/dev/map-perf.md "History scale cases"): the history page's load on the
-// real page and SimMap: `makeSyntheticHistory(1)` (20,000 slots with build days, 12,000 hide
-// entries, 30,000 look records) in bar mode 'off', played over the ruler (2005-01-01 to
-// 2026-12-04) or dragged back and forth across it, during the same pan, at zoom 15.5 over the
-// Mission (the dense quarter and the fixture's surveyed buildings, whose lots carry hide entries)
-// and at the desktop default.
+// real page and SimMap: `makeSyntheticHistory(1)` (20,000 slots with build days, the record's
+// hides times 1.5 (4,235 entries, one edge each, bunched as the record's), 30,000 look records) in
+// bar mode 'off', played over the ruler (2005-01-01 to 2026-12-04) or dragged back and forth
+// across it, during the same pan, at zoom 15.5 over the Mission (the dense quarter and the
+// fixture's surveyed buildings, whose lots carry hide entries) and at the desktop default. The
+// stress case (12,000 hide entries, desktop playback) prints its line and never fails the run.
 
 /** The ruler (src/lib/map/test/synthetic-history.ts HISTORY_FROM, HISTORY_TO). */
 const HISTORY_FROM = 12784;
@@ -305,29 +308,63 @@ const HISTORY_CELL_M = process.env.VITE_SFH_HISTORY_CELL_M
 const HISTORY_DATASET = process.env.SFH_BENCH_DATASET;
 /**
  * On the real dataset, the fewest hidden lots with a drawn building in view at each shown day, by
- * camera: set below the counts seen on 2026-12-16 (docs/dev/map-perf.md "History scale cases").
+ * camera: set below the counts seen on 2026-12-17 (docs/dev/map-perf.md "History scale cases").
  */
-const HIDDEN_DRAWN_FLOOR = { street: 100, desktop: 300 };
-/** The floor at a camera: none on fixture-0, whose few drawn lots may all be out of view. */
-const hiddenDrawnFloor = (camera: typeof CITY | typeof MISSION) =>
-  !HISTORY_DATASET ? 0 : camera === CITY ? HIDDEN_DRAWN_FLOOR.desktop : HIDDEN_DRAWN_FLOOR.street;
+const HIDDEN_DRAWN_FLOOR = { street: 40, desktop: 100 };
+/**
+ * The floor at a camera: none on fixture-0, whose few drawn lots may all be out of view, and none
+ * with no hides.
+ */
+const hiddenDrawnFloor = (camera: typeof CITY | typeof MISSION, hides: HideFeed) =>
+  !HISTORY_DATASET || hides === 'none'
+    ? 0
+    : camera === CITY
+      ? HIDDEN_DRAWN_FLOOR.desktop
+      : HIDDEN_DRAWN_FLOOR.street;
+/** Hide entries by feed: the record's mix times 1.5, the stress feed, none. */
+const HIDE_ENTRIES: Record<HideFeed, number> = { record: 4_235, stress: 12_000, none: 0 };
+/**
+ * `SFH_BENCH_CPU_THROTTLE=4` adds the desktop default's playback at that CPU slowdown (Chromium's
+ * `Emulation.setCPUThrottlingRate`), with and without the hides: a rough guide to a slower
+ * computer, reported only.
+ */
+const CPU_THROTTLE = Number(process.env.SFH_BENCH_CPU_THROTTLE ?? 0);
 /** Days whose shown looks and buildings the line reports: 2008-07-01, 2016-01-01, 2024-07-01. */
 const SHOWN_DAYS = [14061, 16801, 19905];
 
-const HISTORY_CASES = [
+const HISTORY_DRAG_DAYS_PER_S = (HISTORY_TO - HISTORY_FROM) / (DRAG_SWEEP_MS / 1000);
+interface HistoryCase {
+  name: string;
+  daysPerS: number;
+  camera: typeof CITY | typeof MISSION;
+  hides: HideFeed;
+  /** Held to the bar; a report-only case prints its line and passes. */
+  gate: boolean;
+  throttle?: number;
+}
+const HISTORY_CASES: HistoryCase[] = [
   { name: 'playback, zoom 15.5', daysPerS: PLAYBACK_DAYS_PER_S, camera: MISSION },
-  {
-    name: 'drag, zoom 15.5',
-    daysPerS: (HISTORY_TO - HISTORY_FROM) / (DRAG_SWEEP_MS / 1000),
-    camera: MISSION
-  },
+  { name: 'drag, zoom 15.5', daysPerS: HISTORY_DRAG_DAYS_PER_S, camera: MISSION },
   { name: 'playback, desktop default', daysPerS: PLAYBACK_DAYS_PER_S, camera: CITY },
-  {
-    name: 'drag, desktop default',
-    daysPerS: (HISTORY_TO - HISTORY_FROM) / (DRAG_SWEEP_MS / 1000),
-    camera: CITY
-  }
-] as const;
+  { name: 'drag, desktop default', daysPerS: HISTORY_DRAG_DAYS_PER_S, camera: CITY }
+].map((c) => ({ ...c, hides: 'record' as const, gate: true }));
+HISTORY_CASES.push({
+  name: 'stress, 12,000 hides, playback, desktop default',
+  daysPerS: PLAYBACK_DAYS_PER_S,
+  camera: CITY,
+  hides: 'stress',
+  gate: false
+});
+if (CPU_THROTTLE > 1)
+  for (const hides of ['record', 'none'] as const)
+    HISTORY_CASES.push({
+      name: `${CPU_THROTTLE}x CPU, ${hides === 'none' ? 'no hides' : 'hides'}, playback, desktop default`,
+      daysPerS: PLAYBACK_DAYS_PER_S,
+      camera: CITY,
+      hides,
+      gate: false,
+      throttle: CPU_THROTTLE
+    });
 
 /** Sets the day and waits until the pump has caught up and two frames have drawn it. */
 async function settleAt(page: Page, day: number) {
@@ -344,7 +381,7 @@ async function settleAt(page: Page, day: number) {
   );
 }
 
-for (const { name, daysPerS, camera } of HISTORY_CASES)
+for (const { name, daysPerS, camera, hides, gate, throttle } of HISTORY_CASES)
   test(`bench:map: history scale ${name}`, async ({ page }) => {
     await transitLayersOn(page);
     await newVisitor(page);
@@ -366,11 +403,11 @@ for (const { name, daysPerS, camera } of HISTORY_CASES)
     // The page opens at the record's date.
     await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), HISTORY_TO);
     const counts = await page.evaluate(
-      ({ m, d }) =>
-        (window as Win).__sfhMap!.loadSyntheticHistory(1, m ?? undefined, d ?? undefined),
-      { m: HISTORY_CELL_M ?? null, d: HISTORY_DATASET ?? null }
+      ({ m, d, f }) =>
+        (window as Win).__sfhMap!.loadSyntheticHistory(1, m ?? undefined, d ?? undefined, f),
+      { m: HISTORY_CELL_M ?? null, d: HISTORY_DATASET ?? null, f: hides }
     );
-    expect(counts).toMatchObject({ slots: 20_000, hides: 12_000, looks: 30_000 });
+    expect(counts).toMatchObject({ slots: 20_000, hides: HIDE_ENTRIES[hides], looks: 30_000 });
     expect([counts.from, counts.to]).toEqual([HISTORY_FROM, HISTORY_TO]);
     await page.waitForFunction(
       (n) => ((window as Win).__sfhMap!.timelineSnapshot()?.cells ?? 0) >= n,
@@ -400,29 +437,36 @@ for (const { name, daysPerS, camera } of HISTORY_CASES)
       }, day);
       expect(s.looks).toBeGreaterThan(0);
       expect(s.drawn).toBeGreaterThan(0);
-      expect(s.hiddenDrawn).toBeGreaterThanOrEqual(hiddenDrawnFloor(camera));
+      expect(s.hiddenDrawn).toBeGreaterThanOrEqual(hiddenDrawnFloor(camera, hides));
       shown.push(`${day}:${s.drawn}/${s.looks}/${s.buildings}/${s.hiddenLots}/${s.hiddenDrawn}`);
     }
     await settleAt(page, HISTORY_FROM);
 
-    const deltas = await page.evaluate(
+    const unthrottle = await throttleCpu(page, throttle);
+    // Frame gaps, and the hide edges each frame's setTime crossed.
+    const { deltas, crossed } = await page.evaluate(
       ({ ms, speed, start: d0, end: d1, rate }) =>
-        new Promise<number[]>((resolve) => {
+        new Promise<{ deltas: number[]; crossed: number[] }>((resolve) => {
           const hook = (window as Win).__sfhMap!;
           const map = hook.map!;
           const span = d1 - d0;
           const out: number[] = [];
+          const edges: number[] = [];
           let start = -1;
           let last = -1;
+          let day = d0;
           const step = (t: number) => {
             if (start < 0) start = last = t;
             const dt = t - last;
             if (dt > 0) out.push(dt);
             last = t;
             const el = t - start;
-            if (el >= ms) return resolve(out);
+            if (el >= ms) return resolve({ deltas: out, crossed: edges });
             const phase = ((rate * el) / 1000) % (2 * span);
-            hook.setTime(d0 + (phase <= span ? phase : 2 * span - phase));
+            const next = d0 + (phase <= span ? phase : 2 * span - phase);
+            edges.push(hook.syntheticHistoryEdges(day, next));
+            day = next;
+            hook.setTime(next);
             const dir = Math.floor(el / 2500) % 2 === 0 ? 1 : -1;
             map.panBy([(dir * speed * dt) / 1000, 0], { animate: false });
             requestAnimationFrame(step);
@@ -431,6 +475,7 @@ for (const { name, daysPerS, camera } of HISTORY_CASES)
         }),
       { ms: PAN_MS, speed: PAN_PX_PER_S, start: HISTORY_FROM, end: HISTORY_TO, rate: daysPerS }
     );
+    await unthrottle();
 
     const after = await page.evaluate(() => {
       const m = (window as Win).__sfhMap!;
@@ -448,20 +493,51 @@ for (const { name, daysPerS, camera } of HISTORY_CASES)
     expect(after.looks).toBe(counts.looks);
     expect(after.barMode).toBe('off');
     expect(after.bars).toBe(0);
-    expect(after.pumpMaxOps).toBeGreaterThan(0);
+    expect(after.pumpMaxOps).toBeGreaterThanOrEqual(Math.min(1, HIDE_ENTRIES[hides]));
 
     const sorted = [...deltas].sort((a, b) => a - b);
     const p50 = pct(sorted, 50);
     const p95 = pct(sorted, 95);
+    const crossedSorted = [...crossed].sort((a, b) => a - b);
+    const crossedMean = crossed.reduce((a, b) => a + b, 0) / Math.max(1, crossed.length);
+    const load = loadAverage();
     const line =
       `bench:map history=${name} frames=${deltas.length} p50=${p50.toFixed(1)}ms ` +
-      `p95=${p95.toFixed(1)}ms slots=${counts.slots} cells=${counts.cells} parts=${counts.parts} ` +
+      `p95=${p95.toFixed(1)}ms edges/frame(pan) mean=${crossedMean.toFixed(1)} ` +
+      `p95=${pct(crossedSorted, 95)} max=${crossedSorted.at(-1) ?? 0} ` +
+      `edges/frame(3x) mean=${counts.edgesMean.toFixed(1)} p95=${counts.edgesP95} ` +
+      `max=${counts.edgesMax} edges=${counts.edges} load=${load} ` +
+      `slots=${counts.slots} cells=${counts.cells} parts=${counts.parts} ` +
       `partVertices=${counts.partVertices} hides=${counts.hides} looks=${counts.looks} ` +
       `tapeDashes=${counts.tapeDashes} unbuiltDashes=${counts.unbuiltDashes} ` +
       `lookVertices=${counts.lookVertices} dataset=${HISTORY_DATASET ?? 'fixture-0'} shown(day:drawn/looks/buildings/hidden/hiddenDrawn)=${shown.join(',')} ` +
-      `pumpMaxOps=${after.pumpMaxOps} (catch-up ${catchUpOps}) bar=${BAR_MS}ms ${verdict(p95)} ` +
-      `dpr=${dpr} renderer="${renderer}"`;
+      `pumpMaxOps=${after.pumpMaxOps} (catch-up ${catchUpOps}) bar=${BAR_MS}ms ` +
+      `${caseVerdict(p95, gate)} dpr=${dpr} renderer="${renderer}"`;
     console.log(line);
     test.info().annotations.push({ type: 'bench:map', description: line });
-    expect(p95, line).toBeLessThanOrEqual(BAR_MS);
+    expect(p95, line).toBeLessThanOrEqual(caseBar(gate));
   });
+
+/** The bar a case is held to: none for a report-only case. */
+function caseBar(gate: boolean): number {
+  return gate ? BAR_MS : Infinity;
+}
+function caseVerdict(p95: number, gate: boolean): string {
+  return gate ? verdict(p95) : `report only (${verdict(p95)})`;
+}
+/** Slows the page's CPU by `rate` (none when unset); resolves to the undo. */
+async function throttleCpu(page: Page, rate: number | undefined): Promise<() => Promise<void>> {
+  if (!rate) return async () => {};
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+  return async () => {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await cdp.detach();
+  };
+}
+/** The machine's 1, 5 and 15 minute load averages, for the line. */
+function loadAverage(): string {
+  return loadavg()
+    .map((x) => x.toFixed(2))
+    .join('/');
+}
