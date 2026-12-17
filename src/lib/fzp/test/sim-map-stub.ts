@@ -166,6 +166,7 @@ export const stub: Stub = {
     setHalos: record('setHalos'),
     setBarMode: record('setBarMode'),
     pulseBuilt: record('pulseBuilt'),
+    setLotLooks: record('setLotLooks'),
     collapseCredit: record('collapseCredit')
   },
   reset() {

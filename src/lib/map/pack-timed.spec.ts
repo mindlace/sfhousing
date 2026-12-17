@@ -236,6 +236,20 @@ describe('packTimedCell (§4.1.1)', () => {
     expect(Array.from(p.slotCohort)).toEqual([0, 1, 0]);
   });
 
+  it('packTimedCell writes buildDays to slotBuildDays', () => {
+    const p = packTimedCell('c', [
+      { ...item('c-days', [B[2]]), buildDays: 400 },
+      item('a-none', [B[0]]),
+      { ...item('b-days', [B[1]]), buildDays: 90.5 }
+    ]);
+    expect(p.slotBuildDays).toBeInstanceOf(Float32Array);
+    expect(p.slotProjectIds).toEqual(['a-none', 'b-days', 'c-days']);
+    const d = Array.from(p.slotBuildDays!);
+    expect(d[0]).toBeNaN();
+    expect(d.slice(1)).toEqual([90.5, 400]);
+    expect(packTimedCell('c', [item('a', [B[0]])]).slotBuildDays).toBeUndefined();
+  });
+
   it("writes each item's flags to slotFlags in slot order, 0 when absent", () => {
     const p = packTimedCell('c', [
       { ...item('c-both', [B[2]]), flags: SLOT_FLAG.zoning | SLOT_FLAG.money },

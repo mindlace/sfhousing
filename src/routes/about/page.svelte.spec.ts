@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { REPO_URL } from '$lib/config';
 import { ABOUT_ID, ABOUT_INTRO, ABOUT_TITLE, PART_HEADING } from '$lib/about/copy';
+import { ABOUT_LINK } from '$lib/history/copy';
 import Page from './+page.svelte';
 
 // The sub-sections of Using it: not parts.
@@ -13,7 +14,8 @@ const data = {
   appRelease: 'dev',
   user: null,
   signInAvailable: true,
-  manifest: null
+  manifest: null,
+  history: false
 };
 
 describe('/about', () => {
@@ -46,5 +48,19 @@ describe('/about', () => {
     const root = document.getElementById(ABOUT_ID.meanings)!.parentElement!;
     expect(root.style.getPropertyValue('--about-muted')).toBe('var(--color-ink-muted)');
     expect(root.style.getPropertyValue('--about-line')).toBe('var(--color-line)');
+  });
+
+  it('About links /history only when on and credits NAIP and Copernicus Sentinel', async () => {
+    const off = await render(Page, { data: { ...data, history: false } });
+    expect(document.querySelector('a[href="/history"]')).toBeNull();
+    expect(document.body.textContent).not.toContain('Copernicus');
+    off.unmount();
+    render(Page, { data: { ...data, history: true } });
+    await expect
+      .element(page.getByRole('link', { name: ABOUT_LINK }))
+      .toHaveAttribute('href', '/history');
+    const text = document.getElementById(ABOUT_ID.data)!.textContent!;
+    expect(text).toContain('National Agriculture Imagery Program (NAIP), USDA');
+    expect(text).toContain('Contains modified Copernicus Sentinel data 2020');
   });
 });

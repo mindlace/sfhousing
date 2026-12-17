@@ -12,7 +12,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { EASE_SOFT, GOAL_SLIDE_MS } from '$lib/game/ui/motion';
-  import { formatMonthYear } from '$lib/fzp/format';
+  import { formatMonthYear, formatShortMonthYear } from '$lib/fzp/format';
   import { advance, DEFAULT_SPEED, SPEED_DAYS } from '$lib/fzp/playback';
   import { monthStart } from '$lib/fzp/time';
   import type { Speed } from '$lib/fzp/types';
@@ -44,6 +44,13 @@
     goalDeadline?: Day | null;
     /** The goal flag's words (default GOAL_FLAG); a game names its target ("Target Jun 2060"). */
     goalLabel?: string;
+    /**
+     * Where Today jumps and the date flag reads "Today" (default `asOf`). The history passes its
+     * record's date, at the ruler's end, so Today jumps there and Home to the ruler's start.
+     */
+    todayDay?: Day;
+    /** The slider's name (default "Date in the simulation"). */
+    rulerName?: string;
     /** Called exactly once per day change. */
     onday?: (day: Day) => void;
     /** Test seams. */
@@ -63,6 +70,8 @@
     playFrom = null,
     goalDeadline = null,
     goalLabel = GOAL_FLAG,
+    todayDay = undefined,
+    rulerName = 'Date in the simulation',
     onday,
     raf = (cb) => requestAnimationFrame(cb),
     cancelRaf = (h) => cancelAnimationFrame(h)
@@ -77,7 +86,14 @@
   const reachedEdge = $derived(Math.max(edge(reached), dayEdge));
   const atLast = $derived(day >= last && !playing);
   const years = $derived(yearMarks(asOf, windowEnd));
-  const flag = $derived(dateFlag(day, asOf));
+  const today = $derived(todayDay ?? asOf);
+  const flag = $derived(
+    today === asOf
+      ? dateFlag(day, asOf)
+      : day === today
+        ? 'Today'
+        : formatShortMonthYear(monthStart(day))
+  );
 
   // A year label the date flag overlaps is hidden whole, never cut. The ruler's width and a
   // label's width are measured on resize only; per frame this reads at most the 9 year marks
@@ -265,8 +281,8 @@
         type="button"
         class="ctl small"
         data-testid="tl-today"
-        aria-label="Jump to today, {formatMonthYear(asOf)}"
-        onclick={() => jump(asOf)}
+        aria-label="Jump to today, {formatMonthYear(today)}"
+        onclick={() => jump(today)}
       >
         Today
       </button>
@@ -281,7 +297,7 @@
       data-testid="tl-ruler"
       role="slider"
       tabindex="0"
-      aria-label="Date in the simulation"
+      aria-label={rulerName}
       aria-orientation="horizontal"
       aria-valuemin={asOf}
       aria-valuemax={last}

@@ -362,3 +362,41 @@ describe('timeline-small fixture invariants', () => {
     expect(cell.partWindow[2 * parts.at(-1)! + 1]).toBe(OPEN_DAY);
   });
 });
+
+describe('encodeParts slotBuildDays', () => {
+  it('slotBuildDays overrides the lookups construction days', () => {
+    const { cell, parts } = partsOf('a');
+    const c = structuredClone(cell);
+    const s = c.partSlot[parts[0]];
+    c.slotBuildDays = new Float32Array(c.parcelIds.length).fill(NaN);
+    const lookup = encodeParts(c, timelineLookups).tlC[4 * parts[0] + 1];
+    c.slotBuildDays[s] = 500;
+    const e = encodeParts(c, timelineLookups);
+    expect(e.tlC[4 * parts[0] + 1]).toBe(500);
+    expect(lookup).not.toBe(500);
+    // another slot, given NaN explicitly, keeps the lookups'
+    const other = c.partSlot.findIndex((x) => x !== s);
+    expect(other).toBeGreaterThanOrEqual(0);
+    expect(Number.isNaN(c.slotBuildDays[c.partSlot[other]])).toBe(true);
+    const plain = encodeParts(cell, timelineLookups);
+    expect(e.tlC[4 * other + 1]).toBe(plain.tlC[4 * other + 1]);
+    expect(encodeParts(c, null).tlC[4 * parts[0] + 1]).toBe(500);
+  });
+
+  it('rejects slotBuildDays of the wrong length or a value at or below 0', () => {
+    const base = structuredClone(cellOf('a'));
+    const slots = base.parcelIds.length;
+    base.slotBuildDays = new Float32Array(slots + 1).fill(NaN);
+    expect(() => validateTimedCell(base)).toThrow(/slotBuildDays has length/);
+    base.slotBuildDays = new Float32Array(slots).fill(NaN);
+    base.slotBuildDays[0] = 0;
+    expect(() => validateTimedCell(base)).toThrow(/slotBuildDays/);
+    base.slotBuildDays[0] = -3;
+    expect(() => validateTimedCell(base)).toThrow(/slotBuildDays/);
+    base.slotBuildDays[0] = Infinity;
+    expect(() => validateTimedCell(base)).toThrow(/slotBuildDays/);
+    base.slotBuildDays[0] = 12;
+    expect(() => validateTimedCell(base)).not.toThrow();
+    expect(() => validateTimedCell(cellOf('a'))).not.toThrow();
+  });
+});

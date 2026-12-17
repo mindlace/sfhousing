@@ -63,6 +63,8 @@ describe('/ map layers', () => {
     expect(
       headerSlot().querySelectorAll('input[type="checkbox"], [aria-label="Map layers"]')
     ).toHaveLength(0);
+    // Paint never sends the history's hide lots.
+    expect(stubProps.historyLots).toBeUndefined();
     expect(stubProps.view).toEqual({
       transitStops: false,
       transitAccess: false,

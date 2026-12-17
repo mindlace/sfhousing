@@ -1,6 +1,7 @@
 // Owns the deck timeline layers in FZP mode: revision ordering, slicing, the two cell layers per
-// timeline cell, the stage bars, the halos and marks, the demolish pump and the overlay-layer slot
-// (spec §4.1, §4.3, §4.4, §4.5, §4.7; halos: docs/dev/map-interfaces.md "Halos and marks"). deck
+// timeline cell, the lot looks, the stage bars, the halos and marks, the demolish pump and the
+// overlay-layer slot (spec §4.1, §4.3, §4.4, §4.5, §4.7; halos: docs/dev/map-interfaces.md "Halos
+// and marks"; lot looks: "Lot looks"). deck
 // is type-only here: the layer and extension classes arrive through deps, so deck and the
 // timelapse GPU code (timelapse/deck.ts) stay lazy.
 import type { Layer } from '@deck.gl/core';
@@ -8,16 +9,20 @@ import type { SolidPolygonLayer } from '@deck.gl/layers';
 import type { ParcelId } from '$lib/data/parcel';
 import type { TypologyId } from '$lib/generator';
 import type { Day } from '$lib/timelapse/time';
-import { MAX_CELLS_PER_SLICE, SWAP_CELLS_PER_SLICE } from './hide';
+import { capSlices, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE, SWAP_CELLS_PER_SLICE } from './hide';
 import { TOKENS, hexToRgba, type RGBA } from './palette';
 import { registerCellBounds } from './cull';
 import { appearanceColor } from './appearance';
 import {
+  LOT_LOOK,
   TYPOLOGY_ORDER,
   type BarMode,
+  type LotLookKind,
+  type LotLooks,
   type Theme,
   type TimedPackedCell,
-  type TimelineUpdate
+  type TimelineUpdate,
+  validateLotLooks
 } from './types';
 import { validateCityDelta } from './city-delta';
 import { barZoomAt, buildBars, evalBar } from './timelapse/bars';
@@ -30,6 +35,9 @@ import { packChanceTexture, type ChanceTexture } from './timelapse/lookups';
 import type { TimelapseExtension, TimelapseExtensionProps } from './timelapse/extension';
 import type { StageBarLayer } from './timelapse/stage-bar-layer';
 import type { HaloLayer } from './timelapse/halo-layer';
+import type { LotLooksLayer } from './timelapse/lot-looks-layer';
+import { lookGeometry, type LookGeometry } from './timelapse/lot-looks';
+import { FLAT_LOOKS, flatShown, lookShown, markShown } from './timelapse/look-state';
 import type { BarAttrs, TimelineClock, TimelineLookups, TimelineSnapshot } from './timelapse/types';
 
 /** A point in clip space: [x, y, w]. */
@@ -50,6 +58,7 @@ export interface TimelineDeps extends PumpDeps {
   TimelapseExtension: typeof TimelapseExtension;
   StageBarLayer: typeof StageBarLayer;
   HaloLayer: typeof HaloLayer;
+  LotLooksLayer: typeof LotLooksLayer;
   repaint(): void; // map.triggerRepaint()
   onResyncNeeded(): void;
   /** The pulse's clock in ms (default `performance.now`). */
@@ -68,10 +77,13 @@ export interface TimelinePartLookup {
 }
 
 /**
- * Ids of the per-cell timeline layers (picking and culling). `timeline-bars` and `timeline-halos`
- * are not.
+ * Ids of the per-cell timeline layers (picking and culling). `timeline-bars`, `timeline-halos` and
+ * `timeline-lots` are not.
  */
 export const TIMELINE_PART_LAYER = /^timeline-(solid|ghost)-/;
+
+/** The lot looks layer's id (`lotLookup`). */
+export const TIMELINE_LOTS_LAYER = 'timeline-lots';
 
 type Accessor<T> = (o: unknown, info: { index: number }) => T;
 type TimelineLayerProps = ConstructorParameters<
@@ -205,6 +217,9 @@ export class TimelineController {
   private halosLayer: Layer | null = null;
   /** Cells installed or removed since the halos were last built (a re-encode does not count). */
   private halosDirty = false;
+  /** `setLotLooks`: the records, or null (the default: no layer). */
+  private looks: { records: LotLooks; geometry: LookGeometry } | null = null;
+  private lotsLayer: Layer | null = null;
   /** The citywide feed's markers (`TimelineUpdate.city`), by world row. */
   private city = new CityStore();
   private warnedNoLookups = false;
@@ -313,11 +328,11 @@ export class TimelineController {
 
   /**
    * Stores the lookups and packs a new chance texture. Every installed cell's tlC (typical
-   * construction days) is re-encoded in the slice queue, at most MAX_CELLS_PER_SLICE cells a
-   * frame and none in this call, so a revision 0 that follows in the same task drops the work.
-   * Cells a queued slice is about to install are skipped: they install with these lookups. The
-   * bars are rebuilt once the queue has drained. `packChanceTexture` throws a `RangeError` on a
-   * row longer than 2048; nothing changes then.
+   * construction days) is re-encoded in the slice queue, at most MAX_CELLS_PER_SLICE cells or
+   * MAX_PARTS_PER_SLICE parts a frame (`reencodeSlices`) and none in this call, so a revision 0
+   * that follows in the same task drops the work. Cells a queued slice is about to install are
+   * skipped: they install with these lookups. The bars are rebuilt once the queue has drained.
+   * `packChanceTexture` throws a `RangeError` on a row longer than 2048; nothing changes then.
    */
   setLookups(l: TimelineLookups): void {
     if (this.destroyed) return;
@@ -331,8 +346,7 @@ export class TimelineController {
     const ids = [...this.cells.keys()].filter((id) => !queued.has(id)).sort();
     this.cancelBars();
     this.barsDirty = true;
-    for (let i = 0; i < ids.length; i += MAX_CELLS_PER_SLICE)
-      this.queue.push({ cells: [], removed: [], reencode: ids.slice(i, i + MAX_CELLS_PER_SLICE) });
+    this.queue.push(...this.reencodeSlices(ids));
     if (this.queue.length > 0) return this.schedule();
     this.rebuildBars(); // no cells: only the bars depend on the lookups
     if (!this.barJob) this.emit(); // far: the last declutter slice emits
@@ -345,6 +359,29 @@ export class TimelineController {
     this.clock.theme = t;
     if (this.destroyed) return;
     for (const cell of this.cells.values()) this.buildCellLayers(cell);
+    // Colours only: a new lots layer over the same geometry.
+    if (this.lotsLayer) this.lotsLayer = this.lotsLayer.clone({ theme: t } as object);
+    if (this.lastRevision >= 0) this.emit();
+  }
+
+  /**
+   * The lots' looks between two days (docs/dev/map-interfaces.md "Lot looks"), or none (`null`,
+   * the default: no layer). Validates first (`RangeError`: nothing changes), then builds the
+   * geometry once; `setTime` never touches it. Before the first `apply` it is only kept.
+   */
+  /** `checked`: the caller has run `validateLotLooks` on `l` already (SimMap does), so skip it. */
+  setLotLooks(l: LotLooks | null, checked = false): void {
+    if (l && !checked) validateLotLooks(l);
+    if (this.destroyed) return;
+    this.looks = l ? { records: l, geometry: lookGeometry(l) } : null;
+    this.lotsLayer = this.looks
+      ? (new this.deps.LotLooksLayer({
+          geometry: this.looks.geometry,
+          clock: this.clock,
+          theme: this.theme,
+          ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
+        } as ConstructorParameters<TimelineDeps['LotLooksLayer']>[0]) as unknown as Layer)
+      : null;
     if (this.lastRevision >= 0) this.emit();
   }
 
@@ -364,13 +401,16 @@ export class TimelineController {
   }
 
   /**
-   * How the bars draw: 'street' (the default) or 'far' (docs/dev/map-interfaces.md "Bar modes").
+   * How the bars draw: 'street' (the default), 'far' or 'off', no bars (docs/dev/map-interfaces.md
+   * "Bar modes").
    * A change rebuilds the bars once (declutter in the mode, a new layer with `far`); the same
    * mode again does nothing; before the first `apply` it is only kept.
    */
   setBarMode(mode: BarMode): void {
-    if (mode !== 'street' && mode !== 'far')
-      throw new RangeError(`setBarMode: mode must be 'street' or 'far', got ${String(mode)}`);
+    if (mode !== 'street' && mode !== 'far' && mode !== 'off')
+      throw new RangeError(
+        `setBarMode: mode must be 'street', 'far' or 'off', got ${String(mode)}`
+      );
     if (this.destroyed || mode === this.barMode) return;
     this.barMode = mode;
     if (this.lastRevision < 0) return;
@@ -411,6 +451,25 @@ export class TimelineController {
     };
   }
 
+  /** A pick on `timeline-lots`: the record's project and lot; anything else, null. */
+  lotLookup(layerId: string, index: number): { projectId: string; parcelId: ParcelId } | null {
+    const l = this.looks?.records;
+    if (layerId !== TIMELINE_LOTS_LAYER || !l) return null;
+    if (!Number.isInteger(index) || index < 0 || index >= l.kind.length) return null;
+    return { projectId: l.projectId[index], parcelId: l.parcelId[index] };
+  }
+
+  /**
+   * Whether a press on lot look record `index` wins over a surveyed building MapLibre reports at
+   * the pixel: everything but the flat looks on the ground (before, demolition, cleared, slab).
+   * Marks and tags are drawn over buildings; the stalled floors and the unbuilt outline are solids
+   * and lines in the air, and win as the timeline's own building parts do.
+   */
+  lotWinsOverBuildings(index: number): boolean {
+    const kind = this.looks?.records.kind[index];
+    return kind !== undefined && !FLAT_LOOKS.has(kind as LotLookKind);
+  }
+
   /** Re-applies the applied set after a buildings tile reload (`retryBuildings`). */
   reapplyDemolished(): void {
     if (this.destroyed) return;
@@ -440,6 +499,7 @@ export class TimelineController {
     let marksShown = 0;
     for (const h of shown) if (evalHalo(h, this.clock.day, zoom)) marksShown++;
     const barsShown = this.barsShown(view);
+    const looks = this.looks ? this.looks.records.kind.length : 0;
     return {
       revision: this.lastRevision,
       cells: this.cells.size,
@@ -458,8 +518,34 @@ export class TimelineController {
       cityMarkers: this.city.size,
       cityFlagged: this.city.flagged,
       barMode: this.barMode,
-      barsShown
+      barsShown,
+      looks,
+      looksShown: looks ? this.looksShown(view) : 0
     };
+  }
+
+  /**
+   * Lot look records shown on the clock's day at the zoom at each gate point (the record's anchor,
+   * else its ring's mean, as `lookGeometry` takes it), in the view; zoom Infinity without one.
+   */
+  private looksShown(view: DebugView | null): number {
+    const { records: l, geometry } = this.looks!;
+    const { gate } = geometry;
+    const t = this.clock.day;
+    const focalW = view ? view.clip(view.centre[0], view.centre[1])[2] : 1;
+    let n = 0;
+    for (let i = 0; i < l.kind.length; i++) {
+      if (!lookShown(l.from[i], l.to[i], t)) continue;
+      let zoom = Infinity;
+      if (view) {
+        const [x, y, w] = view.clip(gate[4 * i], gate[4 * i + 1]);
+        if (!(w > 0 && Math.abs(x) <= w && Math.abs(y) <= w)) continue;
+        zoom = barZoomAt(view.zoom, focalW, w, 'far');
+      }
+      const kind = l.kind[i] as LotLookKind;
+      if (kind === LOT_LOOK.mark ? markShown(zoom, l.markOf[i]) : flatShown(kind, zoom)) n++;
+    }
+    return n;
   }
 
   /**
@@ -500,6 +586,8 @@ export class TimelineController {
     this.barJob = null;
     this.halos = [];
     this.halosLayer = null;
+    this.looks = null;
+    this.lotsLayer = null;
     this.city.clear();
     this.current = [];
   }
@@ -548,8 +636,7 @@ export class TimelineController {
     this.pump.swap(u.demolish);
     this.lastRevision = 0;
     const slices = this.plan(u);
-    for (let i = 0; i < reencode.length; i += MAX_CELLS_PER_SLICE)
-      slices.push({ cells: [], removed: [], reencode: reencode.slice(i, i + MAX_CELLS_PER_SLICE) });
+    slices.push(...this.reencodeSlices(reencode));
     this.queue = slices.length > 0 ? slices : [{ cells: [], removed: [], reencode: [] }];
     this.runSlice(this.queue.shift()!);
     this.schedule();
@@ -560,15 +647,25 @@ export class TimelineController {
    * slice marked `complete` (an empty one if the update is band-only).
    */
   private plan(u: TimelineUpdate): Slice[] {
-    const slices = planTimelineSlices(
-      u,
-      this.swapping ? SWAP_CELLS_PER_SLICE : MAX_CELLS_PER_SLICE
-    );
+    const slices = this.swapping
+      ? planTimelineSlices(u, SWAP_CELLS_PER_SLICE, Infinity)
+      : planTimelineSlices(u, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE);
     if (u.complete && this.swapping) {
       if (slices.length === 0) slices.push({ cells: [], removed: [], reencode: [] });
       slices[slices.length - 1].complete = true;
     }
     return slices;
+  }
+
+  /** Re-encode slices of installed cells, capped as installs are (`capSlices`). */
+  private reencodeSlices(ids: string[]): Slice[] {
+    // Every id comes from `this.cells`; one gone since (none today) would cost nothing.
+    const parts = (id: string) => this.cells.get(id)?.pack.partCount ?? 0;
+    return capSlices(ids, parts, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE).map((reencode) => ({
+      cells: [],
+      removed: [],
+      reencode
+    }));
   }
 
   private runSlice(slice: Slice): void {
@@ -606,7 +703,7 @@ export class TimelineController {
 
   private install(pack: TimedPackedCell): void {
     const l = this.lookups;
-    if (!l && !this.warnedNoLookups && import.meta.env.DEV) {
+    if (!l && !this.warnedNoLookups && this.barMode !== 'off' && import.meta.env.DEV) {
       this.warnedNoLookups = true;
       console.warn(
         '[map] timeline installed before setTimelineLookups: no bars, and construction shows ' +
@@ -642,7 +739,7 @@ export class TimelineController {
     this.barsDirty = false;
     this.barJob = null;
     const l = this.lookups;
-    if (!l || !this.chance) {
+    if (!l || !this.chance || this.barMode === 'off') {
       this.bars = [];
       this.barsLayer = null;
       return;
@@ -781,8 +878,8 @@ export class TimelineController {
   }
 
   /**
-   * Solids by cellId, then ghosts by cellId, then `timeline-bars`, then `timeline-halos`, then the
-   * overlay.
+   * Solids by cellId, then ghosts by cellId, then `timeline-lots`, then `timeline-bars`, then
+   * `timeline-halos`, then the overlay.
    */
   private emit(): void {
     if (this.destroyed) return;
@@ -796,6 +893,7 @@ export class TimelineController {
     this.current = [
       ...solids,
       ...ghosts,
+      ...(this.lotsLayer ? [this.lotsLayer] : []),
       ...(this.barsLayer ? [this.barsLayer] : []),
       ...(this.halosLayer ? [this.halosLayer] : []),
       ...this.overlay
@@ -804,20 +902,21 @@ export class TimelineController {
   }
 }
 
-/** At most `per` cells + removed cells per slice, in update order (§4.1). */
-function planTimelineSlices(u: TimelineUpdate, per: number): Slice[] {
+/**
+ * At most `per` cells + removed cells and `maxParts` parts per slice, in update order (§4.1;
+ * `capSlices`: a cell over `maxParts` goes alone, a removed cell has no parts).
+ */
+function planTimelineSlices(u: TimelineUpdate, per: number, maxParts: number): Slice[] {
   const units: [TimedPackedCell | null, string | null][] = [
     ...u.cells.map((c): [TimedPackedCell, null] => [c, null]),
     ...u.removedCells.map((id): [null, string] => [null, id])
   ];
-  const out: Slice[] = [];
-  for (let i = 0; i < units.length; i += per) {
+  return capSlices(units, ([c]) => c?.partCount ?? 0, per, maxParts).map((group) => {
     const slice: Slice = { cells: [], removed: [], reencode: [] };
-    for (const [c, id] of units.slice(i, i + per)) {
+    for (const [c, id] of group) {
       if (c) slice.cells.push(c);
       else slice.removed.push(id!);
     }
-    out.push(slice);
-  }
-  return out;
+    return slice;
+  });
 }

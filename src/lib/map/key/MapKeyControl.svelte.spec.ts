@@ -5,7 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import { cdp, page, userEvent } from 'vitest/browser';
 import axe from 'axe-core';
 import '../../../routes/layout.css';
-import { timelineTokenCss } from '$lib/map/palette';
+import { TOKENS, hexToRgba, timelineTokenCss } from '$lib/map/palette';
 import KeyHost from './test/KeyHost.svelte';
 
 const control = () => page.getByTestId('map-key-control');
@@ -454,6 +454,94 @@ describe('MapKeyControl', () => {
       expect((await axe.run(control().element())).violations).toEqual([]);
       await keyToggle().click();
       await expect.element(keyPanel()).toBeVisible();
+    }
+  });
+
+  it('carries the look tokens only while a key row draws a look swatch', async () => {
+    const lookStyles = () =>
+      [...document.head.querySelectorAll('style')].filter((e) =>
+        e.textContent?.includes('--map-look-')
+      ).length;
+    const plain = await render(KeyHost);
+    await expect.element(keyToggle()).toBeVisible();
+    expect(lookStyles()).toBe(0);
+    await plain.unmount();
+    await render(KeyHost, { props: { withLooks: true } });
+    await expect.element(keyToggle()).toBeVisible();
+    expect(lookStyles()).toBe(1);
+  });
+
+  it('KeySwatch draws outline, tape, sand and slab swatches', async () => {
+    await render(KeyHost, { props: { withLooks: true } });
+    await keyToggle().click();
+    await expect.element(keyPanel()).toBeVisible();
+    const rgb = (hex: string) => {
+      const [r, g, b] = hexToRgba(hex);
+      return `rgb(${r}, ${g}, ${b})`;
+    };
+    const swatch = (kind: string) =>
+      keyPanel().element().querySelector<HTMLElement>(`[data-swatch="${kind}"] > span`)!;
+    for (const s of ['light', 'dark'] as const) {
+      await scheme(s);
+      const t = TOKENS[s];
+      const outline = getComputedStyle(swatch('outline'));
+      expect(outline.borderTopColor, s).toBe(rgb(t['look-before']));
+      expect(outline.backgroundColor, s).toBe('rgba(0, 0, 0, 0)');
+      const tape = getComputedStyle(swatch('tape'));
+      expect(tape.borderImageSource, s).toContain(rgb(t['look-tape']));
+      expect(tape.borderImageSource, s).toContain(rgb(t['look-tape-dark']));
+      const sand = getComputedStyle(swatch('sand'));
+      expect(sand.backgroundColor, s).toBe(rgb(t['look-sand']));
+      expect(sand.backgroundImage, s).toContain(rgb(t['look-sand-dot']));
+      const slab = getComputedStyle(swatch('slab'));
+      expect(slab.backgroundColor, s).toBe(rgb(t['look-stalled']));
+      expect(slab.borderTopColor, s).toBe(rgb(t['look-stalled-edge']));
+    }
+  });
+
+  it('KeySwatch draws stalled and tag swatches', async () => {
+    await render(KeyHost, { props: { withLooks: true } });
+    await keyToggle().click();
+    await expect.element(keyPanel()).toBeVisible();
+    const rgb = (hex: string) => {
+      const [r, g, b] = hexToRgba(hex);
+      return `rgb(${r}, ${g}, ${b})`;
+    };
+    const root = (kind: string) =>
+      keyPanel().element().querySelector<HTMLElement>(`[data-swatch="${kind}"]`)!;
+    for (const s of ['light', 'dark'] as const) {
+      await scheme(s);
+      const t = TOKENS[s];
+      // Stalled: concrete floors with their lines under a dashed outline of the rest.
+      const floors = getComputedStyle(root('stalled').querySelector('[data-part="floors"]')!);
+      expect(floors.backgroundColor, s).toBe(rgb(t['look-stalled']));
+      expect(floors.backgroundImage, s).toContain(rgb(t['look-stalled-edge']));
+      const rest = getComputedStyle(root('stalled').querySelector('[data-part="unbuilt"]')!);
+      expect(rest.borderTopStyle, s).toBe('dashed');
+      expect(rest.borderTopColor, s).toBe(rgb(t['look-unbuilt']));
+      // Tag: a pill in its colour with "+4" in the text's.
+      const pill = root('tag').querySelector<HTMLElement>('[data-part="pill"]')!;
+      const p = getComputedStyle(pill);
+      expect(p.backgroundColor, s).toBe(rgb(t['look-tag']));
+      expect(p.color, s).toBe(rgb(t['look-tag-text']));
+      expect(pill.textContent?.trim(), s).toBe('+4');
+    }
+  });
+
+  it("KeySwatch draws the shared lot's building mark as a triangle", async () => {
+    await render(KeyHost, { props: { withLooks: true } });
+    await keyToggle().click();
+    await expect.element(keyPanel()).toBeVisible();
+    const [r, g, b] = hexToRgba(TOKENS.light['look-shared']);
+    const mark = keyPanel()
+      .element()
+      .querySelector<HTMLElement>('[data-swatch="shared"] [data-part="triangle"]')!;
+    for (const s of ['light', 'dark'] as const) {
+      await scheme(s);
+      const [rs, gs, bs] = s === 'light' ? [r, g, b] : hexToRgba(TOKENS.dark['look-shared']);
+      const style = getComputedStyle(mark);
+      expect(style.backgroundColor, s).toBe(`rgb(${rs}, ${gs}, ${bs})`);
+      expect(style.clipPath, s).toContain('polygon');
     }
   });
 });

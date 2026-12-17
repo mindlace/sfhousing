@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
   import { REPO_URL } from '$lib/config';
-  import { CITED_REPORTS, SOFTWARE, isoDate, withReports } from '$lib/attribution';
+  import { CITED_REPORTS, IMAGERY_CREDITS, SOFTWARE, isoDate, withReports } from '$lib/attribution';
   import type { ManifestSources } from '$lib/data/manifest';
   import { ABOUT_ID, PART_HEADING } from './copy';
   import { LICENCE_LINK, carsNotice, listJoin, overtureNotice, sourceRows } from './credits';
@@ -16,8 +16,15 @@
   let {
     level,
     datasetVersion,
-    manifest
-  }: { level: 2 | 3; datasetVersion: string; manifest: ManifestSources | null } = $props();
+    manifest,
+    imagery = false
+  }: {
+    level: 2 | 3;
+    datasetVersion: string;
+    manifest: ManifestSources | null;
+    /** The history page is on: credit the aerial photos and satellite passes its record read. */
+    imagery?: boolean;
+  } = $props();
 
   const sub = $derived(`h${level + 1}`);
   const hasScenario = $derived(!!manifest?.scenarios?.fzp);
@@ -151,6 +158,13 @@
     {/if}
     {#if cars}
       <li>{cars}</li>
+    {/if}
+    {#if imagery}
+      {#each IMAGERY_CREDITS as credit (credit.url)}
+        <li>
+          <a class="underline" href={credit.url} rel="noopener noreferrer">{credit.text}</a>.
+        </li>
+      {/each}
     {/if}
     <li>
       Derived data files under <code>/data/</code> that incorporate OpenStreetMap or Overture data are

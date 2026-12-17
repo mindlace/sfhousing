@@ -11,7 +11,7 @@ import type { Manifest } from '$lib/data/manifest';
 import '../../routes/layout.css';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
 import SimMap from './SimMap.svelte';
-import { MAX_CELLS_PER_SLICE, SLICE_IDS } from './hide';
+import { capSlices, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE, SLICE_IDS } from './hide';
 import { TimelineController } from './timeline-controller';
 import { buildBars } from './timelapse/bars';
 import { StageBarLayer, TimelapseExtension } from './timelapse/deck';
@@ -41,7 +41,7 @@ const FRAME_JS_MS = 0.5;
 const FRAME_JS_MAX_MS = 2;
 /** §6 client budget. */
 const DECLUTTER_MS = 20;
-/** §4.12 frame-gap bar, the one MAX_CELLS_PER_SLICE was sized for (hide.ts). */
+/** §4.12 frame-gap bar, the one MAX_CELLS_PER_SLICE and MAX_PARTS_PER_SLICE were sized for. */
 const SWAP_FRAME_GAP_MS = 50;
 /** One 60 fps frame: the synchronous part of `setTimelineLookups` (final review Minor 2). */
 const SET_LOOKUPS_MS = 16;
@@ -297,7 +297,19 @@ describe('timeline perf (real map)', { timeout: 600_000 }, () => {
         `[${times.map((t) => t.toFixed(2))}] ms; ${sliceMs.length} re-encode slices, ` +
         `[${sliceMs.map((t) => t.toFixed(1))}] ms`
     );
-    expect(sliceMs.length).toBe(3 * Math.ceil(cells / MAX_CELLS_PER_SLICE));
+    // The controller's rule: installed cells by id, at most MAX_CELLS_PER_SLICE cells or
+    // MAX_PARTS_PER_SLICE parts a slice (the synthetic city's cells are each over the part cap).
+    const installed = makeSyntheticTimeline(1, 30_000).cells.sort((a, b) =>
+      a.cellId < b.cellId ? -1 : 1
+    );
+    expect(installed).toHaveLength(cells);
+    const perRun = capSlices(
+      installed,
+      (c) => c.partCount,
+      MAX_CELLS_PER_SLICE,
+      MAX_PARTS_PER_SLICE
+    ).length;
+    expect(sliceMs.length).toBe(3 * perRun);
     expect(Math.max(...times)).toBeLessThanOrEqual(SET_LOOKUPS_MS);
   });
 });
