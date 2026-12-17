@@ -5,7 +5,14 @@ import { STORY_M, type Column, type Solid } from '../geom/massing';
 import { area, intersect, polygons, region, union } from '../geom/rings';
 import { rngFor } from '../lib/rng';
 import type { Lot, RealBuilding } from '../population/types';
-import { cornerSideOf, nearestLibrary, settleFloors, warpColumns, WARP_KEEP_M } from './shared';
+import {
+  cornerSideOf,
+  floorWanted,
+  nearestLibrary,
+  settleFloors,
+  warpColumns,
+  WARP_KEEP_M
+} from './shared';
 import type { Strategy, StrategyInput } from './types';
 
 /** The trial's pick: one of the 5 nearest of the 15 ranked. */
@@ -14,16 +21,12 @@ const PICK_FROM = 5;
 /** The trial's fallback: a bar this deep on every street side, this many stories. */
 const BAR_DEPTH_M = 15;
 const BAR_STORIES = 3;
+/** Stories this close under a whole number round up to it in the peak. */
+const PEAK_NOISE = 1e-9;
 /** A warped building with less ground than this on the lot has missed it. */
 const MIN_GROUND_M2 = 4;
 
 const keysOf = ({ lot, homes, seed }: StrategyInput): (string | number)[] => [lot.id, homes, seed];
-
-/** Homes times a floor per home the library's curve draws for that many homes. */
-export function floorWanted(input: StrategyInput): number {
-  const rng = rngFor('refit-floor', ...keysOf(input));
-  return input.homes * input.library.floorPerHome.forHomes(input.homes, rng);
-}
 
 /** One of the 5 library buildings nearest the lot and homes, picked by the seed; null with none. */
 export function pickSource(input: StrategyInput): RealBuilding | null {
@@ -90,7 +93,8 @@ export function peakOf(source: RealBuilding, floorWanted: number): number {
     tallest = Math.max(tallest, stories);
     floor += area(c.rings) * stories;
   }
-  return floor > 0 ? Math.ceil((tallest * floorWanted) / floor) : Infinity;
+  // rounded up past floating-point noise: 2.0000000001 stories is 2
+  return floor > 0 ? Math.ceil((tallest * floorWanted) / floor - PEAK_NOISE) : Infinity;
 }
 
 /**

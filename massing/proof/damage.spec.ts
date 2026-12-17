@@ -124,7 +124,7 @@ describe('damage', () => {
     expect(boundsOf(moved.columns[0].rings)).toEqual({ minX: 5, minY: 8, maxX: 45, maxY: 23 });
   });
 
-  it('puts a library building of another size band on the lot, scaled to it, inside it', () => {
+  it('puts a library building of another size band on the lot, warped to it, inside it', () => {
     const b = on(boxes(slab()));
     const other = damage('other-lot', b, lib, rngFor('other-lot-spec'))!;
     expect(other.columns.length).toBeGreaterThan(0);

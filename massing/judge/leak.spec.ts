@@ -194,8 +194,18 @@ describe('the folds and the leak rule', () => {
               b.floorPerHome.forHomes(count, rngFor('differ', count, seed))
           )
       );
+    // the whole-story draw a strategy wants floor from, the same way
+    const differWhole = (a: Library, b: Library) =>
+      Array.from({ length: 40 }, (_, seed) => seed).some((seed) =>
+        homes.some(
+          (count) =>
+            a.floorPerHome.forHomesInWholeStories(count, rngFor('differ', count, seed)) !==
+            b.floorPerHome.forHomesInWholeStories(count, rngFor('differ', count, seed))
+        )
+      );
     // Two folds with different libraries draw differently.
     expect(differ(folds[0].library, folds[1].library)).toBe(true);
+    expect(differWhole(folds[0].library, folds[1].library)).toBe(true);
     // Five 1990-2022 buildings on one block, once at 4,500 m² a home and once at 15: the fold
     // that hides them draws the same either way; every other fold's draws move.
     const planted = (homes: number) =>
@@ -212,6 +222,7 @@ describe('the folds and the leak rule', () => {
     for (let g = 0; g < 5; g++) {
       if (g === hiding) expect(differ(roomy[g].library, crowded[g].library)).toBe(false);
       else expect(differ(roomy[g].library, crowded[g].library)).toBe(true);
+      expect(differWhole(roomy[g].library, crowded[g].library)).toBe(g !== hiding);
     }
   });
 

@@ -1,3 +1,5 @@
+import { storiesOf } from '../geom/grid';
+import { area } from '../geom/rings';
 import { rngFor, type Rng } from '../lib/rng';
 import {
   MEASURES,
@@ -21,6 +23,12 @@ export interface Fitted {
 export interface FloorPerHome extends Fitted {
   forFloorArea(floorAreaM2: number, rng: Rng): number;
   forHomes(homes: number, rng: Rng): number;
+  /**
+   * The building `forHomes` draws for the same rng, its floor counted in whole stories (each
+   * column's area times its stories, `storiesOf`) per home: the floor a strategy, which builds
+   * whole stories only, needs for the homes.
+   */
+  forHomesInWholeStories(homes: number, rng: Rng): number;
 }
 
 /** Per band, the 5th and 95th percentile of floor per home of 1990-2022 buildings. */
@@ -129,19 +137,23 @@ const modern = (buildings: readonly RealBuilding[]): RealBuilding[] =>
 const byId = (a: { id: string }, b: { id: string }): number =>
   a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 
+/** A building's floor in whole stories per home: each column's area times its stories. */
+const wholeStoriesPerHome = (b: RealBuilding): number =>
+  b.massing.columns.reduce((s, c) => s + area(c.rings) * storiesOf(c.topM), 0) / b.homesRoll;
+
 interface Like {
   id: string;
   key: number;
-  perHome: number;
+  building: RealBuilding;
 }
 
-/** One way of drawing: the buildings sorted by a log key, then by id. */
+/** One way of drawing: the buildings sorted by a log key, then by id; a draw names a building. */
 function drawer(buildings: readonly RealBuilding[], keyOf: (b: RealBuilding) => number) {
   const sorted: Like[] = buildings
-    .map((b) => ({ id: b.id, key: Math.log(keyOf(b)), perHome: perHome(b) }))
+    .map((b) => ({ id: b.id, key: Math.log(keyOf(b)), building: b }))
     .sort((a, b) => a.key - b.key || byId(a, b));
   const count = Math.min(LIKE_BUILDINGS, sorted.length);
-  return (value: number, rng: Rng): number => {
+  return (value: number, rng: Rng): RealBuilding => {
     const key = value > 0 ? Math.log(value) : -Infinity;
     const gap = (i: number): number => Math.abs(sorted[i].key - key);
     // The nearest are a run of the sorted list: grow it from where the key would go.
@@ -163,7 +175,7 @@ function drawer(buildings: readonly RealBuilding[], keyOf: (b: RealBuilding) => 
     const nearer = run.filter((like) => Math.abs(like.key - key) < farthest);
     const tied = run.filter((like) => Math.abs(like.key - key) === farthest);
     const chosen = [...nearer, ...tied].sort(byId);
-    return chosen[Math.min(chosen.length - 1, Math.floor(rng() * chosen.length))].perHome;
+    return chosen[Math.min(chosen.length - 1, Math.floor(rng() * chosen.length))].building;
   };
 }
 
@@ -171,9 +183,24 @@ function drawer(buildings: readonly RealBuilding[], keyOf: (b: RealBuilding) => 
 export function fitFloorPerHome(buildings: readonly RealBuilding[]): FloorPerHome {
   const used = modern(buildings);
   if (!used.length) throw new Error('floor per home needs a building from 1990 to 2022');
-  const forFloorArea = drawer(used, (b) => b.floorAreaM2);
-  const forHomes = drawer(used, (b) => b.homesRoll);
-  return { fittedOn: idsOf(buildings), forFloorArea, forHomes };
+  const byFloorArea = drawer(used, (b) => b.floorAreaM2);
+  const byHomes = drawer(used, (b) => b.homesRoll);
+  // counted when first drawn: the fits that never ask for it need no massing
+  const whole = new Map<RealBuilding, number>();
+  const wholeOf = (b: RealBuilding): number => {
+    let value = whole.get(b);
+    if (value === undefined) {
+      value = wholeStoriesPerHome(b);
+      whole.set(b, value);
+    }
+    return value;
+  };
+  return Object.freeze({
+    fittedOn: idsOf(buildings),
+    forFloorArea: (floorAreaM2: number, rng: Rng) => perHome(byFloorArea(floorAreaM2, rng)),
+    forHomes: (homes: number, rng: Rng) => perHome(byHomes(homes, rng)),
+    forHomesInWholeStories: (homes: number, rng: Rng) => wholeOf(byHomes(homes, rng))
+  });
 }
 
 /** Per band, p5 and p95 of floor per home of 1990-2022 buildings; a band with none throws. */

@@ -4,7 +4,9 @@ import { STORY_M, type Column } from '../geom/massing';
 import { area, boundsOf, intersect, polygons, region } from '../geom/rings';
 import { homesWanted } from '../judge/fitted';
 import type { Library } from '../judge/library';
+import { rngFor } from '../lib/rng';
 import type { Lot, RealBuilding } from '../population/types';
+import type { StrategyInput } from './types';
 
 /**
  * What the strategies that draw on real buildings share: the library buildings most like a lot,
@@ -29,6 +31,18 @@ const SCALE_CLOSE = 0.04;
 const LEVEL_ROUNDS = 60;
 /** Pieces under this are clipper's crumbs, not building. */
 const CRUMB_M2 = 0.01;
+
+/**
+ * The floor the homes take in whole stories, the only floor a strategy builds: homes times the
+ * floor per home, in whole stories, of a library building like them (`forHomesInWholeStories`),
+ * drawn by the lot, homes and seed. Every strategy on the same lot, homes and seed wants the same.
+ */
+export function floorWanted({ lot, homes, seed, library }: StrategyInput): number {
+  return (
+    homes *
+    library.floorPerHome.forHomesInWholeStories(homes, rngFor('floor-wanted', lot.id, homes, seed))
+  );
+}
 
 /** A lot's bounding box in its frame. */
 export interface Extents {

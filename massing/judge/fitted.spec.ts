@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { floorAreaM2, type Massing } from '../geom/massing';
 import { rngFor } from '../lib/rng';
 import { MEASURES, measureBuilding, measureVector } from '../measures';
 import { bandOf, eraOf, type RealBuilding } from '../population/types';
@@ -160,6 +161,63 @@ describe('fitFloorPerHome', () => {
     const old = Array.from({ length: 5 }, (_, k) => building(`o${k}`, 1925, 1000 * (k + 1), 1));
     const curve = fitFloorPerHome([...modern, ...old]);
     expect([...curve.fittedOn].sort()).toEqual([...modern, ...old].map((b) => b.id).sort());
+  });
+});
+
+/**
+ * A 1990-2022 building of one column, `width` × 10 m, `topM` high, with its floor area measured
+ * as the population measures it (area × top / 3.1) and `homes` on the roll.
+ */
+const massed = (id: string, width: number, topM: number, homes: number): RealBuilding => {
+  const massing: Massing = {
+    columns: [
+      {
+        rings: [
+          [
+            [0, 0],
+            [width, 0],
+            [width, 10],
+            [0, 10]
+          ]
+        ],
+        topM
+      }
+    ]
+  };
+  return { ...building(id, 2000, floorAreaM2(massing), homes), massing };
+};
+
+describe('forHomesInWholeStories', () => {
+  it('counts the drawn building in whole stories: a 10.2 m top is 3 stories, not 3.3', () => {
+    // 20 x 10 m at 10.2 m is 200 x 10.2 / 3.1 = 658.1 m² measured, 329.0 a home for 2 homes;
+    // in whole stories (round((10.2 - 1.2) / 3.1) = 3) it is 600 m², exactly 300 a home
+    const curve = fitFloorPerHome(
+      Array.from({ length: 5 }, (_, k) => massed(`w${k}`, 20, 10.2, 2))
+    );
+    for (let s = 0; s < 20; s++) {
+      expect(curve.forHomesInWholeStories(2, rngFor('whole', s))).toBe(300);
+      expect(curve.forHomes(2, rngFor('whole', s))).toBeCloseTo((200 * 10.2) / 3.1 / 2, 9);
+    }
+  });
+
+  it('draws the same building forHomes draws for the same rng', () => {
+    // building k: 10 + k m wide, 10.2 m (3 stories) or 13.3 m (4) high, 2 + k % 7 homes; each has
+    // its own floor a home both ways, so a value names its building
+    const buildings = Array.from({ length: 60 }, (_, k) =>
+      massed(`d${pad(k)}`, 10 + k, k % 2 ? 13.3 : 10.2, 2 + (k % 7))
+    );
+    const curve = fitFloorPerHome(buildings);
+    const measured = new Map(buildings.map((b) => [b.floorAreaM2 / b.homesRoll, b]));
+    for (let s = 0; s < 300; s++) {
+      const homes = 2 + (s % 9);
+      const drawn = measured.get(curve.forHomes(homes, rngFor('same', s)))!;
+      const width = Number(drawn.id.slice(1)) + 10;
+      const stories = drawn.massing.columns[0].topM > 11 ? 4 : 3;
+      expect(curve.forHomesInWholeStories(homes, rngFor('same', s))).toBeCloseTo(
+        (width * 10 * stories) / drawn.homesRoll,
+        9
+      );
+    }
   });
 });
 

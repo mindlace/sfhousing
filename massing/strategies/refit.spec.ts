@@ -14,20 +14,36 @@ import {
   syntheticPopulation,
   wedgeLot
 } from '../test/fixtures';
-import { floorWanted, mirrorFor, refit, refitOnto, streetBar } from './refit';
+import { mirrorFor, refit, refitOnto, streetBar } from './refit';
 import { STRATEGIES } from './registry';
-import { nearestLibrary } from './shared';
+import { floorWanted, nearestLibrary } from './shared';
 
 const pop = syntheticPopulation();
 const library = foldsFor(pop)[0].library;
 const sum = (a: number, b: number) => a + b;
 
-/** The synthetic buildings, each with exactly `perHome` m² of floor a home. */
+/**
+ * The synthetic buildings with 0.9 m of roof on each top (a 3-story top of 10.2 m measures 3.29
+ * stories by top / 3.1, 3 whole), each with the homes (not whole here) that put exactly
+ * `perHome` m² a home in whole stories.
+ */
 function libraryAt(perHome: number) {
   const buildings: RealBuilding[] = syntheticPopulation().buildings.map((b) => {
-    const homesRoll = Math.max(2, Math.round(b.floorAreaM2 / perHome));
-    const floor = homesRoll * perHome;
-    return { ...b, homesRoll, floorAreaM2: floor, band: bandOf(floor) };
+    const massing: Massing = {
+      columns: b.massing.columns.map((c) => ({ rings: c.rings, topM: c.topM + 0.9 }))
+    };
+    const wholeStories = b.massing.columns.reduce(
+      (s, c) => s + (area(c.rings) * c.topM) / STORY_M,
+      0
+    );
+    const floor = floorAreaM2(massing);
+    return {
+      ...b,
+      homesRoll: wholeStories / perHome,
+      massing,
+      floorAreaM2: floor,
+      band: bandOf(floor)
+    };
   });
   return makeLibrary(buildings);
 }
@@ -50,7 +66,8 @@ describe('refit', () => {
     for (const perHome of [60, 120]) {
       const lib = libraryAt(perHome);
       const input = { lot, homes: 40, seed: 3, library: lib };
-      // every library building has the same floor a home, so any draw is that
+      // every library building has the same floor a home in whole stories, so any draw is that,
+      // not the larger floor its tops measure with their roofs
       expect(floorWanted(input)).toBeCloseTo(40 * perHome, 9);
       const out = refit.run(input)!;
       const { floor, largestLevel } = floorAndLevel(out.solids);
