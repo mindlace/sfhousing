@@ -8,16 +8,7 @@ import {
   type Column,
   type Massing
 } from '../geom/massing';
-import {
-  area,
-  boundsOf,
-  difference,
-  inflate,
-  intersect,
-  polygons,
-  region,
-  union
-} from '../geom/rings';
+import { area, difference, inflate, intersect, polygons, region, union } from '../geom/rings';
 import { homesWanted, measureReal } from '../judge/fitted';
 import type { JudgeRow } from '../judge/forest';
 import type { Library } from '../judge/library';
@@ -26,6 +17,7 @@ import { emptyGuards, scoreRows, type StrategyScore } from '../judge/score';
 import { rngFor, type Rng } from '../lib/rng';
 import { measureBuilding, measureVector } from '../measures';
 import type { Population, RealBuilding } from '../population/types';
+import { warpColumns, WARP_KEEP_M } from '../strategies/shared';
 
 export type DamageId = 'fill-courts' | 'level-roofs' | 'push-front' | 'other-lot';
 export const DAMAGES: readonly DamageId[] = [
@@ -128,32 +120,15 @@ function pushFront(b: RealBuilding): Massing | null {
 }
 
 /**
- * A library building of another size band, its lot's bounding box in its frame scaled onto this
- * lot's, columns and all, heights kept, clipped to the lot. (Task 11's warp takes its place.)
+ * A library building of another size band warped onto this lot as a refit does (`warpColumns`:
+ * the lots' bounding boxes in their frames, 20 m kept true at each edge, the middle stretched),
+ * not mirrored, heights kept, clipped to the lot.
  */
 function otherLot(b: RealBuilding, library: Library, rng: Rng): Massing | null {
   const others = library.buildings.filter((l) => l.band !== b.band);
   if (!others.length) return null;
   const source = others[Math.floor(rng() * others.length)];
-  const from = boundsOf([source.lot.outer]);
-  const to = boundsOf([b.lot.outer]);
-  const scaleX = (to.maxX - to.minX) / (from.maxX - from.minX);
-  const scaleY = (to.maxY - to.minY) / (from.maxY - from.minY);
-  const lotRegion = region(b.lot.rings);
-  const columns = source.massing.columns.flatMap((c) =>
-    columnsOf(
-      intersect(
-        c.rings.map((ring) =>
-          ring.map(([x, y]): Pt => [
-            to.minX + (x - from.minX) * scaleX,
-            to.minY + (y - from.minY) * scaleY
-          ])
-        ),
-        lotRegion
-      ),
-      c.topM
-    )
-  );
+  const columns = warpColumns(source.massing.columns, source.lot, b.lot, WARP_KEEP_M, false);
   return columns.length ? { columns } : null;
 }
 
