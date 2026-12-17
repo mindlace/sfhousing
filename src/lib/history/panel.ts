@@ -1,0 +1,321 @@
+/**
+ * A project's panel (docs/dev/history-page.md, "The page"): homes at each stage, the Planning
+ * track and the permit track with every event, its day or range, its support and its sources, how
+ * long it has been quiet, and a note. Pure: no clock, no IO. Counts come from count.ts and days
+ * from the plan (lots.ts), so the panel says what the map and the headline show.
+ */
+import { formatShortMonthYear } from '$lib/fzp/format';
+import { utcParts } from '$lib/fzp/time';
+import { COMPLETE_HOLD_DAYS } from '$lib/map/timelapse/constants';
+import { demolitionHomes, groupHomes, homesBeforeDelivery } from './count';
+import { HOMES_STAGE, NOTES, SUPPORT, THING_TITLE, eventLabel, whenText } from './copy';
+import { dayOfText, earliestDay, knownFrom, type Day, type DayText } from './days';
+import type { HistoryFile, NewBuilding, PanelThing, Project, Thing } from './file';
+import { planHistory, type HistoryPlan, type LotPlan } from './lots';
+import { QUIET_DAYS, oneBuildingGroup, type BuildingPlan } from './phases';
+
+/** One source of an event, its entries of one name together (an image reading's two images). */
+export interface PanelSource {
+  name: string;
+  /** Its http(s) links, each once: the panel links nothing else. */
+  links: string[];
+  title: string | null;
+  quote: string | null;
+}
+
+export interface PanelEvent {
+  label: string;
+  /** As written: a day, a month, a year, or an image's range. */
+  when: string;
+  support: string;
+  sources: PanelSource[];
+}
+
+/** One thing of the project: its title and its events in order. */
+export interface PanelRow {
+  id: string;
+  title: string;
+  events: PanelEvent[];
+}
+
+export interface PanelHomes {
+  stage: string;
+  homes: number;
+  /** Where a building has several permits: the permit its homes come from. */
+  from?: string;
+}
+
+export interface PanelView {
+  name: string;
+  homes: PanelHomes[];
+  tracks: { planning: PanelRow[]; permit: PanelRow[] };
+  /** The last day it was heard from, when that is more than two years before the day. */
+  quietSince: DayText | null;
+  note: string | null;
+}
+
+const plans = new WeakMap<HistoryFile, HistoryPlan>();
+
+/** The file's plan, made once per file. */
+export function planOf(f: HistoryFile): HistoryPlan {
+  let plan = plans.get(f);
+  if (!plan) plans.set(f, (plan = planHistory(f)));
+  return plan;
+}
+
+/** A thing's number: its id less the kind ('permit:2015…' → '2015…'). */
+const numberOf = (id: string) => id.slice(id.indexOf(':') + 1);
+
+/** An http(s) link as given, or null for anything else. */
+function safeLink(link: string | undefined): string | null {
+  if (!link) return null;
+  try {
+    const url = new URL(link);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? link : null;
+  } catch {
+    return null;
+  }
+}
+
+function textOfDay(day: Day): DayText {
+  const { y, m, d } = utcParts(day);
+  return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+/** Sources of one name together, in order, each link once; the first title and quote kept. */
+function sourcesOf(sources: PanelThing['events'][number]['sources']): PanelSource[] {
+  const out: PanelSource[] = [];
+  for (const s of sources) {
+    let found = out.find((o) => o.name === s.name);
+    if (!found) out.push((found = { name: s.name, links: [], title: null, quote: null }));
+    const link = safeLink(s.link);
+    if (link && !found.links.includes(link)) found.links.push(link);
+    found.title ??= s.title ?? null;
+    found.quote ??= s.quote ?? null;
+  }
+  return out;
+}
+
+function rowOf(t: Thing, things: PanelThing[]): PanelRow {
+  const own = things.find((x) => x.id === t.id);
+  const order = (w: PanelThing['events'][number]) =>
+    w.when === null ? Number.POSITIVE_INFINITY : earliestDay(w.when);
+  const events = (own?.events ?? [])
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => order(a.e) - order(b.e) || a.i - b.i)
+    .map(({ e }) => ({
+      label: eventLabel(e.event),
+      when: whenText(e.when, e.range?.after),
+      support: SUPPORT[e.support] ?? e.support,
+      sources: sourcesOf(e.sources)
+    }));
+  return { id: t.id, title: `${THING_TITLE[t.kind]} ${numberOf(t.id)}`, events };
+}
+
+const positive = (n: number | null | undefined): n is number =>
+  n !== null && n !== undefined && n > 0;
+
+/** Homes at each stage, as the headline counts them; stages with none are left out. */
+function homesOf(p: Project): PanelHomes[] {
+  let appliedFor = 0;
+  let permitted = 0;
+  let completed = 0;
+  let removed = 0;
+  const froms = new Set<string>();
+  const seen = new Set<string>();
+  const inGroup = new Set<string>();
+  for (const t of p.things)
+    if (t.kind === 'building') t.oneBuilding?.forEach((id) => inGroup.add(id));
+  for (const t of p.things) {
+    if (t.kind === 'case' && positive(t.homesAppliedFor)) appliedFor += t.homesAppliedFor;
+    if (t.kind === 'building' && !seen.has(t.id)) {
+      const group = oneBuildingGroup(t, p.things);
+      for (const b of group) seen.add(b.id);
+      const before = Math.max(0, ...group.map((b) => homesBeforeDelivery(b) ?? 0));
+      permitted += before;
+      const changes = groupHomes(group);
+      completed += changes.reduce((sum, c) => sum + c.homes, 0);
+      if (group.length > 1 && changes.length > 0) froms.add(numberOf(changes[0].thing));
+    }
+    if (t.kind === 'alteration' && t.city && t.city.netHomes !== 0 && !inGroup.has(t.id)) {
+      if (t.city.netHomes > 0) completed += t.city.netHomes;
+      else removed -= t.city.netHomes;
+    }
+    if (t.kind === 'demolition' && t.completed) removed += demolitionHomes(t) ?? 0;
+  }
+  const out: PanelHomes[] = [];
+  if (appliedFor > 0) out.push({ stage: HOMES_STAGE.appliedFor, homes: appliedFor });
+  if (permitted > 0) out.push({ stage: HOMES_STAGE.permitted, homes: permitted });
+  if (completed > 0) {
+    const from = froms.size === 1 ? [...froms][0] : undefined;
+    out.push({ stage: HOMES_STAGE.completed, homes: completed, ...(from ? { from } : {}) });
+  }
+  if (removed > 0) out.push({ stage: HOMES_STAGE.removed, homes: removed });
+  return out;
+}
+
+/** Every day the record gives a thing. */
+function recordDaysOf(t: Thing): Day[] {
+  const texts: (DayText | null | undefined)[] = [t.ended?.day];
+  const recorded: Day[] = [];
+  if (t.kind === 'building') {
+    texts.push(t.filed, t.approved, t.issued, t.authorised, t.workBegan, t.delivered);
+    texts.push(t.finalCertificate, t.city?.day, ...t.certificates.map((c) => c.day));
+    for (const w of [...t.images, ...t.documents]) recorded.push(knownFrom(w.by));
+  } else if (t.kind === 'case') texts.push(t.filed, t.approved, ...t.events);
+  else texts.push(t.issued, t.completed, t.city?.day);
+  for (const text of texts) if (text) recorded.push(dayOfText(text));
+  return recorded;
+}
+
+/** The thing (not a building: the plan says when those finish) finished or ended by `day`. */
+function doneBy(t: Thing, day: Day): boolean {
+  if (t.ended && (t.ended.day === null || dayOfText(t.ended.day) <= day)) return true;
+  if (t.kind === 'building' || t.kind === 'case') return false;
+  const finished = t.completed ?? (t.kind === 'alteration' ? t.city?.day : undefined);
+  return finished !== undefined && dayOfText(finished) <= day;
+}
+
+/** The last day heard from, when it is more than two years before `day` and nothing finished. */
+function quietOf(p: Project, day: Day, own: BuildingPlan[]): Day | null {
+  if (own.some((b) => b.completed !== null && b.completed <= day)) return null;
+  let last: Day | null = null;
+  for (const t of p.things) {
+    if (doneBy(t, day)) return null;
+    for (const d of recordDaysOf(t)) if (d <= day && (last === null || d > last)) last = d;
+  }
+  return last !== null && day - last > QUIET_DAYS ? last : null;
+}
+
+/** A building's span on its lots: its slots' windows. */
+function spanOf(b: BuildingPlan) {
+  return {
+    from: Math.min(...b.slots.map((s) => s.window[0])),
+    to: Math.max(...b.slots.map((s) => s.window[1])),
+    completed: b.completed
+  };
+}
+
+/**
+ * Two buildings stand or rise on a lot at the same time: their spans meet, and not only in the
+ * COMPLETE_HOLD_DAYS after the earlier-ending one's completion. The shapes step's own rule
+ * (`together`, scripts/history-page/shapes.ts), by which it cut the lot; a test holds them equal.
+ */
+export function standTogether(
+  a: { from: number; to: number; completed: number | null },
+  b: { from: number; to: number; completed: number | null }
+): boolean {
+  const from = Math.max(a.from, b.from);
+  const to = Math.min(a.to, b.to);
+  if (!(to > from)) return false;
+  const first = a.to <= b.to ? a : b;
+  return !(
+    first.completed !== null &&
+    from >= first.completed &&
+    to <= first.completed + COMPLETE_HOLD_DAYS
+  );
+}
+
+const byLot = new WeakMap<HistoryPlan, Map<string, BuildingPlan[]>>();
+
+/** The plan's drawn buildings by lot (shared ones and those never drawn left out). */
+function buildingsByLot(plan: HistoryPlan): Map<string, BuildingPlan[]> {
+  let out = byLot.get(plan);
+  if (out) return out;
+  out = new Map();
+  for (const b of plan.buildings) {
+    if (b.shared || b.slots.length === 0) continue;
+    for (const lot of b.lots) out.set(lot, [...(out.get(lot) ?? []), b]);
+  }
+  byLot.set(plan, out);
+  return out;
+}
+
+/** Several buildings were cut from one of its lots: where it stands on the lot is ours. */
+function placeEstimated(b: BuildingPlan, plan: HistoryPlan): boolean {
+  if (b.shared || b.slots.length === 0) return false;
+  const lots = buildingsByLot(plan);
+  const own = spanOf(b);
+  return b.lots.some((lot) =>
+    (lots.get(lot) ?? []).some((o) => o.id !== b.id && standTogether(own, spanOf(o)))
+  );
+}
+
+const LOT_NOTE: Record<NonNullable<LotPlan['panelNote']>, string> = {
+  'not-recorded': NOTES.notRecorded,
+  'stood-not-recorded': NOTES.stoodNotRecorded,
+  'next-not-recorded': NOTES.nextNotRecorded,
+  shared: NOTES.shared
+};
+
+function notesOf(
+  p: Project,
+  f: HistoryFile,
+  plan: HistoryPlan,
+  own: BuildingPlan[],
+  day: Day,
+  quiet: boolean
+): string[] {
+  const notes: string[] = [];
+  const buildings = p.things.filter((t): t is NewBuilding => t.kind === 'building');
+  for (const b of own) {
+    const stall = b.stalled.find((s) => s.from <= day && day < s.to);
+    if (stall) {
+      notes.push(NOTES.stalledSince(formatShortMonthYear(stall.from)));
+      if (stall.floors > 0) notes.push(NOTES.estimate);
+    }
+    const thing = buildings.find((t) => t.id === b.id);
+    const group = thing ? oneBuildingGroup(thing, p.things) : [];
+    if (
+      b.start === null &&
+      b.completed === null &&
+      group.some((t) => t.approved || t.issued) &&
+      !group.some((t) => t.workBegan || t.delivered || t.certificates.length > 0) &&
+      (quiet || group.some((t) => t.ended))
+    )
+      notes.push(NOTES.neverBegun);
+    if (b.completed !== null && b.completed <= day && !group.some((t) => t.delivered))
+      notes.push(NOTES.imagesOnly);
+    if (b.shared) notes.push(NOTES.shared);
+    if (placeEstimated(b, plan)) notes.push(NOTES.placeEstimated);
+    const shape = f.shapes.buildings[b.id];
+    if (!shape || shape.by === 'lot') notes.push(NOTES.shape);
+  }
+  const lots = new Set(p.things.flatMap((t) => t.lots));
+  const lotNotes = new Set<NonNullable<LotPlan['panelNote']>>();
+  for (const lot of lots) {
+    const note = plan.lots.get(lot)?.panelNote;
+    if (note) lotNotes.add(note);
+  }
+  // One lot whose building's shape is lost says more than another whose past is unknown: the two
+  // together read as a contradiction, so the first stands alone.
+  if (lotNotes.has('stood-not-recorded')) lotNotes.delete('not-recorded');
+  for (const note of lotNotes) notes.push(LOT_NOTE[note]);
+  return [...new Set(notes)];
+}
+
+/**
+ * A project's panel at `day`, from its things' panel entries (`things`, from its bucket; none
+ * gives rows with no events). `plan` defaults to the file's (`planOf`).
+ */
+export function panelView(
+  p: Project,
+  things: PanelThing[],
+  f: HistoryFile,
+  day: Day,
+  plan: HistoryPlan = planOf(f)
+): PanelView {
+  const own = plan.buildings.filter((b) => b.project === p.id);
+  const quiet = quietOf(p, day, own);
+  const notes = notesOf(p, f, plan, own, day, quiet !== null);
+  return {
+    name: p.name,
+    homes: homesOf(p),
+    tracks: {
+      planning: p.things.filter((t) => t.kind === 'case').map((t) => rowOf(t, things)),
+      permit: p.things.filter((t) => t.kind !== 'case').map((t) => rowOf(t, things))
+    },
+    quietSince: quiet === null ? null : textOfDay(quiet),
+    note: notes.length > 0 ? notes.join(' · ') : null
+  };
+}

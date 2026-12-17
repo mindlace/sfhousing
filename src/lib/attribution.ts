@@ -74,6 +74,22 @@ export const CITED_REPORTS: CitedReport[] = [
   }
 ];
 
+/**
+ * The imagery the history's record read (docs/dev/reference-record.md, "Imagery"), credited on
+ * About while the history page is on. The years are the images read, from the site files under
+ * `reference/hand/imagery/` on 17 December 2026: NAIP 2012 to 2024, Sentinel-2 2020.
+ */
+export const IMAGERY_CREDITS: { text: string; url: string }[] = [
+  {
+    text: 'Aerial photos: National Agriculture Imagery Program (NAIP), USDA Farm Service Agency, 2012 to 2024, public domain',
+    url: 'https://naip-usdaonline.hub.arcgis.com/'
+  },
+  {
+    text: 'Contains modified Copernicus Sentinel data 2020',
+    url: 'https://sentinels.copernicus.eu/'
+  }
+];
+
 /** First 10 chars of a valid ISO date/datetime, else the input unchanged. */
 export function isoDate(s: string): string {
   return /^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(s) ? s.slice(0, 10) : s;
