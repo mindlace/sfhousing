@@ -15,6 +15,10 @@ const TRIAL_CELL_M = 3;
 const DIRECTION_SUM = 5.07;
 /** Contour corners: a loop is simplified to this before its turning is read. */
 const CORNER_TOLERANCE_M = 0.75;
+/** An outline edge this long is a straight stretch between corners. */
+const STRAIGHT_M = 3;
+/** A run of turns is a corner when its net turn is at least this: 30 degrees. */
+const CORNER_TURN_RAD = (30 * Math.PI) / 180;
 
 type Cell = (i: number, j: number) => number;
 
@@ -169,26 +173,55 @@ function simplifyLoop(loop: Pt[], toleranceM: number): Pt[] {
 }
 
 /**
- * Corners of the built shape: the outlines' total turning in right angles, after each outline is
- * simplified to 0.75 m, so a diagonal wall drawn as a staircase of cells is not many corners.
+ * Corners of the built shape, read off the raster's outlines. Each outline is simplified to
+ * 0.75 m, then cut into runs of turns joined by edges under 3 m; the runs are told apart by the
+ * straight stretches (3 m or more) between them. A run's signed turns are added, so a stair
+ * wiggle (one way, then back) cancels. A run whose net turn is 30 degrees or more is a corner,
+ * one per right angle (at least one): a right-angle corner, even with its tip cut off by the
+ * raster, counts 1.
  */
 function cornerCount(g: HeightGrid): number {
-  let turning = 0;
+  let corners = 0;
   for (const loop of contourLoops(g)) {
     const points = simplifyLoop(loop, CORNER_TOLERANCE_M);
     const n = points.length;
+    if (n < 3) continue;
+    const turns: number[] = [];
+    const edgeAfter: number[] = [];
     for (let k = 0; k < n; k++) {
       const a = points[(k + n - 1) % n];
       const b = points[k];
       const c = points[(k + 1) % n];
-      const turn = Math.atan2(
-        (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]),
-        (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])
+      turns.push(
+        Math.atan2(
+          (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]),
+          (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])
+        )
       );
-      turning += Math.abs(turn);
+      edgeAfter.push(Math.hypot(c[0] - b[0], c[1] - b[1]));
+    }
+    // start the walk after a straight stretch, so no run is split by the start
+    const start = edgeAfter.findIndex((length) => length >= STRAIGHT_M);
+    if (start < 0) {
+      corners += Math.max(
+        1,
+        Math.round(Math.abs(turns.reduce((s, t) => s + t, 0)) / (Math.PI / 2))
+      );
+      continue;
+    }
+    let net = 0;
+    const close = (): void => {
+      if (Math.abs(net) >= CORNER_TURN_RAD)
+        corners += Math.max(1, Math.round(Math.abs(net) / (Math.PI / 2)));
+      net = 0;
+    };
+    for (let step = 1; step <= n; step++) {
+      const k = (start + step) % n;
+      net += turns[k];
+      if (edgeAfter[k] >= STRAIGHT_M) close();
     }
   }
-  return turning / (Math.PI / 2);
+  return corners;
 }
 
 /** Open in-lot cells the lot's edge cannot be walked to, over the open and built cells. */
@@ -270,7 +303,7 @@ export function measureLot(g: HeightGrid, lotAreaM2: number, homes: number): Lot
       rearGround++;
       if (g.stories[k] > 0) rearBuilt++;
     }
-  const share = (built: number, ground: number): number => (ground ? built / ground : -1);
+  const share = (built: number, ground: number): number => (ground ? built / ground : 0);
   const logs = {
     logLotArea: Math.log(Math.max(1, lotAreaM2)),
     logHomes: Math.log(Math.max(1, homes))
@@ -311,7 +344,7 @@ export function measureLot(g: HeightGrid, lotAreaM2: number, homes: number): Lot
     topStories: top,
     meanStories: storiesSum / builtCells,
     roofLevels,
-    wallPerArea: wallM / Math.sqrt(builtM2),
+    wallPerArea: wallM / (4 * Math.sqrt(builtM2)),
     stepPerArea: stepM / Math.sqrt(builtM2),
     cornersPerArea:
       cornerCount(g) / Math.sqrt((lotCells * cellArea) / (TRIAL_CELL_M * TRIAL_CELL_M)),

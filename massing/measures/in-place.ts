@@ -59,6 +59,7 @@ export function measureInPlace(g: HeightGrid, lot: Lot, neighbours: Massing): In
 
   const beside: { front: number; rear: number; stories: number; areaM2: number }[] = [];
   for (const column of neighbours.columns) {
+    if (storiesOf(column.topM) === 0) continue;
     const signed = column.rings[0].map((p) => {
       const [a, b] = sides.reduce((best, s) =>
         segmentDistance(p, s[0], s[1]) < segmentDistance(p, best[0], best[1]) ? s : best
@@ -76,17 +77,25 @@ export function measureInPlace(g: HeightGrid, lot: Lot, neighbours: Massing): In
   }
   if (!beside.length) return NONE;
 
-  const firstBuilt: number[] = [];
+  // lines run across the longest street side: columns of cells for a side along x, else rows
+  const longest = sides.reduce((best, s) =>
+    Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]) >
+    Math.hypot(best[1][0] - best[0][0], best[1][1] - best[0][1])
+      ? s
+      : best
+  );
+  const alongX = Math.abs(longest[1][0] - longest[0][0]) >= Math.abs(longest[1][1] - longest[0][1]);
+  const nearest = new Map<number, number>();
   let top = 0;
   let depth = 0;
-  for (let i = 0; i < g.nx; i++) {
-    for (let j = 0; j < g.ny; j++) {
+  for (let j = 0; j < g.ny; j++)
+    for (let i = 0; i < g.nx; i++) {
       const k = j * g.nx + i;
       if (!g.inLot[k] || !g.stories[k]) continue;
-      firstBuilt.push(g.toStreet[k] - g.cellM / 2);
-      break;
+      const line = alongX ? i : j;
+      nearest.set(line, Math.min(nearest.get(line) ?? Infinity, g.toStreet[k]));
     }
-  }
+  const firstBuilt = [...nearest.values()].map((d) => d - g.cellM / 2);
   for (let k = 0; k < g.stories.length; k++)
     if (g.inLot[k] && g.stories[k]) {
       top = Math.max(top, g.stories[k]);

@@ -15,7 +15,12 @@ describe('the measure registry', () => {
 
   it('marks floor area, height and density as size', () => {
     const size = MEASURES.filter((m) => m.size).map((m) => m.id);
-    expect(size.sort()).toEqual(['floorAreaRatio', 'meanStories', 'topStories']);
+    expect(size.sort()).toEqual([
+      'floorAreaRatio',
+      'heightOverNeighbours',
+      'meanStories',
+      'topStories'
+    ]);
   });
 
   it('turns measures into a vector in the registry order, or in the order asked', () => {

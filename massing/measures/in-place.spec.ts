@@ -61,4 +61,31 @@ describe('the in-place measures', () => {
     expect(x.hasNeighbours).toBe(0);
     expect(x.heightOverNeighbours).toBe(0);
   });
+
+  it('leaves columns under one story out of the neighbours', () => {
+    // a 1 m shed (0 stories) 8 m deep beside a 4-story building 15 m deep, both on the street line
+    const neighbours: Massing = {
+      columns: [column(-8, 0, 0, 15, 12.4), column(-12, 0, -8, 8, 1)]
+    };
+    const x = measureBuilding(building(0, 9.3), lotWith(neighbours), 5);
+    expect(x.heightOverNeighbours).toBe(3 - 4);
+    expect(x.depthOverNeighbours).toBeCloseTo(20 - 15, 10);
+  });
+
+  it('takes the own front as the nearest built cell of each line across a side street', () => {
+    // the street is the left side (x = 0); the building starts 4 m from it, so each row's nearest
+    // built cell is 4.5 m from the street and its near edge 4 m; the neighbour behind the lot
+    // stands on the street's line, so the front stands 4 m back
+    const leftStreet = {
+      ...lotWith({ columns: [column(0, 20, 8, 30, 12.4)] }),
+      streetSides: [false, false, false, true]
+    } as Lot;
+    const x = measureBuilding(
+      boxesToMassing([outer], [{ ring: rect(4, 0, 10, 20), baseM: 0, topM: 9.3 }], [outer]),
+      leftStreet,
+      5
+    );
+    expect(x.hasNeighbours).toBe(1);
+    expect(x.frontLineUp).toBeCloseTo(4, 10);
+  });
 });

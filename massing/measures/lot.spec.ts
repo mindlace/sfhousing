@@ -52,9 +52,9 @@ describe('the lot measures', () => {
     // every band is built through: the bands hold 0 to 7, 7 to 14 and 14 to 21 m, and the rear
     // is beyond 0.7 of the farthest centre, 19.5 m
     expect([x.builtNearStreet, x.builtMiddle, x.builtDeep, x.builtRear]).toEqual([1, 1, 1, 1]);
-    // a 10 × 20 m rectangle: 60 m of wall over sqrt(200); the estimate is within 4% (corners and the 2.5% angle error)
-    expect(x.wallPerArea).toBeGreaterThan((60 / Math.sqrt(200)) * 0.96);
-    expect(x.wallPerArea).toBeLessThan((60 / Math.sqrt(200)) * 1.04);
+    // a 10 × 20 m rectangle: 60 m of wall over 4 sqrt(200); the estimate is within 4% (corners and the 2.5% angle error)
+    expect(x.wallPerArea).toBeGreaterThan((15 / Math.sqrt(200)) * 0.96);
+    expect(x.wallPerArea).toBeLessThan((15 / Math.sqrt(200)) * 1.04);
     // 4 corners, per sqrt(200 m² over 9 m² cells)
     expect(x.cornersPerArea).toBeCloseTo((4 * 3) / Math.sqrt(200), 6);
     expect(x.logLotArea).toBeCloseTo(Math.log(200), 10);

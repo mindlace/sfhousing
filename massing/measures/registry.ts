@@ -45,7 +45,7 @@ const metres = (value: number): string => `${Math.round(Math.abs(value))} m`;
 const signed = (value: number, more: string, less: string, unit: (v: number) => string): string =>
   value >= 0 ? `${unit(value)} ${more}` : `${unit(value)} ${less}`;
 const band = (value: number, what: string): string =>
-  value < 0 ? `has no ground ${what}` : `builds on ${percent(value)} of the ground ${what}`;
+  `builds on ${percent(value)} of the ground ${what}`;
 
 const def = (
   id: MeasureId,
@@ -68,17 +68,21 @@ export const MEASURES: readonly MeasureDef[] = [
   }),
   def('roofLevels', 'lot', (v) => `has ${Math.round(v)} roof levels`, { damage: 'roof' }),
   def('wallPerArea', 'lot', (v) => `has ${v.toFixed(1)} times the wall of a square`),
-  def('stepPerArea', 'lot', (v) => `has ${v.toFixed(1)} times its square's length in roof steps`, {
+  def('stepPerArea', 'lot', (v) => `has roof steps ${v.toFixed(1)} sides of its square long`, {
     damage: 'roof'
   }),
-  def('cornersPerArea', 'lot', (v) => `has ${v.toFixed(2)} corners for each 3 m of lot width`),
+  def(
+    'cornersPerArea',
+    'lot',
+    (v) => `has ${v.toFixed(2)} corners for each 3 m of the side of a square the lot's size`
+  ),
   def('enclosedCourt', 'lot', (v) => `encloses ${percent(v)} of the lot as a court`, {
     damage: 'court'
   }),
   def('upperShare', 'lot', (v) => `has ${percent(v)} of its footprint above half its height`, {
     damage: 'roof'
   }),
-  def('crownShare', 'lot', (v) => `has ${percent(v)} of its footprint at its top level`, {
+  def('crownShare', 'lot', (v) => `has ${percent(v)} of its footprint within a story of its top`, {
     damage: 'roof'
   }),
   def('builtNearStreet', 'lot', (v) => band(v, 'within 7 m of the street'), {
@@ -102,7 +106,7 @@ export const MEASURES: readonly MeasureDef[] = [
         'shorter than its neighbours',
         (x) => `${Math.abs(Math.round(x * 10) / 10)} stories`
       ),
-    { damage: 'roof' }
+    { size: true, damage: 'roof' }
   ),
   def(
     'frontLineUp',
