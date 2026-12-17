@@ -62,6 +62,31 @@ describe('damage', () => {
     expect(floorAreaM2(levelled)).toBeCloseTo(18000, 0);
   });
 
+  it('leaves columns under one story alone when levelling roofs', () => {
+    // a slab at 18.6 m, a 2 m wall at the back and the podium-and-tower test's tower
+    const before: Massing = {
+      columns: [
+        { rings: [rect(5, 5, 45, 20)], topM: 18.6 },
+        { rings: [rect(5, 20, 45, 30)], topM: 2 },
+        { rings: [rect(20, 30, 30, 40)], topM: 30.8 }
+      ]
+    };
+    const levelled = damage('level-roofs', on(before), lib, rng)!;
+    const tops = levelled.columns.map((c) => c.topM);
+    // (600 x 18.6 + 100 x 30.8) / 700 = 20.34 m, 6.6 stories, so 7, 21.7 m; the wall stays 2 m
+    expect(tops).toEqual([21.7, 2, 21.7]);
+  });
+
+  it('changes nothing when levelling a building of one roof level and a low wall', () => {
+    const before: Massing = {
+      columns: [
+        { rings: [rect(5, 5, 45, 20)], topM: 18.6 },
+        { rings: [rect(5, 20, 45, 30)], topM: 2 }
+      ]
+    };
+    expect(damage('level-roofs', on(before), lib, rng)).toBeNull();
+  });
+
   it('changes nothing when levelling a building of one roof level', () => {
     expect(damage('level-roofs', on(boxes(slab())), lib, rng)).toBeNull();
   });

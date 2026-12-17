@@ -45,4 +45,10 @@ describe('the massing judge command line', () => {
     expect(text).toContain('unknown strategy: nope');
     expect(text).toContain('no check 5');
   });
+
+  it('exits 2 when --checks has no value', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['proof', '--checks'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('--checks needs a value');
+  });
 });

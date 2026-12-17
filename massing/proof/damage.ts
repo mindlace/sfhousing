@@ -96,16 +96,20 @@ function fillCourts(b: RealBuilding): Massing | null {
  */
 function levelRoofs(b: RealBuilding): Massing | null {
   const columns = b.massing.columns;
-  if (new Set(columns.map((c) => storiesOf(c.topM))).size <= 1) return null;
+  // columns under one story (walls, sheds) are no roof level and stay as they are
+  const roofs = columns.filter(built);
+  if (new Set(roofs.map((c) => storiesOf(c.topM))).size <= 1) return null;
   let ground = 0;
   let volume = 0;
-  for (const c of columns) {
+  for (const c of roofs) {
     const a = area(c.rings);
     ground += a;
     volume += a * c.topM;
   }
   const topM = storiesHigh(Math.max(1, Math.round(volume / ground / STORY_M)));
-  return { columns: columns.map((c) => ({ rings: copyRings(c.rings), topM })) };
+  return {
+    columns: columns.map((c) => ({ rings: copyRings(c.rings), topM: built(c) ? topM : c.topM }))
+  };
 }
 
 /** Every column moved 3 m away from the front, into the lot, and clipped to it. */

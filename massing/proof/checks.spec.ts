@@ -6,8 +6,12 @@ import { rngFor } from '../lib/rng';
 import type { MeasureId } from '../measures';
 import type { BandIndex } from '../population/types';
 import { syntheticPopulation } from '../test/fixtures';
-import { checkControl, checkDamage, checkToday } from './checks';
-import { realControl } from './control';
+import { foldsFor } from '../judge/run';
+import { area, ringArea, union } from '../geom/rings';
+import { CannotRun } from '../lib/cannot-run';
+import { checkControl, checkDamage, checkToday, proofCommand } from './checks';
+import { copyStrategy, pathControl, realControl } from './control';
+import { STRATEGIES } from '../strategies/registry';
 import type { DamageId } from './damage';
 
 const at = (estimate: number): Interval => ({
@@ -76,16 +80,32 @@ function scoreWith(over: {
 
 describe('the proof checks', () => {
   it("passes check 1 only when the overall score is 0.45 to 0.55 and every band's 98.75% interval holds 0.5", () => {
-    expect(checkControl(scoreWith({ headline: 0.5 })).passed).toBe(true);
-    expect(checkControl(scoreWith({ headline: 0.45 })).passed).toBe(true);
-    expect(checkControl(scoreWith({ headline: 0.55 })).passed).toBe(true);
-    expect(checkControl(scoreWith({ headline: 0.449 })).passed).toBe(false);
-    expect(checkControl(scoreWith({ headline: 0.551 })).passed).toBe(false);
+    const path = scoreWith({});
+    expect(checkControl(scoreWith({ headline: 0.5 }), path).passed).toBe(true);
+    expect(checkControl(scoreWith({ headline: 0.45 }), path).passed).toBe(true);
+    expect(checkControl(scoreWith({ headline: 0.55 }), path).passed).toBe(true);
+    expect(checkControl(scoreWith({ headline: 0.449 }), path).passed).toBe(false);
+    expect(checkControl(scoreWith({ headline: 0.551 }), path).passed).toBe(false);
     // the headline holds, but one band tells every pair apart
-    const banded = checkControl(scoreWith({ headline: 0.5, separated: [2] }));
+    const banded = checkControl(scoreWith({ headline: 0.5, separated: [2] }), path);
     expect(banded.passed).toBe(false);
     expect(banded.check).toBe(1);
     expect(banded.lines.join('\n')).toMatch(/98\.75%/);
+  });
+
+  it('passes check 1 only when the path control reads 0.45 to 0.55 overall and in each band', () => {
+    const control = scoreWith({ headline: 0.5 });
+    const fair = checkControl(control, scoreWith({ headline: 0.5 }));
+    expect(fair.passed).toBe(true);
+    expect(fair.lines.join('\n')).toMatch(/path/);
+    expect(checkControl(control, scoreWith({ headline: 0.56 })).passed).toBe(false);
+    expect(checkControl(control, scoreWith({ headline: 0.44 })).passed).toBe(false);
+    // the overall holds, one band gives the copies away
+    const band = scoreWith({ headline: 0.5 });
+    band.tellingApart.byBand[3] = at(0.57);
+    const out = checkControl(control, band);
+    expect(out.passed).toBe(false);
+    expect(out.lines.join('\n')).toMatch(/path.*10,000 m² or more 0\.57/s);
   });
 
   it('passes check 2 at 0.90 and fails at 0.89', () => {
@@ -125,6 +145,22 @@ describe('the proof checks', () => {
     expect(flat.lines.join('\n')).toMatch(/level-roofs/);
   });
 
+  it('fails check 3 when telling apart does not rise as more is spoiled', () => {
+    const scores = damaged({});
+    scores['push-front'][2].tellingApart.headline = at(0.6);
+    const flat = checkDamage(scores);
+    expect(flat.passed).toBe(false);
+    expect(flat.lines.find((l) => l.startsWith('push-front'))).toMatch(/not rising/);
+  });
+
+  it('asks no measure of a kind of the spoiled other lot', () => {
+    // none of the court, roof or street measures is among other-lot's top three
+    const scores = damaged({ 'other-lot': { top: ['wallPerArea', 'hullFill', 'logLotArea'] } });
+    const out = checkDamage(scores);
+    expect(out.passed).toBe(true);
+    expect(out.lines.find((l) => l.startsWith('other-lot'))).not.toMatch(/measure\)/);
+  });
+
   it('fails check 3 when no measure of the kind is among the top three at share 1', () => {
     // a roof measure fourth does not count
     const late = checkDamage(
@@ -145,5 +181,37 @@ describe('the real-against-real control', () => {
     const simulated = control.rows.filter((r) => r.label === 1).length;
     expect(simulated).toBeGreaterThan(90);
     expect(simulated).toBeLessThan(210);
+  });
+});
+
+describe('the path control', () => {
+  it('sends each hidden building itself down the path, from outside the registry', () => {
+    const pop = syntheticPopulation();
+    const copy = copyStrategy(pop);
+    expect(STRATEGIES.map((s) => s.id)).not.toContain(copy.id);
+    const b = pop.buildings[0];
+    const out = copy.run({ lot: b.lot, homes: 1, seed: 0, library: foldsFor(pop)[0].library })!;
+    expect(out.sources).toEqual([b.id]);
+    const ground = out.solids.reduce((sum, s) => sum + Math.abs(ringArea(s.ring)), 0);
+    expect(ground).toBeGreaterThan(0.95 * area(union(...b.massing.columns.map((c) => c.rings))));
+  });
+
+  it('scores the copies against the real buildings, a pair for each', () => {
+    const pop = syntheticPopulation();
+    const path = pathControl(pop);
+    expect(path.strategy).toBe('real through the path');
+    expect(path.rows).toHaveLength(600);
+    expect(path.guards.nothing).toBe(0);
+  });
+});
+
+describe('the proof command', () => {
+  it('runs checks 1 to 3 when none are named, saying check 4 is not built', async () => {
+    const lines: string[] = [];
+    // no population in an empty cache: the line comes before the population is read
+    await expect(
+      proofCommand({ cacheDir: '/nonexistent-massing-cache', out: (l) => lines.push(l) })
+    ).rejects.toBeInstanceOf(CannotRun);
+    expect(lines).toEqual(['check 4 is not built: checks 1 to 3 run']);
   });
 });

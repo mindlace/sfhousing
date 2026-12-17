@@ -9,7 +9,7 @@ import { scoreRun } from './judge/score';
 import { CannotRun } from './lib/cannot-run';
 import { writeJsonGz } from './lib/gz';
 import { massingCacheDir } from './lib/paths';
-import { picksExist, proofCommand } from './proof/checks';
+import { proofCommand } from './proof/checks';
 import { realControl } from './proof/control';
 import {
   buildPopulation,
@@ -112,10 +112,16 @@ async function score(flags: string[]): Promise<number> {
 }
 
 async function proof(flags: string[]): Promise<number> {
-  let checks: number[] = picksExist() ? [1, 2, 3, 4] : [1, 2, 3];
+  let checks: number[] | undefined;
   for (let k = 0; k < flags.length; k++) {
-    if (flags[k] === '--checks' && flags[k + 1] !== undefined) {
-      checks = flags[++k].split(',').map(Number);
+    if (flags[k] === '--checks') {
+      const value = flags[k + 1];
+      if (value === undefined || value.startsWith('--')) {
+        console.error(`--checks needs a value, such as 1,2,3\n${USAGE}`);
+        return 2;
+      }
+      k++;
+      checks = value.split(',').map(Number);
       if (checks.some((c) => !Number.isInteger(c))) {
         console.error(`--checks takes numbers such as 1,2,3\n${USAGE}`);
         return 2;

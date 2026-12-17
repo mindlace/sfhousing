@@ -443,7 +443,12 @@ const aucOf = (
 };
 
 /** The AUC of a subset of rows, with an interval from its own blocks; no value when it has none. */
-function subsetInterval(rows: JudgeRow[], scores: Float64Array, keep: (row: JudgeRow) => boolean) {
+export function subsetInterval(
+  rows: readonly JudgeRow[],
+  scores: ArrayLike<number>,
+  keep: (row: JudgeRow) => boolean,
+  opts: { level?: number } = {}
+): Interval {
   const idx = rows.flatMap((row, i) => (keep(row) ? [i] : []));
   const subset = idx.map((i) => rows[i]);
   const subsetScores = Float64Array.from(idx, (i) => scores[i]);
@@ -455,7 +460,7 @@ function subsetInterval(rows: JudgeRow[], scores: Float64Array, keep: (row: Judg
     ) === null
   )
     return NO_VALUE;
-  return blockInterval(subset, (draw) => aucOf(subset, subsetScores, draw));
+  return blockInterval(subset, (draw) => aucOf(subset, subsetScores, draw), opts);
 }
 
 /** The plain mean of the bands' AUCs over some rows; no value when any band has none. */

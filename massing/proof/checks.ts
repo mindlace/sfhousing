@@ -1,16 +1,15 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { readLock } from '../../pipeline/lib/lock';
-import { auc } from '../judge/auc';
-import { blockInterval, type Interval } from '../judge/bootstrap';
+import type { Interval } from '../judge/bootstrap';
 import { runStrategy } from '../judge/run';
-import { scoreRun, type StrategyScore } from '../judge/score';
+import { scoreRun, subsetInterval, type StrategyScore } from '../judge/score';
 import { CannotRun } from '../lib/cannot-run';
 import { MEASURES, type DamageKind } from '../measures';
 import { loadPopulation, populationKey, POPULATION_RULES_VERSION } from '../population/build';
 import type { Population } from '../population/types';
 import { today } from '../strategies/today';
-import { realControl } from './control';
+import { pathControl, realControl } from './control';
 import { DAMAGE_SHARES, DAMAGES, damagedScore, type DamageId } from './damage';
 
 export interface CheckResult {
@@ -32,6 +31,8 @@ const KIND_OF: Partial<Record<DamageId, DamageKind>> = {
   'level-roofs': 'roof',
   'push-front': 'street'
 };
+/** The checks run when none are named: check 4 is not built yet. */
+const DEFAULT_CHECKS = [1, 2, 3];
 /** The seed the proof runs today's generator at. */
 const PROOF_SEED = 0;
 
@@ -45,24 +46,21 @@ const bandName = (band: number): string => BAND_NAMES[band];
 
 /** A band's telling apart with a block interval at `level`; none when the band has no pairs. */
 function bandInterval(score: StrategyScore, band: number, level: number): Interval | null {
-  const idx = score.rows.flatMap((row, i) => (row.band === band ? [i] : []));
-  const rows = idx.map((i) => score.rows[i]);
-  const values = idx.map((i) => score.scores[i]);
-  const stat = (draw: number[]): number | null => {
-    const value = auc(
-      draw.map((k) => values[k]),
-      draw.map((k) => rows[k].label)
-    );
-    return Number.isFinite(value) ? value : null;
-  };
-  if (stat(rows.map((_, k) => k)) === null) return null;
-  return blockInterval(rows, stat, { level });
+  const interval = subsetInterval(score.rows, score.scores, (row) => row.band === band, { level });
+  return Number.isFinite(interval.estimate) ? interval : null;
 }
 
-/** Check 1: real against real reads 0.45 to 0.55 overall, and each band's 98.75% interval holds 0.50. */
-export function checkControl(control: StrategyScore): CheckResult {
+const inRange = (value: number): boolean =>
+  value >= CONTROL_RANGE.low && value <= CONTROL_RANGE.high;
+
+/**
+ * Check 1, two controls. Real against real reads 0.45 to 0.55 overall and each band's 98.75%
+ * interval holds 0.50. The path control, the real buildings' copies sent down the path every
+ * strategy takes, reads 0.45 to 0.55 overall and in each band.
+ */
+export function checkControl(control: StrategyScore, path: StrategyScore): CheckResult {
   const headline = control.tellingApart.headline.estimate;
-  const overall = headline >= CONTROL_RANGE.low && headline <= CONTROL_RANGE.high;
+  const overall = inRange(headline);
   const lines = [
     `overall ${two(headline)} (${range(control.tellingApart.headline)}), needs 0.45 to 0.55: ` +
       (overall ? 'holds' : 'out')
@@ -79,7 +77,15 @@ export function checkControl(control: StrategyScore): CheckResult {
         : `${bandName(band)}: no pairs`
     );
   }
-  return { check: 1, passed: overall && bands, lines };
+  const pathHeadline = path.tellingApart.headline;
+  const pathBands = path.tellingApart.byBand.map((b) => b.estimate);
+  const pathHolds = inRange(pathHeadline.estimate) && pathBands.every(inRange);
+  lines.push(
+    `path ${two(pathHeadline.estimate)} (${range(pathHeadline)})` +
+      pathBands.map((v, band) => `; ${bandName(band)} ${two(v)}`).join('') +
+      `, needs 0.45 to 0.55 overall and in each band: ${pathHolds ? 'holds' : 'out'}`
+  );
+  return { check: 1, passed: overall && bands && pathHolds, lines };
 }
 
 /** Check 2: today's generator is told apart at 0.90 or more overall. */
@@ -159,24 +165,27 @@ export function damageScores(pop: Population): Record<DamageId, StrategyScore[]>
  */
 export async function proofCommand(opts: {
   cacheDir: string;
-  checks: number[];
+  /** None named: checks 1 to 3, until check 4 is built. */
+  checks?: number[];
   out: (l: string) => void;
 }): Promise<number> {
-  const unknown = opts.checks.filter((c) => ![1, 2, 3, 4].includes(c));
+  const named = opts.checks ?? DEFAULT_CHECKS;
+  const unknown = named.filter((c) => ![1, 2, 3, 4].includes(c));
   if (unknown.length) throw new CannotRun(`no check ${unknown.join(', ')}: checks are 1 to 4`);
-  if (opts.checks.includes(4))
+  if (named.includes(4))
     throw new CannotRun(
       picksExist()
         ? 'check 4 comes with the comparison against the picks (Task 16)'
         : "check 4 needs the partner's picks in massing/data/picks/"
     );
+  if (!opts.checks) opts.out('check 4 is not built: checks 1 to 3 run');
   const pop = loadCurrentPopulation(opts.cacheDir);
-  const checks = [...new Set(opts.checks)].sort((a, b) => a - b);
+  const checks = [...new Set(named)].sort((a, b) => a - b);
   for (const [k, check] of checks.entries()) {
     const started = performance.now();
     const result =
       check === 1
-        ? checkControl(realControl(pop))
+        ? checkControl(realControl(pop), pathControl(pop))
         : check === 2
           ? checkToday(scoreRun(pop, runStrategy(pop, today, PROOF_SEED)))
           : checkDamage(damageScores(pop));
