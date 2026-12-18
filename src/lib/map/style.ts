@@ -344,6 +344,8 @@ const emptyCollection = (): GeoJSONSourceSpecification => ({
 export function skySpec(theme: Theme): SkySpecification {
   return {
     'sky-color': TOKENS[theme].sky,
+    // MapLibre's default horizon is white: a bright band over the dark theme's far ground.
+    'horizon-color': TOKENS[theme].fog,
     'fog-color': TOKENS[theme].fog,
     'fog-ground-blend': 0.1,
     'horizon-fog-blend': 0.5,

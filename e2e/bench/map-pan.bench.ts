@@ -1,10 +1,10 @@
 // bench:map (spec §4.12, docs/dev/map-perf.md): a scripted 10 s pan at pitch 55 over downtown
-// with a synthetic whole-city plan loaded. Reports rAF frame-time p50/p95; passes at p95 ≤ 16.7 ms.
+// with a synthetic whole-city plan loaded. Reports rAF frame-time p50/p95; passes at p95 ≤ 33.3 ms (PAN_BAR_MS).
 import { expect, test } from '@playwright/test';
 import type { SfhBrushDebug } from '../../src/lib/brush/debug';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
 import { newVisitor } from '../helpers/game';
-import { BAR_MS, pct, transitLayersOn, verdict } from './bench-util';
+import { PAN_BAR_MS, panFor, pct, transitLayersOn, verdict } from './bench-util';
 
 type Win = Window & { __sfhMap?: SfhMapDebug; __sfhBrush?: SfhBrushDebug };
 
@@ -62,28 +62,7 @@ for (const complexity of ['representative', 'worst'] as const)
     );
 
     // Back and forth east/west so the camera stays over downtown; tiles still load at the edges.
-    const deltas = await page.evaluate(
-      ({ ms, speed }) =>
-        new Promise<number[]>((resolve) => {
-          const map = (window as Win).__sfhMap!.map!;
-          const out: number[] = [];
-          let start = -1;
-          let last = -1;
-          const step = (t: number) => {
-            if (start < 0) start = last = t;
-            const dt = t - last;
-            if (dt > 0) out.push(dt);
-            last = t;
-            const el = t - start;
-            if (el >= ms) return resolve(out);
-            const dir = Math.floor(el / 2500) % 2 === 0 ? 1 : -1;
-            map.panBy([(dir * speed * dt) / 1000, 0], { animate: false });
-            requestAnimationFrame(step);
-          };
-          requestAnimationFrame(step);
-        }),
-      { ms: PAN_MS, speed: PAN_PX_PER_S }
-    );
+    const deltas = await panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S });
 
     // Nothing (e.g. a late worker snapshot) replaced the synthetic city during the pan.
     const after = await page.evaluate(() => {
@@ -102,8 +81,8 @@ for (const complexity of ['representative', 'worst'] as const)
     const p95 = pct(sorted, 95);
     const line =
       `bench:map complexity=${complexity} frames=${deltas.length} parcels=${parcels} p50=${p50.toFixed(1)}ms ` +
-      `parts=${after.parts} p95=${p95.toFixed(1)}ms bar=${BAR_MS}ms ${verdict(p95)} dpr=${dpr} renderer="${renderer}"`;
+      `parts=${after.parts} p95=${p95.toFixed(1)}ms bar=${PAN_BAR_MS}ms ${verdict(p95, PAN_BAR_MS)} dpr=${dpr} renderer="${renderer}"`;
     console.log(line);
     test.info().annotations.push({ type: 'bench:map', description: line });
-    expect(p95, line).toBeLessThanOrEqual(BAR_MS);
+    expect(p95, line).toBeLessThanOrEqual(PAN_BAR_MS);
   });

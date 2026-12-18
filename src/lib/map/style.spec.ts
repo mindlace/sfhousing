@@ -308,4 +308,9 @@ describe('sky', () => {
       'sky-horizon-blend': 0.6
     });
   });
+  it('the horizon takes the fog colour, not MapLibre’s white', () => {
+    for (const t of ['light', 'dark'] as const) {
+      expect(skySpec(t)['horizon-color']).toBe(TOKENS[t].fog);
+    }
+  });
 });

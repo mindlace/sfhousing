@@ -1,0 +1,135 @@
+// bench:map mesh lots cases (docs/dev/map-perf.md "Mesh lots cases"): the mesh layer's existing
+// buildings panned at the default camera, with 5,000 lots changing state every frame, and with
+// 1,000 lots drawn as models. Each passes at p95 ≤ 33.3 ms (PAN_BAR_MS). fixture-0 has 18 parcels,
+// so every case needs a live dataset: SFH_BENCH_DATASET=<v> npm run bench:map.
+import { expect, test, type Page } from '@playwright/test';
+import type { SfhBrushDebug } from '../../src/lib/brush/debug';
+import type { ParcelId } from '../../src/lib/data/parcel';
+import { defaultFrame } from '../../src/lib/map/camera';
+import type { SfhMapDebug } from '../../src/lib/map/debug';
+import { newVisitor } from '../helpers/game';
+import { meshSettled } from '../helpers/mesh';
+import { PAN_BAR_MS, panFor, pct, verdict } from './bench-util';
+
+type Win = Window & { __sfhMap?: SfhMapDebug; __sfhBrush?: SfhBrushDebug };
+type CameraFrame = ReturnType<typeof defaultFrame>;
+
+const BENCH_VIEW: CameraFrame = { center: [-122.401, 37.789], zoom: 15, pitch: 55, bearing: 0 };
+const PAN_MS = 10_000;
+const PAN_PX_PER_S = 360;
+const CHURN_LOTS = 5_000;
+const MODEL_LOTS = 1_000;
+const MODEL_TRIANGLES = 5_000;
+
+test.skip(!process.env.SFH_BENCH_DATASET, 'needs a live dataset (fixture-0 has 18 parcels)');
+
+async function open(page: Page): Promise<{ renderer: string; dpr: number }> {
+  await newVisitor(page);
+  await page.goto('/');
+  await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready', {
+    timeout: 60_000
+  });
+  await page.waitForFunction(() => !!(window as Win).__sfhMap?.lots);
+  // The worker host's revision-0 snapshot resets the controller (and the sim layer); let it land.
+  await page.waitForFunction(() => !!(window as Win).__sfhBrush?.ready);
+  return page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+    const r = gl && ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return { renderer: r, dpr: devicePixelRatio };
+  });
+}
+
+async function jump(page: Page, frame: CameraFrame): Promise<void> {
+  await page.evaluate((f) => (window as Win).__sfhMap!.map!.jumpTo(f), frame);
+  await meshSettled(page);
+}
+
+/**
+ * `n` distinct parcel ids the mesh drew, from the bench view and, while short, from views stepped
+ * outward around it (each settled). Ends back at the bench view.
+ */
+async function drawnIds(page: Page, n: number): Promise<string[]> {
+  const ids = new Set<string>();
+  const take = async () => {
+    for (const b of await page.evaluate(() => (window as Win).__sfhMap!.renderedLots())) {
+      if (b.parcelId) ids.add(b.parcelId);
+    }
+  };
+  await jump(page, BENCH_VIEW);
+  await take();
+  const [lng, lat] = BENCH_VIEW.center;
+  for (let ring = 1; ids.size < n && ring <= 4; ring++) {
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1]
+    ]) {
+      if (ids.size >= n) break;
+      await jump(page, {
+        ...BENCH_VIEW,
+        center: [lng + dx * ring * 0.006, lat + dy * ring * 0.005]
+      });
+      await take();
+    }
+  }
+  await jump(page, BENCH_VIEW);
+  return [...ids].slice(0, n);
+}
+
+async function report(
+  page: Page,
+  name: string,
+  deltas: number[],
+  env: { renderer: string; dpr: number },
+  extra = ''
+): Promise<void> {
+  const stats = await page.evaluate(() => (window as Win).__sfhMap!.meshStats()!);
+  const sorted = [...deltas].sort((a, b) => a - b);
+  const p50 = pct(sorted, 50);
+  const p95 = pct(sorted, 95);
+  const line =
+    `bench:map case="${name}" frames=${deltas.length} p50=${p50.toFixed(1)}ms ` +
+    `p95=${p95.toFixed(1)}ms bar=${PAN_BAR_MS}ms ${verdict(p95, PAN_BAR_MS)} ` +
+    `tiles=${stats.tilesDrawn} triangles=${stats.triangles}${extra} dpr=${env.dpr} ` +
+    `renderer="${env.renderer}"`;
+  console.log(line);
+  test.info().annotations.push({ type: 'bench:map', description: line });
+  expect(p95, line).toBeLessThanOrEqual(PAN_BAR_MS);
+}
+
+test('bench:map: mesh pan at the default camera', async ({ page }) => {
+  const env = await open(page);
+  await jump(page, defaultFrame(1280));
+  const deltas = await panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S });
+  await report(page, 'mesh pan at the default camera', deltas, env);
+});
+
+test('bench:map: lot churn', async ({ page }) => {
+  const env = await open(page);
+  const churn = await drawnIds(page, CHURN_LOTS);
+  expect(churn, 'distinct drawn parcel ids for the churn').toHaveLength(CHURN_LOTS);
+  const deltas = await panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S, churn });
+  await report(page, 'lot churn', deltas, env, ` churn=${churn.length}`);
+});
+
+test('bench:map: models', async ({ page }) => {
+  const env = await open(page);
+  const lots = await drawnIds(page, MODEL_LOTS);
+  expect(lots, 'distinct drawn parcel ids for the models').toHaveLength(MODEL_LOTS);
+  const assigned = await page.evaluate(
+    async ({ lots, triangles }) => {
+      const hook = (window as Win).__sfhMap!;
+      const model = (await hook.loadSyntheticModel(triangles))!;
+      for (const id of lots) hook.lots!.city.assignModel(id as ParcelId, model);
+      return lots.filter((id) => hook.lots!.city.modelOf(id as ParcelId) === model).length;
+    },
+    { lots, triangles: MODEL_TRIANGLES }
+  );
+  expect(assigned).toBe(MODEL_LOTS);
+  await meshSettled(page);
+  const deltas = await panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S });
+  await report(page, 'models', deltas, env, ` models=${assigned}x${MODEL_TRIANGLES}`);
+});
