@@ -13,6 +13,8 @@ export type TokenName =
   | 'existing'
   | 'replaced'
   | 'highlight'
+  | 'fog'
+  | 'sky'
   | 'chunkLoading'
   | 'chunkError'
   | `gen-${TypologyId}`
@@ -54,6 +56,8 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     existing: '#D6D0C4',
     replaced: '#E3DACA',
     highlight: 'rgba(255,255,255,0.45)',
+    fog: '#E6E6EA',
+    sky: '#CFE0F0',
     chunkLoading: '#8A8478',
     chunkError: '#B3261E',
     'gen-adu': '#E9A487',
@@ -106,6 +110,8 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     existing: '#3B3D41',
     replaced: '#232427',
     highlight: 'rgba(255,255,255,0.30)',
+    fog: '#2A2C30',
+    sky: '#15171A',
     chunkLoading: '#8F8A80',
     chunkError: '#F2B8B5',
     'gen-adu': '#6E3B22',

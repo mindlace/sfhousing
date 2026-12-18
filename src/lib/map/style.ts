@@ -3,6 +3,7 @@ import type {
   ExpressionSpecification,
   GeoJSONSourceSpecification,
   LayerSpecification,
+  SkySpecification,
   StyleSpecification,
   VectorSourceSpecification
 } from 'maplibre-gl';
@@ -369,6 +370,17 @@ const emptyCollection = (): GeoJSONSourceSpecification => ({
   data: { type: 'FeatureCollection', features: [] }
 });
 
+/** The sky and the fog the mesh layer's fog matches (`meshLook(theme).fog` is the same colour). */
+export function skySpec(theme: Theme): SkySpecification {
+  return {
+    'sky-color': TOKENS[theme].sky,
+    'fog-color': TOKENS[theme].fog,
+    'fog-ground-blend': 0.1,
+    'horizon-fog-blend': 0.5,
+    'sky-horizon-blend': 0.6
+  };
+}
+
 /**
  * Stack: terrain and water, transit-access, cars per household, transit stops, roads,
  * existing-buildings, chunk layers, labels, overlay-anchor. The transit sources and layers exist
@@ -388,6 +400,7 @@ export function buildStyle(manifest: Manifest, theme: Theme): StyleSpecification
   return {
     version: 8,
     glyphs: manifest.glyphs,
+    sky: skySpec(theme),
     sources: {
       protomaps: { type: 'vector', url: 'pmtiles://' + manifest.basemapTiles },
       [BUILDINGS_SOURCE]: buildingsSource(manifest),

@@ -4,6 +4,7 @@ import { parseManifest, type Manifest } from '$lib/data/manifest';
 import { TOKENS, TRANSIT_ACCESS_OPACITY } from './palette';
 import {
   buildStyle,
+  skySpec,
   themePaintDiff,
   BUILDINGS_LAYER,
   OVERLAY_ANCHOR,
@@ -294,5 +295,20 @@ describe('the roads_lc clones (datasets built before the less-cars removal)', ()
     expect(d.dark.filter(([id]) => id === 'roads_highway__lc').map(([, p, v]) => [p, v])).toEqual(
       own
     );
+  });
+});
+
+describe('sky', () => {
+  it('the style carries the sky in both themes', () => {
+    for (const t of ['light', 'dark'] as const) {
+      expect(buildStyle(base, t).sky).toEqual(skySpec(t));
+    }
+  });
+  it('the sky carries the spike blends', () => {
+    expect(skySpec('light')).toMatchObject({
+      'fog-ground-blend': 0.1,
+      'horizon-fog-blend': 0.5,
+      'sky-horizon-blend': 0.6
+    });
   });
 });
