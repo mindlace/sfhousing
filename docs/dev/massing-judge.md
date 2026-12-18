@@ -9,7 +9,7 @@
 | `npx tsx massing/cli.ts build [--force] [--write-sample]`                    | The real buildings into `<cache root>/massing/population/<key>/`; reused while the key holds, `--force` builds again; `--write-sample` writes `massing/test/sample.json`; prints `other`'s share of built floor per band (Parts). Exit 2 when a raw file does not match the lock (`npm run pipeline -- fetch --restore`).                                        |
 | `npx tsx massing/cli.ts score [<strategy>...] [--seed <n>] [--write-report]` | Each strategy (default every one in `STRATEGIES`) over the five folds, its run and score to `<cache root>/massing/runs/<population key>-<measures key>-<seed>/<strategy>.json.gz`, and the report with the real-against-real control beside it; `--write-report` also writes `massing/data/report.md`. Seed 0 by default.                                        |
 | `npx tsx massing/cli.ts pairs [--port <n>] [--new] [--file <path>]`          | The blind pairs page on `http://127.0.0.1:4180/` (Blind pairs): resumes the latest set in `massing/data/picks/`, `--new` starts another beside it, `--file` names one elsewhere. Exit 1 when the port is taken, 2 when the population or a strategy's seed-0 run for these measures is missing or the picks file no longer matches them.                         |
-| `npx tsx massing/cli.ts proof [--checks 1,2,3,4]`                            | The proof checks named (default 1 to 3, with a line saying check 4 is not built), one line per result; the first check that fails stops the run, exit 1.                                                                                                                                                                                                         |
+| `npx tsx massing/cli.ts proof [--checks 1,2,3,4]`                            | The proof checks named (default 1 to 3, with a line saying check 4 needs `--checks 4`), one line per result; the first check that fails stops the run, exit 1. Check 4 reads the partner's newest picks and the run they name; exit 2 with none.                                                                                                                 |
 | `npx tsx massing/cli.ts imagery look [--sizes <file>] <tile-index>...`       | Per tile index (`--sizes` names a file of `<tile name> <bytes>` lines for an index with no sizes; shapefile, zipped shapefile, GeoPackage or GeoJSON): the population's lots one tile holds whole, of how many, the share, and the tiles holding at least one lot with names, sizes and their total. Exit 2 with no index, no population or an unreadable index. |
 
 ## The real buildings
@@ -192,7 +192,7 @@ The commonest `other` in the largest band is masses set back more than 8 m from 
 
    A building is in a damage's set only when the damage changes it (`damage` returns null for no court, one roof level, nothing left); one whose damage throws is counted as the judge's failure and left out. At shares 0.25, 0.5 and 1 the first share of the set, by `rngFor('damage-share', id, lot)`, gets its damaged twin, the rest themselves with the same homes; a larger share holds the smaller. Passes when, for every damage, telling apart rises and variety falls across the shares (point estimates, strictly), and for courts, roofs and fronts a measure tagged `court`, `roof` or `street` is among the top three giveaways at share 1.
 
-4. **The partner's picks**: with Task 16.
+4. **The partner's picks** (`pairs/agreement.ts`, `checkPartner`): the newest picks file of the source in `massing/data/picks/` and the four strategies' scores from the run it names (`<cache root>/massing/runs/<run>/<strategy>.json.gz`, the seed-0 score run; nothing is scored again). Refused (exit 2) when the picks were made on another source, detail or population than the scores. A pair is **fooled** 1 when the partner took the simulated side for real, 0.5 for can't tell, 0 for the real one; a strategy's share is the mean over its pairs, its 95% interval from the judge's own bootstrap (`blockInterval`, 1,000 draws, seed 1, percentile) with each pair its own block. For two strategies the partner's difference is the first's share less the second's, each strategy's pairs resampled apart (`differenceInterval` with `independent`); the judge's is the second's telling apart less the first's over bands 1 to 3 (`compare` with `LARGER_BANDS`, the same block draws for both). Both read above 0 as the first ahead: ahead is better at passing for real (a lower telling-apart score, a higher fooled share). A pair of strategies is a **DISAGREE** when both intervals leave out zero and name different strategies ahead, **agree** when both leave it out and name the same one, and **too close to call** otherwise. The check passes when no pair is a DISAGREE.
 
 ### The recorded run
 
@@ -231,6 +231,26 @@ The path control scored 0.50 overall (0.50 to 0.50) and 0.50 in every band, ever
 
 **The figure to aim for.** Real against real reads variety 0.49 (0.47 to 0.51), sameness nearby 0.3% and 24 of 2,220 odd, from `score refit` on the same population (the proof does not print it). A strategy's variety is as good as it comes near 0.49; each strategy's is in the recorded score run below.
 
+### The recorded check 4
+
+`npx tsx massing/cli.ts proof --checks 4` at the commit that adds `pairs/agreement.ts`, 2026-12-17: check 4 passed, exit 0, 15.0 s (the scores are read from the recorded score run's files, not made again). Picks `massing/data/picks/2026-12-18-building-boxes.json` (40 pairs, 10 a strategy, none can't tell; run `a56acd89…-e2f68c3a-0`, source `building-boxes`, detail `flat-3.1m-20m2-tidy`). Every line:
+
+```
+check 4 passed (15.0 s)
+  today fooled 0.10 (0.00 to 0.30) of 10 pairs; judge 0.99 (0.98 to 0.99) over the three larger bands
+  refit fooled 0.50 (0.20 to 0.80) of 10 pairs; judge 0.69 (0.67 to 0.71) over the three larger bands
+  pieces fooled 0.20 (0.00 to 0.50) of 10 pairs; judge 0.82 (0.80 to 0.84) over the three larger bands
+  parts fooled 0.30 (0.10 to 0.60) of 10 pairs; judge 0.73 (0.71 to 0.75) over the three larger bands
+  today and refit: partner's difference -0.40 (-0.80 to 0.00), judge's -0.29 (-0.31 to -0.27) (above 0 puts today ahead): too close to call
+  today and pieces: partner's difference -0.10 (-0.40 to 0.20), judge's -0.16 (-0.18 to -0.15) (above 0 puts today ahead): too close to call
+  today and parts: partner's difference -0.20 (-0.50 to 0.10), judge's -0.25 (-0.27 to -0.23) (above 0 puts today ahead): too close to call
+  refit and pieces: partner's difference 0.30 (-0.10 to 0.70), judge's 0.13 (0.11 to 0.15) (above 0 puts refit ahead): too close to call
+  refit and parts: partner's difference 0.20 (-0.20 to 0.60), judge's 0.04 (0.02 to 0.06) (above 0 puts refit ahead): too close to call
+  pieces and parts: partner's difference -0.10 (-0.50 to 0.30), judge's -0.09 (-0.11 to -0.07) (above 0 puts pieces ahead): too close to call
+```
+
+No pair of strategies disagrees. With 10 pairs a strategy the partner's intervals are wide, 0.30 to 0.60 across, and no pair of strategies is separated by the partner's picks: all six are too close to call (the judge separates all six). In every pair the partner's estimate points the same way as the judge's (refit most fooling, `today` least), so the picks do not contradict the judge; they are too few to confirm it. The hand count (fooled `refit` 5 of 10, `parts` 3, `pieces` 2, `today` 1) is the shares above. One edge: `today` against `refit` reads partner -0.40 with the interval's high end at 0.00 to two places, so it holds zero.
+
 ### The recorded score run
 
 `time npx tsx massing/cli.ts score today refit pieces parts --write-report` at commit `113865d69`, 2026-12-17: exit 0, 6 min 52.8 s in all, on the proof's population (key `a56acd89…`, source `building-boxes`, detail `flat-3.1m-20m2-tidy`, seed 0, 4,448 lots). The tables are in `massing/data/report.md` (telling apart by band, without size, by era, variety, sameness, odd, what gives it away, guards, every comparison over all bands and over the three larger bands, with the real-against-real control beside them).
@@ -257,7 +277,7 @@ For a reader of the scores:
 
 ## Blind pairs
 
-`massing/pairs/` puts 40 pairs before the partner, one at a time: the same lot, neighbours and view, one real building and one a strategy's, and records which they take for real. Their picks hold the judge to an eye (proof check 4, Task 16).
+`massing/pairs/` puts 40 pairs before the partner, one at a time: the same lot, neighbours and view, one real building and one a strategy's, and records which they take for real. Their picks hold the judge to an eye (proof check 4, above).
 
 - **Choosing** (`select.ts`, `selectPairs`): for each strategy, 4, 3 and 3 lots from bands 1, 2 and 3 of the seed-0 runs, 40 different lots. A lot is taken only when the strategy gave a building the guards pass (no error, a height field, solids inside the lot, none overlapping or floating, no source from the lot's own group) and its form is not the real one's (footprints and floor areas within 1 m²). `SHOWN_LOTS` leaves out the 16 lots the partner has already seen labelled, and a later set leaves out the lots of every earlier one. Lots come in a seeded order per strategy and band (`rngFor('pairs', seed, strategy, band)`); each strategy has the real building left five times and right five times; the 40 are then shuffled together. The seed is the number of sets already in the folder.
 - **Both sides alike** (`draw.ts`, `silhouetteSvg`): each side is the form the judge measures, `simplifyToDetail` of the population's massing or of the run's height field (`judgedForm`). `pairView` fits one scale to the lot, its street and both buildings whole. The viewer stands from the lot alone: 15° round from in front of the street side, or off the corner on a corner lot, looking down at about 53° (0.8 of ground, 0.6 of height). Columns are cut into convex pieces (below) and painted farthest first; for pieces that are convex and apart, "in front" along one direction never runs in a circle. Walls are shaded by facing, with lines along tops, feet and corners where the outline turns more than 20°, so a wall cut at a bend reads as one. Neighbours are drawn the same way in lighter greys; the street is a darker band 8 m wide. No text, ids or titles: the two drawings differ only in the building's own elements.
@@ -268,6 +288,76 @@ For a reader of the scores:
 - **The picks file** (`PicksFile`): `massing/data/picks/<made>-building-boxes.json` (`<made>-<n>-` beside one of the same day), committed. `run` is `<population key>-<measures key>-<seed>`, the runs the pairs came from; each pair holds the sha256 of both forms. `openPicks` refuses a file whose source, detail, population, runs or any pair's forms no longer match, names no lot or strategy, and leaves the file as it is: start another set with `--new`.
 
 From the first look at seed 0 (scratch picks, not the partner's): 15 of the 40 pairs have some of either building behind a neighbour, a mean of 3.5% of the building's drawn area over the 80 drawings, 22% at most; at the first view tried (30° round, about 33° down) it was 12% and up to 60%. Over the 80 drawings of the set, smoothing moves each side's built ground by 0.02% and 0.10% in all and floor by 0.14% and 0.12%, no drawing by more than 2.1% (none over 3%); the outline corners drop from 8,346 to 2,679 on one side and from 2,615 to 1,316 on the other, so one side still has about twice the corners of the other at 1 m. 6,982 pieces are drawn, all convex, and a sampled check of which piece is nearest at each point of the 80 drawings finds the painter's order right at all 1,160,505 points. After fix round 2 the 80 drawings were rendered at device pixel ratios 1, 2 and 3 and the lines inside a flat roof at least 20 grey levels darker than it counted (pixels): at ratio 1 they fell from 585 and 406 to 197 and 61 (`today`: 140 and 0 to 12 and 0), at ratio 2 from 116 and 13 to 100 and 12, at ratio 3 from 124 and 235 to 51 and 26. Most of what was left at ratio 1 on the one side was in one drawing: a 10 cm jog where two levels' outlines nearly meet, its wall seen edge on. With walls too thin to see left out (fix round 3) ratio 1 holds 83 and 29 (`today` 12 and 0), that drawing none; ratio 2 is unchanged. Of the 180 real corners beside a run left out, 37 had lost their line at fix round 3; with the run's own corner line (fix round 4) 1 is lighter by 30 levels than before fix round 3, a line that falls across two pixel columns, and the lines inside flat roofs are as before.
+
+## Comparison
+
+For the partner. Four ways of making a building for a lot were tried against real San Francisco buildings from 1901 to 2022 (4,448 lots, four of every five under 3,000 m² of floor). A statistical judge scores how well each one passes for real, and you picked the real building in 40 blind pairs, 10 for each way. The numbers are from `massing/data/report.md` and the recorded runs above (the score run, check 4); "the picks" is `massing/data/picks/2026-12-18-building-boxes.json`. All four proof checks passed (checks 1 to 3: the recorded run; check 4: above). Nothing here says which way to take further: you choose.
+
+The ways: `today` is the map's current generator; `refit` takes one real building of a similar lot and fits it to this lot; `pieces` lays 15 m squares cut from real buildings; `parts` takes one real building's parts (street bar, side wing, tower and so on) and places them on this lot.
+
+### How to read the scores
+
+"Telling apart" is how often the judge picks the simulated building of a lot and its real one: 0.50 is a coin toss, 1.00 always, **lower is better**. Real against real reads 0.51 (all bands) and 0.52 (three larger bands). "Fooled" is your side: the share of a strategy's 10 pairs where you took the simulated building for real (can't tell counts half), **higher is better**. Intervals are 95%.
+
+| Strategy | Telling apart, all four bands | Over the three larger bands | Fooled (your picks) |
+| -------- | ----------------------------- | --------------------------- | ------------------- |
+| `today`  | 0.99 (0.99 to 0.99)           | 0.99 (0.98 to 0.99)         | 0.10 (0.00 to 0.30) |
+| `refit`  | 0.72 (0.70 to 0.73)           | 0.69 (0.67 to 0.71)         | 0.50 (0.20 to 0.80) |
+| `pieces` | 0.82 (0.81 to 0.83)           | 0.82 (0.80 to 0.84)         | 0.20 (0.00 to 0.50) |
+| `parts`  | 0.76 (0.74 to 0.77)           | 0.73 (0.71 to 0.75)         | 0.30 (0.10 to 0.60) |
+
+Telling apart by size band (report, "Telling apart"):
+
+| Strategy | Under 500 m² | 500 to 3,000 m² | 3,000 to 10,000 m² | 10,000 m² or more |
+| -------- | -----------: | --------------: | -----------------: | ----------------: |
+| `today`  |         1.00 |            0.99 |               0.98 |              0.98 |
+| `refit`  |         0.79 |            0.77 |               0.68 |              0.64 |
+| `pieces` |         0.81 |            0.82 |               0.82 |              0.83 |
+| `parts`  |         0.83 |            0.80 |               0.74 |              0.66 |
+
+The judge's order, best first, is `refit`, `parts`, `pieces`, `today`, and your picks fall in the same order. Across your 40 picks 11 took the simulated building (28%) and 29 the real one. Variety, how often a real building has a simulated one as near as its nearest real one (real against real 0.49, report): `refit` 0.37, `parts` 0.35, `pieces` 0.34, `today` 0.11.
+
+### What gives each away
+
+The judge's top giveaways (report, "What gives it away"; a score is that measure's own telling apart):
+
+- `today`: fills 100% of the simplest outline around it (real 96%, 0.89); builds on 50% of the ground within 7 m of the street (real 80%, 0.84); builds on 61% of the rear 30% of the lot (real 24%, 0.76); 0.8 stories shorter than its neighbours (real 0.3 taller, 0.74); rises to 2 stories (real 3, 0.74).
+- `refit`: nothing stands out: its top five measures read 0.52 each, near real against real (0.53 at most).
+- `pieces`: builds on 6% of the rear 30% of the lot (real 24%, 0.57); 1 m shallower than its neighbours (real 0 m, 0.57); covers 56% of the lot (real 62%, 0.57).
+- `parts`: rises to 4 stories (real 3, 0.64), the same in average stories and 1 story taller than its neighbours (real 0.3, 0.64); builds on 75% of the ground within 7 m of the street (real 80%, 0.59).
+
+### Facts about the ways
+
+- `pieces` has no limit on height, so part of what separates it from the others is height, not only how its pieces are cut.
+- `parts` had a first version, bare rectangles laid from the street inward. It scored 0.97 and was revised once; its scores in order were 0.97, 0.75, 0.77, 0.76 (the build record of this branch; the last is the recorded 0.76). The version scored keeps real outlines and its source's arrangement.
+- `parts` plants too many towers: 15.6% of floor in towers in the 3,000 to 10,000 m² band against 3.0% in real buildings. That figure is from a smoke run (`d8a0d551e`), not the recorded run; no later run measured it. It also stands a story too tall.
+- For the blind pairs both sides were drawn smoothed at 1 m, the judge's own grid: the raw scan's teeth and steps under a metre would have given the real side away at a glance. The judge itself sees the unsmoothed form at its detail level.
+
+### Which differences are too close to call
+
+With 10 pairs a strategy, your picks cannot separate the strategies: each strategy's interval is 0.30 to 0.60 across, and **all six pairs of strategies are too close to call on your picks** (check 4 above, the partner's difference column). The judge, on its 4,448 lots, separates every pair (no interval holds zero). The picks and the judge agree on the direction in all six pairs; that is all they can say together. Nothing disagrees.
+
+| Pair (first less second) | Your difference       | Judge's, first ahead above 0 | Verdict           |
+| ------------------------ | --------------------- | ---------------------------- | ----------------- |
+| `today` and `refit`      | -0.40 (-0.80 to 0.00) | -0.29 (-0.31 to -0.27)       | too close to call |
+| `today` and `pieces`     | -0.10 (-0.40 to 0.20) | -0.16 (-0.18 to -0.15)       | too close to call |
+| `today` and `parts`      | -0.20 (-0.50 to 0.10) | -0.25 (-0.27 to -0.23)       | too close to call |
+| `refit` and `pieces`     | 0.30 (-0.10 to 0.70)  | 0.13 (0.11 to 0.15)          | too close to call |
+| `refit` and `parts`      | 0.20 (-0.20 to 0.60)  | 0.04 (0.02 to 0.06)          | too close to call |
+| `pieces` and `parts`     | -0.10 (-0.50 to 0.30) | -0.09 (-0.11 to -0.07)       | too close to call |
+
+`today` against `refit` comes closest on your side: its interval reaches zero at the upper end. `refit` against `parts` is the smallest gap on the judge's side (0.04). More pairs would narrow your side; a later set leaves out the lots of every earlier one.
+
+### Your notes on the pairs
+
+Yours, in plain words, as leads for the next round; the judge did not find them.
+
+- A low share picked right is a good sign.
+- Very simple geometry is hard to believe, even when it is real.
+- Irregular rooftop structures (equipment, AC units) were a strong tell for the real side. They survive the plain form when they are 20 m² or more and a story high, so the judge sees them too; no strategy puts any on a roof.
+- Lot 1128001 (Western Addition; a `parts` pair, band 2): some symmetry on a larger lot is more believable than a jumble.
+- Lot 7546102 (Glen Park; a `parts` pair, band 3): following the road on a large lot, more so a curved one, is more plausible.
+- Lot 3737042 (Financial District/South Beach; a `today` pair, band 3): you wish we could produce buildings as complex as the real one.
 
 ## Imagery
 

@@ -8,6 +8,8 @@ export interface IntervalOptions {
   draws?: number;
   level?: number;
   seed?: number;
+  /** With several sets: each draws its own blocks, none shared, as many as it has. */
+  independent?: boolean;
 }
 
 export interface Interval {
@@ -71,16 +73,19 @@ function resample(
     throw new Error('blockInterval: the statistic has no value on every row');
   const estimate = combine(full as number[]);
 
-  const { blocks, members } = indexByBlock(sets);
+  // shared: one block list for every set; independent: each set's own
+  const groups = opts.independent ? sets.map((set) => indexByBlock([set])) : [indexByBlock(sets)];
   const rng = rngFor('massing-blocks', opts.seed ?? SEED);
   const values: number[] = [];
   let skipped = 0;
   for (let draw = 0; draw < draws; draw++) {
-    const picks = blocks.map(() => Math.floor(rng() * blocks.length));
+    const picked = groups.map(({ blocks }) => blocks.map(() => Math.floor(rng() * blocks.length)));
     const drawn: number[] = [];
     for (let s = 0; s < sets.length; s++) {
       const idx: number[] = [];
-      for (const pick of picks) for (const i of members[s][pick]) idx.push(i);
+      const members = opts.independent ? groups[s].members[0] : groups[0].members[s];
+      for (const pick of picked[opts.independent ? s : 0])
+        for (const i of members[pick]) idx.push(i);
       const value = valueOf(stats[s], idx);
       if (value === null) break;
       drawn.push(value);

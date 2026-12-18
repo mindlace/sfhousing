@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Interval } from '../judge/bootstrap';
 import type { JudgeRow } from '../judge/forest';
@@ -9,7 +12,7 @@ import { syntheticPopulation } from '../test/fixtures';
 import { foldsFor } from '../judge/run';
 import { area, ringArea, union } from '../geom/rings';
 import { CannotRun } from '../lib/cannot-run';
-import { checkControl, checkDamage, checkToday, proofCommand } from './checks';
+import { checkControl, checkDamage, checkToday, newestPicks, proofCommand } from './checks';
 import { copyStrategy, pathControl, realControl } from './control';
 import { STRATEGIES } from '../strategies/registry';
 import type { DamageId } from './damage';
@@ -218,12 +221,38 @@ describe('the path control', () => {
 });
 
 describe('the proof command', () => {
-  it('runs checks 1 to 3 when none are named, saying check 4 is not built', async () => {
+  it('runs checks 1 to 3 when none are named, saying check 4 needs --checks 4', async () => {
     const lines: string[] = [];
     // no population in an empty cache: the line comes before the population is read
     await expect(
       proofCommand({ cacheDir: '/nonexistent-massing-cache', out: (l) => lines.push(l) })
     ).rejects.toBeInstanceOf(CannotRun);
-    expect(lines).toEqual(['check 4 is not built: checks 1 to 3 run']);
+    expect(lines).toEqual(['checks 1 to 3 run: check 4 needs --checks 4']);
+  });
+
+  it('refuses check 4 with no picks on the source', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'massing-picks-'));
+    writeFileSync(join(dir, '2026-12-18-other-source.json'), '{}');
+    await expect(
+      proofCommand({
+        cacheDir: '/nonexistent-massing-cache',
+        checks: [4],
+        picksDir: dir,
+        out: () => {}
+      })
+    ).rejects.toThrow(/needs the partner's picks/);
+    expect(newestPicks(dir, 'building-boxes')).toBeNull();
+  });
+
+  it('takes the newest set of picks of the source', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'massing-picks-'));
+    for (const name of [
+      '2026-12-18-building-boxes.json',
+      '2026-12-18-2-building-boxes.json',
+      '2026-12-17-building-boxes.json',
+      '2026-12-19-other.json'
+    ])
+      writeFileSync(join(dir, name), '{}');
+    expect(newestPicks(dir, 'building-boxes')).toBe(join(dir, '2026-12-18-2-building-boxes.json'));
   });
 });

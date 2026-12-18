@@ -156,4 +156,15 @@ describe('differenceInterval', () => {
     expect(result.low).toBeCloseTo(0, 12);
     expect(result.high).toBeCloseTo(0, 12);
   });
+
+  it('draws each set its own blocks when asked to be independent', () => {
+    // the same rows twice: shared draws give a difference of exactly zero, independent ones do not
+    const rows = pairedRows(40);
+    const scores = scoresFor(rows, 'independent', 0.3);
+    const stat = statOfAll(rows, scores);
+    const independent = differenceInterval(rows, rows, stat, stat, { independent: true });
+    expect(independent.estimate).toBe(0);
+    expect(independent.low).toBeLessThan(0);
+    expect(independent.high).toBeGreaterThan(0);
+  });
 });
