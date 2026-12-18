@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.9.0](https://github.com/mindlace/sfhousing/compare/v0.8.0...v0.9.0) (2026-12-18)
+
+
+### Features
+
+* **history:** a page that replays the city's homes from 2005, switched off ([#209](https://github.com/mindlace/sfhousing/issues/209)) ([7eddcd7](https://github.com/mindlace/sfhousing/commit/7eddcd7b13243e9dfe63f771ab5ce4a55a02e710))
+* **history:** switch the history page on for staging ([#210](https://github.com/mindlace/sfhousing/issues/210)) ([18a3112](https://github.com/mindlace/sfhousing/commit/18a311250cdca11afaae871e31f8980b3bfddfbf))
+* **map:** every lot its own mesh, with runtime models and fog at the draw distance ([#216](https://github.com/mindlace/sfhousing/issues/216)) ([dc39947](https://github.com/mindlace/sfhousing/commit/dc39947797753cea3d10edb403832fb5399c4693))
+* **massing:** a judge of simulated buildings against real ones ([#213](https://github.com/mindlace/sfhousing/issues/213)) ([a860d26](https://github.com/mindlace/sfhousing/commit/a860d26061f10df4b57ab74a76eb6f9802d08950))
+* **reference:** imagery of 82 building sites in the record ([#208](https://github.com/mindlace/sfhousing/issues/208)) ([d3a8a1b](https://github.com/mindlace/sfhousing/commit/d3a8a1bca88777e99f4bd75ef5de3c54b4d70b36))
+* **reference:** Jev is shown everything the record holds, and every pair and finding is asked again ([#206](https://github.com/mindlace/sfhousing/issues/206)) ([0e2f455](https://github.com/mindlace/sfhousing/commit/0e2f455548a16906e3766ee98f6732f64ba25550))
+* **reference:** the evidence, session 1 of the reference record ([#203](https://github.com/mindlace/sfhousing/issues/203)) ([cd24418](https://github.com/mindlace/sfhousing/commit/cd24418c7987d61ac680819145e97fd9afd2c30d))
+* **reference:** the grouping, session 2 of the reference record ([#205](https://github.com/mindlace/sfhousing/issues/205)) ([af3ebdf](https://github.com/mindlace/sfhousing/commit/af3ebdfec81c63b207863301e2e3e6017da01313))
+* **reference:** the history, days and figures resolved per thing with trace ([#207](https://github.com/mindlace/sfhousing/issues/207)) ([a32d60d](https://github.com/mindlace/sfhousing/commit/a32d60dde94f88519ef59331f9323251fd00c69b))
+
 ## [0.8.0](https://github.com/mindlace/sfhousing/compare/v0.7.0...v0.8.0) (2026-12-04)
 
 
