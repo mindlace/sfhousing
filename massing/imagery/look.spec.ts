@@ -123,7 +123,7 @@ describe('readTileIndex', () => {
     let expected: Ring;
     try {
       await db.run(
-        `COPY (SELECT 'x.tif' AS name, ST_Transform(ST_GeomFromText('${wkt}'), 'EPSG:4326', 'EPSG:6339', always_xy := true) AS geom) ` +
+        `COPY (SELECT 'x.tif' AS name, 1000 AS bytes, ST_Transform(ST_GeomFromText('${wkt}'), 'EPSG:4326', 'EPSG:6339', always_xy := true) AS geom) ` +
           `TO '${file}' (FORMAT GDAL, DRIVER 'ESRI Shapefile', SRS 'EPSG:6339')`
       );
       expected = [];
@@ -141,7 +141,7 @@ describe('readTileIndex', () => {
     expect(Math.abs(expected[0][0])).toBeLessThan(100000);
     const [tile] = await readTileIndex(file);
     expect(tile.name).toBe('x.tif');
-    expect(tile.bytes).toBeNull();
+    expect(tile.bytes).toBe(1000);
     expect(tile.ring7131).toHaveLength(4);
     // The systems are rotated against each other, so match each corner to its nearest.
     for (const corner of expected) {
