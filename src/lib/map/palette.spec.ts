@@ -324,8 +324,14 @@ describe('tokenCss / timelineTokenCss (spec §4.6.1)', () => {
     // The pin predates the `tl-halo-*` tokens, which SimMap's stylesheet also declares (in TOKENS
     // order); the pinned body covers every other token byte for byte.
     // Nor the `cars-*` ramp (car-ownership Task 12), added after it, nor the `look-*` tokens.
+    // Nor `fog` and `sky` (mesh-lots Task 7), added after it.
     const pinned = ALL.filter(
-      (n) => !n.startsWith('tl-halo-') && !n.startsWith('cars-') && !n.startsWith('look-')
+      (n) =>
+        !n.startsWith('tl-halo-') &&
+        !n.startsWith('cars-') &&
+        !n.startsWith('look-') &&
+        n !== 'fog' &&
+        n !== 'sky'
     );
     expect(tokenCss('.sim-map', pinned)).toBe(DEFAULT_TOKENS_BODY);
   });

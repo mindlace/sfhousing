@@ -74,8 +74,8 @@ function overlayOf(map: MapLibreMap): MapLibreOverlay {
 const deckOf = (map: MapLibreMap) => (overlayOf(map) as unknown as { _deck: Deck })._deck;
 
 /**
- * A ready SimMap over the fixture's surveyed buildings (MapLibre draws them, and their hide
- * entries set real feature state), in timeline mode with bar mode 'off' and no cells yet, so the
+ * A ready SimMap over the fixture's surveyed buildings (the mesh layer draws them, and their
+ * hide entries write real lot state), in timeline mode with bar mode 'off' and no cells yet, so the
  * controller's module load is not timed as part of an install. Deck's draw is skipped (as
  * timeline.perf.svelte.spec.ts does for setTime): headless Chromium draws with SwiftShader, whose
  * CPU vertex shader takes seconds a frame over the looks' 780,000 vertices, off screen or not.

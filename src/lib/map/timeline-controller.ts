@@ -251,7 +251,7 @@ export class TimelineController {
     return this.pump;
   }
 
-  /** The demolish pump's largest feature-state call count in one frame (bench reporting). */
+  /** The demolish pump's largest lot state write count in one frame (bench reporting). */
   get demolishMaxFrameOps(): number {
     return this.pump.maxFrameOps;
   }
@@ -470,12 +470,6 @@ export class TimelineController {
     return kind !== undefined && !FLAT_LOOKS.has(kind as LotLookKind);
   }
 
-  /** Re-applies the applied set after a buildings tile reload (`retryBuildings`). */
-  reapplyDemolished(): void {
-    if (this.destroyed) return;
-    for (const id of this.pump.appliedIds()) this.deps.setReplaced(id);
-  }
-
   /**
    * Counts for e2e and the bench. Debug only, O(parts + records): never called per frame. The
    * shown counts read the map's camera through `deps.debugView` (zoom Infinity without one).
@@ -507,7 +501,7 @@ export class TimelineController {
       bars: this.barsLayer ? this.bars.length : 0,
       day: this.clock.day,
       demolish: { total: this.pump.total, applied: this.pump.applied },
-      // Queued slices + a scheduled pump frame. 0 = layers and feature-state have converged.
+      // Queued slices + a scheduled pump frame. 0 = layers and lot state have converged.
       pending: this.queue.length + (this.pump.pending ? 1 : 0),
       installs: this.installs,
       layerIds: this.current.map((l) => l.id),

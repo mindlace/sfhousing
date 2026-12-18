@@ -329,7 +329,7 @@ function prefixIds(list: Entry[], target: number): Set<ParcelId> {
 const sorted = (xs: Iterable<ParcelId>) => [...xs].sort();
 
 describe('DemolishPump.swap', () => {
-  it('swap reaches the same feature-state as replace', () => {
+  it('swap reaches the same lot state as replace', () => {
     const A = [...named('a', 30), ...named('s', 20)];
     const B = [...named('b', 25), ...named('s', 20, 10)];
     const target = 1015;
@@ -382,7 +382,7 @@ describe('DemolishPump.swap', () => {
     expect(sorted(d.replaced)).toEqual(sorted(b));
   });
 
-  it('swap issues at most SLICE_IDS feature-state calls per frame', () => {
+  it('swap issues at most SLICE_IDS lot state writes per frame', () => {
     const A = named('a', 5000);
     const B = named('b', 5000);
     const d = fake();

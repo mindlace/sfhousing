@@ -7,6 +7,7 @@ import { MapLibreOverlay } from '@deck.gl/maplibre';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { GeneratedController, type ControllerDeps } from '../generated-controller';
+import { createLotRuntime, type LotRuntime } from '../mesh/lot-control';
 
 export interface HarnessOpts {
   reducedMotion?: () => boolean;
@@ -23,6 +24,8 @@ export interface Harness {
   map: maplibregl.Map;
   overlay: MapLibreOverlay;
   deps: ControllerDeps;
+  /** The lot state the controller's demolition writes go to (no mesh layer draws it). */
+  runtime: LotRuntime;
   controller(theme?: 'light' | 'dark'): GeneratedController;
   done(): void;
 }
@@ -31,20 +34,6 @@ export const BG_STYLE: maplibregl.StyleSpecification = {
   version: 8,
   sources: {},
   layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#fff' } }]
-};
-
-/** Same background style plus a `buildings` vector source that never requests tiles at z12. */
-export const BUILDINGS_STYLE: maplibregl.StyleSpecification = {
-  ...BG_STYLE,
-  sources: {
-    buildings: {
-      type: 'vector',
-      tiles: ['http://127.0.0.1:9/{z}/{x}/{y}.pbf'],
-      minzoom: 20,
-      maxzoom: 20,
-      promoteId: { buildings: 'parcelId' }
-    }
-  }
 };
 
 export async function harness(
@@ -68,7 +57,7 @@ export async function harness(
   await new Promise<void>((r) => map.once('load', () => r()));
   const overlay = new MapLibreOverlay({ interleaved: true, layers: [] });
   map.addControl(overlay);
-  const fs = { source: 'buildings', sourceLayer: 'buildings' };
+  const runtime = createLotRuntime();
   const hiddenClones = new WeakMap<Layer, Layer>();
   const forDeck = (l: Layer) => {
     if (drawGenerated || !/^(generated|rising)-/.test(l.id)) return l;
@@ -79,11 +68,9 @@ export async function harness(
   const controllers: GeneratedController[] = [];
   const deps: ControllerDeps = {
     setLayers: (layers) => overlay.setProps({ layers: layers.map(forDeck) }),
-    setReplaced: (id) => map.setFeatureState({ ...fs, id }, { replaced: true }),
-    clearReplaced: (id) => map.removeFeatureState({ ...fs, id }, 'replaced'),
-    clearAllReplaced: () => {
-      if (map.getSource('buildings')) map.removeFeatureState(fs);
-    },
+    setReplaced: (id) => runtime.control.sim.set(id, { view: 'cleared' }),
+    clearReplaced: (id) => runtime.control.sim.reset(id),
+    clearAllReplaced: () => runtime.control.sim.resetAll(),
     SolidPolygonLayer,
     raf: (cb) => requestAnimationFrame(cb),
     cancelRaf: (n) => cancelAnimationFrame(n),
@@ -95,6 +82,7 @@ export async function harness(
     map,
     overlay,
     deps,
+    runtime,
     controller(theme = 'light') {
       const c = new GeneratedController(deps, theme);
       controllers.push(c);

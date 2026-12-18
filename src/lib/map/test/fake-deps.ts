@@ -16,7 +16,7 @@ export interface FakeDeps extends ControllerDeps {
   layerHistory: Layer[][];
   /** The most recent setLayers argument ([] before the first call). */
   readonly lastLayers: Layer[];
-  /** Ids currently carrying feature-state `replaced`. */
+  /** Ids the controller has cleared (its setReplaced writes, less its clears). */
   replaced: Set<ParcelId>;
   events: FakeEvent[];
   clearAllCount: number;

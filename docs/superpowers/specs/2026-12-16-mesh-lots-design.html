@@ -1,0 +1,417 @@
+<article>
+  <header>
+    <h1>Mesh lots: one building renderer, every lot under control</h1>
+    <p>Draw every building as a mesh in one MapLibre custom layer, give every lot its own state, and let a lot's building be swapped for a different model at runtime. Stage 1 specified here; stage 2 at design level.</p>
+  </header>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>The project exists to give people a <strong>sensory experience of what San Francisco would be like with more housing</strong>. Boxes undercut that:</p>
+    <ul>
+      <li>Modern landmarks look absurd. Salesforce Tower's taper is approximate; Sutro Tower looks like it escaped from an 8-bit video game. People who know the skyline notice at once.</li>
+      <li>Many of the roughly 70,000 homes in the pipeline have real 3D models. Showing the proposed building where it is proposed is the strongest form of "this is what it would look like".</li>
+      <li>A project's life has more states than "old building" and "new building": the sim now has demolition, and there will be cleared sites, construction and completion. Each state may want its own model.</li>
+      <li>Eventually the owner wants the process of development animated.</li>
+    </ul>
+    <p>Today none of this is possible. Existing buildings are a <code>fill-extrusion</code> layer that can only be flattened (feature-state <code>replaced</code>); simulated buildings are deck.gl prisms packed per cell of about 1,500 lots, so changing one lot rebuilds its cell. Neither draws anything but a flat-topped prism.</p>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals, non-goals, anti-goals</h2>
+    <section id="sec-goals-goals">
+      <h3>Goals</h3>
+      <ul>
+        <li>One mesh renderer for every building on the map: existing (stage 1) and simulated (stage 2).</li>
+        <li>Every lot individually controllable at runtime through one interface, with no re-tessellation: hide, show as a cleared site, tint, clip at a height.</li>
+        <li>Any lot's building replaceable by a registered model at runtime, drawn instanced, obeying the lot's state.</li>
+        <li>The look of today's map kept: same geometry, same colours in light and dark, same picking and cards.</li>
+      </ul>
+    </section>
+    <section id="sec-goals-non">
+      <h3>Non-goals</h3>
+      <ul>
+        <li>Sourcing or authoring landmark or pipeline-project models. The slot ships empty of content.</li>
+        <li>roofer roofs (<a href="../design/2026-11-26-roofer-spike/README.md">roofer spike</a>) or any new building geometry from the pipeline.</li>
+        <li>Animation itself. It must not be blocked: per-lot clip and a reserved second state texture make it a matter of writing values.</li>
+        <li>Globe projection and terrain (neither renderer handles them today).</li>
+      </ul>
+    </section>
+    <section id="sec-goals-anti">
+      <h3>Anti-goals (a failure even if it works)</h3>
+      <ul>
+        <li>The map looks worse: lighting, colours, edges or theme parity regress against <code>fill-extrusion</code>.</li>
+        <li>Timeline playback, scrubbing, demolition or the win pulse regress in look or frame time.</li>
+        <li>Picking, tooltips or the project and parcel cards break or change behaviour.</li>
+        <li>A per-lot change triggers a rebuild of a tile or cell.</li>
+        <li>A second permanent rendering system for buildings (the reason approach B was dropped).</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-constraints">
+    <h2>Constraints</h2>
+    <ul>
+      <li><strong>Frame time.</strong> Owner decision: the pan bench (<code>map-pan</code>, which fills the screen with buildings) bar drops to <strong>p95 ≤ 33.3 ms (30 fps) at DPR 2</strong> for now. <code>docs/dev/map-perf.md</code> "Pass bar" changes to say so, for the pan case only. The timeline cases (playback, drag, limits, halos, pulse, citywide, the simulation pan) keep p95 ≤ 16.7 ms.</li>
+      <li><strong>CSP.</strong> The meshing worker is a same-origin module worker (<code>worker-src 'self' blob:</code> already allows it). No wasm decoder (meshopt, Draco) without raising CSP with its owner; stage 1 needs none.</li>
+      <li><strong>Dependencies.</strong> No new packages. <code>@mapbox/vector-tile</code> and <code>pbf</code> move from <code>devDependencies</code> to <code>dependencies</code>, and <code>earcut</code> becomes a direct dependency; each gets a <code>SOFTWARE</code> credit in <code>src/lib/attribution.ts</code> (PMTiles already has one).</li>
+      <li><strong>Data.</strong> Stage 1 reads <code>buildings.pmtiles</code> as it is. No new dataset file, so <strong>the dataset version does not change</strong> and no upload chain runs (see the lot index below for why none is needed). Licences unchanged (ODbL building boxes).</li>
+      <li><strong>Accessibility.</strong> The map canvas is unchanged as far as assistive tech is concerned; existing a11y checks must still pass untouched.</li>
+      <li><strong>MapLibre.</strong> Upgrade <code>maplibre-gl</code> 6.13.0 → 6.22.0 (spike: type check clean, 192 map client tests pass; e2e not yet run). The layer uses <code>CustomLayerInterface</code>, <code>getProjectionData({tileID})</code> and <code>coveringTiles</code>, mercator only.</li>
+    </ul>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <table id="tbl-approaches">
+      <caption>Approaches considered</caption>
+      <thead>
+        <tr><th scope="col">Approach</th><th scope="col">Gains</th><th scope="col">Costs</th><th scope="col">Verdict</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">A. One mesh renderer for everything, in two stages</th>
+          <td>One operation for every swap; lifecycle stages and animation become state values; deck.gl leaves buildings.</td>
+          <td>Largest job; porting the timelapse shader (stage 2) is the riskiest part.</td>
+          <td><strong>Picked by the owner</strong>, in two stages.</td>
+        </tr>
+        <tr>
+          <th scope="row">B. Mesh for the existing city, deck.gl keeps simulated buildings</th>
+          <td>Smaller, ships sooner.</td>
+          <td>Two building renderers stay, joined only by a hidden flag; stage models for simulated buildings need a second instancing path; most of A redone later.</td>
+          <td>Dropped: it is the anti-goal of two systems.</td>
+        </tr>
+        <tr>
+          <th scope="row">C. deck.gl <code>Tile3DLayer</code> / <code>SimpleMeshLayer</code></th>
+          <td>Tiling and glTF handled by a library.</td>
+          <td>New dependency (<code>@deck.gl/mesh-layers</code>, loaders); no per-feature visibility, which is the whole point.</td>
+          <td>Dropped.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>The <a href="../design/2026-12-16-mesh-lots-spike/README.md">mesh lots spike</a> settled A's feasibility: the whole city unculled (11.5 M triangles) holds p95 10.3 ms on the M5 Pro, the same as <code>fill-extrusion</code>; four times the city is 17.1 ms. Per-lot writes for 5,000 lots cost under 0.1 ms. These numbers are ballpark (load 3–7) and the M2 Air number is open.</p>
+    <figure id="fig-compare">
+      <img src="assets/2026-12-16-mesh-lots-design/compare-mesh.jpg" alt="Downtown San Francisco drawn by the mesh layer: grey buildings, indistinguishable from today's extrusions">
+      <figcaption>Figure 1. The spike's mesh layer at the bench view. Today's <code>fill-extrusion</code> at the same view: <code>compare-fill-extrusion.jpg</code> in the same folder.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-flow">
+    <h2>How it fits together</h2>
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 760 330" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">Callers write lot state; the mesh layer reads it for tile meshes and model instances</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="group"><rect x="10" y="10" width="200" height="220"/><text x="110" y="28">callers</text></g>
+        <g class="node" id="n-pump"><rect x="25" y="40" width="170" height="40"/><text x="110" y="60">DemolishPump, controller</text></g>
+        <g class="node" id="n-page"><rect x="25" y="100" width="170" height="40"/><text x="110" y="120">pages, dev hook</text></g>
+        <g class="node missing" id="n-stage"><rect x="25" y="160" width="170" height="40"/><text x="110" y="180">stage 2: MapStream stages</text></g>
+        <g class="node" id="n-lots"><rect x="260" y="70" width="170" height="44"/><text x="345" y="92">LotControl</text></g>
+        <g class="node" id="n-registry"><rect x="260" y="140" width="170" height="44"/><text x="345" y="162">lot registry: parcelId → index</text></g>
+        <g class="node" id="n-tex"><rect x="480" y="40" width="130" height="40"/><text x="545" y="60">lot state texture</text></g>
+        <g class="node" id="n-models"><rect x="480" y="110" width="130" height="40"/><text x="545" y="130">model instances</text></g>
+        <g class="node" id="n-worker"><rect x="260" y="250" width="170" height="44"/><text x="345" y="272">meshing worker</text></g>
+        <g class="node external" id="n-pmtiles"><rect x="25" y="250" width="170" height="44"/><text x="110" y="272">buildings.pmtiles</text></g>
+        <g class="node" id="n-tiles"><rect x="480" y="250" width="130" height="44"/><text x="545" y="272">tile meshes (LRU)</text></g>
+        <g class="node result" id="n-layer"><rect x="640" y="130" width="110" height="60"/><text x="695" y="160">MeshLotsLayer</text></g>
+        <g class="node missing" id="n-sim"><rect x="640" y="250" width="110" height="44"/><text x="695" y="272">stage 2: sim meshes</text></g>
+        <g class="edge" data-from="n-pump" data-to="n-lots"><path d="M195 60 258 85"/></g>
+        <g class="edge" data-from="n-page" data-to="n-lots"><path d="M195 120 258 100"/></g>
+        <g class="edge" data-from="n-stage" data-to="n-lots"><path d="M195 180 258 108"/></g>
+        <g class="edge" data-from="n-lots" data-to="n-registry"><path d="M345 114V138"/></g>
+        <g class="edge" data-from="n-lots" data-to="n-tex"><path d="M430 85 478 62"/></g>
+        <g class="edge" data-from="n-lots" data-to="n-models"><path d="M430 100 478 125"/></g>
+        <g class="edge" data-from="n-pmtiles" data-to="n-worker"><path d="M195 272H258"/></g>
+        <g class="edge" data-from="n-worker" data-to="n-registry"><path d="M345 250V186"/><text x="385" y="225">tile lot ids</text></g>
+        <g class="edge" data-from="n-worker" data-to="n-tiles"><path d="M430 272H478"/></g>
+        <g class="edge" data-from="n-tex" data-to="n-layer"><path d="M610 60 660 128"/></g>
+        <g class="edge" data-from="n-models" data-to="n-layer"><path d="M610 130H638"/></g>
+        <g class="edge" data-from="n-tiles" data-to="n-layer"><path d="M610 272 660 192"/></g>
+        <g class="edge" data-from="n-sim" data-to="n-layer"><path d="M695 250V192"/></g>
+      </svg>
+      <figcaption>Figure 2. Every caller goes through <code>LotControl</code>; the layer reads one state texel per lot for tile meshes and model instances alike. Dashed: stage 2.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-stage1">
+    <h2>Stage 1: the existing city as meshes, lot state, model overrides</h2>
+    <p>After stage 1, <code>fill-extrusion</code> no longer draws buildings. The deck.gl generated and timeline layers still draw simulated buildings, sharing the depth buffer (spike figure <code>occlusion-c.jpg</code>: correct both ways).</p>
+
+    <section id="sec-s1-layer">
+      <h3>The layer</h3>
+      <ul>
+        <li><code>MeshLotsLayer</code> in <code>src/lib/map/mesh/</code>: a <code>CustomLayerInterface</code>, <code>renderingMode: '3d'</code>, raw WebGL2, inserted where <code>existing-buildings</code> sits today (before <code>CHUNK_LAYERS[0]</code>), so the order against deck's interleaved layers and the labels is unchanged.</li>
+        <li>Each tile is drawn with <code>getProjectionData({tileID}).mainMatrix</code>: xy in tile units, z in metres, no float32 jitter.</li>
+        <li>Opaque, single pass at every zoom. <code>fill-extrusion</code>'s opacity ramp (0 at z12 to 0.92 at z13) becomes a screen-door fade (see the call below); from z13 draw opaque (the spike matched the 0.92 blend within about 5%).</li>
+        <li>The <code>existing-buildings</code> layer and the <code>buildings</code> MapLibre source are removed; the worker fetches tiles itself through <code>pmtiles</code>. <code>BUILDINGS_LAYER</code> stays exported only if a consumer still needs the name; the e2e helpers move to the debug hook below.</li>
+        <li>Error handling keeps today's contract: a failed archive fetch raises the same buildings failure chip and <code>retryBuildings</code> restarts the worker's archive.</li>
+      </ul>
+      <aside data-kind="decision"><strong>Writer's call</strong> The mesh draws <strong>every zoom the source has (z12 and up)</strong>, using the z12–13 single-box tiles below z14, and <code>fill-extrusion</code> is retired outright. The default camera is zoom 13: keeping <code>fill-extrusion</code> there would leave the most-seen view outside lot control and keep the <code>replaced</code> feature-state alive. z12–13 tiles are one box per building, so the whole city in view is far below the 11.5 M triangles already measured. <strong>Condition:</strong> if the stage-1 bench's z12–13 case (mesh pan at the default camera) misses the 33.3 ms bar, keep <code>fill-extrusion</code> for z12–13 only, mesh from z14, and list in <code>mesh-lots.md</code> what that leaves uncontrolled at those zooms (every lot's state and models, which then show only from z14; <code>replaced</code> stays as feature-state for z12–13).</aside>
+      <aside data-kind="decision"><strong>Writer's call</strong> The z12–z13 fade is a <strong>screen-door (dithered) fade</strong> in the same single opaque pass: the fragment shader discards fragments against an ordered-dither threshold scaled by the fade uniform. No true alpha blend and no second pass. The colour-ID pick pass uses the same discard, so dithered-out fragments never pick.</aside>
+    </section>
+
+    <section id="sec-s1-tiles">
+      <h3>Tiles, worker, cache</h3>
+      <ul>
+        <li>Tile set per frame: <code>map.coveringTiles({ tileSize: 512, minzoom: 12, maxzoom: 15 })</code>, the set the old source would load. Overzoom beyond z15 reuses z15 meshes.</li>
+        <li>A module worker (<code>mesh/worker.ts</code>) fetches with <code>pmtiles</code>, decodes with <code>@mapbox/vector-tile</code>, triangulates roofs with <code>earcut</code> and extrudes walls, exactly the geometry <code>fill-extrusion</code> draws (<code>heightM</code>, <code>baseM</code>, default height 6 m). It returns transferable buffers.</li>
+        <li>Vertex layout, 12 bytes: <code>int16 x, y</code> (tile units), <code>uint16 z</code> (decimetres), <code>uint16</code> tile-local lot index, <code>int8×3</code> normal plus <code>uint8</code> vertical-gradient factor. Indices <code>uint16</code> when a tile has under 65,536 vertices, else <code>uint32</code>.</li>
+        <li>Per tile the worker also returns its lot list: parcel id, and per lot the bbox centre, height and the feature properties the existing-building tooltip needs (<code>heightM</code>, <code>hs</code>).</li>
+        <li>GPU tile cache: LRU by bytes. Cap 256 MB, or 96 MB when <code>navigator.deviceMemory ≤ 4</code> or the pointer is coarse. While a tile loads, draw its parent or its loaded children (no holes on zoom).</li>
+        <li>In flight: at most 6 tile requests; requests for tiles that left the view are cancelled.</li>
+      </ul>
+      <aside data-kind="decision"><strong>Writer's call</strong> Mesh on the client, not in the pipeline. The spike measured 7 ms per z15 tile in the worker; prebuilt meshes would add a 60–470 MB artifact and a dataset version change for geometry the tiles already carry. Prebuilt assets are for models, not boxes.</aside>
+    </section>
+
+    <section id="sec-s1-index">
+      <h3>The lot index</h3>
+      <ul>
+        <li>A main-thread <strong>lot registry</strong> assigns each <code>ParcelId</code> a dense <code>uint32</code> index the first time it is seen, from a tile's lot list or from a <code>LotControl</code> call. Indices are never reused within a page session.</li>
+        <li>Each tile carries a small lookup from its tile-local <code>uint16</code> lot index to the global index, uploaded as a 1-row <code>R32UI</code> texture with the tile. The vertex shader reads it, then the lot's state texel.</li>
+        <li>So a caller can address a lot whose tile has never loaded: its state is waiting when the tile arrives.</li>
+      </ul>
+      <aside data-kind="decision"><strong>Writer's call</strong> No lot table in the dataset. Indices are only a GPU addressing detail; nothing persists them, so a session-scoped registry gives the same behaviour as a shipped table with no dataset version change. Stage 2 may revisit if the worker that builds simulated meshes needs global indices without a round trip.</aside>
+    </section>
+
+    <section id="sec-s1-state">
+      <h3>Lot state texture</h3>
+      <table id="tbl-state">
+        <caption>Lot state texel (RGBA8, 2048 texels wide, one per lot index; rows added as the registry grows)</caption>
+        <thead>
+          <tr><th scope="col">Channel</th><th scope="col">Meaning</th><th scope="col">Values</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">R</th><td>Base view: how the lot's own building draws</td><td>0 standing; 1 cleared (flattened to the ground, colour <code>replaced</code>, as feature-state <code>replaced</code> draws today); 2 hidden (not drawn)</td></tr>
+          <tr><th scope="row">G</th><td>Clip height: vertices above it fall to it (roofs follow), for construction rise</td><td>2 m steps, 0–254 (0–508 m); 255 no clip</td></tr>
+          <tr><th scope="row">B</th><td>Tint: index into an 8-colour palette uniform per theme</td><td>0 none; 1–7 palette entries</td></tr>
+          <tr><th scope="row">A</th><td>Model view: whether the lot's assigned model draws</td><td>0 shown; 1 hidden</td></tr>
+        </tbody>
+      </table>
+      <aside data-kind="decision"><strong>Writer's call</strong> <strong>Layered lot state, not last-writer-wins.</strong> Two owners write lot state, and the texel is their composition:
+        <ul>
+          <li><strong>City layer</strong>: what stands today. The mesh box, or a landmark or project model assigned by a page or the dev hook, with its tint and clip.</li>
+          <li><strong>Simulation layer</strong>: set by <code>DemolishPump</code> and <code>GeneratedController</code>. Stage 2's lifecycle stages live here.</li>
+        </ul>
+        Composition per lot: where the simulation layer has a view, it wins for R (base view), and a city-layer model on that lot is hidden (A = 1): a redeveloped landmark goes away. Tint and clip take the simulation layer's value when set, else the city layer's. Clearing the simulation layer (<code>resetAll</code> on a mode switch or resync) restores the city layer untouched. <code>removeModel</code> restores the city layer's own view, never a stale saved one.</aside>
+      <ul>
+        <li>Each owner has its own CPU mirror (a sparse map of set fields per lot); the composed texel is recomputed for a lot whenever either owner changes it, into a composed CPU <code>Uint8Array</code>.</li>
+        <li>The composed <code>Uint8Array</code> mirrors the texture. Writes mark dirty rows; one <code>texSubImage2D</code> per dirty row range per frame, in <code>prerender</code>.</li>
+        <li>A second texture is <strong>reserved</strong> for stage 2 (stage id and start/end days for shader-side animation); stage 1 does not create it.</li>
+        <li>Palette entries in stage 1: 1 <code>highlight</code>; the rest unassigned, for callers to claim through the palette tokens in <code>palette.ts</code> (light and dark).</li>
+      </ul>
+    </section>
+
+    <section id="sec-s1-api">
+      <h3>The public interface: <code>LotControl</code></h3>
+      <p>This is the "individually controllable" interface. <code>SimMap</code> owns one and exposes it to its controllers and, through the existing debug hook, to dev builds and e2e.</p>
+      <pre><code data-lang="ts">// src/lib/map/mesh/lot-control.ts
+import type { ParcelId } from '$lib/data/parcel';
+
+export type LotView = 'standing' | 'cleared' | 'hidden';
+export type LotTint = 'highlight'; // grows as palette entries are claimed
+
+/** The fields one owner may set. Unset (undefined) means "this owner has no say". */
+export interface LotLayerState {
+  view?: LotView;
+  tint?: LotTint | null;
+  clipM?: number | null; // rounded to 2 m
+}
+
+/** What the texel holds after composition. */
+export interface ComposedLotState {
+  view: LotView;          // sim view ?? city view ?? 'standing'
+  tint: LotTint | null;
+  clipM: number | null;
+  model: ModelId | null;  // the city layer's model
+  modelHidden: boolean;   // true when the sim layer has a view, or the city layer hid it
+}
+
+export type ModelId = string &amp; { readonly __model: unique symbol };
+
+/** A mesh in local metres: x east, y north, z up, origin on the ground at the anchor. */
+export interface ModelMesh {
+  positions: Float32Array; // xyz per vertex
+  normals: Float32Array;   // xyz per vertex, unit length
+  indices: Uint16Array | Uint32Array;
+}
+
+export interface ModelPlacement {
+  anchor?: [lng: number, lat: number]; // default: the lot's label point, else its tile bbox centre
+  bearingDeg?: number;                  // default 0 (model +y is north)
+  scale?: number;                       // default 1
+}
+
+/** One owner's handle. Writes touch only this owner's layer. */
+export interface LotLayer {
+  set(id: ParcelId, patch: LotLayerState): void;
+  setMany(ids: Iterable&lt;ParcelId&gt;, patch: LotLayerState): void;
+  get(id: ParcelId): Readonly&lt;LotLayerState&gt;;
+  reset(id: ParcelId): void;
+  /** Clears this owner's say on every lot whose layer state matches (or every lot). */
+  resetAll(filter?: (s: Readonly&lt;LotLayerState&gt;) =&gt; boolean): void;
+}
+
+/** The city layer also owns models: what stands today, landmark or project. */
+export interface CityLotLayer extends LotLayer {
+  /** Draws `model` on the lot in place of its mesh box (city view becomes 'hidden'). */
+  assignModel(id: ParcelId, model: ModelId, placement?: ModelPlacement): void;
+  /** Removes the model; the city view returns to unset (the box stands). */
+  removeModel(id: ParcelId): void;
+  setModelHidden(id: ParcelId, hidden: boolean): void;
+  modelOf(id: ParcelId): ModelId | null;
+}
+
+export interface LotControl {
+  readonly city: CityLotLayer;
+  readonly sim: LotLayer;
+  /** The composed state the texel holds. */
+  composed(id: ParcelId): Readonly&lt;ComposedLotState&gt;;
+  registerModel(mesh: ModelMesh): ModelId;
+  unregisterModel(model: ModelId): void; // also removes it from every lot
+}
+
+/** Minimal glb reader: positions, normals, indices of every mesh primitive; no textures. */
+export function readGlb(bytes: ArrayBuffer): ModelMesh;</code></pre>
+      <ul>
+        <li>Stage 2 extends <code>LotLayer</code> for the sim owner with stage fields (<code>stage</code>, start and end days, a stage <code>ModelId</code>) written to the reserved second texture; stage models are instances owned by the sim layer, and they replace the city model rule above (sim view present → city model hidden) without changing it.</li>
+        <li>Every call is O(1) per lot and touches no geometry. <code>assignModel</code> and <code>removeModel</code> keep an index of each model's instances (the spike's linear scan is not acceptable: 500 swaps took 3.9 ms).</li>
+        <li>Models are uploaded once and drawn with one instanced draw per model; each instance carries <code>{offset, rotation, scale, lot index}</code>, so a model obeys its lot's tint, clip and model view.</li>
+        <li>Models draw at every zoom the layer draws, so a landmark shows at the default camera.</li>
+        <li>A model's triangle budget is the caller's concern in stage 1; <code>registerModel</code> logs a dev warning above 50,000 triangles.</li>
+      </ul>
+      <aside data-kind="decision"><strong>Owner's decision</strong> Stage 1 includes a dev hook for trying a model. It is available in <code>npm run dev</code> (gated on <code>import.meta.env.DEV</code>, as well as <code>VITE_E2E</code>), on <code>window.__sfhMap.models</code>:
+        <ul>
+          <li><code>load(url: string): Promise&lt;ModelId&gt;</code> fetches a glb, reads it with <code>readGlb</code> and registers it.</li>
+          <li><code>assign(id: ParcelId, url: string, placement?: ModelPlacement): Promise&lt;ModelId&gt;</code> loads (once per URL) and calls <code>lots.city.assignModel</code>.</li>
+          <li><code>remove(id: ParcelId): void</code> calls <code>lots.city.removeModel</code>.</li>
+        </ul>
+        URLs are same-origin only (put the file under <code>static/</code> or the dev data); another origin needs <code>connect-src</code> raised with CSP's owner. The e2e and client-test seam reuses this hook. Documented in <code>docs/dev/mesh-lots.md</code> with a short example, linked from <code>map-interfaces.md</code>:
+        <pre><code data-lang="js">await __sfhMap.models.assign('3720009', '/models/test-tower.glb', { bearingDeg: 30 });
+__sfhMap.models.remove('3720009');</code></pre></aside>
+      <aside data-kind="decision"><strong>Writer's call</strong> <code>readGlb</code> ships in stage 1 (about 100 lines, no dependency) so the slot is usable with real files the day content exists. Model content itself stays out of scope.</aside>
+    </section>
+
+    <section id="sec-s1-migrate">
+      <h3>Moving today's callers</h3>
+      <ul>
+        <li><code>DemolishPump</code> and <code>GeneratedController</code> keep their <code>PumpDeps</code> / <code>ControllerDeps</code> shape. <code>setReplaced(id)</code> becomes <code>lots.sim.set(id, { view: 'cleared' })</code>; <code>clearReplaced</code> becomes <code>lots.sim.reset(id)</code>; <code>clearAllReplaced</code> becomes <code>lots.sim.resetAll()</code>. The city layer is never touched by them.</li>
+        <li><code>retryBuildings</code> no longer replays feature-state: lot state lives outside the tiles and survives the retry.</li>
+        <li><code>SLICE_IDS</code> and the pump's 2,000-per-frame cap stay as they are in stage 1 (cheap now, but changing slice behaviour is stage 2's business).</li>
+      </ul>
+    </section>
+
+    <section id="sec-s1-pick">
+      <h3>Picking</h3>
+      <ul>
+        <li><code>pickAt</code> keeps its order: transit stops, then deck (generated, timeline), then existing buildings. Only the last step changes.</li>
+        <li>Existing buildings: a colour-ID pass of the mesh layer (same draws, <code>PICK</code> define writing the global lot index as RGB, 1 px scissor, <code>readPixels</code>; spike 2.4 ms). Lots with view <code>hidden</code> or <code>cleared</code> do not pick, which replaces today's <code>resolveExistingHit</code> filtering on the demolished set. A model instance picks as its lot.</li>
+        <li>The hit is built from the tile's lot list (parcel id and properties), so <code>resolveExistingHit</code>'s output and the parcel tooltip and card are unchanged.</li>
+        <li>Hover picks are throttled to one per animation frame and skipped while the map moves.</li>
+      </ul>
+      <aside data-kind="decision"><strong>Writer's call</strong> GPU colour pass rather than a CPU ray: no CPU mesh copies (about 2× memory), simplest correct answer. If hover cost shows on the M2, a CPU bbox-then-triangle path is the fallback, recorded as an open item.</aside>
+    </section>
+
+    <section id="sec-s1-look">
+      <h3>Lighting, theme, fog</h3>
+      <ul>
+        <li>Lighting reproduces <code>fill-extrusion</code>'s: the map's light (<code>map.getLight()</code>: position, intensity, anchor), the vertical gradient, colours <code>existing</code> and <code>replaced</code> from <code>TOKENS[theme]</code>. Derive from MapLibre's shader source rather than the spike's screenshot calibration where possible; either way, a pixel comparison test holds it.</li>
+        <li>Theme switch (<code>applyTheme</code>) updates the colour and palette uniforms; no rebuild.</li>
+        <li><strong>Parity bar</strong>: at three fixed cameras (bench view, default camera, Salesforce at pitch 80), in light and dark, the mesh layer's screenshot against <code>fill-extrusion</code>'s differs by at most 6% mean channel difference over building pixels. Measured once before <code>fill-extrusion</code> is removed; the screenshots go in the spec's asset folder.</li>
+        <li>Fog: a draw distance with a dithered band before it, and the culling of tiles past it, on by default (owner's decision and amendment below). MapLibre's own fog does not reach 3D layers.</li>
+      </ul>
+      <aside data-kind="decision"><strong>Writer's call</strong> The 6% parity bar is a writer's number, not a measured threshold: the spike's calibrated lighting sat within about 5%.</aside>
+      <aside data-kind="decision"><strong>Owner's decision</strong> Fog is <strong>on by default</strong>, with MapLibre's sky (<code>setSky</code>) matched to it in light and dark themes: the sky's fog and horizon colours come from <code>TOKENS[theme]</code>, and a theme switch updates them (see the amendment below: buildings dither out, they are not tinted). Tiles wholly beyond the fog's end are not drawn (and not requested).</aside>
+      <aside data-kind="decision"><strong>Owner's amendment (2026-12-17)</strong> Fog is not an atmosphere effect. Its only purpose is to hide where drawing stops and tiles popping in. There is one draw distance D, 5 times the camera-to-centre distance (<code>DRAW_DISTANCE_CENTRE_MULT</code>). Buildings dither out with interleaved-gradient noise over the last 30% before D (<code>FOG_BAND</code>); nothing draws past D, and tiles beyond D are neither requested nor drawn. The colour is not mixed toward the fog colour. The tile plan passes <code>calculateTileZoom</code> so no tile below z12 is dropped toward the horizon. At the app's maximum pitch (70) the band mostly lies past the horizon, and the edge is hidden by buildings reaching MapLibre's horizon haze (the sky's fog, sky and horizon colours matched per theme). 5 is the smallest value, judged on screenshots, with no bare ground past the buildings at pitch 70; D of 3.73 or more keeps pitch-60 views fog-free. See <code>docs/dev/mesh-lots.md</code>.</aside>
+      <aside data-kind="decision"><strong>Writer's call</strong> The lighting parity measurement runs with fog <strong>off</strong> (a layer option, for the measurement only), so it compares lighting, not haze. A second set of screenshots at the same three cameras with fog on, light and dark, goes in the asset folder for review by eye.</aside>
+    </section>
+
+    <section id="sec-s1-loss">
+      <h3>Context loss</h3>
+      <ul>
+        <li>On <code>webglcontextlost</code> the layer drops GPU handles; on <code>webglcontextrestored</code> it re-uploads the state texture from its CPU mirror, re-uploads registered models from their CPU arrays, and re-requests visible tiles from the worker (no CPU tile copies kept).</li>
+      </ul>
+    </section>
+
+    <section id="sec-s1-tests">
+      <h3>Tests and benches</h3>
+      <ul>
+        <li><strong>Server (node) Vitest</strong>: tile → mesh (vertex and index counts against a fixture tile, normals, z in decimetres, tile-local lot indices, lot list properties), lot registry, composition of the two layers into <code>ComposedLotState</code> and the texel bytes (simulation wins, model hidden under a sim view, reset restores the city layer, clip rounding), placement maths, <code>readGlb</code> on a small committed glb.</li>
+        <li><strong>Client (browser) Vitest</strong>, following the <code>*.gpu.svelte.spec.ts</code> pattern: the layer renders the fixture; <code>sim.set(id, {view:'cleared'|'hidden'})</code>, tint and clip change the pixels at the lot's label point; <code>city.assignModel</code> draws, <code>removeModel</code> restores the box; a sim view hides a city model and <code>sim.resetAll()</code> brings it back; pick returns the parcel id and skips cleared lots; theme switch; context loss and restore via <code>WEBGL_lose_context</code>.</li>
+        <li><strong>e2e</strong>: helpers that read <code>existing-buildings</code> feature-state (<code>e2e/map.spec.ts</code>, <code>e2e/timelapse-render.spec.ts</code>, <code>e2e/game-journey.spec.ts</code>) read <code>window.__sfhMap.lotState(id)</code> (the composed state) and <code>__sfhMap.renderedLots()</code> instead; their assertions stay the same. Existing a11y checks run untouched.</li>
+        <li><strong>bench:map</strong>: pan bar 33.3 ms. New cases, each p95 reported against 33.3 ms: <em>mesh pan at the default camera</em> (zoom 13, whole city in view); <em>lot churn</em> (pan while 5,000 lots change state every frame); <em>models</em> (pan with 1,000 instances of a 5,000-triangle model in view). Timeline cases keep 16.7 ms and must not regress beyond run-to-run spread.</li>
+        <li><strong>M2 Air measurement</strong>: not a merge gate. Record the M5 Pro numbers and leave the M2 row open, as today.</li>
+      </ul>
+    </section>
+
+    <section id="sec-s1-docs">
+      <h3>Docs</h3>
+      <ul>
+        <li>New <code>docs/dev/mesh-lots.md</code>: the layer, tiles and cache, the lot registry, the state texel, <code>LotControl</code>, models and <code>readGlb</code>, picking, lighting and parity, fog option, context loss. Linked from CLAUDE.md's scoped reference list.</li>
+        <li><code>docs/dev/map-interfaces.md</code>: a "Lot control" section pointing to <code>mesh-lots.md</code>; any mention of <code>existing-buildings</code> feature-state replaced.</li>
+        <li><code>docs/dev/map-perf.md</code>: pan bar 33.3 ms, new cases, results.</li>
+        <li><code>docs/dev/building-boxes.md</code>: <code>fill-extrusion</code> references (the z14 split, <code>replaced</code> hiding every box of a lot) point to the mesh layer; the tiles are unchanged.</li>
+        <li>CLAUDE.md "Architecture" paragraph: the map's buildings are a mesh layer.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-stage2">
+    <h2>Stage 2 (design level; its own spec later)</h2>
+    <ul>
+      <li><strong>Simulated buildings into the mesh layer.</strong> The worker that packs <code>PackedCell</code> / <code>TimedPackedCell</code> builds per-cell meshes in the same vertex layout, with per-part day attributes in place of deck's <code>tlA/tlB/tlC</code>. A per-cell mesh is still built once per revision; per-lot changes go through <code>LotControl</code>.</li>
+      <li><strong>The timelapse shader moves.</strong> <code>TimelapseExtension</code>'s logic (part windows against a day uniform, stage tints, solid floors under a ghost, the win pulse) is ported into the mesh vertex and fragment shaders. Ghosts need a second, blended pass.</li>
+      <li><strong>Lifecycle stages as state.</strong> The reserved second texture holds a stage id and start/end days per lot; the shader picks base view, clip (construction rise) and stage model from the day uniform, so playback stays GPU-only. Stages: existing, cleared (demolition), construction (a stage model such as hoarding and crane, or clip-rise), complete (generated massing, or the pipeline project's own model keyed by project id when one exists).</li>
+      <li><strong>deck.gl leaves buildings.</strong> <code>generated-*</code>, <code>rising-*</code>, <code>timeline-solid-*</code> and <code>timeline-ghost-*</code> go. deck stays for bars, halos, cars and height limits until each is moved or kept on purpose.</li>
+      <li><strong>Open for stage 2:</strong> whether the lot index must ship in the dataset for the sim worker; transparency order for ghosts against models; how <code>TimelineUpdate</code> changes (cells become meshes); picking of ghosts and stage models; slice budgets once tessellation leaves deck.</li>
+    </ul>
+    <figure id="fig-phase">
+      <img src="assets/2026-12-16-mesh-lots-design/phase-rise.jpg" alt="One downtown lot shown at three clip heights: 40 m, 120 m and complete">
+      <figcaption>Figure 3. Construction rise from the clip channel alone (spike, lot 3737042).</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-landmarks">
+    <h2>A note on landmarks</h2>
+    <p>The spike drew Salesforce Tower's Overture parts as true slopes, and the result is an obelisk; today's LiDAR slicing reads more like the real tower. The renderer is no longer the limit: a landmark looks right only with a good model (hand-built, LiDAR-lofted, or a glTF). Stage 1 ships no landmark models; the parts-built Salesforce from the spike is not carried over.</p>
+    <figure id="fig-salesforce">
+      <img src="assets/2026-12-16-mesh-lots-design/salesforce-b-side-by-side.jpg" alt="Salesforce Tower side by side: left today's sliced LiDAR boxes with rounded shoulders, right the parts mesh tapering to a point">
+      <figcaption>Figure 4. Left today, right the parts as a mesh.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions and what is left to the builder</h2>
+    <section id="sec-owner">
+      <h3>Owner decisions</h3>
+      <ul>
+        <li>Approach A, one renderer for everything, in two stages.</li>
+        <li>Pan bench bar 30 fps (p95 ≤ 33.3 ms) for now.</li>
+        <li>Landmark and project models are out of scope; the slot is in.</li>
+        <li>Fog or simple level-of-detail is an acceptable far-distance fallback.</li>
+        <li>Fog on by default, with MapLibre's sky matched in light and dark; tiles beyond the fog skipped.</li>
+        <li>A dev hook in <code>npm run dev</code> loads a glb by URL onto a lot through the city layer; e2e reuses it.</li>
+      </ul>
+    </section>
+    <section id="sec-calls">
+      <h3>Writer's calls (above, marked)</h3>
+      <ul>
+        <li>Mesh at every zoom (z12+); <code>fill-extrusion</code> retired in stage 1.</li>
+        <li>Client meshing; no prebuilt box meshes.</li>
+        <li>Session-scoped lot registry; no dataset change.</li>
+        <li><code>readGlb</code> in stage 1.</li>
+        <li>GPU colour-pass picking.</li>
+        <li>Layered lot state: city and simulation owners, simulation wins.</li>
+        <li>Screen-door fade z12–z13, one pass; z12–13 falls back to <code>fill-extrusion</code> if its bench case misses.</li>
+        <li>M2 bench not a merge gate; 6% parity bar, measured with fog off.</li>
+      </ul>
+    </section>
+    <section id="sec-builder">
+      <h3>Left to the builder</h3>
+      <ul>
+        <li>Dropping interior walls between pieces of the same building and height, if the cache cap bites on phones.</li>
+        <li>Exact cache caps after measurement.</li>
+        <li>Whether lighting is derived from MapLibre's shader or calibrated, provided the parity bar holds.</li>
+        <li>The CPU pick fallback, only if hover cost shows.</li>
+      </ul>
+    </section>
+  </section>
+</article>

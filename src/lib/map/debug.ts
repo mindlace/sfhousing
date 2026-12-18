@@ -1,5 +1,5 @@
-// e2e debug hook (spec §6). Compiled in only when VITE_E2E === '1'; otherwise the body is a
-// constant-false branch that Vite dead-code-eliminates.
+// e2e and dev debug hook (spec §6). Compiled in under `npm run dev` and when VITE_E2E === '1';
+// otherwise the body is a constant-false branch that Vite dead-code-eliminates.
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { ControllerSnapshot, GeneratedController } from './generated-controller';
 import type { TimelineController, TimelinePartLookup } from './timeline-controller';
@@ -12,9 +12,19 @@ import type {
   Theme,
   TimelineUpdate
 } from './types';
+import type { MeshLotsLayer, MeshStats, RenderedBox } from './mesh/layer';
+import type {
+  ComposedLotState,
+  LotControl,
+  LotRuntime,
+  ModelId,
+  ModelMesh,
+  ModelPlacement
+} from './mesh/lot-control';
+import type { ParcelId } from '$lib/data/parcel';
 import type { Day } from '$lib/timelapse/time';
+import { readGlb } from './mesh/glb';
 import { packCell } from './pack';
-import { BUILDINGS_SOURCE } from './style';
 import type { ParcelRecord } from '$lib/data/parcel';
 import type { HideFeed } from './test/synthetic-history';
 
@@ -31,8 +41,32 @@ export type TimelineHandleFns = Pick<
   | 'setOverlayLayers'
 >;
 
+/** The dev hook for trying a model on a lot (docs/dev/mesh-lots.md). */
+export interface SfhMapModels {
+  /** Fetches a same-origin glb, reads it and registers it; each call registers afresh. */
+  load(url: string): Promise<ModelId>;
+  /** Draws the URL's model on the lot through the city layer; a URL is loaded once. */
+  assign(id: ParcelId, url: string, placement?: ModelPlacement): Promise<ModelId>;
+  /** The city layer's `removeModel`: the lot's box stands again. */
+  remove(id: ParcelId): void;
+}
+
 export interface SfhMapDebug {
   readonly map: MapLibreMap | null;
+  /** The page's lot state; null before the map's style has loaded. */
+  readonly lots: LotControl | null;
+  /** The lot's composed state (what its texel holds); null before the map's style has loaded. */
+  lotState(id: ParcelId): ComposedLotState | null;
+  /** Every box of every lot with a parcel in the mesh tiles drawn last frame, each lot once. */
+  renderedLots(): RenderedBox[];
+  meshStats(): MeshStats | null;
+  /** Drops every mesh tile and refetches the view. */
+  reloadBuildings(): void;
+  /** Parity measurement only (fog is on by default). */
+  setMeshFog(on: boolean): void;
+  /** bench:map only: registers `syntheticModel(triangles)`; null before the lot state exists. */
+  loadSyntheticModel(triangles: number): Promise<ModelId | null>;
+  readonly models: SfhMapModels;
   snapshot(): ControllerSnapshot | null;
   readonly hiddenSize: number;
   /** Parcel ids the controller currently hides (its `hidden` mirror), sorted. */
@@ -73,8 +107,7 @@ export interface SfhMapDebug {
    */
   loadSyntheticLimits(seed?: number): Promise<{ faces: number; rimPaths: number; chains: number }>;
   /**
-   * bench:map only (docs/dev/map-perf.md "History scale cases"): sets bar mode 'off' and SimMap's
-   * `historyLots` to the update's hide lots, then applies
+   * bench:map only (docs/dev/map-perf.md "History scale cases"): sets bar mode 'off', then applies
    * `makeSyntheticHistory(seed, cellM)`'s update (cells of `cellM` metres, `HISTORY_CELL_M` by
    * default) through SimMap's `applyTimeline` and its looks through `setLotLooks` in the same
    * task, as the history page does. With `dataset`, the lots are that version's own: every chunk
@@ -99,8 +132,8 @@ export interface SfhMapDebug {
   /**
    * What the loaded synthetic history shows on `day` in the map's view (`historyShownAt` with the
    * map's bounds: buildings and look records in time, no zoom gate; hidden lots citywide) and
-   * `hiddenDrawn`, the lots hidden on `day` that have a feature in the buildings source's loaded
-   * tiles with its first vertex in the view; null before `loadSyntheticHistory`.
+   * `hiddenDrawn`, the lots hidden on `day` that the mesh layer's drawn tiles carry, with the lot's
+   * centre in the view; null before `loadSyntheticHistory`.
    */
   syntheticHistoryShown(day: Day): {
     buildings: number;
@@ -137,7 +170,7 @@ export interface SfhMapDebug {
    * else.
    */
   lotAt(x: number, y: number): { projectId: string; parcelId: string } | null;
-  /** The demolish pump's largest feature-state call count in one frame; 0 without a timeline. */
+  /** The demolish pump's largest lot state write count in one frame; 0 without a timeline. */
   readonly demolishMaxFrameOps: number;
   /** Generated updates SimMap holds for a GeneratedController that does not exist yet. */
   readonly pendingGenerated: number;
@@ -173,17 +206,16 @@ export function installDebug(
     map: MapLibreMap | null;
     controller: GeneratedController | null;
     timeline: TimelineController | null;
+    runtime: LotRuntime | null;
+    mesh: MeshLotsLayer | null;
     pendingGenerated: number;
     theme: Theme;
   },
-  timeline: TimelineHandleFns & {
-    /** SimMap's `historyLots` input, as the history page would send it. */
-    setHistoryLots(lots: readonly string[] | undefined): void;
-  },
+  timeline: TimelineHandleFns,
   partAt: (x: number, y: number) => TimelinePartLookup | null,
   lotAt: (x: number, y: number) => { projectId: string; parcelId: string } | null = () => null
 ): () => void {
-  if (import.meta.env.VITE_E2E !== '1') return () => {};
+  if (!import.meta.env.DEV && import.meta.env.VITE_E2E !== '1') return () => {};
   /** The synthetic history `loadSyntheticHistory` applied, and its `historyShownAt`. */
   let history: {
     data: { update: TimelineUpdate; looks: LotLooks };
@@ -195,6 +227,22 @@ export function installDebug(
     get map() {
       return get().map;
     },
+    get lots() {
+      return get().runtime?.control ?? null;
+    },
+    lotState: (id) => {
+      const runtime = get().runtime;
+      return runtime ? { ...runtime.control.composed(id) } : null;
+    },
+    renderedLots: () => get().mesh?.renderedBoxes() ?? [],
+    meshStats: () => get().mesh?.stats() ?? null,
+    reloadBuildings: () => get().mesh?.reload(),
+    setMeshFog: (on) => get().mesh?.setFog(on),
+    loadSyntheticModel: async (triangles) => {
+      const { syntheticModel } = await import('./mesh/test/synthetic-model');
+      return get().runtime?.control.registerModel(syntheticModel(triangles)) ?? null;
+    },
+    models: modelHook(() => get().runtime),
     applyTimeline: (u) => timeline.applyTimeline(u),
     setTime: (day) => timeline.setTime(day),
     setTimelineLookups: (l) => timeline.setTimelineLookups(l),
@@ -314,8 +362,6 @@ export function installDebug(
       }
       const h = makeSyntheticHistory(seed, cellM, parcels, hides);
       timeline.setBarMode('off');
-      // The hide lots, as the page sends them (SimMap's `historyLots`).
-      timeline.setHistoryLots([...new Set(h.update.demolish.map((e) => e.parcelId))]);
       timeline.applyTimeline(h.update);
       timeline.setLotLooks(h.looks);
       history = {
@@ -371,24 +417,18 @@ export function installDebug(
         : undefined;
       const hidden = history.hiddenAt(history.data.update, day);
       const drawn = new Set<string>();
-      for (const f of map?.querySourceFeatures(BUILDINGS_SOURCE, { sourceLayer: 'buildings' }) ??
-        []) {
-        const id = String(f.id ?? f.properties?.parcelId ?? '');
+      const runtime = get().runtime;
+      for (const box of get().mesh?.renderedBoxes() ?? []) {
+        const id = box.parcelId;
         if (!hidden.has(id) || drawn.has(id)) continue;
-        const g = f.geometry;
-        const first =
-          g.type === 'Polygon'
-            ? g.coordinates[0]?.[0]
-            : g.type === 'MultiPolygon'
-              ? g.coordinates[0]?.[0]?.[0]
-              : undefined;
+        const c = runtime?.centreOf(id);
         if (
-          first &&
+          c &&
           bounds &&
-          first[0] >= bounds[0] &&
-          first[0] <= bounds[2] &&
-          first[1] >= bounds[1] &&
-          first[1] <= bounds[3]
+          c[0] >= bounds[0] &&
+          c[0] <= bounds[2] &&
+          c[1] >= bounds[1] &&
+          c[1] <= bounds[3]
         )
           drawn.add(id);
       }
@@ -416,5 +456,62 @@ export function installDebug(
   window.__sfhMap = hook;
   return () => {
     if (window.__sfhMap === hook) delete window.__sfhMap;
+  };
+}
+
+/**
+ * The models hook: same-origin glb URLs only (the CSP's connect-src is 'self'), each error named
+ * with its URL. A URL's model is kept per lot state, so a new map loads it again.
+ */
+function modelHook(runtimeOf: () => LotRuntime | null): SfhMapModels {
+  const byRuntime = new WeakMap<LotRuntime, Map<string, Promise<ModelId>>>();
+
+  function target(url: string): { runtime: LotRuntime; key: string } {
+    const runtime = runtimeOf();
+    if (!runtime) throw new Error('models: no lot state yet (the map is loading)');
+    const href = new URL(url, location.href);
+    if (href.origin !== location.origin) throw new Error('models: same-origin URLs only');
+    return { runtime, key: href.href };
+  }
+
+  async function fetchModel(runtime: LotRuntime, key: string): Promise<ModelId> {
+    let mesh: ModelMesh;
+    try {
+      const res = await fetch(key);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const bytes = await res.arrayBuffer();
+      mesh = readGlb(bytes);
+    } catch (e) {
+      throw new Error(`models: ${key}: ${e instanceof Error ? e.message : String(e)}`, {
+        cause: e
+      });
+    }
+    return runtime.control.registerModel(mesh);
+  }
+
+  function loadInto(runtime: LotRuntime, key: string): Promise<ModelId> {
+    let cache = byRuntime.get(runtime);
+    if (!cache) byRuntime.set(runtime, (cache = new Map()));
+    const loading = fetchModel(runtime, key);
+    cache.set(key, loading);
+    // A failed load is not kept: the next assign tries the URL again.
+    loading.catch(() => {
+      if (cache.get(key) === loading) cache.delete(key);
+    });
+    return loading;
+  }
+
+  return {
+    async load(url) {
+      const { runtime, key } = target(url);
+      return loadInto(runtime, key);
+    },
+    async assign(id, url, placement) {
+      const { runtime, key } = target(url);
+      const model = await (byRuntime.get(runtime)?.get(key) ?? loadInto(runtime, key));
+      runtime.control.city.assignModel(id, model, placement);
+      return model;
+    },
+    remove: (id) => runtimeOf()?.control.city.removeModel(id)
   };
 }

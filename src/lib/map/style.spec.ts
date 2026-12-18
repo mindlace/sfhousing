@@ -4,8 +4,8 @@ import { parseManifest, type Manifest } from '$lib/data/manifest';
 import { TOKENS, TRANSIT_ACCESS_OPACITY } from './palette';
 import {
   buildStyle,
+  skySpec,
   themePaintDiff,
-  BUILDINGS_LAYER,
   OVERLAY_ANCHOR,
   FONT_RENAME,
   rewriteFont,
@@ -47,8 +47,6 @@ describe('buildStyle (U7)', () => {
           expect(style.glyphs).toBe(m.glyphs);
           const src = style.sources as Record<string, Record<string, unknown>>;
           expect(src.protomaps.url).toBe('pmtiles://' + m.basemapTiles);
-          expect(src.buildings.url).toBe('pmtiles://' + m.buildingsTiles);
-          expect(src.buildings.promoteId).toEqual({ buildings: 'parcelId' });
         });
 
         it('drops pois and icon layers', () => {
@@ -75,16 +73,22 @@ describe('buildStyle (U7)', () => {
           expect(n).toBeGreaterThan(0);
         });
 
-        it('draws existing-buildings from the tokens', () => {
-          const l = style.layers.find((x) => x.id === BUILDINGS_LAYER) as {
-            minzoom: number;
-            paint: Record<string, unknown>;
-          };
-          expect(l.minzoom).toBe(12);
-          const color = JSON.stringify(l.paint['fill-extrusion-color']);
-          expect(color).toContain(TOKENS[theme].existing);
-          expect(color).toContain(TOKENS[theme].replaced);
-          expect(color).toContain('["boolean",["feature-state","replaced"],false]');
+        it('the style has no buildings source or layer; chunk layers follow the roads', () => {
+          expect((style.sources as Record<string, unknown>).buildings).toBeUndefined();
+          expect(style.layers.some((l) => l.type === 'fill-extrusion')).toBe(false);
+          // The mesh layer goes in at runtime before chunk-fill: right after the basemap's last
+          // non-label layer, where existing-buildings stood.
+          const c = ids.indexOf('chunk-fill');
+          expect(ids.slice(c, c + 3)).toEqual([
+            'chunk-fill',
+            'chunk-loading-line',
+            'chunk-error-line'
+          ]);
+          const lastRoad = ids.findLastIndex((id) => id.startsWith('roads_'));
+          expect(lastRoad).toBeGreaterThan(0);
+          for (const id of ids.slice(lastRoad + 1, c)) {
+            expect(style.layers[ids.indexOf(id)].type).not.toBe('symbol');
+          }
         });
 
         it('orders the stack', () => {
@@ -94,16 +98,11 @@ describe('buildStyle (U7)', () => {
           };
           expect(last.id).toBe(OVERLAY_ANCHOR);
           expect(last.layout.visibility).toBe('none');
-          const b = ids.indexOf(BUILDINGS_LAYER);
-          expect(b).toBeGreaterThan(0);
+          const c = ids.indexOf('chunk-fill');
+          expect(c).toBeGreaterThan(0);
           const symbols = style.layers.filter((l) => l.type === 'symbol');
           expect(symbols.length).toBeGreaterThan(0);
-          for (const s of symbols) expect(ids.indexOf(s.id)).toBeGreaterThan(b);
-          expect(ids.slice(b + 1, b + 4)).toEqual([
-            'chunk-fill',
-            'chunk-loading-line',
-            'chunk-error-line'
-          ]);
+          for (const s of symbols) expect(ids.indexOf(s.id)).toBeGreaterThan(c);
         });
       });
     }
@@ -116,7 +115,6 @@ describe('themePaintDiff (U7)', () => {
     const other: Theme = t === 'light' ? 'dark' : 'light';
     it(`turns ${other} into ${t}`, () => {
       expect(diff[t].length).toBeGreaterThan(0);
-      expect(diff[t].map((p) => p[0])).toContain(BUILDINGS_LAYER);
       expect(diff[t].map((p) => p[0])).toContain('background');
       const style = JSON.parse(JSON.stringify(buildStyle(base, other))) as ReturnType<
         typeof buildStyle
@@ -204,7 +202,7 @@ describe('transit layers', () => {
       expect(src[TRANSIT_ACCESS_SOURCE].type).toBe('geojson');
       expect(src[TRANSIT_STOPS_SOURCE].type).toBe('geojson');
       expect(ids.indexOf(TRANSIT_ACCESS_LAYER)).toBeGreaterThan(0);
-      expect(ids.indexOf(TRANSIT_ACCESS_LAYER)).toBeLessThan(ids.indexOf(BUILDINGS_LAYER));
+      expect(ids.indexOf(TRANSIT_ACCESS_LAYER)).toBeLessThan(ids.indexOf('chunk-fill'));
       const water = ids.indexOf('water');
       const firstRoad = ids.findIndex((id, i) => i > water && id.startsWith('roads_'));
       for (const id of TRANSIT_STOP_LAYERS) {
@@ -294,5 +292,25 @@ describe('the roads_lc clones (datasets built before the less-cars removal)', ()
     expect(d.dark.filter(([id]) => id === 'roads_highway__lc').map(([, p, v]) => [p, v])).toEqual(
       own
     );
+  });
+});
+
+describe('sky', () => {
+  it('the style carries the sky in both themes', () => {
+    for (const t of ['light', 'dark'] as const) {
+      expect(buildStyle(base, t).sky).toEqual(skySpec(t));
+    }
+  });
+  it('the sky carries the spike blends', () => {
+    expect(skySpec('light')).toMatchObject({
+      'fog-ground-blend': 0.1,
+      'horizon-fog-blend': 0.5,
+      'sky-horizon-blend': 0.6
+    });
+  });
+  it('the horizon takes the fog colour, not MapLibre’s white', () => {
+    for (const t of ['light', 'dark'] as const) {
+      expect(skySpec(t)['horizon-color']).toBe(TOKENS[t].fog);
+    }
   });
 });

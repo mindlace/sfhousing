@@ -69,9 +69,9 @@
   import { TOKENS } from './palette';
   import { useSystemTheme } from './system-theme.svelte';
   import { cellAt, chunkStatusCollection, resolveExistingHit, tooltipPosition } from './pick';
+  import { MESH_LAYER_ID, MeshLotsLayer } from './mesh/layer';
+  import { createLotRuntime, type LotRuntime } from './mesh/lot-control';
   import {
-    BUILDINGS_LAYER,
-    BUILDINGS_SOURCE,
     CARS_LAYER,
     CARS_SOURCE,
     CHUNK_LAYERS,
@@ -82,13 +82,7 @@
     TRANSIT_STOPS_SOURCE,
     buildStyle,
     firstSymbolLayerId,
-    buildingsSource,
-    existingBuildingsLayer,
-    HISTORY_BUILDINGS_LAYER,
-    HISTORY_DEPTH_LAYER,
-    buildingsFilter,
-    historyBuildingsLayer,
-    historyDepthLayer,
+    skySpec,
     themePaintDiff,
     type PaintSet
   } from './style';
@@ -132,7 +126,6 @@
     fetchCarZones = undefined,
     timelinePick = undefined,
     tapCards = true,
-    historyLots = undefined,
     // e2e builds start collapsed: a five-second timer would race every step that reads the corner.
     creditShowMs = import.meta.env.VITE_E2E === '1' ? 0 : CREDIT_SHOW_MS
   }: SimMapProps = $props();
@@ -150,7 +143,9 @@
     | null;
   type SolidPolygonLayerClass = Awaited<ReturnType<typeof loadDeck>>[1]['SolidPolygonLayer'];
 
-  const FS = { source: BUILDINGS_SOURCE, sourceLayer: 'buildings' } as const;
+  /** The key `l.warned` holds once the buildings archive's failure has been warned. */
+  const BUILDINGS_WARNED = 'buildings';
+  const NO_HIDDEN: ReadonlySet<ParcelId> = new Set();
   const RESERVED = /^(generated|rising|timeline)-/;
   const GENERATED = /^(generated|rising)-/;
   const TIMELINE = /^timeline-/;
@@ -214,6 +209,8 @@
     SolidPolygonLayer: SolidPolygonLayerClass | null; // from loadDeck(), once the overlay exists
     appliedTheme: Theme;
     paintDiff: Record<Theme, PaintSet[]> | null;
+    runtime: LotRuntime | null; // the page's lot state, from the style's load
+    mesh: MeshLotsLayer | null; // the existing buildings, drawn from `runtime`
     timers: Set<ReturnType<typeof setTimeout>>;
     loadTimer: ReturnType<typeof setTimeout> | null;
     pickRaf: number | null;
@@ -234,7 +231,6 @@
     deckLayers: Layer[]; // the generated controller's latest deck layers
     deckGroupsPending: boolean; // set while deck skipped adding its MapLibre layer groups
     credit: Credit | null; // the credit's control and its one self-collapse
-    historyApplied: string | null; // the history lots the layers hold, joined (null: none)
   }
 
   /**
@@ -559,12 +555,6 @@
     untrack(() => applyView());
   });
 
-  // The history's hide lots (`historyLots`): their own layer on the buildings source.
-  $effect(() => {
-    const lots = historyLots;
-    untrack(() => setHistoryLots(lots));
-  });
-
   // The playhead's month changed the zones' values: rebuild the cars source's `v`.
   $effect(() => {
     void carZones;
@@ -577,6 +567,8 @@
         map: live?.map ?? null,
         controller: live?.controller ?? null,
         timeline: live?.timeline ?? null,
+        runtime: live?.runtime ?? null,
+        mesh: live?.mesh ?? null,
         pendingGenerated: pendingApplies.length,
         theme
       }),
@@ -588,8 +580,7 @@
         setBarMode,
         pulseBuilt,
         setLotLooks,
-        setOverlayLayers,
-        setHistoryLots
+        setOverlayLayers
       },
       (x, y) => {
         const r = live ? pickAt(live, x, y) : null;
@@ -619,6 +610,8 @@
       SolidPolygonLayer: null,
       appliedTheme: 'light',
       paintDiff: null,
+      runtime: null,
+      mesh: null,
       timers: new Set(),
       loadTimer: null,
       pickRaf: null,
@@ -638,8 +631,7 @@
       carsPushed: undefined,
       deckLayers: [],
       deckGroupsPending: false,
-      credit: null,
-      historyApplied: null
+      credit: null
     };
   }
 
@@ -702,13 +694,14 @@
     map.on('error', (e) => onMapError(l, e));
     map.on('dataloading', () => onDataLoading(l));
     map.on('idle', () => {
-      clearLoading(l);
+      // MapLibre's idle does not see the mesh worker's tiles.
+      if (!l.mesh?.stats().pending) clearLoading(l);
       flushDeckGroups(l);
     });
-    map.on('sourcedata', (e) => {
-      if (e.sourceId === BUILDINGS_SOURCE && e.tile) l.buildingsTileLoaded = true;
-      flushDeckGroups(l);
-    });
+    map.on('sourcedata', () => flushDeckGroups(l));
+    // The style's load, not the map's: `load` waits for the basemap's tiles, which would hold back
+    // the first buildings request.
+    map.once('style.load', () => addMesh(l, map, m));
     map.on('movestart', () => {
       l.moving = true;
       if (shown?.surface === 'tooltip') clearShown();
@@ -726,6 +719,7 @@
       if (l.dead) return;
       // A timelapse shader failure stays an error: the restored context would fail the same way.
       mapState = l.timelineFailed ? 'error' : l.loaded ? 'ready' : 'loading';
+      restoreMesh(l, map);
     });
     map.once('load', () => void onLoad(l, map));
 
@@ -736,6 +730,63 @@
     );
     installCredit(l, map);
     observeFootprint(map);
+  }
+
+  // ---- the existing buildings (docs/dev/mesh-lots.md) -------------------------------------------
+
+  /** The lot state and the mesh layer, once per map, beneath the chunk layers. */
+  function addMesh(l: Live, map: MapLibreMap, m: Manifest): void {
+    if (l.dead || l.map !== map || l.mesh) return;
+    const runtime = createLotRuntime();
+    const mesh = new MeshLotsLayer({
+      archiveUrl: m.buildingsTiles,
+      runtime,
+      theme: l.appliedTheme,
+      coarse,
+      onTileLoaded: () => {
+        l.buildingsTileLoaded = true;
+      },
+      onArchiveError: (msg) => onBuildingsError(l, msg),
+      onPendingChange: (n) => {
+        if (l.dead) return;
+        if (n > 0) onDataLoading(l);
+        else if (l.map?.areTilesLoaded()) clearLoading(l);
+      }
+    });
+    l.runtime = runtime;
+    l.mesh = mesh;
+    map.addLayer(mesh, CHUNK_LAYERS[0]);
+  }
+
+  /**
+   * After a context restore. A real context loss drops the layer with the style and the layer adds
+   * itself back on the restored style's load; MapLibre's worker restart rebuilds the style the same
+   * way but removes the layer as an ordinary removal, which tears it down. Either way the layer is
+   * back before the chunk layers once the style has loaded (adding it again restarts its worker),
+   * and deck's layer groups after it.
+   */
+  function restoreMesh(l: Live, map: MapLibreMap): void {
+    const ensure = () => {
+      if (l.dead || l.map !== map) return;
+      const mesh = l.mesh;
+      if (mesh && !map.getLayer(MESH_LAYER_ID)) map.addLayer(mesh, CHUNK_LAYERS[0]);
+      // The rebuilt style dropped deck's layer groups too: re-sending the layers adds them back,
+      // beneath the labels and so above the mesh layer.
+      l.deckGroupsPending = l.deckLayers.length > 0;
+      flushDeckGroups(l);
+    };
+    if (map.isStyleLoaded()) ensure();
+    else map.once('style.load', ensure);
+  }
+
+  /** The archive or a tile failed: warned once; the message shows while no tile has loaded. */
+  function onBuildingsError(l: Live, msg: string): void {
+    if (l.dead) return;
+    if (!l.warned.has(BUILDINGS_WARNED)) {
+      l.warned.add(BUILDINGS_WARNED);
+      console.warn(`[map] buildings failed: ${msg}`);
+    }
+    if (!l.buildingsTileLoaded) buildingsFailed = true;
   }
 
   // ---- the credit (docs/dev/map-interfaces.md, "The credit") ------------------------------------
@@ -882,7 +933,6 @@
     startCreditTimer(l);
     pushChunkData();
     applyTheme(theme);
-    applyHistoryLots();
     applyView();
     void startTransit(l, map);
     let mods: Awaited<ReturnType<typeof loadDeck>>;
@@ -945,7 +995,7 @@
     onready?.(handle);
   }
 
-  /** The deps both controllers share. Feature-state calls never throw (the pump counts first). */
+  /** The deps both controllers share. Demolition writes the simulation's say in the lot state. */
   function controllerDeps(
     l: Live,
     map: MapLibreMap,
@@ -959,15 +1009,9 @@
         // GeoJSON setData (transit, chunk status) makes it report not loaded. Retry on load.
         l.deckGroupsPending = !map.isStyleLoaded();
       },
-      setReplaced: (id) => {
-        if (map.getSource(BUILDINGS_SOURCE)) map.setFeatureState({ ...FS, id }, { replaced: true });
-      },
-      clearReplaced: (id) => {
-        if (map.getSource(BUILDINGS_SOURCE)) map.removeFeatureState({ ...FS, id }, 'replaced');
-      },
-      clearAllReplaced: () => {
-        if (map.getSource(BUILDINGS_SOURCE)) map.removeFeatureState(FS);
-      },
+      setReplaced: (id) => l.runtime?.control.sim.set(id, { view: 'cleared' }),
+      clearReplaced: (id) => l.runtime?.control.sim.reset(id),
+      clearAllReplaced: () => l.runtime?.control.sim.resetAll(),
       raf: (cb) => requestAnimationFrame(cb),
       cancelRaf: (h) => cancelAnimationFrame(h),
       onResyncNeeded: () => resyncCb?.()
@@ -1137,10 +1181,14 @@
     if (l.onRejection) removeEventListener('unhandledrejection', l.onRejection);
     l.onRejection = null;
     l.overlay?.finalize();
+    // Before the map goes: a layer waiting to add itself back after a context loss never does.
+    l.mesh?.dispose();
     l.map?.remove();
     l.controller = null;
     l.timeline = null;
     l.overlay = null;
+    l.mesh = null;
+    l.runtime = null;
     l.map = null;
     if (live === l) live = null;
     chunkStatuses.clear(); // statuses belong to this manifest's chunks; a remount starts clean
@@ -1168,6 +1216,8 @@
     console.error('[map] failed to start', e);
     if (l.chunkRaf !== null) cancelAnimationFrame(l.chunkRaf);
     l.chunkRaf = null;
+    l.mesh?.dispose();
+    l.mesh = null;
     l.map?.remove();
     l.map = null;
     pendingApplies = [];
@@ -1209,38 +1259,6 @@
     }
   }
 
-  /** The history lots wanted (non-empty), or null; kept across a remount and a buildings retry. */
-  let historyLotsWanted: readonly ParcelId[] | null = null;
-
-  function setHistoryLots(lots: readonly ParcelId[] | undefined): void {
-    historyLotsWanted = lots && lots.length > 0 ? [...lots] : null;
-    applyHistoryLots();
-  }
-
-  /**
-   * Puts the wanted history lots in their layer, right above the main one, with its depth twin
-   * right below it (HISTORY_DEPTH_LAYER: so the two layers draw as one would), and filters them out
-   * of the main one; with none, removes both layers and the filter. Feature state stays as it is: both
-   * layers read the one source's, so a lot moving between them keeps the pump's state and none is
-   * left hidden. Before the style loads (or while the buildings layer is missing) it waits for
-   * `onLoad` (`retryBuildings`).
-   */
-  function applyHistoryLots(): void {
-    const l = live;
-    const map = l?.map;
-    if (!l || !map || !l.loaded || !map.getLayer(BUILDINGS_LAYER)) return;
-    const lots = historyLotsWanted;
-    const key = lots ? lots.join(',') : null;
-    if (key === l.historyApplied) return;
-    l.historyApplied = key;
-    map.setFilter(BUILDINGS_LAYER, buildingsFilter(lots) as never);
-    for (const id of [HISTORY_DEPTH_LAYER, HISTORY_BUILDINGS_LAYER])
-      if (map.getLayer(id)) map.removeLayer(id);
-    if (!lots) return;
-    map.addLayer(historyDepthLayer(l.appliedTheme, lots), BUILDINGS_LAYER);
-    map.addLayer(historyBuildingsLayer(l.appliedTheme, lots), CHUNK_LAYERS[0]);
-  }
-
   function applyTheme(t: Theme): void {
     const l = live;
     const map = l?.map;
@@ -1249,13 +1267,9 @@
       l.paintDiff ??= themePaintDiff(manifest);
       for (const [id, prop, v] of l.paintDiff[t]) {
         if (map.getLayer(id)) map.setPaintProperty(id, prop as PaintProp, v as PaintValue);
-        // The history lots' layers (`historyLots`) follow the main one; the depth twin keeps its
-        // near-zero opacity.
-        if (id !== BUILDINGS_LAYER) continue;
-        for (const twin of [HISTORY_BUILDINGS_LAYER, HISTORY_DEPTH_LAYER])
-          if (map.getLayer(twin) && !(twin === HISTORY_DEPTH_LAYER && prop.endsWith('opacity')))
-            map.setPaintProperty(twin, prop as PaintProp, v as PaintValue);
       }
+      l.mesh?.setTheme(t);
+      map.setSky(skySpec(t));
       l.appliedTheme = t;
     }
     l.controller?.setTheme(t);
@@ -1390,7 +1404,7 @@
     if (l.loadTimer !== null || loadingBar) return;
     l.loadTimer = later(l, 300, () => {
       l.loadTimer = null;
-      if (!l.map || l.map.areTilesLoaded()) return;
+      if (!l.map || (l.map.areTilesLoaded() && !l.mesh?.stats().pending)) return;
       loadingBar = true;
       later(l, 1700, () => {
         if (loadingBar) loadingSlow = true;
@@ -1417,32 +1431,22 @@
         l.warned.add(sourceId);
         console.warn(`[map] source "${sourceId}" failed: ${msg}`);
       }
-      if (sourceId === BUILDINGS_SOURCE && !l.buildingsTileLoaded) buildingsFailed = true;
       return;
     }
     console.error('[map]', err ?? e);
   }
 
+  /**
+   * The worker opens the archive afresh and asks again for the tiles that failed. The lot state is
+   * the layer's, not the tiles': every cleared lot and assigned model stays as it is.
+   */
   function retryBuildings(): void {
     const l = live;
-    const map = l?.map;
-    if (!l || !map) return;
+    if (!l?.mesh) return;
     buildingsFailed = false;
-    l.warned.delete(BUILDINGS_SOURCE);
+    l.warned.delete(BUILDINGS_WARNED);
     l.buildingsTileLoaded = false;
-    // pmtiles caches a failed header fetch per archive URL: drop it so the retry refetches.
-    protocol?.tiles.delete(manifest.buildingsTiles);
-    for (const id of [HISTORY_DEPTH_LAYER, HISTORY_BUILDINGS_LAYER, BUILDINGS_LAYER])
-      if (map.getLayer(id)) map.removeLayer(id);
-    if (map.getSource(BUILDINGS_SOURCE)) map.removeSource(BUILDINGS_SOURCE);
-    map.addSource(BUILDINGS_SOURCE, buildingsSource(manifest));
-    map.addLayer(existingBuildingsLayer(l.appliedTheme), CHUNK_LAYERS[0]);
-    l.historyApplied = null;
-    applyHistoryLots();
-    for (const id of l.controller?.hidden ?? []) {
-      map.setFeatureState({ ...FS, id }, { replaced: true });
-    }
-    l.timeline?.reapplyDemolished();
+    l.mesh.retry();
   }
 
   function resetView(): void {
@@ -1481,18 +1485,17 @@
       if (part) return { timeline: part };
     }
     const existing = () => {
-      if (!map.getLayer(BUILDINGS_LAYER)) return null;
-      const layers = map.getLayer(HISTORY_BUILDINGS_LAYER)
-        ? [BUILDINGS_LAYER, HISTORY_BUILDINGS_LAYER]
-        : [BUILDINGS_LAYER];
-      const features = map.queryRenderedFeatures([x, y], { layers });
-      if (features.length === 0) return null;
+      const lot = l.mesh?.pick(x, y);
+      if (!lot) return null;
       const ll = map.unproject([x, y]);
       const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
       const status = cell === null ? 'unknown' : (chunkStatuses.get(cell) ?? 'unknown');
-      // In timeline mode the pump's applied set hides existing buildings (§4.5 "Picking").
-      const hidden = l.timeline?.demolished ?? l.controller?.hidden ?? new Set<ParcelId>();
-      const hit = resolveExistingHit(features, hidden, () => status);
+      // No hidden set: the mesh never picks a cleared or hidden lot (the demolish pump's and the
+      // controller's hides are cleared lots, §4.5 "Picking").
+      const feature = {
+        properties: { parcelId: lot.parcelId ?? '', heightM: lot.heightM, hs: lot.hs }
+      };
+      const hit = resolveExistingHit([feature], NO_HIDDEN, () => status);
       return hit ? { hit, cell } : null;
     };
     // A lot look (the history page): its record's project and lot. The overlay's pick has no

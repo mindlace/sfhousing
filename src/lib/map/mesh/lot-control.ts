@@ -1,0 +1,188 @@
+// src/lib/map/mesh/lot-control.ts
+import type { ParcelId } from '$lib/data/parcel';
+import { LotStateStore, type Owner } from './lot-state';
+import { ModelRegistry, placeInstance } from './models';
+import { LotRegistry } from './registry';
+
+export type LotView = 'standing' | 'cleared' | 'hidden';
+export type LotTint = 'highlight'; // grows as palette entries are claimed
+
+/** The fields one owner may set. Unset (undefined) means "this owner has no say". */
+export interface LotLayerState {
+  view?: LotView;
+  tint?: LotTint | null;
+  clipM?: number | null; // rounded to 2 m
+}
+
+/** What the texel holds after composition. */
+export interface ComposedLotState {
+  view: LotView; // sim view ?? city view ?? 'standing'
+  tint: LotTint | null;
+  clipM: number | null;
+  model: ModelId | null; // the city layer's model
+  modelHidden: boolean; // true when the sim layer has a view, or the city layer hid it
+}
+
+export type ModelId = string & { readonly __model: unique symbol };
+
+/** A mesh in local metres: x east, y north, z up, origin on the ground at the anchor. */
+export interface ModelMesh {
+  positions: Float32Array; // xyz per vertex
+  normals: Float32Array; // xyz per vertex, unit length
+  indices: Uint16Array | Uint32Array;
+}
+
+export interface ModelPlacement {
+  anchor?: [lng: number, lat: number]; // default: the lot's label point, else its tile bbox centre
+  bearingDeg?: number; // default 0 (model +y is north)
+  scale?: number; // default 1
+}
+
+/** One owner's handle. Writes touch only this owner's layer. */
+export interface LotLayer {
+  set(id: ParcelId, patch: LotLayerState): void;
+  setMany(ids: Iterable<ParcelId>, patch: LotLayerState): void;
+  get(id: ParcelId): Readonly<LotLayerState>;
+  reset(id: ParcelId): void;
+  /** Clears this owner's say on every lot whose layer state matches (or every lot). */
+  resetAll(filter?: (s: Readonly<LotLayerState>) => boolean): void;
+}
+
+/** The city layer also owns models: what stands today, landmark or project. */
+export interface CityLotLayer extends LotLayer {
+  /** Draws `model` on the lot in place of its mesh box (city view becomes 'hidden'). */
+  assignModel(id: ParcelId, model: ModelId, placement?: ModelPlacement): void;
+  /** Removes the model; the city view returns to unset (the box stands). */
+  removeModel(id: ParcelId): void;
+  setModelHidden(id: ParcelId, hidden: boolean): void;
+  modelOf(id: ParcelId): ModelId | null;
+}
+
+export interface LotControl {
+  readonly city: CityLotLayer;
+  readonly sim: LotLayer;
+  /** The composed state the texel holds. */
+  composed(id: ParcelId): Readonly<ComposedLotState>;
+  registerModel(mesh: ModelMesh): ModelId;
+  unregisterModel(model: ModelId): void; // also removes it from every lot
+}
+
+export { readGlb } from './glb';
+
+export interface LotRuntime {
+  readonly control: LotControl;
+  readonly registry: LotRegistry;
+  readonly store: LotStateStore;
+  readonly models: ModelRegistry;
+  /** The layer reports a lot's centre the first time a tile carries it; placements waiting on it are placed. */
+  noteCentre(key: string, lngLat: [number, number]): void;
+  /** A lot's first-seen centre, or null. */
+  centreOf(key: string): [number, number] | null;
+}
+
+/**
+ * One map's lot state: the registry, the two owner layers and their texels, and the models with
+ * their instances. A model's instance is placed at `placement.anchor`, else the lot's first-seen
+ * tile centre; with neither, it waits for `noteCentre`.
+ */
+export function createLotRuntime(): LotRuntime {
+  const registry = new LotRegistry();
+  const store = new LotStateStore(registry);
+  const models = new ModelRegistry();
+  const centres = new Map<string, [number, number]>();
+  /** Assignments waiting for their lot's centre. */
+  const pending = new Map<string, { model: ModelId; placement: ModelPlacement }>();
+  /** Lots the city layer has a model on, placed or waiting. */
+  const modelLots = new Set<string>();
+
+  function place(key: string, model: ModelId, placement: ModelPlacement): void {
+    const anchor = placement.anchor ?? centres.get(key);
+    if (anchor) {
+      pending.delete(key);
+      models.put(model, key, placeInstance(anchor, placement, registry.indexOf(key)));
+    } else {
+      models.drop(key);
+      pending.set(key, { model, placement });
+    }
+  }
+
+  /** Forgets the lot's instance or waiting placement (its city state is already gone or going). */
+  function forget(key: string): void {
+    models.drop(key);
+    pending.delete(key);
+    modelLots.delete(key);
+  }
+
+  function clearModel(key: string): void {
+    forget(key);
+    store.setCityModel(key, null);
+    store.setCityModelHidden(key, false);
+  }
+
+  /** After a city reset, drops the instances of lots whose city state lost its model. */
+  function followCityResets(): void {
+    for (const key of modelLots) {
+      if (store.get('city', key).model === undefined) forget(key);
+    }
+  }
+
+  function layer(owner: Owner): LotLayer {
+    return {
+      set: (id, patch) => store.patch(owner, id, patch),
+      setMany: (ids, patch) => {
+        for (const id of ids) store.patch(owner, id, patch);
+      },
+      get: (id) => store.get(owner, id),
+      reset: (id) => {
+        store.reset(owner, id);
+        if (owner === 'city') forget(id);
+      },
+      resetAll: (filter) => {
+        store.resetAll(owner, filter);
+        if (owner === 'city') followCityResets();
+      }
+    };
+  }
+
+  const city: CityLotLayer = {
+    ...layer('city'),
+    assignModel(id, model, placement = {}) {
+      if (!models.mesh(model)) throw new Error(`assignModel: ${model} is not registered`);
+      store.setCityModel(id, model);
+      modelLots.add(id);
+      place(id, model, placement);
+    },
+    removeModel(id) {
+      if (store.get('city', id).model === undefined) return;
+      clearModel(id);
+    },
+    setModelHidden: (id, hidden) => store.setCityModelHidden(id, hidden),
+    modelOf: (id) => store.get('city', id).model ?? null
+  };
+
+  const control: LotControl = {
+    city,
+    sim: layer('sim'),
+    composed: (id) => store.composed(id),
+    registerModel: (mesh) => models.register(mesh),
+    unregisterModel(model) {
+      const keys = models.unregister(model);
+      for (const [key, p] of pending) if (p.model === model) keys.push(key);
+      for (const key of keys) clearModel(key);
+    }
+  };
+
+  return {
+    control,
+    registry,
+    store,
+    models,
+    noteCentre(key, lngLat) {
+      if (centres.has(key)) return;
+      centres.set(key, lngLat);
+      const waiting = pending.get(key);
+      if (waiting) place(key, waiting.model, waiting.placement);
+    },
+    centreOf: (key) => centres.get(key) ?? null
+  };
+}

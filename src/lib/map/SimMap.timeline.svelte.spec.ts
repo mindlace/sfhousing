@@ -15,7 +15,7 @@ import { timelineLookups } from './fixtures/timeline-lookups';
 import { packTimedCell } from './pack-timed';
 import { encodeParts } from './timelapse/encode';
 import type { TimelineClock } from './timelapse/types';
-import { BUILDINGS_LAYER } from './style';
+import { MESH_LAYER_ID, type MeshLotsLayer } from './mesh/layer';
 import { TIMELINE_PART_LAYER } from './timeline-controller';
 import { lotLooksOf, squareLot } from './test/lot-looks';
 import { TAG_PILL_H_PX, TAG_STEM_PX } from './timelapse/lot-looks-layer';
@@ -118,6 +118,28 @@ async function jumpIdle(map: MapLibreMap, center: [number, number], zoom: number
     map.triggerRepaint();
   });
 }
+
+/** The map's mesh layer, as MapLibre holds it. */
+const meshOf = (map: MapLibreMap) =>
+  (map.getLayer(MESH_LAYER_ID) as unknown as { implementation: MeshLotsLayer } | undefined)
+    ?.implementation ?? null;
+/** No mesh tile pending and some drawn, then a frame: the surveyed buildings show the view. */
+async function meshDrawn(map: MapLibreMap) {
+  await expect
+    .poll(() => {
+      map.triggerRepaint();
+      const st = meshOf(map)?.stats();
+      return !!st && st.pending === 0 && st.tilesDrawn > 0;
+    })
+    .toBe(true);
+  await new Promise<void>((r) => {
+    map.once('render', () => r());
+    map.triggerRepaint();
+  });
+}
+/** Whether a surveyed building is drawn at canvas point `p` (the mesh layer's pick). */
+const surveyedAt = (map: MapLibreMap, p: { x: number; y: number }) =>
+  (meshOf(map)?.pick(p.x, p.y) ?? null) !== null;
 
 /** Layers and the demolish pump have converged, and the map has drawn them. */
 async function converged(map: MapLibreMap) {
@@ -273,9 +295,7 @@ describe('SimMap timeline mode', { timeout: 60_000 }, () => {
     h.applyGenerated({ ...gen, revision: 1 });
     expect(error).toHaveBeenCalledTimes(1);
     expect(String(error.mock.calls[0][0])).toContain('applyGenerated');
-    expect(map.getFeatureState({ source: 'buildings', sourceLayer: 'buildings', id: 'X' })).toEqual(
-      {}
-    );
+    expect(window.__sfhMap!.lotState('X')?.view).toBe('standing');
     expect(layerIds(map).some((id) => id.startsWith('generated-'))).toBe(false);
   });
 
@@ -577,19 +597,16 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
       ])
     );
     await frames(3);
+    await meshDrawn(map);
     const building = at(AT);
-    const standing = () =>
-      map.queryRenderedFeatures([building.x, building.y], { layers: [BUILDINGS_LAYER] }).length;
-    expect(standing()).toBeGreaterThan(0);
+    expect(surveyedAt(map, building)).toBe(true);
     // At z18 the building stands in front of the flat look: its own tooltip, nothing reported.
     fire('pointermove', 'mouse', building);
     await expect.poll(() => tooltip()?.textContent ?? '').toContain(`Parcel ${P}`);
     expect(timelinePick).not.toHaveBeenCalled();
     // Off the building, the flat look still picks.
     const ground = at([ring[0][0] + 2 / 87_000, ring[0][1] + 2 / 111_000]);
-    expect(
-      map.queryRenderedFeatures([ground.x, ground.y], { layers: [BUILDINGS_LAYER] })
-    ).toHaveLength(0);
+    expect(surveyedAt(map, ground)).toBe(false);
     fire('pointerdown', 'mouse', ground);
     fire('pointerup', 'mouse', ground);
     await expect.poll(() => timelinePick.mock.calls.length).toBe(1);
@@ -599,10 +616,9 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     // Zoomed out the mark stands in, drawn over the building, and wins.
     await jumpIdle(map, AT, 15);
     await converged(map);
+    await meshDrawn(map);
     const far = at(AT);
-    expect(
-      map.queryRenderedFeatures([far.x, far.y], { layers: [BUILDINGS_LAYER] }).length
-    ).toBeGreaterThan(0);
+    expect(surveyedAt(map, far)).toBe(true);
     fire('pointerdown', 'mouse', far);
     fire('pointerup', 'mouse', far);
     await expect.poll(() => timelinePick.mock.calls.length).toBe(2);
@@ -646,13 +662,13 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     );
     await converged(map);
     await frames(3);
+    await meshDrawn(map);
     const deck = deckOf(map);
     const screen = (lng: number, lat: number, z: number) => {
       const [x, y] = deck.getViewports()[0].project([lng, lat, z]);
       return { x, y };
     };
-    const buildingAt = (p: { x: number; y: number }) =>
-      map.queryRenderedFeatures([p.x, p.y], { layers: [BUILDINGS_LAYER] }).length > 0;
+    const buildingAt = (p: { x: number; y: number }) => surveyedAt(map, p);
     /** The record deck picks at `p` (0 floors, 1 outline), or -1. */
     const looked = (p: { x: number; y: number }) => {
       const hit = deck.pickObject({ x: p.x, y: p.y, radius: 0 });
@@ -712,11 +728,10 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
       ])
     );
     await frames(3);
+    await meshDrawn(map);
     const foot = at(AT);
     const pill = { x: foot.x, y: foot.y - TAG_STEM_PX - TAG_PILL_H_PX / 2 };
-    expect(
-      map.queryRenderedFeatures([pill.x, pill.y], { layers: [BUILDINGS_LAYER] }).length
-    ).toBeGreaterThan(0);
+    expect(surveyedAt(map, pill)).toBe(true);
     fire('pointerdown', 'mouse', pill);
     fire('pointerup', 'mouse', pill);
     await expect.poll(() => timelinePick.mock.calls.length).toBe(1);

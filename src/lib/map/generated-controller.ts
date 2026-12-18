@@ -14,9 +14,9 @@ import { TYPOLOGY_ORDER, type GeneratedUpdate, type PackedCell, type Theme } fro
 
 export interface ControllerDeps {
   setLayers(layers: Layer[]): void; // overlay.setProps({ layers })
-  setReplaced(id: ParcelId): void; // setFeatureState({source:'buildings', sourceLayer:'buildings', id}, {replaced:true})
-  clearReplaced(id: ParcelId): void; // removeFeatureState({…id}, 'replaced')
-  clearAllReplaced(): void; // removeFeatureState({source:'buildings', sourceLayer:'buildings'})
+  setReplaced(id: ParcelId): void; // lots.sim.set(id, { view: 'cleared' })
+  clearReplaced(id: ParcelId): void; // lots.sim.reset(id)
+  clearAllReplaced(): void; // lots.sim.resetAll()
   SolidPolygonLayer: typeof SolidPolygonLayer;
   raf(cb: (t: number) => void): number;
   cancelRaf(h: number): void;

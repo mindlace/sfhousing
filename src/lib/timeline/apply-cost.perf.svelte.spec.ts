@@ -179,7 +179,7 @@ describe('apply cost (real map, playback running)', { timeout: 900_000 }, () => 
         stage(`k=${k}: base installed in ${(performance.now() - b0).toFixed(0)} ms`);
         // Two series: install only (no demolish list), then with the generator's demolish list
         // (DEMOLISH_PER_UPDATE lots, fresh parcel ids each run). The synthetic parcels
-        // are not on the fixture map, so the pump's feature-state calls hit no feature.
+        // are not on the fixture map, so the pump's lot state writes clear lots no tile draws.
         for (const withDemolish of [false, true]) {
           if (withDemolish) {
             // Back to the base: its revision 0 replaces the pump's list, so nothing carries over.

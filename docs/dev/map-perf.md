@@ -4,7 +4,7 @@ Spec: `docs/superpowers/specs/2026-10-10-map-view-design.md` §4.12.
 
 ## What the bench does
 
-`npm run bench:map` runs `e2e/bench/map-pan.bench.ts` (and the timeline cases below) with `playwright.bench.config.ts`:
+`npm run bench:map` runs `e2e/bench/map-pan.bench.ts` (and the timeline, simulation and mesh lots cases below) with `playwright.bench.config.ts`:
 
 1. Starts the same VITE_E2E preview server as `npm run test:e2e` (fixture-0 data on :4173), or
    reuses one that is already running: the bench needs the `window.__sfhMap` debug hook, which
@@ -23,12 +23,13 @@ Spec: `docs/superpowers/specs/2026-10-10-map-view-design.md` §4.12.
 4. Waits for every cell to install, then jumps to downtown (`[-122.4010, 37.7890]`, zoom 15,
    pitch 55) and waits for `idle`.
 5. Pans for 10 s with `map.panBy([±360 px/s × dt, 0], { animate: false })` once per
-   `requestAnimationFrame`. The step scales with each frame's delta, so 60 Hz and 120 Hz displays
+   `requestAnimationFrame` (`panFor` in `e2e/bench/bench-util.ts`, which the mesh lots cases share). The step scales with each frame's delta, so 60 Hz and 120 Hz displays
    pan at the same speed. The direction reverses every 2.5 s so the camera stays over downtown.
    It records every rAF delta, then asserts the controller still holds every synthetic cell and
    hides every synthetic parcel.
-6. Prints `p50`, `p95`, the frame count, the renderer and PASS/FAIL. The test fails when p95 is
-   above the bar.
+6. Prints `p50`, `p95`, the frame count, the bar, the renderer and PASS/FAIL. The test fails when
+   p95 is above its case's bar: 33.3 ms (`PAN_BAR_MS`) for the two pan cases and the mesh lots
+   cases, 16.7 ms (`BAR_MS`) for the timeline cases and the simulation pan (see "Pass bar").
 
 The debug hook (`loadSyntheticCity`, `applyGenerated`) is compiled only into VITE_E2E builds.
 
@@ -48,8 +49,16 @@ It needs a display. It does not run in the default `npx playwright test` sweep
 
 ## Pass bar
 
-p95 frame time ≤ **16.7 ms** (60 fps) on a 2022 MacBook Air (M2) class machine. rAF follows the
-display refresh rate, so on a 120 Hz display the p50 is about 8.3 ms. The bar is the same.
+On a 2022 MacBook Air (M2) class machine at DPR 2:
+
+- **Pan cases** (`map-pan`'s representative and worst, and the four mesh lots cases): p95 frame
+  time ≤ **33.3 ms** (30 fps, `PAN_BAR_MS`). This is the owner's decision for now, taken with the
+  mesh lots layer (2026-12); it is not a promise to stay at 30 fps.
+- **Timeline cases and the simulation pan** (`map-timeline`, `sim-timeline`): p95 ≤ **16.7 ms**
+  (60 fps, `BAR_MS`), unchanged.
+
+rAF follows the display refresh rate, so on a 120 Hz display the p50 is about 8.3 ms. The bars are
+the same.
 
 ## Results
 
@@ -126,6 +135,29 @@ The bench turns both transit layers on itself (`transitLayersOn` in `e2e/bench/b
 
 The file changed after that sitting (`da65ab52f01c794d`, built at `2d6d3c3ac`). The same two cases on it, load 1.73 before and 3.54 after, 2 passed: p50 8.3 ms, p95 9.3 ms each, 879 frames.
 
+2026-12-17, `feat/mesh-lots` (existing buildings drawn by the mesh layer, fill-extrusion removed), Apple M5 Pro (15 cores), macOS 27.2.1, Playwright Chromium on Metal, DPR 2. Fixture sweep: load 2.93 before, 3.30 after, 11 passed, 6 skipped (the cases that need `SFH_BENCH_DATASET`). Live sweep on `2026-12-04-fd00b53d`: load 3.30 before, 2.43 after, 17 passed. Both quiet enough to be of record (1-minute load about 3 or under).
+
+| Case                              | Bar     | Fixture frames | Fixture p50 | Fixture p95 | Live frames | Live p50 | Live p95 |
+| --------------------------------- | ------- | -------------- | ----------- | ----------- | ----------- | -------- | -------- |
+| pan, representative               | 33.3 ms | 1201           | 8.3 ms      | 9.4 ms      | 1200        | 8.3 ms   | 8.9 ms   |
+| pan, worst                        | 33.3 ms | 1200           | 8.3 ms      | 8.5 ms      | 1200        | 8.3 ms   | 9.1 ms   |
+| mesh pan at the default camera    | 33.3 ms | —              | —           | —           | 1200        | 8.3 ms   | 9.1 ms   |
+| mesh pan at pitch 70              | 33.3 ms | —              | —           | —           | 1200        | —        | 9.0 ms   |
+| lot churn (5,000 lots a frame)    | 33.3 ms | —              | —           | —           | 1200        | 8.3 ms   | 9.1 ms   |
+| models (1,000 × 5,000 triangles)  | 33.3 ms | —              | —           | —           | 1201        | 8.3 ms   | 9.6 ms   |
+| timeline playback                 | 16.7 ms | 1201           | 8.3 ms      | 8.8 ms      | 1201        | 8.3 ms   | 9.3 ms   |
+| timeline drag                     | 16.7 ms | 1200           | 8.3 ms      | 8.9 ms      | 1200        | 8.3 ms   | 9.0 ms   |
+| timeline playback + limits        | 16.7 ms | 1200           | 8.3 ms      | 9.2 ms      | 1201        | 8.3 ms   | 9.1 ms   |
+| timeline playback + halos         | 16.7 ms | 1200           | 8.3 ms      | 9.0 ms      | 1200        | 8.3 ms   | 8.9 ms   |
+| timeline citywide playback        | 16.7 ms | 1167           | 8.3 ms      | 8.6 ms      | 1163        | 8.3 ms   | 8.9 ms   |
+| timeline playback + pulse         | 16.7 ms | 1201           | 8.3 ms      | 9.0 ms      | 1200        | 8.3 ms   | 9.4 ms   |
+| simulation docked pan             | 16.7 ms | 1201           | 8.3 ms      | 8.6 ms      | 1200        | 8.3 ms   | 9.8 ms   |
+| 2022 MacBook Air (M2), every case | —       | —              | —           | —           | —           | —        | —        |
+
+The pitch-70 row is the quiet re-run below (p50 not kept). The M2 row is open: not yet recorded, and not a merge gate. Every timeline case sits within the run-to-run spread of the 2026-12-04 table (8.6 to 9.8 ms against 9.9 to 10.3 ms). The mesh pan at the default camera (zoom 13) is the z12–13 case: at 9.1 ms it is far under 33.3 ms, so the conditional fallback (fill-extrusion kept at zoom 12–13) did not apply.
+
+Re-run the same evening after the fog fix (draw distance 5, tiles to the horizon, noise dither), live only, 18 passed; load 2.99 before and 16.3 after (other sessions started during), so ballpark: pan representative / worst 8.9 / 9.5 ms; mesh pan at the default camera 9.0 ms; **mesh pan at pitch 70 9.6 ms** (26 tiles, 5.24 M triangles); lot churn 9.8 ms; models 9.5 ms; timeline cases 8.6 to 9.5 ms; simulation docked pan 10.1 ms. A quiet re-run of the pan, mesh and parity benches (load 1.90 before, 2.77 after, 8 passed) is the record: pan representative / worst 9.1 / 8.9 ms; mesh pan at the default camera 9.2 ms; **mesh pan at pitch 70 9.0 ms**; lot churn 9.1 ms; models 9.2 ms.
+
 Add a row when you run the bench on new hardware or after a change to the rendering path.
 
 The two 2026-11-14 rows compare the existing buildings before and after the building boxes (`SFH_BENCH_DATASET=<v> npm run bench:map`, both versions copied from staging with `data:local`). The after dataset's `buildings.pmtiles` is 65% larger (16.4 to 27.1 MB) and its z14 tiles reach 680 KB; the bench camera (downtown, zoom 15) loads those box tiles. The machine was not quiet (1-minute load 5 to 6.4 on 15 cores, from other sessions' lint and type checks), so the numbers are ballpark; they match the earlier quiet rows. The rest of the sweep also passed on both versions: timeline playback / drag / playback + limits p95 10.1 / 9.9 / 10.0 ms before and 9.6 / 9.8 / 10.0 ms after, and every run-slider case.
@@ -163,6 +195,65 @@ Pump max ops per frame, 2026-10-17 (full sweep; the earlier timeline-only run ga
 
 The first two rows were measured on open packed rings; the "closed rings (after #21)" rows were re-run after the closing vertex landed (every timeline part has one more wall). The closed-ring deltas (pump 48 to 53 ops, drag p95 9.0 to 10.3 ms) are run-to-run spread, not an effect of the extra wall: pump op counts do not depend on wall count, and earlier runs already varied by this much. Other preview servers were running on the machine during the closed-ring run, which adds to the noise. Both pump maxima stay far under the 2,000 feature-state cap.
 
+## Mesh lots cases
+
+`e2e/bench/mesh-lots.bench.ts` measures the mesh layer that draws the existing buildings
+(`docs/dev/mesh-lots.md`). Each case is a fresh page at `/` (a new visitor, after
+`__sfhBrush.ready`), pans for 10 s with the shared `panFor`, and prints
+`bench:map case=… frames p50 p95 bar PASS|FAIL tiles triangles dpr renderer`: `tiles` is the mesh
+tiles drawn and `triangles` the drawn tiles' triangles plus every model instance's
+(`meshStats()`). Each passes at p95 ≤ 33.3 ms.
+
+- **mesh pan at the default camera**: `defaultFrame(1280)` (zoom 13, the whole city in view). This
+  is the zoom 12–13 case that decides the spec's fallback: if it misses 33.3 ms on a quiet machine,
+  fill-extrusion comes back at zoom 12–13 and the mesh draws from zoom 14.
+- **mesh pan at pitch 70**: downtown at zoom 15, pitch 70 (the app's cap), bearing 225, looking
+  south-west across the city: the buildings run out to the horizon, so this is the most tiles and
+  triangles a pan draws.
+- **lot churn**: the bench view (`[-122.401, 37.789]`, zoom 15, pitch 55). 5,000 distinct parcel
+  ids the mesh drew (`renderedLots()`, from the bench view and, while short, views stepped outward
+  around it) switch between `cleared` and `standing` every frame through `lots.sim.setMany`. The line prints `churn=` with the count used (5,000; the case fails on fewer).
+- **models**: the bench view, `loadSyntheticModel(5000)` assigned through the city layer to 1,000
+  distinct drawn lots (the line prints `models=1000x5000`).
+
+The four cases are skipped unless `SFH_BENCH_DATASET` names a live dataset in local R2
+(`npm run data:local -- <v>`): fixture-0 has 18 parcels, too few to load the mesh or to find 5,000
+lots.
+
+**Parity and fog.** `e2e/bench/mesh-parity.bench.ts` (also skipped without `SFH_BENCH_DATASET`)
+holds the mesh's lighting to the fill-extrusion layer the map drew before it. At three cameras
+(the bench view; the default camera; Salesforce Tower, `[-122.3972, 37.7897]`, zoom 15.2, pitch
+80, which the app caps at 70), light and dark (`page.emulateMedia({ colorScheme })`), with fog off
+(`setMeshFog(false)`), it screenshots the mesh alone; the reference fill-extrusion alone
+(`referenceFillExtrusion(theme)` in `src/lib/map/mesh/test/reference-fill-extrusion.ts`, added
+over the buildings archive before `chunk-fill`); and the bare ground. `parityStats`
+(`src/lib/map/mesh/test/parity.ts`, evaluated in the page on the decoded screenshots) gives the mean
+channel difference over building pixels; each pair must be at most 6%. Those shots go to the test's
+output folder: the committed `parity-*.jpg` in
+`docs/superpowers/specs/assets/2026-12-16-mesh-lots-design/` are the record taken before
+fill-extrusion was removed, and gave the same numbers. Then, fog on, it screenshots the mesh at the
+three cameras, at two pitch-70 cameras (`pitch70`, the default camera tipped to 70; `across`,
+downtown looking south-west across the city) and at `across45` (that view at pitch 45, which shows
+no fog) into the same folder as `fog-{camera}-{theme}.jpg`, with device-pixel PNGs in the output
+folder for reading the band's dither.
+
+What the fog shots must show: at pitch 70 the buildings run out to MapLibre's horizon haze and
+thin into it, with no bare ground between the last buildings and the haze; at pitch 60 or less, no
+fog at all. Two things make that so. The draw distance is 5 camera-to-centre distances
+(`DRAW_DISTANCE_CENTRE_MULT`; at 4 a strip of bare ground showed). And the tile plan's
+`calculateTileZoom` (`tileZoomToHorizon`) never asks for a tile below zoom 12: MapLibre's default
+skipped every far tile it wanted below the minzoom, so at pitch 70 the buildings had stopped well
+short of the horizon whatever the draw distance. The band thins buildings with interleaved
+gradient noise; the z12–13 zoom fade keeps its 4×4 matrix.
+
+```sh
+SFH_BENCH_DATASET=2026-12-04-fd00b53d npm run bench:map -- 'mesh-(lots|parity)\.bench'
+```
+
+Parity on 2026-12-17 (`2026-12-04-fd00b53d`, DPR 2): bench 2.13 / 1.17% (light / dark), default
+1.86 / 1.26%, Salesforce 2.54 to 2.88 / 1.22 to 1.55% over two runs (2.38 / 1.10% before the tile plan reached the horizon: the
+mesh now draws far tiles the reference fill-extrusion does not).
+
 ## History scale cases
 
 The history page's risk gate (history page plan, Task 4): the map at the page's scale before any page code exists. `src/lib/map/test/synthetic-history.ts` `makeSyntheticHistory(seed, cellM = HISTORY_CELL_M, parcels?, hides = 'record')` (tier-4 test values, never data) gives the update, the looks and the ruler (`HISTORY_FROM` 12784, 2005-01-01, to `HISTORY_TO` 20791, 2026-12-04). It has two forms:
@@ -198,7 +289,7 @@ At 4 cells a slice, larger cells made a longer install frame, so 1.5 km was firs
 
 The simulation's own citywide playback is 50.3 to 51.0 ms at 4x (9.8 ms at full speed) and no history is 10.1 ms. 3 km is `HISTORY_CELL_M`. Its install keeps the 50 ms frame gap because a timeline slice also closes at `MAX_PARTS_PER_SLICE` (6,000) parts (`capSlices`, `hide.ts`): the 26 cells install in 16 slices, most of 1 or 2 cells, with gaps at most 34 ms in the perf spec (52 ms at 4 cells a slice). Every cell's ghost layer has parts on every day sampled, so leaving out empty ghost layers would save nothing on this feed. Parts are drawn from double-precision positions (deck's 64-bit positions in the default LNGLAT system, with no per-cell origin), so a larger cell does not change a vertex's precision. These are measurements for the choice, not Results rows. `VITE_SFH_HISTORY_CELL_M=<m>` makes the bench and the perf spec use another size.
 
-**The hide lots' layer.** The hook sends the update's hide lots as SimMap's `historyLots` (map-interfaces.md "The history's hide lots"), so the bench measures the page's layers: the lots in their own small layer, their feature-state changes repainting only it.
+**The hide lots.** The figures below were taken on the fill-extrusion buildings, where the hook also sent the update's hide lots as SimMap's `historyLots` so their feature-state changes repainted only their own small layer. Since the mesh layer ([mesh-lots.md](mesh-lots.md)) a hide writes one texel of lot state and `historyLots` adds no layer (map-interfaces.md "The history's hide lots"); the history cases have not been re-run on the mesh.
 
 **The budgets.** `src/lib/map/history-scale.perf.svelte.spec.ts` (project `client-perf`) holds today's timeline budgets with the history in, on the real `SimMap` with deck's draw skipped (SwiftShader's CPU vertex shader takes seconds a frame over the looks): `setLotLooks` of the 30,000 records at most 50 ms, its first call cold and the median of 7 warm. The frame after it is held to 150 ms: deck builds the looks' layers then (about 50 ms of attributes, 25 ms of tessellation, 7 to 28 ms of pipelines). That one frame is accepted, once, when the history loads, before the page can be used. `setTime` p95 at most 0.05 ms during playback from 2005; the pump's frames at most 8 ms on a jump across the whole ruler each way (each converging in at most 12 frames) and on a drag across it in 2 s and back, with the same lots hidden at 2005 after each; installing the update and the looks in the same task at the record's date, as the page and the bench's hook send them: every frame gap at most 50 ms but the one that builds the looks, at most 150 ms. The map sits over the fixture's surveyed buildings (the Mission), so their hides set real feature state. The perf spec runs the gate's feed. The pump's `sfh-pump` measure times the pump's own calls only: the tiles' repaint for feature state happens in MapLibre's render, which only the bench sees.
 

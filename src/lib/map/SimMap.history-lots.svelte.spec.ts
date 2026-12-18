@@ -1,6 +1,8 @@
 // SimMap's `historyLots` input (docs/dev/map-interfaces.md "The history's hide lots"): the
-// history's hide lots draw in their own layer on the same buildings source, so the pump's
-// feature-state changes repaint only their small bucket. Without the input nothing changes.
+// history page names the lots its hide entries act on. On the mesh layer they need no layer of
+// their own: every lot is one texel of lot state, so the pump's and the generated controller's
+// hides (the sim layer) write one texel each, and the lots draw in the one opaque mesh pass as
+// every other lot does. The input changes nothing that is drawn; these hold that.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -9,12 +11,7 @@ import type { Manifest } from '$lib/data/manifest';
 import '../../routes/layout.css';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
 import SimMap from './SimMap.svelte';
-import {
-  BUILDINGS_LAYER,
-  BUILDINGS_SOURCE,
-  HISTORY_BUILDINGS_LAYER,
-  HISTORY_DEPTH_LAYER
-} from './style';
+import { MESH_LAYER_ID, type MeshLotsLayer } from './mesh/layer';
 import type { ParcelSummaryLike, SimMapHandle, SimMapProps } from './types';
 
 const FIXTURE = '/e2e/fixtures/data/fixture-0/';
@@ -26,7 +23,6 @@ const manifest = JSON.parse(
 const AT: [number, number] = [-122.4179679, 37.7601348];
 const P = '3512014';
 const Q = '3512008';
-const FS = { source: BUILDINGS_SOURCE, sourceLayer: 'buildings' } as const;
 
 let hosts: HTMLElement[] = [];
 afterEach(() => {
@@ -50,79 +46,93 @@ async function mount(props: Partial<SimMapProps> = {}) {
   return { screen, h, map: h.getMap()! };
 }
 
+const meshOf = (map: MapLibreMap) =>
+  (map.getLayer(MESH_LAYER_ID) as unknown as { implementation: MeshLotsLayer } | undefined)
+    ?.implementation ?? null;
+
+/** At the parcel, zoom 17: map idle, no mesh tile pending and some drawn, then a frame. */
 async function atParcel(map: MapLibreMap) {
   map.jumpTo({ center: AT, zoom: 17, pitch: 0, bearing: 0 });
   await new Promise<void>((r) => {
     map.once('idle', () => r());
     map.triggerRepaint();
   });
+  await expect
+    .poll(() => {
+      map.triggerRepaint();
+      const st = meshOf(map)?.stats();
+      return !!st && st.pending === 0 && st.tilesDrawn > 0;
+    })
+    .toBe(true);
+  await new Promise<void>((r) => {
+    map.once('render', () => r());
+    map.triggerRepaint();
+  });
 }
 
-/** The ids drawn at the parcel's label point by `layer`, with their `replaced` state. */
-function drawnAt(map: MapLibreMap, layer: string): { id: string; replaced: boolean }[] {
-  if (!map.getLayer(layer)) return [];
-  return map
-    .queryRenderedFeatures(map.project(AT), { layers: [layer] })
-    .map((f) => ({ id: String(f.id), replaced: f.state.replaced === true }));
-}
+/** The views `id`'s boxes drew with last frame (the mesh layer's drawn tiles). */
+const viewsOf = (map: MapLibreMap, id: string) =>
+  (meshOf(map)?.renderedBoxes() ?? []).filter((b) => b.parcelId === id).map((b) => b.view);
+/** The parcel the mesh picks at the label point, or null. */
+const pickedAt = (map: MapLibreMap) => {
+  const p = map.project(AT);
+  return meshOf(map)?.pick(p.x, p.y)?.parcelId ?? null;
+};
+const view = (id: string) => window.__sfhMap!.lotState(id)?.view;
 
 const layerIds = (map: MapLibreMap) => map.getStyle().layers.map((l) => l.id);
 const sourceIds = (map: MapLibreMap) => Object.keys(map.getStyle().sources).sort();
 
 describe('SimMap historyLots', () => {
-  it('without the input: no history layer, no filter, the same sources and layers', async () => {
+  it('without the input: the lot stands in the mesh layer and picks', async () => {
     const { map } = await mount();
     await atParcel(map);
-    expect(map.getLayer(HISTORY_BUILDINGS_LAYER)).toBeUndefined();
-    expect(map.getLayer(HISTORY_DEPTH_LAYER)).toBeUndefined();
-    expect(map.getFilter(BUILDINGS_LAYER) ?? null).toBeNull();
-    expect(layerIds(map).filter((id) => id.startsWith('existing-buildings'))).toEqual([
-      BUILDINGS_LAYER
-    ]);
-    expect(drawnAt(map, BUILDINGS_LAYER).map((f) => f.id)).toContain(P);
+    expect(meshOf(map)).not.toBeNull();
+    expect(view(P)).toBe('standing');
+    expect(viewsOf(map, P).length).toBeGreaterThan(0);
+    expect(viewsOf(map, P).every((v) => v === 'standing')).toBe(true);
+    expect(pickedAt(map)).toBe(P);
   });
 
-  it('set before the style loads: its lots draw in their own layer on the same source', async () => {
+  it('set before the style loads: its lots draw in the one mesh layer, as every other lot', async () => {
     const plain = await mount();
+    await atParcel(plain.map);
+    const layersWithout = layerIds(plain.map);
     const sourcesWithout = sourceIds(plain.map);
     hosts.forEach((h) => h.remove());
     hosts = [];
     const { map } = await mount({ historyLots: [P] });
     await atParcel(map);
-    const ids = layerIds(map);
-    expect(ids.indexOf(HISTORY_DEPTH_LAYER)).toBe(ids.indexOf(BUILDINGS_LAYER) - 1);
-    expect(ids.indexOf(HISTORY_BUILDINGS_LAYER)).toBe(ids.indexOf(BUILDINGS_LAYER) + 1);
-    for (const id of [HISTORY_BUILDINGS_LAYER, HISTORY_DEPTH_LAYER])
-      expect((map.getLayer(id) as { source: string }).source).toBe(BUILDINGS_SOURCE);
-    // The depth twin draws its lots at a near-zero opacity.
-    expect(map.getPaintProperty(HISTORY_DEPTH_LAYER, 'fill-extrusion-opacity')).toBeLessThan(0.01);
+    // No second layer or source: the same style as without the input.
+    expect(layerIds(map)).toEqual(layersWithout);
     expect(sourceIds(map)).toEqual(sourcesWithout);
-    expect(drawnAt(map, BUILDINGS_LAYER).map((f) => f.id)).not.toContain(P);
-    expect(drawnAt(map, HISTORY_BUILDINGS_LAYER).map((f) => f.id)).toContain(P);
-    expect(map.getPaintProperty(HISTORY_BUILDINGS_LAYER, 'fill-extrusion-color')).toEqual(
-      map.getPaintProperty(BUILDINGS_LAYER, 'fill-extrusion-color')
-    );
+    expect(view(P)).toBe('standing');
+    expect(viewsOf(map, P).length).toBeGreaterThan(0);
+    expect(viewsOf(map, P).every((v) => v === 'standing')).toBe(true);
+    expect(pickedAt(map)).toBe(P);
   });
 
-  it('a hide from either controller acts on the lot in its layer; revision 0 clears it', async () => {
+  it('a hide from either controller clears the lot; revision 0 shows it again', async () => {
     const { h, map } = await mount({ historyLots: [P] });
     await atParcel(map);
     h.applyGenerated({ revision: 0, cells: [], removedCells: [], hide: { add: [P], remove: [] } });
-    expect(map.getFeatureState({ ...FS, id: P })).toEqual({ replaced: true });
+    expect(window.__sfhMap!.lots!.sim.get(P)).toMatchObject({ view: 'cleared' });
+    expect(view(P)).toBe('cleared');
     await atParcel(map);
-    const hidden = drawnAt(map, HISTORY_BUILDINGS_LAYER).filter((f) => f.id === P);
+    const hidden = viewsOf(map, P);
     expect(hidden.length).toBeGreaterThan(0);
-    expect(hidden.every((f) => f.replaced)).toBe(true);
+    expect(hidden.every((v) => v === 'cleared')).toBe(true);
     // Revision 0 (clearAllReplaced) shows it again.
     h.applyGenerated({ revision: 0, cells: [], removedCells: [], hide: { add: [], remove: [] } });
+    expect(view(P)).toBe('standing');
     await atParcel(map);
-    expect(drawnAt(map, HISTORY_BUILDINGS_LAYER).some((f) => f.id === P && f.replaced)).toBe(false);
+    expect(viewsOf(map, P).some((v) => v === 'cleared')).toBe(false);
   });
 
-  it("the timeline's demolish pump hides a history lot in its layer after the generated one", async () => {
+  it("the timeline's demolish pump clears a history lot on its days, after the generated one", async () => {
     const { h, map } = await mount({ historyLots: [P] });
     h.applyGenerated({ revision: 0, cells: [], removedCells: [], hide: { add: [P], remove: [] } });
-    expect(map.getFeatureState({ ...FS, id: P })).toEqual({ replaced: true });
+    expect(view(P)).toBe('cleared');
     // The timeline takes over (revision 0 clears every state), then its entry acts on the lot.
     h.applyTimeline({
       revision: 0,
@@ -131,60 +141,54 @@ describe('SimMap historyLots', () => {
       demolish: [{ parcelId: P, day: 100, until: 200 }]
     });
     h.setTime(50);
-    await expect.poll(() => map.getFeatureState({ ...FS, id: P }).replaced ?? false).toBe(false);
+    await expect.poll(() => view(P)).toBe('standing');
     h.setTime(150);
-    await expect.poll(() => map.getFeatureState({ ...FS, id: P }).replaced).toBe(true);
+    await expect.poll(() => view(P)).toBe('cleared');
     await atParcel(map);
-    const drawn = drawnAt(map, HISTORY_BUILDINGS_LAYER).filter((f) => f.id === P);
+    const drawn = viewsOf(map, P);
     expect(drawn.length).toBeGreaterThan(0);
-    expect(drawn.every((f) => f.replaced)).toBe(true);
+    expect(drawn.every((v) => v === 'cleared')).toBe(true);
     h.setTime(250);
-    await expect.poll(() => map.getFeatureState({ ...FS, id: P }).replaced ?? false).toBe(false);
+    await expect.poll(() => view(P)).toBe('standing');
   });
 
-  it('changing the input moves lots between the layers and leaves none hidden', async () => {
+  it('changing the input leaves the hides as the controllers set them', async () => {
     const { screen, h, map } = await mount({ historyLots: [P] });
     h.applyGenerated({ revision: 0, cells: [], removedCells: [], hide: { add: [P], remove: [] } });
     await screen.rerender({ historyLots: [Q] });
     await atParcel(map);
-    // P is back in the main layer, still hidden (the hide is the controller's, not the input's).
-    expect(
-      drawnAt(map, BUILDINGS_LAYER)
-        .filter((f) => f.id === P)
-        .every((f) => f.replaced)
-    ).toBe(true);
-    expect(drawnAt(map, HISTORY_BUILDINGS_LAYER).map((f) => f.id)).not.toContain(P);
+    // P is still hidden (the hide is the controller's, not the input's); Q is untouched.
+    expect(viewsOf(map, P).length).toBeGreaterThan(0);
+    expect(viewsOf(map, P).every((v) => v === 'cleared')).toBe(true);
+    expect(view(Q)).toBe('standing');
     h.applyGenerated({ revision: 1, cells: [], removedCells: [], hide: { add: [], remove: [P] } });
     await screen.rerender({ historyLots: undefined });
     await atParcel(map);
-    expect(map.getLayer(HISTORY_BUILDINGS_LAYER)).toBeUndefined();
-    expect(map.getLayer(HISTORY_DEPTH_LAYER)).toBeUndefined();
-    expect(map.getFilter(BUILDINGS_LAYER) ?? null).toBeNull();
-    const main = drawnAt(map, BUILDINGS_LAYER).filter((f) => f.id === P);
-    expect(main.length).toBeGreaterThan(0);
-    expect(main.some((f) => f.replaced)).toBe(false);
+    expect(meshOf(map)).not.toBeNull();
+    const shown = viewsOf(map, P);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.some((v) => v === 'cleared')).toBe(false);
   });
 
   it('an empty input is none', async () => {
+    const plain = await mount();
+    const layersWithout = layerIds(plain.map);
+    hosts.forEach((h) => h.remove());
+    hosts = [];
     const { map } = await mount({ historyLots: [] });
-    expect(map.getLayer(HISTORY_BUILDINGS_LAYER)).toBeUndefined();
-    expect(map.getLayer(HISTORY_DEPTH_LAYER)).toBeUndefined();
-    expect(map.getFilter(BUILDINGS_LAYER) ?? null).toBeNull();
+    expect(layerIds(map)).toEqual(layersWithout);
   });
 
-  it('the theme change repaints the history layer as the main one', async () => {
+  it('the theme change repaints the history lots with every other lot', async () => {
     const { screen, map } = await mount({ theme: 'light', historyLots: [P] });
-    const color = () => [
-      map.getPaintProperty(BUILDINGS_LAYER, 'fill-extrusion-color'),
-      map.getPaintProperty(HISTORY_BUILDINGS_LAYER, 'fill-extrusion-color')
-    ];
-    const light = color();
+    await atParcel(map);
+    const before = layerIds(map);
     await screen.rerender({ theme: 'dark' });
-    await expect.poll(() => color()).not.toEqual(light);
-    const [main, history] = color();
-    expect(history).toEqual(main);
-    expect(map.getPaintProperty(HISTORY_DEPTH_LAYER, 'fill-extrusion-color')).toEqual(main);
-    expect(map.getPaintProperty(HISTORY_DEPTH_LAYER, 'fill-extrusion-opacity')).toBeLessThan(0.01);
+    await atParcel(map);
+    // One layer still draws every lot: the theme reaches the history lots with the rest.
+    expect(layerIds(map)).toEqual(before);
+    expect(viewsOf(map, P).every((v) => v === 'standing')).toBe(true);
+    expect(pickedAt(map)).toBe(P);
   });
 
   it('a press on a hide lot opens its surveyed building', async () => {
@@ -208,25 +212,6 @@ describe('SimMap historyLots', () => {
     expect(requestParcelSummary).toHaveBeenCalledWith(P);
   });
 
-  it('retrying the buildings re-adds the history layer and its filter', async () => {
-    // The failed source is logged each time it fails: at first, and again after Retry.
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const failures = () =>
-      warn.mock.calls.filter((c) => String(c[0]).includes('source "buildings" failed')).length;
-    const broken = { ...manifest, buildingsTiles: `${FIXTURE}missing-buildings.pmtiles` };
-    const { map } = await mount({ manifest: broken, historyLots: [P] });
-    const retry = page.getByRole('button', { name: 'Retry' });
-    await expect.element(retry).toBeVisible();
-    const before = failures();
-    expect(before).toBeGreaterThan(0);
-    await retry.click();
-    expect(map.getLayer(BUILDINGS_LAYER)).toBeDefined();
-    expect(map.getLayer(HISTORY_BUILDINGS_LAYER)).toBeDefined();
-    expect(map.getLayer(HISTORY_DEPTH_LAYER)).toBeDefined();
-    expect(map.getFilter(BUILDINGS_LAYER)).not.toBeNull();
-    const ids = layerIds(map);
-    expect(ids.indexOf(HISTORY_DEPTH_LAYER)).toBe(ids.indexOf(BUILDINGS_LAYER) - 1);
-    expect(ids.indexOf(HISTORY_BUILDINGS_LAYER)).toBe(ids.indexOf(BUILDINGS_LAYER) + 1);
-    await expect.poll(failures).toBeGreaterThan(before);
-  });
+  // Retrying the buildings keeps every lot's state, the history lots' among them: see
+  // SimMap.errors.svelte.spec.ts ("retry keeps lot state").
 });

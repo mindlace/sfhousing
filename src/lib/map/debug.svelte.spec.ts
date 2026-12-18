@@ -5,6 +5,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Layer } from '@deck.gl/core';
 import { installDebug } from './debug';
 import type { Theme } from './types';
+import type { ParcelId } from '$lib/data/parcel';
+import type { MeshLotsLayer } from './mesh/layer';
+import { createLotRuntime, type LotRuntime } from './mesh/lot-control';
+import twoBoxesUrl from './mesh/fixtures/two-boxes.glb?url';
+
+const lot = (id: string) => id as ParcelId;
 
 describe('installDebug loadSyntheticLimits', () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -14,7 +20,15 @@ describe('installDebug loadSyntheticLimits', () => {
       vi.stubEnv('VITE_E2E', '1');
       const setOverlayLayers = vi.fn<(l: Layer[]) => void>();
       const uninstall = installDebug(
-        () => ({ map: null, controller: null, timeline: null, pendingGenerated: 0, theme }),
+        () => ({
+          map: null,
+          controller: null,
+          timeline: null,
+          runtime: null,
+          mesh: null,
+          pendingGenerated: 0,
+          theme
+        }),
         {
           applyTimeline: vi.fn(),
           setTime: vi.fn(),
@@ -23,8 +37,7 @@ describe('installDebug loadSyntheticLimits', () => {
           setBarMode: vi.fn(),
           pulseBuilt: vi.fn(),
           setLotLooks: vi.fn(),
-          setOverlayLayers,
-          setHistoryLots: vi.fn()
+          setOverlayLayers
         },
         () => null
       );
@@ -54,11 +67,18 @@ describe('installDebug timeline handle functions', () => {
       setBarMode: vi.fn(),
       pulseBuilt: vi.fn(),
       setLotLooks: vi.fn(),
-      setOverlayLayers: vi.fn(),
-      setHistoryLots: vi.fn()
+      setOverlayLayers: vi.fn()
     };
     const uninstall = installDebug(
-      () => ({ map: null, controller: null, timeline: null, pendingGenerated: 0, theme: 'light' }),
+      () => ({
+        map: null,
+        controller: null,
+        timeline: null,
+        runtime: null,
+        mesh: null,
+        pendingGenerated: 0,
+        theme: 'light'
+      }),
       fns,
       () => null
     );
@@ -98,7 +118,15 @@ describe('installDebug timelinePartAt', () => {
     } as const;
     const partAt = vi.fn((x: number) => (x === 10 ? part : null));
     const uninstall = installDebug(
-      () => ({ map: null, controller: null, timeline: null, pendingGenerated: 0, theme: 'light' }),
+      () => ({
+        map: null,
+        controller: null,
+        timeline: null,
+        runtime: null,
+        mesh: null,
+        pendingGenerated: 0,
+        theme: 'light'
+      }),
       {
         applyTimeline: vi.fn(),
         setTime: vi.fn(),
@@ -107,8 +135,7 @@ describe('installDebug timelinePartAt', () => {
         setBarMode: vi.fn(),
         pulseBuilt: vi.fn(),
         setLotLooks: vi.fn(),
-        setOverlayLayers: vi.fn(),
-        setHistoryLots: vi.fn()
+        setOverlayLayers: vi.fn()
       },
       partAt
     );
@@ -121,6 +148,135 @@ describe('installDebug timelinePartAt', () => {
       ]);
     } finally {
       uninstall();
+    }
+  });
+});
+
+describe('installDebug models (the dev hook for trying a glb)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  const fns = () => ({
+    applyTimeline: vi.fn(),
+    setTime: vi.fn(),
+    setTimelineLookups: vi.fn(),
+    setHalos: vi.fn(),
+    setBarMode: vi.fn(),
+    pulseBuilt: vi.fn(),
+    setLotLooks: vi.fn(),
+    setOverlayLayers: vi.fn()
+  });
+  const getWith = (runtime: LotRuntime | null, mesh: MeshLotsLayer | null) => () => ({
+    map: null,
+    controller: null,
+    timeline: null,
+    runtime,
+    mesh,
+    pendingGenerated: 0,
+    theme: 'light' as Theme
+  });
+
+  it('installs under DEV without VITE_E2E and exposes models', () => {
+    vi.stubEnv('VITE_E2E', '');
+    const off = installDebug(getWith(createLotRuntime(), null), fns(), () => null);
+    try {
+      expect(import.meta.env.DEV).toBe(true);
+      expect(window.__sfhMap?.models).toBeDefined();
+      expect(window.__sfhMap?.lots).not.toBeNull();
+    } finally {
+      off();
+    }
+  });
+
+  it('models.assign loads a glb once per URL and assigns it through the city layer', async () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const bytes = await (await fetch(twoBoxesUrl)).arrayBuffer();
+    const fetchSpy = vi
+      .spyOn(window, 'fetch')
+      .mockImplementation(async () => new Response(bytes.slice(0)));
+    const runtime = createLotRuntime();
+    const off = installDebug(getWith(runtime, null), fns(), () => null);
+    try {
+      const models = window.__sfhMap!.models;
+      const a = await models.assign(lot('3512014'), '/models/t.glb', { bearingDeg: 30 });
+      const b = await models.assign(lot('3512011'), '/models/t.glb');
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(String(fetchSpy.mock.calls[0][0])).toBe(`${location.origin}/models/t.glb`);
+      expect(b).toBe(a);
+      expect(runtime.control.city.modelOf(lot('3512014'))).toBe(a);
+      expect(runtime.control.city.modelOf(lot('3512011'))).toBe(a);
+      expect(window.__sfhMap!.lotState(lot('3512014'))).toMatchObject({ view: 'hidden', model: a });
+      models.remove(lot('3512014'));
+      expect(runtime.control.city.modelOf(lot('3512014'))).toBeNull();
+      expect(window.__sfhMap!.lotState(lot('3512014'))).toMatchObject({
+        view: 'standing',
+        model: null
+      });
+    } finally {
+      off();
+    }
+  });
+
+  it('models.load refuses another origin', async () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const fetchSpy = vi.spyOn(window, 'fetch');
+    const off = installDebug(getWith(createLotRuntime(), null), fns(), () => null);
+    try {
+      await expect(window.__sfhMap!.models.load('https://example.com/x.glb')).rejects.toThrow(
+        'models: same-origin URLs only'
+      );
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      off();
+    }
+  });
+
+  it('models.load names the URL when the file is missing or not a glb', async () => {
+    vi.stubEnv('VITE_E2E', '1');
+    vi.spyOn(window, 'fetch').mockImplementation(async (input) =>
+      String(input).endsWith('/missing.glb')
+        ? new Response('', { status: 404 })
+        : new Response(new Uint8Array([0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0, 200, 0, 0, 0, 1, 2]))
+    );
+    const off = installDebug(getWith(createLotRuntime(), null), fns(), () => null);
+    try {
+      const models = window.__sfhMap!.models;
+      await expect(models.load('/missing.glb')).rejects.toThrow(
+        `models: ${location.origin}/missing.glb: HTTP 404`
+      );
+      await expect(models.load('/broken.glb')).rejects.toThrow(
+        new RegExp(`^models: ${location.origin}/broken\\.glb: .+`)
+      );
+    } finally {
+      off();
+    }
+  });
+
+  it('models reject before the map has lot state', async () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const off = installDebug(getWith(null, null), fns(), () => null);
+    try {
+      await expect(window.__sfhMap!.models.load('/x.glb')).rejects.toThrow('models: no lot state');
+      expect(window.__sfhMap!.lots).toBeNull();
+      expect(window.__sfhMap!.meshStats()).toBeNull();
+      expect(window.__sfhMap!.renderedLots()).toEqual([]);
+    } finally {
+      off();
+    }
+  });
+
+  it('loadSyntheticModel registers a model of at least the triangles asked for', async () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const runtime = createLotRuntime();
+    const off = installDebug(getWith(runtime, null), fns(), () => null);
+    try {
+      const id = await window.__sfhMap!.loadSyntheticModel(500);
+      expect(id).not.toBeNull();
+      expect(runtime.models.mesh(id!)!.indices.length / 3).toBeGreaterThanOrEqual(500);
+    } finally {
+      off();
     }
   });
 });
@@ -138,14 +294,15 @@ describe('installDebug lotAt', () => {
       setBarMode: vi.fn(),
       pulseBuilt: vi.fn(),
       setLotLooks: vi.fn(),
-      setOverlayLayers: vi.fn(),
-      setHistoryLots: vi.fn()
+      setOverlayLayers: vi.fn()
     };
     const get = () =>
       ({
         map: null,
         controller: null,
         timeline: null,
+        runtime: null,
+        mesh: null,
         pendingGenerated: 0,
         theme: 'light'
       }) as const;

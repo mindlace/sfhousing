@@ -1,0 +1,1015 @@
+<article>
+  <header>
+    <h1>Mesh lots, stage 1: implementation plan</h1>
+    <p>The existing city drawn as meshes in one MapLibre custom layer, with layered per-lot state, model overrides, colour-ID picking, shader fog and a dev hook for trying a model.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: use superpowers:subagent-driven-development to implement this plan task by task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Retire the <code>existing-buildings</code> <code>fill-extrusion</code> layer: every existing building is a mesh in <code>MeshLotsLayer</code>, every lot is controllable through <code>LotControl</code> (view, tint, clip, model), and today's look, picking, cards, timeline and demolition behave as before.</dd>
+      <dt>Architecture</dt>
+      <dd>A module worker fetches <code>buildings.pmtiles</code> tiles and meshes them (12-byte vertices, tile-local lot index). A main-thread registry gives each lot key a session-scoped global index; two owner layers (city, simulation) compose into one RGBA8 texel per lot, uploaded by dirty rows in <code>prerender</code>. The custom layer draws tiles with MapLibre's per-tile matrix and models with one instanced draw per model, both reading the texel. <code>SimMap</code> owns the runtime and moves its feature-state callers onto <code>lots.sim</code>. The deck.gl generated and timeline layers are untouched (stage 2).</dd>
+      <dt>Tech stack</dt>
+      <dd>MapLibre GL JS 6.22 (<code>CustomLayerInterface</code>, <code>coveringTiles</code>, <code>getProjectionData</code>), raw WebGL2, <code>pmtiles</code>, <code>@mapbox/vector-tile</code>, <code>pbf</code>, <code>earcut</code>, Svelte 5, Vitest (server and client projects), Playwright (e2e, <code>bench:map</code>).</dd>
+      <dt>Spec</dt>
+      <dd><a href="../specs/2026-12-16-mesh-lots-design.html">docs/superpowers/specs/2026-12-16-mesh-lots-design.html</a>, section <code>sec-stage1</code> only. Spike evidence: <a href="../design/2026-12-16-mesh-lots-spike/README.md">docs/superpowers/design/2026-12-16-mesh-lots-spike/README.md</a>; spike code on branch <code>spike/mesh-lots</code> (worktree <code>.claude/worktrees/spike-mesh-lots</code>, read only, never modified). "Port from the spike" below means read that file and carry the approach over to the interfaces given here.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>Frame time: the pan bench (<code>map-pan</code>) bar is <strong>p95 ≤ 33.3 ms (30 fps) at DPR 2</strong>; the timeline cases (playback, drag, limits, halos, pulse, citywide, the simulation pan) keep <strong>p95 ≤ 16.7 ms</strong> and must not regress beyond run-to-run spread. <code>docs/dev/map-perf.md</code> "Pass bar" says so, for the pan case only.</li>
+      <li>No new packages. <code>maplibre-gl</code> 6.13.0 → 6.22.0; <code>@mapbox/vector-tile</code> and <code>pbf</code> move from <code>devDependencies</code> to <code>dependencies</code>; <code>earcut</code> becomes a direct dependency; each gets a <code>SOFTWARE</code> credit in <code>src/lib/attribution.ts</code>.</li>
+      <li>CSP unchanged: the meshing worker is a same-origin module worker (<code>worker-src 'self' blob:</code>); no wasm decoder; model URLs are same-origin only.</li>
+      <li>Data unchanged: <code>buildings.pmtiles</code> read as it is; the dataset version does not change; no upload chain runs.</li>
+      <li>Mercator only; no globe, no terrain.</li>
+      <li>Accessibility: the canvas is unchanged for assistive tech; existing a11y checks pass untouched.</li>
+      <li>Code style: Prettier (2-space indent, single quotes, no trailing commas, 100 columns), ESLint; every Vitest test calls <code>expect</code> (<code>expect.requireAssertions</code>). No test writes to stderr (chreode signoff fails on server stderr): spy on <code>console.warn</code> where a test triggers a dev warning.</li>
+      <li>Commits: Conventional Commits; no Claude attribution anywhere (no <code>Co-Authored-By</code> trailers, no generated-by lines in commits, code or docs).</li>
+      <li>Preview port 4173 is shared with other sessions. Before any e2e or bench run: <code>lsof -nP -iTCP:4173 -sTCP:LISTEN</code>; if another session holds it, wait (or reuse it when it is a VITE_E2E preview of this tree). Never kill it.</li>
+      <li>Timing benches run only on a quiet machine (check <code>uptime</code>; 1-minute load under about 3). Otherwise run anyway, record the numbers as ballpark with the load, and keep going. <code>npm run bench:map</code> is run by the implementer locally, never handed to the owner.</li>
+      <li>Docs: new <code>docs/dev/mesh-lots.md</code>, linked from the CLAUDE.md scoped reference list.</li>
+      <li>The <code>LotControl</code> types are the spec's verbatim (<code>sec-s1-api</code>); names below that the spec fixes are not renamed.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li><strong>A pick between frames leaves GL state MapLibre has cached.</strong> <code>pick</code> runs from pointer handlers, outside MapLibre's render, and binds its own program, VAO, framebuffer and scissor. A person expects the next frame to look exactly as before the hover. Test: Task 10, <code>t10-s1</code> ("a pick leaves the next frame unchanged").</li>
+      <li><strong>Buildings in flight are invisible to MapLibre's <code>idle</code> and <code>areTilesLoaded</code>.</strong> The loading bar and "Loading buildings…" must still show while mesh tiles load, and e2e must not read lots before they arrive. Tests: Task 11 <code>t11-s1</code> (loading bar while the worker holds tiles), Task 12 <code>meshSettled</code> helper.</li>
+      <li><strong>Writes before the lot's tile has loaded.</strong> A demolition or model assignment for a lot never seen must wait and apply when the tile arrives. Tests: Task 4 <code>t4-s1</code> (registry assigns on a write), Task 6 <code>t6-s1</code> (placement waits for the lot's centre), Task 9 <code>t9-s1</code> (cleared before load draws cleared).</li>
+      <li><strong>Retry after an archive failure.</strong> After the chip's Retry, every cleared lot stays cleared and every model stays assigned (state lives outside the tiles). Test: Task 11 <code>t11-s1</code> ("retry keeps lot state").</li>
+      <li><strong>Context loss while models are assigned and rows are dirty.</strong> After restore, state, models and picking come back with no caller action. Test: Task 10 <code>t10-s1</code> ("context loss and restore").</li>
+    </ol>
+  </section>
+
+  <section id="sec-files">
+    <h2>File structure</h2>
+    <table id="tbl-files">
+      <caption>Files created or changed, by responsibility</caption>
+      <thead>
+        <tr><th scope="col">Path</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>src/lib/map/mesh/types.ts</code></th><td>Constants, tile mesh data, lot list entries, worker messages</td><td>2</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/build.ts</code></th><td>Vector tile → mesh parts (pure)</td><td>2</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/worker-core.ts</code>, <code>worker.ts</code></th><td>Fetch, cancel, retry, mesh, transfer (core pure; worker a shell)</td><td>3</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/registry.ts</code></th><td>Lot key → dense global index</td><td>4</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/lot-state.ts</code></th><td>Two owner layers, composition, texel bytes, dirty rows</td><td>4</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/glb.ts</code></th><td><code>readGlb</code></td><td>5</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/models.ts</code></th><td>Registered meshes, per-model instance index, placement maths</td><td>6</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/lot-control.ts</code></th><td>The spec's <code>LotControl</code> types and <code>createLotRuntime</code></td><td>6</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/look.ts</code></th><td>Colours, palette, light, fade, fog, sky</td><td>7</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/tiles.ts</code></th><td>Tile set per frame, fallback, in-flight cap, fog cull, LRU by bytes</td><td>8</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/shaders.ts</code>, <code>layer.ts</code></th><td><code>MeshLotsLayer</code>: GL resources, draw, pick, context loss</td><td>9, 10</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/test/*</code></th><td>GPU map harness, synthetic model, reference fill-extrusion, parity stats</td><td>6, 9, 13</td></tr>
+        <tr><th scope="row"><code>src/lib/map/style.ts</code>, <code>palette.ts</code></th><td>Buildings source and layer removed; sky; <code>fog</code> and <code>sky</code> tokens</td><td>7, 11</td></tr>
+        <tr><th scope="row"><code>src/lib/map/SimMap.svelte</code></th><td>Owns the runtime and layer; callers, pick, errors, theme, loading</td><td>11</td></tr>
+        <tr><th scope="row"><code>src/lib/map/debug.ts</code></th><td>Debug hook: lot state, rendered lots, mesh stats, dev model hook</td><td>12</td></tr>
+        <tr><th scope="row"><code>e2e/helpers/mesh.ts</code>, three e2e specs, <code>e2e/mesh-models.spec.ts</code></th><td>e2e reads lot state instead of feature-state; dev hook test</td><td>12</td></tr>
+        <tr><th scope="row"><code>e2e/bench/*</code>, <code>docs/dev/map-perf.md</code></th><td>Pan bar 33.3 ms, three mesh cases, parity screenshots</td><td>13</td></tr>
+        <tr><th scope="row"><code>docs/dev/mesh-lots.md</code> and four other docs</th><td>Reference doc and pointers</td><td>14</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Dependencies: MapLibre 6.22 and the meshing libraries</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>package.json</code> (lines 68, 79, 103), <code>package-lock.json</code></li>
+      <li>Create: <code>src/earcut.d.ts</code></li>
+      <li>Modify: <code>src/lib/attribution.ts:1-40</code> (<code>SOFTWARE</code>)</li>
+      <li>Test: <code>src/lib/attribution.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces: <code>import earcut from 'earcut'</code> typed as <code>(data: ArrayLike&lt;number&gt;, holeIndices?: ArrayLike&lt;number&gt; | null, dim?: number) =&gt; number[]</code>; <code>@mapbox/vector-tile</code>, <code>pbf</code>, <code>earcut</code> importable from runtime code.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing test in <code>src/lib/attribution.spec.ts</code>
+        <pre><code data-lang="ts">it('credits the meshing libraries, runtime dependencies', () =&gt; {
+  const deps = pkg.dependencies as Record&lt;string, string&gt;;
+  for (const name of ['@mapbox/vector-tile', 'pbf', 'earcut']) expect(deps[name]).toBeDefined();
+  expect((pkg.devDependencies as Record&lt;string, string&gt;)['pbf']).toBeUndefined();
+  expect(deps['maplibre-gl']).toBe('^6.22.0');
+  expect(SOFTWARE).toContainEqual({
+    name: '@mapbox/vector-tile', license: 'BSD-3-Clause', url: 'https://github.com/mapbox/vector-tile-js'
+  });
+  expect(SOFTWARE).toContainEqual({ name: 'pbf', license: 'BSD-3-Clause', url: 'https://github.com/mapbox/pbf' });
+  expect(SOFTWARE).toContainEqual({ name: 'earcut', license: 'ISC', url: 'https://github.com/mapbox/earcut' });
+});</code></pre></li>
+      <li id="t1-s2"><input type="checkbox"> Run it and see it fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/attribution.spec.ts</code></pre>
+        Expected: FAIL on <code>deps['@mapbox/vector-tile']</code> undefined.</li>
+      <li id="t1-s3"><input type="checkbox"> <code>npm install maplibre-gl@^6.22.0</code>; move <code>@mapbox/vector-tile</code> and <code>pbf</code> to <code>dependencies</code> at their current ranges; add <code>"earcut": "^2.2.4"</code> (the version the lockfile already resolves; builder's call: no version change, so no new package). Add <code>src/earcut.d.ts</code> declaring the default export above (earcut 2 ships no types). Add the three <code>SOFTWARE</code> entries. Do not run a blind <code>npm update</code> (drizzle pins, CLAUDE.md).</li>
+      <li id="t1-s4"><input type="checkbox"> Run the test and the checks
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/attribution.spec.ts
+npm run check
+npx vitest --run --project client src/lib/map</code></pre>
+        Expected: PASS; check clean; the map client tests pass (spike: 192).</li>
+      <li id="t1-s5"><input type="checkbox"> Run the map e2e the spike did not run (port 4173 rule in Global Constraints)
+        <pre><code data-lang="sh">lsof -nP -iTCP:4173 -sTCP:LISTEN
+npx playwright test e2e/map.spec.ts e2e/timelapse-render.spec.ts e2e/game-journey.spec.ts</code></pre>
+        Expected: all pass on 6.22 with <code>fill-extrusion</code> still in place.</li>
+      <li id="t1-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add package.json package-lock.json src/earcut.d.ts src/lib/attribution.ts src/lib/attribution.spec.ts
+git commit -m "build: maplibre-gl 6.22, meshing libraries as runtime dependencies"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Tile meshing</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/types.ts</code>, <code>src/lib/map/mesh/build.ts</code></li>
+      <li>Create: <code>src/lib/map/mesh/test/fixture-tiles.ts</code> (node helper: reads a tile of <code>e2e/fixtures/data/fixture-0/buildings.pmtiles</code> through a file-backed <code>pmtiles</code> <code>Source</code>)</li>
+      <li>Test: <code>src/lib/map/mesh/build.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1's <code>earcut</code>, <code>VectorTile</code>, <code>classifyRings</code>, <code>Pbf</code>.</li>
+      <li>Produces (<code>types.ts</code>):
+        <pre><code data-lang="ts">export const STRIDE = 12;            // bytes per tile vertex
+export const STATE_W = 2048;         // texels per row: state texture and lot lookup textures
+export const MAPLIBRE_EXTENT = 8192;
+export const DEFAULT_HEIGHT_M = 6;
+export const MAX_LOTS_PER_PART = 65_535;
+export interface TileRef { z: number; x: number; y: number }
+export interface TileLot {
+  key: string;                 // parcelId, or `~${z}/${x}/${y}/${featureIndex}` for a feature with none
+  parcelId: ParcelId | null;
+  cx: number; cy: number;      // mean of the lot's feature bbox centres, tile extent units
+  heightM: number;             // tallest box
+  hs: number | null;
+  boxes: [heightM: number, baseM: number][];  // one per feature, tile order
+}
+export interface MeshPart {
+  vertices: ArrayBuffer;                 // STRIDE bytes per vertex
+  indices: Uint16Array | Uint32Array;    // Uint16Array iff vertex count &lt; 65,536
+  lots: TileLot[];                       // part-local lot index = position
+}
+export interface TileMeshData extends TileRef { extent: number; parts: MeshPart[]; triangles: number }
+export interface MeshFeature {
+  key: string; parcelId: ParcelId | null; heightM: number; baseM: number; hs: number | null;
+  polygons: { x: number; y: number }[][][];   // classifyRings output
+  bbox: [number, number, number, number];
+}
+export type ToWorker =
+  | { type: 'init'; url: string }
+  | ({ type: 'tile' } &amp; TileRef)
+  | ({ type: 'cancel' } &amp; TileRef)
+  | { type: 'retry' };
+export type FromWorker =
+  | ({ type: 'tile'; mesh: TileMeshData | null } &amp; TileRef)
+  | ({ type: 'error'; message: string } &amp; TileRef);</code></pre></li>
+      <li>Produces (<code>build.ts</code>): <code>meshTile(data: Uint8Array, ref: TileRef): TileMeshData</code>; <code>meshFeatures(features: MeshFeature[], maxLotsPerPart?: number): MeshPart[]</code>; <code>decodeFeatures(data: Uint8Array, ref: TileRef): { extent: number; features: MeshFeature[] }</code>.</li>
+      <li>Vertex layout (spec, verbatim): <code>int16 x, y</code> (tile units) at 0; <code>uint16 z</code> (decimetres) at 4; <code>uint16</code> part-local lot index at 6; <code>int8×3</code> normal (tile frame: x east, y south, z up, ×127) at 8; <code>uint8</code> vertical-gradient factor (×255) at 11.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>build.spec.ts</code>
+        <pre><code data-lang="ts">const sq = (x0: number, y0: number, s: number) =&gt; [
+  { x: x0, y: y0 }, { x: x0 + s, y: y0 }, { x: x0 + s, y: y0 + s }, { x: x0, y: y0 + s }, { x: x0, y: y0 }
+];
+const feature = (key: string, polygons: MeshFeature['polygons'], heightM = 12, baseM = 0): MeshFeature =&gt;
+  ({ key, parcelId: key, heightM, baseM, hs: null, polygons, bbox: [0, 0, 100, 100] });
+const read = (p: MeshPart) =&gt; new DataView(p.vertices);
+
+it('extrudes a square: 4 walls and a 2-triangle roof', () =&gt; {
+  const [p] = meshFeatures([feature('a', [[sq(0, 0, 100)]])]);
+  expect(p.vertices.byteLength / STRIDE).toBe(20);
+  expect(p.indices.length / 3).toBe(10);
+  expect(p.indices).toBeInstanceOf(Uint16Array);
+});
+it('extrudes a square with a square hole: 8 walls and an 8-triangle roof', () =&gt; {
+  const [p] = meshFeatures([feature('a', [[sq(0, 0, 100), sq(25, 25, 50).reverse()]])]);
+  expect(p.vertices.byteLength / STRIDE).toBe(40);
+  expect(p.indices.length / 3).toBe(24);
+});
+it('writes z in decimetres, base and height', () =&gt; {
+  const [p] = meshFeatures([feature('a', [[sq(0, 0, 100)]], 12.34, 3)]);
+  const zs = new Set&lt;number&gt;();
+  for (let i = 0; i &lt; p.vertices.byteLength / STRIDE; i++) zs.add(read(p).getUint16(i * STRIDE + 4, true));
+  expect([...zs].sort((a, b) =&gt; a - b)).toEqual([30, 123]);
+});
+it('wall normals are horizontal unit vectors pointing out; roof normals point up', () =&gt; { /* nz 0 and
+  hypot(nx, ny) within 2 of 127 on walls; the wall at y = 0 (north edge, y south) has ny = -127;
+  roof vertices (z = height) have (0, 0, 127) */ });
+it('every triangle faces outward (front-face winding the layer culls with)', () =&gt; { /* cross product of
+  each triangle's edges, in the (x, y-south, z) frame, has a positive dot with its vertices' normal */ });
+it('splits lots into parts of at most maxLotsPerPart; no lot spans two parts', () =&gt; {
+  const fs = ['a', 'b', 'c', 'a', 'd'].map((k, i) =&gt; feature(k, [[sq(i * 200, 0, 100)]]));
+  const parts = meshFeatures(fs, 2);
+  expect(parts.map((p) =&gt; p.lots.map((l) =&gt; l.key))).toEqual([['a', 'b'], ['c', 'd']]);
+  expect(parts[0].lots[0].boxes).toHaveLength(2);
+});
+it('meshes the fixture z15 tile of parcel 3512014 as 8 distinct boxes', async () =&gt; {
+  const mesh = meshTile(await fixtureTile(lngLatToTile([-122.4179679, 37.7601348], 15)), ref);
+  const lot = mesh.parts.flatMap((p) =&gt; p.lots).find((l) =&gt; l.parcelId === '3512014')!;
+  expect(new Set(lot.boxes.map(([h, b]) =&gt; `${h}/${b}`)).size).toBe(8);
+  for (const p of mesh.parts) {
+    const n = p.vertices.byteLength / STRIDE;
+    for (let i = 0; i &lt; n; i++) expect(read(p).getUint16(i * STRIDE + 6, true)).toBeLessThan(p.lots.length);
+    expect(Math.max(...p.indices)).toBeLessThan(n);
+  }
+});
+it('defaults heightM to 6 and baseM to 0; skips non-polygon features', () =&gt; { /* decodeFeatures on the
+  fixture: every feature has finite heightM/baseM; features without heightM report 6 */ });
+it('gives a feature without parcelId the key ~z/x/y/i and parcelId null', () =&gt; { /* via decodeFeatures on
+  a feature list built in the test (meshFeatures path), asserting key format and parcelId null */ });</code></pre>
+        Bodies shown as comments are the implementer's to write with the assertions named.</li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/build.spec.ts</code></pre>
+        Expected: FAIL, module not found.</li>
+      <li id="t2-s3"><input type="checkbox"> Implement <code>types.ts</code> and <code>build.ts</code>. Port the extrusion and earcut roof from the spike's <code>src/lib/map/spike-mesh/build.ts</code> (<code>extrudePolygon</code>, <code>Writer</code>), changing the vertex to the 12-byte layout above, the gradient to <code>uint8</code> (same formula: walls at base <code>max(0, baseM)·sqrt(top/150)</code>, at top <code>(1 + max(0, baseM))·sqrt(top/150)</code>, clamped 0–1; roofs 1), and the lot field to the part-local index. Lots are assigned part-local indices in first-seen order; a part closes when the next new lot would exceed <code>maxLotsPerPart</code>. <code>lngLatToTile</code> for the test lives in <code>test/fixture-tiles.ts</code>.
+        <aside data-kind="decision"><strong>Builder's call</strong> Parts. A z12 tile can hold more than 65,535 lots (the spike counted 225,790 lots in the city; SF spans about four z12 tiles), which the spec's <code>uint16</code> tile-local index cannot address. A tile is split into parts, each with its own lot list and lookup texture; the shader is unchanged.</aside></li>
+      <li id="t2-s4"><input type="checkbox"> Run the tests and see them pass (same command). Expected: PASS.</li>
+      <li id="t2-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh/types.ts src/lib/map/mesh/build.ts src/lib/map/mesh/build.spec.ts src/lib/map/mesh/test/fixture-tiles.ts
+git commit -m "feat(map): mesh buildings tiles into 12-byte vertices with tile-local lot indices"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The meshing worker</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/worker-core.ts</code>, <code>src/lib/map/mesh/worker.ts</code></li>
+      <li>Test: <code>src/lib/map/mesh/worker-core.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 2's <code>meshTile</code>, <code>ToWorker</code>, <code>FromWorker</code>, <code>TileMeshData</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface TileSource {
+  getZxy(z: number, x: number, y: number, signal?: AbortSignal): Promise&lt;{ data: ArrayBuffer } | undefined&gt;;
+}
+export function createWorkerCore(
+  open: (url: string) =&gt; TileSource,
+  post: (m: FromWorker, transfer: Transferable[]) =&gt; void
+): (m: ToWorker) =&gt; Promise&lt;void&gt;;
+/** Every part's vertex and index buffers, for postMessage's transfer list. */
+export function transferables(mesh: TileMeshData | null): Transferable[];</code></pre>
+        <code>worker.ts</code>: <code>self.onmessage = (e) =&gt; void handle(e.data)</code> with <code>handle = createWorkerCore((url) =&gt; new PMTiles(url), (m, t) =&gt; self.postMessage(m, t))</code>. Loaded by the layer as <code>new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })</code>.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests (a fake <code>TileSource</code> backed by Task 2's fixture reader, with a deferred variant)
+        <pre><code data-lang="ts">it('posts a tile mesh with every buffer in the transfer list', async () =&gt; {
+  await handle({ type: 'init', url: 'u' });
+  await handle({ type: 'tile', ...REF });
+  const [m, t] = posts[0];
+  expect(m).toMatchObject({ type: 'tile', ...REF });
+  expect(t).toHaveLength((m as { mesh: TileMeshData }).mesh.parts.length * 2);
+});
+it('posts mesh null for a tile the archive does not have', async () =&gt; { /* getZxy resolves undefined */ });
+it('posts an error with the message when the fetch throws', async () =&gt; {
+  expect(posts[0][0]).toEqual({ type: 'error', ...REF, message: 'boom' });
+});
+it('cancel aborts the fetch and posts nothing for that tile', async () =&gt; {
+  /* deferred source; send tile, then cancel; the signal passed to getZxy is aborted; settle; posts empty */
+});
+it('retry opens the archive again with the same url', async () =&gt; {
+  await handle({ type: 'init', url: 'u' }); await handle({ type: 'retry' });
+  expect(opened).toEqual(['u', 'u']);
+});
+it('a tile before init posts an error', async () =&gt; { /* message 'worker: no archive' */ });</code></pre></li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/worker-core.spec.ts</code></pre></li>
+      <li id="t3-s3"><input type="checkbox"> Implement <code>worker-core.ts</code> (one <code>AbortController</code> per in-flight key; an aborted fetch posts nothing; <code>pmtiles</code>' <code>getZxy</code> takes the signal) and the <code>worker.ts</code> shell. Port the fetch/mesh flow from the spike's <code>worker.ts</code>, without its lot table (indices are assigned on the main thread).</li>
+      <li id="t3-s4"><input type="checkbox"> Run the tests and see them pass. Run <code>npm run check</code>.</li>
+      <li id="t3-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh/worker-core.ts src/lib/map/mesh/worker.ts src/lib/map/mesh/worker-core.spec.ts
+git commit -m "feat(map): buildings meshing worker with cancel and retry"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Lot registry and layered lot state</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/registry.ts</code>, <code>src/lib/map/mesh/lot-state.ts</code></li>
+      <li>Create: <code>src/lib/map/mesh/lot-control.ts</code> (types only in this task: the spec's block from <code>sec-s1-api</code>, verbatim, minus <code>readGlb</code>, which Task 5 adds in <code>glb.ts</code> and re-exports from here)</li>
+      <li>Test: <code>src/lib/map/mesh/registry.spec.ts</code>, <code>src/lib/map/mesh/lot-state.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>STATE_W</code> (Task 2); the spec's <code>LotView</code>, <code>LotTint</code>, <code>LotLayerState</code>, <code>ComposedLotState</code>, <code>ModelId</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// registry.ts
+export class LotRegistry {
+  /** The key's index, assigned on first sight from 1 (0 is "no lot"); never reused. */
+  indexOf(key: string): number;
+  peek(key: string): number | undefined;
+  keyOf(index: number): string | undefined;
+  /** Highest assigned index + 1. */
+  get size(): number;
+}
+// lot-state.ts
+export type Owner = 'city' | 'sim';
+export interface CityLotState extends LotLayerState { model?: ModelId; modelHidden?: boolean }
+export const TEXEL_VIEW: Record&lt;LotView, number&gt;;    // standing 0, cleared 1, hidden 2
+export const TINT_INDEX: Record&lt;LotTint, number&gt;;    // highlight 1
+export const CLIP_NONE = 255;
+export function clipByte(clipM: number | null): number;  // null → 255; round(clipM / 2) clamped 0..254
+export function composeLot(city: Readonly&lt;CityLotState&gt; | undefined, sim: Readonly&lt;LotLayerState&gt; | undefined): ComposedLotState;
+export function encodeTexel(c: Readonly&lt;ComposedLotState&gt;, out: Uint8Array, offset: number): void;
+export class LotStateStore {
+  constructor(registry: LotRegistry);
+  patch(owner: Owner, key: string, patch: LotLayerState): void;   // undefined fields leave the field alone
+  get(owner: Owner, key: string): Readonly&lt;CityLotState&gt;;       // {} when unset
+  reset(owner: Owner, key: string): void;
+  resetAll(owner: Owner, filter?: (s: Readonly&lt;LotLayerState&gt;) =&gt; boolean): void;
+  setCityModel(key: string, model: ModelId | null): void;       // null deletes model and the city view
+  setCityModelHidden(key: string, hidden: boolean): void;
+  composed(key: string): Readonly&lt;ComposedLotState&gt;;
+  /** Composed texels, STATE_W × rows × 4; rows double as the registry grows. New texels: G = 255. */
+  readonly texels: Uint8Array;
+  readonly rows: number;
+  /** The dirty row range since the last call, inclusive, or null. */
+  takeDirtyRows(): [number, number] | null;
+  /** Marks every row dirty (context restore). */
+  markAllDirty(): void;
+}</code></pre></li>
+      <li>Composition (spec, verbatim rule): <code>view = sim.view ?? city.view ?? 'standing'</code>; <code>tint = sim.tint !== undefined ? sim.tint : (city.tint ?? null)</code>, clip the same; <code>model = city.model ?? null</code>; <code>modelHidden = sim.view !== undefined || city.modelHidden === true</code>. Texel: R <code>TEXEL_VIEW[view]</code>, G <code>clipByte(clipM)</code>, B <code>tint ? TINT_INDEX[tint] : 0</code>, A <code>modelHidden ? 1 : 0</code>.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">// registry.spec.ts
+it('assigns from 1, stably, and never reuses', () =&gt; {
+  const r = new LotRegistry();
+  expect([r.indexOf('a'), r.indexOf('b'), r.indexOf('a')]).toEqual([1, 2, 1]);
+  expect(r.keyOf(2)).toBe('b'); expect(r.peek('c')).toBeUndefined(); expect(r.size).toBe(3);
+});
+// lot-state.spec.ts
+it('the simulation wins the view and hides the city model', () =&gt; {
+  expect(composeLot({ view: 'hidden', model: M }, { view: 'cleared' }))
+    .toEqual({ view: 'cleared', tint: null, clipM: null, model: M, modelHidden: true });
+});
+it('tint and clip take the simulation value when set, null included', () =&gt; {
+  expect(composeLot({ tint: 'highlight', clipM: 40 }, { tint: null }))
+    .toMatchObject({ tint: null, clipM: 40 });
+});
+it('clip rounds to 2 m and clamps', () =&gt; {
+  expect([clipByte(null), clipByte(0), clipByte(3), clipByte(5), clipByte(9999)]).toEqual([255, 0, 2, 3, 254]);
+});
+it('encodes the texel bytes', () =&gt; {
+  const out = new Uint8Array(4);
+  encodeTexel({ view: 'cleared', tint: 'highlight', clipM: 40, model: null, modelHidden: true }, out, 0);
+  expect([...out]).toEqual([1, 20, 1, 1]);
+});
+it('a write to a lot never seen registers it and its texel waits', () =&gt; {
+  store.patch('sim', 'never-seen', { view: 'cleared' });
+  const i = registry.peek('never-seen')!;
+  expect(store.texels[i * 4]).toBe(1);
+});
+it('resetAll on the simulation restores the city layer untouched', () =&gt; {
+  store.patch('city', 'a', { tint: 'highlight' }); store.setCityModel('a', M);
+  store.patch('sim', 'a', { view: 'cleared' }); store.resetAll('sim');
+  expect(store.composed('a')).toEqual({ view: 'hidden', tint: 'highlight', clipM: null, model: M, modelHidden: false });
+});
+it('resetAll with a filter clears only matching lots', () =&gt; { /* two sim lots, filter view === 'cleared' */ });
+it('setCityModel(null) returns the city view to unset', () =&gt; {
+  store.patch('city', 'a', { view: 'cleared' }); store.setCityModel('a', M); store.setCityModel('a', null);
+  expect(store.composed('a').view).toBe('standing');
+});
+it('dirty rows cover every written lot, then clear', () =&gt; {
+  /* indices 1 and STATE_W * 3 + 5 written → [0, 3]; second call → null */
+});
+it('grows rows by doubling and new texels have no clip', () =&gt; {
+  /* write index STATE_W * rows → rows doubled; texels[(STATE_W * oldRows) * 4 + 1] === 255 */
+});</code></pre></li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/registry.spec.ts src/lib/map/mesh/lot-state.spec.ts</code></pre></li>
+      <li id="t4-s3"><input type="checkbox"> Implement. Each owner layer is a sparse <code>Map&lt;string, CityLotState&gt;</code> (a lot with no set fields is deleted); every write recomputes that lot's composed texel into <code>texels</code> and widens the dirty range. Initial rows: 1. <code>composed</code> of a lot with no state returns the default without registering it.</li>
+      <li id="t4-s4"><input type="checkbox"> Run the tests and see them pass.</li>
+      <li id="t4-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh/registry.ts src/lib/map/mesh/lot-state.ts src/lib/map/mesh/lot-control.ts src/lib/map/mesh/*.spec.ts
+git commit -m "feat(map): lot registry and layered lot state texels"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: <code>readGlb</code></h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/glb.ts</code>; modify <code>src/lib/map/mesh/lot-control.ts</code> (re-export <code>readGlb</code>)</li>
+      <li>Create: <code>src/lib/map/mesh/fixtures/build-glb.ts</code> (a tiny glb writer, test-side) and the committed <code>src/lib/map/mesh/fixtures/two-boxes.glb</code> it writes</li>
+      <li>Test: <code>src/lib/map/mesh/glb.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces: <code>export function readGlb(bytes: ArrayBuffer): ModelMesh</code> (the spec's <code>ModelMesh</code>: local metres, x east, y north, z up); re-exported from <code>lot-control.ts</code>.</li>
+      <li>Reads: the GLB header and JSON and BIN chunks; the default scene's node tree (TRS or <code>matrix</code>, composed down the tree); every primitive of every mesh with mode 4 (or absent); <code>POSITION</code> and <code>NORMAL</code> float accessors with any <code>byteStride</code>; indices of <code>uint8</code>, <code>uint16</code>, <code>uint32</code>, or none (sequential). Output indices are <code>Uint16Array</code> when the merged vertex count is under 65,536, else <code>Uint32Array</code>.</li>
+      <li>Errors (each <code>new Error('readGlb: …')</code>): not a glb (magic), version ≠ 2, no BIN chunk, a primitive mode other than triangles, a primitive without <code>NORMAL</code>, sparse accessors, <code>EXT_meshopt_compression</code> or <code>KHR_draco_mesh_compression</code> in <code>extensionsRequired</code>.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the fixture builder (two unit boxes: node A at the origin with <code>uint16</code> indices, node B translated <code>[10, 0, 0]</code> with <code>uint8</code> indices and an interleaved buffer view with <code>byteStride</code> 24), run it once to write <code>two-boxes.glb</code>, and write the failing tests
+        <pre><code data-lang="ts">it('reads both primitives, merged, with offset indices', () =&gt; {
+  const m = readGlb(fixture('two-boxes.glb'));
+  expect(m.positions.length / 3).toBe(48);
+  expect(m.indices.length).toBe(72);
+  expect(m.indices).toBeInstanceOf(Uint16Array);
+  expect(Math.max(...m.indices)).toBe(47);
+});
+it('converts glTF y-up to z-up: (x, y, z) → (x, −z, y)', () =&gt; {
+  /* box A spans glTF y 0..1 → output z 0..1; glTF z 0..1 → output y −1..0 */
+});
+it('applies node transforms', () =&gt; { /* box B's output x spans 10..11 */ });
+it('normals are unit length and rotated with the axes', () =&gt; { /* glTF +Y normal → (0, 0, 1) */ });
+it('rejects what it cannot read, by name', () =&gt; {
+  expect(() =&gt; readGlb(new ArrayBuffer(12))).toThrow('readGlb: not a glb');
+  expect(() =&gt; readGlb(withoutNormals())).toThrow('readGlb: primitive without NORMAL');
+  expect(() =&gt; readGlb(withLines())).toThrow('readGlb: primitive mode 1');
+});</code></pre></li>
+      <li id="t5-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/glb.spec.ts</code></pre></li>
+      <li id="t5-s3"><input type="checkbox"> Implement <code>readGlb</code> (about 100 lines, no dependency).
+        <aside data-kind="decision"><strong>Builder's call</strong> Axis conversion <code>(x, y, z)<sub>glTF</sub> → (x, −z, y)</code>: glTF is right-handed and +Y up, the spec's <code>ModelMesh</code> is z up and y north, so a model's glTF front (+Z) faces south, toward a viewer at bearing 0. A primitive without normals is an error rather than computed normals: model content is out of scope, and a clear error beats a guess.</aside></li>
+      <li id="t5-s4"><input type="checkbox"> Run the tests and see them pass.</li>
+      <li id="t5-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh/glb.ts src/lib/map/mesh/glb.spec.ts src/lib/map/mesh/fixtures/build-glb.ts src/lib/map/mesh/fixtures/two-boxes.glb
+git commit -m "feat(map): minimal glb reader for model overrides"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: <code>LotControl</code> and model instances</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/models.ts</code></li>
+      <li>Modify: <code>src/lib/map/mesh/lot-control.ts</code> (add <code>createLotRuntime</code>)</li>
+      <li>Create: <code>src/lib/map/mesh/test/synthetic-model.ts</code></li>
+      <li>Test: <code>src/lib/map/mesh/models.spec.ts</code>, <code>src/lib/map/mesh/lot-control.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 4's <code>LotRegistry</code>, <code>LotStateStore</code>; the spec's <code>ModelMesh</code>, <code>ModelPlacement</code>, <code>ModelId</code>, <code>LotControl</code>.</li>
+      <li>Produces (<code>models.ts</code>):
+        <pre><code data-lang="ts">/** Models are drawn in this z15 tile's frame (the spike's reference tile, central SF). */
+export const MODEL_REF_TILE: TileRef = { z: 15, x: 5240, y: 12666 };
+export const INSTANCE_FLOATS = 6;          // u, v, cos(bearing), sin(bearing), xyScale, zScale
+export const INSTANCE_BYTES = 28;          // 6 × float32 + uint32 lot index
+export const MODEL_TRIANGLE_WARN = 50_000;
+export interface ModelInstance { lot: number; u: number; v: number; bearingRad: number; xyScale: number; zScale: number }
+/** Ref-tile units per metre at a latitude (Web Mercator). */
+export function unitsPerMetre(lat: number): number;
+export function placeInstance(anchor: [number, number], placement: ModelPlacement, lot: number): ModelInstance;
+/** CPU reference of the vertex shader's model transform: model metres (x east, y north) → ref-tile units. */
+export function modelToRef(inst: ModelInstance, p: [number, number]): [number, number];
+export class ModelRegistry {
+  register(mesh: ModelMesh): ModelId;      // dev warning above MODEL_TRIANGLE_WARN
+  unregister(model: ModelId): string[];    // the lot keys it was on
+  mesh(model: ModelId): ModelMesh | undefined;
+  models(): Iterable&lt;ModelId&gt;;
+  /** O(1): sets or replaces the lot's instance (swap-remove from any previous model). */
+  put(model: ModelId, key: string, inst: ModelInstance): void;
+  /** O(1): removes the lot's instance; returns its model. */
+  drop(key: string): ModelId | null;
+  instances(model: ModelId): { data: ArrayBuffer; count: number };   // packed INSTANCE_BYTES each
+  takeDirty(): ModelId[];
+}</code></pre></li>
+      <li>Produces (<code>lot-control.ts</code>):
+        <pre><code data-lang="ts">export interface LotRuntime {
+  readonly control: LotControl;
+  readonly registry: LotRegistry;
+  readonly store: LotStateStore;
+  readonly models: ModelRegistry;
+  /** The layer reports a lot's centre the first time a tile carries it; placements waiting on it are placed. */
+  noteCentre(key: string, lngLat: [number, number]): void;
+  /** A lot's first-seen centre, or null. */
+  centreOf(key: string): [number, number] | null;
+}
+export function createLotRuntime(): LotRuntime;
+// test/synthetic-model.ts
+export function syntheticModel(triangles: number, heightM?: number): ModelMesh; // stepped tower, ≥ triangles</code></pre></li>
+      <li>Model transform (shader and <code>modelToRef</code> agree): <code>x' = x·cosβ + y·sinβ</code>, <code>y' = −x·sinβ + y·cosβ</code> (clockwise by bearing β in the east/north frame); <code>u = inst.u + x'·xyScale</code>, <code>v = inst.v − y'·xyScale</code> (tile frame y is south); <code>z = zM·zScale</code>. <code>xyScale = placement.scale · unitsPerMetre(anchorLat)</code>, <code>zScale = placement.scale</code>.</li>
+      <li>Anchor (spec: "default: the lot's label point, else its tile bbox centre"): <code>placement.anchor</code>, else <code>centreOf(key)</code>, else the placement waits in a pending map until <code>noteCentre</code> for that key.
+        <aside data-kind="decision"><strong>Builder's call</strong> No label-point source in stage 1: <code>SimMap</code> holds no parcel geometry (it has no <code>labelPoint</code> anywhere), so the default anchor is the lot's tile bbox centre (the spec's fallback), and a caller who wants the label point passes <code>anchor</code>.</aside></li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">// models.spec.ts
+it('places the ref tile corner at 0,0 and its centre at 4096,4096', () =&gt; { /* placeInstance at the
+  lng/lat of MODEL_REF_TILE's NW corner and centre; toBeCloseTo(…, 3) */ });
+it('bearing 90 turns model north to map east', () =&gt; {
+  const inst = placeInstance(CENTRE, { bearingDeg: 90 }, 1);
+  const [u, v] = modelToRef(inst, [0, 1]);
+  expect(u - inst.u).toBeCloseTo(inst.xyScale, 6); expect(v - inst.v).toBeCloseTo(0, 6);
+});
+it('model north at bearing 0 is tile-frame up (v decreases)', () =&gt; { /* modelToRef(inst, [0, 10]) v &lt; inst.v */ });
+it('put and drop are O(1) per lot: 5,000 swaps touch no scan', () =&gt; {
+  /* put 5,000 lots on model A, then put 2,500 of them on model B: instances(A).count 2,500,
+     instances(B).count 2,500; every packed lot index of A belongs to the remaining 2,500 */
+});
+it('unregister returns its lots and empties its instances', () =&gt; { /* … */ });
+it('warns once in dev above 50,000 triangles', () =&gt; {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() =&gt; {});
+  models.register(syntheticModel(50_001)); expect(warn).toHaveBeenCalledOnce();
+});
+// lot-control.spec.ts
+it('assignModel hides the box and draws the model', () =&gt; {
+  rt.noteCentre('a', CENTRE); const M = rt.control.registerModel(syntheticModel(100));
+  rt.control.city.assignModel('a', M);
+  expect(rt.control.composed('a')).toMatchObject({ view: 'hidden', model: M, modelHidden: false });
+  expect(rt.models.instances(M).count).toBe(1);
+});
+it('a placement waits for the lot centre, then is placed', () =&gt; {
+  rt.control.city.assignModel('b', M); expect(rt.models.instances(M).count).toBe(0);
+  rt.noteCentre('b', CENTRE); expect(rt.models.instances(M).count).toBe(1);
+});
+it('removeModel restores the box: the city view returns to unset', () =&gt; {
+  rt.control.city.set('a', { view: 'cleared' }); rt.control.city.assignModel('a', M);
+  rt.control.city.removeModel('a');
+  expect(rt.control.composed('a')).toMatchObject({ view: 'standing', model: null });
+  expect(rt.models.instances(M).count).toBe(0);
+});
+it('a simulation view hides the city model; sim.resetAll brings it back', () =&gt; {
+  rt.control.sim.set('a', { view: 'cleared' }); expect(rt.control.composed('a').modelHidden).toBe(true);
+  rt.control.sim.resetAll(); expect(rt.control.composed('a').modelHidden).toBe(false);
+});
+it('unregisterModel removes it from every lot and restores their boxes', () =&gt; { /* two lots */ });
+it('setModelHidden and modelOf', () =&gt; { /* … */ });
+it('sim writes never touch the city layer', () =&gt; { /* city.get('a') unchanged after sim.set/reset */ });</code></pre></li>
+      <li id="t6-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/models.spec.ts src/lib/map/mesh/lot-control.spec.ts</code></pre></li>
+      <li id="t6-s3"><input type="checkbox"> Implement <code>models.ts</code> (per model: a growable <code>ArrayBuffer</code> of packed instances, a <code>Map&lt;key, slot&gt;</code>, swap-remove; a <code>Map&lt;key, ModelId&gt;</code> for <code>drop</code>), <code>createLotRuntime</code> and <code>syntheticModel</code>. <code>ModelId</code>s are <code>`model-${n}`</code> cast to the branded type. The dev warning is gated on <code>import.meta.env.DEV</code>. Port the stepped tower from the spike's <code>models.ts</code> (<code>steppedTowerModel</code>), in metres.</li>
+      <li id="t6-s4"><input type="checkbox"> Run the tests and see them pass.</li>
+      <li id="t6-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh/models.ts src/lib/map/mesh/lot-control.ts src/lib/map/mesh/test/synthetic-model.ts src/lib/map/mesh/models.spec.ts src/lib/map/mesh/lot-control.spec.ts
+git commit -m "feat(map): LotControl with city and simulation layers and indexed model instances"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The look: colours, palette, light, fade, fog and sky</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/look.ts</code></li>
+      <li>Modify: <code>src/lib/map/palette.ts:6-43</code> (<code>TokenName</code>), <code>:46-150</code> (<code>TOKENS</code>): add <code>fog</code> and <code>sky</code></li>
+      <li>Modify: <code>src/lib/map/style.ts:379-412</code> (<code>buildStyle</code>: add <code>sky</code>)</li>
+      <li>Test: <code>src/lib/map/mesh/look.spec.ts</code>, <code>src/lib/map/style.spec.ts</code>, <code>src/lib/map/palette.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">export type Vec3 = [number, number, number];
+export interface MeshLook {
+  existing: Vec3; replaced: Vec3; fog: Vec3;
+  palette: Float32Array;                   // 8 × rgb; [0] unused, [1] highlight, rest unassigned (existing)
+}
+/** A token as 0–1 rgb; an rgba() token is composited over the theme's `existing`. */
+export function tokenRgb(theme: Theme, name: TokenName): Vec3;
+export function meshLook(theme: Theme): MeshLook;
+export interface LightInput { anchor?: 'map' | 'viewport'; position?: [number, number, number]; intensity?: number }
+/** MapLibre's light as the shader's direction and intensity; defaults are MapLibre's (viewport, [1.15, 210, 30], 0.5). */
+export function lightUniform(light: LightInput | undefined, bearingDeg: number): { dir: Vec3; intensity: number };
+/** Screen-door fade: 0 at z12, 1 from z13 (fill-extrusion's opacity ramp, as a dither threshold). */
+export function fadeForZoom(zoom: number): number;
+export const FOG_START_FRAC = 0.12;        // of the camera's farZ, clip w (spike)
+export const FOG_END_FRAC = 0.4;
+// style.ts
+export function skySpec(theme: Theme): SkySpecification;   // fog-color = TOKENS[theme].fog, sky-color = TOKENS[theme].sky</code></pre></li>
+      <li>Tokens. Light: <code>fog '#E6E6EA'</code>, <code>sky '#CFE0F0'</code> (the spike's <code>setSky</code> values, <code>fig/fog-on.jpg</code>). Dark: <code>fog '#2A2C30'</code>, <code>sky '#15171A'</code>, builder's call by eye against the dark <code>land</code> (<code>#1C1D1F</code>), checked in Task 13's fog screenshots. <code>skySpec</code> carries the spike's blends: <code>fog-ground-blend 0.1</code>, <code>horizon-fog-blend 0.5</code>, <code>sky-horizon-blend 0.6</code>.</li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('highlight is the rgba token composited over existing', () =&gt; {
+  const [er] = tokenRgb('light', 'existing');            // 0xD6 / 255
+  expect(meshLook('light').palette[3]).toBeCloseTo(er + 0.45 * (1 - er), 5);
+});
+it('fog colour is the sky fog colour, per theme', () =&gt; {
+  for (const t of ['light', 'dark'] as const) {
+    expect(meshLook(t).fog).toEqual(tokenRgb(t, 'fog'));
+    expect(skySpec(t)['fog-color']).toBe(TOKENS[t].fog);
+  }
+});
+it("MapLibre's default light at bearing 0", () =&gt; {
+  const { dir, intensity } = lightUniform(undefined, 0);
+  expect(dir[0]).toBeCloseTo(0.2875, 3); expect(dir[1]).toBeCloseTo(-0.498, 3); expect(dir[2]).toBeCloseTo(0.996, 3);
+  expect(intensity).toBe(0.5);
+});
+it('a viewport light turns with the bearing; a map light does not', () =&gt; { /* bearing 90: viewport dir
+  rotated by 90° in xy; anchor 'map' equals bearing 0 */ });
+it('fade is 0 at z12, 0.5 at z12.5, 1 from z13', () =&gt; {
+  expect([11, 12, 12.5, 13, 16].map(fadeForZoom)).toEqual([0, 0, 0.5, 1, 1]);
+});
+// style.spec.ts
+it('the style carries the sky in both themes', () =&gt; { /* buildStyle(m, t).sky toEqual skySpec(t) */ });</code></pre></li>
+      <li id="t7-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/look.spec.ts src/lib/map/style.spec.ts src/lib/map/palette.spec.ts</code></pre></li>
+      <li id="t7-s3"><input type="checkbox"> Implement <code>look.ts</code>, the two tokens in both themes, <code>skySpec</code>, and <code>sky: skySpec(theme)</code> in <code>buildStyle</code>. The light maths ports the spike's <code>layer.ts</code> <code>uniforms()</code> (lines 545–555). Update any palette test that lists every token.</li>
+      <li id="t7-s4"><input type="checkbox"> Run the tests and see them pass.</li>
+      <li id="t7-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh/look.ts src/lib/map/mesh/look.spec.ts src/lib/map/palette.ts src/lib/map/palette.spec.ts src/lib/map/style.ts src/lib/map/style.spec.ts
+git commit -m "feat(map): mesh colours, light, fade and a sky matched to the fog"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: Tile selection and cache</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/tiles.ts</code></li>
+      <li>Test: <code>src/lib/map/mesh/tiles.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>TileRef</code> (Task 2).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const MIN_TILE_Z = 12, MAX_TILE_Z = 15, MAX_IN_FLIGHT = 6;
+export const tileKey = (t: TileRef): string =&gt; `${t.z}/${t.x}/${t.y}`;
+/** 256 MB; 96 MB when deviceMemory ≤ 4 or the pointer is coarse. */
+export function cacheCapBytes(deviceMemory: number | undefined, coarse: boolean): number;
+export class TileCache&lt;T extends { bytes: number }&gt; {
+  constructor(capBytes: number);
+  get(key: string): T | undefined;          // marks used
+  has(key: string): boolean;
+  set(key: string, v: T): void;
+  /** Evicts least recently used until under the cap, never a key in `keep`; returns what it evicted. */
+  evict(keep: ReadonlySet&lt;string&gt;): T[];
+  values(): Iterable&lt;T&gt;;
+  clear(): T[];
+  readonly bytes: number;
+}
+export interface FramePlan { draw: string[]; request: TileRef[]; cancel: TileRef[] }
+/** Wanted tiles → what to draw (loaded, else nearest loaded ancestor, else loaded children), what to request, what to cancel. */
+export function planFrame(
+  want: readonly TileRef[], loaded: (key: string) =&gt; boolean, pending: ReadonlySet&lt;string&gt;,
+  failed: ReadonlySet&lt;string&gt;, maxInFlight?: number
+): FramePlan;
+/** True when every corner of the tile's box (xy 0 or 8192, z 0 or topM) lies past fogEndW in clip w. */
+export function beyondFog(matrix: ArrayLike&lt;number&gt;, fogEndW: number, topM?: number): boolean;  // topM default 600</code></pre></li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('caps: 256 MB, 96 MB on small or coarse devices', () =&gt; {
+  expect([cacheCapBytes(8, false), cacheCapBytes(4, false), cacheCapBytes(undefined, true), cacheCapBytes(undefined, false)])
+    .toEqual([256 * 2 ** 20, 96 * 2 ** 20, 96 * 2 ** 20, 256 * 2 ** 20]);
+});
+it('evicts least recently used, never a kept key', () =&gt; { /* cap 10, three of 4 bytes; get(first); evict(keep second) → evicts third */ });
+it('draws a loaded parent while a z15 tile loads', () =&gt; {
+  const p = planFrame([{ z: 15, x: 10, y: 10 }], (k) =&gt; k === '14/5/5', new Set(), new Set());
+  expect(p.draw).toEqual(['14/5/5']); expect(p.request).toEqual([{ z: 15, x: 10, y: 10 }]);
+});
+it('draws loaded children while a z14 tile loads', () =&gt; { /* two of four z15 children loaded → both drawn */ });
+it('requests at most six in flight, counting pending', () =&gt; { /* 10 wanted, 4 pending → 2 requested */ });
+it('cancels pending tiles that left the view', () =&gt; { /* pending 15/1/1 not wanted → in cancel */ });
+it('does not re-request a failed tile', () =&gt; { /* failed set */ });
+it('a tile past the fog end is beyond it; one that reaches in is not', () =&gt; {
+  const m = new Float64Array(16); m[7] = 1; m[15] = 10_000;      // clip w = y + 10,000
+  expect(beyondFog(m, 5_000)).toBe(true); expect(beyondFog(m, 12_000)).toBe(false);
+});</code></pre></li>
+      <li id="t8-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/tiles.spec.ts</code></pre></li>
+      <li id="t8-s3"><input type="checkbox"> Implement. <code>planFrame</code> keeps the order of <code>want</code> (MapLibre's <code>coveringTiles</code> order) and deduplicates <code>draw</code>. Ancestors are searched from <code>z − 1</code> down to <code>MIN_TILE_Z</code>, children one level only. Port the fallback from the spike's <code>layer.ts</code> <code>wanted()</code> (lines 486–528), generalised.</li>
+      <li id="t8-s4"><input type="checkbox"> Run the tests and see them pass.</li>
+      <li id="t8-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh/tiles.ts src/lib/map/mesh/tiles.spec.ts
+git commit -m "feat(map): mesh tile plan with fallback, in-flight cap, fog cull and LRU by bytes"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: <code>MeshLotsLayer</code>: drawing</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/shaders.ts</code>, <code>src/lib/map/mesh/layer.ts</code></li>
+      <li>Create: <code>src/lib/map/mesh/test/gpu-map.ts</code> (client harness), <code>src/lib/map/mesh/test/reference-fill-extrusion.ts</code> (today's <code>existingBuildingsLayer</code> from <code>style.ts:232-249</code>, copied, so the parity tests outlive its removal), <code>src/lib/map/mesh/test/parity.ts</code></li>
+      <li>Test: <code>src/lib/map/mesh/layer.gpu.svelte.spec.ts</code>, <code>src/lib/map/mesh/parity.gpu.svelte.spec.ts</code>, <code>src/lib/map/mesh/parity.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Tasks 2–8 (<code>ToWorker</code>/<code>FromWorker</code>, <code>LotRuntime</code>, <code>MODEL_REF_TILE</code>, <code>INSTANCE_BYTES</code>, <code>meshLook</code>, <code>lightUniform</code>, <code>fadeForZoom</code>, <code>FOG_*_FRAC</code>, <code>planFrame</code>, <code>TileCache</code>, <code>cacheCapBytes</code>, <code>beyondFog</code>).</li>
+      <li>Produces (<code>layer.ts</code>):
+        <pre><code data-lang="ts">export const MESH_LAYER_ID = 'mesh-lots';
+export interface MeshLotsOptions {
+  archiveUrl: string;                       // resolved against location.href before it goes to the worker
+  runtime: LotRuntime;
+  theme: Theme;
+  coarse: boolean;
+  fog?: boolean;                            // default true
+  onTileLoaded?: () =&gt; void;
+  onArchiveError?: (message: string) =&gt; void;
+  onPendingChange?: (pending: number) =&gt; void;
+  createWorker?: () =&gt; Worker;              // tests
+}
+export interface PickedLot { key: string; parcelId: ParcelId | null; heightM: number; hs: number | null }
+export interface MeshStats { tilesLoaded: number; tilesDrawn: number; pending: number; loads: number; gpuBytes: number; triangles: number }
+export interface RenderedBox { parcelId: ParcelId; heightM: number; baseM: number; view: LotView }
+export class MeshLotsLayer implements CustomLayerInterface {
+  readonly id = MESH_LAYER_ID; readonly type = 'custom'; readonly renderingMode = '3d';
+  constructor(opts: MeshLotsOptions);
+  onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void;
+  onRemove(map: MapLibreMap, gl: WebGL2RenderingContext): void;   // terminates the worker, frees GL
+  prerender(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void;
+  render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void;
+  setTheme(theme: Theme): void;
+  setFog(on: boolean): void;
+  retry(): void;                            // worker reopens the archive; failed tiles cleared
+  reload(): void;                           // drops every tile and re-requests the view (e2e refetch seam)
+  stats(): MeshStats;
+  renderedBoxes(): RenderedBox[];           // every box of every lot in the tiles drawn last frame
+  pick(x: number, y: number): PickedLot | null;   // Task 10
+}</code></pre></li>
+      <li>Shaders (<code>shaders.ts</code>): one vertex and one fragment source, compiled with the defines <code>MODEL</code> and <code>PICK</code> into four programs. Port from the spike's <code>layer.ts</code> lines 11–84, with these changes: the tile vertex reads the part-local lot from the 12-byte layout and maps it through <code>u_lotLookup</code> (an <code>R32UI</code> texture, <code>STATE_W</code> wide, <code>texelFetch(ivec2(local % 2048, local / 2048))</code>) to the global index, then the state texel; R = 1 (cleared) puts z at 0 and colour <code>u_replaced</code>; R = 2 (hidden) and, for models, A = 1 move the vertex outside clip space; G clips z at <code>G·2</code> m; B indexes <code>u_palette[8]</code>; the model variant takes <code>vec3 position</code>, <code>vec3 normal</code> (float, model frame y north: flip y into the tile frame) and the instance attributes of Task 6's transform, gradient factor 1; fog mixes toward <code>u_fogColor</code> by <code>smoothstep(u_fog.x, u_fog.y, gl_Position.w)</code>; the fragment shader discards when <code>bayer4(gl_FragCoord.xy) &gt;= u_fade</code> in every program (pick included).
+        <aside data-kind="decision"><strong>Builder's call</strong> The lot lookup texture wraps at 2048 texels a row rather than being one row (spec: "1-row <code>R32UI</code> texture"): a part can hold up to 65,535 lots, past WebGL2's minimum <code>MAX_TEXTURE_SIZE</code> of 2048. Same addressing as the state texture.</aside></li>
+      <li>Per frame: <code>prerender</code> uploads dirty state rows (<code>texSubImage2D</code> per <code>takeDirtyRows</code> range; <code>texImage2D</code> when <code>store.rows</code> grew), re-uploads dirty model instance buffers, computes the tile plan from <code>map.coveringTiles({ tileSize: 512, minzoom: 12, maxzoom: 15 })</code> (nothing below zoom 12), drops tiles beyond the fog end when fog is on, posts requests and cancels, and evicts. <code>render</code>: depth test <code>LEQUAL</code>, depth write on, blend off, back-face culling, one <code>drawElements</code> per part with <code>getProjectionData({ tileID }).mainMatrix</code> and <code>u_xyScale = 8192 / extent</code>, then one <code>drawElementsInstanced</code> per model with instances, using <code>MODEL_REF_TILE</code>'s matrix. Restores culling off and VAO null on exit.</li>
+      <li>On a tile message: register each lot key (<code>registry.indexOf</code>), build the part's lookup <code>Uint32Array</code>, upload, report each new lot's centre (tile units → lng/lat) through <code>runtime.noteCentre</code>, <code>triggerRepaint</code>, <code>onTileLoaded</code>. On an error message: add the key to <code>failed</code>, call <code>onArchiveError(message)</code>.</li>
+      <li>Harness (<code>test/gpu-map.ts</code>): <code>mountMeshMap(o: { theme?: Theme; fog?: boolean; camera: CameraFrame; withMesh?: boolean; withReference?: boolean; runtime?: LotRuntime }): Promise&lt;{ map; layer: MeshLotsLayer | null; runtime: LotRuntime; settle(): Promise&lt;void&gt;; pixelAt(lngLat: [number, number], zM?: number): [number, number, number]; pixels(): Uint8Array; destroy(): void }&gt;</code>. A 256×256 MapLibre map, <code>preserveDrawingBuffer: true</code>, a background-only style in the theme's <code>land</code>, the mesh layer on <code>/e2e/fixtures/data/fixture-0/buildings.pmtiles</code>; <code>withReference</code> adds a <code>pmtiles://</code> source and <code>referenceFillExtrusion(theme)</code>. <code>settle</code> waits for map idle and <code>stats().pending === 0</code> and two frames.</li>
+      <li>Parity stats (<code>test/parity.ts</code>), self-contained (no imports, no closures) so Task 13 can inject its source into a page: <code>export function parityStats(a: Uint8Array | Uint8ClampedArray, b: …, ground: …, threshold = 8): { meanPct: number; buildingPx: number }</code>. A building pixel is one where <code>a</code> or <code>b</code> differs from <code>ground</code> by more than <code>threshold</code> in any channel; <code>meanPct</code> is the mean over building pixels and RGB channels of <code>|a − b| / 255 × 100</code>.</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">// parity.spec.ts (server)
+it('counts building pixels against the ground and averages the difference', () =&gt; {
+  const g = px([0, 0, 0], [0, 0, 0]); const a = px([255, 255, 255], [0, 0, 0]); const b = px([230, 255, 255], [0, 0, 0]);
+  expect(parityStats(a, b, g)).toEqual({ meanPct: (25 / 255 / 3) * 100, buildingPx: 1 });
+});
+// layer.gpu.svelte.spec.ts (client). LOT = '3512014', AT its label point, top-down z17 unless stated.
+it('renders the fixture: the control pixel is a lit roof, not ground', async () =&gt; { /* pixelAt(AT) ≠ land by &gt; 20 */ });
+it("sim view 'cleared' draws the replaced colour flat; 'hidden' shows the ground", async () =&gt; {
+  /* cleared: pixelAt(AT) within 12 of the lit replaced roof (meshLook replaced × roof shading);
+     hidden: pixelAt(AT) within 4 of land; sim.reset: back to the control pixel */ });
+it('a lot cleared before its tile loads draws cleared when it arrives', async () =&gt; {
+  /* createLotRuntime(); control.sim.set(LOT, { view: 'cleared' }); then mountMeshMap({ runtime, … }) */ });
+it('tint highlight changes the roof to the palette colour', async () =&gt; { /* lighter than control by &gt; 10 */ });
+it('clip at 2 m lowers the building (pitched view)', async () =&gt; {
+  /* pitch 60: pixelAt(AT, heightM / 2) building before; land after clipM 2 */ });
+it('assignModel draws the model; removeModel restores the box', async () =&gt; {
+  /* syntheticModel(500, 120) on LOT at AT; pitch 60: pixelAt(AT, 80) building; after remove, land */ });
+it('a sim view hides a city model; sim.resetAll brings it back', async () =&gt; { /* same probe */ });
+it('setTheme dark recolours without a rebuild', async () =&gt; { /* stats().loads unchanged; roof darker by &gt; 60 */ });
+it('fog on fades distant buildings toward the fog colour', async () =&gt; { /* pitch 80, far probe nearer
+  tokenRgb(fog) than with fog off */ });
+it('the z12–13 fade drops fragments: none at z12, all at z13', async () =&gt; { /* count non-land pixels */ });
+// parity.gpu.svelte.spec.ts (client), fog off, light and dark, top-down z16 and pitch 55 z16 over the fixture:
+it('the mesh matches fill-extrusion within 6% mean channel difference', async () =&gt; {
+  expect(parityStats(mesh, reference, ground).meanPct).toBeLessThanOrEqual(6);
+  expect(parityStats(mesh, reference, ground).buildingPx).toBeGreaterThan(500);
+});</code></pre></li>
+      <li id="t9-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/parity.spec.ts
+npx vitest --run --project client src/lib/map/mesh</code></pre></li>
+      <li id="t9-s3"><input type="checkbox"> Implement <code>shaders.ts</code>, <code>layer.ts</code> (drawing, state and instance upload, tiles, worker messages, <code>setTheme</code>, <code>setFog</code>, <code>retry</code>, <code>reload</code>, <code>stats</code>, <code>renderedBoxes</code>; <code>pick</code> throws <code>'not yet'</code> until Task 10), the harness, the reference layer and <code>parityStats</code>. Lighting: start from the spike's calibrated formula (<code>nflip = (−0.5, −0.5, 1)</code>, spike <code>layer.ts</code> lines 61–68) unless deriving from MapLibre's <code>fill-extrusion</code> shader source passes the parity test more tightly (left to the builder by the spec, provided the bar holds).</li>
+      <li id="t9-s4"><input type="checkbox"> Run the tests and see them pass. Run <code>npm run check</code> and <code>npm run lint</code>.</li>
+      <li id="t9-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh
+git commit -m "feat(map): MeshLotsLayer draws buildings tiles and models from the lot state texture"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Picking and context loss</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/mesh/layer.ts</code></li>
+      <li>Test: <code>src/lib/map/mesh/pick.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 9's layer and harness.</li>
+      <li>Produces: <code>MeshLotsLayer.pick(x: number, y: number): PickedLot | null</code> (CSS px on the canvas). The colour-ID pass draws the drawn tiles and models with the <code>PICK</code> programs into an offscreen RGBA8 + <code>DEPTH_COMPONENT24</code> target sized to the drawing buffer, 1 px scissor, <code>readPixels</code>; the global index is <code>r | g &lt;&lt; 8 | b &lt;&lt; 16</code> (0 is no lot); the result comes from the lot list of a drawn part that holds the key (<code>heightM</code>, <code>hs</code>, <code>parcelId</code>). In the pick programs, R = 1 and R = 2 lots (cleared, hidden) move outside clip space, so they never pick; a model instance picks as its lot. Port from the spike's <code>layer.ts</code> <code>pick()</code> (lines 624–680).</li>
+      <li>GL state: <code>pick</code> saves and restores every binding it touches (program, VAO, <code>ARRAY_BUFFER</code>, framebuffer, renderbuffer, viewport, scissor box and <code>SCISSOR_TEST</code>, <code>DEPTH_TEST</code>, <code>BLEND</code>, <code>CULL_FACE</code>, depth func and mask, clear colour and depth, active texture and the <code>TEXTURE_2D</code> bindings of the units it uses), read with <code>gl.getParameter</code>.</li>
+      <li>Context loss: the layer listens to the map's <code>webglcontextlost</code> (drops every GL handle, keeps CPU mirrors) and <code>webglcontextrestored</code> (on the next <code>prerender</code>: recompiles programs, recreates the state texture from <code>store.texels</code>, re-uploads every registered model from <code>models.mesh</code> and all instance buffers, clears the tile cache and re-requests the view). GL setup is idempotent, so it works whether or not MapLibre calls <code>onAdd</code> again.</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('pick returns the parcel at its label point', async () =&gt; {
+  expect(h.layer!.pick(...screen(AT))).toMatchObject({ parcelId: '3512014' });
+});
+it('a cleared lot does not pick', async () =&gt; {
+  h.runtime.control.sim.set('3512014', { view: 'cleared' }); await h.settle();
+  expect(h.layer!.pick(...screen(AT))?.parcelId).not.toBe('3512014');
+});
+it('a model instance picks as its lot', async () =&gt; { /* pitched probe on the model above the box */ });
+it('the z12 fade: a dithered-out fragment never picks', async () =&gt; { /* zoom 12.0: pick null */ });
+it('a pick leaves the next frame unchanged', async () =&gt; {
+  const before = await frame(); h.layer!.pick(...screen(AT)); const after = await frame();
+  expect(after).toEqual(before);   // whole-canvas bytes after a forced repaint
+});
+it('context loss and restore: state, models and picking come back', async () =&gt; {
+  /* clear one lot, assign a model, mark a dirty row; WEBGL_lose_context.loseContext(), then
+     restoreContext(); settle; the cleared pixel, the model pixel and pick all as before */ });</code></pre></li>
+      <li id="t10-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project client src/lib/map/mesh/pick.gpu.svelte.spec.ts</code></pre></li>
+      <li id="t10-s3"><input type="checkbox"> Implement <code>pick</code> and the context-loss path.</li>
+      <li id="t10-s4"><input type="checkbox"> Run the mesh client tests and see them pass.
+        <pre><code data-lang="sh">npx vitest --run --project client src/lib/map/mesh</code></pre></li>
+      <li id="t10-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh/layer.ts src/lib/map/mesh/pick.gpu.svelte.spec.ts
+git commit -m "feat(map): colour-ID picking and context-loss recovery for the mesh layer"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: <code>SimMap</code> cutover: the mesh layer replaces <code>fill-extrusion</code></h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/style.ts:15-16</code> (drop <code>BUILDINGS_SOURCE</code>, <code>BUILDINGS_LAYER</code>), <code>:224-249</code> (drop <code>buildingsSource</code>, <code>REPLACED</code>, <code>existingBuildingsLayer</code>), <code>:372-412</code> (no buildings source or layer; doc comment's stack)</li>
+      <li>Modify: <code>src/lib/map/SimMap.svelte</code>: imports (71–77), <code>FS</code> (141), <code>Live</code> and <code>newLive</code> (563–598: add <code>runtime: LotRuntime | null</code>, <code>mesh: MeshLotsLayer | null</code>), <code>start</code> (660–666 <code>sourcedata</code>), <code>controllerDeps</code> (903–929), <code>teardown</code>, <code>applyTheme</code> (1164–1177), <code>onDataLoading</code>/<code>idle</code> (1303–1321, 654–657), <code>onMapError</code> (1334), <code>retryBuildings</code> (1340–1357), <code>pickAt</code> (1394–1403)</li>
+      <li>Modify: <code>src/lib/map/timeline-controller.ts:415-418</code> (remove <code>reapplyDemolished</code>) and its test (<code>timeline-controller.spec.ts:559-566</code>)</li>
+      <li>Test: <code>src/lib/map/style.spec.ts</code>, <code>SimMap.svelte.spec.ts</code> (498, 555, 799 and the <code>BUILDINGS_LAYER</code> import), <code>SimMap.timeline.svelte.spec.ts:271</code>, <code>SimMap.errors.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>MeshLotsLayer</code>, <code>MESH_LAYER_ID</code>, <code>PickedLot</code> (Tasks 9–10), <code>createLotRuntime</code> (Task 6), <code>skySpec</code> (Task 7); <code>resolveExistingHit</code> (<code>pick.ts:26-39</code>), unchanged.</li>
+      <li>Produces: <code>live.runtime.control</code> is the page's one <code>LotControl</code>; Task 12's hook reads <code>live.mesh</code> and <code>live.runtime</code>. <code>PumpDeps</code> and <code>ControllerDeps</code> keep their shape (<code>demolish.ts:24-30</code>, <code>generated-controller.ts:15-22</code>).</li>
+      <li>Behaviour:
+        <ul>
+          <li>On <code>style.load</code>: <code>l.runtime = createLotRuntime()</code>; <code>l.mesh = new MeshLotsLayer({ archiveUrl: manifest.buildingsTiles, runtime, theme: l.appliedTheme, coarse, onTileLoaded, onArchiveError, onPendingChange })</code>; <code>map.addLayer(l.mesh, CHUNK_LAYERS[0])</code>.
+            <aside data-kind="decision"><strong>Builder's call</strong> <code>style.load</code>, not <code>load</code>: <code>load</code> waits for the basemap's tiles, which would hold back the first building request; <code>fill-extrusion</code> started with the style.</aside></li>
+          <li><code>controllerDeps</code>: <code>setReplaced(id)</code> → <code>runtime.control.sim.set(id, { view: 'cleared' })</code>; <code>clearReplaced(id)</code> → <code>sim.reset(id)</code>; <code>clearAllReplaced()</code> → <code>sim.resetAll()</code>. The city layer is never touched by them.</li>
+          <li><code>pickAt</code>'s last step: <code>const lot = l.mesh?.pick(x, y)</code>; none → <code>null</code>; else <code>resolveExistingHit([{ properties: { parcelId: lot.parcelId ?? '', heightM: lot.heightM, hs: lot.hs } }], NO_HIDDEN, () =&gt; status)</code> with an empty set: the shader already skips cleared and hidden lots. Transit stops, then deck, then existing, as now. Hover stays one pick per frame and none while the map moves (<code>hoverSoon</code>, <code>l.moving</code>: already so; keep).</li>
+          <li><code>applyTheme</code>: also <code>l.mesh?.setTheme(t)</code> and <code>map.setSky(skySpec(t))</code>.</li>
+          <li>Failures: <code>onTileLoaded</code> sets <code>l.buildingsTileLoaded = true</code>; <code>onArchiveError(msg)</code> warns once (<code>[map] buildings failed: …</code>) and sets <code>buildingsFailed</code> when no tile has loaded, as today. <code>retryBuildings</code>: clears the chip and the flag and calls <code>l.mesh.retry()</code> (the worker opens a fresh <code>PMTiles</code>, so the main-thread protocol's cache no longer matters for buildings); no feature-state replay.</li>
+          <li><code>SLICE_IDS</code> and the pump's 2,000-per-frame cap stay as they are (<code>hide.ts:22</code>).</li>
+          <li>Loading: <code>onPendingChange(n)</code> calls <code>onDataLoading(l)</code> when <code>n &gt; 0</code> and, when <code>n</code> reaches 0 and <code>map.areTilesLoaded()</code>, <code>clearLoading(l)</code>; the <code>idle</code> handler clears loading only when <code>l.mesh</code> has nothing pending; <code>onDataLoading</code>'s check is <code>map.areTilesLoaded() &amp;&amp; !(l.mesh?.stats().pending)</code>.</li>
+        </ul></li>
+    </ul>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Update the client and server tests to the new contract first (they fail against the old code)
+        <pre><code data-lang="ts">// style.spec.ts
+it('the style has no buildings source or layer; chunk layers follow the roads', () =&gt; {
+  expect(style.sources.buildings).toBeUndefined();
+  expect(style.layers.some((l) =&gt; l.type === 'fill-extrusion')).toBe(false);
+});
+// SimMap.svelte.spec.ts: feature-state reads become the composed lot state
+expect(window.__sfhMap!.lotState('QUEUED')?.view).toBe('cleared');        // was getFeatureState(…).replaced
+expect(window.__sfhMap!.lotState('3512008')?.view).toBe('cleared');
+it('the mesh layer sits before the chunk layers', async () =&gt; {
+  const ids = map.getStyle().layers.map((l) =&gt; l.id);
+  expect(ids.indexOf('mesh-lots')).toBe(ids.indexOf('chunk-fill') - 1);
+});
+it('hover at a building shows the existing tooltip through the mesh pick', async () =&gt; { /* replaces 799 */ });
+it('the loading bar shows while mesh tiles are in flight', async () =&gt; {
+  /* a createWorker stub that never answers: after 300 ms the bar is in the DOM */ });
+// SimMap.errors.svelte.spec.ts
+it('a missing archive raises the buildings chip; Retry restarts the worker', async () =&gt; { /* as today */ });
+it('retry keeps lot state', async () =&gt; {
+  /* sim.set('3512008', cleared) and city.assignModel before Retry; after Retry both unchanged */ });
+// SimMap.timeline.svelte.spec.ts:271 reads lotState('X')</code></pre>
+        <code>window.__sfhMap.lotState</code> is Task 12's; in this task add only that one hook member (<code>lotState(id): ComposedLotState | null</code>, reading <code>live.runtime</code>) and widen the hook's gate to <code>import.meta.env.DEV || VITE_E2E === '1'</code> (Vitest runs with <code>DEV</code> true). Add the <code>createWorker</code> option to <code>SimMap</code>'s props only if the loading test cannot stub it otherwise (builder's call; prefer a module mock of <code>./mesh/layer</code>).</li>
+      <li id="t11-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/style.spec.ts src/lib/map/timeline-controller.spec.ts
+npx vitest --run --project client src/lib/map/SimMap.svelte.spec.ts src/lib/map/SimMap.errors.svelte.spec.ts src/lib/map/SimMap.timeline.svelte.spec.ts</code></pre></li>
+      <li id="t11-s3"><input type="checkbox"> Implement the cutover in <code>style.ts</code>, <code>SimMap.svelte</code> and <code>timeline-controller.ts</code> as above. Then sweep for leftovers:
+        <pre><code data-lang="sh">rg -n "BUILDINGS_LAYER|BUILDINGS_SOURCE|existingBuildingsLayer|buildingsSource|feature-state|setFeatureState|removeFeatureState|reapplyDemolished" src</code></pre>
+        Expected: no hits outside comments that describe history, and <code>test/reference-fill-extrusion.ts</code>.</li>
+      <li id="t11-s4"><input type="checkbox"> Run the whole map suite and the checks
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map
+npx vitest --run --project client src/lib/map
+npm run check &amp;&amp; npm run lint</code></pre>
+        Expected: PASS.</li>
+      <li id="t11-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map
+git commit -m "feat(map): existing buildings drawn by the mesh layer; demolition writes lot state"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: Debug hook, dev model hook, e2e on lot state</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/debug.ts</code> (<code>SfhMapDebug</code> 23–89, <code>installDebug</code> 97–228), <code>src/lib/map/SimMap.svelte:536-558</code> (the hook's <code>get</code>)</li>
+      <li>Create: <code>e2e/helpers/mesh.ts</code>, <code>e2e/mesh-models.spec.ts</code>, <code>e2e/fixtures/models/test-tower.glb</code> (copy of Task 5's <code>two-boxes.glb</code>, or a <code>syntheticModel</code> written as glb by <code>build-glb.ts</code>)</li>
+      <li>Modify: <code>e2e/map.spec.ts</code> (150–200, 680–760), <code>e2e/timelapse-render.spec.ts</code> (95–106, 189), <code>e2e/game-journey.spec.ts</code> (128–133)</li>
+      <li>Test: <code>src/lib/map/debug.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>MeshLotsLayer</code> (<code>stats</code>, <code>renderedBoxes</code>, <code>reload</code>, <code>setFog</code>), <code>LotRuntime</code>, <code>readGlb</code>, <code>syntheticModel</code>.</li>
+      <li>Produces (added to <code>SfhMapDebug</code>):
+        <pre><code data-lang="ts">readonly lots: LotControl | null;
+lotState(id: ParcelId): ComposedLotState | null;
+renderedLots(): RenderedBox[];
+meshStats(): MeshStats | null;
+/** Drops every mesh tile and refetches the view (replaces e2e's refreshTiles('buildings')). */
+reloadBuildings(): void;
+/** Parity measurement only (fog is on by default). */
+setMeshFog(on: boolean): void;
+/** bench:map only: registers syntheticModel(triangles). */
+loadSyntheticModel(triangles: number): ModelId | null;
+readonly models: {
+  load(url: string): Promise&lt;ModelId&gt;;                                       // fetch, readGlb, registerModel
+  assign(id: ParcelId, url: string, placement?: ModelPlacement): Promise&lt;ModelId&gt;;  // loads once per URL
+  remove(id: ParcelId): void;                                                // lots.city.removeModel
+};</code></pre>
+        <code>installDebug</code>'s <code>get()</code> adds <code>mesh: MeshLotsLayer | null</code> and <code>runtime: LotRuntime | null</code>. Gate: <code>import.meta.env.DEV || import.meta.env.VITE_E2E === '1'</code> (owner's decision: the dev hook works in <code>npm run dev</code>; production strips it). <code>models.load</code> rejects a URL whose origin is not <code>location.origin</code> with <code>Error('models: same-origin URLs only')</code>.</li>
+      <li>e2e helpers (<code>e2e/helpers/mesh.ts</code>): <code>meshSettled(page): Promise&lt;void&gt;</code> (polls <code>meshStats().pending === 0 &amp;&amp; tilesDrawn &gt; 0</code>); <code>lotView(page, id): Promise&lt;LotView | null&gt;</code>; <code>renderedBoxesOf(page, ids): Promise&lt;Record&lt;string, { box: string; replaced: boolean }[]&gt;&gt;</code> (<code>box</code> = <code>`${heightM}/${baseM}`</code>, <code>replaced</code> = view is <code>'cleared'</code>).</li>
+    </ul>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">// debug.svelte.spec.ts
+it('installs under DEV without VITE_E2E and exposes models', () =&gt; {
+  vi.stubEnv('VITE_E2E', ''); const off = installDebug(getWith(runtime, layer), fns, () =&gt; null);
+  expect(window.__sfhMap?.models).toBeDefined(); off();
+});
+it('models.assign loads a glb once per URL and assigns it through the city layer', async () =&gt; {
+  /* fetch spy serving two-boxes.glb; assign two lots with the same URL → fetch called once;
+     runtime.control.city.modelOf(lot) equals the returned id; remove → null */ });
+it('models.load refuses another origin', async () =&gt; {
+  await expect(window.__sfhMap!.models.load('https://example.com/x.glb')).rejects.toThrow('same-origin');
+});
+// e2e/mesh-models.spec.ts (page.route serves e2e/fixtures/models/test-tower.glb at /models/test-tower.glb)
+test('the dev hook draws a glb on a lot and removes it', async ({ page }) =&gt; {
+  /* assign('3512014', '/models/test-tower.glb', { bearingDeg: 30 }); lotState view 'hidden', model set;
+     meshStats().triangles grows; remove → view 'standing', model null */ });</code></pre></li>
+      <li id="t12-s2"><input type="checkbox"> Run the client test and see it fail
+        <pre><code data-lang="sh">npx vitest --run --project client src/lib/map/debug.svelte.spec.ts</code></pre></li>
+      <li id="t12-s3"><input type="checkbox"> Implement the hook members. Move the three e2e specs to the helpers, keeping their assertions:
+        <ul>
+          <li><code>replacedAt(page, id, at)</code> → <code>[(await lotView(page, id)) === 'cleared']</code> when <code>renderedBoxesOf</code> lists the lot, else <code>[]</code>.</li>
+          <li><code>renderedBoxes</code> → <code>renderedBoxesOf</code>; <code>buildingsDrawn</code> → <code>renderedLots().length</code>.</li>
+          <li>The <code>sourcedata</code> tile counter and <code>map.refreshTiles('buildings')</code> → <code>meshStats().loads</code> and <code>reloadBuildings()</code>.</li>
+          <li>Every <code>jumpAndIdle</code>/<code>waitIdle</code> that precedes a building read also awaits <code>meshSettled</code>.</li>
+          <li>The comment "the controller's hide path: setFeatureState…" says lot state.</li>
+        </ul></li>
+      <li id="t12-s4"><input type="checkbox"> Run the client test, then the e2e (port 4173 rule; preview builds with VITE_E2E)
+        <pre><code data-lang="sh">npx vitest --run --project client src/lib/map/debug.svelte.spec.ts
+lsof -nP -iTCP:4173 -sTCP:LISTEN
+npx playwright test e2e/map.spec.ts e2e/timelapse-render.spec.ts e2e/game-journey.spec.ts e2e/mesh-models.spec.ts
+npx playwright test e2e/game-a11y.spec.ts e2e/pages-a11y.spec.ts</code></pre>
+        Expected: all pass; the a11y specs untouched and green.</li>
+      <li id="t12-s5"><input type="checkbox"> Run the full e2e once (the cutover touches every page with a map): <code>npm run test:e2e</code>. Expected: PASS.</li>
+      <li id="t12-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/debug.ts src/lib/map/debug.svelte.spec.ts src/lib/map/SimMap.svelte e2e
+git commit -m "feat(map): lot state in the debug hook, a dev hook for trying a glb, e2e on lot state"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: Benches, parity screenshots, <code>map-perf.md</code></h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>e2e/bench/bench-util.ts:16-25</code>, <code>e2e/bench/map-pan.bench.ts</code> (header comment, 7, 105, 108)</li>
+      <li>Create: <code>e2e/bench/mesh-lots.bench.ts</code>, <code>e2e/bench/mesh-parity.bench.ts</code></li>
+      <li>Modify: <code>docs/dev/map-perf.md</code> ("Pass bar", a new "Mesh lots cases" section, results)</li>
+      <li>Create: parity and fog screenshots in <code>docs/superpowers/specs/assets/2026-12-16-mesh-lots-design/</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: the debug hook (Task 12), <code>parityStats</code> and <code>referenceFillExtrusion</code> (Task 9), <code>defaultFrame</code> (<code>src/lib/map/camera.ts</code>).</li>
+      <li>Produces (<code>bench-util.ts</code>): <code>PAN_BAR_MS = 33.3</code>; <code>BAR_MS = 16.7</code> (timeline cases, unchanged); <code>verdict(p95: number, bar = BAR_MS): string</code>; <code>panFor(page, o: { ms: number; speed: number; churn?: string[] }): Promise&lt;number[]&gt;</code> (the pan loop moved out of <code>map-pan.bench.ts</code>; with <code>churn</code>, each frame calls <code>__sfhMap.lots.sim.setMany(churn, { view: frame % 2 ? 'cleared' : 'standing' })</code>).</li>
+      <li>Cases in <code>mesh-lots.bench.ts</code>, each a fresh page at <code>/</code>, each skipped unless <code>SFH_BENCH_DATASET</code> is set (fixture-0 has 18 parcels), each reporting p95 against <code>PAN_BAR_MS</code> and printing <code>bench:map case=… frames p50 p95 bar PASS|FAIL tiles triangles dpr renderer</code>:
+        <ul>
+          <li><strong>mesh pan at the default camera</strong>: <code>defaultFrame(1280)</code> (zoom 13, whole city in view), 10 s pan.</li>
+          <li><strong>lot churn</strong>: the bench view (<code>[-122.401, 37.789]</code>, zoom 15, pitch 55), 5,000 distinct parcel ids from <code>renderedLots()</code> change state every frame.</li>
+          <li><strong>models</strong>: the bench view, <code>loadSyntheticModel(5000)</code> assigned to 1,000 distinct lots from <code>renderedLots()</code>.</li>
+        </ul></li>
+      <li><code>mesh-parity.bench.ts</code> (skipped unless <code>SFH_BENCH_DATASET</code>): cameras bench view; default camera; Salesforce <code>[-122.3972, 37.7897]</code>, zoom 15.2, pitch 80 (the spike's). For each, light and dark (<code>page.emulateMedia({ colorScheme })</code>), fog off (<code>setMeshFog(false)</code>): screenshot the mesh; hide it (<code>setLayoutProperty('mesh-lots', 'visibility', 'none')</code>) and add <code>pmtiles://</code> + <code>referenceFillExtrusion(theme)</code> before <code>chunk-fill</code>, screenshot; hide both, screenshot the ground; compute <code>parityStats</code> in the page (its source injected with <code>page.addScriptTag</code>); assert <code>meanPct ≤ 6</code>. Then fog on, mesh only, one screenshot per camera and theme. JPEG quality 80, written to the asset folder as <code>parity-{bench|default|salesforce}-{light|dark}-{mesh|fill}.jpg</code> and <code>fog-{camera}-{theme}.jpg</code>.</li>
+    </ul>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Change <code>map-pan.bench.ts</code> to <code>PAN_BAR_MS</code> (its header comment says p95 ≤ 33.3 ms) and the shared <code>panFor</code>; write the two new bench files.</li>
+      <li id="t13-s2"><input type="checkbox"> Load a live dataset into local R2 and confirm the bench sees it
+        <pre><code data-lang="sh">npm run data:local -- 2026-12-04-fd00b53d
+lsof -nP -iTCP:4173 -sTCP:LISTEN
+uptime</code></pre>
+        Record the load. Above about 3: run anyway, mark every number ballpark.</li>
+      <li id="t13-s3"><input type="checkbox"> Run the whole sweep, fixture and live
+        <pre><code data-lang="sh">npm run bench:map
+SFH_BENCH_DATASET=2026-12-04-fd00b53d npm run bench:map</code></pre>
+        Expected: pan cases and the three mesh cases p95 ≤ 33.3 ms; every timeline case p95 ≤ 16.7 ms and within run-to-run spread of the 2026-12-04 table in <code>map-perf.md</code>; parity <code>meanPct ≤ 6</code> at all six camera/theme pairs.</li>
+      <li id="t13-s4"><input type="checkbox"> If (and only if) <strong>mesh pan at the default camera</strong> misses 33.3 ms on a quiet machine, apply the spec's condition: restore <code>existingBuildingsLayer</code> and <code>buildingsSource</code> from before Task 11 (<code>git show &lt;task-10 commit&gt;:src/lib/map/style.ts</code>) with <code>maxzoom: 14</code>; the mesh layer draws from zoom 14 (<code>MIN_TILE_Z</code> stays 12 for fallback; the draw gate moves to 14); <code>controllerDeps</code> writes both <code>lots.sim</code> and the <code>replaced</code> feature-state, and <code>retryBuildings</code> replays feature-state for z12–13 again; record in <code>mesh-lots.md</code> (Task 14) what that leaves uncontrolled at z12–13: every lot's tint, clip and model, which show only from z14, and <code>replaced</code> as feature-state. Re-run the sweep. Otherwise skip this step.</li>
+      <li id="t13-s5"><input type="checkbox"> Look at every parity and fog screenshot (Read each image) before keeping it: buildings present, no holes at tile edges, dark theme legible, fog colour matching the sky at the horizon. Adjust the dark <code>fog</code>/<code>sky</code> tokens (Task 7) if the dark fog screenshots show a seam, and re-run the parity bench.</li>
+      <li id="t13-s6"><input type="checkbox"> Update <code>docs/dev/map-perf.md</code>: "Pass bar" (pan case p95 ≤ 33.3 ms at DPR 2 for now, owner's decision; timeline cases and the simulation pan keep 16.7 ms); "What the bench does" step 6 names the bar per case; a "Mesh lots cases" section (the three cases, why they need <code>SFH_BENCH_DATASET</code>, the parity bench and its screenshots); a results table for this run (machine, date, load, each case's frames, p50, p95), with the M2 row left open (not a merge gate).</li>
+      <li id="t13-s7"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add e2e/bench docs/dev/map-perf.md docs/superpowers/specs/assets/2026-12-16-mesh-lots-design
+git commit -m "test(map): mesh lots bench cases, pan bar 33.3 ms, lighting parity screenshots"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: Docs</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>docs/dev/mesh-lots.md</code></li>
+      <li>Modify: <code>docs/dev/map-interfaces.md</code> (line 79's stack order; a new "Lot control" section), <code>docs/dev/building-boxes.md</code> (lines 3, 27, 130: <code>fill-extrusion</code>, the z14 split and <code>replaced</code>), <code>CLAUDE.md</code> (scoped reference list; "Architecture")</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: everything above; the doc describes the code as built (file paths, names and numbers from the code and Task 13's results, not from this plan).</li>
+    </ul>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> Write <code>docs/dev/mesh-lots.md</code>, one section each: the layer (position in the stack, zooms, screen-door fade); tiles, worker, parts and cache (caps, in flight, fallback); the lot registry; the state texel (the spec's table) and the two owner layers with the composition rule; <code>LotControl</code>; models, placement, <code>readGlb</code> and its errors; the dev hook with the spec's example; picking; lighting and the parity bar (how to re-run the parity bench); fog and sky (tokens, culling, the <code>setMeshFog</code> switch); context loss; the debug hook members e2e uses; what stage 2 reserves (the second texture). Terse, in the project's doc register.</li>
+      <li id="t14-s2"><input type="checkbox"> <code>map-interfaces.md</code>: "Lot control" (one paragraph: <code>SimMap</code> owns one <code>LotControl</code>; callers write <code>city</code> or <code>sim</code>; link to <code>mesh-lots.md</code>); every mention of <code>existing-buildings</code> or its feature-state replaced (stack order names <code>mesh-lots</code>; "Timeline demolitions after revision 0" says lot state). <code>building-boxes.md</code>: the boxes are drawn by the mesh layer; every box of a lot carries its <code>parcelId</code>, so one lot state hides them all; tiles unchanged.</li>
+      <li id="t14-s3"><input type="checkbox"> <code>CLAUDE.md</code>: add to the scoped list, after "Map performance": <code>- **Mesh lots (the buildings mesh layer, tiles and worker, the lot registry and state texel, LotControl's city and simulation layers, models and readGlb, the dev model hook, picking, lighting parity, fog and sky, context loss)** — [docs/dev/mesh-lots.md](docs/dev/mesh-lots.md)</code>; in "Architecture", one sentence: the map's existing buildings are a mesh custom layer with per-lot state (<code>LotControl</code>), link to the doc.</li>
+      <li id="t14-s4"><input type="checkbox"> Check the docs
+        <pre><code data-lang="sh">npx prettier --check docs/dev/mesh-lots.md docs/dev/map-interfaces.md docs/dev/building-boxes.md docs/dev/map-perf.md CLAUDE.md
+rg -n "existing-buildings|feature-state" docs/dev CLAUDE.md</code></pre>
+        Expected: Prettier clean; remaining hits only describe history or stage 2.</li>
+      <li id="t14-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add docs/dev CLAUDE.md
+git commit -m "docs: mesh lots reference and pointers"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-open">
+    <h2>Open questions</h2>
+    <p>None for the owner. The spec's open items stay open as it states them: the M2 Air measurement (not a merge gate) and the CPU pick fallback (only if hover cost shows on the M2).</p>
+  </section>
+</article>

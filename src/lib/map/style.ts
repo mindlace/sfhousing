@@ -3,8 +3,8 @@ import type {
   ExpressionSpecification,
   GeoJSONSourceSpecification,
   LayerSpecification,
-  StyleSpecification,
-  VectorSourceSpecification
+  SkySpecification,
+  StyleSpecification
 } from 'maplibre-gl';
 import type { Manifest } from '$lib/data/manifest';
 import type { StopClass } from '$lib/transit';
@@ -12,21 +12,6 @@ import { CARS_BINS } from './cars-layer';
 import { CARS_OPACITY, TOKENS, TRANSIT_ACCESS_OPACITY } from './palette';
 import type { Theme } from './types';
 
-export const BUILDINGS_SOURCE = 'buildings';
-export const BUILDINGS_LAYER = 'existing-buildings';
-/**
- * The history's hide lots' surveyed buildings (SimMap's `historyLots`): a second layer on the
- * buildings source, right above BUILDINGS_LAYER, which leaves them out.
- */
-export const HISTORY_BUILDINGS_LAYER = 'existing-buildings-history';
-/**
- * The same lots' depth, drawn just below BUILDINGS_LAYER at a near-zero opacity: a building of the
- * main layer behind a history one is then rejected by depth, as it is when both are in one layer,
- * so the history layer's colour blends over the ground and not over a building behind it.
- */
-export const HISTORY_DEPTH_LAYER = 'existing-buildings-history-depth';
-/** The depth layer's opacity: under half a level of 255 on any colour. */
-const HISTORY_DEPTH_OPACITY = 0.002;
 export const CHUNK_SOURCE = 'chunk-status';
 export const CHUNK_LAYERS = ['chunk-fill', 'chunk-loading-line', 'chunk-error-line'] as const;
 export const OVERLAY_ANCHOR = 'overlay-anchor';
@@ -234,77 +219,6 @@ function roadsClone(l: LayerSpecification): LayerSpecification {
   } as LayerSpecification;
 }
 
-export function buildingsSource(manifest: Manifest): VectorSourceSpecification {
-  return {
-    type: 'vector',
-    url: 'pmtiles://' + manifest.buildingsTiles,
-    promoteId: { buildings: 'parcelId' }
-  };
-}
-
-const REPLACED = ['boolean', ['feature-state', 'replaced'], false];
-
-/**
- * True for a feature whose parcel is one of `lots` (`in`), or for every other one: a `match` on the
- * parcel id, a lookup rather than a scan of the list. `lots` must be non-empty.
- */
-function lotFilter(lots: readonly string[], inLots: boolean): unknown[] {
-  return ['match', ['to-string', ['get', 'parcelId']], [...new Set(lots)], inLots, !inLots];
-}
-
-/**
- * The surveyed buildings. With `historyLots` (non-empty) it leaves those lots out; they draw in
- * `historyBuildingsLayer`.
- */
-export function existingBuildingsLayer(
-  theme: Theme,
-  historyLots?: readonly string[]
-): LayerSpecification {
-  const t = TOKENS[theme];
-  return {
-    ...(historyLots?.length ? { filter: lotFilter(historyLots, false) } : {}),
-    id: BUILDINGS_LAYER,
-    type: 'fill-extrusion',
-    source: BUILDINGS_SOURCE,
-    'source-layer': 'buildings',
-    minzoom: 12,
-    paint: {
-      'fill-extrusion-height': ['case', REPLACED, 0, ['coalesce', ['get', 'heightM'], 6]],
-      'fill-extrusion-base': ['case', REPLACED, 0, ['coalesce', ['get', 'baseM'], 0]],
-      'fill-extrusion-color': ['case', REPLACED, t.replaced, t.existing],
-      'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0, 13, 0.92]
-    }
-  } as unknown as LayerSpecification;
-}
-
-/**
- * The history's hide lots' surveyed buildings: BUILDINGS_LAYER's source and paint, only those lots.
- * Their own bucket per tile, so the pump's feature-state changes re-upload only their paint arrays
- * and not the whole tile's. `lots` must be non-empty.
- */
-export function historyBuildingsLayer(theme: Theme, lots: readonly string[]): LayerSpecification {
-  return {
-    ...(existingBuildingsLayer(theme) as object),
-    id: HISTORY_BUILDINGS_LAYER,
-    filter: lotFilter(lots, true)
-  } as LayerSpecification;
-}
-
-/** `historyBuildingsLayer`'s depth twin (HISTORY_DEPTH_LAYER), for below BUILDINGS_LAYER. */
-export function historyDepthLayer(theme: Theme, lots: readonly string[]): LayerSpecification {
-  const l = historyBuildingsLayer(theme, lots) as unknown as { paint: Record<string, unknown> };
-  return {
-    ...l,
-    id: HISTORY_DEPTH_LAYER,
-    paint: { ...l.paint, 'fill-extrusion-opacity': HISTORY_DEPTH_OPACITY }
-  } as unknown as LayerSpecification;
-}
-
-/** The main buildings layer's filter for `historyLots`: null for none. */
-export function buildingsFilter(historyLots: readonly string[] | null): unknown[] | null {
-  return historyLots?.length ? lotFilter(historyLots, false) : null;
-}
-
 function chunkLayers(theme: Theme): LayerSpecification[] {
   const t = TOKENS[theme];
   return [
@@ -426,9 +340,23 @@ const emptyCollection = (): GeoJSONSourceSpecification => ({
   data: { type: 'FeatureCollection', features: [] }
 });
 
+/** The sky and the fog the mesh layer's fog matches (`meshLook(theme).fog` is the same colour). */
+export function skySpec(theme: Theme): SkySpecification {
+  return {
+    'sky-color': TOKENS[theme].sky,
+    // MapLibre's default horizon is white: a bright band over the dark theme's far ground.
+    'horizon-color': TOKENS[theme].fog,
+    'fog-color': TOKENS[theme].fog,
+    'fog-ground-blend': 0.1,
+    'horizon-fog-blend': 0.5,
+    'sky-horizon-blend': 0.6
+  };
+}
+
 /**
- * Stack: terrain and water, transit-access, cars per household, transit stops, roads,
- * existing-buildings, chunk layers, labels, overlay-anchor. The transit sources and layers exist
+ * Stack: terrain and water, transit-access, cars per household, transit stops, roads, chunk layers,
+ * labels, overlay-anchor. SimMap adds the existing buildings' mesh layer (`mesh-lots`) at runtime,
+ * before the chunk layers. The transit sources and layers exist
  * only when the manifest names a transit network; the car zones' only when it names
  * `scenarios.fzp.carZones`. The deck layers go beneath the labels at runtime: SimMap gives them
  * `beforeId` = `firstSymbolLayerId(style)` (§4.4). No sprite is ever set: pois and icon layers are dropped.
@@ -445,9 +373,9 @@ export function buildStyle(manifest: Manifest, theme: Theme): StyleSpecification
   return {
     version: 8,
     glyphs: manifest.glyphs,
+    sky: skySpec(theme),
     sources: {
       protomaps: { type: 'vector', url: 'pmtiles://' + manifest.basemapTiles },
-      [BUILDINGS_SOURCE]: buildingsSource(manifest),
       [CHUNK_SOURCE]: emptyCollection(),
       ...(transit
         ? { [TRANSIT_ACCESS_SOURCE]: emptyCollection(), [TRANSIT_STOPS_SOURCE]: emptyCollection() }
@@ -460,7 +388,6 @@ export function buildStyle(manifest: Manifest, theme: Theme): StyleSpecification
       ...(cars ? [carsLayer(theme)] : []),
       ...(transit ? transitStopLayers(theme) : []),
       ...base.slice(split),
-      existingBuildingsLayer(theme),
       ...chunkLayers(theme),
       ...labels,
       { id: OVERLAY_ANCHOR, type: 'background', layout: { visibility: 'none' } }

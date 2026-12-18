@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import type { SfhMapDebug } from '../src/lib/map/debug';
 import type { TimedPackedCell, TimelineUpdate } from '../src/lib/map/types';
 import { OPEN_DAY } from '../src/lib/timelapse/time';
+import { lotView, meshSettled, renderedBoxesOf } from './helpers/mesh';
 import { gotoEditor, jumpAndIdle, type LngLat, type Win } from './helpers/sharing';
 
 type Lookups = Parameters<SfhMapDebug['setTimelineLookups']>[0];
@@ -92,18 +93,10 @@ const FRAME_AT = {
 
 // ---- helpers ------------------------------------------------------------------------------------
 
-/** `state.replaced` of each rendered existing-buildings feature of `id` at its label point. */
-async function replacedAt(page: Page, id: string): Promise<unknown[]> {
-  return page.evaluate(
-    ([parcelId, at]) => {
-      const map = (window as Win).__sfhMap!.map!;
-      return map
-        .queryRenderedFeatures(map.project(at), { layers: ['existing-buildings'] })
-        .filter((f) => String(f.id) === parcelId)
-        .map((f) => f.state.replaced);
-    },
-    [id, LABELS.get(id)!] as const
-  );
+/** `[cleared]` for the lot when the mesh drew its building last frame, else `[]`. */
+async function replacedAt(page: Page, id: string): Promise<boolean[]> {
+  if (!(await renderedBoxesOf(page, [id]))[id]) return [];
+  return [(await lotView(page, id)) === 'cleared'];
 }
 
 /** Sets the time, waits for the pump to apply `applied` entries, then for the map to settle. */
@@ -126,6 +119,7 @@ async function timeTo(page: Page, day: number, applied: number): Promise<void> {
         map.triggerRepaint();
       })
   );
+  await meshSettled(page);
 }
 
 // ---- tests --------------------------------------------------------------------------------------
@@ -164,9 +158,10 @@ test.describe('timelapse render', () => {
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 
     // The worker host's own revision-0 snapshot lands before the timeline starts (gotoEditor waits
-    // for the brush worker), so it cannot clear the demolish pump's feature-state afterwards.
+    // for the brush worker), so it cannot clear the demolish pump's lot state afterwards.
     await gotoEditor(page);
     await jumpAndIdle(page, FRAME_AT);
+    await meshSettled(page);
     await page.evaluate(
       ([l, u]) => {
         const hook = (window as Win).__sfhMap!;
@@ -190,38 +185,38 @@ test.describe('timelapse render', () => {
       expect(states.length, `${id} has a rendered existing building`).toBeGreaterThan(0);
       return states;
     };
-    const expectState = async (id: string, replaced: true | undefined) => {
+    const expectState = async (id: string, replaced: boolean) => {
       await expect
         .poll(async () => (await rendered(id)).every((s) => s === replaced), {
-          message: `${id} state.replaced is ${replaced}`
+          message: `${id} is ${replaced ? '' : 'not '}cleared`
         })
         .toBe(true);
     };
 
     // One day before the first construction day: nothing is replaced.
     await timeTo(page, FIRST.day - 1, 0);
-    for (const id of [...DEMOLISHED, NEVER]) await expectState(id, undefined);
+    for (const id of [...DEMOLISHED, NEVER]) await expectState(id, false);
 
     // On the first construction day only the first parcel is.
     await timeTo(page, FIRST.day, 1);
     await expectState(FIRST.parcelId, true);
-    await expectState(SECOND.parcelId, undefined);
-    await expectState(NEVER, undefined);
+    await expectState(SECOND.parcelId, false);
+    await expectState(NEVER, false);
 
     // On the second, both are. The withdrawn project's parcel keeps its building.
     await timeTo(page, SECOND.day, 2);
     await expectState(FIRST.parcelId, true);
     await expectState(SECOND.parcelId, true);
-    await expectState(NEVER, undefined);
+    await expectState(NEVER, false);
 
     // Scrubbing back restores them one at a time.
     await timeTo(page, FIRST.day, 1);
     await expectState(FIRST.parcelId, true);
-    await expectState(SECOND.parcelId, undefined);
+    await expectState(SECOND.parcelId, false);
     await timeTo(page, FIRST.day - 1, 0);
-    for (const id of DEMOLISHED) await expectState(id, undefined);
+    for (const id of DEMOLISHED) await expectState(id, false);
 
-    // A jump across both days converges in one go, within the per-frame feature-state budget.
+    // A jump across both days converges in one go, within the per-frame lot state budget.
     await timeTo(page, SECOND.day + 1000, 2);
     for (const id of DEMOLISHED) await expectState(id, true);
     const maxOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);

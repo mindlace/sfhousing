@@ -1,5 +1,5 @@
-// Time-driven demolish pump (spec §4.5). Hides existing buildings by feature-state `replaced`
-// as the timeline day passes each parcel's demolish day. Pure TS with injected deps, like
+// Time-driven demolish pump (spec §4.5). Clears existing buildings in the lot state (the
+// simulation's say) as the timeline day passes each parcel's demolish day. Pure TS with injected deps, like
 // GeneratedController, so it tests without MapLibre.
 //
 // `setTarget` is called from `setTime` on every scrub tick: it must stay O(1) and
@@ -49,15 +49,15 @@ export class DemolishPump {
   private cursor = 0;
   private endCursor = 0;
   /**
-   * Feature-state calls still owed by a `swap`: true = set, false = clear. Applied in order, they
-   * take feature-state to `refs`' keys. Empty outside a swap diff; a frame drains it first.
+   * Lot state writes still owed by a `swap`: true = set, false = clear. Applied in order, they
+   * take the lot state to `refs`' keys. Empty outside a swap diff; a frame drains it first.
    */
   private diff = new Map<ParcelId, boolean>();
   private target = -Infinity;
   private handle: number | null = null;
   private destroyed = false;
 
-  /** Feature-state calls made by the most recent frame (bench reporting). */
+  /** Lot state writes made by the most recent frame (bench reporting). */
   lastFrameOps = 0;
   /** The largest `lastFrameOps` seen since construction. */
   maxFrameOps = 0;
@@ -78,7 +78,7 @@ export class DemolishPump {
     return this.handle !== null;
   }
 
-  /** Revision 0: drop all feature-state, load the sorted list, and pump from 0 to the target. */
+  /** Revision 0: drop every cleared lot, load the sorted list, and pump from 0 to the target. */
   replace(list: readonly Entry[]): void {
     if (this.destroyed) return;
     this.cancel();
@@ -92,11 +92,11 @@ export class DemolishPump {
   }
 
   /**
-   * A run swap's revision 0: load the sorted list without clearing feature-state. The logical
+   * A run swap's revision 0: load the sorted list without clearing the lot state. The logical
    * state (`has`, `appliedIds`, `applied`) is at once the new list's prefix at the target;
-   * feature-state follows by a diff, `setReplaced` for parcels newly hidden and `clearReplaced`
+   * the lot state follows by a diff, `setReplaced` for parcels newly hidden and `clearReplaced`
    * for parcels no longer hidden, at most SLICE_IDS calls a frame (shared with cursor moves).
-   * Mid-diff, the new diff is taken against the feature-state the owed calls leave unchanged.
+   * Mid-diff, the new diff is taken against the lot state the owed writes leave unchanged.
    */
   swap(list: readonly Entry[]): void {
     if (this.destroyed) return;
@@ -109,7 +109,7 @@ export class DemolishPump {
 
   /**
    * After revision 0: removes every entry of each `restore` parcel, then adds `add`. As in `swap`,
-   * the applied set is at once the new list's prefix at the target, and feature-state follows by
+   * the applied set is at once the new list's prefix at the target, and the lot state follows by
    * the same diff. An amend that removes and adds nothing changes nothing.
    */
   amend(add: readonly Entry[], restore: readonly ParcelId[]): void {
@@ -181,8 +181,8 @@ export class DemolishPump {
 
   /**
    * After the lists changed under the current target (`swap`, `amend`): the applied set is at
-   * once the list's prefix at the target, and `diff` holds the feature-state calls that take what
-   * is shown to it. Mid-diff, the new diff is taken against the feature-state the owed calls leave
+   * once the list's prefix at the target, and `diff` holds the lot state writes that take what
+   * is shown to it. Mid-diff, the new diff is taken against the lot state the owed writes leave
    * unchanged.
    */
   private rebase(oldRefs: Map<ParcelId, number>, owed: Map<ParcelId, boolean>): void {
@@ -201,7 +201,7 @@ export class DemolishPump {
     }
     for (const [id, n] of refs) if (n === 0) refs.delete(id);
     const on = (id: ParcelId) => (refs.get(id) ?? 0) > 0;
-    // Feature-state now: the old refs' replaced parcels, less the owed sets, plus the owed clears.
+    // The lot state now: the old refs' cleared parcels, less the owed sets, plus the owed clears.
     const shown = (id: ParcelId) => {
       const op = owed.get(id);
       return op === undefined ? (oldRefs.get(id) ?? 0) > 0 : !op;
@@ -229,7 +229,7 @@ export class DemolishPump {
     return (this.refs.get(id) ?? 0) > 0;
   }
 
-  /** The parcels currently replaced, for re-applying after a buildings tile reload. */
+  /** The parcels currently replaced. */
   *appliedIds(): Iterable<ParcelId> {
     for (const [id, n] of this.refs) if (n > 0) yield id;
   }
@@ -299,11 +299,11 @@ export class DemolishPump {
     }
   }
 
-  /** The frame's running counts: feature-state calls made, entries moved. */
+  /** The frame's running counts: lot state writes made, entries moved. */
   private ops = 0;
   private moved = 0;
 
-  /** One count change; the feature-state call is made when the parcel crosses 0. */
+  /** One count change; the lot state write is made when the parcel crosses 0. */
   private bump(id: ParcelId, by: 1 | -1): void {
     const refs = this.refs;
     const before = refs.get(id) ?? 0;

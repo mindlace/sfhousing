@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { emptyPack } from './pack';
 import type { GeneratedUpdate } from './types';
 import { makeSyntheticCity } from './test/synthetic-city';
-import { BUILDINGS_STYLE, harness, idle, nextFrame, type Harness } from './test/real-deck';
+import { BG_STYLE, harness, idle, nextFrame, type Harness } from './test/real-deck';
 
 function upd(revision: number, partial: Partial<GeneratedUpdate> = {}): GeneratedUpdate {
   return { revision, cells: [], removedCells: [], hide: { add: [], remove: [] }, ...partial };
@@ -33,7 +33,7 @@ describe('GeneratedController (real deck) C5 budgets', () => {
   });
 
   it('C5: a 500-parcel update reaches its first rising frame within 30 ms', async () => {
-    h = await harness(BUILDINGS_STYLE, { reducedMotion: () => false });
+    h = await harness(BG_STYLE, { reducedMotion: () => false });
     const c = h.controller();
     c.apply(upd(0));
     // Warm-up: the first SolidPolygonLayer in a fresh GL context compiles its shaders once.
@@ -57,7 +57,7 @@ describe('GeneratedController (real deck) C5 budgets', () => {
 
   it('C5: whole-city feed has no long task or frame gap > 50 ms and every slice ≤ 8 ms', async () => {
     const updates = makeSyntheticCity(1, 150_000, 1500);
-    h = await harness(BUILDINGS_STYLE, { reducedMotion: () => false, drawGenerated: false });
+    h = await harness(BG_STYLE, { reducedMotion: () => false, drawGenerated: false });
     const c = h.controller();
     const longTasks: PerformanceEntry[] = [];
     const obs = new PerformanceObserver((list) => longTasks.push(...list.getEntries()));
@@ -135,7 +135,7 @@ describe('GeneratedController (real deck) C5 budgets', () => {
     const city = all(1);
     const repaint = all(1); // same parcels, fresh buffers: deck re-tessellates every cell
     const allIds = city.flatMap((x) => x.settled.parcelIds);
-    h = await harness(BUILDINGS_STYLE, { reducedMotion: () => false, drawGenerated: false });
+    h = await harness(BG_STYLE, { reducedMotion: () => false, drawGenerated: false });
     const c = h.controller();
     c.apply(upd(0, { cells: city, hide: { add: allIds, remove: [] } }));
     while (c.debugSnapshot().pending > 0) await nextFrame();

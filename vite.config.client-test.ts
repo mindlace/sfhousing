@@ -36,13 +36,19 @@ export function clientTestConfig({ perf }: { perf: boolean }) {
     },
     // Pre-bundle the deck/luma entry points the GPU specs import. Left to lazy discovery, a cold
     // cache re-optimises mid-run and luma logs PipelineFactory errors, which fail every GPU test.
+    // The mesh-lots worker's imports (pmtiles, the tile decoder, earcut) are reached only through
+    // `new Worker(new URL(...))`, which the dependency scan does not follow.
     optimizeDeps: {
       include: [
         '@deck.gl/core',
         '@deck.gl/layers',
         '@deck.gl/maplibre',
         '@luma.gl/core',
-        '@luma.gl/engine'
+        '@luma.gl/engine',
+        'pmtiles',
+        '@mapbox/vector-tile',
+        'pbf',
+        'earcut'
       ]
     },
     test: {
