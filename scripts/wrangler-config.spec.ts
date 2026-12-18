@@ -52,6 +52,13 @@ describe('wrangler.jsonc', () => {
     ]);
   });
 
+  // Ruling R95: 'on' or 'off' and nothing else, so the owner's documented switch-on passes
+  // signoff (docs/dev/history-page.md); whether it is on is the review's, not this test's.
+  it('wrangler.jsonc has HISTORY_PAGE on or off in both environments', () => {
+    expect(config.vars.HISTORY_PAGE).toMatch(/^(on|off)$/);
+    expect(config.env.staging.vars.HISTORY_PAGE).toMatch(/^(on|off)$/);
+  });
+
   it('has no top-level alias', () => {
     expect(config).not.toHaveProperty('alias');
   });

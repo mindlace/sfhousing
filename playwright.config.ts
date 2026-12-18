@@ -1,6 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
+import { HISTORY_FIXTURE_DIR, historyFixture } from './e2e/helpers/history-fixture';
 
 const port = process.env.SFH_E2E_PORT ?? '4173';
+
+// The history page's fixture, loaded into local R2 and named by HISTORY_KEY. Without it the server
+// starts without them, and only the specs that open /history fail, saying how to write it.
+const history = historyFixture();
+const historySteps =
+  'key' in history ? `npm run data:history -- ${JSON.stringify(HISTORY_FIXTURE_DIR)} && ` : '';
+const historyVar = 'key' in history ? ` --var HISTORY_KEY:${history.key}` : '';
 
 const perf = '**/*.perf.spec.ts';
 // Wall-clock budgets measure the machine as much as the code, so `npm run test:e2e` (and signoff)
@@ -48,8 +56,9 @@ export default defineConfig({
     // suite depends on, so a developer's .dev.vars (AUTH_METHODS=magic-link,password, say)
     // cannot change the configuration e2e proves. Specs switch methods per context instead.
     // The mail keys are pinned empty, so mail stays in log mode (the e2e sink keeps the links)
-    // and a run never sends real mail, whatever provider keys .dev.vars holds.
-    command: `npm run data:fixture && npm run db:migrate && VITE_E2E=1 npm run build && wrangler dev --port ${port} --var ENVIRONMENT:development --var PUBLIC_DATASET_VERSION:fixture-0 --var AUTH_METHODS:magic-link --var EMAIL_PROVIDER:ses --var SES_ACCESS_KEY_ID: --var SES_SECRET_ACCESS_KEY: --var RESEND_API_KEY: --var BETTER_AUTH_SECRET:e2e-local-secret-000000000000000000000000 --var BETTER_AUTH_URL:http://localhost:${port}`,
+    // and a run never sends real mail, whatever provider keys .dev.vars holds. HISTORY_KEY names the
+    // history page's fixture file, loaded into local R2 beside fixture-0.
+    command: `npm run data:fixture && ${historySteps}npm run db:migrate && VITE_E2E=1 npm run build && wrangler dev --port ${port} --var ENVIRONMENT:development --var PUBLIC_DATASET_VERSION:fixture-0${historyVar} --var AUTH_METHODS:magic-link --var EMAIL_PROVIDER:ses --var SES_ACCESS_KEY_ID: --var SES_SECRET_ACCESS_KEY: --var RESEND_API_KEY: --var BETTER_AUTH_SECRET:e2e-local-secret-000000000000000000000000 --var BETTER_AUTH_URL:http://localhost:${port}`,
     url: `http://localhost:${port}/about`,
     // A reused :4173 server may be a stale build from another worktree, which silently tests the wrong code; Playwright now fails loudly if the port is busy.
     reuseExistingServer: false,

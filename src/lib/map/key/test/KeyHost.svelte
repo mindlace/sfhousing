@@ -2,6 +2,8 @@
 <script lang="ts">
   import Explain from '$lib/timeline/Explain.svelte';
   import MapKeyControl from '../MapKeyControl.svelte';
+  import KeySwatch from '../KeySwatch.svelte';
+  import type { Swatch } from '../rows';
 
   interface Props {
     /** The map box's height, px. */
@@ -12,6 +14,8 @@
     withLayers?: boolean;
     /** An explanation in the key panel, as SimKey's mark row has. */
     withExplain?: boolean;
+    /** The lot looks' swatches in the key panel. */
+    withLooks?: boolean;
     /** Lines in the key panel. */
     lines?: number;
     el?: HTMLElement;
@@ -24,16 +28,32 @@
     stale = false,
     withLayers = false,
     withExplain = false,
+    withLooks = false,
     lines = 3,
     el = $bindable(),
     onopenchange = undefined
   }: Props = $props();
+
+  const LOOKS: Swatch[] = [
+    { kind: 'outline', tokens: ['look-before'] },
+    { kind: 'tape', tokens: ['look-tape', 'look-tape-dark'] },
+    { kind: 'sand', tokens: ['look-sand', 'look-sand-dot'] },
+    { kind: 'slab', tokens: ['look-stalled', 'look-stalled-edge'] },
+    { kind: 'stalled', tokens: ['look-stalled', 'look-stalled-edge', 'look-unbuilt'] },
+    { kind: 'tag', tokens: ['look-tag', 'look-tag-text'] },
+    { kind: 'shared', tokens: ['look-shared'] }
+  ];
 </script>
 
 {#snippet key()}
   <p data-testid="host-key-body">Key body</p>
   {#if withExplain}
     <p><Explain text="Why this row shows.">Marked</Explain></p>
+  {/if}
+  {#if withLooks}
+    {#each LOOKS as swatch (swatch.kind)}
+      <p class="flex items-center gap-2"><KeySwatch {swatch} /> {swatch.kind}</p>
+    {/each}
   {/if}
   {#each { length: lines }, i (i)}
     <p class="leading-5">Row {i}</p>

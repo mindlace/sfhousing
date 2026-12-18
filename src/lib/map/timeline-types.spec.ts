@@ -28,13 +28,14 @@ interface RowTimedPackedCell extends PackedCell {
   slotPathway: Uint8Array; // index into ['discretionary','streamlined','permitOnly']
   slotCohort: Uint8Array; // per slot: 0 = fresh (new projects' lookups), 1 = in flight (Call 15)
   slotFlags?: Uint8Array; // per slot: SLOT_FLAG bits (map-on-screen Task 1); absent = none
+  slotBuildDays?: Float32Array; // per slot: construction days to fill floors, NaN = lookups (history page)
 }
 
 interface RowTimelineUpdate {
   revision: number; // 0 = snapshot
   cells: TimedPackedCell[];
   removedCells: string[];
-  demolish: { parcelId: ParcelId; day: Day }[]; // complete list in revision 0; afterwards entries newly known (S17)
+  demolish: { parcelId: ParcelId; day: Day; until?: Day }[]; // complete list in revision 0; afterwards entries newly known (S17)
   restore?: ParcelId[]; // after revision 0: lots whose demolition no longer holds (S17)
   swap?: true; // revision 0 only: install over the cells on the map (run slider Task 3)
   complete?: boolean; // the run has packed every loaded cell

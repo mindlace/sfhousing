@@ -6,7 +6,22 @@ import { TYPOLOGY_ORDER } from '../types';
 
 /** How a key row's swatch is drawn, from `--map-*` custom properties (`KeySwatch`). */
 export type Swatch = {
-  kind: 'ghost' | 'solid' | 'bar' | 'mark';
+  /**
+   * `outline`, `tape`, `sand`, `slab`, `stalled`, `tag`: the history page's lot looks (two tokens:
+   * fill, then edge or dots); `shared`: the mark of a building on a shared lot, a triangle.
+   */
+  kind:
+    | 'ghost'
+    | 'solid'
+    | 'bar'
+    | 'mark'
+    | 'outline'
+    | 'tape'
+    | 'sand'
+    | 'slab'
+    | 'stalled'
+    | 'tag'
+    | 'shared';
   tokens: TokenName[];
 };
 

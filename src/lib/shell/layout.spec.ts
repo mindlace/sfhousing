@@ -6,6 +6,7 @@ describe('isFullHeightRoute', () => {
     ['/', true],
     ['/p/[id]', true],
     ['/s/[id]', true],
+    ['/history', true],
     ['/sim', false],
     ['/sim/x', false],
     ['/lesscars', false],

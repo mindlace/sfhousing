@@ -4,11 +4,19 @@
   import type { SimMapHandle, SimMapProps } from '$lib/map/types';
   import { stubHandle, stubProps } from './sim-map-stub';
 
-  let { onready, view }: { onready?: (h: SimMapHandle) => void; view?: SimMapProps['view'] } =
-    $props();
+  let {
+    onready,
+    view,
+    historyLots
+  }: {
+    onready?: (h: SimMapHandle) => void;
+    view?: SimMapProps['view'];
+    historyLots?: SimMapProps['historyLots'];
+  } = $props();
 
   $effect.pre(() => {
     stubProps.view = view && { ...view };
+    stubProps.historyLots = historyLots && [...historyLots];
   });
   onMount(() => onready?.(stubHandle));
 

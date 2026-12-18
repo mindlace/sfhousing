@@ -18,6 +18,8 @@
     playFrom?: Day | null;
     goalDeadline?: Day | null;
     goalLabel?: string;
+    todayDay?: Day;
+    rulerName?: string;
     startDay?: Day;
     startPlaying?: boolean;
     startSpeed?: Speed;

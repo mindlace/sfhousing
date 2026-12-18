@@ -11,6 +11,7 @@
   import AboutMeanings from '$lib/about/AboutMeanings.svelte';
   import AboutUsing from '$lib/about/AboutUsing.svelte';
   import { ABOUT_INTRO, ABOUT_TITLE } from '$lib/about/copy';
+  import { ABOUT_LINK } from '$lib/history/copy';
   import { SITE_NAME } from '$lib/shell/name';
 
   let { data }: { data: PageData } = $props();
@@ -20,6 +21,11 @@
 
 <h1 class="text-2xl font-semibold">{ABOUT_TITLE}</h1>
 <p class="mt-3">{ABOUT_INTRO}</p>
+{#if data.history}
+  <p class="mt-3">
+    <a class="inline-flex min-h-6 items-center underline" href="/history">{ABOUT_LINK}</a>
+  </p>
+{/if}
 
 <div
   class="mt-6 space-y-6"
@@ -28,6 +34,11 @@
 >
   <AboutMeanings level={2} />
   <AboutAssumptions level={2} manifest={data.manifest} />
-  <AboutData level={2} datasetVersion={data.datasetVersion} manifest={data.manifest} />
+  <AboutData
+    level={2}
+    datasetVersion={data.datasetVersion}
+    manifest={data.manifest}
+    imagery={data.history}
+  />
   <AboutUsing level={2} />
 </div>

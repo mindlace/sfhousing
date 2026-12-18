@@ -84,6 +84,11 @@
     firstSymbolLayerId,
     buildingsSource,
     existingBuildingsLayer,
+    HISTORY_BUILDINGS_LAYER,
+    HISTORY_DEPTH_LAYER,
+    buildingsFilter,
+    historyBuildingsLayer,
+    historyDepthLayer,
     themePaintDiff,
     type PaintSet
   } from './style';
@@ -98,15 +103,17 @@
     transitView,
     type TransitView
   } from './transit-layer';
-  import type {
-    BarMode,
-    ChunkStatus,
-    GeneratedUpdate,
-    ParcelSummaryLike,
-    SimMapHandle,
-    SimMapProps,
-    Theme,
-    TimelineUpdate
+  import {
+    validateLotLooks,
+    type BarMode,
+    type ChunkStatus,
+    type GeneratedUpdate,
+    type LotLooks,
+    type ParcelSummaryLike,
+    type SimMapHandle,
+    type SimMapProps,
+    type Theme,
+    type TimelineUpdate
   } from './types';
   import { hasWebGL2 } from './webgl';
 
@@ -118,12 +125,14 @@
     requestParcelSummary = undefined,
     onRetryChunks = undefined,
     onready = undefined,
+    onfailed = undefined,
     view = undefined,
     fetchTransit = undefined,
     carZones = undefined,
     fetchCarZones = undefined,
     timelinePick = undefined,
     tapCards = true,
+    historyLots = undefined,
     // e2e builds start collapsed: a five-second timer would race every step that reads the corner.
     creditShowMs = import.meta.env.VITE_E2E === '1' ? 0 : CREDIT_SHOW_MS
   }: SimMapProps = $props();
@@ -135,7 +144,10 @@
   /** hover: fine-pointer move; tap: touch tap; click: mouse/pen tap (only with `timelinePick`). */
   type PickKind = 'hover' | 'tap' | 'click';
   type PickResult =
-    { hit: TooltipHit; cell: string | null } | { timeline: TimelinePartLookup } | null;
+    | { hit: TooltipHit; cell: string | null }
+    | { timeline: TimelinePartLookup }
+    | { lot: { projectId: string; parcelId: ParcelId } }
+    | null;
   type SolidPolygonLayerClass = Awaited<ReturnType<typeof loadDeck>>[1]['SolidPolygonLayer'];
 
   const FS = { source: BUILDINGS_SOURCE, sourceLayer: 'buildings' } as const;
@@ -152,6 +164,11 @@
   let root = $state<HTMLElement>();
   let container = $state<HTMLDivElement>();
   let mapState = $state<MapState>('loading');
+  // A page with its own loading line ends it here (onfailed).
+  $effect(() => {
+    if (mapState === 'unsupported' || mapState === 'error' || mapState === 'context-lost')
+      untrack(() => onfailed?.());
+  });
   const systemTheme = useSystemTheme();
   const theme = $derived<Theme>(themeProp ?? systemTheme.current);
   let bottomInset = $state(0);
@@ -217,6 +234,7 @@
     deckLayers: Layer[]; // the generated controller's latest deck layers
     deckGroupsPending: boolean; // set while deck skipped adding its MapLibre layer groups
     credit: Credit | null; // the credit's control and its one self-collapse
+    historyApplied: string | null; // the history lots the layers hold, joined (null: none)
   }
 
   /**
@@ -255,6 +273,7 @@
   let pendingLookups: TimelineLookups | null = null;
   let pendingHalos: { from: Day } | null = null;
   let pendingBarMode: BarMode = 'street';
+  let pendingLotLooks: LotLooks | null = null;
   let warnedGenerated = false;
   /** The last hover report to `timelinePick` was a part: the next hover miss is sent once. */
   let hoverReported = false;
@@ -456,10 +475,22 @@
 
   /** 'street' (the default) or 'far' bars (docs/dev/map-interfaces.md). Kept like the day. */
   export function setBarMode(mode: BarMode): void {
-    if (mode !== 'street' && mode !== 'far')
-      throw new RangeError(`setBarMode: mode must be 'street' or 'far', got ${String(mode)}`);
+    if (mode !== 'street' && mode !== 'far' && mode !== 'off')
+      throw new RangeError(
+        `setBarMode: mode must be 'street', 'far' or 'off', got ${String(mode)}`
+      );
     pendingBarMode = mode;
     live?.timeline?.setBarMode(mode);
+  }
+
+  /**
+   * The lots' looks, or none (null, the default). Validated first: a RangeError keeps nothing.
+   * Kept like the day.
+   */
+  export function setLotLooks(l: LotLooks | null): void {
+    if (l) validateLotLooks(l);
+    pendingLotLooks = l;
+    live?.timeline?.setLotLooks(l, true);
   }
 
   /** The win's pulse on the timeline controller; nothing before it exists, and nothing kept. */
@@ -481,6 +512,7 @@
     setHalos,
     setBarMode,
     pulseBuilt,
+    setLotLooks,
     collapseCredit
   };
 
@@ -527,6 +559,12 @@
     untrack(() => applyView());
   });
 
+  // The history's hide lots (`historyLots`): their own layer on the buildings source.
+  $effect(() => {
+    const lots = historyLots;
+    untrack(() => setHistoryLots(lots));
+  });
+
   // The playhead's month changed the zones' values: rebuild the cars source's `v`.
   $effect(() => {
     void carZones;
@@ -549,11 +587,17 @@
         setHalos,
         setBarMode,
         pulseBuilt,
-        setOverlayLayers
+        setLotLooks,
+        setOverlayLayers,
+        setHistoryLots
       },
       (x, y) => {
         const r = live ? pickAt(live, x, y) : null;
         return r && 'timeline' in r ? r.timeline : null;
+      },
+      (x, y) => {
+        const r = live ? pickAt(live, x, y) : null;
+        return r && 'lot' in r ? r.lot : null;
       }
     )
   );
@@ -594,7 +638,8 @@
       carsPushed: undefined,
       deckLayers: [],
       deckGroupsPending: false,
-      credit: null
+      credit: null,
+      historyApplied: null
     };
   }
 
@@ -837,6 +882,7 @@
     startCreditTimer(l);
     pushChunkData();
     applyTheme(theme);
+    applyHistoryLots();
     applyView();
     void startTransit(l, map);
     let mods: Awaited<ReturnType<typeof loadDeck>>;
@@ -953,7 +999,7 @@
     l.timelineLoading = false;
     if (l.dead || l.map !== map) return;
     const [
-      { TimelapseExtension, StageBarLayer, HaloLayer },
+      { TimelapseExtension, StageBarLayer, HaloLayer, LotLooksLayer },
       { TimelineController, TIMELINE_PART_LAYER }
     ] = mods;
     const { log, WebMercatorViewport } = mods[2];
@@ -967,6 +1013,7 @@
         TimelapseExtension,
         StageBarLayer,
         HaloLayer,
+        LotLooksLayer,
         repaint: () => map.triggerRepaint(),
         // The debug snapshot's camera: deck's projection of the map's, read on demand only.
         debugView: () => {
@@ -1013,6 +1060,7 @@
     if (pendingDay !== null) timeline.setTime(pendingDay);
     timeline.setHalos(pendingHalos);
     timeline.setBarMode(pendingBarMode);
+    if (pendingLotLooks) timeline.setLotLooks(pendingLotLooks, true);
     if (pendingLookups) {
       try {
         timeline.setLookups(pendingLookups);
@@ -1161,6 +1209,38 @@
     }
   }
 
+  /** The history lots wanted (non-empty), or null; kept across a remount and a buildings retry. */
+  let historyLotsWanted: readonly ParcelId[] | null = null;
+
+  function setHistoryLots(lots: readonly ParcelId[] | undefined): void {
+    historyLotsWanted = lots && lots.length > 0 ? [...lots] : null;
+    applyHistoryLots();
+  }
+
+  /**
+   * Puts the wanted history lots in their layer, right above the main one, with its depth twin
+   * right below it (HISTORY_DEPTH_LAYER: so the two layers draw as one would), and filters them out
+   * of the main one; with none, removes both layers and the filter. Feature state stays as it is: both
+   * layers read the one source's, so a lot moving between them keeps the pump's state and none is
+   * left hidden. Before the style loads (or while the buildings layer is missing) it waits for
+   * `onLoad` (`retryBuildings`).
+   */
+  function applyHistoryLots(): void {
+    const l = live;
+    const map = l?.map;
+    if (!l || !map || !l.loaded || !map.getLayer(BUILDINGS_LAYER)) return;
+    const lots = historyLotsWanted;
+    const key = lots ? lots.join(',') : null;
+    if (key === l.historyApplied) return;
+    l.historyApplied = key;
+    map.setFilter(BUILDINGS_LAYER, buildingsFilter(lots) as never);
+    for (const id of [HISTORY_DEPTH_LAYER, HISTORY_BUILDINGS_LAYER])
+      if (map.getLayer(id)) map.removeLayer(id);
+    if (!lots) return;
+    map.addLayer(historyDepthLayer(l.appliedTheme, lots), BUILDINGS_LAYER);
+    map.addLayer(historyBuildingsLayer(l.appliedTheme, lots), CHUNK_LAYERS[0]);
+  }
+
   function applyTheme(t: Theme): void {
     const l = live;
     const map = l?.map;
@@ -1169,6 +1249,12 @@
       l.paintDiff ??= themePaintDiff(manifest);
       for (const [id, prop, v] of l.paintDiff[t]) {
         if (map.getLayer(id)) map.setPaintProperty(id, prop as PaintProp, v as PaintValue);
+        // The history lots' layers (`historyLots`) follow the main one; the depth twin keeps its
+        // near-zero opacity.
+        if (id !== BUILDINGS_LAYER) continue;
+        for (const twin of [HISTORY_BUILDINGS_LAYER, HISTORY_DEPTH_LAYER])
+          if (map.getLayer(twin) && !(twin === HISTORY_DEPTH_LAYER && prop.endsWith('opacity')))
+            map.setPaintProperty(twin, prop as PaintProp, v as PaintValue);
       }
       l.appliedTheme = t;
     }
@@ -1346,10 +1432,13 @@
     l.buildingsTileLoaded = false;
     // pmtiles caches a failed header fetch per archive URL: drop it so the retry refetches.
     protocol?.tiles.delete(manifest.buildingsTiles);
-    if (map.getLayer(BUILDINGS_LAYER)) map.removeLayer(BUILDINGS_LAYER);
+    for (const id of [HISTORY_DEPTH_LAYER, HISTORY_BUILDINGS_LAYER, BUILDINGS_LAYER])
+      if (map.getLayer(id)) map.removeLayer(id);
     if (map.getSource(BUILDINGS_SOURCE)) map.removeSource(BUILDINGS_SOURCE);
     map.addSource(BUILDINGS_SOURCE, buildingsSource(manifest));
     map.addLayer(existingBuildingsLayer(l.appliedTheme), CHUNK_LAYERS[0]);
+    l.historyApplied = null;
+    applyHistoryLots();
     for (const id of l.controller?.hidden ?? []) {
       map.setFeatureState({ ...FS, id }, { replaced: true });
     }
@@ -1391,16 +1480,33 @@
       const part = l.timeline.lookup(info.layer.id, info.index);
       if (part) return { timeline: part };
     }
-    if (!map.getLayer(BUILDINGS_LAYER)) return null;
-    const features = map.queryRenderedFeatures([x, y], { layers: [BUILDINGS_LAYER] });
-    if (features.length === 0) return null;
-    const ll = map.unproject([x, y]);
-    const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
-    const status = cell === null ? 'unknown' : (chunkStatuses.get(cell) ?? 'unknown');
-    // In timeline mode the pump's applied set hides existing buildings (§4.5 "Picking").
-    const hidden = l.timeline?.demolished ?? l.controller?.hidden ?? new Set<ParcelId>();
-    const hit = resolveExistingHit(features, hidden, () => status);
-    return hit ? { hit, cell } : null;
+    const existing = () => {
+      if (!map.getLayer(BUILDINGS_LAYER)) return null;
+      const layers = map.getLayer(HISTORY_BUILDINGS_LAYER)
+        ? [BUILDINGS_LAYER, HISTORY_BUILDINGS_LAYER]
+        : [BUILDINGS_LAYER];
+      const features = map.queryRenderedFeatures([x, y], { layers });
+      if (features.length === 0) return null;
+      const ll = map.unproject([x, y]);
+      const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
+      const status = cell === null ? 'unknown' : (chunkStatuses.get(cell) ?? 'unknown');
+      // In timeline mode the pump's applied set hides existing buildings (§4.5 "Picking").
+      const hidden = l.timeline?.demolished ?? l.controller?.hidden ?? new Set<ParcelId>();
+      const hit = resolveExistingHit(features, hidden, () => status);
+      return hit ? { hit, cell } : null;
+    };
+    // A lot look (the history page): its record's project and lot. The overlay's pick has no
+    // MapLibre depth, so a flat look on the ground loses to a standing surveyed building drawn at
+    // the pixel; marks and tags (drawn over buildings), the stalled floors and the unbuilt outline
+    // (solids and lines in the air, as the timeline's own parts) win.
+    if (info?.layer && l.timeline) {
+      const lot = l.timeline.lotLookup(info.layer.id, info.index);
+      if (lot) {
+        if (l.timeline.lotWinsOverBuildings(info.index)) return { lot };
+        return existing() ?? { lot };
+      }
+    }
+    return existing();
   }
 
   /**
@@ -1415,6 +1521,15 @@
     // Without tap cards a tap shows nothing of SimMap's own; it is still reported.
     const show = kind === 'hover' || (kind === 'tap' && tapCards);
     const report = timelinePick;
+    if (r && 'lot' in r) {
+      // Only `timelinePick` reads a lot look; SimMap has no card of its own for one.
+      if (report) {
+        if (shown?.surface === surface) clearShown();
+        if (kind === 'hover') hoverReported = true;
+        report({ ...r.lot, x, y, kind: kind === 'hover' ? 'hover' : 'tap' });
+      } else if (show || kind === 'click') present(surface, x, y, null);
+      return;
+    }
     if (r && 'timeline' in r) {
       const { projectId, parcelId, typology, stories, units, existingUnits } = r.timeline;
       if (report) {

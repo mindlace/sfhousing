@@ -45,7 +45,10 @@ function ladder(mode: BarMode): Ladder {
   });
   return { base, top: rungs - 1, need };
 }
-const LADDERS: Record<BarMode, Ladder> = { street: ladder('street'), far: ladder('far') };
+const LADDERS: Record<Exclude<BarMode, 'off'>, Ladder> = {
+  street: ladder('street'),
+  far: ladder('far')
+};
 
 /** Open-addressing slot for grid cell `(cx, cy)`: the slot holding it, or the empty slot to use. */
 function slotOf(sx: Int32Array, sy: Int32Array, head: Int32Array, cx: number, cy: number): number {
