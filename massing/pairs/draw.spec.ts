@@ -462,6 +462,72 @@ describe('the silhouettes', () => {
     expect([Math.max(y1, y2), Math.min(y1, y2)]).toEqual([0, -13.4]);
   });
 
+  it('draws no corner line over the lower block in front of a block standing on it', () => {
+    // on the row lot's view (x across, d towards the viewer): a block 15 m high, x 4 to 8 and d
+    // -3 to -8, stands on a lower block 6 m high, x 0 to 8 and d 0 to -12. The edge they share
+    // runs from (4, -3) back to (4.02, -8): 2 cm across, under half a pixel (2.94 cm), and seen
+    // edge on; the lower block's walls either side of it turn 180°, so it is a turning run whose
+    // corner stands inside the taller block. The lower block's front strip, nearer than that
+    // corner, shows its roof at y -6 to -3.6 (0.8 × -3 - 0.6 × 6 to 0.8 × 0 - 0.6 × 6) and its
+    // front wall at y -3.6 to 0, across x 0 to 8. No line at x 4 may show over either: every
+    // upright there that reaches into them is painted over by a later face
+    const view = pairView(lot, []);
+    const at = ([x, d]: Pt): Pt => [
+      x * view.right[0] + d * view.toCamera[0],
+      x * view.right[1] + d * view.toCamera[1]
+    ];
+    const ccw = (ring: Ring): Ring => (area([ring]) > 0 ? ring : [...ring].reverse());
+    const ringOf = (points: Pt[]): Ring => ccw(points.map(at));
+    const lower = ringOf([
+      [0, 0],
+      [8, 0],
+      [8, -3],
+      [4, -3],
+      [4.02, -8],
+      [8, -8],
+      [8, -12],
+      [0, -12]
+    ]);
+    const upper = ringOf([
+      [4, -3],
+      [8, -3],
+      [8, -8],
+      [4.02, -8]
+    ]);
+    const pixel = Math.max(view.width / 760, view.height / 600);
+    expect(0.02 / pixel).toBeLessThan(0.5);
+    const lines = drawnElements(
+      {
+        columns: [
+          { rings: [lower], topM: 6 },
+          { rings: [upper], topM: 15 }
+        ]
+      },
+      view
+    );
+    let crossing = 0;
+    lines.forEach((l, index) => {
+      if (!l.includes('class="building edge"')) return;
+      for (const match of l.matchAll(/M([-\d.]+),([-\d.]+) L([-\d.]+),([-\d.]+)/g)) {
+        const [x1, y1, x2, y2] = match.slice(1).map(Number);
+        if (x1 !== x2 || Math.abs(x1 - 4.01) > pixel) continue;
+        // the middle of the front roof and a point on the front wall, where the line reaches them
+        for (const y of [-4.8, -3]) {
+          if (y < Math.min(y1, y2) || y > Math.max(y1, y2)) continue;
+          crossing++;
+          const covered = lines
+            .slice(index + 1)
+            .some(
+              (later) => later.includes('<polygon') && pointInPolygon([x1, y], [pointsOf(later)])
+            );
+          expect(covered).toBe(true);
+        }
+      }
+    });
+    // the upper block's own corner at (4, -3) is drawn with it and painted over by the strip
+    expect(crossing).toBeGreaterThan(0);
+  });
+
   it('holds no text, id, title or story count', () => {
     const svg = silhouetteSvg(tall, lot, pairView(lot, [tall]));
     expect(svg).not.toMatch(/<text|<title|<desc|\sid=|<!--|stor/i);

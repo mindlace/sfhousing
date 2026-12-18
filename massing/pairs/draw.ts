@@ -314,6 +314,8 @@ interface TurningRun {
   roof: Pt;
   /** The run's points, its ends included: the pieces that hold one adjoin the corner. */
   points: Set<string>;
+  /** Just outside each of the run's edges: in a taller column, the corner is inside the building. */
+  probes: Pt[];
 }
 
 interface Unseen {
@@ -367,7 +369,12 @@ function unseenOf(column: Column, view: View): Unseen {
         unseen.turning.push({
           foot: ground(Math.max(...depths)),
           roof: ground(Math.min(...depths)),
-          points
+          points,
+          probes: run.slice(0, -1).map((a, k) => {
+            const b = run[k + 1];
+            const n = outward(a, b);
+            return [(a[0] + b[0]) / 2 + n[0] * PROBE_M, (a[1] + b[1]) / 2 + n[1] * PROBE_M];
+          })
         });
       }
     }
@@ -376,20 +383,53 @@ function unseenOf(column: Column, view: View): Unseen {
   return unseen;
 }
 
+/** A piece nearer the eye than a corner by more than this is in front of the corner. */
+const IN_FRONT_M = 0.01;
+
 /**
- * For each piece in painting order, the corners of turning runs (`Unseen.turning`) it draws: each
- * run's by the last painted of the pieces that hold one of its points, so the walls either side
- * and the run's own slivers are all painted under its line.
+ * For each piece in painting order, the corners of turning runs (`Unseen.turning`) it draws. A
+ * run's line is never painted over anything nearer than its corner: none where the run's outside
+ * lies in a taller column of the same massing (the corner is inside the building); else it is
+ * drawn by the last painted of the pieces that hold one of its points, so the walls either side
+ * and the run's own slivers are painted under it, but never after a piece that stands in front
+ * of the corner where the line runs. When no such piece can draw it, it is left out.
  */
 function runCorners(pieces: Piece[], view: View): TurningRun[][] {
-  const last = new Map<TurningRun, number>();
+  const holders = new Map<TurningRun, { piece: Piece; at: number[] }>();
   pieces.forEach((piece, k) => {
     const keys = piece.points.map(pointKey);
     for (const run of unseenOf(piece.column, view).turning)
-      if (keys.some((key) => run.points.has(key))) last.set(run, k);
+      if (keys.some((key) => run.points.has(key))) {
+        const held = holders.get(run) ?? { piece, at: [] };
+        held.at.push(k);
+        holders.set(run, held);
+      }
   });
+  const columns = new Map(pieces.map((piece) => [piece.column, piece.kind]));
   const out: TurningRun[][] = pieces.map(() => []);
-  for (const [run, k] of last) out[k].push(run);
+  for (const [run, { piece, at }] of holders) {
+    const inside = [...columns].some(
+      ([column, kind]) =>
+        kind === piece.kind &&
+        column.topM > piece.column.topM &&
+        run.probes.some((probe) => pointInPolygon(probe, column.rings))
+    );
+    if (inside) continue;
+    const across = dot(run.foot, view.right);
+    const near = dot(run.foot, view.toCamera);
+    const [top, foot] = [project(view, run.roof, piece.topM)[1], project(view, run.foot, 0)[1]];
+    // the first piece painted that stands in front of the corner and over some of its line
+    const inFront = pieces.findIndex((other) => {
+      const front = depthAlong(other, view, across, 'front');
+      if (front === null || front <= near + IN_FRONT_M) return false;
+      const middle = depthAlong(other, view, across) as number;
+      const back = 2 * middle - front;
+      const [low, high] = [back * GROUND_SCALE - other.topM * HEIGHT_SCALE, front * GROUND_SCALE];
+      return high > top && low < foot;
+    });
+    const allowed = at.filter((k) => inFront < 0 || k < inFront);
+    if (allowed.length) out[allowed[allowed.length - 1]].push(run);
+  }
   return out;
 }
 
