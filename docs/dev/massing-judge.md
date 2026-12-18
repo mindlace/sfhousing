@@ -70,7 +70,7 @@ Every interval is 95%, from 1,000 draws of city blocks with replacement; the rep
 - **By era**: the AUC of the rows whose real building is of that era.
 - **Variety**: the share of hidden real buildings whose nearest simulated building of another block is no farther than their nearest real one of another block. Real against real reads about 0.5.
 - **What gives it away**: each measure's own AUC folded about 0.5, the top five, lot area, homes and having neighbours left out, in words with both medians.
-- **Sameness nearby**: of pairs within 200 m (`centre7131`) hidden in the same fold, the share that are near copies (under the library's near-copy distance), simulated against real.
+- **Sameness nearby**: of pairs within 200 m (`centre7131`) hidden in the same fold, the share that are near copies (under the library's near-copy distance), simulated against real. Each side has its 95% interval: every lot carries its pairs and the near copies among them (a pair counts at both ends), and the block bootstrap resamples lots by block.
 - **Odd**: a simulated building farther from every hidden real building of its fold (its own lot's included) than the 99th percentile of real buildings' distance to their nearest other real one of the fold.
 - **Compare**: the first strategy's headline less the second's over the same block draws; "too close to call" while the interval holds zero. Scores from different populations, sources or detail levels are never compared (the report refuses them too); runs of different seeds are.
 
@@ -361,6 +361,17 @@ Yours, in plain words, as leads for the next round; the judge did not find them.
 - Lot 1128001 (Western Addition; a `parts` pair, band 2): some symmetry on a larger lot is more believable than a jumble.
 - Lot 7546102 (Glen Park; a `parts` pair, band 3): following the road on a large lot, more so a curved one, is more plausible.
 - Lot 3737042 (Financial District/South Beach; a `today` pair, band 3): you wish we could produce buildings as complex as the real one.
+
+## Before adding a strategy
+
+What holds the strategies today by convention, not by code; read before writing the next one.
+
+- **The leak rule is a convention.** A strategy gets only `{lot, homes, seed, library}`, and `leak.spec.ts` proves no hidden building is reachable from the library (`reachable(input.library)`), but only on synthetic copies, which have no neighbours across groups.
+- **Library buildings' neighbours can be hidden buildings.** In the real population 26 sample buildings hidden in one fold are neighbours of another fold's library lots (`lot.neighbours`, `neighbourLots`): 0200014 (group 0) has 0199022 (group 3) beside it, and 7551102 and 7550102 are each other's (final review, read-only load of `a56acd89…`). A strategy that reads neighbours' shapes from library buildings needs the leak spec's walk run on the real population first.
+- **Nothing stops an import.** A strategy can import `population/build`, `judge/folds` or the committed sample; `boundary.spec.ts` checks only imports from outside `massing/`.
+- **Giving nothing can raise a score.** A lot a strategy returns nothing for is dropped from both sides (the real one too), so a strategy that gives up on hard lots scores better; only the report's "Gave nothing" count shows it.
+- **Three specs pin the list to four ids**: `refit.spec.ts:62`, `pieces.spec.ts:59`, `parts-growth.spec.ts:175` each expect `STRATEGIES` to be exactly `today`, `refit`, `pieces`, `parts`; a fifth strategy is one function, one registry line and these three edits.
+- **The run-file key leaves out strategy code.** `<population key>-<measures key>-<seed>` names no strategy version, so a changed strategy under an old id writes over its run file. `score` never reads a run file back; `pairs` does, and a set's own shapes are in its judged file (Blind pairs). `--write-report` needs every strategy scored.
 
 ## Imagery
 
