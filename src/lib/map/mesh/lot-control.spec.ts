@@ -1,0 +1,257 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createLotRuntime, type LotRuntime, type ModelId } from './lot-control';
+import { INSTANCE_BYTES, MODEL_REF_TILE } from './models';
+import { syntheticModel } from './test/synthetic-model';
+
+/** The centre of the ref tile, so placements land at 4096,4096. */
+const CENTRE: [number, number] = (() => {
+  const n = 2 ** MODEL_REF_TILE.z;
+  const lng = ((MODEL_REF_TILE.x + 0.5) / n) * 360 - 180;
+  const my = (MODEL_REF_TILE.y + 0.5) / n;
+  return [lng, (Math.atan(Math.sinh(Math.PI * (1 - 2 * my))) * 180) / Math.PI];
+})();
+
+function instanceLots(rt: LotRuntime, model: ModelId): number[] {
+  const { data, count } = rt.models.instances(model);
+  const view = new DataView(data);
+  return Array.from({ length: count }, (_, i) => view.getUint32(i * INSTANCE_BYTES + 24, true));
+}
+
+describe('createLotRuntime', () => {
+  let rt: LotRuntime;
+  let M: ModelId;
+  beforeEach(() => {
+    rt = createLotRuntime();
+    M = rt.control.registerModel(syntheticModel(100));
+  });
+
+  it('assignModel hides the box and draws the model', () => {
+    rt.noteCentre('a', CENTRE);
+    rt.control.city.assignModel('a', M);
+    expect(rt.control.composed('a')).toMatchObject({
+      view: 'hidden',
+      model: M,
+      modelHidden: false
+    });
+    expect(rt.models.instances(M).count).toBe(1);
+    expect(instanceLots(rt, M)).toEqual([rt.registry.indexOf('a')]);
+    const f = new Float32Array(rt.models.instances(M).data, 0, 2);
+    expect(f[0]).toBeCloseTo(4096, 1);
+    expect(f[1]).toBeCloseTo(4096, 1);
+  });
+
+  it('the composed texel follows: R hidden, A shown', () => {
+    rt.noteCentre('a', CENTRE);
+    rt.control.city.assignModel('a', M);
+    const i = rt.registry.indexOf('a');
+    expect(Array.from(rt.store.texels.subarray(i * 4, i * 4 + 4))).toEqual([2, 255, 0, 0]);
+  });
+
+  it('a placement waits for the lot centre, then is placed', () => {
+    rt.control.city.assignModel('b', M);
+    expect(rt.models.instances(M).count).toBe(0);
+    expect(rt.control.composed('b').model).toBe(M);
+    expect(rt.centreOf('b')).toBeNull();
+    rt.noteCentre('b', CENTRE);
+    expect(rt.centreOf('b')).toEqual(CENTRE);
+    expect(rt.models.instances(M).count).toBe(1);
+  });
+
+  it('the first-seen centre stays', () => {
+    rt.noteCentre('b', CENTRE);
+    rt.noteCentre('b', [0, 0]);
+    expect(rt.centreOf('b')).toEqual(CENTRE);
+  });
+
+  it('a placement anchor needs no centre', () => {
+    rt.control.city.assignModel('c', M, { anchor: CENTRE, bearingDeg: 45 });
+    expect(rt.models.instances(M).count).toBe(1);
+    const f = new Float32Array(rt.models.instances(M).data, 0, 4);
+    expect(f[2]).toBeCloseTo(Math.SQRT1_2, 6);
+    expect(f[3]).toBeCloseTo(Math.SQRT1_2, 6);
+  });
+
+  it('reassigning moves the lot to the new model', () => {
+    const N = rt.control.registerModel(syntheticModel(100));
+    rt.noteCentre('a', CENTRE);
+    rt.control.city.assignModel('a', M);
+    rt.control.city.assignModel('a', N);
+    expect(rt.models.instances(M).count).toBe(0);
+    expect(rt.models.instances(N).count).toBe(1);
+    expect(rt.control.city.modelOf('a')).toBe(N);
+  });
+
+  it('a pending reassignment drops the placed instance of the old model', () => {
+    const N = rt.control.registerModel(syntheticModel(100));
+    rt.control.city.assignModel('a', M, { anchor: CENTRE });
+    rt.control.city.assignModel('a', N);
+    expect(rt.models.instances(M).count).toBe(0);
+    expect(rt.models.instances(N).count).toBe(0);
+    rt.noteCentre('a', CENTRE);
+    expect(rt.models.instances(N).count).toBe(1);
+  });
+
+  it('assigning an unregistered model throws', () => {
+    expect(() => rt.control.city.assignModel('a', 'model-999' as ModelId)).toThrow(/model-999/);
+    expect(rt.control.city.modelOf('a')).toBeNull();
+  });
+
+  it('removeModel restores the box: the city view returns to unset', () => {
+    rt.noteCentre('a', CENTRE);
+    rt.control.city.set('a', { view: 'cleared' });
+    rt.control.city.assignModel('a', M);
+    rt.control.city.removeModel('a');
+    expect(rt.control.composed('a')).toMatchObject({ view: 'standing', model: null });
+    expect(rt.models.instances(M).count).toBe(0);
+  });
+
+  it('removeModel clears the city modelHidden; a sim view still wins', () => {
+    rt.noteCentre('a', CENTRE);
+    rt.control.city.assignModel('a', M);
+    rt.control.city.setModelHidden('a', true);
+    rt.control.city.removeModel('a');
+    expect(rt.control.city.get('a')).toEqual({});
+    expect(rt.control.composed('a').modelHidden).toBe(false);
+
+    rt.control.city.assignModel('a', M);
+    rt.control.sim.set('a', { view: 'cleared' });
+    expect(rt.control.composed('a')).toMatchObject({ view: 'cleared', modelHidden: true });
+  });
+
+  it('removeModel on a lot with no model leaves the city view', () => {
+    rt.control.city.set('a', { view: 'cleared' });
+    rt.control.city.removeModel('a');
+    expect(rt.control.city.get('a')).toEqual({ view: 'cleared' });
+  });
+
+  it('removeModel cancels a waiting placement', () => {
+    rt.control.city.assignModel('b', M);
+    rt.control.city.removeModel('b');
+    rt.noteCentre('b', CENTRE);
+    expect(rt.models.instances(M).count).toBe(0);
+  });
+
+  it('a simulation view hides the city model; sim.resetAll brings it back', () => {
+    rt.noteCentre('a', CENTRE);
+    rt.control.city.assignModel('a', M);
+    rt.control.sim.set('a', { view: 'cleared' });
+    expect(rt.control.composed('a').modelHidden).toBe(true);
+    expect(rt.control.composed('a').view).toBe('cleared');
+    rt.control.sim.resetAll();
+    expect(rt.control.composed('a')).toMatchObject({
+      view: 'hidden',
+      model: M,
+      modelHidden: false
+    });
+    expect(rt.models.instances(M).count).toBe(1);
+  });
+
+  it('city reset drops the lot from its model', () => {
+    rt.noteCentre('a', CENTRE);
+    rt.noteCentre('b', CENTRE);
+    rt.control.city.assignModel('a', M);
+    rt.control.city.assignModel('b', M);
+    rt.control.city.reset('a');
+    expect(rt.control.city.modelOf('a')).toBeNull();
+    expect(instanceLots(rt, M)).toEqual([rt.registry.indexOf('b')]);
+  });
+
+  it('city reset cancels a waiting placement', () => {
+    rt.control.city.assignModel('b', M);
+    rt.control.city.reset('b');
+    rt.noteCentre('b', CENTRE);
+    expect(rt.models.instances(M).count).toBe(0);
+  });
+
+  it('city resetAll drops the lots it clears from their models, and only those', () => {
+    rt.noteCentre('a', CENTRE);
+    rt.noteCentre('b', CENTRE);
+    rt.control.city.assignModel('a', M);
+    rt.control.city.assignModel('b', M);
+    rt.control.city.set('b', { tint: 'highlight' });
+    rt.control.city.assignModel('w', M); // waiting for its centre
+    rt.control.city.resetAll((s) => s.tint === 'highlight');
+    expect(rt.control.city.modelOf('b')).toBeNull();
+    expect(instanceLots(rt, M)).toEqual([rt.registry.indexOf('a')]);
+
+    rt.control.city.resetAll();
+    expect(rt.models.instances(M).count).toBe(0);
+    expect(rt.control.city.modelOf('a')).toBeNull();
+    rt.noteCentre('w', CENTRE);
+    expect(rt.models.instances(M).count).toBe(0);
+  });
+
+  it('unregisterModel removes it from every lot and restores their boxes', () => {
+    const N = rt.control.registerModel(syntheticModel(100));
+    rt.noteCentre('a', CENTRE);
+    rt.noteCentre('b', CENTRE);
+    rt.noteCentre('c', CENTRE);
+    rt.control.city.assignModel('a', M);
+    rt.control.city.assignModel('b', M);
+    rt.control.city.setModelHidden('b', true);
+    rt.control.city.assignModel('c', N);
+    rt.control.city.assignModel('w', M); // waiting
+    rt.control.unregisterModel(M);
+    for (const id of ['a', 'b', 'w']) {
+      expect(rt.control.composed(id)).toEqual({
+        view: 'standing',
+        tint: null,
+        clipM: null,
+        model: null,
+        modelHidden: false
+      });
+    }
+    expect(rt.models.instances(M).count).toBe(0);
+    expect(rt.models.mesh(M)).toBeUndefined();
+    expect(rt.control.city.modelOf('c')).toBe(N);
+    expect(rt.models.instances(N).count).toBe(1);
+    rt.noteCentre('w', CENTRE);
+    expect(rt.models.instances(N).count).toBe(1);
+  });
+
+  it('setModelHidden and modelOf', () => {
+    expect(rt.control.city.modelOf('a')).toBeNull();
+    rt.noteCentre('a', CENTRE);
+    rt.control.city.assignModel('a', M);
+    expect(rt.control.city.modelOf('a')).toBe(M);
+    rt.control.city.setModelHidden('a', true);
+    expect(rt.control.composed('a')).toMatchObject({ model: M, modelHidden: true });
+    const i = rt.registry.indexOf('a');
+    expect(rt.store.texels[i * 4 + 3]).toBe(1);
+    rt.control.city.setModelHidden('a', false);
+    expect(rt.control.composed('a').modelHidden).toBe(false);
+    rt.control.city.removeModel('a');
+    expect(rt.control.city.modelOf('a')).toBeNull();
+  });
+
+  it('sim writes never touch the city layer', () => {
+    rt.noteCentre('a', CENTRE);
+    rt.control.city.set('a', { tint: 'highlight', clipM: 20 });
+    rt.control.city.assignModel('a', M);
+    const before = { ...rt.control.city.get('a') };
+    rt.control.sim.set('a', { view: 'cleared', tint: null, clipM: 4 });
+    rt.control.sim.setMany(['a', 'b'], { view: 'hidden' });
+    expect(rt.control.city.get('a')).toEqual(before);
+    expect(rt.control.composed('a')).toMatchObject({ view: 'hidden', tint: null, clipM: 4 });
+    rt.control.sim.reset('a');
+    expect(rt.control.city.get('a')).toEqual(before);
+    rt.control.sim.resetAll();
+    expect(rt.control.city.get('a')).toEqual(before);
+    expect(rt.control.sim.get('a')).toEqual({});
+    expect(rt.models.instances(M).count).toBe(1);
+  });
+
+  it('sim resetAll with a filter clears only the matching lots', () => {
+    rt.control.sim.setMany(['a', 'b'], { view: 'cleared' });
+    rt.control.sim.set('b', { tint: 'highlight' });
+    rt.control.sim.resetAll((s) => s.tint === 'highlight');
+    expect(rt.control.sim.get('a')).toEqual({ view: 'cleared' });
+    expect(rt.control.sim.get('b')).toEqual({});
+  });
+
+  it('city setMany writes the city layer', () => {
+    rt.control.city.setMany(['a', 'b'], { clipM: 10 });
+    expect(rt.control.composed('b').clipM).toBe(10);
+    expect(rt.control.sim.get('b')).toEqual({});
+  });
+});
