@@ -1,0 +1,217 @@
+// GPU tests of MeshLotsLayer: a 256×256 MapLibre map over the fixture's buildings.pmtiles, the
+// real module worker meshing its tiles. Each test probes the pixel at fixture parcel 3512014's
+// label point (a 60 m tower in 8 stacked boxes, nothing standing north of it).
+import { afterEach, describe, expect, it } from 'vitest';
+import { TOKENS } from '../palette';
+import type { CameraFrame, Theme } from '../types';
+import { createLotRuntime, type ModelId } from './lot-control';
+import { lightUniform, meshLook, tokenRgb, type Vec3 } from './look';
+import { mountMeshMap, type MeshMap } from './test/gpu-map';
+import { syntheticModel } from './test/synthetic-model';
+
+type Rgb = [number, number, number];
+
+const LOT = '3512014';
+const AT: [number, number] = [-122.4179679, 37.7601348];
+const TOP: CameraFrame = { center: AT, zoom: 17, pitch: 0, bearing: 0 };
+/** z16 so a point 80 m up stays on the 256 px canvas. */
+const PITCHED: CameraFrame = { center: AT, zoom: 16, pitch: 60, bearing: 0 };
+
+const hexRgb = (hex: string): Rgb => {
+  const h = hex.replace('#', '');
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
+};
+const land = (theme: Theme = 'light') => hexRgb(TOKENS[theme].land);
+/** Largest channel difference. */
+const diff = (a: Rgb | Vec3, b: Rgb | Vec3) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+const mean = (c: Rgb) => (c[0] + c[1] + c[2]) / 3;
+const to255 = (c: Vec3): Rgb => c.map((v) => Math.round(v * 255)) as Rgb;
+
+/** fill-extrusion's shading of a flat roof in MapLibre's default light. */
+function litRoof(rgb: Vec3): Rgb {
+  const { dir, intensity } = lightUniform(undefined, 0);
+  const lum = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+  const d = Math.min(1, Math.max(0, dir[2]));
+  const directional = 1 - intensity + (Math.max(1 - lum + intensity, 1) - (1 - intensity)) * d;
+  return to255(rgb.map((v) => Math.min(1, (v + 0.03) * directional)) as Vec3);
+}
+
+let open: MeshMap | null = null;
+/** Fog off unless a test asks for it: these tests read the lot state, not the haze. */
+async function mount(o: Parameters<typeof mountMeshMap>[0]): Promise<MeshMap> {
+  open = await mountMeshMap({ fog: false, ...o });
+  await open.settle();
+  return open;
+}
+afterEach(() => {
+  open?.destroy();
+  open = null;
+});
+
+/** The fragment shader's 4×4 dither order: a fragment shows while (m + 0.5) / 16 < fade. */
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/** Pixels differing from land by more than 8 in some channel, split by the dither's half. */
+function nonLand(m: MeshMap, theme: Theme = 'light'): { low: number; high: number } {
+  const buf = m.pixels();
+  const l = land(theme);
+  const out = { low: 0, high: 0 };
+  const w = Math.sqrt(buf.length / 4);
+  for (let i = 0; i < buf.length; i += 4) {
+    if (diff([buf[i], buf[i + 1], buf[i + 2]], l) <= 8) continue;
+    // readPixels rows run bottom-up, as gl_FragCoord does.
+    const px = (i / 4) % w;
+    const py = Math.floor(i / 4 / w);
+    if (BAYER4[(py & 3) * 4 + (px & 3)] < 8) out.low++;
+    else out.high++;
+  }
+  return out;
+}
+
+describe('MeshLotsLayer on the GPU', () => {
+  it('renders the fixture: the control pixel is a lit roof, not ground', async () => {
+    const m = await mount({ camera: TOP });
+    expect(m.layer!.stats().tilesDrawn).toBeGreaterThan(0);
+    const c = m.pixelAt(AT);
+    expect(diff(c, land()), `control ${c}`).toBeGreaterThan(20);
+    expect(diff(c, litRoof(meshLook('light').existing)), `control ${c}`).toBeLessThanOrEqual(12);
+  });
+
+  it("sim view 'cleared' draws the replaced colour flat; 'hidden' shows the ground", async () => {
+    const m = await mount({ camera: TOP });
+    const control = m.pixelAt(AT);
+    m.runtime.control.sim.set(LOT, { view: 'cleared' });
+    await m.settle();
+    const cleared = m.pixelAt(AT);
+    expect(diff(cleared, litRoof(meshLook('light').replaced)), `${cleared}`).toBeLessThanOrEqual(
+      12
+    );
+    m.runtime.control.sim.set(LOT, { view: 'hidden' });
+    await m.settle();
+    expect(diff(m.pixelAt(AT), land())).toBeLessThanOrEqual(4);
+    m.runtime.control.sim.reset(LOT);
+    await m.settle();
+    expect(diff(m.pixelAt(AT), control)).toBeLessThanOrEqual(2);
+  });
+
+  it('a lot cleared before its tile loads draws cleared when it arrives', async () => {
+    const runtime = createLotRuntime();
+    runtime.control.sim.set(LOT, { view: 'cleared' });
+    const m = await mount({ camera: TOP, runtime });
+    const c = m.pixelAt(AT);
+    expect(diff(c, litRoof(meshLook('light').replaced)), `${c}`).toBeLessThanOrEqual(12);
+  });
+
+  it('tint highlight changes the roof to the palette colour', async () => {
+    const m = await mount({ camera: TOP });
+    const control = m.pixelAt(AT);
+    m.runtime.control.sim.set(LOT, { tint: 'highlight' });
+    await m.settle();
+    const lit = m.pixelAt(AT);
+    expect(mean(lit) - mean(control), `${lit} vs ${control}`).toBeGreaterThan(10);
+    const palette = meshLook('light').palette;
+    expect(diff(lit, litRoof([palette[3], palette[4], palette[5]]))).toBeLessThanOrEqual(12);
+  });
+
+  it('clip at 2 m lowers the building (pitched view)', async () => {
+    const m = await mount({ camera: PITCHED });
+    expect(diff(m.pixelAt(AT, 30), land())).toBeGreaterThan(20);
+    m.runtime.control.sim.set(LOT, { clipM: 2 });
+    await m.settle();
+    expect(diff(m.pixelAt(AT, 30), land())).toBeLessThanOrEqual(4);
+  });
+
+  it('assignModel draws the model; removeModel restores the box', async () => {
+    const m = await mount({ camera: PITCHED });
+    const before = m.layer!.stats().triangles;
+    expect(diff(m.pixelAt(AT, 80), land())).toBeLessThanOrEqual(4);
+    const model = m.runtime.control.registerModel(syntheticModel(500, 120));
+    m.runtime.control.city.assignModel(LOT, model, { anchor: AT });
+    await m.settle();
+    expect(diff(m.pixelAt(AT, 80), land())).toBeGreaterThan(20);
+    expect(m.layer!.stats().triangles).toBeGreaterThanOrEqual(before + 500);
+    m.runtime.control.city.removeModel(LOT);
+    await m.settle();
+    expect(diff(m.pixelAt(AT, 80), land())).toBeLessThanOrEqual(4);
+    expect(diff(m.pixelAt(AT, 30), land())).toBeGreaterThan(20);
+  });
+
+  it("a model's roof faces the camera from above (fails if model culling is inverted)", async () => {
+    const m = await mount({ camera: TOP });
+    const model = m.runtime.control.registerModel(syntheticModel(500, 120));
+    m.runtime.control.city.assignModel(LOT, model, { anchor: AT });
+    await m.settle();
+    // The model has no floor: with its front faces culled, the hidden box's ground shows through.
+    const c = m.pixelAt(AT, 120);
+    expect(diff(c, land()), `${c}`).toBeGreaterThan(20);
+    expect(diff(c, litRoof(meshLook('light').existing)), `${c}`).toBeLessThanOrEqual(15);
+  });
+
+  it('a sim view hides a city model; sim.resetAll brings it back', async () => {
+    const m = await mount({ camera: PITCHED });
+    const model: ModelId = m.runtime.control.registerModel(syntheticModel(500, 120));
+    m.runtime.control.city.assignModel(LOT, model, { anchor: AT });
+    await m.settle();
+    expect(diff(m.pixelAt(AT, 80), land())).toBeGreaterThan(20);
+    m.runtime.control.sim.set(LOT, { view: 'cleared' });
+    await m.settle();
+    expect(diff(m.pixelAt(AT, 80), land())).toBeLessThanOrEqual(4);
+    m.runtime.control.sim.resetAll();
+    await m.settle();
+    expect(diff(m.pixelAt(AT, 80), land())).toBeGreaterThan(20);
+  });
+
+  it('unregistering a model frees it and the box stands again', async () => {
+    const m = await mount({ camera: PITCHED });
+    const model = m.runtime.control.registerModel(syntheticModel(500, 120));
+    m.runtime.control.city.assignModel(LOT, model, { anchor: AT });
+    await m.settle();
+    const withModel = m.layer!.stats().gpuBytes;
+    m.runtime.control.unregisterModel(model);
+    await m.settle();
+    expect(m.layer!.stats().gpuBytes).toBeLessThan(withModel);
+    expect(diff(m.pixelAt(AT, 80), land())).toBeLessThanOrEqual(4);
+    expect(diff(m.pixelAt(AT, 30), land())).toBeGreaterThan(20);
+  });
+
+  it('setTheme dark recolours without a rebuild', async () => {
+    const m = await mount({ camera: TOP });
+    const loads = m.layer!.stats().loads;
+    const light = m.pixelAt(AT);
+    m.layer!.setTheme('dark');
+    await m.settle();
+    const dark = m.pixelAt(AT);
+    expect(m.layer!.stats().loads).toBe(loads);
+    expect(mean(light) - mean(dark), `${light} vs ${dark}`).toBeGreaterThan(60);
+  });
+
+  it('fog on fades distant buildings toward the fog colour', async () => {
+    // Far south of the tower, looking north at pitch 80: the tower stands deep in the fog.
+    const camera: CameraFrame = { center: [AT[0], AT[1] - 0.006], zoom: 17, pitch: 80, bearing: 0 };
+    const fog = to255(tokenRgb('light', 'fog'));
+    const off = await mount({ camera, fog: false });
+    const clear = off.pixelAt(AT, 30);
+    off.destroy();
+    open = null;
+    const on = await mount({ camera, fog: true });
+    const fogged = on.pixelAt(AT, 30);
+    expect(diff(clear, land()), `clear ${clear}`).toBeGreaterThan(20);
+    expect(diff(fogged, fog), `${fogged} vs ${clear}`).toBeLessThan(diff(clear, fog));
+  });
+
+  it('the z12–13 fade drops fragments: none at z12, all at z13', async () => {
+    const at = (zoom: number): CameraFrame => ({ center: AT, zoom, pitch: 0, bearing: 0 });
+    const z12 = nonLand(await mount({ camera: at(12) }));
+    open!.destroy();
+    const half = nonLand(await mount({ camera: at(12.5) }));
+    open!.destroy();
+    const z13 = nonLand(await mount({ camera: at(13) }));
+    expect(z12).toEqual({ low: 0, high: 0 });
+    // Half way, only the dither's lower half of the 4×4 cells keeps its fragments.
+    expect(half.low).toBeGreaterThan(0);
+    expect(half.high).toBe(0);
+    // From z13 every cell does.
+    expect(z13.low).toBeGreaterThan(0);
+    expect(z13.high).toBeGreaterThan(0);
+  });
+});
