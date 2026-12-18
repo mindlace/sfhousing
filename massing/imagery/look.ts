@@ -148,16 +148,34 @@ export async function readTileIndex(file: string): Promise<TileOutline[]> {
             ? (geometry.coordinates as number[][][][])
             : [];
       const rawName = pick(row, NAME_COLUMNS);
+      if (rawName === undefined || String(rawName).trim() === '')
+        throw new CannotRun(
+          `${file}: a tile has no name (looked for ${NAME_COLUMNS.join(', ')}); ` +
+            `columns found: ${Object.keys(row).join(', ') || 'none'}`
+        );
       const rawSize = pick(row, SIZE_COLUMNS);
-      const size = typeof rawSize === 'number' ? rawSize : Number(rawSize);
+      const size =
+        typeof rawSize === 'number'
+          ? rawSize
+          : String(rawSize ?? '').trim() === ''
+            ? NaN
+            : Number(rawSize);
       for (const polygon of polygons) {
         const outer = polygon[0].slice(0, -1).map((p): Pt => [p[0], p[1]]);
         tiles.push({
-          name: rawName === undefined ? `tile-${tiles.length}` : basename(String(rawName)),
-          bytes: rawSize === undefined || !Number.isFinite(size) ? null : size,
+          name: basename(String(rawName)),
+          bytes: Number.isFinite(size) ? size : null,
           ring7131: outer
         });
       }
+    }
+    if (tiles.length > 0 && tiles.every((t) => t.bytes === null)) {
+      console.error(
+        `${file}: no tile has a size (looked for ${SIZE_COLUMNS.join(', ')}); ` +
+          `columns found: ${Object.keys(rows[0])
+            .filter((k) => k !== 'tile_geojson')
+            .join(', ')}`
+      );
     }
     return tiles;
   } finally {

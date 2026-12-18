@@ -1,9 +1,10 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { openDuck } from '../../pipeline/lib/duck';
 import type { Ring } from '../geom/frame';
+import { CannotRun } from '../lib/cannot-run';
 import { coverage, readTileIndex } from './look';
 
 function box(x0: number, y0: number, x1: number, y1: number): Ring {
@@ -108,28 +109,106 @@ describe('readTileIndex', () => {
   it('turns a shapefile outline in another projection (EPSG:6339) into EPSG:7131', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'tile-index-'));
     const file = join(dir, 'tiles.shp');
-    // The tile as 7131 corners; the shapefile holds the same corners in EPSG:6339.
-    const corners7131: Ring = box(36000, 25000, 39000, 28000);
+    // Four corners around City Hall by longitude and latitude. The shapefile holds them in
+    // EPSG:6339; the expected EPSG:7131 positions come straight from longitude and latitude,
+    // not through the reader, so a missing or swapped transform cannot pass.
+    const corners: [number, number][] = [
+      [-122.425, 37.775],
+      [-122.41, 37.775],
+      [-122.41, 37.785],
+      [-122.425, 37.785]
+    ];
+    const wkt = `POLYGON((${[...corners, corners[0]].map((p) => p.join(' ')).join(',')}))`;
     const db = await openDuck();
+    let expected: Ring;
     try {
-      const wkt = `POLYGON((${[...corners7131, corners7131[0]].map((p) => p.join(' ')).join(',')}))`;
       await db.run(
-        `COPY (SELECT 'x.tif' AS name, ST_Transform(ST_GeomFromText('${wkt}'), 'EPSG:7131', 'EPSG:6339', always_xy := true) AS geom) ` +
+        `COPY (SELECT 'x.tif' AS name, ST_Transform(ST_GeomFromText('${wkt}'), 'EPSG:4326', 'EPSG:6339', always_xy := true) AS geom) ` +
           `TO '${file}' (FORMAT GDAL, DRIVER 'ESRI Shapefile', SRS 'EPSG:6339')`
       );
+      expected = [];
+      for (const [lng, lat] of corners) {
+        const [row] = await db.all<{ x: number; y: number }>(
+          `WITH p AS (SELECT ST_Transform(ST_Point(${lng}, ${lat}), 'EPSG:4326', 'EPSG:7131', always_xy := true) AS g) ` +
+            `SELECT ST_X(g) AS x, ST_Y(g) AS y FROM p`
+        );
+        expected.push([row.x, row.y]);
+      }
     } finally {
       db.close();
     }
+    // City Hall is a few km from the EPSG:7131 origin, nowhere near EPSG:6339's 550,000 m.
+    expect(Math.abs(expected[0][0])).toBeLessThan(100000);
     const [tile] = await readTileIndex(file);
     expect(tile.name).toBe('x.tif');
     expect(tile.bytes).toBeNull();
     expect(tile.ring7131).toHaveLength(4);
-    // The two systems are rotated against each other, so match each corner to its nearest.
-    for (const corner of corners7131) {
+    // The systems are rotated against each other, so match each corner to its nearest.
+    for (const corner of expected) {
       const nearest = Math.min(
         ...tile.ring7131.map((p) => Math.hypot(p[0] - corner[0], p[1] - corner[1]))
       );
       expect(nearest).toBeLessThan(0.01);
     }
+  });
+
+  function geojsonIndex(properties: Record<string, unknown>[]): string {
+    const dir = mkdtempSync(join(tmpdir(), 'tile-index-'));
+    const file = join(dir, 'index.geojson');
+    writeFileSync(
+      file,
+      JSON.stringify({
+        type: 'FeatureCollection',
+        crs: { type: 'name', properties: { name: 'urn:ogc:def:crs:EPSG::7131' } },
+        features: properties.map((props, i) => ({
+          type: 'Feature',
+          properties: props,
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[...box(i * 10, 0, i * 10 + 5, 5), [i * 10, 0]]]
+          }
+        }))
+      })
+    );
+    return file;
+  }
+
+  it('refuses an index with no tile name column, listing the columns it has', async () => {
+    const file = geojsonIndex([{ foo: 'a', width: 3000 }]);
+    const error = await readTileIndex(file).then(
+      () => null,
+      (e: unknown) => e
+    );
+    expect(error).toBeInstanceOf(CannotRun);
+    expect((error as Error).message).toContain('foo');
+    expect((error as Error).message).toContain('width');
+  });
+
+  it('refuses a tile with no name when others have one', async () => {
+    const file = geojsonIndex([{ url: 'https://example.test/a.tif' }, { url: null }]);
+    await expect(readTileIndex(file)).rejects.toBeInstanceOf(CannotRun);
+  });
+
+  it('takes an empty size as no size, not 0, and warns when no tile has a size', async () => {
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const file = geojsonIndex([
+      { url: 'https://example.test/a.tif', size: '' },
+      { url: 'https://example.test/b.tif', other: 1 }
+    ]);
+    const tiles = await readTileIndex(file);
+    expect(tiles.map((t) => t.bytes)).toEqual([null, null]);
+    const text = warn.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(text).toContain('no tile has a size');
+    expect(text).toContain('url');
+    warn.mockRestore();
+  });
+
+  it('does not warn when some tile has a size', async () => {
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const file = geojsonIndex([{ url: 'https://example.test/a.tif', size: 12 }]);
+    const tiles = await readTileIndex(file);
+    expect(tiles[0].bytes).toBe(12);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });
