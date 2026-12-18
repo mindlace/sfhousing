@@ -4,7 +4,7 @@ import { cornerLot, lotOf, rect, rowLot } from '../test/fixtures';
 import type { Lot } from '../population/types';
 import { triangulateD, TriangulateResult } from 'clipper2-ts';
 import type { Pt, Ring } from '../geom/frame';
-import { area, region } from '../geom/rings';
+import { area, pointInPolygon, region } from '../geom/rings';
 import { convexPieces, drawnElements, pairView, silhouetteSvg } from './draw';
 
 const lot: Lot = {
@@ -365,6 +365,101 @@ describe('the silhouettes', () => {
     expect(walls(metre).some((width) => Math.abs(width - 1) < 0.02)).toBe(true);
     expect(uprights(metre, 3 - pixel, 3 + pixel).length).toBeGreaterThan(0);
     expect(uprights(metre, 4 - pixel, 4 + pixel).length).toBeGreaterThan(0);
+  });
+
+  it('keeps one corner line at a corner turned through walls too thin to see', () => {
+    // a court's back corner on the row lot's view: wall A comes in heading -45° across the view
+    // (x across, d towards the viewer), turns 72° into two 3 mm edges heading 27°, which turn 18°
+    // more into wall B heading 45°. Both walls face the viewer, at 90° to each other; the 3 mm
+    // edges are 2.7 mm across each, 5.4 mm in all, under half a pixel (2.94 cm here): left out.
+    // Neither end of them turns enough alone for wall B to draw a corner line. The column runs
+    // back to d = -20 behind the two walls.
+    const view = pairView(lot, []);
+    const at = ([x, d]: Pt): Pt => [
+      x * view.right[0] + d * view.toCamera[0],
+      x * view.right[1] + d * view.toCamera[1]
+    ];
+    const ccw = (ring: Ring): Ring => (area([ring]) > 0 ? ring : [...ring].reverse());
+    const heading = (deg: number, length: number): Pt => [
+      length * Math.cos((deg * Math.PI) / 180),
+      length * Math.sin((deg * Math.PI) / 180)
+    ];
+    const plus = (p: Pt, q: Pt): Pt => [p[0] + q[0], p[1] + q[1]];
+    const draw = (bHeading: number) => {
+      const p0: Pt = [0, -10];
+      const aFar = plus(p0, heading(-45, -7));
+      const p1 = plus(p0, heading(27, 0.003));
+      const p2 = plus(p1, heading(27, 0.003));
+      const bFar = plus(p2, heading(bHeading, 7));
+      const outline: Pt[] = [aFar, p0, p1, p2, bFar, [bFar[0], -20], [aFar[0], -20]];
+      const ring = ccw(outline.map(at));
+      return drawnElements({ columns: [{ rings: [ring], topM: 9 }] }, view);
+    };
+    const pixel = Math.max(view.width / 760, view.height / 600);
+    expect(0.0054 / pixel).toBeLessThan(0.5);
+    const segments = (line: string) =>
+      [...line.matchAll(/M([-\d.]+),([-\d.]+) L([-\d.]+),([-\d.]+)/g)].map((match) =>
+        match.slice(1).map(Number)
+      );
+    const uprightsNear = (lines: string[]) =>
+      lines.flatMap((l, index) =>
+        l.includes('class="building edge"')
+          ? segments(l)
+              .filter(([x1, y1, x2, y2]) => x1 === x2 && Math.abs(y2 - y1) > 1)
+              .filter(([x1]) => Math.abs(x1) <= pixel)
+              .map((segment) => ({ segment, index }))
+          : []
+      );
+    const corner = draw(45);
+    const found = uprightsNear(corner);
+    // one line, at the run itself (2.7 mm across, so 0 or 0.01 in the drawing), not half a line
+    // (2.94 cm) to one side; from the foot (0.8 × -10 = -8) to the roof (-8 - 0.6 × 9 = -13.4)
+    expect(found).toHaveLength(1);
+    const [[x, y1, x2, y2]] = found.map((f) => f.segment);
+    expect(x).toBe(x2);
+    expect(Math.abs(x - 0.0027)).toBeLessThan(0.008);
+    expect([Math.max(y1, y2), Math.min(y1, y2)]).toEqual([-8, -13.4]);
+    // drawn after every wall and roof it could lie under: no later face holds it or its edges
+    for (const later of corner.slice(found[0].index + 1).filter((l) => l.includes('<polygon')))
+      for (const dx of [-0.4 * pixel, 0, 0.4 * pixel])
+        expect(pointInPolygon([x + dx, -10.7], [pointsOf(later)])).toBe(false);
+    // the same 3 mm edges in a wall that goes straight on draw no line
+    expect(uprightsNear(draw(-45))).toEqual([]);
+  });
+
+  it('draws the corner at a wall seen edge on from its near foot to its far roof', () => {
+    // a 5 x 10 m block 9 m high on the row lot's view (x across, d towards the viewer): its front
+    // faces the viewer, its right side runs 10 m back and 2 cm across, under half a pixel (2.94
+    // cm), so it is left out; the walls either side of it turn 180°. Its corner as seen stands at
+    // its middle across, 5.01, and runs from the front's foot (d = 0, y = 0) to the roof over its
+    // back end (0.8 × -10 - 0.6 × 9 = -13.4), where the side's own two corner lines and roof
+    // edge stood
+    const view = pairView(lot, []);
+    const at = ([x, d]: Pt): Pt => [
+      x * view.right[0] + d * view.toCamera[0],
+      x * view.right[1] + d * view.toCamera[1]
+    ];
+    const ccw = (ring: Ring): Ring => (area([ring]) > 0 ? ring : [...ring].reverse());
+    const ring = ccw(
+      [
+        [0, 0],
+        [5, 0],
+        [5.02, -10],
+        [0, -10]
+      ].map((p) => at(p as Pt))
+    );
+    const pixel = Math.max(view.width / 760, view.height / 600);
+    expect(0.02 / pixel).toBeLessThan(0.5);
+    const uprights = drawnElements({ columns: [{ rings: [ring], topM: 9 }] }, view)
+      .filter((l) => l.includes('class="building edge"'))
+      .flatMap((l) => [...l.matchAll(/M([-\d.]+),([-\d.]+) L([-\d.]+),([-\d.]+)/g)])
+      .map((match) => match.slice(1).map(Number))
+      .filter(([x1, y1, x2, y2]) => x1 === x2 && Math.abs(y2 - y1) > 1)
+      .filter(([x1]) => Math.abs(x1 - 5.01) <= pixel);
+    expect(uprights).toHaveLength(1);
+    const [[x, y1, , y2]] = uprights;
+    expect(Math.abs(x - 5.01)).toBeLessThanOrEqual(0.005);
+    expect([Math.max(y1, y2), Math.min(y1, y2)]).toEqual([0, -13.4]);
   });
 
   it('holds no text, id, title or story count', () => {

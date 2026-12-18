@@ -303,11 +303,29 @@ const thinWall = (view: View, a: Pt, b: Pt): boolean =>
   facing(view, a, b) && widthInView(view, a, b) < THIN_WALL_PX * metresPerPixel(view);
 const edgeKey = (a: Pt, b: Pt): string => `${pointKey(a)} ${pointKey(b)}`;
 
+/** A run of walls too thin to see where the walls either side turn: one corner as seen. */
+interface TurningRun {
+  /**
+   * Its one corner line, on the ground: at the run's middle across, under half a pixel from each
+   * of its points; from the foot of its nearest point to the roof over its farthest, so a run
+   * that is long in depth (a wall seen edge on) is covered as its walls' own lines covered it.
+   */
+  foot: Pt;
+  roof: Pt;
+  /** The run's points, its ends included: the pieces that hold one adjoin the corner. */
+  points: Set<string>;
+}
+
 interface Unseen {
   /** Outline edges in a run of thin walls narrower, all told, than half a pixel. */
   edges: Set<string>;
-  /** The ends of such runs where the walls either side run on with no turn: no corner is seen. */
+  /**
+   * Every point of such a run, its ends included: none draws a corner line of its own. Where the
+   * walls either side run on with no turn none is seen; where they turn, the run draws one.
+   */
   corners: Set<string>;
+  /** The runs whose walls either side turn, at least one of them facing the viewer. */
+  turning: TurningRun[];
 }
 const unseenByView = new WeakMap<View, WeakMap<Column, Unseen>>();
 function unseenOf(column: Column, view: View): Unseen {
@@ -315,7 +333,7 @@ function unseenOf(column: Column, view: View): Unseen {
   if (!byColumn) unseenByView.set(view, (byColumn = new WeakMap()));
   let unseen = byColumn.get(column);
   if (unseen) return unseen;
-  unseen = { edges: new Set(), corners: new Set() };
+  unseen = { edges: new Set(), corners: new Set(), turning: [] };
   for (const ring of column.rings) {
     const n = ring.length;
     const at = (i: number) => ring[((i % n) + n) % n];
@@ -330,14 +348,49 @@ function unseenOf(column: Column, view: View): Unseen {
       for (let k = i; k < j; k++) width += widthInView(view, at(k), at(k + 1));
       if (width >= THIN_WALL_PX * metresPerPixel(view)) continue;
       for (let k = i; k < j; k++) unseen.edges.add(edgeKey(at(k), at(k + 1)));
+      const points = new Set<string>();
+      for (let k = i; k <= j; k++) points.add(pointKey(at(k)));
+      for (const key of points) unseen.corners.add(key);
       const into = unit([at(i)[0] - at(i - 1)[0], at(i)[1] - at(i - 1)[1]]);
       const out = unit([at(j + 1)[0] - at(j)[0], at(j + 1)[1] - at(j)[1]]);
-      if (dot(into, out) < Math.cos((CORNER_TURN_DEG * Math.PI) / 180)) continue;
-      for (let k = i; k <= j; k++) unseen.corners.add(pointKey(at(k)));
+      const turns = dot(into, out) < Math.cos((CORNER_TURN_DEG * Math.PI) / 180);
+      // a corner between two walls that both face away is behind the roof: no line
+      const seen = facing(view, at(i - 1), at(i)) || facing(view, at(j), at(j + 1));
+      if (turns && seen) {
+        const run = Array.from({ length: j - i + 1 }, (_, k) => at(i + k));
+        const across = (dot(at(i), view.right) + dot(at(j), view.right)) / 2;
+        const depths = run.map((p) => dot(p, view.toCamera));
+        const ground = (depth: number): Pt => [
+          view.right[0] * across + view.toCamera[0] * depth,
+          view.right[1] * across + view.toCamera[1] * depth
+        ];
+        unseen.turning.push({
+          foot: ground(Math.max(...depths)),
+          roof: ground(Math.min(...depths)),
+          points
+        });
+      }
     }
   }
   byColumn.set(column, unseen);
   return unseen;
+}
+
+/**
+ * For each piece in painting order, the corners of turning runs (`Unseen.turning`) it draws: each
+ * run's by the last painted of the pieces that hold one of its points, so the walls either side
+ * and the run's own slivers are all painted under its line.
+ */
+function runCorners(pieces: Piece[], view: View): TurningRun[][] {
+  const last = new Map<TurningRun, number>();
+  pieces.forEach((piece, k) => {
+    const keys = piece.points.map(pointKey);
+    for (const run of unseenOf(piece.column, view).turning)
+      if (keys.some((key) => run.points.has(key))) last.set(run, k);
+  });
+  const out: TurningRun[][] = pieces.map(() => []);
+  for (const [run, k] of last) out[k].push(run);
+  return out;
 }
 
 /** Where edges cross each other away from their ends, as screen x: cut there too. */
@@ -572,9 +625,9 @@ const ringsPath = (view: View, rings: Ring[]): string => roofPath(view, rings, 0
 /**
  * A piece's walls that face the viewer, filled without outlines so a wall cut at a bend reads as
  * one; its top; then lines along its top's outside edges, the visible walls' feet and the wall
- * corners where the outline turns.
+ * corners where the outline turns, and the corners of turning runs of thin walls it draws (`runs`).
  */
-function pieceElements(piece: Piece, view: View, cover: Ring[]): string[] {
+function pieceElements(piece: Piece, view: View, cover: Ring[], runs: TurningRun[]): string[] {
   const style = piece.kind === 'building' ? BUILDING : NEIGHBOUR;
   const light = turn(view.toCamera, -55);
   const out: string[] = [];
@@ -635,6 +688,9 @@ function pieceElements(piece: Piece, view: View, cover: Ring[]): string[] {
     if (piece.corner[i] && !unseen.corners.has(pointKey(a))) cornerLine(a);
     if (piece.corner[(i + 1) % count] && !unseen.corners.has(pointKey(b))) cornerLine(b);
   }
+  // a corner turned through walls too thin to see: one line at the run, not inset, since the
+  // walls either side of it are painted before this piece
+  for (const run of runs) line(project(view, run.foot, 0), project(view, run.roof, piece.topM));
   const top = grey(style.top);
   out.push(
     `<polygon class="${piece.kind} top" points="${pointsAttr(piece.points.map((p) => project(view, p, piece.topM)))}" fill="${top}" stroke="${top}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
@@ -668,7 +724,8 @@ const inView = (piece: Piece, view: View): boolean =>
 export function drawnElements(m: Massing, view: View): string[] {
   const pieces = paintersOrder(piecesOf(m, 'building', view), view);
   const covers = seamCovers(pieces, view);
-  return pieces.flatMap((piece, k) => pieceElements(piece, view, covers[k]));
+  const runs = runCorners(pieces, view);
+  return pieces.flatMap((piece, k) => pieceElements(piece, view, covers[k], runs[k]));
 }
 
 /**
@@ -688,12 +745,13 @@ export function silhouetteSvg(m: Massing, lot: Lot, view: View = pairView(lot, [
     view
   );
   const covers = seamCovers(pieces, view);
+  const runs = runCorners(pieces, view);
   const street = streetRegion(lot);
   const lines = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${num(view.minX)} ${num(view.minY)} ${num(view.width)} ${num(view.height)}" preserveAspectRatio="xMidYMid meet">`,
     `<path class="street" d="${street.length ? ringsPath(view, street) : 'M0,0'}" fill="${STREET_FILL}" fill-rule="evenodd" stroke="none"/>`,
     `<path class="lot" d="${ringsPath(view, lot.rings)}" fill="${LOT_FILL}" fill-rule="evenodd" stroke="${LOT_LINE}" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`,
-    ...pieces.flatMap((piece, k) => pieceElements(piece, view, covers[k])),
+    ...pieces.flatMap((piece, k) => pieceElements(piece, view, covers[k], runs[k])),
     '</svg>'
   ];
   return lines.join('\n');
