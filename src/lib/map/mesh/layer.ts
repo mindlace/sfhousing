@@ -282,6 +282,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #pickTarget: PickTarget | null = null;
   /** The map whose context events the layer follows, from onAdd until a plain remove. */
   #listening: MapLibreMap | null = null;
+  /** The map's canvas container, where a capture listener sees a loss before MapLibre does. */
+  #container: HTMLElement | null = null;
+  /** The canvas has dispatched webglcontextlost and no restore has followed. */
+  #lossSeen = false;
   /**
    * Set when MapLibre dropped the layer with its style on a context loss: the layer adds itself
    * back, before this layer if the restored style has it, once the context is restored.
@@ -305,6 +309,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#unlisten();
       map.on('webglcontextlost', this.#onContextLost);
       map.on('webglcontextrestored', this.#onContextRestored);
+      map.on('remove', this.#onMapRemove);
+      this.#container = map.getCanvasContainer();
+      this.#container.addEventListener('webglcontextlost', this.#onLossCapture, true);
       this.#listening = map;
     }
     this.#setupGl(gl);
@@ -319,18 +326,24 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   onRemove(map: MapLibreMap, gl: WebGL2RenderingContext): void {
-    if (gl.isContextLost()) {
-      // MapLibre destroys its style on a context loss, removing every custom layer from it.
+    if (gl.isContextLost() && this.#lossSeen) {
+      // MapLibre destroys its style on a context loss, removing every custom layer from it. Any
+      // other remove (a caller's, even on a lost context) tears the layer down for good.
       this.#readd = { before: nextStyleLayer(map, this.id) };
       this.#releaseGl(gl);
       this.#map = null;
       return;
     }
+    this.#teardown(gl);
+  }
+
+  /** Terminates the worker, stops following the map and frees everything: a remove for good. */
+  #teardown(gl: WebGL2RenderingContext | null): void {
     this.#unlisten();
     this.#readd = null;
     this.#worker?.terminate();
     this.#worker = null;
-    this.#releaseGl(gl);
+    if (gl) this.#releaseGl(gl);
     this.#pending.clear();
     this.#failed.clear();
     this.#arrived = [];
@@ -625,7 +638,17 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (this.#gl) this.#releaseGl(this.#gl);
   };
 
+  readonly #onLossCapture = (): void => {
+    this.#lossSeen = true;
+  };
+
+  /** map.remove() while the layer waits to be added back: MapLibre will never call onRemove. */
+  readonly #onMapRemove = (): void => {
+    this.#teardown(this.#gl);
+  };
+
   readonly #onContextRestored = (): void => {
+    this.#lossSeen = false;
     const map = this.#listening;
     if (!map) return;
     const readd = this.#readd;
@@ -647,6 +670,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #unlisten(): void {
     this.#listening?.off('webglcontextlost', this.#onContextLost);
     this.#listening?.off('webglcontextrestored', this.#onContextRestored);
+    this.#listening?.off('remove', this.#onMapRemove);
+    this.#container?.removeEventListener('webglcontextlost', this.#onLossCapture, true);
+    this.#container = null;
+    this.#lossSeen = false;
     this.#listening = null;
   }
 

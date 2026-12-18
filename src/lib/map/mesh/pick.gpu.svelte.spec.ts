@@ -3,8 +3,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ParcelId } from '$lib/data/parcel';
 import type { CameraFrame } from '../types';
+import { MeshLotsLayer } from './layer';
 import { createLotRuntime, type LotRuntime } from './lot-control';
-import { mountMeshMap, type MeshMap } from './test/gpu-map';
+import { FIXTURE_BUILDINGS, mountMeshMap, type MeshMap } from './test/gpu-map';
 import { syntheticModel } from './test/synthetic-model';
 
 const LOT = '3512014';
@@ -141,5 +142,71 @@ describe('MeshLotsLayer.pick', () => {
     expect(m.pixels()).toEqual(want);
     expect(m.layer!.pick(...m.screen(AT, 120))?.parcelId).toBe(LOT);
     expect(m.layer!.pick(...m.screen(otherAt))?.parcelId).not.toBe(other);
+  });
+
+  /** A mesh layer on a map mounted without one, its real worker's terminate watched. */
+  async function ownLayer(m: MeshMap) {
+    const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    const terminate = vi.spyOn(worker, 'terminate');
+    const layer = new MeshLotsLayer({
+      archiveUrl: FIXTURE_BUILDINGS,
+      runtime: m.runtime,
+      theme: 'light',
+      coarse: false,
+      fog: false,
+      createWorker: () => worker
+    });
+    m.map.addLayer(layer);
+    await m.settle();
+    return { layer, terminate };
+  }
+  const CONTEXT_EVENTS = ['webglcontextlost', 'webglcontextrestored', 'remove'];
+  /** The map's listener counts for the events the layer follows. */
+  const listenerCounts = (m: MeshMap) =>
+    CONTEXT_EVENTS.map(
+      (e) =>
+        (m.map as unknown as { _listeners?: Record<string, unknown[]> })._listeners?.[e]?.length ??
+        0
+    );
+
+  it('a layer a caller removes on a lost context is gone for good', async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const baseline = listenerCounts(m);
+    const { layer, terminate } = await ownLayer(m);
+    expect(listenerCounts(m)).toEqual(baseline.map((n) => n + 1));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    const lost = waitFor(m, 'webglcontextlost');
+    lose.loseContext();
+    // The context is lost; MapLibre has not heard yet.
+    m.map.removeLayer(layer.id);
+    await lost;
+    const restored = waitFor(m, 'webglcontextrestored');
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    lose.restoreContext();
+    await restored;
+    await m.settle();
+    warn.mockRestore();
+    expect(m.map.getLayer(layer.id)).toBeUndefined();
+    expect(terminate).toHaveBeenCalled();
+    expect(listenerCounts(m)).toEqual(baseline);
+  });
+
+  it('map.remove() while the layer waits to be added back tears it down', async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const baseline = listenerCounts(m);
+    const { terminate } = await ownLayer(m);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    const lost = waitFor(m, 'webglcontextlost');
+    lose.loseContext();
+    await lost;
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("id 'mesh-lots' cannot be restored"));
+    warn.mockRestore();
+    expect(terminate).not.toHaveBeenCalled();
+    open = open.filter((o) => o !== m);
+    m.destroy();
+    expect(terminate).toHaveBeenCalled();
+    expect(listenerCounts(m)).toEqual(baseline);
   });
 });
