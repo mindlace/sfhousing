@@ -8,6 +8,7 @@ import type { SfhMapDebug } from '../src/lib/map/debug';
 import type { ControllerSnapshot } from '../src/lib/map/generated-controller';
 import { expectNoA11yViolations } from './helpers/a11y';
 import { newVisitor } from './helpers/game';
+import { lotView, meshLoads, meshSettled, renderedBoxesOf } from './helpers/mesh';
 import {
   FRAME,
   FROM,
@@ -92,11 +93,57 @@ async function projectToPage(page: Page, lngLat: [number, number]): Promise<[num
   }, lngLat);
 }
 
+/**
+ * The canvas's RGBA at a lng/lat, read from the drawing buffer inside the next frame's `render`
+ * event (before the browser presents it, so no preserveDrawingBuffer is needed).
+ */
+async function pixelAt(page: Page, lngLat: [number, number]): Promise<number[]> {
+  return page.evaluate(
+    (ll) =>
+      new Promise<number[]>((resolve) => {
+        const map = (window as Win).__sfhMap!.map!;
+        map.once('render', () => {
+          const gl = map.getCanvas().getContext('webgl2')!;
+          const p = map.project(ll);
+          const k = gl.drawingBufferWidth / map.getCanvas().clientWidth;
+          const out = new Uint8Array(4);
+          const fb = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+          gl.readPixels(
+            Math.round(p.x * k),
+            Math.round(gl.drawingBufferHeight - p.y * k),
+            1,
+            1,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            out
+          );
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
+          resolve([...out]);
+        });
+        map.triggerRepaint();
+      }),
+    lngLat
+  );
+}
+
+/** Shows or hides deck's interleaved layer groups (every custom layer but the mesh's). */
+async function setDeckVisible(page: Page, visible: boolean): Promise<void> {
+  await page.evaluate((visible) => {
+    const map = (window as Win).__sfhMap!.map!;
+    for (const id of map.getLayersOrder()) {
+      if (map.getLayer(id)?.type === 'custom' && id !== 'mesh-lots') {
+        map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+      }
+    }
+  }, visible);
+}
+
 // ---- painting helpers (the Paint tab's tools and the worker host) -------------------------------
 
 const CHUNK = '**/data/fixture-0/parcels/50_25.json';
 
-type TileWin = Win & { __tileLoads?: number; __firstFrame?: ControllerSnapshot | null };
+type TileWin = Win & { __firstFrame?: ControllerSnapshot | null };
 
 // Fixture parcel label points (lng/lat), decoded from the chunk's 1e-7 degree integers.
 const LABELS: Map<string, [number, number]> = (() => {
@@ -147,55 +194,22 @@ async function settled(page: Page) {
   });
 }
 
-/** `state.replaced` of each rendered existing-buildings feature of `id` at its label point. */
-async function replacedAt(page: Page, id: string, at: [number, number]): Promise<unknown[]> {
-  return page.evaluate(
-    ([id, at]) => {
-      const map = (window as Win).__sfhMap!.map!;
-      return map
-        .queryRenderedFeatures(map.project(at as [number, number]), {
-          layers: ['existing-buildings']
-        })
-        .filter((f) => String(f.id) === id)
-        .map((f) => f.state.replaced);
-    },
-    [id, at] as const
-  );
-}
-
 /**
- * Every rendered existing-buildings feature of `ids` in the viewport, by parcel id: its box
- * (`heightM/baseM`) and whether `state.replaced` is true. A box split across tiles repeats.
+ * `[cleared]` for the lot when the mesh drew its building last frame, else `[]` (a lot is listed
+ * once however many tiles it spans).
  */
-async function renderedBoxes(
-  page: Page,
-  ids: string[]
-): Promise<Record<string, { box: string; replaced: boolean }[]>> {
-  return page.evaluate((ids) => {
-    const map = (window as Win).__sfhMap!.map!;
-    const out: Record<string, { box: string; replaced: boolean }[]> = {};
-    for (const f of map.queryRenderedFeatures({ layers: ['existing-buildings'] })) {
-      const id = String(f.id);
-      if (!ids.includes(id)) continue;
-      (out[id] ??= []).push({
-        box: `${f.properties.heightM}/${f.properties.baseM}`,
-        replaced: f.state.replaced === true
-      });
-    }
-    return out;
-  }, ids);
+async function replacedAt(page: Page, id: string): Promise<boolean[]> {
+  if (!(await renderedBoxesOf(page, [id]))[id]) return [];
+  return [(await lotView(page, id)) === 'cleared'];
 }
 
-/** The first of `ids` whose existing building is rendered at its label point, else null. */
+/** The first of `ids` whose existing building the mesh drew last frame, else null. */
 async function firstRendered(page: Page, ids: string[]): Promise<string | null> {
   for (const id of ids) {
-    const ll = LABELS.get(id);
-    if (ll && (await replacedAt(page, id, ll)).length > 0) return id;
+    if ((await replacedAt(page, id)).length > 0) return id;
   }
   return null;
 }
-
-const tileLoads = (page: Page) => page.evaluate(() => (window as TileWin).__tileLoads ?? 0);
 
 /** Rendered features of the chunk error outline anywhere in the viewport. */
 const errorOutline = (page: Page) =>
@@ -305,8 +319,9 @@ test.describe('map view', () => {
     await page.unroute(BUILDINGS);
     await retry.click();
     await expect(banner).toBeHidden();
-    // The retried source loads a tile and no new banner appears.
+    // The retried layer loads a tile and no new banner appears.
     await jumpAndIdle(page, { center: PARCEL_3512014, zoom: 16 });
+    await meshSettled(page);
     await expect(banner).toBeHidden();
   });
 
@@ -333,13 +348,13 @@ test.describe('map view', () => {
     await expect(overlay).toBeHidden();
   });
 
-  test('loading bar: shows after 300 ms while tiles are slow, gone after idle', async ({
+  test('loading bar: shows after 300 ms while tiles are slow, gone once the mesh settles', async ({
     page
   }) => {
     await gotoReady(page);
     await waitIdle(page);
     await page.route(BUILDINGS, async (r) => {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await new Promise((resolve) => setTimeout(resolve, 3000));
       await r.continue();
     });
     const bar = page.getByTestId('map-root').locator('.sim-map-bar');
@@ -349,8 +364,65 @@ test.describe('map view', () => {
       (window as Win).__sfhMap!.map!.jumpTo({ center, zoom: 16 });
     }, PARCEL_3512014);
     await expect(bar).toHaveAttribute('aria-hidden', 'true', { timeout: 1400 });
-    await waitIdle(page);
+    const said = page.getByTestId('map-root').locator('p[aria-live="polite"]');
+    await expect(said).toHaveText('Loading buildings…');
+    // The mesh worker's tiles are past MapLibre's idle: the bar and the words clear once its
+    // pending count reaches 0.
+    await meshSettled(page);
     await expect(bar).toHaveCount(0);
+    await expect(said).toHaveText('');
+  });
+
+  // Known failure, kept so the check runs: after a real loss and restore deck's layers never draw
+  // again. luma.gl's device is lost for good (its webglcontextrestored handler only logs), so
+  // re-sending the layer groups (SimMap's restoreMesh) adds them back to the style but they draw
+  // nothing; only a new overlay, with a new device, would. The mesh layer does draw again.
+  test('context restored: generated buildings draw again', async ({ page, isMobile }) => {
+    test.fail(true, "deck's device does not survive a context restore");
+    await gotoEditor(page);
+    await jumpAndIdle(page, FRAME);
+    await meshSettled(page);
+    await paintOnce(page, isMobile);
+    await expect
+      .poll(async () => {
+        const s = await settled(page);
+        return s.pending === 0 && s.replacing.length > 0;
+      })
+      .toBe(true);
+    await waitIdle(page);
+    await meshSettled(page);
+    const target = (await settled(page)).replacing[0];
+    const at = LABELS.get(target)!;
+    const drawn = await pixelAt(page, at);
+    // Control: with deck's layer groups hidden the pixel is not the roof's, so the check below
+    // can fail.
+    await setDeckVisible(page, false);
+    const bare = await pixelAt(page, at);
+    expect(Math.max(...bare.map((c, i) => Math.abs(c - drawn[i])))).toBeGreaterThan(8);
+    await setDeckVisible(page, true);
+
+    await page.evaluate(() => {
+      const gl = (window as Win).__sfhMap!.map!.getCanvas().getContext('webgl2')!;
+      const ext = gl.getExtension('WEBGL_lose_context')!;
+      (window as unknown as { __loseCtx: WEBGL_lose_context }).__loseCtx = ext;
+      ext.loseContext();
+    });
+    const root = page.getByTestId('map-root');
+    await expect(root).toHaveAttribute('data-state', 'context-lost');
+    await page.evaluate(() =>
+      (window as unknown as { __loseCtx: WEBGL_lose_context }).__loseCtx.restoreContext()
+    );
+    await expect(root).toHaveAttribute('data-state', 'ready');
+    await waitIdle(page);
+    await meshSettled(page);
+    // The generated building (deck's interleaved layer) is drawn on the restored context: the
+    // pixel at its label point is the roof's colour again, within a step for blending.
+    await expect
+      .poll(async () => {
+        const now = await pixelAt(page, at);
+        return Math.max(...now.map((c, i) => Math.abs(c - drawn[i])));
+      })
+      .toBeLessThanOrEqual(8);
   });
 
   // ---- 375 px, touch (mobile project only) ----------------------------------------------------
@@ -373,6 +445,7 @@ test.describe('map view', () => {
       await expect(creditToggle(page)).toBeVisible();
 
       await jumpAndIdle(page, { center: PARCEL_3512014, zoom: 17, pitch: 0, bearing: 0 });
+      await meshSettled(page);
       const [x, y] = await projectToPage(page, PARCEL_3512014);
       await page.touchscreen.tap(x, y);
 
@@ -649,6 +722,7 @@ test.describe('map view', () => {
       // 3512014 (60 m, 40 units) lies under the stroke, but a 6-story building is not bigger, so
       // it keeps its existing building.
       expect(gen.map((g) => g.parcelId)).not.toContain('3512014');
+      await meshSettled(page);
       const [ex, ey] = await projectToPage(page, PARCEL_3512014);
       await page.mouse.move(ex, ey, { steps: 5 });
       await expect(tip).toContainText('Parcel 3512014');
@@ -656,7 +730,7 @@ test.describe('map view', () => {
     });
   });
 
-  test('E5: feature-state persists across a z11 round trip and a tile refetch', async ({
+  test('E5: lot state persists across a z11 round trip and a tile refetch', async ({
     page,
     isMobile
   }) => {
@@ -669,46 +743,33 @@ test.describe('map view', () => {
       })
       .toBe(true);
     await waitIdle(page);
+    await meshSettled(page);
 
     // A replaced parcel with a rendered existing building in view (some fixture parcels have no
     // building).
     const hidden = (await settled(page)).hiddenIds;
     const replaced = await firstRendered(page, hidden);
     expect(replaced, `one of ${hidden.join(', ')} has a rendered building`).not.toBeNull();
-    const at = LABELS.get(replaced!)!;
     test.info().annotations.push({ type: 'E5', description: `replaced parcel ${replaced}` });
-    expect(await replacedAt(page, replaced!, at)).toEqual([true]);
+    expect(await replacedAt(page, replaced!)).toEqual([true]);
 
-    await page.evaluate(() => {
-      const w = window as TileWin;
-      w.__tileLoads = 0;
-      w.__sfhMap!.map!.on('sourcedata', (e) => {
-        if (e.sourceId === 'buildings' && e.tile) w.__tileLoads!++;
-      });
-    });
     await jumpAndIdle(page, { center: FRAME.center, zoom: 11, pitch: 0, bearing: 0 });
     await jumpAndIdle(page, FRAME);
-    expect(await replacedAt(page, replaced!, at)).toEqual([true]);
+    await meshSettled(page);
+    expect(await replacedAt(page, replaced!)).toEqual([true]);
 
-    // The zoom trip may be served from MapLibre's tile cache: force a real refetch and re-parse.
-    const before = await tileLoads(page);
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          const map = (window as Win).__sfhMap!.map!;
-          map.refreshTiles('buildings');
-          map.once('idle', () => resolve());
-          map.triggerRepaint();
-        })
-    );
+    // The zoom trip may be served from the layer's tile cache: force a real refetch and re-mesh.
+    const before = await meshLoads(page);
+    await page.evaluate(() => (window as Win).__sfhMap!.reloadBuildings());
     await waitIdle(page);
-    expect(await tileLoads(page)).toBeGreaterThan(before);
-    expect(await replacedAt(page, replaced!, at)).toEqual([true]);
+    await meshSettled(page);
+    expect(await meshLoads(page)).toBeGreaterThan(before);
+    expect(await replacedAt(page, replaced!)).toEqual([true]);
   });
 
   // Building boxes (docs/dev/building-boxes.md): from z14 a parcel's building can be several boxes
-  // (base plus front, step or parts), all carrying the parcel's id, so the one `replaced`
-  // feature-state (promoteId parcelId) hides every box. z16-17 overzoom the archive's z15 tiles.
+  // (base plus front, step or parts), all carrying the parcel's id, so the lot's one state (its
+  // view 'cleared') hides every box. z16-17 overzoom the archive's z15 tiles.
   test('a replaced parcel has every box hidden at z16-17', async ({ page, isMobile }) => {
     await gotoEditor(page);
     await paintOnce(page, isMobile);
@@ -721,7 +782,8 @@ test.describe('map view', () => {
     const hidden = (await settled(page)).hiddenIds;
     for (const zoom of [16, 17]) {
       await jumpAndIdle(page, { center: FRAME.center, zoom, pitch: 0, bearing: 0 });
-      const boxes = await renderedBoxes(page, hidden);
+      await meshSettled(page);
+      const boxes = await renderedBoxesOf(page, hidden);
       // At least one replaced parcel is drawn as several boxes (lot 11: base and step).
       const multi = hidden.filter((id) => new Set(boxes[id]?.map((b) => b.box)).size >= 2);
       expect(multi.length, `z${zoom} multi-box replaced parcels`).toBeGreaterThan(0);
@@ -738,7 +800,8 @@ test.describe('map view', () => {
     await gotoEditor(page);
     const parts = async (zoom: number) => {
       await jumpAndIdle(page, { center: PARCEL_3512014, zoom, pitch: 0, bearing: 0 });
-      return (await renderedBoxes(page, [id]))[id] ?? [];
+      await meshSettled(page);
+      return (await renderedBoxesOf(page, [id]))[id] ?? [];
     };
     // Control: drawn as 8 distinct boxes, none replaced.
     for (const zoom of [16, 17]) {
@@ -746,7 +809,7 @@ test.describe('map view', () => {
       expect(new Set(shown.map((b) => b.box)).size, `z${zoom}`).toBe(8);
       expect(shown.some((b) => b.replaced)).toBe(false);
     }
-    // The controller's hide path: setFeatureState({ source: 'buildings', id }, { replaced: true }).
+    // The controller's hide path: the sim layer's lot state, view 'cleared'.
     await page.evaluate(
       (id) =>
         (window as Win).__sfhMap!.applyGenerated({
@@ -883,6 +946,7 @@ test.describe('map view', () => {
           bearing: -20
         });
         await waitIdle(page);
+        await meshSettled(page);
         await expect(page.getByTestId('map-root')).toHaveScreenshot(`map-${scheme}.png`, {
           maxDiffPixelRatio: 0.01,
           animations: 'disabled'

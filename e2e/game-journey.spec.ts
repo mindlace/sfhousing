@@ -8,6 +8,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { SfhFzpDebug } from '../src/lib/fzp/debug';
 import { PLUS_NAME } from '../src/lib/timeline/test/plus';
 import { seedGoalAmount, seedV2Game } from './helpers/game';
+import { buildingsDrawn } from './helpers/mesh';
 import {
   FIXTURE_AMOUNT,
   FIXTURE_LAW_MONTH,
@@ -123,14 +124,6 @@ const camera = (page: Page) =>
       bearing: m.getBearing()
     };
   });
-
-/** Rendered features of the existing buildings' layer in the map's view (map debug). */
-const buildingsDrawn = (page: Page) =>
-  page.evaluate(
-    () =>
-      (window as Win).__sfhMap?.map?.queryRenderedFeatures({ layers: ['existing-buildings'] })
-        .length ?? 0
-  );
 
 /**
  * The opening as a new visitor, painted to a room goal of 1; Start pressed later. Returns Start

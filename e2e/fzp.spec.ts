@@ -569,10 +569,19 @@ test("About's assumptions list every parameter and every data check", async ({ p
 // ---- no scenario --------------------------------------------------------------------------------
 
 test('a dataset without scenarios shows the message and starts no worker', async ({ page }) => {
-  const workers: string[] = [];
-  // MapLibre's own tile worker is not the simulation worker.
+  const workers: Promise<string | null>[] = [];
+  // MapLibre's own tile worker and the mesh layer's (named 'mesh-lots') are not the simulation
+  // worker.
   page.on('worker', (w) => {
-    if (!/maplibre/i.test(w.url())) workers.push(w.url());
+    if (/maplibre/i.test(w.url())) return;
+    workers.push(
+      w
+        .evaluate(() => self.name)
+        .then(
+          (name) => (name === 'mesh-lots' ? null : w.url()),
+          () => w.url()
+        )
+    );
   });
   // The manifest is stripped on the way in. SSR and hydration read the server's copy, and the
   // editor's load keeps the response SvelteKit replays, so reach the simulation by a client
@@ -593,7 +602,7 @@ test('a dataset without scenarios shows the message and starts no worker', async
   await expect(status.getByRole('link')).toHaveCount(0);
   // The page has mounted (a session would have started by now): no worker.
   await waitForMapOnly(page);
-  expect(workers).toEqual([]);
+  expect((await Promise.all(workers)).filter((url) => url !== null)).toEqual([]);
   await expectNoA11yViolations(page);
 });
 

@@ -5,9 +5,18 @@ import type { ControllerSnapshot, GeneratedController } from './generated-contro
 import type { TimelineController, TimelinePartLookup } from './timeline-controller';
 import type { TimelineLookups, TimelineSnapshot } from './timelapse/types';
 import type { BarMode, GeneratedUpdate, SimMapHandle, Theme, TimelineUpdate } from './types';
-import type { ComposedLotState, LotRuntime } from './mesh/lot-control';
+import type { MeshLotsLayer, MeshStats, RenderedBox } from './mesh/layer';
+import type {
+  ComposedLotState,
+  LotControl,
+  LotRuntime,
+  ModelId,
+  ModelMesh,
+  ModelPlacement
+} from './mesh/lot-control';
 import type { ParcelId } from '$lib/data/parcel';
 import type { Day } from '$lib/timelapse/time';
+import { readGlb } from './mesh/glb';
 import { packCell } from './pack';
 
 /** SimMap's timeline handle functions: the hook calls them, so the lazy path runs as in FZP. */
@@ -22,10 +31,32 @@ export type TimelineHandleFns = Pick<
   | 'setOverlayLayers'
 >;
 
+/** The dev hook for trying a model on a lot (docs/dev/mesh-lots.md). */
+export interface SfhMapModels {
+  /** Fetches a same-origin glb, reads it and registers it; each call registers afresh. */
+  load(url: string): Promise<ModelId>;
+  /** Draws the URL's model on the lot through the city layer; a URL is loaded once. */
+  assign(id: ParcelId, url: string, placement?: ModelPlacement): Promise<ModelId>;
+  /** The city layer's `removeModel`: the lot's box stands again. */
+  remove(id: ParcelId): void;
+}
+
 export interface SfhMapDebug {
   readonly map: MapLibreMap | null;
+  /** The page's lot state; null before the map's style has loaded. */
+  readonly lots: LotControl | null;
   /** The lot's composed state (what its texel holds); null before the map's style has loaded. */
   lotState(id: ParcelId): ComposedLotState | null;
+  /** Every box of every lot with a parcel in the mesh tiles drawn last frame, each lot once. */
+  renderedLots(): RenderedBox[];
+  meshStats(): MeshStats | null;
+  /** Drops every mesh tile and refetches the view. */
+  reloadBuildings(): void;
+  /** Parity measurement only (fog is on by default). */
+  setMeshFog(on: boolean): void;
+  /** bench:map only: registers `syntheticModel(triangles)`; null before the lot state exists. */
+  loadSyntheticModel(triangles: number): Promise<ModelId | null>;
+  readonly models: SfhMapModels;
   snapshot(): ControllerSnapshot | null;
   readonly hiddenSize: number;
   /** Parcel ids the controller currently hides (its `hidden` mirror), sorted. */
@@ -104,6 +135,7 @@ export function installDebug(
     controller: GeneratedController | null;
     timeline: TimelineController | null;
     runtime: LotRuntime | null;
+    mesh: MeshLotsLayer | null;
     pendingGenerated: number;
     theme: Theme;
   },
@@ -115,10 +147,22 @@ export function installDebug(
     get map() {
       return get().map;
     },
+    get lots() {
+      return get().runtime?.control ?? null;
+    },
     lotState: (id) => {
       const runtime = get().runtime;
       return runtime ? { ...runtime.control.composed(id) } : null;
     },
+    renderedLots: () => get().mesh?.renderedBoxes() ?? [],
+    meshStats: () => get().mesh?.stats() ?? null,
+    reloadBuildings: () => get().mesh?.reload(),
+    setMeshFog: (on) => get().mesh?.setFog(on),
+    loadSyntheticModel: async (triangles) => {
+      const { syntheticModel } = await import('./mesh/test/synthetic-model');
+      return get().runtime?.control.registerModel(syntheticModel(triangles)) ?? null;
+    },
+    models: modelHook(() => get().runtime),
     applyTimeline: (u) => timeline.applyTimeline(u),
     setTime: (day) => timeline.setTime(day),
     setTimelineLookups: (l) => timeline.setTimelineLookups(l),
@@ -233,5 +277,62 @@ export function installDebug(
   window.__sfhMap = hook;
   return () => {
     if (window.__sfhMap === hook) delete window.__sfhMap;
+  };
+}
+
+/**
+ * The models hook: same-origin glb URLs only (the CSP's connect-src is 'self'), each error named
+ * with its URL. A URL's model is kept per lot state, so a new map loads it again.
+ */
+function modelHook(runtimeOf: () => LotRuntime | null): SfhMapModels {
+  const byRuntime = new WeakMap<LotRuntime, Map<string, Promise<ModelId>>>();
+
+  function target(url: string): { runtime: LotRuntime; key: string } {
+    const runtime = runtimeOf();
+    if (!runtime) throw new Error('models: no lot state yet (the map is loading)');
+    const href = new URL(url, location.href);
+    if (href.origin !== location.origin) throw new Error('models: same-origin URLs only');
+    return { runtime, key: href.href };
+  }
+
+  async function fetchModel(runtime: LotRuntime, key: string): Promise<ModelId> {
+    let mesh: ModelMesh;
+    try {
+      const res = await fetch(key);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const bytes = await res.arrayBuffer();
+      mesh = readGlb(bytes);
+    } catch (e) {
+      throw new Error(`models: ${key}: ${e instanceof Error ? e.message : String(e)}`, {
+        cause: e
+      });
+    }
+    return runtime.control.registerModel(mesh);
+  }
+
+  function loadInto(runtime: LotRuntime, key: string): Promise<ModelId> {
+    let cache = byRuntime.get(runtime);
+    if (!cache) byRuntime.set(runtime, (cache = new Map()));
+    const loading = fetchModel(runtime, key);
+    cache.set(key, loading);
+    // A failed load is not kept: the next assign tries the URL again.
+    loading.catch(() => {
+      if (cache.get(key) === loading) cache.delete(key);
+    });
+    return loading;
+  }
+
+  return {
+    async load(url) {
+      const { runtime, key } = target(url);
+      return loadInto(runtime, key);
+    },
+    async assign(id, url, placement) {
+      const { runtime, key } = target(url);
+      const model = await (byRuntime.get(runtime)?.get(key) ?? loadInto(runtime, key));
+      runtime.control.city.assignModel(id, model, placement);
+      return model;
+    },
+    remove: (id) => runtimeOf()?.control.city.removeModel(id)
   };
 }

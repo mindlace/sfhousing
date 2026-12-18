@@ -543,6 +543,7 @@
         controller: live?.controller ?? null,
         timeline: live?.timeline ?? null,
         runtime: live?.runtime ?? null,
+        mesh: live?.mesh ?? null,
         pendingGenerated: pendingApplies.length,
         theme
       }),

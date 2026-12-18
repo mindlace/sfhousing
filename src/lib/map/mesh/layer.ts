@@ -319,7 +319,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (this.#worker) return;
     const worker =
       this.#opts.createWorker?.() ??
-      new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: MESH_LAYER_ID });
     worker.onmessage = (e: MessageEvent<FromWorker>) => this.#onWorker(e.data);
     this.#worker = worker;
     this.#post({ type: 'init', url: new URL(this.#opts.archiveUrl, location.href).href });
