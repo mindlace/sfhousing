@@ -33,7 +33,6 @@ export const UNIFORMS = [
   'u_replaced',
   'u_palette',
   'u_fog',
-  'u_fogColor',
   'u_fade'
 ] as const;
 export type UniformName = (typeof UNIFORMS)[number];
@@ -64,9 +63,8 @@ uniform float u_lightIntensity;
 uniform vec3 u_existing;
 uniform vec3 u_replaced;
 uniform vec3 u_palette[8];
-uniform vec2 u_fog;        // start, end (clip w); end <= 0 is no fog
-uniform vec3 u_fogColor;
 out vec3 v_color;
+out float v_w;
 flat out uint v_lot;
 
 const int W = ${STATE_W};
@@ -117,16 +115,21 @@ void main() {
     directional *= clamp(gradient, mix(0.7, 0.98, 1.0 - u_lightIntensity), 1.0);
   }
   vec3 rgb = clamp(color * directional, 0.0, 1.0);
-  if (u_fog.y > 0.0) rgb = mix(rgb, u_fogColor, smoothstep(u_fog.x, u_fog.y, gl_Position.w));
   v_color = rgb;
+  v_w = gl_Position.w;
 }`;
 
 export const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 precision highp int;
 in vec3 v_color;
+in float v_w;
 flat in uint v_lot;
 uniform float u_fade;
+// The fog band, clip w: start, end (the draw distance); end <= 0 is no fog. Fog only hides the
+// draw distance: a building thins out across the band with the same screen door as the zoom fade,
+// showing whatever lies behind it, and nothing is drawn past the end.
+uniform vec2 u_fog;
 out vec4 fragColor;
 
 // 4×4 ordered dither threshold in (0, 1): the screen-door fade keeps a fragment while it is below
@@ -138,7 +141,9 @@ float bayer4(vec2 p) {
 }
 
 void main() {
-  if (bayer4(gl_FragCoord.xy) >= u_fade) discard;
+  float keep = u_fade;
+  if (u_fog.y > 0.0) keep *= 1.0 - smoothstep(u_fog.x, u_fog.y, v_w);
+  if (bayer4(gl_FragCoord.xy) >= keep) discard;
 #ifdef PICK
   fragColor = vec4(
     float(v_lot & 255u),

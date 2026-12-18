@@ -219,6 +219,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#failed.clear();
     this.#arrived = [];
     this.#drawn = [];
+    // Nothing is pending once removed; a re-add reports its requests afresh.
+    this.#notePending();
     this.#map = null;
     this.#gl = null;
   }
@@ -331,7 +333,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
   reload(): void {
     const gl = this.#gl;
     for (const t of this.#tiles.clear()) if (gl) this.#freeTile(gl, t);
-    this.#byKey.clear();
     for (const key of this.#pending) {
       const [z, x, y] = key.split('/').map(Number);
       this.#post({ type: 'cancel', z, x, y });
@@ -480,7 +481,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.uniform3fv(p.u.u_palette, look.palette);
     const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
     gl.uniform2f(p.u.u_fog, fogStart, fogEnd);
-    gl.uniform3fv(p.u.u_fogColor, look.fog);
     gl.uniform1f(p.u.u_fade, fadeForZoom(map.getZoom()));
   }
 

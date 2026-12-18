@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { TOKENS } from '../palette';
 import type { CameraFrame, Theme } from '../types';
 import { createLotRuntime, type ModelId } from './lot-control';
-import { lightUniform, meshLook, tokenRgb, type Vec3 } from './look';
-import { mountMeshMap, type MeshMap } from './test/gpu-map';
+import { MeshLotsLayer } from './layer';
+import { DRAW_DISTANCE_CENTRE_MULT, FOG_BAND, lightUniform, meshLook, type Vec3 } from './look';
+import { FIXTURE_BUILDINGS, mountMeshMap, type MeshMap } from './test/gpu-map';
 import { syntheticModel } from './test/synthetic-model';
 
 type Rgb = [number, number, number];
@@ -185,20 +186,6 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(mean(light) - mean(dark), `${light} vs ${dark}`).toBeGreaterThan(60);
   });
 
-  it('fog on fades distant buildings toward the fog colour', async () => {
-    // Far south of the tower, looking north at pitch 80: the tower stands deep in the fog.
-    const camera: CameraFrame = { center: [AT[0], AT[1] - 0.006], zoom: 17, pitch: 80, bearing: 0 };
-    const fog = to255(tokenRgb('light', 'fog'));
-    const off = await mount({ camera, fog: false });
-    const clear = off.pixelAt(AT, 30);
-    off.destroy();
-    open = null;
-    const on = await mount({ camera, fog: true });
-    const fogged = on.pixelAt(AT, 30);
-    expect(diff(clear, land()), `clear ${clear}`).toBeGreaterThan(20);
-    expect(diff(fogged, fog), `${fogged} vs ${clear}`).toBeLessThan(diff(clear, fog));
-  });
-
   it('the z12–13 fade drops fragments: none at z12, all at z13', async () => {
     const at = (zoom: number): CameraFrame => ({ center: AT, zoom, pitch: 0, bearing: 0 });
     const z12 = nonLand(await mount({ camera: at(12) }));
@@ -233,18 +220,81 @@ describe('MeshLotsLayer on the GPU', () => {
     });
   }
 
-  it('fog on at pitch 80 fogs the far buildings near the draw distance and culls tiles past it', async () => {
-    const camera: CameraFrame = { center: [AT[0], AT[1] - 0.006], zoom: 17, pitch: 80, bearing: 0 };
+  /** Renders the camera with fog off, fog on, and with no mesh at all. */
+  async function fogShots(camera: CameraFrame) {
     const off = await mount({ camera, fog: false });
-    const drawnOff = off.layer!.stats().tilesDrawn;
-    const clear = off.pixelAt(AT, 30);
+    const shot = { off: off.pixels(), drawnOff: off.layer!.stats().tilesDrawn, at: 0 };
     off.destroy();
-    open = null;
+    const ground = await mount({ camera, withMesh: false });
+    const groundPx = ground.pixels();
+    ground.destroy();
     const on = await mount({ camera, fog: true });
-    const fog = to255(tokenRgb('light', 'fog'));
-    const fogged = on.pixelAt(AT, 30);
-    expect(diff(fogged, clear), `${fogged} vs ${clear}`).toBeGreaterThan(4);
-    expect(diff(fogged, fog)).toBeLessThan(diff(clear, fog));
-    expect(on.layer!.stats().tilesDrawn).toBeLessThan(drawnOff);
+    shot.at = on.centreMultiple(AT, 30);
+    return { ...shot, ground: groundPx, on: on.pixels(), drawnOn: on.layer!.stats().tilesDrawn };
+  }
+  const rgbAt = (buf: Uint8Array, i: number): Rgb => [buf[i], buf[i + 1], buf[i + 2]];
+
+  it('past the draw distance nothing is drawn: the canvas is the ground behind', async () => {
+    // Looking north at pitch 80 from far south: the tower stands past D, in a tile straddling it.
+    const s = await fogShots({ center: [AT[0], AT[1] - 0.006], zoom: 17, pitch: 80, bearing: 0 });
+    expect(s.at).toBeGreaterThan(DRAW_DISTANCE_CENTRE_MULT);
+    let building = 0;
+    let worst = 0;
+    for (let i = 0; i < s.on.length; i += 4) {
+      if (diff(rgbAt(s.off, i), rgbAt(s.ground, i)) > 8) building++;
+      worst = Math.max(worst, diff(rgbAt(s.on, i), rgbAt(s.ground, i)));
+    }
+    expect(building, 'fog off draws the tower').toBeGreaterThan(50);
+    expect(worst).toBeLessThanOrEqual(2);
+    expect(s.drawnOn).toBeLessThan(s.drawnOff);
+  });
+
+  it('in the fog band buildings fade into the ground behind them, never into another colour', async () => {
+    const s = await fogShots({ center: [AT[0], AT[1] - 0.004], zoom: 17, pitch: 80, bearing: 0 });
+    expect(s.at).toBeGreaterThan(DRAW_DISTANCE_CENTRE_MULT * (1 - FOG_BAND));
+    expect(s.at).toBeLessThan(DRAW_DISTANCE_CENTRE_MULT);
+    let kept = 0;
+    let dropped = 0;
+    let other = 0;
+    for (let i = 0; i < s.on.length; i += 4) {
+      const off = rgbAt(s.off, i);
+      const ground = rgbAt(s.ground, i);
+      if (diff(off, ground) <= 8) continue;
+      const on = rgbAt(s.on, i);
+      if (diff(on, off) <= 3) kept++;
+      else if (diff(on, ground) <= 3) dropped++;
+      else other++;
+    }
+    expect(kept).toBeGreaterThan(0);
+    expect(dropped).toBeGreaterThan(0);
+    expect(other).toBe(0);
+  });
+
+  it('a removed and re-added layer reports its pending tiles again', async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const calls: number[] = [];
+    // A worker that never answers keeps the first request pending.
+    const silent = { postMessage() {}, terminate() {}, onmessage: null } as unknown as Worker;
+    const layer = new MeshLotsLayer({
+      archiveUrl: FIXTURE_BUILDINGS,
+      runtime: m.runtime,
+      theme: 'light',
+      coarse: false,
+      fog: false,
+      onPendingChange: (n) => calls.push(n),
+      createWorker: () => silent
+    });
+    const frame = async () => {
+      m.map.triggerRepaint();
+      await new Promise<void>((r) => m.map.once('render', () => r()));
+    };
+    m.map.addLayer(layer);
+    await frame();
+    expect(calls).toEqual([1]);
+    m.map.removeLayer(layer.id);
+    expect(calls).toEqual([1, 0]);
+    m.map.addLayer(layer);
+    await frame();
+    expect(calls).toEqual([1, 0, 1]);
   });
 });

@@ -29,6 +29,8 @@ export interface MeshMap {
   settle(): Promise<void>;
   /** RGB at the canvas point of a lng/lat `zM` metres above the ground. */
   pixelAt(lngLat: [number, number], zM?: number): [number, number, number];
+  /** A lng/lat at zM metres as clip w over the camera-to-centre distance (the fog's unit). */
+  centreMultiple(lngLat: [number, number], zM?: number): number;
   /** The whole canvas, RGBA, bottom row first. */
   pixels(): Uint8Array;
   destroy(): void;
@@ -128,7 +130,7 @@ export async function mountMeshMap(o: {
   }
 
   /** Canvas px (top-left origin) of a lng/lat at zM metres, through a z15 tile's matrix. */
-  function project(lngLat: [number, number], zM: number): [number, number] {
+  function clipOf(lngLat: [number, number], zM: number): number[] {
     const input = probe.input;
     if (!input) throw new Error('gpu-map: no frame drawn yet');
     const z = 15;
@@ -142,7 +144,11 @@ export async function mountMeshMap(o: {
       .mainMatrix as ArrayLike<number>;
     const x = (mx - tx) * MAPLIBRE_EXTENT;
     const y = (my - ty) * MAPLIBRE_EXTENT;
-    const clip = [0, 1, 2, 3].map((i) => m[i] * x + m[4 + i] * y + m[8 + i] * zM + m[12 + i]);
+    return [0, 1, 2, 3].map((i) => m[i] * x + m[4 + i] * y + m[8 + i] * zM + m[12 + i]);
+  }
+
+  function project(lngLat: [number, number], zM: number): [number, number] {
+    const clip = clipOf(lngLat, zM);
     return [
       ((clip[0] / clip[3] + 1) / 2) * gl.drawingBufferWidth,
       ((1 - clip[1] / clip[3]) / 2) * gl.drawingBufferHeight
@@ -154,11 +160,14 @@ export async function mountMeshMap(o: {
     layer,
     runtime,
     async settle() {
-      for (let i = 0; i < 400; i++) {
+      let loaded = false;
+      for (let i = 0; i < 400 && !loaded; i++) {
         await idle();
-        if ((layer?.stats().pending ?? 0) === 0) break;
-        await sleep(10);
+        loaded = (layer?.stats().pending ?? 0) === 0;
+        if (!loaded) await sleep(10);
       }
+      if (!loaded)
+        throw new Error(`gpu-map: tiles still pending ${JSON.stringify(layer?.stats())}`);
       await idle();
       await nextFrame();
       await nextFrame();
@@ -175,6 +184,10 @@ export async function mountMeshMap(o: {
       const buf = new Uint8Array(4);
       gl.readPixels(x, h - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buf);
       return [buf[0], buf[1], buf[2]];
+    },
+    centreMultiple(lngLat, zM = 0) {
+      const c = map.getCenter();
+      return clipOf(lngLat, zM)[3] / clipOf([c.lng, c.lat], 0)[3];
     },
     pixels,
     destroy() {
